@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
+SW_TEST_FILE_BEGIN( TestMinigameReplication )
+
 using namespace sw;
 
 namespace
@@ -178,3 +180,5 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     server.initialize( &peers );
     SW_EXPECT_FALSE( server.addEntry( "../secret", SubLevelPlacement{}, true, Util::kDeadline ) );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSecretBuffer )
+
 using namespace sw;
 
 /** @brief [SecretBufferTest] 여러 번 늘려도 앞에 쓴 바이트가 그대로이고, 앞을 덜면 남은 줄이 앞으로 온다(디버그 채널이 줄마다 덜어 낸다) */
@@ -146,3 +148,5 @@ SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
     inbox.append( "frame-b" );
     SW_EXPECT_EQUAL( string( "frame-b" ), string( inbox.view() ) );
 }
+
+SW_TEST_FILE_END()

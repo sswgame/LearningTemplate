@@ -13,6 +13,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestScenePreload )
+
 using namespace sw;
 
 /** @brief [SceneManagerTest] 월드 플레이 알림은 바뀔 때만 한 번씩 오고, 구독을 놓으면 오지 않는다(활성 씬이 없어도 온다) */
@@ -128,3 +130,5 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 앞의 것을 놓고 이것은 걸지 않는다
     SW_EXPECT_FALSE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) );
 }
+
+SW_TEST_FILE_END()

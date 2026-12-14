@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
+SW_TEST_FILE_BEGIN( TestDelegate )
+
 static int32 s_TestValue{ 0 };
 namespace
 {
@@ -1032,3 +1034,5 @@ SW_TEST_CASE( DelegateTest, DelegateSlotRebindKeepsTheLaterOwner )
     SW_EXPECT_FALSE( callSlot.isBound() );
     SW_EXPECT_FALSE( subscription.isActive() );
 }
+
+SW_TEST_FILE_END()

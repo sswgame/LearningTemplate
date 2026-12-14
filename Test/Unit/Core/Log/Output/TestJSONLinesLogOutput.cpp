@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestJSONLinesLogOutput )
+
 // JSON lines 로그 — 칸과 이스케이프, 문맥의 추적 id, 장치가 달렸을 때만 백엔드가 줄마다 JSON 을 만든다.
 
 using namespace sw;
@@ -124,3 +126,5 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     SW_EXPECT_TRUE_MSG( line.find( "\"trace\":\"00000000000000000000000000000009\"" ) != string::npos, line.c_str() );
     SW_EXPECT_TRUE_MSG( line.find( "\"id\":\"Test.Json\",\"msg\":\"after\"" ) != string::npos, line.c_str() );
 }
+
+SW_TEST_FILE_END()

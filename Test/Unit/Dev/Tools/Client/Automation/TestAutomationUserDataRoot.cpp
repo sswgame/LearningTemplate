@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationUserDataRoot )
+
 // AutomationUserDataRootTest — 시나리오 실행의 사용자 데이터 뿌리가 자동화 폴더(`Saved/Automation`) 밖이면 세션 시작이 거절되는 규칙(`validateUnderBase` · `resolve`)과
 // 사람의 폴더가 바뀌었는지 보는 도장(`UserDataFolderStat`)(nogpu).
 
@@ -166,3 +168,5 @@ SW_TEST_CASE( AutomationUserDataRootTest, FolderStampChangesWhenAFileIsAdded )
     SW_EXPECT_TRUE( sw::UserDataFolderStat::take( folder ) != empty );
     (void)sw::FileUtil::removeFolder( folder );
 }
+
+SW_TEST_FILE_END()

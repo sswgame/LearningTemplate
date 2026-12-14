@@ -17,6 +17,8 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
+SW_TEST_FILE_BEGIN( TestLoopbackPkceLoginClient )
+
 using namespace sw;
 
 namespace
@@ -330,3 +332,5 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, FailuresEndTheLoginOnce )
         SW_EXPECT_EQUAL( string( "could not make PKCE secrets" ), listNoHash[0]._failureText );
     }
 }
+
+SW_TEST_FILE_END()

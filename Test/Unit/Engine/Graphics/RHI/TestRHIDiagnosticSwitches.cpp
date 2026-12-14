@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIDiagnosticSwitches )
+
 using namespace sw;
 
 namespace
@@ -126,3 +128,5 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, SwitchSetDropsValidationLayerInShipping )
     SW_EXPECT_FALSE( unset.has_value() );
     SW_EXPECT_TRUE( unset.has_value() == false && unset.error().detail() == "rhi-breadcrumbs" );
 }
+
+SW_TEST_FILE_END()

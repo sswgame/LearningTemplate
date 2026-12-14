@@ -22,6 +22,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestEditorPlaySessionRestore )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -249,3 +251,5 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     SW_EXPECT_TRUE( listSelected[0] == pFirst );
     SW_EXPECT_TRUE( listSelected[1] == pSecond );
 }
+
+SW_TEST_FILE_END()

@@ -4,6 +4,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/Automation/AutomationStepTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestControlAutomationSteps )
+
 using namespace sw;
 
 /**
@@ -19,3 +21,5 @@ SW_TEST_CASE( ControlAutomationStepsTest, IntentFramesHaveAnUpperBound )
     SW_EXPECT_FALSE( Util::validateSingleStep( "<Intent pawn=\"Car\" frames=\"4000000000\"/>" ).has_value() );
     SW_EXPECT_FALSE( Util::validateSingleStep( "<Intent pawn=\"Car\" frames=\"0\"/>" ).has_value() );
 }
+
+SW_TEST_FILE_END()

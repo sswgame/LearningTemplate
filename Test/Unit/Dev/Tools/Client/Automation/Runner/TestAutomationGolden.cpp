@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationGolden )
+
 using namespace sw;
 
 namespace
@@ -202,3 +204,5 @@ SW_TEST_CASE( AutomationGoldenTest, RecordingCommitNeedsGit )
     SW_EXPECT_FALSE( AutomationGoldenUtil::readRecordingCommit( expected<int32>( 0 ), "" ).has_value() );
     SW_EXPECT_TRUE( AutomationGoldenUtil::readRecordingCommit( expected<int32>( 0 ), "0123abcd-dirty" ).value_or( string() ) == "0123abcd-dirty" );
 }
+
+SW_TEST_FILE_END()

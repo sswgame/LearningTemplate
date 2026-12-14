@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestImportConfigRead )
+
 namespace
 {
     sw::AssetImportOverride makeOverride( const char* pKey, const char* pValue )
@@ -264,3 +266,5 @@ SW_TEST_CASE( ImportConfigReadTest, SelectionTextFollowsNamesAndFilters )
     SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal2", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } } ] })" ) );
     SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "excludePatterns": ["*_n.*"] } } ] })" ) );
 }
+
+SW_TEST_FILE_END()

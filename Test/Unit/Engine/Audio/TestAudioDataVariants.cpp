@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAudioDataVariants )
+
 using namespace sw;
 
 namespace
@@ -282,3 +284,5 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listNode.size() ) );
     SW_EXPECT_EQUAL( graph.saveToString(), reloaded.saveToString() );
 }
+
+SW_TEST_FILE_END()

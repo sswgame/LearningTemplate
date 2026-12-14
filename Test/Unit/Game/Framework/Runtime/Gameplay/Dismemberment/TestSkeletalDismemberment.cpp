@@ -31,6 +31,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+SW_TEST_FILE_BEGIN( TestSkeletalDismemberment )
+
 using namespace sw;
 
 namespace
@@ -393,3 +395,5 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     }
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

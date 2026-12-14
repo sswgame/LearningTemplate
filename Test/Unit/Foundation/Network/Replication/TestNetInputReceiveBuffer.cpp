@@ -7,6 +7,8 @@
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetInputReceiveBuffer )
+
 // 비신뢰 입력 묶음 — 확인 기반 보내는 창(확인된 다음 틱부터 · 예산이 모자라면 오래된 것부터 · 틱이 건너뛰거나 줄 때), 받는 버퍼(창 · 빈틈없이 받은 다음 틱 ·
 // 깨진 묶음은 하나도 넣지 않는다 · 가장 새 틱을 따르는 창), 고정 길이(롤백 1 바이트 — 길이 칸 없음, 옛 배치와 같은 바이트) · 항목 스탬프.
 
@@ -291,3 +293,5 @@ SW_TEST_CASE( NetInputWindowTest, TrailingBytesLeaveTheBufferUntouched )
     SW_EXPECT_FALSE( buffer.read( reader ) );
     SW_EXPECT_NULL( buffer.find( 4 ) );
 }
+
+SW_TEST_FILE_END()

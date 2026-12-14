@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorPreferencesJSON )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -69,3 +71,5 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnmovableCorruptFileIsNotOverwritten )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( string( "{ broken" ), text );
 }
+
+SW_TEST_FILE_END()

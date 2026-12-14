@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDevConsole )
+
 using namespace sw;
 
 namespace
@@ -160,3 +162,5 @@ SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
     console.collectCompletions( "cle", listCandidate );
     SW_EXPECT_TRUE( VectorUtil::contains( listCandidate, string( "clear" ) ) );
 }
+
+SW_TEST_FILE_END()

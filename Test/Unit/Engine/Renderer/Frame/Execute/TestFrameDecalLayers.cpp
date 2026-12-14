@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameDecalLayers )
+
 using namespace sw;
 
 namespace
@@ -58,3 +60,5 @@ SW_TEST_CASE( FrameDecalLayersTest, DrawRunsStopAtDecalsOutsideTheViewLayers )
     // 모든 레이어를 보는 뷰는 레이어 1 데칼도 이어 묶는다.
     SW_EXPECT_EQUAL( 4u, FrameRenderState::FrameDecalDraw::findDrawRunEnd( listDecal, 0, 0xFFFFFFFFu, true ) );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
+SW_TEST_FILE_BEGIN( TestReplicationDormancy )
+
 // 복제 휴면 — 판이 오르지 않은 복제 객체는 연결마다의 평가에서 빠지고(평가 수가 깨어 있는 수에 비례), 받는 쪽에는 그대로 남으며, 바뀌면 깨어 다음 스냅샷에 실린다.
 
 using namespace sw;
@@ -131,3 +133,5 @@ SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapsho
     SW_EXPECT_EQUAL( uint8{ 11 }, pWoken->_buffer[0] );
     SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() );
 }
+
+SW_TEST_FILE_END()

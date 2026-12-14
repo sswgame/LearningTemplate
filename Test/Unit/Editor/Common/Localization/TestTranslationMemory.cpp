@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTranslationMemory )
+
 // TranslationMemoryTest — 번역 메모리의 일치: 같은 원문은 그대로, 정규화가 같거나 비슷한 원문은 근사 일치, 너무 다르면 없음. 유사도는 글자 단위, XML 왕복(nogpu).
 
 /**
@@ -73,3 +75,5 @@ SW_TEST_CASE( TranslationMemoryTest, SavingKeepsTheAssetIdentityHeader )
         SW_EXPECT_TRUE( text.find( "Open the door" ) != sw::string::npos );
     }
 }
+
+SW_TEST_FILE_END()

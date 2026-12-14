@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioEventEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -71,3 +73,5 @@ SW_TEST_CASE( AudioEventEditModelTest, EndDropsTheCopy )
     SW_EXPECT_TRUE( model.captureText().empty() ); // 고치는 중이 아니면 되돌릴 글이 없다
     SW_EXPECT_FALSE( model.applyText( "<AudioEventLibrary/>" ) );
 }
+
+SW_TEST_FILE_END()

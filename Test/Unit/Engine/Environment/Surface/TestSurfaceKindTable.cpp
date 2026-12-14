@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestSurfaceKindTable )
+
 using namespace sw;
 
 /**
@@ -153,3 +155,5 @@ SW_TEST_CASE_EACH( SurfaceKindTest, BrokenTableIsRejectedAtLoad, kArrBrokenSurfa
     SW_EXPECT_FALSE_MSG( table.loadFromDiskFile( path ), param._pXML );
     SW_EXPECT_TRUE( table._listKind.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlacementRule )
+
 using namespace sw;
 
 namespace
@@ -352,3 +354,5 @@ SW_TEST_CASE( PlacementRuleTest, WorldMatrixAlignsToTheNormal )
     SW_EXPECT_NEAR( 0.8f, upAxis._y, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, upAxis._z, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

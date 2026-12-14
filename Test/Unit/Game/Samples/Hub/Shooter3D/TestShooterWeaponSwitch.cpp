@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShooterWeaponSwitch )
+
 using namespace sw;
 
 namespace
@@ -84,3 +86,5 @@ SW_TEST_CASE( ShooterWeaponSwitchTest, NothingHappensWithoutATrigger )
     rig._pPawn->setButtonNames( { hashed_string( "Fire" ) } );
     SW_EXPECT_EQUAL( 1, rig.choose( 1, 0, 1.0f ) );
 }
+
+SW_TEST_FILE_END()

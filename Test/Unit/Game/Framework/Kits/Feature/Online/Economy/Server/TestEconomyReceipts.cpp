@@ -28,6 +28,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestEconomyReceipts )
+
 using namespace sw;
 
 namespace
@@ -1553,3 +1555,5 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
     SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._listReply[0] ) == EconomyResult::ReceiptPending );
 }
+
+SW_TEST_FILE_END()

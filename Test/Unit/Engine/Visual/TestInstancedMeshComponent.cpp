@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInstancedMeshComponent )
+
 using namespace sw;
 
 /**
@@ -36,3 +38,5 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
     }, true );
     SW_EXPECT_TRUE( baseCount > 0 );
 }
+
+SW_TEST_FILE_END()

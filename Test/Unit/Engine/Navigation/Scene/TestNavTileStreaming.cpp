@@ -24,6 +24,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavTileStreaming )
+
 using namespace sw;
 
 namespace
@@ -671,3 +673,5 @@ SW_TEST_CASE( NavTileStreamingTest, LinkNumberSurvivesOriginShift )
     SW_REQUIRE_TRUE( world._scene.shiftWorldOrigin( double3{ 1000.0, 0.0, 500.0 } ) );
     SW_EXPECT_EQUAL( linkID, pLink->computeCurrentLinkID() );
 }
+
+SW_TEST_FILE_END()

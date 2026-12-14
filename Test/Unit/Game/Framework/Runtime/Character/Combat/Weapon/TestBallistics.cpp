@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBallistics )
+
 // BallisticsTest — 앞 겨누기 · 포물선 발사 방향 · 낙차. 물리 씬 없이 설정된 중력만 읽는다(nogpu). 포탑이 셋을 묶어 쓰는 길은 Test/Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TestTurret.cpp.
 
 using namespace sw;
@@ -75,3 +77,5 @@ SW_TEST_CASE( BallisticsTest, DropGrowsWithTheSquareOfFlightTime )
     SW_EXPECT_TRUE( MathUtil::abs( longDrop - shortDrop * 4.0f ) < 1.0e-4f );
     SW_EXPECT_EQUAL( 0.0f, Ballistics::computeDrop( 20.0f, 100.0f, 0.0f ) );
 }
+
+SW_TEST_FILE_END()

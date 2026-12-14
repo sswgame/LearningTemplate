@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSoftReadRestoredField )
+
 using namespace sw;
 
 namespace
@@ -117,3 +119,5 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, BinaryUnknownTagInStructFieldIsOneOrpha
     SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._textureStreaming._poolMegabytes ); // 칸째 읽기 전 값(새 객체)으로 남았다
 }
+
+SW_TEST_FILE_END()

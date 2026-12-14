@@ -11,6 +11,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPhysicsScene2DJoint )
+
 using namespace sw;
 
 /**
@@ -188,3 +190,5 @@ SW_TEST_CASE( PhysicsScene2DJointTest, QueriesReturnTheCurrentGeneration )
     const vector<PhysicsBodyHandle>& listMoved = pScene->getMovedBodies();
     SW_EXPECT_TRUE( listMoved.size() == 1 && listMoved[0] == body );
 }
+
+SW_TEST_FILE_END()

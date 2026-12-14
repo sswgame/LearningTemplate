@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestServerList )
+
 using namespace sw;
 
 namespace
@@ -253,3 +255,5 @@ SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
     SW_EXPECT_TRUE( rig._model.getEntries().empty() );
     SW_EXPECT_EQUAL( uint64{ 4 }, rig._model.getRevision() );
 }
+
+SW_TEST_FILE_END()

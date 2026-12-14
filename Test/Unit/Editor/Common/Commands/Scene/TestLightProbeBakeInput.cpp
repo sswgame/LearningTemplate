@@ -16,87 +16,87 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestLightProbeBakeInput )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 라이트 원소 도우미입니다. */
+    struct LightProbeBakerTestInternal
     {
-        /** @brief 라이트 원소 도우미입니다. */
-        struct LightProbeBakerTestInternal
+        static GPULight makePointLight( const float3& position, float32 radius, float32 intensity )
         {
-            static GPULight makePointLight( const float3& position, float32 radius, float32 intensity )
-            {
-                GPULight light{};
-                light._positionRadius = float4{ position._x, position._y, position._z, radius };
-                light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
-                light._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
-                return light;
-            }
+            GPULight light{};
+            light._positionRadius = float4{ position._x, position._y, position._z, radius };
+            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
+            light._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
+            return light;
+        }
 
-            static GPULight makeDirectionalLight( const float3& direction, float32 intensity )
-            {
-                GPULight light{};
-                light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
-                light._directionType  = float4{ direction._x, direction._y, direction._z, static_cast<float32>( shaderslot::kLightTypeDirectional ) };
-                return light;
-            }
-        };
-
-        /**
-         * @brief 물리 씬 — 높이 0 의 무한한 바닥(위를 향한다) 하나입니다. 베이크가 쓰는 질의(레이캐스트)만 답하고 나머지는 닿지 않습니다.
-         * @details 실제 물리 백엔드 없이 가림 · 튕김의 식을 본다. 바닥보다 아래에서 쏘거나 위로 쏜 레이는 닿지 않는다.
-         */
-        class FloorPhysicsScene final : public FakePhysicsScene3D
+        static GPULight makeDirectionalLight( const float3& direction, float32 intensity )
         {
-        public:
-            bool raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, CastHit& outHit ) const override
-            {
-                (void)filter;
-                const bool bAway = origin._y <= 0.0f || direction._y >= 0.0f;
-                if ( bAway )
-                    return false;
-                const float32 distance = origin._y / -direction._y;
-                if ( distance > maxDistance )
-                    return false;
-                outHit           = CastHit{};
-                outHit._point    = float3{ origin._x + direction._x * distance, 0.0f, origin._z + direction._z * distance };
-                outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
-                outHit._distance = distance;
-                outHit._fraction = distance / maxDistance;
-                return true;
-            }
-        };
+            GPULight light{};
+            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
+            light._directionType  = float4{ direction._x, direction._y, direction._z, static_cast<float32>( shaderslot::kLightTypeDirectional ) };
+            return light;
+        }
+    };
 
-        /** @brief 바닥 위 1 m 의 프로브 2 × 1 × 2, 빨간 방향광(위에서 아래로), 레이 512 개, 반사율 0.5 입니다. 하늘은 부르는 쪽이 정한다. */
-        struct FloorBakeFixture
+    /**
+     * @brief 물리 씬 — 높이 0 의 무한한 바닥(위를 향한다) 하나입니다. 베이크가 쓰는 질의(레이캐스트)만 답하고 나머지는 닿지 않습니다.
+     * @details 실제 물리 백엔드 없이 가림 · 튕김의 식을 본다. 바닥보다 아래에서 쏘거나 위로 쏜 레이는 닿지 않는다.
+     */
+    class FloorPhysicsScene final : public FakePhysicsScene3D
+    {
+    public:
+        bool raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, CastHit& outHit ) const override
         {
-            FloorPhysicsScene    _physics;
-            LightProbeBakeInput  _input{};
-            LightProbeGridLayout _layout{};
+            (void)filter;
+            const bool bAway = origin._y <= 0.0f || direction._y >= 0.0f;
+            if ( bAway )
+                return false;
+            const float32 distance = origin._y / -direction._y;
+            if ( distance > maxDistance )
+                return false;
+            outHit           = CastHit{};
+            outHit._point    = float3{ origin._x + direction._x * distance, 0.0f, origin._z + direction._z * distance };
+            outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
+            outHit._distance = distance;
+            outHit._fraction = distance / maxDistance;
+            return true;
+        }
+    };
 
-            FloorBakeFixture()
-            {
-                _input._pPhysics      = &_physics;
-                GPULight light        = LightProbeBakerTestInternal::makeDirectionalLight( float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
-                light._colorIntensity = float4{ 1.0f, 0.0f, 0.0f, 2.0f }; // 바닥 튕김은 빨강만 — 하늘(파랑)과 채널로 가른다
-                _input._listLight.push_back( light );
-                _input._sampleCount  = 512;
-                _input._bounceAlbedo = 0.5f;
-                _layout._origin      = float3{ 0.0f, 1.0f, 0.0f };
-                _layout._spacing     = float3{ 1.0f, 1.0f, 1.0f };
-                _layout._countX      = 2;
-                _layout._countY      = 1;
-                _layout._countZ      = 2;
-            }
-        };
-    } // namespace
-} // namespace sw
+    /** @brief 바닥 위 1 m 의 프로브 2 × 1 × 2, 빨간 방향광(위에서 아래로), 레이 512 개, 반사율 0.5 입니다. 하늘은 부르는 쪽이 정한다. */
+    struct FloorBakeFixture
+    {
+        FloorPhysicsScene    _physics;
+        LightProbeBakeInput  _input{};
+        LightProbeGridLayout _layout{};
+
+        FloorBakeFixture()
+        {
+            _input._pPhysics      = &_physics;
+            GPULight light        = LightProbeBakerTestInternal::makeDirectionalLight( float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
+            light._colorIntensity = float4{ 1.0f, 0.0f, 0.0f, 2.0f }; // 바닥 튕김은 빨강만 — 하늘(파랑)과 채널로 가른다
+            _input._listLight.push_back( light );
+            _input._sampleCount  = 512;
+            _input._bounceAlbedo = 0.5f;
+            _layout._origin      = float3{ 0.0f, 1.0f, 0.0f };
+            _layout._spacing     = float3{ 1.0f, 1.0f, 1.0f };
+            _layout._countX      = 2;
+            _layout._countY      = 1;
+            _layout._countZ      = 2;
+        }
+    };
+} // namespace
 
 /**
  * @brief [LightProbeBakerTest] 점광의 감쇠는 셰이더와 같은 모양이다 — 반경 밖 0, 중심 쪽으로 (1 − d / r)²
  */
 SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
 {
-    using Internal           = sw::LightProbeBakerTestInternal;
+    using Internal           = LightProbeBakerTestInternal;
     const sw::GPULight light = Internal::makePointLight( sw::float3{ 0.0f, 4.0f, 0.0f }, 8.0f, 2.0f );
     sw::float3         toLight{};
     float32            attenuation = 0.0f;
@@ -114,7 +114,7 @@ SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
  */
 SW_TEST_CASE( LightProbeBakerTest, DirectLightSumsFacingLights )
 {
-    using Internal = sw::LightProbeBakerTestInternal;
+    using Internal = LightProbeBakerTestInternal;
     sw::LightProbeBakeInput input{};
     input._listLight.push_back( Internal::makeDirectionalLight( sw::float3{ 0.0f, -1.0f, 0.0f }, 1.5f ) );
     input._listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 2.0f, 0.0f }, 4.0f, 2.0f ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( LightProbeBakerTest, RefusesToBakeWithoutPhysics )
  */
 SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
 {
-    sw::FloorBakeFixture fixture;
+    FloorBakeFixture fixture;
     fixture._input._sky._zenithColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
     fixture._input._sky._horizonColor = sw::float3{ 0.0f, 0.0f, 1.0f };
     fixture._input._sky._groundColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
@@ -165,7 +165,7 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
     SW_EXPECT_TRUE( up._x < down._x );
 
     // 스카이가 없으면(세기 0) 하늘 채널의 계수는 모두 0 이다 — 대신 채울 기본 하늘이 없다.
-    sw::FloorBakeFixture noSky;
+    FloorBakeFixture noSky;
     sw::LightProbeGrid   darkGrid{};
     SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( noSky._layout, noSky._input, darkGrid ) );
     for ( uint32 basis = 0; basis < sw::SH9Color::kBasisCount; ++basis )
@@ -179,7 +179,7 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
  */
 SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )
 {
-    sw::FloorBakeFixture fixture;
+    FloorBakeFixture fixture;
     sw::LightProbeGrid   oneShot{};
     SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( fixture._layout, fixture._input, oneShot ) );
 
@@ -246,7 +246,7 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     input._pPhysics       = pOccluders.get();
     input._sampleCount    = 512;
     input._bounceAlbedo   = 0.5f;
-    sw::GPULight light    = sw::LightProbeBakerTestInternal::makeDirectionalLight( sw::float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
+    sw::GPULight light    = LightProbeBakerTestInternal::makeDirectionalLight( sw::float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
     light._colorIntensity = sw::float4{ 1.0f, 0.0f, 0.0f, 2.0f };
     input._listLight.push_back( light );
     input._sky._zenithColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
@@ -272,3 +272,5 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
         SW_EXPECT_EQUAL( 0.0f, grid._listProbe[1]._arrCoefficient[index] ); // 방 안 — 하늘도 직접광도 닿지 않는다
     }
 }
+
+SW_TEST_FILE_END()

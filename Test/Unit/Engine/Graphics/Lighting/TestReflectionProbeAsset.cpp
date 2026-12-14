@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionProbeAsset )
+
 using namespace sw;
 
 namespace
@@ -732,3 +734,5 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilteredImportanceSamplingMatchesTheRefe
     SW_EXPECT_TRUE( sunFiltered._mean * 2.0f < sunPlain._mean );
     SW_EXPECT_TRUE( sunFiltered._max * 4.0f < sunPlain._max );
 }
+
+SW_TEST_FILE_END()

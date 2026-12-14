@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUserSettingsSchemaXML )
+
 /**
  * @brief [UserSettingsSchemaXMLTest] 설정 · 선택지 · 품질 번들 · 판 올림을 정의 구조체의 PROPERTY 로 읽는다(작은 문법 칸 target · enabledWhen · platforms 는 손으로)
  */
@@ -115,3 +117,5 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, AutoDetectRuleChecksPlatformAndCapabili
     const sw::ScalabilityAutoDetectRule anyPlatform;
     SW_EXPECT_TRUE( anyPlatform.matches( probe ) ); // 빈 규칙은 무엇이든 맞는다(마지막 줄)
 }
+
+SW_TEST_FILE_END()

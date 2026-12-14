@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestKinematicVehicleTeleport )
+
 using namespace sw;
 
 /** @brief [KinematicVehicleTeleportTest] 결함: 순간이동한 탈것을 다음 틱이 모터의 옛 자리로 되돌렸다 — 새 자리에 서고, 운동을 지우는 순간이동이면 멈추며, 속도를 잇는 순간이동이면 이어 달린다 */
@@ -100,3 +102,5 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     manager.endPlay();
     restoredManager.endPlay();
 }
+
+SW_TEST_FILE_END()

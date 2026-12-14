@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioClipCache )
+
 using namespace sw;
 
 namespace
@@ -112,3 +114,5 @@ SW_TEST_CASE( AudioClipCacheTest, FileFormatComesFromTheSuffixRow )
     SW_EXPECT_TRUE( AudioClipAssetKind::findFileFormat( "game/music/theme.mp3" ) == AudioFileFormat::Other );
     SW_EXPECT_TRUE( AudioClipAssetKind::findFileFormat( "game/sfx/step.txt" ) == AudioFileFormat::Other );
 }
+
+SW_TEST_FILE_END()

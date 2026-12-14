@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMoveAnimation )
+
 // MoveAnimationTest — 움직인 거리에서 고르게 한 속도, 요를 짧은 쪽으로 최대 걸음만큼 돌리기(nogpu).
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( MoveAnimationTest, TurnTowardsTakesShortWayAndClamps )
     SW_EXPECT_NEAR( 1.1f * pi, turned, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, sw::MoveAnimationComponent::turnTowards( 1.0f, 1.0f, 0.5f ), 1e-6f );
 }
+
+SW_TEST_FILE_END()

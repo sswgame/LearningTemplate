@@ -16,6 +16,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestFileServeContentSource )
+
 using namespace sw;
 
 namespace
@@ -286,3 +288,5 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_EXPECT_FALSE( source.collectFiles( mount, listPath ) );
     SW_EXPECT_TRUE( listPath.empty() );
 }
+
+SW_TEST_FILE_END()

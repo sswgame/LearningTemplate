@@ -19,6 +19,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestAsymmetricHorrorRules )
+
 // 비대칭 공포 키트의 규칙: 카탈로그, 공격과 빈사, 들기와 갈고리, 치료, 발전기와 스킬 체크, 판자, 창틀, 사물함, 탈출구와 해치, 결과, 상태 왕복과 꾸민 바이트 거절. 키트 Game_AsymmetricHorror(nogpu).
 // 꾸민 바이트는 `writeState` 의 정상 바이트에서 칸 하나만 바꿔 넣는다. 칸의 자리는 `AsymmetricFixtureBytes` 가 형식대로 세고, 정상 값을 먼저 읽어 자리가 맞는지 본다.
 
@@ -1482,3 +1484,5 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, MatchDeterminism )
     };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<AsymmetricHorrorMatch>( setup, step, 180 ) );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
+SW_TEST_FILE_BEGIN( TestEditorScenarioFiles )
+
 using namespace sw;
 
 // 편집기 시나리오를 실행 없이 실행기의 읽기 · 단계 검사에 넣는다 — 편집기 단계는 편집기 모듈이 등록하므로 엔진의 ScenarioFilesTest 가 아니라 여기서 본다.
@@ -27,3 +29,5 @@ SW_TEST_CASE( EditorScenarioFilesTest, AllEditorScenariosParseResolveAndValidate
     }
     SW_EXPECT_TRUE( bGameScenario );
 }
+
+SW_TEST_FILE_END()

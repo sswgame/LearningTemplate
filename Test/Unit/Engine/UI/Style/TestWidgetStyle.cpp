@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWidgetStyle )
+
 using namespace sw;
 
 namespace
@@ -289,3 +291,5 @@ SW_TEST_CASE( UIStyleTest, OwnStyleSetsValueAndBitTogether )
     SW_EXPECT_NEAR( 32.0f, own.getValue()._fontSize, 0.0f );
     SW_EXPECT_TRUE( own.getValue()._transition == "Opacity 1 Linear" );
 }
+
+SW_TEST_FILE_END()

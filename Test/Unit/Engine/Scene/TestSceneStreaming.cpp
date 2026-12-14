@@ -27,6 +27,8 @@
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestSceneStreaming )
+
 using namespace sw;
 
 namespace
@@ -792,3 +794,5 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     SW_EXPECT_FALSE( streaming.isCellObject( boxID ) );
     SW_EXPECT_TRUE( subLevels.isSubLevelObject( boxID ) );
 }
+
+SW_TEST_FILE_END()

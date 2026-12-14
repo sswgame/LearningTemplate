@@ -11,6 +11,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCameraMode )
+
 using namespace sw;
 
 namespace
@@ -593,3 +595,5 @@ SW_TEST_CASE( CameraModeTest, ResetForgetsEverything )
     SW_EXPECT_EQUAL( state._armLength, -1.0f );
     SW_EXPECT_TRUE( state._bAimValid == SW_FALSE );
 }
+
+SW_TEST_FILE_END()

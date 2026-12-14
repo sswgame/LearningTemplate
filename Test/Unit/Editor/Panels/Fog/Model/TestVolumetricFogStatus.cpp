@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVolumetricFogStatus )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -25,3 +27,5 @@ SW_TEST_CASE( VolumetricFogStatusTest, EveryStateExplainsItself )
     SW_EXPECT_TRUE( VolumetricFogStatus::getSeverity( FogVolumeState::Disabled ) == VolumetricFogSeverity::Neutral );
     SW_EXPECT_TRUE( VolumetricFogStatus::getSeverity( FogVolumeState::Active ) == VolumetricFogSeverity::Active );
 }
+
+SW_TEST_FILE_END()

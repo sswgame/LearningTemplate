@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBuiltinAssetTypeActions )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -153,3 +155,5 @@ SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
         SW_EXPECT_TRUE( pKind->_pNewAssetTemplate == pTemplate );
     }
 }
+
+SW_TEST_FILE_END()

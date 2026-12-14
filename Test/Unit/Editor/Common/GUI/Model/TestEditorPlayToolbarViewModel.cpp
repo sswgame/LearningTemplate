@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorPlayToolbarViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -24,3 +26,5 @@ SW_TEST_CASE( EditorPlayToolbarViewModelTest, StepFrameCountIsClamped )
     model.clampStepFrameCount();
     SW_EXPECT_EQUAL( 25, model.getUIState()._stepFrameCount );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorModuleCommandlets )
+
 using namespace sw;
 
 namespace
@@ -79,3 +81,5 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EditorModuleSessionLoadsLazily )
     const EditorModuleHeadlessSession editorModule;
     SW_EXPECT_EQUAL( 0u, editorModule.getLoadCount() );
 }
+
+SW_TEST_FILE_END()

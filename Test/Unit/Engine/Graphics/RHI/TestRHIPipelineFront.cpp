@@ -16,6 +16,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
 
+SW_TEST_FILE_BEGIN( TestRHIPipelineFront )
+
 using namespace sw;
 
 /**
@@ -104,3 +106,5 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
     SW_EXPECT_EQUAL( 1u, mask );
     SW_EXPECT_NOT_EQUAL( 0u, RHIShaderRequest::toVertexSlotMask( mask ) );
 }
+
+SW_TEST_FILE_END()

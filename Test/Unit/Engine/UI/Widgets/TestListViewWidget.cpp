@@ -18,6 +18,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestListViewWidget )
+
 // ListViewWidgetTest — 가상 목록: 보이는 줄 + 1 만 만들고, 한 줄 스크롤은 한 위젯만 다시 잇고, 항목이 적으면 남는 줄을 접는다. 위젯 트리만 돈다(nogpu).
 
 using namespace sw;
@@ -125,3 +127,5 @@ SW_TEST_CASE( ListViewWidgetTest, WheelScrollsUntilTheEnd )
     SW_EXPECT_EQUAL( 20.0f, list.getScrollOffset() );
     SW_EXPECT_FALSE( list.onPointerEvent( wheel, UIRoutePhase::Bubble ).isHandled() );
 }
+
+SW_TEST_FILE_END()

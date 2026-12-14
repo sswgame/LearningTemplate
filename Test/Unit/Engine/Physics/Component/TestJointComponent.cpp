@@ -26,6 +26,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestJointComponent )
+
 using namespace sw;
 
 /**
@@ -65,3 +67,5 @@ SW_TEST_CASE( JointComponentTest, ConeNormalAxisIsOrthogonalized )
     manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pJoint->getJointHandle().isValid() );
 }
+
+SW_TEST_FILE_END()

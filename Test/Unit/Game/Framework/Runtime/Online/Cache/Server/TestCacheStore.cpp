@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestCacheStore )
+
 // CacheStoreTest — 휘발성 저장의 메모리 구현과 라우터: 키 · 크기 · 점수 형식 검사, 조건 쓰기 · 비교 후 쓰기(임대), 게으른 만료, 정수 증감,
 // 정렬 집합의 순서(큰 점수 · 같은 점수는 멤버 바이트 역순) · 순위 · 범위, 값과 정렬 집합의 종류 충돌, 발행/구독, 내린 뒤의 Unavailable,
 // 라우터의 답 나눠 주기 · 주인 몫 · 채널 공유 · 내릴 때 정확히 한 번. 시계는 손으로 민다(nogpu).
@@ -584,3 +586,5 @@ SW_TEST_CASE( CacheStoreTest, RouterShutdownAnswersPendingExactlyOnce )
     SW_EXPECT_EQUAL( 0, router.poll() );
     channel.reset(); // 무효가 된 구독을 풀어도 내린 앞을 부르지 않는다
 }
+
+SW_TEST_FILE_END()

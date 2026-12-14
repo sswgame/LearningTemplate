@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSaveFileLock )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -102,3 +104,5 @@ SW_TEST_CASE( EditorSaveFileLockTest, LedgerOfAnEndedSessionIsRestored )
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( path ) );
     SW_EXPECT_FALSE( FileUtil::isFolder( sessionFolder ) );
 }
+
+SW_TEST_FILE_END()

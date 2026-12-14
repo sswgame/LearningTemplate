@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLiveEventRules )
+
 using namespace sw;
 
 namespace
@@ -98,3 +100,5 @@ SW_TEST_CASE( LiveEventRulesTest, InvalidDefinitionsAreRejected )
     overRollout._rolloutBasisPoints = 10001;
     SW_EXPECT_FALSE( LiveEventRules::isValid( overRollout ) );
 }
+
+SW_TEST_FILE_END()

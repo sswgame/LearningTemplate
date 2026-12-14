@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileSession )
+
 // FileSessionTest — 프로세스 파일 세션: 주인이 살았는지는 세션의 OS 잠금으로만 가린다. 잠금을 쥔 세션은 거두지 않고, 끝난 세션은 기록에 남은 임시만 지운다
 // (기록 밖의 같은 꼴 이름 · 사용자 파일 `x.tmp12_3` 은 남긴다). 첫 쓰기가 끊긴 임시(대상 없음)도 거둔다. 한 프로세스 안의 세션 둘(같은 pid)도 산 쪽과 끝난 쪽을 가른다(nogpu).
 
@@ -190,3 +192,5 @@ SW_TEST_CASE( FileSessionTest, RecoveryRunsOnlyWhereLocksTellEndedOwners )
     FileSession::recoverAbandoned( root );
     SW_EXPECT_EQUAL( FileSession::kHasProcessFileLock == false, FileUtil::isFolder( endedFolder ) );
 }
+
+SW_TEST_FILE_END()

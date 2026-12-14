@@ -17,6 +17,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestNetLockstep )
+
 // 결정적 네트워크 키트 — 락스텝(셋이 같은 입력으로 같은 상태, 체크섬 비동기 감지, 입력 · 체크섬 창, 범위 밖 설정 거절)과
 // 롤백(지연 · 손실 망에서 예측 → 되감기 → 양쪽 확정 상태 일치, 너무 앞서면 멈춤, 받는 창, 범위 밖 설정 거절). 루프백 클러스터 위에서 손 시각으로 돈다.
 
@@ -651,3 +653,5 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputRejectsTrailingBytesAndTruncation )
     SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, listTruncated ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, listExact ) );
 }
+
+SW_TEST_FILE_END()

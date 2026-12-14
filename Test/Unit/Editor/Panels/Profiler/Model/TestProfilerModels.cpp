@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProfilerModels )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -666,3 +668,5 @@ SW_TEST_CASE( ProfilerTimelineViewModelTest, CallTreeAddsEveryFrameSinceTheLastD
     model.updateCallTree( timeline, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 4u, model.getCallTree().getFrameCount() );
 }
+
+SW_TEST_FILE_END()

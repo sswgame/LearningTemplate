@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHexUtil )
+
 using namespace sw;
 
 SW_TEST_CASE( HexUtilTest, EncodesBytesInOrderWithChosenCase )
@@ -67,3 +69,5 @@ SW_TEST_CASE( HexUtilTest, DecodesAnyCaseAndRejectsMalformedText )
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listByte.size() );
     SW_EXPECT_EQUAL( static_cast<uint8>( 0xC3 ), listByte[1] );
 }
+
+SW_TEST_FILE_END()

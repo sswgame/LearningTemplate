@@ -14,6 +14,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestRHIUploadPhase )
+
 using namespace sw;
 
 namespace
@@ -105,3 +107,5 @@ SW_TEST_CASE( RHIUploadPhaseTest, PhaseAliveAtPassRecordingStops )
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
+
+SW_TEST_FILE_END()

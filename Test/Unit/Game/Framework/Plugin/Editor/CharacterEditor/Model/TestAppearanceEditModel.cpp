@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -91,3 +93,5 @@ SW_TEST_CASE( AppearanceEditModelTest, AParamWithoutAGroupHasNoPartner )
     const CustomizationParamDef chin = makeSlider( "chin", "", 1.0f );
     SW_EXPECT_FALSE( AppearanceEditModel::isSymmetryPartner( nose, chin ) );
 }
+
+SW_TEST_FILE_END()

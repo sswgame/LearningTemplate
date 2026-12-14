@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBuildConfig )
+
 using namespace sw;
 
 /**
@@ -46,3 +48,5 @@ SW_TEST_CASE( BuildConfigTest, TargetNameMatchesTheCodeMacros )
     SW_EXPECT_EQUAL( targetName != "Server", build::kWithClientCode );
     SW_EXPECT_EQUAL( targetName != "Client", build::kWithServerCode );
 }
+
+SW_TEST_FILE_END()

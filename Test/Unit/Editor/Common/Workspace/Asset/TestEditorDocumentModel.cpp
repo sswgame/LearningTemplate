@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDocumentModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -62,3 +64,5 @@ SW_TEST_CASE( EditorDocumentModelTest, FailedReadKeepsOpenDocument )
     SW_EXPECT_TRUE( model.getText().empty() );
     SW_EXPECT_EQUAL( -1, model.getSelected() );
 }
+
+SW_TEST_FILE_END()

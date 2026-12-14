@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationScratch )
+
 // AutomationScratchTest — 작업 도메인(`scratch/`)이 이 프로세스의 실행 뿌리 아래로 풀린다. 나란히 도는 실행(백엔드마다 하나)의 사본이 이 프로세스의 콘텐츠 트리에 없는 근거다(nogpu).
 
 /**
@@ -74,3 +76,5 @@ SW_TEST_CASE( AutomationScratchTest, ScratchFolderOutsideTheTableDomainIsRefused
     SW_REQUIRE_EQUAL( 1u, wrongContext.countWithLogID( "AutomationScratch.Invalid" ) );
     SW_EXPECT_TRUE( wrongContext.joinMessages().find( "ContentFolders.json" ) != sw::string::npos );
 }
+
+SW_TEST_FILE_END()

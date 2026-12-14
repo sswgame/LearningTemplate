@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAutosaveRestoreRequest )
+
 /**
  * @brief [EditorAutosaveRestoreRequestTest] 앞 줄을 지워 번호가 당겨져도 사본 id 로 같은 후보를 찾고, 지운 후보는 찾지 않는다
  */
@@ -32,3 +34,5 @@ SW_TEST_CASE( EditorAutosaveRestoreRequestTest, FindsTheRequestedCopyAfterRowsSh
 
     SW_EXPECT_FALSE( EditorAutosaveCommands::findRecoverableIndex( listEntry, "autosave/maps_a.scene.xml/1.scene.xml", index ) );
 }
+
+SW_TEST_FILE_END()

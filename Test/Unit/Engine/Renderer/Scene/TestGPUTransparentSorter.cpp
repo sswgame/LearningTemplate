@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUTransparentSorter )
+
 // GPUTransparentSorterTest — 투명 정렬 순서(정렬 레이어 키, 깊이, 후보 번호)와 추가 뷰 순번 테이블. 디바이스도 씬도 없음(nogpu).
 
 /**
@@ -281,3 +283,5 @@ SW_TEST_CASE( GPUTransparentSorterTest, RefractionBandDrawsFirst )
     const sw::GPUTransparentSortKey particle{ 0u, 100.0f, 0u };
     SW_EXPECT_TRUE( sw::GPUTransparentSorter::isBatchDrawnBeforeParticle( glass, particle ) );
 }
+
+SW_TEST_FILE_END()

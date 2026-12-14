@@ -8,40 +8,40 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentHash )
+using namespace sw;
+
 /**
  * @file TestContentHash.cpp
  * @brief 쿠킹 판정이 쓰는 내용 해시(`ContentHash::computeBytes`)의 값과 영속 해시 캐시(`ContentHashCacheSubsystem::load` · `save`)를 굳히는 테스트입니다.
  * @details 해시는 원시 바이트의 FNV-1a 64 입니다. 값이 바뀌면 모든 쿠킹 기록(`.cookrec`)이 낡아 한 번에 다시 굽게 되므로 고정 값으로 단언한다.
  *          캐시 테스트는 서비스의 캐시가 아니라 따로 지은 캐시 둘(앞 프로세스 · 뒤 프로세스 자리)로 한다.
  */
-namespace sw
+namespace
 {
-    namespace
+    vector<uint8> makeBytes( const utf8* pText )
     {
-        vector<uint8> makeBytes( const utf8* pText )
+        vector<uint8> bytes;
+        for ( const utf8* pChar = pText; *pChar != '\0'; ++pChar )
         {
-            vector<uint8> bytes;
-            for ( const utf8* pChar = pText; *pChar != '\0'; ++pChar )
-            {
-                bytes.push_back( static_cast<uint8>( *pChar ) );
-            }
-            return bytes;
+            bytes.push_back( static_cast<uint8>( *pChar ) );
         }
+        return bytes;
+    }
 
-        /** @brief @p path 에 @p pText 를 쓰고 쓰기 시각을 한 시간 전으로 돌립니다(바깥 도구가 오래전에 쓴 파일 — 시간 창 밖이라 캐시된다). */
-        void writeHourOldFile( const AbsolutePath& path, const utf8* pText )
-        {
-            SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
-            const int64 hourAgo = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
-            SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, hourAgo ).has_value() );
-        }
+    /** @brief @p path 에 @p pText 를 쓰고 쓰기 시각을 한 시간 전으로 돌립니다(바깥 도구가 오래전에 쓴 파일 — 시간 창 밖이라 캐시된다). */
+    void writeHourOldFile( const AbsolutePath& path, const utf8* pText )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
+        const int64 hourAgo = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, hourAgo ).has_value() );
+    }
 
-        AbsolutePath makeCachePath()
-        {
-            return AbsolutePath::tryMake( test::makeScratchPath( "ContentHashCacheSubsystem.bin" ).str() ).value();
-        }
-    } // namespace
-} // namespace sw
+    AbsolutePath makeCachePath()
+    {
+        return AbsolutePath::tryMake( test::makeScratchPath( "ContentHashCacheSubsystem.bin" ).str() ).value();
+    }
+} // namespace
 
 using namespace sw;
 
@@ -186,3 +186,5 @@ SW_TEST_CASE( ContentHashTest, OwnRewriteOfTheSameSizeIsSeenAtOnce )
     // 지운 파일은 값이 아니라 오류다(0 으로 접으면 "없던 입력" 기록과 같아진다). 스트림 해시는 크기를 조용히 묻고(getFileStat) 없음을 오류(NotFound)로 돌려주므로 로그는 없다 — 판단은 부른 쪽 몫이다.
     SW_EXPECT_FALSE( ContentHash::computeFile( path ).has_value() );
 }
+
+SW_TEST_FILE_END()

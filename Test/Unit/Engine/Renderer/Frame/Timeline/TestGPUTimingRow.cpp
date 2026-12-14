@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUTimingRow )
+
 using namespace sw;
 
 /**
@@ -96,3 +98,5 @@ SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
     SW_EXPECT_TRUE( listRow[0]._name == "Opaque" );
     SW_EXPECT_NEAR( 1.0, listRow[0]._milliseconds, 1e-9 );
 }
+
+SW_TEST_FILE_END()

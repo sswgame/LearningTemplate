@@ -5,6 +5,8 @@
 #include "Foundation/Network/Message/NetSendBudget.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSendBudget )
+
 // 보내기 예산 — 메시지 상한으로 자르기, 키트 틱 예산이 연결 상한을 따름.
 
 using namespace sw;
@@ -55,3 +57,5 @@ SW_TEST_CASE( NetSendBudgetTest, KitTickBudgetFollowsTheConnectionCap )
     SW_EXPECT_EQUAL( 1000, NetSendBudget::computeTickBudget( 1000, 20000, Duration::zero() ) );
     SW_EXPECT_EQUAL( 600, NetSendBudget::computeTickBudget( 600, 100000, Duration::fromSeconds( 1.0 / 60.0 ) ) ); // MMO 기본 · 60 Hz — 몫 833
 }
+
+SW_TEST_FILE_END()

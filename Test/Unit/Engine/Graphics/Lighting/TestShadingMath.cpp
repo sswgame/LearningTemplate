@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShadingMath )
+
 using namespace sw;
 using shadermath::ShadingMath;
 
@@ -448,3 +450,5 @@ SW_TEST_CASE( ShadingMathTest, ProbeNextToEmissiveSurfaceStaysVisibleToNearbyFlo
     // 거리는 셀 대각선을 넘지 않는다(닿지 않은 광선과 같은 상한).
     SW_EXPECT_NEAR( kMaxMoment, ShadingMath::computeProbeMomentDistance( 1.6f, kCellSize, kMaxMoment ), 0.0f );
 }
+
+SW_TEST_FILE_END()

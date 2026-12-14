@@ -11,6 +11,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAutomationWatchGroup )
+
 using namespace sw;
 
 namespace
@@ -108,3 +110,5 @@ SW_TEST_CASE( AutomationWatchGroupTest, EnumValueIsEnumeratorName )
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_TRUE( value._text.find( "no ENUM() name" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

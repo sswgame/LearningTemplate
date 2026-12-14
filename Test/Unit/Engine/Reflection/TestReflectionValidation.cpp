@@ -22,6 +22,8 @@ namespace sw
                             &ValidatedSubject::validateRange );
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestReflectionValidation )
+
 namespace
 {
     /** @brief 결과 중 메시지에 @p pText 가 든 것의 수입니다. */
@@ -205,3 +207,5 @@ SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
     SW_LOG_INFO_ID( "ReflectionValidationTest.NestedElementCost", "Validation of %# sequence elements: %# ns per element", kElementCount,
                     elapsedNanoseconds / static_cast<int64>( kElementCount * kRepeatCount ) );
 }
+
+SW_TEST_FILE_END()

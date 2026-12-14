@@ -15,6 +15,8 @@
 #include "Unit/Engine/Asset/AssetRefSample.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestAssetRef )
+
 using namespace sw;
 
 namespace
@@ -281,3 +283,5 @@ SW_TEST_CASE( AssetRefTest, UnionKindAcceptsItsMemberKindsPaths )
     SW_EXPECT_TRUE( AssetRefBase::isPathOfTarget( "game/sfx/wind.audiograph.xml", AudioPlayableAsset::kAssetType ) );
     SW_EXPECT_FALSE( AssetRefBase::isPathOfTarget( "game/music/theme.music.xml", AudioPlayableAsset::kAssetType ) );
 }
+
+SW_TEST_FILE_END()

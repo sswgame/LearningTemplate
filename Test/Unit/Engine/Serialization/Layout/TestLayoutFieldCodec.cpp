@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLayoutFieldCodec )
+
 using namespace sw;
 
 namespace
@@ -126,3 +128,5 @@ SW_TEST_CASE( LayoutFieldCodecTest, BoundedFloatRefusesNonFiniteAndOutOfRange )
     SW_EXPECT_TRUE( LayoutFieldCodec::readBoundedFloat32( reader, -3.2, 3.2, yaw ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( 3.0f, yaw );
 }
+
+SW_TEST_FILE_END()

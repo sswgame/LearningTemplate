@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWrinkleMap )
+
 // WrinkleMapTest — 표정 가중치 → 영역 마스크 가중치: 출처 가중치 × 표정 가중치의 합, 강도, 같은 채널 합산 뒤 자르기, 모르는 표정 검사(nogpu).
 
 namespace
@@ -66,3 +68,5 @@ SW_TEST_CASE( WrinkleMapTest, ReportsUnknownExpressions )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listMissing.size() );
     SW_EXPECT_TRUE( listMissing[0] == sw::hashed_string( "Squint" ) );
 }
+
+SW_TEST_FILE_END()

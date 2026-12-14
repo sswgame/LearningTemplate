@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorFolderListing )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -95,3 +97,5 @@ SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
     SW_EXPECT_EQUAL( 1u, Util::find( listEntry, "raw/x/textures/brick.png" )->_subAssetCount );
     SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( listEntry, "x/textures/brick.dds" )->_ownerSourceID );
 }
+
+SW_TEST_FILE_END()

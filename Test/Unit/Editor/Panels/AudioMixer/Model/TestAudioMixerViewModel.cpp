@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioMixerViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -32,3 +34,5 @@ SW_TEST_CASE( AudioMixerViewModelTest, CommandsWithoutBusesDoNothing )
     model.postSelectedEvent();
     SW_EXPECT_EQUAL( 5u, model.getSelectedEvent() );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestJSONWriter )
+
 namespace
 {
     /** @brief 문자열 값 하나만 쓴 결과입니다(따옴표 포함). */
@@ -244,3 +246,5 @@ SW_TEST_CASE( JSONWriterTest, FinishHandsOutOnlyCompleteText )
     borrowed.valueNull();
     SW_EXPECT_FALSE( borrowed.finish().has_value() ); // 버퍼를 받은 쓰기기는 꺼낼 글이 없다
 }
+
+SW_TEST_FILE_END()

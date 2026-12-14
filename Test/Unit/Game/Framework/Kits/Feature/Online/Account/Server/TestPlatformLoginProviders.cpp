@@ -22,6 +22,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestPlatformLoginProviders )
+
 using namespace sw;
 
 namespace
@@ -699,3 +701,5 @@ SW_TEST_CASE( AppleLoginProviderTest, RevokesTheRefreshToken )
     rig._http._revokeBody.clear();
     SW_EXPECT_TRUE( rig.revoke( "R-4" )._bUnavailable == SW_TRUE );
 }
+
+SW_TEST_FILE_END()

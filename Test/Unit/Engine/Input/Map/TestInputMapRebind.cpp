@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestInputMapRebind )
+
 using namespace sw;
 
 namespace
@@ -202,3 +204,5 @@ SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
     SW_EXPECT_EQUAL( uint32{ 0 }, secondCount );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

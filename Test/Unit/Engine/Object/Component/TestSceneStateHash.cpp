@@ -31,6 +31,8 @@
 #include <limits>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestSceneStateHash )
+
 using namespace sw;
 
 namespace
@@ -534,3 +536,5 @@ SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 }
+
+SW_TEST_FILE_END()

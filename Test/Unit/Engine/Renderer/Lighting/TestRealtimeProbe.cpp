@@ -25,6 +25,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Renderer/Lighting/SceneVoxelReference.h"
 
+SW_TEST_FILE_BEGIN( TestRealtimeProbe )
+
 // SceneVoxelGridTest · SceneVoxelizerTest · RealtimeProbeTest — 실시간 프로브 갱신의 CPU 쪽(결정 기록 5-5 R5 · R6). 디바이스 없음(nogpu).
 //
 // GPU 컴퓨트(scene_voxelize.hlsl · probe_update.hlsl)는 여기서 돌지 않는다. 대신 컴퓨트가 읽는 입력 행(칠할 일 · 프로브 갱신)을 CPU 기준 구현(SceneVoxelReference — 셰이더와 같은 식)으로
@@ -1192,3 +1194,5 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     SW_EXPECT_EQUAL( size_t( 0 ), listLight.size() );
     SW_EXPECT_TRUE( probeElement.getElements() == nullptr );
 }
+
+SW_TEST_FILE_END()

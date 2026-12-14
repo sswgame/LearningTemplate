@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPropertyUnits )
+
 // PropertyUnitsTest — PROPERTY 의 `Units` 메타가 값이 저장된 단위와 맞는지 등록된 모든 타입에서 본다(GameFramework 에 둬 HP 바 비율도 늘 본다).
 
 namespace
@@ -139,3 +141,5 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
     SW_EXPECT_TRUE( ratioCount >= 3 );
     SW_EXPECT_TRUE_MSG( offenders.size() == 0, offenders.c_str() );
 }
+
+SW_TEST_FILE_END()

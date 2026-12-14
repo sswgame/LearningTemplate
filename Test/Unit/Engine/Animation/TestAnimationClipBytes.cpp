@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationClipBytes )
+
 using namespace sw;
 
 namespace
@@ -228,3 +230,5 @@ SW_TEST_CASE( RawAnimationCodecBytesTest, WrappedLengthAndNonFiniteRateAreRefuse
     XTestUtil::patch( nanRate, sizeof( uint32 ), 0x7FC00000u );
     SW_EXPECT_FALSE( codec.sample( nanRate.data(), nanRate.size(), 0.0f, pose, nullptr ) );
 }
+
+SW_TEST_FILE_END()

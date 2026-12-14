@@ -11,6 +11,8 @@
 #include <mutex>
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestLinearAllocator )
+
 using namespace sw;
 
 // ------------------------------------------------------------------------------
@@ -207,3 +209,5 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
     }
     SW_EXPECT_TRUE_MSG( corruptedCount == 0, "다른 스레드의 할당이 내가 쓴 바이트를 덮었다" );
 }
+
+SW_TEST_FILE_END()

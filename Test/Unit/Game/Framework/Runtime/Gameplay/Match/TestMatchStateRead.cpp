@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestMatchStateRead )
+
 // MatchState 상태 읽기. 결함: 팀 −1 과 범위 밖 공격자 번호를 받아 `reportKill` 이 팀 · 참가자 목록 밖을 읽었다.
 
 namespace
@@ -104,3 +106,5 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
     SW_EXPECT_TRUE( state.getWinningTeam() == 1 );
     SW_EXPECT_EQUAL( 1, state.findTeam( 1 )->_placement );
 }
+
+SW_TEST_FILE_END()

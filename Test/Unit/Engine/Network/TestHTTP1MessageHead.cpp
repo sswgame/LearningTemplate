@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHTTP1MessageHead )
+
 using namespace sw;
 
 namespace
@@ -180,3 +182,5 @@ SW_TEST_CASE( HTTP1MessageHeadTest, StatusCodeIsThreeDigitsInRange )
     }
     SW_EXPECT_EQUAL( 599, status ); // 실패는 출력을 바꾸지 않는다
 }
+
+SW_TEST_FILE_END()

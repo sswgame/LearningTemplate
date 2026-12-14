@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainLayerRule )
+
 using namespace sw;
 
 /**
@@ -156,3 +158,5 @@ SW_TEST_CASE( TerrainLayerRuleTest, HeightfieldWorldQueryAppliesRules )
     field.setLayerRules( vector<TerrainLayerRule>{} );
     SW_EXPECT_NEAR( 1.0f, field.computeLayerWeightsAt( 1.0f, 1.0f ).get( 0 ), 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

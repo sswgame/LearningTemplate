@@ -32,6 +32,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceReplayKey )
+
 using namespace sw;
 
 namespace
@@ -304,3 +306,5 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     }
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

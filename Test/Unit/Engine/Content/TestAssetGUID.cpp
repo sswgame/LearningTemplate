@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetGUID )
+
 using namespace sw;
 
 namespace
@@ -135,3 +137,5 @@ SW_TEST_CASE( AssetGUIDTest, WriteRefusesABrokenDeclaration )
     SW_EXPECT_FALSE( AssetGUIDHeader::write( "<?xml version=\"1.0\"\n<Root/>", guid ).has_value() );
     SW_EXPECT_TRUE( AssetGUIDHeader::write( "<?xml version=\"1.0\"?>\n<Root/>", guid ).has_value() );
 }
+
+SW_TEST_FILE_END()

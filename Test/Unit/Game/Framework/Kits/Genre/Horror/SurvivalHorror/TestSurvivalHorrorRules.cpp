@@ -21,6 +21,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestSurvivalHorrorRules )
+
 // 생존 공포 키트의 규칙: 카탈로그, 정신력과 손전등, 격자 가방 · 상자 · 조합, 세이브 제한, 열쇠 · 다이얼 · 순서 퍼즐, 문서와 단서 보드, 턴제 초자연 전투, 상태 왕복과 꾸민 바이트 거절. 키트 Game_SurvivalHorror(nogpu).
 // 꾸민 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다.
 
@@ -1561,3 +1563,5 @@ SW_TEST_CASE( SurvivalHorrorTest, NoDarkRegionMeansNoDarkRoom )
     SW_EXPECT_FALSE( stage.isDarkArea( plain ) );
     SW_EXPECT_TRUE( stage.isDarkArea( dark ) );
 }
+
+SW_TEST_FILE_END()

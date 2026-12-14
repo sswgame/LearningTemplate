@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStringPool )
+
 using namespace sw;
 
 // StringPoolTest — 직렬화 문자열 풀: 사전 정의 이름은 제 번호, 동적 문자열은 한 번만 등록, 비우기, Archive · 바이트 버퍼 왕복(동적 표만),
@@ -99,3 +101,5 @@ SW_TEST_CASE( StringPoolTest, BinaryBufferRoundTripAndRejectsBadInput )
     size_t tooManyOffset = 0;
     SW_EXPECT_FALSE( loaded.load( tooMany.data(), tooMany.size(), tooManyOffset ) );
 }
+
+SW_TEST_FILE_END()

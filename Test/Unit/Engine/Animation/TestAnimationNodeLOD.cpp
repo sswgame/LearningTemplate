@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationNodeLOD )
+
 using namespace sw;
 
 namespace
@@ -111,3 +113,5 @@ SW_TEST_CASE( AnimationNodeLODTest, BlendSpaceFoldsToHeaviestSample )
     SW_EXPECT_NEAR( 1.0f, listWeight[0], 0.0f );
     SW_EXPECT_NEAR( 0.0f, listWeight[1], 0.0f );
 }
+
+SW_TEST_FILE_END()

@@ -24,6 +24,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
+
 using namespace sw;
 
 namespace
@@ -1496,3 +1498,5 @@ SW_TEST_CASE( MatchQueueLogicTest, KitConfigRequiresThePolicies )
     MatchmakingKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 }
+
+SW_TEST_FILE_END()

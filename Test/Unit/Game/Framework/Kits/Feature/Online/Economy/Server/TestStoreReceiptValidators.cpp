@@ -22,6 +22,8 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJwsTestSigner.h"
 
+SW_TEST_FILE_BEGIN( TestStoreReceiptValidators )
+
 using namespace sw;
 
 namespace
@@ -1057,3 +1059,5 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnsignableTokenSendsNothing )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );
     SW_EXPECT_TRUE( rig._listTransactionPath.empty() );
 }
+
+SW_TEST_FILE_END()

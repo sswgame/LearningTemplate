@@ -7,6 +7,8 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSecurityLoginCrypto )
+
 using namespace sw;
 
 namespace
@@ -100,3 +102,5 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, RandomFillsAndMissingProviderFails )
     NetSecurityPasswordHasher missingHasher{ nullptr };
     SW_EXPECT_FALSE( missingHasher.computePasswordHash( "x", arrOut, 16, NetSecurityLoginCryptoTestUtil::makeSmallParams(), arrOut, 16 ) );
 }
+
+SW_TEST_FILE_END()

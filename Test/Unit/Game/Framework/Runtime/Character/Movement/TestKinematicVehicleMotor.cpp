@@ -13,6 +13,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestKinematicVehicleMotor )
+
 using namespace sw;
 
 // 결함 511b3359(높은 프레임률에서 걸음이 없는 프레임의 부스트 · 점프 누름이 사라졌다): 프레임 시간은 눌림을 쥐는 `advance` 만 받고, 한 걸음(`update`)은 고정 스텝만 받는다 —
@@ -327,3 +329,5 @@ SW_TEST_CASE( KinematicVehicleMotorTest, PressInAFrameWithoutAStepReachesTheNext
     }
     SW_EXPECT_EQUAL( 1, jumpCount );
 }
+
+SW_TEST_FILE_END()

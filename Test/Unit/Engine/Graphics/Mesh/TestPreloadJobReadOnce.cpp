@@ -14,6 +14,8 @@
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestPreloadJobReadOnce )
+
 using namespace sw;
 
 // PreloadJobTest — (메시 층에 둔다: 메시 파일을 지어야 한다) 프리로드 세트: 고정하는 종류(메시)는 캐시의 로드가 곧 읽기라 파일을 한 번만 읽는다(감사 A-19). 읽기는 지금 콘텐츠 소스를 감싼 가짜가 센다(nogpu).
@@ -140,3 +142,5 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     }
     queue.shutdown();
 }
+
+SW_TEST_FILE_END()

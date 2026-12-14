@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestRichText )
+
 /** @brief [RichTextTest] 포갠 태그 — "a[b]b[color=#ff0000]c[/color][/b]d" 는 평문 "abcd", 구간 b(굵게) · c(굵게 + 빨강) */
 SW_TEST_CASE( RichTextTest, ParsesNestedTags )
 {
@@ -104,3 +106,5 @@ SW_TEST_CASE( RichTextTest, LayoutSplitsRunsAtSpanBoundaries )
     const sw::float2 measured = layout.measure( parsed._plainText, style, 0.0f, &parsed._listSpan );
     SW_EXPECT_NEAR( result._size._x, measured._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

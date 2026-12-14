@@ -14,164 +14,164 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestContainerBench )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 열거형 키 해시를 잴 열거형입니다. */
+    enum class ContainerBenchKind : uint32
     {
-        /** @brief 열거형 키 해시를 잴 열거형입니다. */
-        enum class ContainerBenchKind : uint32
+        First,
+    };
+
+    struct ContainerBenchInternal
+    {
+        static constexpr uint32 kHashCount   = 10000000;
+        static constexpr uint32 kKeyCount    = 100000;
+        static constexpr uint32 kRepeatCount = 1000000;
+
+        /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
+        static int64 toNanosPer1000( int64 elapsedNanos, uint64 opCount ) { return elapsedNanos * 1000 / static_cast<int64>( opCount ); }
+
+        /** @brief `DefaultHash<T>` 를 @p makeKey( i ) 로 만든 키 `kHashCount` 개에 부른 시간을 로그로 남깁니다. */
+        template <typename T, typename TMakeKey>
+        static void measureDefaultHash( const utf8* pKeyName, TMakeKey&& makeKey )
         {
-            First,
-        };
-
-        struct ContainerBenchInternal
-        {
-            static constexpr uint32 kHashCount   = 10000000;
-            static constexpr uint32 kKeyCount    = 100000;
-            static constexpr uint32 kRepeatCount = 1000000;
-
-            /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
-            static int64 toNanosPer1000( int64 elapsedNanos, uint64 opCount ) { return elapsedNanos * 1000 / static_cast<int64>( opCount ); }
-
-            /** @brief `DefaultHash<T>` 를 @p makeKey( i ) 로 만든 키 `kHashCount` 개에 부른 시간을 로그로 남깁니다. */
-            template <typename T, typename TMakeKey>
-            static void measureDefaultHash( const utf8* pKeyName, TMakeKey&& makeKey )
+            const DefaultHash<T> hasher{};
+            uint64               checksum = 0;
+            const Stopwatch      watch;
+            for ( uint32 index = 0; index < kHashCount; ++index )
             {
-                const DefaultHash<T> hasher{};
-                uint64               checksum = 0;
-                const Stopwatch      watch;
-                for ( uint32 index = 0; index < kHashCount; ++index )
-                {
-                    checksum += static_cast<uint64>( hasher( makeKey( index ) ) );
-                }
-                SW_LOG_INFO_ID( "ContainerBenchTest.DefaultHashCost", "DefaultHash %#: %# ns per 1000 (checksum %#)", pKeyName, toNanosPer1000( watch.getElapsed().toNanoseconds(), kHashCount ),
-                                checksum );
+                checksum += static_cast<uint64>( hasher( makeKey( index ) ) );
             }
+            SW_LOG_INFO_ID( "ContainerBenchTest.DefaultHashCost", "DefaultHash %#: %# ns per 1000 (checksum %#)", pKeyName, toNanosPer1000( watch.getElapsed().toNanoseconds(), kHashCount ),
+                            checksum );
+        }
 
-            /** @brief 키 형식 @p TKey 로 넣기 · 찾기 · 지우기 · clear 를 잽니다. @p makeKey( i ) 가 i 번째 키입니다. */
-            template <typename TKey, typename TMakeKey>
-            static void measureHashTable( const utf8* pKeyName, TMakeKey&& makeKey )
+        /** @brief 키 형식 @p TKey 로 넣기 · 찾기 · 지우기 · clear 를 잽니다. @p makeKey( i ) 가 i 번째 키입니다. */
+        template <typename TKey, typename TMakeKey>
+        static void measureHashTable( const utf8* pKeyName, TMakeKey&& makeKey )
+        {
+            uint64 checksum = 0;
             {
-                uint64 checksum = 0;
+                unordered_map<TKey, uint64> mapValue;
+                const Stopwatch             watch;
+                for ( uint32 index = 0; index < kKeyCount; ++index )
                 {
-                    unordered_map<TKey, uint64> mapValue;
-                    const Stopwatch             watch;
-                    for ( uint32 index = 0; index < kKeyCount; ++index )
+                    mapValue.emplace( makeKey( index ), index );
+                }
+                const int64 insertNanos = watch.getElapsed().toNanoseconds();
+
+                const Stopwatch findWatch;
+                for ( uint32 index = 0; index < kKeyCount; ++index )
+                {
+                    const auto iter = mapValue.find( makeKey( index ) );
+                    checksum += iter != mapValue.end() ? iter->second : 0;
+                }
+                const int64 findNanos = findWatch.getElapsed().toNanoseconds();
+
+                const Stopwatch eraseWatch;
+                for ( uint32 index = 0; index < kKeyCount; ++index )
+                {
+                    checksum += mapValue.erase( makeKey( index ) );
+                }
+                const int64 eraseNanos = eraseWatch.getElapsed().toNanoseconds();
+                SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> %# keys: insert %# / find %# / erase %# ns per 1000", pKeyName, kKeyCount,
+                                toNanosPer1000( insertNanos, kKeyCount ), toNanosPer1000( findNanos, kKeyCount ), toNanosPer1000( eraseNanos, kKeyCount ) );
+            }
+            {
+                // 작은 표를 채우고 비우기를 되풀이한다(프레임마다 비우는 임시 맵). 빈 표 clear 도 함께 잰다.
+                static constexpr uint32     kSmallCount = 16;
+                unordered_map<TKey, uint64> mapValue;
+                const Stopwatch             watch;
+                for ( uint32 round = 0; round < kRepeatCount / 10; ++round )
+                {
+                    for ( uint32 index = 0; index < kSmallCount; ++index )
                     {
                         mapValue.emplace( makeKey( index ), index );
                     }
-                    const int64 insertNanos = watch.getElapsed().toNanoseconds();
-
-                    const Stopwatch findWatch;
-                    for ( uint32 index = 0; index < kKeyCount; ++index )
-                    {
-                        const auto iter = mapValue.find( makeKey( index ) );
-                        checksum += iter != mapValue.end() ? iter->second : 0;
-                    }
-                    const int64 findNanos = findWatch.getElapsed().toNanoseconds();
-
-                    const Stopwatch eraseWatch;
-                    for ( uint32 index = 0; index < kKeyCount; ++index )
-                    {
-                        checksum += mapValue.erase( makeKey( index ) );
-                    }
-                    const int64 eraseNanos = eraseWatch.getElapsed().toNanoseconds();
-                    SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> %# keys: insert %# / find %# / erase %# ns per 1000", pKeyName, kKeyCount,
-                                    toNanosPer1000( insertNanos, kKeyCount ), toNanosPer1000( findNanos, kKeyCount ), toNanosPer1000( eraseNanos, kKeyCount ) );
+                    checksum += mapValue.size();
+                    mapValue.clear();
                 }
+                const int64     refillNanos = watch.getElapsed().toNanoseconds();
+                const Stopwatch emptyWatch;
+                for ( uint32 round = 0; round < kRepeatCount; ++round )
                 {
-                    // 작은 표를 채우고 비우기를 되풀이한다(프레임마다 비우는 임시 맵). 빈 표 clear 도 함께 잰다.
-                    static constexpr uint32     kSmallCount = 16;
-                    unordered_map<TKey, uint64> mapValue;
-                    const Stopwatch             watch;
-                    for ( uint32 round = 0; round < kRepeatCount / 10; ++round )
-                    {
-                        for ( uint32 index = 0; index < kSmallCount; ++index )
-                        {
-                            mapValue.emplace( makeKey( index ), index );
-                        }
-                        checksum += mapValue.size();
-                        mapValue.clear();
-                    }
-                    const int64     refillNanos = watch.getElapsed().toNanoseconds();
-                    const Stopwatch emptyWatch;
-                    for ( uint32 round = 0; round < kRepeatCount; ++round )
-                    {
-                        mapValue.clear();
-                        checksum += mapValue.size();
-                    }
-                    SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> fill %# + clear: %# ns per 1000 rounds, empty clear: %# ns per 1000 (checksum %#)", pKeyName,
-                                    kSmallCount, toNanosPer1000( refillNanos, kRepeatCount / 10 ), toNanosPer1000( emptyWatch.getElapsed().toNanoseconds(), kRepeatCount ), checksum );
+                    mapValue.clear();
+                    checksum += mapValue.size();
                 }
+                SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> fill %# + clear: %# ns per 1000 rounds, empty clear: %# ns per 1000 (checksum %#)", pKeyName,
+                                kSmallCount, toNanosPer1000( refillNanos, kRepeatCount / 10 ), toNanosPer1000( emptyWatch.getElapsed().toNanoseconds(), kRepeatCount ), checksum );
             }
+        }
 
-            /** @brief 원소 @p elementCount 개짜리 @p TVector 를 복사 · 이동 생성하는 비용을 잽니다. 결과 합을 돌려줍니다(0 이 아니다). */
-            template <typename TVector>
-            static uint64 measureVectorCopy( const utf8* pName, uint32 elementCount, uint32 roundCount )
+        /** @brief 원소 @p elementCount 개짜리 @p TVector 를 복사 · 이동 생성하는 비용을 잽니다. 결과 합을 돌려줍니다(0 이 아니다). */
+        template <typename TVector>
+        static uint64 measureVectorCopy( const utf8* pName, uint32 elementCount, uint32 roundCount )
+        {
+            TVector source;
+            for ( uint32 index = 0; index < elementCount; ++index )
             {
-                TVector source;
-                for ( uint32 index = 0; index < elementCount; ++index )
-                {
-                    source.push_back( index );
-                }
-                uint64          checksum = 0;
-                const Stopwatch copyWatch;
-                for ( uint32 round = 0; round < roundCount; ++round )
-                {
-                    const TVector copied( source );
-                    checksum += copied[round % elementCount];
-                }
-                const int64 copyNanos = copyWatch.getElapsed().toNanoseconds();
-                // 옮길 벡터는 시계 밖에서 만든다. 안에서 만들면 복사 한 번이 이동 값에 섞인다(65536 개면 이동 1000 번보다 크다).
-                TVector         moving( source );
-                const Stopwatch moveWatch;
-                for ( uint32 round = 0; round < roundCount; ++round )
-                {
-                    TVector moved( std::move( moving ) );
-                    checksum += moved.size();
-                    moving = std::move( moved );
-                }
-                SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: copy %# / move %# ns per 1000 (checksum %#)", pName, elementCount,
-                                toNanosPer1000( copyNanos, roundCount ), toNanosPer1000( moveWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
-                return checksum;
+                source.push_back( index );
             }
-
-            /**
-             * @brief 원소 @p elementCount 개짜리 @p TVector 복사를 할당 · 해제와 바이트 복사로 나눠 잽니다. 결과 합을 돌려줍니다(0 이 아니다).
-             * @details 할당 · 해제는 빈 벡터에 `reserve` 만 하고 버린다. 바이트 복사는 용량을 잡아 둔 벡터에 복사 대입한다(할당이 없다). 복사 생성이 느리면 어느 쪽인지 가른다.
-             */
-            template <typename TVector>
-            static uint64 measureVectorAllocateAndAssign( const utf8* pName, uint32 elementCount, uint32 roundCount )
+            uint64          checksum = 0;
+            const Stopwatch copyWatch;
+            for ( uint32 round = 0; round < roundCount; ++round )
             {
-                TVector source;
-                for ( uint32 index = 0; index < elementCount; ++index )
-                {
-                    source.push_back( index );
-                }
-                uint64          checksum = 0;
-                const Stopwatch allocateWatch;
-                for ( uint32 round = 0; round < roundCount; ++round )
-                {
-                    TVector reserved;
-                    reserved.reserve( elementCount );
-                    checksum += reserved.capacity();
-                }
-                const int64 allocateNanos = allocateWatch.getElapsed().toNanoseconds();
-                TVector     target;
-                target.reserve( elementCount );
-                const Stopwatch assignWatch;
-                for ( uint32 round = 0; round < roundCount; ++round )
-                {
-                    target = source;
-                    checksum += target[round % elementCount];
-                }
-                SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: allocate+free %# / copy-assign into reserved %# ns per 1000 (checksum %#)", pName, elementCount,
-                                toNanosPer1000( allocateNanos, roundCount ), toNanosPer1000( assignWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
-                return checksum;
+                const TVector copied( source );
+                checksum += copied[round % elementCount];
             }
-        };
-    } // namespace
-} // namespace sw
+            const int64 copyNanos = copyWatch.getElapsed().toNanoseconds();
+            // 옮길 벡터는 시계 밖에서 만든다. 안에서 만들면 복사 한 번이 이동 값에 섞인다(65536 개면 이동 1000 번보다 크다).
+            TVector         moving( source );
+            const Stopwatch moveWatch;
+            for ( uint32 round = 0; round < roundCount; ++round )
+            {
+                TVector moved( std::move( moving ) );
+                checksum += moved.size();
+                moving = std::move( moved );
+            }
+            SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: copy %# / move %# ns per 1000 (checksum %#)", pName, elementCount,
+                            toNanosPer1000( copyNanos, roundCount ), toNanosPer1000( moveWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
+            return checksum;
+        }
+
+        /**
+         * @brief 원소 @p elementCount 개짜리 @p TVector 복사를 할당 · 해제와 바이트 복사로 나눠 잽니다. 결과 합을 돌려줍니다(0 이 아니다).
+         * @details 할당 · 해제는 빈 벡터에 `reserve` 만 하고 버린다. 바이트 복사는 용량을 잡아 둔 벡터에 복사 대입한다(할당이 없다). 복사 생성이 느리면 어느 쪽인지 가른다.
+         */
+        template <typename TVector>
+        static uint64 measureVectorAllocateAndAssign( const utf8* pName, uint32 elementCount, uint32 roundCount )
+        {
+            TVector source;
+            for ( uint32 index = 0; index < elementCount; ++index )
+            {
+                source.push_back( index );
+            }
+            uint64          checksum = 0;
+            const Stopwatch allocateWatch;
+            for ( uint32 round = 0; round < roundCount; ++round )
+            {
+                TVector reserved;
+                reserved.reserve( elementCount );
+                checksum += reserved.capacity();
+            }
+            const int64 allocateNanos = allocateWatch.getElapsed().toNanoseconds();
+            TVector     target;
+            target.reserve( elementCount );
+            const Stopwatch assignWatch;
+            for ( uint32 round = 0; round < roundCount; ++round )
+            {
+                target = source;
+                checksum += target[round % elementCount];
+            }
+            SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: allocate+free %# / copy-assign into reserved %# ns per 1000 (checksum %#)", pName, elementCount,
+                            toNanosPer1000( allocateNanos, roundCount ), toNanosPer1000( assignWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
+            return checksum;
+        }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -250,3 +250,5 @@ SW_TEST_CASE( ContainerBenchTest, SmallVectorCopyCost, ._tags = "bench", ._disab
     SW_EXPECT_TRUE( Internal::measureVectorCopy<SmallVector32>( "small_vector<uint32, 32>", 4, Internal::kRepeatCount ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorCopy<SmallVector8>( "small_vector<uint32, 8>", 64, Internal::kRepeatCount ) > 0 );
 }
+
+SW_TEST_FILE_END()

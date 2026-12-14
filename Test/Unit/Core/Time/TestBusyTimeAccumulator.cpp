@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBusyTimeAccumulator )
+
 using namespace sw;
 
 /** @brief [BusyTimeAccumulatorTest] 겹친 두 일(0~10, 5~20)과 떨어진 일(30~35)은 20 + 5 를 센다 — 일의 합(30)이 아니다. */
@@ -21,3 +23,5 @@ SW_TEST_CASE( BusyTimeAccumulatorTest, OverlappingJobsCountOnce )
     clock.end( MonotonicNanoseconds{ 35 } );
     SW_EXPECT_EQUAL( int64{ 25 }, clock.getBusy( MonotonicNanoseconds{ 100 } ).toNanoseconds() );
 }
+
+SW_TEST_FILE_END()

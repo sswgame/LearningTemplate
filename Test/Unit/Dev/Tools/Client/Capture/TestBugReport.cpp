@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBugReport )
+
 using namespace sw;
 
 // 다른 프로세스의 보관 개수 정리가 목록을 읽는 사이에 폴더를 지울 수 있다. 사라진 리포트는 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
@@ -82,3 +84,5 @@ SW_TEST_CASE( BugReportTest, FolderHashFollowsBytesAndNames )
     SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, renamed ) );
     SW_EXPECT_TRUE( renamed != first );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDrawSnapshotHandoff )
+
 using sw::editor::DrawSnapshotHandoff;
 
 /**
@@ -65,3 +67,5 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AbandonReleasesTheRenderingSlotAndThePend
     handoff.abandon();
     SW_EXPECT_TRUE( handoff.isIdle() );
 }
+
+SW_TEST_FILE_END()

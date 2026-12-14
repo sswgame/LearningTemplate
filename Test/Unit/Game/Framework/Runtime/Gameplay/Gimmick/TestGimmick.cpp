@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestGimmick )
+
 using namespace sw;
 
 namespace
@@ -996,3 +998,5 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     other._pGimmick->restoreCheckpoint();
     SW_EXPECT_EQUAL( checkpointHash, other._pGimmick->getCircuit().computeStateHash() );
 }
+
+SW_TEST_FILE_END()

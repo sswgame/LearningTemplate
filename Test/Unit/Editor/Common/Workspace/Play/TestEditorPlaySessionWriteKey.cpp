@@ -11,6 +11,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestEditorPlaySessionWriteKey )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -82,3 +84,5 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, HeldEditsAreRefusedNotApplied )
     SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( false, true ) == EditorSceneEditRoute::PlayCopy );
     SW_EXPECT_TRUE( EditorPlaySessionSubsystem::routeSceneEdit( "Test edit" ) == EditorSceneEditRoute::Record ); // 에디터 범위가 없으면 "정지"
 }
+
+SW_TEST_FILE_END()

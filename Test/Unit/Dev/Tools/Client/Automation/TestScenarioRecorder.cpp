@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScenarioRecorder )
+
 using namespace sw;
 
 // 녹화한 프레임 사이의 간격은 고정 대기(`<Wait>`)가 아니라 그리지 않고 진행하는 고정 걸음(`<AdvanceSimulation>`)으로 쓴다 — 쓴 글이 그대로 읽히고, 단계는 녹화한 프레임에 놓인다.
@@ -35,3 +37,5 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     SW_EXPECT_EQUAL( 14u, listStep[2]._frameIndex );
     SW_EXPECT_EQUAL( 2u, scenario.findAdvanceSimulationFramesStartingAt( 2 ) ); // 누름 뒤 2 · 3 프레임을 그리지 않고 흘린다
 }
+
+SW_TEST_FILE_END()

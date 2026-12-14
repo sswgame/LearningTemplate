@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestKeyedRingBuffer )
+
 // 단조 키 정책(MonotonicRingKey) — 키 전체로 찾기(덮인 칸은 없다), 들어 있는 수 · 가장 새 키 · 들 수 있는 가장 오래된 키, 지우기, 비우기는 값(버퍼)을 남긴다,
 // 빈 표시는 찾지 못한다, 고정 용량은 마스크로 칸을 고른다. 감기는 키(NetSequence)는 Test/Unit/Foundation/Network/Connection/TestSequenceRing.cpp 가 본다.
 
@@ -98,3 +100,5 @@ SW_TEST_CASE( KeyedRingBufferTest, FixedCapacityMatchesDynamic )
     SW_EXPECT_EQUAL( 4, buffer.getCount() );
     SW_EXPECT_EQUAL( 2u, buffer.computeOldest() );
 }
+
+SW_TEST_FILE_END()

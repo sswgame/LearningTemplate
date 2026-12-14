@@ -20,6 +20,9 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestPackScale )
+using namespace sw;
+
 /**
  * @file TestPackScale.cpp
  * @brief 팩 규모 벤치입니다. 시간 문턱은 두지 않고 값을 로그(`Pack.Scale.*`)로 남긴다 — 팩 형식을 고친 앞뒤를 견줄 때 쓴다.
@@ -28,112 +31,109 @@
  *          - `index300k`: 30 만 × 256 ~ 1024 B, 세 단계 폴더(20 × 20 × 20) · 경로 49 자.
  *          - `patch1g`: 1 GiB 패치 팩 하나(256 × 4 MiB). 지금의 확인은 팩 전체를 읽어 SHA-256 을 센다(`PackManager::verifyPatchSignatures`).
  */
-namespace sw
+namespace
 {
-    namespace
+    struct PackScaleInternal
     {
-        struct PackScaleInternal
+        static constexpr uint32 kIndexEntryCount  = 300000;
+        static constexpr uint32 kFolderFanOut     = 20;
+        static constexpr uint32 kMountRepeatCount = 5;
+        static constexpr uint32 kLookupCount      = 1000000;
+        static constexpr uint32 kPatchEntryCount  = 256;
+        static constexpr uint32 kPatchEntryBytes  = 4 * 1024 * 1024;
+
+        static uint64 nextRandom( uint64& inoutState )
         {
-            static constexpr uint32 kIndexEntryCount  = 300000;
-            static constexpr uint32 kFolderFanOut     = 20;
-            static constexpr uint32 kMountRepeatCount = 5;
-            static constexpr uint32 kLookupCount      = 1000000;
-            static constexpr uint32 kPatchEntryCount  = 256;
-            static constexpr uint32 kPatchEntryBytes  = 4 * 1024 * 1024;
+            inoutState ^= inoutState << 13;
+            inoutState ^= inoutState >> 7;
+            inoutState ^= inoutState << 17;
+            return inoutState;
+        }
 
-            static uint64 nextRandom( uint64& inoutState )
-            {
-                inoutState ^= inoutState << 13;
-                inoutState ^= inoutState >> 7;
-                inoutState ^= inoutState << 17;
-                return inoutState;
-            }
+        /** @brief 항목 @p index 의 팩 안 경로입니다(`folder_07/sub_13/leaf_21/entry_123456_payload.bin`, 49 자). */
+        static string makeEntryPath( uint32 index )
+        {
+            string text;
+            appendPadded( text.append( "folder_" ), index % kFolderFanOut, 2 );
+            appendPadded( text.append( "/sub_" ), ( index / kFolderFanOut ) % kFolderFanOut, 2 );
+            appendPadded( text.append( "/leaf_" ), ( index / ( kFolderFanOut * kFolderFanOut ) ) % kFolderFanOut, 2 );
+            appendPadded( text.append( "/entry_" ), index, 6 );
+            return text.append( "_payload.bin" );
+        }
 
-            /** @brief 항목 @p index 의 팩 안 경로입니다(`folder_07/sub_13/leaf_21/entry_123456_payload.bin`, 49 자). */
-            static string makeEntryPath( uint32 index )
+        /** @brief @p value 를 @p digitCount 자리 0 채움 10 진으로 덧붙입니다. */
+        static void appendPadded( string& inoutText, uint32 value, uint32 digitCount )
+        {
+            utf8 arrDigit[10];
+            for ( uint32 digit = digitCount; digit > 0; --digit )
             {
-                string text;
-                appendPadded( text.append( "folder_" ), index % kFolderFanOut, 2 );
-                appendPadded( text.append( "/sub_" ), ( index / kFolderFanOut ) % kFolderFanOut, 2 );
-                appendPadded( text.append( "/leaf_" ), ( index / ( kFolderFanOut * kFolderFanOut ) ) % kFolderFanOut, 2 );
-                appendPadded( text.append( "/entry_" ), index, 6 );
-                return text.append( "_payload.bin" );
+                arrDigit[digit - 1] = static_cast<utf8>( '0' + value % 10 );
+                value /= 10;
             }
+            inoutText.append( arrDigit, digitCount );
+        }
 
-            /** @brief @p value 를 @p digitCount 자리 0 채움 10 진으로 덧붙입니다. */
-            static void appendPadded( string& inoutText, uint32 value, uint32 digitCount )
+        /** @brief 결정적인 바이트 @p size 개입니다(절반은 같은 바이트가 이어져 압축되는 모양). */
+        static vector<uint8> makeEntryBytes( uint64 seed, size_t size )
+        {
+            vector<uint8> bytes( size );
+            uint64        state = seed | 1u;
+            for ( size_t index = 0; index < size; ++index )
             {
-                utf8 arrDigit[10];
-                for ( uint32 digit = digitCount; digit > 0; --digit )
-                {
-                    arrDigit[digit - 1] = static_cast<utf8>( '0' + value % 10 );
-                    value /= 10;
-                }
-                inoutText.append( arrDigit, digitCount );
+                bytes[index] = index < size / 2 ? static_cast<uint8>( nextRandom( state ) ) : static_cast<uint8>( seed );
             }
+            return bytes;
+        }
 
-            /** @brief 결정적인 바이트 @p size 개입니다(절반은 같은 바이트가 이어져 압축되는 모양). */
-            static vector<uint8> makeEntryBytes( uint64 seed, size_t size )
+        /**
+         * @brief 항목 @p entryCount 개를 경로 해시 순으로 @p packPath 에 스트림으로 씁니다. 항목 i 의 바이트는 `makeEntryBytes( i, listSize[i] )` 다.
+         * @details 스트림 쓰기는 경로 해시 오름차순만 받는다 — 번호를 해시로 세운 뒤 그 순서로 바이트를 만든다(팩 전체를 들지 않는다).
+         */
+        [[nodiscard]] static optional<PackWriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& listSize, vector<uint64>& outListHash )
+        {
+            const uint32   entryCount = static_cast<uint32>( listSize.size() );
+            vector<uint32> listOrder( entryCount );
+            outListHash.resize( entryCount );
+            for ( uint32 index = 0; index < entryCount; ++index )
             {
-                vector<uint8> bytes( size );
-                uint64        state = seed | 1u;
-                for ( size_t index = 0; index < size; ++index )
-                {
-                    bytes[index] = index < size / 2 ? static_cast<uint8>( nextRandom( state ) ) : static_cast<uint8>( seed );
-                }
-                return bytes;
+                listOrder[index]   = index;
+                outListHash[index] = PackStreamWriter::makePathHash( makeEntryPath( index ) );
             }
+            VectorUtil::sort( listOrder, [&outListHash]( uint32 left, uint32 right )
+            { return outListHash[left] < outListHash[right]; } );
+            PackStreamWriter writer;
+            expected<void>   step = writer.open( packPath, desc );
+            for ( size_t order = 0; order < listOrder.size() && step.has_value(); ++order )
+            {
+                const uint32 index = listOrder[order];
+                step               = writer.append( makeEntryPath( index ), PackEntryStorage::Blocks, makeEntryBytes( index, listSize[index] ) );
+            }
+            if ( step.has_value() == false )
+                return nullopt;
+            expected<PackWriteResult> closed = writer.close();
+            return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
+        }
 
-            /**
-             * @brief 항목 @p entryCount 개를 경로 해시 순으로 @p packPath 에 스트림으로 씁니다. 항목 i 의 바이트는 `makeEntryBytes( i, listSize[i] )` 다.
-             * @details 스트림 쓰기는 경로 해시 오름차순만 받는다 — 번호를 해시로 세운 뒤 그 순서로 바이트를 만든다(팩 전체를 들지 않는다).
-             */
-            [[nodiscard]] static optional<PackWriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& listSize, vector<uint64>& outListHash )
+        /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outListHash 에 담습니다. */
+        [[nodiscard]] static bool writeIndexPack( const AbsolutePath& packPath, vector<uint64>& outListHash )
+        {
+            uint64         state = 0x9E3779B97F4A7C15ull;
+            vector<size_t> listSize( kIndexEntryCount );
+            for ( size_t& size : listSize )
             {
-                const uint32   entryCount = static_cast<uint32>( listSize.size() );
-                vector<uint32> listOrder( entryCount );
-                outListHash.resize( entryCount );
-                for ( uint32 index = 0; index < entryCount; ++index )
-                {
-                    listOrder[index]   = index;
-                    outListHash[index] = PackStreamWriter::makePathHash( makeEntryPath( index ) );
-                }
-                VectorUtil::sort( listOrder, [&outListHash]( uint32 left, uint32 right )
-                { return outListHash[left] < outListHash[right]; } );
-                PackStreamWriter writer;
-                expected<void>   step = writer.open( packPath, desc );
-                for ( size_t order = 0; order < listOrder.size() && step.has_value(); ++order )
-                {
-                    const uint32 index = listOrder[order];
-                    step               = writer.append( makeEntryPath( index ), PackEntryStorage::Blocks, makeEntryBytes( index, listSize[index] ) );
-                }
-                if ( step.has_value() == false )
-                    return nullopt;
-                expected<PackWriteResult> closed = writer.close();
-                return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
+                size = 256 + nextRandom( state ) % 769;
             }
+            return writeEntries( packPath, PackTestUtil::makeDesc( "game/scale" ), listSize, outListHash ).has_value();
+        }
 
-            /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outListHash 에 담습니다. */
-            [[nodiscard]] static bool writeIndexPack( const AbsolutePath& packPath, vector<uint64>& outListHash )
-            {
-                uint64         state = 0x9E3779B97F4A7C15ull;
-                vector<size_t> listSize( kIndexEntryCount );
-                for ( size_t& size : listSize )
-                {
-                    size = 256 + nextRandom( state ) % 769;
-                }
-                return writeEntries( packPath, PackTestUtil::makeDesc( "game/scale" ), listSize, outListHash ).has_value();
-            }
-
-            /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
-            static uint64 readLiveBytes()
-            {
-                const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
-                return pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : 0;
-            }
-        };
-    } // namespace
-} // namespace sw
+        /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
+        static uint64 readLiveBytes()
+        {
+            const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+            return pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : 0;
+        }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -227,3 +227,5 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
+
+SW_TEST_FILE_END()

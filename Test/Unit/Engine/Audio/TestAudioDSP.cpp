@@ -14,6 +14,8 @@
 
 #include <cmath>
 
+SW_TEST_FILE_BEGIN( TestAudioDSP )
+
 namespace
 {
     struct AudioDSPTestInternal
@@ -317,3 +319,5 @@ SW_TEST_CASE( AudioDSPTest, DelayEchoLandsAtTheDelayTime )
     SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( listSample, 0, 1, 4799 ), 1e-6f );
     SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( listSample, 0, 4801, 4799 ), 1e-6f );
 }
+
+SW_TEST_FILE_END()

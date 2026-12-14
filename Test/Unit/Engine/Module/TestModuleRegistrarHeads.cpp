@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleRegistrarHeads )
+
 using namespace sw;
 
 namespace
@@ -145,3 +147,5 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, FailedSubsystemMountRollsBackTheModule )
     SW_EXPECT_EQUAL( 0, objectRegistrar._attachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 }
+
+SW_TEST_FILE_END()

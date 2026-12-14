@@ -11,6 +11,8 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
+SW_TEST_FILE_BEGIN( TestSQLConnectionPool )
+
 // SQLConnectionPoolTest — 연결 풀: 기동 오류, 워커 실행과 완료 회수, 끊긴 연결 다시 열기와 백오프, 종료가 남은 일을 취소로 끝내기, 완료 안에서 새 일 맡기기(가짜 드라이버, nogpu).
 
 using namespace sw;
@@ -386,3 +388,5 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     SW_EXPECT_EQUAL( 1, refused._cancelCount );
     SW_EXPECT_EQUAL( 1, refused._completeCount );
 }
+
+SW_TEST_FILE_END()

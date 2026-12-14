@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUSceneSlotBuffer )
+
 using namespace sw;
 
 namespace
@@ -151,3 +153,5 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, ReusedSlotWithNewSerialIsReuploaded )
     SW_EXPECT_EQUAL( 1u, listRun[0]._start );
     SW_EXPECT_EQUAL( 2u, buffer.getSlots()[1]._slotSerial );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlaybackSegment )
+
 using namespace sw;
 
 /** @brief [PlaybackSegmentTest] 정방향은 from 을 빼고 to 를 넣고, 역방향은 to 를 넣고 from 을 뺀다 — 꺾인 끝을 공유하는 두 구간이 그 문턱을 한 번만 지난다 */
@@ -43,3 +45,5 @@ SW_TEST_CASE( PlaybackSegmentTest, ContiguousSecondStepsCrossOnce )
     }
     SW_EXPECT_EQUAL( 1u, crossCount );
 }
+
+SW_TEST_FILE_END()

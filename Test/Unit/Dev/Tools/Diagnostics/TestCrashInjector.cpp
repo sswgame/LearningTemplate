@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCrashInjector )
+
 using namespace sw;
 
 // 진짜 크래시 — 이 실행 파일을 자식 역할로 띄워 죽게 하고 보고가 남았는지 본다. 위 케이스처럼 조각을 직접 부르면 "그 방식으로 죽으면 핸들러에 들어오기는
@@ -177,5 +179,7 @@ SW_TEST_CASE( CrashInjectionTest, FailedAssertNamesItsExpressionBeforeStopping, 
     SW_EXPECT_TRUE_MSG( bNamesExpression && bNamesPlace, message.view() );
     SW_EXPECT_FALSE( findReportFile( folder.str(), "stack.txt" ).empty() );
 }
+
     #endif
 #endif
+SW_TEST_FILE_END()

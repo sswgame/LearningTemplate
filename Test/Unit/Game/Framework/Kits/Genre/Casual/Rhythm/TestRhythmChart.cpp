@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRhythmChart )
+
 // RhythmChartTest — 리듬 채보 읽기: 박과 초의 변환(BPM 변화 · 정지 · 오프셋), 변화가 놓인 박의 BPM, 노트 정렬 · 시각 · 판정 수,
 // 스크롤 위치(시간 기반 · 박 기반), 변박 마디선, 겹치는 노트 · 틀린 노트 · 모르는 원소 · 빈 채보 거절. 키트 Game_Rhythm(nogpu).
 
@@ -164,3 +166,5 @@ SW_TEST_CASE( RhythmChartTest, InvalidElementsAndEmptyChartFail )
     sw::RhythmChart emptyChart;
     SW_EXPECT_FALSE( emptyChart.loadFromDetachedText( "<Chart/>", "test" ) );
 }
+
+SW_TEST_FILE_END()

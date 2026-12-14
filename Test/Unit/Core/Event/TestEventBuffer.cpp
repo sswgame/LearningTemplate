@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEventBuffer )
+
 using namespace sw;
 
 /**
@@ -128,3 +130,5 @@ SW_TEST_CASE( EventBufferTest, BoundedBufferKeepsTheLatestWhenNobodyDrains )
     SW_EXPECT_EQUAL( 99, listPending.back() );
     SW_EXPECT_EQUAL( 99 - static_cast<int32>( listPending.size() ) + 1, listPending.front() );
 }
+
+SW_TEST_FILE_END()

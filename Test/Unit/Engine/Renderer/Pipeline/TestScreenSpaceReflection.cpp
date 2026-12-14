@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScreenSpaceReflection )
+
 // 화면 공간 반사 — 패스 종류 줄(전용 실행 · 블렌드 · 입력 계약)과 기본값(꺼짐).
 
 using namespace sw;
@@ -35,3 +37,5 @@ SW_TEST_CASE( ScreenSpaceReflectionTest, DefaultValuesTurnReflectionsOff )
     SW_EXPECT_NEAR( 0.0f, values._screenSpaceReflectionIntensity, 0.0f );
     SW_EXPECT_TRUE( values._screenSpaceReflectionMaxRoughness > 0.0f );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCreatureTownGameMode )
+
 using namespace sw;
 
 /** @brief [CreatureTownGameModeTest] 판이 열리기 전의 대화 명령은 거절한다 — 클라이언트가 먼저 돌아도 판을 바꾸지 않는다 */
@@ -33,3 +35,5 @@ SW_TEST_CASE( CreatureTownGameModeTest, TownWithoutCatalogsDoesNotOpen )
     SW_EXPECT_EQUAL( 0u, pGameMode->getTownRevision() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

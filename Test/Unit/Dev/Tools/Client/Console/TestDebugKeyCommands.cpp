@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDebugKeyCommands )
+
 using namespace sw;
 
 /** @brief [DebugKeyCommandsTest] 인자 수가 틀린 줄은 거절한다 */
@@ -41,3 +43,5 @@ SW_TEST_CASE( DebugKeyCommandsTest, UnknownNamesAreReported )
     SW_REQUIRE_FALSE( unknownReset.has_value() );
     SW_EXPECT_FALSE( unknownReset.error()._reason.empty() );
 }
+
+SW_TEST_FILE_END()

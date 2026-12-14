@@ -18,6 +18,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAIDirector )
+
 using namespace sw;
 
 namespace
@@ -613,3 +615,5 @@ SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
     SW_REQUIRE_FALSE( rig._profile.getPools().empty() );
     SW_EXPECT_TRUE( rig._profile.getPools()[1]._listEncounter[0]._effect.empty() ); // ambient 의 stranger — 적지 않았다
 }
+
+SW_TEST_FILE_END()

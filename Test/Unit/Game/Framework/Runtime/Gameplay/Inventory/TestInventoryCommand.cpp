@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestInventoryCommand )
+
 // InventoryCommandTest — 가방 · 장비 조작 명령의 검사와 적용: 옮기기(겹치기 · 바꾸기), 나누기, 버리기, 장착 · 해제, 사용, 서버가 거절할 요청(범위 밖 · 복제 수량 · 음수), 인벤토리 화면이 드는 장비 컴포넌트 약한 참조(nogpu).
 
 namespace
@@ -369,3 +371,5 @@ SW_TEST_CASE( InventoryCommandTest, ScreenReferenceEmptiesWhenTheEquipmentCompon
     }
     SW_EXPECT_NULL( reference.get() );
 }
+
+SW_TEST_FILE_END()

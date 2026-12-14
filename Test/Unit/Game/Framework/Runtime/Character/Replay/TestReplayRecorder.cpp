@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestReplayRecorder )
+
 using namespace sw;
 
 namespace
@@ -341,3 +343,5 @@ SW_TEST_CASE( ReplayRecorderTest, TrackNameOverReadLimitIsNotWritten )
     ControlIntentHistory loaded;
     SW_EXPECT_TRUE( ReplayRecorderTestUtil::reload( fitsFile, loaded ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestCardBattleGameMode )
+
 using namespace sw;
 
 namespace
@@ -170,3 +172,5 @@ SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
     CardBattleCatalog zeroAmount; // 경계: 0 은 받는다
     SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0" effects="Block:0"/></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );
 }
+
+SW_TEST_FILE_END()

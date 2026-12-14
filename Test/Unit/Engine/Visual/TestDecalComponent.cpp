@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDecalComponent )
+
 using namespace sw;
 
 /** @brief [DecalComponentTest] 그리기 값의 역행렬은 상자 행렬의 역이고(상자 가운데가 로컬 원점), 노멀 텍스처가 없으면 노멀 칸을 끈다(평평하게 덮지 않는다) */
@@ -87,3 +89,5 @@ SW_TEST_CASE( DecalComponentTest, RainWashesOnlyDecalsThatSaySo )
     SW_EXPECT_TRUE( pBloodObject->isPendingDestroy() ); // 데칼이 주 컴포넌트 — 오브젝트째
     SW_EXPECT_FALSE( pPaintObject->isPendingDestroy() );
 }
+
+SW_TEST_FILE_END()

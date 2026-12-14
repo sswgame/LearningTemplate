@@ -86,6 +86,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestTriggerOverlapContract )
+
 using namespace sw;
 
 namespace
@@ -423,5 +425,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, CollisionStaysPerBodyPair3D )
     SW_EXPECT_EQUAL( 2u, pRecorder->_collisionBeginCount );
     SW_EXPECT_EQUAL( 0u, pRecorder->_beginCount );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestTriggerOverlapContract.cpp.gen.inl"

@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPropertyGridEditRecorder )
+
 // PropertyGridEditRecorderTest — 인스펙터 프로퍼티 편집 구간(감사 E-7): 찍는 때는 모델의 첫 쓰기 직전이고, 단위는 (오브젝트 id, 컴포넌트 키, 프로퍼티 경로, 값 글)이다.
 // 구간 표(`PropertyEditSpanSet`)는 서비스를 모르므로 위젯 상태 · 쓰기 · 마감 차례를 그대로 몬다. 씬 밖 지역 매니저로 본다(되돌리기 스택 기록은 시나리오 `editor/undocoverage` 의 길이다).
 
@@ -170,3 +172,5 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, OrphanedSpanClosesAtFrameEnd )
     SW_EXPECT_EQUAL( listClosed.size(), size_t{ 2 } );
     SW_EXPECT_FALSE( spans.isHeld( 4 ) );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestStepCount )
+
 using namespace sw;
 
 namespace
@@ -50,3 +52,5 @@ SW_TEST_CASE( StepCountTest, AdvancesAndMeasuresStepsSince )
     lastServed = now;
     SW_EXPECT_EQUAL( uint64{ 0 }, now.getStepsSince( *lastServed ) );
 }
+
+SW_TEST_FILE_END()

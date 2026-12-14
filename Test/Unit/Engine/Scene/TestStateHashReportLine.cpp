@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStateHashReportLine )
+
 using namespace sw;
 
 /**
@@ -351,3 +353,5 @@ SW_TEST_CASE( StateHashReportLineTest, CountAbove32BitsCollectsEverySample )
     history.collect( 2, kCount + 1, listFrom );
     SW_EXPECT_EQUAL( size_t( 2 ), listFrom.size() );
 }
+
+SW_TEST_FILE_END()

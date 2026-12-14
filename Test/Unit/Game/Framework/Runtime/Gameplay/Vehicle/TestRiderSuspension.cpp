@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRiderSuspension )
+
 using namespace sw;
 
 namespace
@@ -138,3 +140,5 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
     SW_EXPECT_FALSE( rig._pController->isSuspended() );
     rig._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

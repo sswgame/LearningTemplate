@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCinematicCamera )
+
 using namespace sw;
 
 namespace
@@ -131,3 +133,5 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     pFirstManager->updateCamera( 0.0f );
     SW_EXPECT_FALSE( animation.hasPendingLODView() );
 }
+
+SW_TEST_FILE_END()

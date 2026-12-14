@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestEngineRenderer )
+
 using namespace sw;
 
 /**
@@ -52,3 +54,5 @@ SW_TEST_CASE( EngineRendererTest, RecreatePolicyQuitsOnBackendsThatCannotRecreat
         SW_EXPECT_TRUE_MSG( response.has_value() && *response == RHIDeviceLostPolicy::Quit, RHI::getBackendTypeName( backend ) );
     }
 }
+
+SW_TEST_FILE_END()

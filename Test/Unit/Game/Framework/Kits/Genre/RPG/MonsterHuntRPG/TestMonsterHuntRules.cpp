@@ -27,6 +27,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMonsterHuntRules )
+
 // 위쳐 키트의 규칙: 연금술(독성 상한 · 묶인 독성 · 오일 · 명상), 도감(지식 단계), 전투(스태미나 · 표식 · 아드레날린), 계약 조사(순서 · 단서 없는 단계), 흥정(분노 · 한도 · 큰 요구),
 // 변이 슬롯, 스킬 트리(층 되짚기), 카탈로그 오류, 상태 바이트의 범위 검사. 상태 바이트는 객체의 리플렉션 칸 하나만 범위 밖 값으로 바꿔 `writeState` 로 쓴다(정상 값이 읽히는 것을 함께 본다). 키트 Game_MonsterHuntRPG(nogpu).
 
@@ -1383,3 +1385,5 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::MonsterHuntCombat>( setup, step, 240 ) );
 }
+
+SW_TEST_FILE_END()

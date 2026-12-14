@@ -15,6 +15,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainState )
+
 using namespace sw;
 
 namespace TerrainStateTestUtil
@@ -112,3 +114,5 @@ SW_TEST_CASE( TerrainStateTest, UnsavedHeightEditsRoundTrip )
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHeightSamples() == pEdited->getHeightfield().getHeightSamples() );
     SW_EXPECT_TRUE( pRestored->getHeightfield().getHoleCells() == pEdited->getHeightfield().getHoleCells() );
 }
+
+SW_TEST_FILE_END()

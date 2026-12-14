@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialStateScope )
+
 using namespace sw;
 
 /** @brief [MaterialRenderStateTest] 머티리얼에 내주는 범위는 패스 종류의 표가 정한다 */
@@ -20,3 +22,5 @@ SW_TEST_CASE( MaterialRenderStateTest, ScopeComesFromThePassTable )
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DepthPrepass ).getMaterialStateScope() == Scope::CullOnly );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::MeshOutline ).getMaterialStateScope() == Scope::CullOnly );
 }
+
+SW_TEST_FILE_END()

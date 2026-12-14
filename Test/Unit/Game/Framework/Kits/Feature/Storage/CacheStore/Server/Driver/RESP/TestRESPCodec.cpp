@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRESPCodec )
+
 using namespace sw;
 
 namespace
@@ -217,3 +219,5 @@ SW_TEST_CASE( RESPCodecTest, IntegerTextAcceptsOnlyExactIntegers )
     RESPValue null;
     SW_EXPECT_FALSE( null.tryReadIntegerText( number ) );
 }
+
+SW_TEST_FILE_END()

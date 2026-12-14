@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSpriteClipViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -579,3 +581,5 @@ SW_TEST_CASE( SpriteClipViewModelTest, EditOperationNotifiesOnceWithModelName )
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Sprite Frame" );
 }
+
+SW_TEST_FILE_END()

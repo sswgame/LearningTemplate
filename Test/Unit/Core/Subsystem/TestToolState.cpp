@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestToolState )
+
 using namespace sw;
 
 namespace
@@ -71,3 +73,5 @@ SW_TEST_CASE( ToolStateTest, LateRegisteredSlotIsReset )
     subsystem.resetToolState();
     SW_EXPECT_EQUAL( 3, lateSlot.get() );
 }
+
+SW_TEST_FILE_END()

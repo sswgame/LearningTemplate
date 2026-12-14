@@ -14,6 +14,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 #include "Engine/Base/WorldOrigin.h"
 
+SW_TEST_FILE_BEGIN( TestInterestReplicationPolicy )
+
 // 관심 영역 정책이 관찰자의 보이는 목록만 돌아도(collectRelevantNetObjects 재정의) 모든 복제 객체에 묻는 기본 구현과 같은 스냅샷을 내는가 —
 // 같은 판을 두 정책으로 돌려 클라이언트가 받은 바이트를 비교한다(네트 바이트가 같아야 한다).
 
@@ -212,3 +214,5 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryNetOb
         }
     }
 }
+
+SW_TEST_FILE_END()

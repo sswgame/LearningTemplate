@@ -21,6 +21,7 @@
  *          - `SW_TEST_CASE_STEPPED( Suite, Name )` — 여러 프레임에 걸쳐 도는 단계형 케이스(`TestStepContext.h`). 단계 사이 프레임은 실행기의 호스트 프레임 디스패처가 돌린다.
  *          - `SW_TEST_CHILD_ROLE( Suite, Name )` — 자식 역할. 평소에는 돌지 않고 부모 케이스가 `runChildRole` 로 자식 프로세스에서 띄운다(크래시 · 교착 · 표준 출력).
  *          `SW_REQUIRE_*` 는 실패하면 케이스 함수에서 `return` 한다 — 케이스 본문에서만 쓴다.
+ *          파일 본문은 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싼다(유니티 묶음, 선언 다섯은 감싸개 밖에서 컴파일되지 않는다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -316,12 +317,36 @@ namespace sw::test
     SW_API bool checkCondition( bool bPassed, const utf8* pExpression, const utf8* pFile, int32 line );
 } // namespace sw::test
 
+/**
+ * @brief 테스트 파일 이름공간(`SW_TEST_FILE_BEGIN`) 밖이라는 표지입니다. 감싸개 안에서는 그 안의 같은 이름(`std::true_type`)이 이것을 가린다.
+ * @details 케이스 등록 매크로는 쓰인 자리에서 바깥으로 이 이름을 찾으므로 전역에 둔다.
+ */
+using SwTestFileScope = std::false_type;
+
+/**
+ * @brief 테스트 .cpp 본문을 파일 이름공간 `sw_testFile_<stem>` 으로 감쌉니다. `#include` 뒤에 `SW_TEST_FILE_BEGIN( TestFoo )`, 본문 끝에 `SW_TEST_FILE_END()` 를 둔다.
+ * @details 유니티 빌드는 같은 최상위 폴더의 테스트 .cpp 여럿을 한 TU 로 묶는다. 파일마다 익명 이름공간 · `static` 에 두던 짧은 이름(`kNow` · `Util` · 가짜 서비스)이
+ *          파일 이름공간 안에 있어 묶음 안에서 부딪치지 않는다. 케이스 등록 매크로는 감싸개 밖에서 컴파일되지 않는다(`SwTestFileScope`).
+ *          `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화)은 감싸개 밖에 두고, 뒤 코드는 BEGIN 으로 같은 이름공간을 다시 연다.
+ *          @p stem 은 파일 이름 줄기다. 줄기가 같은 파일이 둘이면 폴더 이름을 앞에 붙인다(이름공간을 나눠 쓰면 묶음에서 다시 부딪친다).
+ */
+#define SW_TEST_FILE_BEGIN( stem ) \
+    namespace sw_testFile_##stem   \
+    {                              \
+        using SwTestFileScope = ::std::true_type;
+/** @brief `SW_TEST_FILE_BEGIN` 이 연 파일 이름공간을 닫습니다. */
+#define SW_TEST_FILE_END() }
+/** @brief 케이스 등록 매크로의 첫 줄입니다. 감싸개 밖이면 컴파일 오류다. */
+#define SW_TEST_REQUIRE_FILE_SCOPE() \
+    static_assert( SwTestFileScope::value, "케이스 등록은 SW_TEST_FILE_BEGIN( 파일 줄기 ) … SW_TEST_FILE_END() 안에 둔다(유니티 묶음에서 파일끼리 이름이 부딪치지 않게)" )
+
 #if !defined( SW_SHIPPING )
     /**
      * @brief 케이스 하나를 정의합니다 — `SW_TEST_CASE( Base64UtilTest, RoundTrips ) { … }`(`Test/Unit/` 의 파일, 파일 범위). 이름은 `<스위트>.<케이스>` 입니다.
      * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )`.
      */
     #define SW_TEST_CASE( suite, name, ... )                                                                                                   \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                          \
         static void                                   sw_testBody_##suite##_##name();                                                          \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__, \
                                                                                     __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } };     \
@@ -335,6 +360,7 @@ namespace sw::test
      *          본문 파일은 `Framework/TestStepContext.h` 를 include 한다.
      */
     #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                              \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                       \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, __FILE__, __LINE__,                \
                                                                                     ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, false, \
@@ -349,6 +375,7 @@ namespace sw::test
      *          본문은 보통 케이스와 같은 규칙(단언 · 기대 로그)으로 판정되고, 통과하면 자식의 종료 코드가 0 이다.
      */
     #define SW_TEST_CHILD_ROLE( suite, name, ... )                                                                                                           \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                                        \
         static void                                   sw_testBody_##suite##_##name();                                                                        \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__,               \
                                                                                     __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, true }; \
@@ -360,6 +387,7 @@ namespace sw::test
      *        끝나도 정리된다) 본문은 그 멤버 함수라 픽스처의 멤버를 바로 쓴다. 이름은 `<픽스처>.<케이스>` 입니다.
      */
     #define SW_TEST_CASE_F( fixture, name, ... )                                                                                                     \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                                \
         struct sw_testFixture_##fixture##_##name final : fixture                                                                                     \
         {                                                                                                                                            \
             void runBody();                                                                                                                          \
@@ -379,6 +407,7 @@ namespace sw::test
      * @details 원소마다 케이스 `<스위트>.<케이스>/<번호>` 가 따로 돌고(거르개 · 보고 · 실패가 원소 단위) 본문은 그 원소를 `param` 으로 받는다. 배열은 이 줄보다 앞에 둔다.
      */
     #define SW_TEST_CASE_EACH( suite, name, values, ... )                                                                                        \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                            \
         static void sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param );           \
         static void sw_testEach_##suite##_##name( size_t index )                                                                                 \
         {                                                                                                                                        \
@@ -394,17 +423,24 @@ namespace sw::test
                                                                                           __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } }; \
         static void                                    sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #else
-    #define SW_TEST_CASE( suite, name, ... ) [[maybe_unused]] static void sw_testBody_##suite##_##name()
+    #define SW_TEST_CASE( suite, name, ... ) \
+        SW_TEST_REQUIRE_FILE_SCOPE();        \
+        [[maybe_unused]] static void sw_testBody_##suite##_##name()
     #define SW_TEST_CASE_STEPPED( suite, name, ... ) \
+        SW_TEST_REQUIRE_FILE_SCOPE();                \
         [[maybe_unused]] static ::sw::test::TestStep sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
-    #define SW_TEST_CHILD_ROLE( suite, name, ... ) [[maybe_unused]] static void sw_testBody_##suite##_##name()
+    #define SW_TEST_CHILD_ROLE( suite, name, ... ) \
+        SW_TEST_REQUIRE_FILE_SCOPE();              \
+        [[maybe_unused]] static void sw_testBody_##suite##_##name()
     #define SW_TEST_CASE_F( fixture, name, ... )                 \
+        SW_TEST_REQUIRE_FILE_SCOPE();                            \
         struct sw_testFixture_##fixture##_##name final : fixture \
         {                                                        \
             void runBody();                                      \
         };                                                       \
         void sw_testFixture_##fixture##_##name::runBody()
     #define SW_TEST_CASE_EACH( suite, name, values, ... ) \
+        SW_TEST_REQUIRE_FILE_SCOPE();                     \
         [[maybe_unused]] static void sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #endif
 

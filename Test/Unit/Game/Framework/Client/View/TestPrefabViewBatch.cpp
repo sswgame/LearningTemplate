@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabViewBatch )
+
 using namespace sw;
 
 /** @brief [PrefabViewBatchTest] 빈 프리팹은 오류이고 보이지 않는다 — 프레임마다 같은 오류를 쏟지 않고, 지운 뒤에는 다시 해 본다 */
@@ -31,3 +33,5 @@ SW_TEST_CASE( PrefabViewBatchTest, UnusablePrefabIsRefusedOnce )
     batch.begin();
     SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, SRGBColor{} ) );
 }
+
+SW_TEST_FILE_END()

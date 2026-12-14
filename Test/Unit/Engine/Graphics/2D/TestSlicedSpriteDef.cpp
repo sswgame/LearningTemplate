@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSlicedSpriteDef )
+
 // SpriteMeshBuilderTest — 9-슬라이스 · 타일 스프라이트의 정점 배치(위치 · 프레임 UV · 두 면). 디바이스 없음(nogpu).
 
 namespace
@@ -148,3 +150,5 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SameDescSharesOneMesh )
     // 경계 반지름이 크기를 따른다(컬링이 메시의 반지름을 쓴다).
     SW_EXPECT_TRUE( first->getBoundingRadius() >= 1.6f );
 }
+
+SW_TEST_FILE_END()

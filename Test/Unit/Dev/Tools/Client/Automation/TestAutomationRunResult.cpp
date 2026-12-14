@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationRunResult )
+
 using namespace sw;
 
 /**
@@ -141,3 +143,5 @@ SW_TEST_CASE( AutomationRunResultTest, ParentResultLineNamesTheExitCode )
     SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
     SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( getAutomationExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
 }
+
+SW_TEST_FILE_END()

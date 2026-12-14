@@ -23,6 +23,8 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestWesternOutlaw )
+
 // WesternOutlawTest — 행동 하나가 명예 · 법 · 생존 · 사냥으로 나뉘는 길, 시계로 흐르는 코어 · 현상금, 상태 왕복. 씬 없이 돈다. 키트 Game_OpenWorldWestern(nogpu).
 
 using namespace sw;
@@ -395,3 +397,5 @@ SW_TEST_CASE( WesternOutlawTest, DeadWitnessIsNotCollected )
     WesternWitnessComponent::collect( manager, listWitness );
     SW_EXPECT_TRUE( listWitness.empty() );
 }
+
+SW_TEST_FILE_END()

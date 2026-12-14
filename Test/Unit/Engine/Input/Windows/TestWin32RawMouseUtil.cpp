@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestWin32RawMouseUtil )
+
 // Win32RawMouseTest - WM_INPUT 의 원시 마우스 보고를 이동량으로 읽는 규칙(nogpu, 감사 P-1). `GetRawInputData` 는 진짜 핸들만 받아서
 // 가짜 보고(`RAWMOUSE`)를 직접 만들어 같은 읽기 함수에 넣는다. 등록(`RegisterRawInputDevices`)과 실제 장치 보고는 이 테스트가 보지 못한다.
 
@@ -91,3 +93,5 @@ SW_TEST_CASE( Win32RawMouseTest, CursorDisplayCrossesTheThresholdInOneCall )
     SW_EXPECT_TRUE( Win32CursorUtil::setDisplayed( false ) < 0 );
     Win32CursorUtil::setDisplayed( true ); // 다음 테스트가 보이는 커서에서 시작한다
 }
+
+SW_TEST_FILE_END()

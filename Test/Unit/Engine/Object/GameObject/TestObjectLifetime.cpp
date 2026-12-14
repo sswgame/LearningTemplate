@@ -13,6 +13,8 @@
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestObjectLifetime )
+
 // ObjectLifetimeTest — 오브젝트 수명의 두 불변식: 씬을 비우는 중(`clear`) 해체 콜백이 만든 오브젝트도 함께 거두고,
 // 삭제 대기 오브젝트에서 뺀 컴포넌트는 지연 파괴로 가 틱 레지스트리가 사라진 컴포넌트를 가리키지 않는다(nogpu).
 
@@ -358,3 +360,5 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
     // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).
     SW_EXPECT_TRUE( manager.getObjectIDAllocator().getObjectNameInternCount() - internCountBefore <= 1u );
 }
+
+SW_TEST_FILE_END()

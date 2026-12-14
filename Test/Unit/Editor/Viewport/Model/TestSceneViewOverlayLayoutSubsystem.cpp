@@ -9,6 +9,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneViewOverlayLayoutSubsystem )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -77,3 +79,5 @@ SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, KnownBarIDsAreTheFourSceneVie
     SW_EXPECT_FALSE( SceneViewOverlayLayoutSubsystem::isKnownBarID( "viewX" ) );
     SW_EXPECT_FALSE( SceneViewOverlayLayoutSubsystem::isKnownBarID( "" ) );
 }
+
+SW_TEST_FILE_END()

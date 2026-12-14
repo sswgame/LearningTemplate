@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFog )
+
 // 안개 — 높이 · 거리 지수 안개의 광학 두께 식(셰이더 fog.hlsl · fog_common.hlsli 가 같은 식)과 컴포넌트 찾기 · 물속 덮어쓰기.
 
 using namespace sw;
@@ -275,3 +277,5 @@ SW_TEST_CASE( FogTest, SecondActiveFogIsAnError )
     pSecond->setActive( true );
     SW_EXPECT_FALSE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
 }
+
+SW_TEST_FILE_END()

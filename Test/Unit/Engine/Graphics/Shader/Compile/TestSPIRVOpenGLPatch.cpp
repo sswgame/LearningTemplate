@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSPIRVOpenGLPatch )
+
 using namespace sw;
 
 // GL 용 SPIR-V 패치(SPIRVOpenGLPatch) — 손으로 짠 작은 모듈로 본다. 디바이스 · DXC 없음.
@@ -101,3 +103,5 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, LeavesNonSPIRVUntouched )
     SPIRVOpenGLPatch::apply( bytes );
     SW_EXPECT_TRUE( bytes == original );
 }
+
+SW_TEST_FILE_END()

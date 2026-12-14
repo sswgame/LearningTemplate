@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMovementSnapshot )
+
 using namespace sw;
 
 namespace
@@ -76,3 +78,5 @@ SW_TEST_CASE( MovementSnapshotTest, RestoredCharacterContinuesTheSameMotion )
     SW_EXPECT_NEAR( expectedVelocity._y, velocity._y, 1.0e-3f ); // 수직 속도
     SW_EXPECT_NEAR( expectedVelocity._z, velocity._z, 1.0e-3f ); // 가속하던 걸음
 }
+
+SW_TEST_FILE_END()

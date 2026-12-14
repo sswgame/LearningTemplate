@@ -10,104 +10,103 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderPassKindInfo )
+
 using namespace sw;
 
-namespace sw
+namespace
 {
-    namespace
+    /** @brief 셰이더 전처리 줄에서 define 이름을 찾는 도우미입니다. 이름이 C++ 문자열과 HLSL 두 곳에 있고 "정의되지 않음" 도 합법이라 철자가 어긋나도 컴파일된다. */
+    struct ShaderDefineSpellingTestInternal
     {
-        /** @brief 셰이더 전처리 줄에서 define 이름을 찾는 도우미입니다. 이름이 C++ 문자열과 HLSL 두 곳에 있고 "정의되지 않음" 도 합법이라 철자가 어긋나도 컴파일된다. */
-        struct ShaderDefineSpellingTestInternal
+        /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
+        static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
+
+        static bool isIdentifierChar( char c ) { return ( 'A' <= c && c <= 'Z' ) || ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ) || c == '_'; }
+
+        /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
+        static bool containsToken( string_view text, string_view name )
         {
-            /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
-            static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
-
-            static bool isIdentifierChar( char c ) { return ( 'A' <= c && c <= 'Z' ) || ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ) || c == '_'; }
-
-            /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
-            static bool containsToken( string_view text, string_view name )
+            for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
             {
-                for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
-                {
-                    const size_t end = at + name.size();
-                    const bool   bWordStart = at == 0 || isIdentifierChar( text[at - 1] ) == false;
-                    const bool   bWordEnd   = end == text.size() || isIdentifierChar( text[end] ) == false;
-                    if ( bWordStart && bWordEnd )
-                        return true;
-                }
-                return false;
+                const size_t end = at + name.size();
+                const bool   bWordStart = at == 0 || isIdentifierChar( text[at - 1] ) == false;
+                const bool   bWordEnd   = end == text.size() || isIdentifierChar( text[end] ) == false;
+                if ( bWordStart && bWordEnd )
+                    return true;
             }
+            return false;
+        }
 
-            /**
-             * @brief @p assetPath 와 그 파일이 include 하는 같은 폴더 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
-             * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. 경로가 든 include(`Core/...h`)는 C++ 공유 헤더라 따라가지 않는다.
-             */
-            static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
+        /**
+         * @brief @p assetPath 와 그 파일이 include 하는 같은 폴더 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
+         * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. 경로가 든 include(`Core/...h`)는 C++ 공유 헤더라 따라가지 않는다.
+         */
+        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
+        {
+            for ( const string& visited : inoutVisited )
             {
-                for ( const string& visited : inoutVisited )
+                if ( visited == assetPath )
+                    return true;
+            }
+            inoutVisited.push_back( assetPath );
+            string text;
+            if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
+                return false;
+            const string_view folder     = string_view( assetPath ).substr( 0, assetPath.rfind( '/' ) + 1 );
+            bool              bReadAll   = true;
+            bool              bContinued = false;
+            size_t            begin      = 0;
+            while ( begin < text.size() )
+            {
+                const size_t newline = text.find( '\n', begin );
+                const size_t end     = newline == string::npos ? text.size() : newline;
+                string_view  line( text.data() + begin, end - begin );
+                begin = end + 1;
+                const auto isBlank = []( utf8 character )
+                { return character == '\r' || character == ' ' || character == '\t'; };
+                while ( line.empty() == false && isBlank( line.back() ) )
                 {
-                    if ( visited == assetPath )
-                        return true;
+                    line.remove_suffix( 1 );
                 }
-                inoutVisited.push_back( assetPath );
-                string text;
-                if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
-                    return false;
-                const string_view folder     = string_view( assetPath ).substr( 0, assetPath.rfind( '/' ) + 1 );
-                bool              bReadAll   = true;
-                bool              bContinued = false;
-                size_t            begin      = 0;
-                while ( begin < text.size() )
+                const size_t      first   = line.find_first_not_of( " \t" );
+                const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
+                const bool        bDirective = trimmed.empty() == false && trimmed.front() == '#';
+                if ( bContinued || bDirective )
                 {
-                    const size_t newline = text.find( '\n', begin );
-                    const size_t end     = newline == string::npos ? text.size() : newline;
-                    string_view  line( text.data() + begin, end - begin );
-                    begin = end + 1;
-                    const auto isBlank = []( utf8 character )
-                    { return character == '\r' || character == ' ' || character == '\t'; };
-                    while ( line.empty() == false && isBlank( line.back() ) )
+                    inoutPreprocessorText.append( line.data(), line.size() );
+                    inoutPreprocessorText.push_back( '\n' );
+                    const size_t quote = trimmed.find( '"' );
+                    if ( trimmed.find( "include" ) != string_view::npos && quote != string_view::npos )
                     {
-                        line.remove_suffix( 1 );
-                    }
-                    const size_t      first   = line.find_first_not_of( " \t" );
-                    const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
-                    const bool        bDirective = trimmed.empty() == false && trimmed.front() == '#';
-                    if ( bContinued || bDirective )
-                    {
-                        inoutPreprocessorText.append( line.data(), line.size() );
-                        inoutPreprocessorText.push_back( '\n' );
-                        const size_t quote = trimmed.find( '"' );
-                        if ( trimmed.find( "include" ) != string_view::npos && quote != string_view::npos )
+                        const string_view name    = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
+                        const bool        bShader = name.find( '/' ) == string_view::npos && name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
+                        if ( bShader )
                         {
-                            const string_view name    = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
-                            const bool        bShader = name.find( '/' ) == string_view::npos && name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
-                            if ( bShader )
-                            {
-                                string includePath( folder.data(), folder.size() );
-                                includePath.append( name.data(), name.size() );
-                                bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
-                            }
+                            string includePath( folder.data(), folder.size() );
+                            includePath.append( name.data(), name.size() );
+                            bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
                         }
                     }
-                    bContinued = line.empty() == false && line.back() == '\\';
                 }
-                return bReadAll;
+                bContinued = line.empty() == false && line.back() == '\\';
             }
+            return bReadAll;
+        }
 
-            /** @brief @p assetPath 를 뿌리로 모은 전처리 줄에 @p define 의 이름이 있는지 봅니다. 없으면 무엇이 어긋났는지 남긴다. */
-            static void expectDefineUsed( const string& assetPath, string_view define, string_view owner )
-            {
-                vector<string> listVisited;
-                string         preprocessorText;
-                SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, listVisited, preprocessorText ) );
-                const string_view                       name = getDefineName( define );
-                fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
-                SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
-            }
-        };
-    } // namespace
-} // namespace sw
+        /** @brief @p assetPath 를 뿌리로 모은 전처리 줄에 @p define 의 이름이 있는지 봅니다. 없으면 무엇이 어긋났는지 남긴다. */
+        static void expectDefineUsed( const string& assetPath, string_view define, string_view owner )
+        {
+            vector<string> listVisited;
+            string         preprocessorText;
+            SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, listVisited, preprocessorText ) );
+            const string_view                       name = getDefineName( define );
+            fixed_string<constant::buffer::kMax512> message;
+            message.assignFormatTruncated( "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
+            SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
+        }
+    };
+} // namespace
 
 /**
  * @brief [RenderPassKindInfoTest] 위에 섞는 패스는 블렌드가 켜져 있고(UI · 안개 · 반사 · HDR UI 합성은 미리 곱한 알파), 덮어쓰는 출력 패스는 블렌드가 없다.
@@ -207,3 +206,5 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
 }
+
+SW_TEST_FILE_END()

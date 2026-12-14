@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRegistrationListSubscribed )
+
 using namespace sw;
 
 namespace
@@ -64,3 +66,5 @@ SW_TEST_CASE( RegistrationListTest, ClearInvalidatesSubscriptionsWithoutCallingT
     subscription.reset();
     SW_EXPECT_EQUAL( 0, owner._releaseCount );
 }
+
+SW_TEST_FILE_END()

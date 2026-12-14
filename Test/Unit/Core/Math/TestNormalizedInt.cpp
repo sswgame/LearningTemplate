@@ -8,27 +8,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    namespace
-    {
-        /** @brief 정규화 정수 테스트의 도우미입니다. */
-        struct NormalizedIntTestInternal
-        {
-            static constexpr uint32 kSampleCount = 20000;
-            static constexpr uint32 kSeed        = 0x51ED270Bu;
-            /** @brief float32 곱셈 · 나눗셈 오차(1 ulp 몇 배)를 받아 주는 여유입니다. */
-            static constexpr float32 kFloatSlack = 2.0e-6f;
+SW_TEST_FILE_BEGIN( TestNormalizedInt )
+using namespace sw;
 
-            /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
-            static float32 nextValue( uint32& inoutState, const float32 minValue, const float32 maxValue )
-            {
-                inoutState = DeterministicRandom32::step( inoutState );
-                return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
-            }
-        };
-    } // namespace
-} // namespace sw
+namespace
+{
+    /** @brief 정규화 정수 테스트의 도우미입니다. */
+    struct NormalizedIntTestInternal
+    {
+        static constexpr uint32 kSampleCount = 20000;
+        static constexpr uint32 kSeed        = 0x51ED270Bu;
+        /** @brief float32 곱셈 · 나눗셈 오차(1 ulp 몇 배)를 받아 주는 여유입니다. */
+        static constexpr float32 kFloatSlack = 2.0e-6f;
+
+        /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
+        static float32 nextValue( uint32& inoutState, const float32 minValue, const float32 maxValue )
+        {
+            inoutState = DeterministicRandom32::step( inoutState );
+            return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
+        }
+    };
+} // namespace
 
 /**
  * @brief [NormalizedIntTest] unorm8 — 0 · 1 · 가운데 · 범위 밖 자르기 · NaN · 무한대
@@ -102,10 +102,10 @@ SW_TEST_CASE( NormalizedIntTest, EveryRawValueRoundTrips )
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 
-    uint32 state = sw::NormalizedIntTestInternal::kSeed;
-    for ( uint32 sampleIndex = 0; sampleIndex < sw::NormalizedIntTestInternal::kSampleCount; ++sampleIndex )
+    uint32 state = NormalizedIntTestInternal::kSeed;
+    for ( uint32 sampleIndex = 0; sampleIndex < NormalizedIntTestInternal::kSampleCount; ++sampleIndex )
     {
-        const float32 value = sw::NormalizedIntTestInternal::nextValue( state, -3.0f, 3.0f );
+        const float32 value = NormalizedIntTestInternal::nextValue( state, -3.0f, 3.0f );
         SW_EXPECT_TRUE( sw::snorm8::fromFloat( value ).getRaw() != -128 );
         SW_EXPECT_TRUE( sw::snorm16::fromFloat( value ).getRaw() != -32768 );
     }
@@ -116,7 +116,6 @@ SW_TEST_CASE( NormalizedIntTest, EveryRawValueRoundTrips )
  */
 SW_TEST_CASE( NormalizedIntTest, QuantizationErrorIsHalfAStep )
 {
-    using sw::NormalizedIntTestInternal;
     uint32  state        = NormalizedIntTestInternal::kSeed;
     float32 worstUnorm8  = 0.0f;
     float32 worstUnorm16 = 0.0f;
@@ -195,3 +194,5 @@ SW_TEST_CASE( NormalizedIntTest, QuantizationIsDeterministicAndConstexpr )
 
 // 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
 static_assert( sw::unorm8::fromFloat( 1.0f ).getRaw() == 255 && sw::snorm16::fromFloat( -1.0f ).getRaw() == -32767, "끝값은 정수 끝값에 닿는다" );
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRealtimeSection )
+
 using namespace sw;
 
 /**
@@ -41,3 +43,5 @@ SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
     }
     SW_EXPECT_EQUAL( static_cast<uint32>( allocationsAfter ), static_cast<uint32>( counters._allocationCount.get() ) );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestConstants )
+
 using namespace sw;
 
 /**
@@ -57,3 +59,5 @@ SW_TEST_CASE( ConstantsTest, InvalidIndexIsNotAnOptionalValue )
     const optional<int32> none = nullopt;
     SW_EXPECT_FALSE( none.has_value() );
 }
+
+SW_TEST_FILE_END()

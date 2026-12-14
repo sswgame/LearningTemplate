@@ -23,6 +23,8 @@
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+SW_TEST_FILE_BEGIN( TestGameInstance )
+
 namespace
 {
     /** @brief 게임 범위에 거는 시험 서비스입니다(같은 타입을 두 번 걸어 충돌을 만든다). */
@@ -373,3 +375,5 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     SW_EXPECT_EQUAL( string( "derived" ), order[1] );
     SW_EXPECT_EQUAL( string( "devPart" ), order[2] );
 }
+
+SW_TEST_FILE_END()

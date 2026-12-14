@@ -19,6 +19,8 @@
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestSkeletonVariant )
+
 using namespace sw;
 
 // 스켈레톤 변형 — 부모와 합치기, 부모 본 번호 유지, 호환성 검사(메시 · 클립), 비율이 다른 변형에 클립을 재생하는 규칙. 디바이스 없음(nogpu).
@@ -384,3 +386,5 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     // 평범한 스켈레톤의 글에는 이 칸이 없다 — 공용 스켈레톤 파일 이름이 글의 지문이다.
     SW_EXPECT_TRUE( Util::makeBase().toXML().find( "_listVariantState" ) == string::npos );
 }
+
+SW_TEST_FILE_END()

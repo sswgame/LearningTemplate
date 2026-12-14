@@ -13,6 +13,8 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
 
+SW_TEST_FILE_BEGIN( TestWindowsFileDialog )
+
 /**
  * @brief [WindowsFileDialogTest] 확장자가 여럿이면 모두 한 필터에 `;` 로 들어가고, 글은 널 둘로 끝난다
  * @details 필터는 널이 구분자인 다중 문자열이다. 첫 널에서 끝나는 문자열에 지으면 설명 뒤가 모두 사라져 첫 항목만 남는다.
@@ -44,5 +46,7 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterFallsBackToAllFiles )
     params._listFilterExtension = { "" };
     SW_EXPECT_TRUE( sw::WindowsFileDialog::makeFilterText( params ) == expected );
 }
+
+SW_TEST_FILE_END()
 
 #endif

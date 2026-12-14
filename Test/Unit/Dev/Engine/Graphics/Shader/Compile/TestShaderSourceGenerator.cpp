@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderSourceGenerator )
+
 using namespace sw;
 
 namespace
@@ -70,3 +72,5 @@ SW_TEST_CASE( ShaderSourceGeneratorTest, FailedGeneratorFailsTheCook )
     SW_EXPECT_TRUE( IShaderSourceGenerator::refreshGenerators( { &working }, assetPaths, AbsolutePath{}, written ) );
     SW_EXPECT_EQUAL( 3u, written );
 }
+
+SW_TEST_FILE_END()

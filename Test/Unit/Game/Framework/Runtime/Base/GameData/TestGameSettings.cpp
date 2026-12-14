@@ -11,6 +11,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameSettings )
+
 // GameSettingsTest — 공용 팩에서 읽는 필수 데이터(<RequiredData kind pack>)와 그 자리 규칙, 엔진이 읽는 `<Engine>` 요소는 건너뛰기(nogpu).
 
 /**
@@ -126,4 +128,6 @@ SW_TEST_CASE( GameSettingsTest, RepeatedElementIsRefused )
                                                     "</GameSettings>",
                                                     "probe" ) );
 }
+
+SW_TEST_FILE_END()
 

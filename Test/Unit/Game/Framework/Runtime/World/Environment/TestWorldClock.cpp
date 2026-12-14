@@ -9,6 +9,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestWorldClock )
+
 using namespace sw;
 
 namespace
@@ -226,3 +228,5 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
         SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::DayChanged ) );
     }
 }
+
+SW_TEST_FILE_END()

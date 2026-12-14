@@ -43,6 +43,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestCombatAttributeSet )
+
 using namespace sw;
 
 namespace
@@ -512,5 +514,7 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     SW_REQUIRE_NOT_NULL( pAbilities->addAttributeSet( std::move( pComplete ) ) );
     SW_EXPECT_NEAR( 17.0f, pAbilities->getAttributeValue( CombatAttributes::attackPower() ).value(), 1.0e-5f );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestCombatAttributeSet.cpp.gen.inl"

@@ -7,6 +7,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestModuleLibrary )
+
 using namespace sw;
 
 static_assert( std::is_copy_constructible_v<ModuleLibrary> == false, "two owners would unregister and unload one module twice" );
@@ -36,3 +38,5 @@ SW_TEST_CASE( ModuleLibraryTest, EmptyValueDoesNothing )
     SW_EXPECT_TRUE( moved.getName().empty() );
     SW_EXPECT_FALSE( moved.getView().isValid() );
 }
+
+SW_TEST_FILE_END()

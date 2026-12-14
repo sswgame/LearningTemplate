@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationNotifyCrossing )
+
 using namespace sw;
 
 namespace
@@ -115,3 +117,5 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, RestoreRefusesNonFiniteOrNegativeTime
     SW_EXPECT_NEAR( 0.5f, cursor.getTime(), 0.0f );
     SW_EXPECT_FALSE( cursor.isFresh() );
 }
+
+SW_TEST_FILE_END()

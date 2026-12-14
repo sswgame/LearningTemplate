@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineLocalCallTable )
+
 // OnlineLocalCallTableTest — 같은 프로세스 호출의 표: 응답은 한 번이고, 번호는 호스트 호출과 겹치지 않으며, 응답 안에서 다시 올려도 된다(nogpu).
 
 using namespace sw;
@@ -61,3 +63,5 @@ SW_TEST_CASE( OnlineLocalCallTableTest, ReplyDelegateMayOpenAnotherCall )
     table.clear();
     SW_EXPECT_TRUE( table.isEmpty() );
 }
+
+SW_TEST_FILE_END()

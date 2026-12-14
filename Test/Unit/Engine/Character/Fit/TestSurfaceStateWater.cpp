@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSurfaceStateWater )
+
 using namespace sw;
 
 namespace
@@ -61,3 +63,5 @@ SW_TEST_CASE( SurfaceStateWaterTest, WaterWashesOnlyWashableChannels )
     state.applyWater( 1.0f, 0.0f );
     SW_EXPECT_EQUAL( revisionDry, state.getRevision() );
 }
+
+SW_TEST_FILE_END()

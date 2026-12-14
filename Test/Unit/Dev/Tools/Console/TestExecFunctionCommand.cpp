@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestExecFunctionCommand )
+
 using namespace sw;
 
 /**
@@ -47,3 +49,5 @@ SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
     SW_REQUIRE_FALSE( played.has_value() );
     SW_EXPECT_TRUE( played.error()._reason.find( "SkeletalAnimatorComponent.play" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

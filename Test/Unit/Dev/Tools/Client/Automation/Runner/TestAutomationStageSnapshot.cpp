@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationStageSnapshot )
+
 using namespace sw;
 
 /**
@@ -29,3 +31,5 @@ SW_TEST_CASE( AutomationStageSnapshotTest, NamesNewStatesAndGrownCounts )
     SW_EXPECT_EQUAL( string( "UISubtitles: subtitles" ), listLeak[0] );
     SW_EXPECT_EQUAL( string( "EventDispatcherSubsystem subscribers: 12 -> 13" ), listLeak[1] );
 }
+
+SW_TEST_FILE_END()

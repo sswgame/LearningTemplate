@@ -11,6 +11,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOptionsMenuSwitch )
+
 using namespace sw;
 
 /** @brief [OptionsMenuSwitchTest] 스위치가 내려가 있으면 무효 핸들을 그대로 돌려주고 화면을 열지 않는다 */
@@ -25,3 +27,5 @@ SW_TEST_CASE( OptionsMenuSwitchTest, OffSwitchOpensNothing )
     UISubsystem uiSystem;
     SW_EXPECT_TRUE( pSwitch->_pFunction( uiSystem, kInvalidUIScreenHandle ) == kInvalidUIScreenHandle );
 }
+
+SW_TEST_FILE_END()

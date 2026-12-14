@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestReplayBar )
+
 using namespace sw;
 
 /** @brief [ReplayBarTest] 닫힌 막대는 닫기 · 갱신을 불러도 그대로이고 배속은 1 틱에서 시작한다 */
@@ -30,3 +32,5 @@ SW_TEST_CASE( ReplayBarTest, SpeedStepsDoubleAndWrapAtTheCap )
     SW_EXPECT_EQUAL( 4u, ReplayBar::findNextTicksPerFrame( 3 ) );
     SW_EXPECT_EQUAL( 1u, ReplayBar::findNextTicksPerFrame( 100 ) );
 }
+
+SW_TEST_FILE_END()

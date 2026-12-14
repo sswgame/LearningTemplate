@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWeatherShelter )
+
 using namespace sw;
 
 /** @brief [WeatherShelterTest] 지붕(10 × 10 m, 높이 3 m) 가운데는 다 막히고, 먼 자리는 다 열리며, 처마 밑은 옆 하늘이 조금 열린다. 무시할 오브젝트의 바디는 지붕이 아니다 */
@@ -41,3 +43,5 @@ SW_TEST_CASE( WeatherShelterTest, RoofClosesTheSky )
     const float32 edgeOpenness = WeatherShelter::computeSkyOpenness( manager, edge, WeatherShelter::kShelterDistance );
     SW_EXPECT_TRUE( 0.0f < edgeOpenness && edgeOpenness < 1.0f );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTextureLayerBakeRequest )
+
 // TextureLayerBakeTest — UV 공간 층 굽기의 루트 상수 묶음(layer_bake.hlsl 과 같은 배치)과 결과 · 작업 타깃 번갈기. 디바이스 없음(nogpu).
 
 /**
@@ -105,3 +107,5 @@ SW_TEST_CASE( TextureLayerBakeTest, OnlySelectedBakesAreTaken )
     cache.takeLayerBakes( listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 }
+
+SW_TEST_FILE_END()

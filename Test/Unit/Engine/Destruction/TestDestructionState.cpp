@@ -22,6 +22,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestDestructionState )
+
 using namespace sw;
 
 namespace
@@ -724,3 +726,5 @@ SW_TEST_CASE( DestructionStateTest, NonFiniteDamageLeavesTheStateUntouched )
     SW_EXPECT_EQUAL( state.getEventCount(), 0u );
     SW_EXPECT_EQUAL( state.computeStateHash(), hashBefore );
 }
+
+SW_TEST_FILE_END()

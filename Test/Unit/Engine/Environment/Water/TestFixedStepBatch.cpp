@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFixedStepBatch )
+
 // 고정 스텝 메서드 등록(층 8. 부력 · 물이 섞인 장면이라 여기 둔다): 컴포넌트가 onRegister 에서 쓰는 그룹만 명시 등록하고(`registerFixedStep<&T::메서드>`),
 // 틱 시스템의 고정 스텝 그룹이 같은 입력에 같은 결과(비트까지)를 낸다.
 
@@ -122,3 +124,5 @@ SW_TEST_CASE( FixedStepBatchTest, BuoyancySceneIsDeterministic )
     SW_EXPECT_TRUE( listFirst[0]._y > -1.0f );
     SW_EXPECT_TRUE( listFirst[1]._y < 0.0f );
 }
+
+SW_TEST_FILE_END()

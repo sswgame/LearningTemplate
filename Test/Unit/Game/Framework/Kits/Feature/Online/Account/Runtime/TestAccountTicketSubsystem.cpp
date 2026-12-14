@@ -9,6 +9,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestAccountTicketSubsystem )
+
 using namespace sw;
 
 // 비밀번호 칸은 평문 글로 꺼내지지 않는다(로그 서식 · 문자열 칸으로 넘길 수 없다)
@@ -115,3 +117,5 @@ SW_TEST_CASE( AccountTicketSubsystemTest, ShutdownWithoutConnectionIsSafe )
     SW_REQUIRE_FALSE( acquired.has_value() );
     SW_EXPECT_FALSE( acquired.error().message().empty() );
 }
+
+SW_TEST_FILE_END()

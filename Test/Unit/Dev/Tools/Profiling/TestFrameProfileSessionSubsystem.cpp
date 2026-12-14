@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameProfileSessionSubsystem )
+
 /**
  * @brief [FrameProfileSessionSubsystemTest] 측정 창은 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫는다
  * @details 장시간 실행(soak)은 `-gv_profileSeconds` 로 끊는다. 시간 목표만 주면 프레임 목표 0 은 "기준 없음" 이어야 하고
@@ -71,3 +73,5 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
     arrBin[121] = 10;
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHash )
+
 using namespace sw;
 
 namespace
@@ -361,3 +363,5 @@ SW_TEST_CASE( HashTest, TypeKeySeparatesTypesConstAndFunctionArguments )
     SW_EXPECT_NOT_EQUAL( Hash::computeTypeKey<KeyedByFunctionInternal<&TypeKeyFunctionsInternal::first>>(),
                          Hash::computeTypeKey<KeyedByFunctionInternal<&TypeKeyFunctionsInternal::second>>() );
 }
+
+SW_TEST_FILE_END()

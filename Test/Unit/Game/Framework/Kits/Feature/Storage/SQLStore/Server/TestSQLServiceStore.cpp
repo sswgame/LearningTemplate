@@ -22,6 +22,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestSQLServiceStore )
+
 // SQLServiceStoreTest · ServiceStoreParityTest — SQL 서비스 저장소: 가짜 드라이버로 문장 · 트랜잭션 · 실패 처리를 보고, 실제 SQLite 가 메모리 구현과 같은 시나리오를 같은 결과로 지나는지 본다.
 // 서버 키트 케이스다(Game 타깃의 `App --test`, nogpu). PostgreSQL 은 쓰지 않는다 — 외부 DB 없이 돈다.
 
@@ -779,3 +781,5 @@ SW_TEST_CASE( SQLServiceStoreTest, StoreDriverSubsystemMakesStores )
     expected<unique_ptr<ServiceStore>> sqlite = pDriver->createServiceStore( "sqlite", test::makeScratchPath( "factory.db" ).str(), "", 1, UnixMilliseconds{ 1 } );
     SW_EXPECT_TRUE_MSG( sqlite.has_value() && *sqlite != nullptr, test::describeError( sqlite ) );
 }
+
+SW_TEST_FILE_END()

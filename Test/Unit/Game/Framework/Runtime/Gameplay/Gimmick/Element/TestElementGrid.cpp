@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestElementGrid )
+
 using namespace sw;
 
 namespace
@@ -264,3 +266,5 @@ SW_TEST_CASE( ElementGridTest, ObjectStatusSurvivesRestore )
     manager.endPlay();
     restoredManager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 
+SW_TEST_FILE_BEGIN( TestTransientTextureLeases )
+
 using namespace sw;
 
 /**
@@ -104,3 +106,5 @@ SW_TEST_CASE( TransientTextureLeasesTest, MemorylessAttachmentHasNoShaderView )
         SW_EXPECT_TRUE( string_view( pStep ) != "srv" ); // 놓을 SRV 가 없다
     }
 }
+
+SW_TEST_FILE_END()

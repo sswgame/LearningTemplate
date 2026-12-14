@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVulkanRHIBarrier )
+
 using namespace sw;
 
 namespace
@@ -291,3 +293,5 @@ SW_TEST_CASE( VulkanRHIBarrierTest, QueueAcquireSubmitWaitsCopyAndSignalsAcquire
     SW_EXPECT_TRUE( timeline.pWaitSemaphoreValues[0] == 7u );
     SW_EXPECT_TRUE( timeline.pSignalSemaphoreValues[0] == 7u );
 }
+
+SW_TEST_FILE_END()

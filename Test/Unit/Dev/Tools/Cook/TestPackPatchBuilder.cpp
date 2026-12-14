@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPackPatchBuilder )
+
 using namespace sw;
 
 // 패치 서명 개인 키는 비밀 형식이다: 서명자를 복사 · 옮기기로 키 사본을 늘리지 못하고(옮기기도 키를 복사한다), 글로 바꿔 로그 서식에 넘기지 못한다
@@ -228,3 +230,5 @@ SW_TEST_CASE( PackPatchBuilderTest, BadInputIsRejected )
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( {}, recordPath, output, "2" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( output ) ); // 실패한 입력은 아무것도 쓰지 않는다
 }
+
+SW_TEST_FILE_END()

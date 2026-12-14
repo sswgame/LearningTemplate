@@ -31,6 +31,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestMarkerDocuments )
+
 using namespace sw;
 
 /** @brief [MarkerDocumentTest] 목표 마커는 엔진 문서의 막대 · 이름 · 거리에 자기 칸을 옮기고, 막대는 숨긴 채 시작한다 */
@@ -96,3 +98,5 @@ SW_TEST_CASE( MarkerDocumentTest, DamageNumberExpiresWithItsDefaultLifeTime )
     manager.update( GameSeconds{ lifeTime } );
     SW_EXPECT_NULL( manager.resolveGameObject( handle ) );
 }
+
+SW_TEST_FILE_END()

@@ -3,6 +3,8 @@
 #include "Foundation/Network/Replication/NetInterestGrid.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetInterestGrid )
+
 using namespace sw;
 
 /**
@@ -42,3 +44,5 @@ SW_TEST_CASE( NetInterestGridTest, ALeaveRadiusBelowTheEnterRadiusIsRefused )
     SW_EXPECT_FALSE( grid.initialize( 0.0f, 10.0f, 15.0f ).has_value() );
     SW_EXPECT_EQUAL( 15.0f, grid.getLeaveRadius() );
 }
+
+SW_TEST_FILE_END()

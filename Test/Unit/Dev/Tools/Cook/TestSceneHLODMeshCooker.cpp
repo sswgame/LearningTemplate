@@ -22,6 +22,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestSceneHLODMeshCooker )
+
 using namespace sw;
 
 namespace
@@ -137,3 +139,5 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     const InstancedMeshComponent* pSecond = objects.findGameObjectByName( hashed_string( "HLOD_2_0" ) )->getComponent<InstancedMeshComponent>();
     SW_EXPECT_NEAR( 24.0f, pSecond->getInstances()[0]._position._x, 1e-4f ); // (22 + 26) / 2
 }
+
+SW_TEST_FILE_END()

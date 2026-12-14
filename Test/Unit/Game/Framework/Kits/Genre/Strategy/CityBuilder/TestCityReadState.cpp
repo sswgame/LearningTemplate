@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestCityReadState )
+
 // CityReadStateTest — 도시 상태 바이트의 신뢰 경계: 타일 · 건물 · 일꾼이 서로 맞지 않는 값과 범위 밖 값을 거절하고 도시를 그대로 둔다.
 // 꾸민 바이트의 리플렉션 칸은 도시 하나의 칸을 바꿔 코덱으로 쓰고, 타일 · 건물 · 일꾼 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
@@ -723,3 +725,5 @@ SW_TEST_CASE( CityCatalogTest, IncompleteRowsAreRefused )
                                                        "CityCatalogTest" ) );
     }
 }
+
+SW_TEST_FILE_END()

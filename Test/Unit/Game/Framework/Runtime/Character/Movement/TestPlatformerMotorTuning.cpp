@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlatformerMotorTuning )
+
 namespace
 {
     struct PlatformerMotorTuningTestUtil
@@ -52,3 +54,5 @@ SW_TEST_CASE( PlatformerMotorTuningTest, LoweringTuningClampsWhatIsLeft )
     tuned.changeTuning( PlatformerMotorTuningTestUtil::makeSettings( 1, 0 ) );
     SW_EXPECT_TRUE( PlatformerMotorTuningTestUtil::readBytes( tuned ) == PlatformerMotorTuningTestUtil::readBytes( expected ) );
 }
+
+SW_TEST_FILE_END()

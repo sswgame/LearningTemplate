@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestArenaProjectileQuery )
+
 using namespace sw;
 
 namespace
@@ -45,3 +47,5 @@ SW_TEST_CASE( ArenaProjectileQueryTest, PierceMemoryFollowsUnitIDNotSnapshotInde
     SW_EXPECT_TRUE( query.findView( ProjectileTargetID{ 1 } ) == nullptr ); // 빠진 A 는 찾지 않는다
     SW_EXPECT_TRUE( query.findView( ProjectileTargetID{} ) == nullptr );
 }
+
+SW_TEST_FILE_END()

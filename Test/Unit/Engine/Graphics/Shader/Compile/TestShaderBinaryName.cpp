@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderBinaryName )
+
 using namespace sw;
 
 namespace
@@ -125,3 +127,5 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
     SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
 }
+
+SW_TEST_FILE_END()

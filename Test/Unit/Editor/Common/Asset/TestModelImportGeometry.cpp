@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModelImportGeometry )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -65,3 +67,5 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._listMorphTarget[0]._listDelta.size() );
     SW_EXPECT_EQUAL( 1u, data._listMorphTarget[0]._listDelta[0]._vertexIndex ); // 원본 2 의 출력 정점
 }
+
+SW_TEST_FILE_END()

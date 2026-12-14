@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshPrimitive )
+
 namespace
 {
     /** @brief 메시의 삼각형을 인덱스 순서로 푼 모서리 정점입니다(셋이 삼각형 하나). 도형은 정점을 나눠 쓰므로 삼각형은 인덱스로 읽는다. */
@@ -455,3 +457,5 @@ SW_TEST_CASE( MeshPrimitiveTest, MeshReferenceTakesBuiltinShapesOnly )
     material = "Cube";
     SW_EXPECT_TRUE( material.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneTeleportCursor )
+
 using namespace sw;
 
 /** @brief [SceneTeleportCursorTest] 부모가 순간이동하면 자식의 자리도 한 번 알리고, 운동을 지우는 종류를 가린다 — 걸어간 이동은 알리지 않는다 */
@@ -49,3 +51,5 @@ SW_TEST_CASE( SceneTeleportCursorTest, WorldOriginShiftIsNotATeleport )
     SW_EXPECT_EQUAL( static_cast<int32>( shiftSerial ) + 1, static_cast<int32>( pRoot->getOriginShiftSerial() ) );
     SW_EXPECT_FALSE( cursor.consume( *pRoot ).has_value() );
 }
+
+SW_TEST_FILE_END()

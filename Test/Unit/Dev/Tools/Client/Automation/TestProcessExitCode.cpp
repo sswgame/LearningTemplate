@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProcessExitCode )
+
 using namespace sw;
 
 /** @brief [ProcessExitCodeTest] 초기화 실패 · 사진 쓰기 실패는 표에 이름이 있어 자동화가 "crashed" 로 세지 않는다. 표에 없는 -1 은 이름이 없다 */
@@ -38,3 +40,5 @@ SW_TEST_CASE( ProcessExitCodeTest, QuitRequestKeepsTheFirstTableCode )
     SW_EXPECT_TRUE( getAutomationExitCode( AutomationResult::TimedOut ) == ProcessExitCode::TimedOut );
     SW_EXPECT_EQUAL( static_cast<int32>( ProcessExitCode::Skipped ), getAutomationExitStatus( AutomationResult::Skipped ) );
 }
+
+SW_TEST_FILE_END()

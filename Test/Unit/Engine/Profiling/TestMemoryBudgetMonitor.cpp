@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMemoryBudgetMonitor )
+
 using namespace sw;
 
 // 프로파일러는 initialize 하지 않는다 — 엔진의 활성 프로파일러 · 할당 추적기 자리를 건드리지 않고 예산 칸만 쓴다.
@@ -87,3 +89,5 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, EngineConfigBudgetApplies )
     MemoryBudgetMonitor::applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, profiler );
     SW_EXPECT_TRUE( profiler.getBudget( MemoryTag::Texture ) > 0 );
 }
+
+SW_TEST_FILE_END()

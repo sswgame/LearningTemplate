@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInteractorEffect )
+
 using namespace sw;
 
 /** @brief [InteractorEffectTest] 누르고 있기 도중 대상이 파괴되면 상호작용이 취소되고 시작 효과(이동 금지)가 지워진다 — 대상의 정의를 다시 찾던 예전에는 영영 남았다 */
@@ -136,3 +138,5 @@ SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredS
     manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pInteractor->isInteracting() );
 }
+
+SW_TEST_FILE_END()

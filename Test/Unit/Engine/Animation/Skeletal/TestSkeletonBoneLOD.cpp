@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( SkeletalTestSkeletonBoneLOD )
+
 using namespace sw;
 
 /**
@@ -28,3 +30,5 @@ SW_TEST_CASE( SkeletonBoneLODTest, SkeletonCandidatesRoundTripToTheBoneLODPath )
     SW_EXPECT_TRUE( importedPath.empty() );
     SW_EXPECT_TRUE( siblingPath.empty() );
 }
+
+SW_TEST_FILE_END()

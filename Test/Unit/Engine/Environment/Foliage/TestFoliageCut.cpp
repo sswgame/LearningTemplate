@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFoliageCut )
+
 using namespace sw;
 
 /** @brief [FoliageCutTest] 칼날 구가 풀의 키 안을 지나면 베고, 옆으로 벗어나거나 위 · 아래로 지나면 베지 않는다 */
@@ -62,3 +64,5 @@ SW_TEST_CASE( FoliageCutTest, CutAreasRoundTrip )
     pFoliage->writeState( kept );
     SW_EXPECT_TRUE( bytes == vector<uint8>( kept.getData(), kept.getData() + kept.getSize() ) );
 }
+
+SW_TEST_FILE_END()

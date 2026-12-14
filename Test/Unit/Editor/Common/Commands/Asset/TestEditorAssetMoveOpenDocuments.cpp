@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetMoveOpenDocuments )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -74,3 +76,5 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, OpenDocumentBlocksTheDelete )
     SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/a/materials/rock.material.bak", listOpen ).has_value() );
     SW_EXPECT_FALSE( EditorAssetFileCommands::findOpenDocumentAtOrUnder( "game/b", listOpen ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshModifierSweep )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -273,3 +275,5 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     session.clearTarget();
     SW_EXPECT_FALSE( session.isStackUnsaved() );
 }
+
+SW_TEST_FILE_END()

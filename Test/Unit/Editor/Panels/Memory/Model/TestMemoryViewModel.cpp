@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMemoryViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -158,3 +160,5 @@ SW_TEST_CASE( MemoryViewModelTest, CompareWithPreviousSwitchesToDiffTable )
     }
     SW_EXPECT_EQUAL( MemoryViewModel::kMaxSnapshotCount, viewModel.getSnapshotCount() );
 }
+
+SW_TEST_FILE_END()

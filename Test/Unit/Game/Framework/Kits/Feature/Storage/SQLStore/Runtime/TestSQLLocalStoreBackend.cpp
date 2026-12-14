@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
+SW_TEST_FILE_BEGIN( TestSQLLocalStoreBackend )
+
 // LocalStoreSQLiteTest · SQLLocalStoreBackendTest — SQLite 바닥이 메모리 · 파일 바닥과 같은 계약 아홉을 지키고(`LocalStoreContract.h` 머리말의 약속), 바닥 자체의 슬롯 왕복 · 묶음 나열 · 주입 없음을 지킨다(nogpu).
 
 using namespace sw;
@@ -159,3 +161,5 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, FileDatabaseSurvivesReopening )
     SW_REQUIRE_TRUE( storage->readSlot( "kept", bytes ) == LocalStoreResult::Ok );
     SW_EXPECT_TRUE( bytes == SQLLocalStoreBackendTestUtil::makeBytes( "v" ) );
 }
+
+SW_TEST_FILE_END()

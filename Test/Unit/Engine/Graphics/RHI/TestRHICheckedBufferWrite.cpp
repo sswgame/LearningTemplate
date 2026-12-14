@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHICheckedBufferWrite )
+
 // 버퍼 쓰기의 범위 검사는 공용 입구 한 곳이다(`RHICheckedBufferWrite` · `RHICheckedBufferRegions`). 백엔드 없이 입구에서 거절되는지 본다.
 
 using namespace sw;
@@ -193,3 +195,5 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeB
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );
     SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
 }
+
+SW_TEST_FILE_END()

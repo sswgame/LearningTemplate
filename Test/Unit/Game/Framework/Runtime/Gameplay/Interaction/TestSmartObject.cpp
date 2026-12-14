@@ -17,6 +17,8 @@
 #include "Framework/TestTags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 
+SW_TEST_FILE_BEGIN( TestSmartObject )
+
 using namespace sw;
 
 namespace
@@ -256,3 +258,5 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     restored.fillState( listSaved );
     SW_EXPECT_TRUE( listSaved.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"
 
+SW_TEST_FILE_BEGIN( TestLayoutSerializer )
+
 using namespace sw;
 
 namespace
@@ -386,23 +388,20 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
     SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeout.toNanoseconds() );
 }
 
-namespace sw
+namespace
 {
-    namespace
+    /** @brief 테스트용 옛 스키마 해시입니다(어느 빌드의 해시도 아닌 값). */
+    constexpr uint64 kLayoutSampleStatOldHash = 0x5EED5EED5EED5EEDull;
+
+    /** @brief 옛 배치: 체력을 16 비트 그대로 실었다. */
+    LayoutReadResult readLayoutSampleStatOld( BitReader& reader, void* pObject )
     {
-        /** @brief 테스트용 옛 스키마 해시입니다(어느 빌드의 해시도 아닌 값). */
-        constexpr uint64 kLayoutSampleStatOldHash = 0x5EED5EED5EED5EEDull;
+        static_cast<LayoutSampleStat*>( pObject )->_health = static_cast<int32>( reader.readBits( 16 ) );
+        return LayoutReadResult::Ok;
+    }
+} // namespace
 
-        /** @brief 옛 배치: 체력을 16 비트 그대로 실었다. */
-        LayoutReadResult readLayoutSampleStatOld( BitReader& reader, void* pObject )
-        {
-            static_cast<LayoutSampleStat*>( pObject )->_health = static_cast<int32>( reader.readBits( 16 ) );
-            return LayoutReadResult::Ok;
-        }
-    } // namespace
-
-    SW_LAYOUT_SCHEMA_MIGRATION( layoutSampleStatOld, "sw::LayoutSampleStat", kLayoutSampleStatOldHash, &readLayoutSampleStatOld );
-} // namespace sw
+SW_LAYOUT_SCHEMA_MIGRATION( layoutSampleStatOld, "sw::LayoutSampleStat", kLayoutSampleStatOldHash, &readLayoutSampleStatOld );
 
 /**
  * @brief [LayoutSerializerTest] 다른 스키마 해시의 바이트는 (타입, 해시)에 등록한 마이그레이션으로 읽고, 마이그레이션이 없는 해시는 `SchemaMismatch` 로 거절하며 대상은 그대로다(감사 11)
@@ -439,3 +438,5 @@ SW_TEST_CASE( LayoutSerializerTest, MigratedBytesWithTrailingDataAreRejected )
     SW_EXPECT_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), stat ) == LayoutReadResult::TrailingData );
     SW_EXPECT_EQUAL( 40, stat._health );
 }
+
+SW_TEST_FILE_END()

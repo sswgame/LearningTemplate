@@ -13,6 +13,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestTime )
+
 // ------------------------------------------------------------------------------
 // 1) Core_Time — 스코프 타이머 · 스톱워치
 //    스코프 타이머 · 스톱워치는 측정 도구라 실제 단조 시계로 잰다(경과가 음수가 아니고 읽기가 기준을 옮기지 않는지만 본다).
@@ -174,3 +176,5 @@ SW_TEST_CASE( CalendarDateTest, UnixDaysRoundTrip )
     SW_EXPECT_FALSE( ( sw::CalendarDate{ 2024, 13, 1 }.isValid() ) );
     SW_EXPECT_FALSE( ( sw::CalendarDate{ 2024, 4, 31 }.isValid() ) );
 }
+
+SW_TEST_FILE_END()

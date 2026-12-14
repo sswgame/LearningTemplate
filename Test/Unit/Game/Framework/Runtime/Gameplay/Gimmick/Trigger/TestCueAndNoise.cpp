@@ -23,6 +23,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestCueAndNoise )
+
 using namespace sw;
 
 namespace
@@ -136,3 +138,5 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
 }
+
+SW_TEST_FILE_END()

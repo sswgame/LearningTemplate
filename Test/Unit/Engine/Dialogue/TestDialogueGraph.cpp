@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDialogueGraph )
+
 using namespace sw;
 
 // ------------------------------------------------------------------------------
@@ -462,3 +464,5 @@ SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
     SW_EXPECT_FALSE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Action ).toXML() ) );
     SW_EXPECT_TRUE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Dialogue ).toXML() ) );
 }
+
+SW_TEST_FILE_END()

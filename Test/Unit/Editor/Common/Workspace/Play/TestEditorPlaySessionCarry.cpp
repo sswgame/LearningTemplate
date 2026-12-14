@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorPlaySessionCarry )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -114,3 +116,5 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, UnreadableStateStartsStopped )
     SW_EXPECT_FALSE( EditorPlaySessionSubsystem::carryIn( data, std::move( held ) ) );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
 }
+
+SW_TEST_FILE_END()

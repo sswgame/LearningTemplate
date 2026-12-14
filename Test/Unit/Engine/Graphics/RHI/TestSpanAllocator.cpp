@@ -6,6 +6,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSpanAllocator )
+
 using namespace sw;
 
 /**
@@ -130,3 +132,5 @@ SW_TEST_CASE( SpanAllocatorTest, DoubleFreeIsRejected )
     SW_EXPECT_EQUAL( 0u, allocator.getAllocatedCount() );
     SW_EXPECT_EQUAL( 20u, allocator.getLargestFreeCount() );
 }
+
+SW_TEST_FILE_END()

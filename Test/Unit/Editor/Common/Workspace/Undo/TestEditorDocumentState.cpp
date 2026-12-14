@@ -9,6 +9,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestEditorDocumentState )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -215,3 +217,5 @@ SW_TEST_CASE( EditorDocumentStateTest, ReleasedHistoryLeavesOtherCommands )
     kept._state.reset( 1 );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 }
+
+SW_TEST_FILE_END()

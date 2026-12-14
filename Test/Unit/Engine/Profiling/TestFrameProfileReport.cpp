@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameProfileReport )
+
 using namespace sw;
 
 /** @brief [FrameProfileReportTest] 쓴 JSON 을 다시 읽으면 메타데이터 · 히치 · 할당 · 구간 표가 그대로 온다. 칸 이름은 스크립트가 읽는 계약이다 */
@@ -64,3 +66,5 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_EQUAL( int64( 300000000 ), read._listMemoryTag[0]._peakBytes );
     SW_EXPECT_EQUAL( int64( 1073741824 ), read._listMemoryTag[0]._budgetBytes );
 }
+
+SW_TEST_FILE_END()

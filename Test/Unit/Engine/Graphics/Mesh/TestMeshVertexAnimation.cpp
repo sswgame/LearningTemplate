@@ -8,6 +8,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMeshVertexAnimation )
+
 using namespace sw;
 
 namespace
@@ -370,3 +372,5 @@ SW_TEST_CASE( MeshVertexAnimationTest, MakeCookedPathRules )
     SW_EXPECT_TRUE( MeshVertexAnimation::makeCookedPath( "", hashed_string( "Idle" ) ).empty() );
     SW_EXPECT_TRUE( MeshVertexAnimation::makeCookedPath( "a/knight.mesh", hashed_string{} ).empty() );
 }
+
+SW_TEST_FILE_END()

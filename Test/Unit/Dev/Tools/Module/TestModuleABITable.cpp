@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleABITable )
+
 using namespace sw;
 
 namespace
@@ -23,3 +25,5 @@ SW_TEST_CASE( ModuleABITableTest, TablesHoldExactlyTheListedEntries )
 {
     SW_REQUIRE_TRUE( kGameEntryCount > 0 && kEditorEntryCount > 0 );
 }
+
+SW_TEST_FILE_END()

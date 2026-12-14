@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
+SW_TEST_FILE_BEGIN( TestParkLayoutViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -306,3 +308,5 @@ SW_TEST_CASE( ParkLayoutViewModelTest, FootprintOverlapMatchesTheLandClaimRectan
     otherRide._position = float3{ 10.5f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( roundRide.overlapsFootprint( otherRide ) );
 }
+
+SW_TEST_FILE_END()

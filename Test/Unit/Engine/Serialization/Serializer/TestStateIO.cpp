@@ -17,6 +17,9 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestStateIO )
+using namespace sw;
+
 // StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 없거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
 // 머리(`header`)의 판 올림: 옛 판 바이트 → 단계를 차례로 → 새 판 값, 바깥 형식의 남은 칸은 그대로(감사 A-6).
 // 누적기: 음수와 터무니없는 값을 거절한다(1e30 은 빼도 줄지 않아 소비 고리가 끝나지 않는다)(nogpu).
@@ -471,69 +474,66 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
     }
 }
 
-namespace sw
+namespace
 {
-    namespace
+    struct StateUpgradeTestSteps
     {
-        struct StateUpgradeTestSteps
+        /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓힌다. */
+        static bool convertHealthToInt32( Archive& inOldBody, Archive& outNewBody )
         {
-            /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓힌다. */
-            static bool convertHealthToInt32( Archive& inOldBody, Archive& outNewBody )
-            {
-                int16 health = 0;
-                inOldBody >> health;
-                outNewBody << static_cast<int32>( health );
-                return inOldBody.isOk();
-            }
-            /** @brief 판 1 → 2: 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
-            static bool addSpeed( Archive& inOldBody, Archive& outNewBody )
-            {
-                int32 health = 0;
-                inOldBody >> health;
-                outNewBody << health << 1.5f;
-                return inOldBody.isOk();
-            }
-        };
-
-        /**
-         * @brief 판 올림을 시험하는 상태입니다. 판 0: 체력 int16, 판 1: 체력 int32, 판 2: 체력 int32 + 속도 float32.
-         * @details 판은 단계 수(2)다 — 판만 올리고 단계를 빠뜨린 선언은 쓸 수 없다.
-         */
-        struct StateUpgradeTestState
-        {
-            static constexpr FormatStep kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
-            static constexpr FormatDesc kStateFormat{ "TUPG", kArrStep };
-
-            SW_DECLARE_STATE_IO();
-
-            int32   _health{ 0 };
-            float32 _speed{ 0.0f };
-        };
-
-        void StateUpgradeTestState::serializeState( StateIO& io )
-        {
-            io.header( kStateFormat );
-            io.value( _health );
-            io.value( _speed );
+            int16 health = 0;
+            inOldBody >> health;
+            outNewBody << static_cast<int32>( health );
+            return inOldBody.isOk();
         }
-
-        /** @brief 머리 없는 바깥 형식입니다 — 안쪽 상태가 올라가도 뒤 칸(`_tail`)이 그대로 읽혀야 한다. */
-        struct StateUpgradeTestOuterState
+        /** @brief 판 1 → 2: 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
+        static bool addSpeed( Archive& inOldBody, Archive& outNewBody )
         {
-            SW_DECLARE_STATE_IO();
-
-            StateUpgradeTestState _child{};
-            int32                 _tail{ 0 };
-        };
-
-        void StateUpgradeTestOuterState::serializeState( StateIO& io )
-        {
-            io.value( _child );
-            io.value( _tail );
+            int32 health = 0;
+            inOldBody >> health;
+            outNewBody << health << 1.5f;
+            return inOldBody.isOk();
         }
-    } // namespace
+    };
 
-} // namespace sw
+    /**
+     * @brief 판 올림을 시험하는 상태입니다. 판 0: 체력 int16, 판 1: 체력 int32, 판 2: 체력 int32 + 속도 float32.
+     * @details 판은 단계 수(2)다 — 판만 올리고 단계를 빠뜨린 선언은 쓸 수 없다.
+     */
+    struct StateUpgradeTestState
+    {
+        static constexpr FormatStep kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
+        static constexpr FormatDesc kStateFormat{ "TUPG", kArrStep };
+
+        SW_DECLARE_STATE_IO();
+
+        int32   _health{ 0 };
+        float32 _speed{ 0.0f };
+    };
+
+    void StateUpgradeTestState::serializeState( StateIO& io )
+    {
+        io.header( kStateFormat );
+        io.value( _health );
+        io.value( _speed );
+    }
+
+    /** @brief 머리 없는 바깥 형식입니다 — 안쪽 상태가 올라가도 뒤 칸(`_tail`)이 그대로 읽혀야 한다. */
+    struct StateUpgradeTestOuterState
+    {
+        SW_DECLARE_STATE_IO();
+
+        StateUpgradeTestState _child{};
+        int32                 _tail{ 0 };
+    };
+
+    void StateUpgradeTestOuterState::serializeState( StateIO& io )
+    {
+        io.value( _child );
+        io.value( _tail );
+    }
+} // namespace
+
 
 /**
  * @brief [StateIOTest] 첫 판(0) 바이트를 머리가 단계 0 → 1 → 2 로 올려 읽는다 — 값이 맞고, 머리 없는 바깥 형식의 뒤 칸도 그대로 읽히며 아카이브는 끝까지 소비된다(감사 A-6)
@@ -546,7 +546,7 @@ SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
     written << int32{ 99 }; // 바깥 형식의 뒤 칸
 
     sw::Archive                    reading( written.getData(), written.getSize() );
-    sw::StateUpgradeTestOuterState restored;
+    StateUpgradeTestOuterState restored;
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 7, restored._child._health );
     SW_EXPECT_NEAR( 1.5f, restored._child._speed, 1.0e-6f );
@@ -558,7 +558,7 @@ SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
     sw::Archive rewritten;
     restored.writeState( rewritten );
     sw::Archive                    again( rewritten.getData(), rewritten.getSize() );
-    sw::StateUpgradeTestOuterState reread;
+    StateUpgradeTestOuterState reread;
     SW_REQUIRE_TRUE( reread.readState( again ) );
     SW_EXPECT_EQUAL( 7, reread._child._health );
     SW_EXPECT_EQUAL( 99, reread._tail );
@@ -569,7 +569,7 @@ SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
  */
 SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
 {
-    const auto readVersion = []( uint32 version, sw::StateUpgradeTestState& inoutState )
+    const auto readVersion = []( uint32 version, StateUpgradeTestState& inoutState )
     {
         sw::Archive crafted;
         crafted.writeFormatHead( sw::FormatDesc{ "TUPG", version } );
@@ -577,7 +577,7 @@ SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
         sw::Archive reading( crafted.getData(), crafted.getSize() );
         return inoutState.readState( reading );
     };
-    sw::StateUpgradeTestState state;
+    StateUpgradeTestState state;
     state._health = 11;
     SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
     sw::Archive body;
@@ -605,7 +605,7 @@ SW_TEST_CASE( StateIOTest, SectionUpgradesOldVersionThroughTheChain )
     sw::StateIO io( reading );
     int32       health = 0;
     float32     speed  = 0.0f;
-    io.section( sw::StateUpgradeTestState::kStateFormat, [&health, &speed]( sw::StateIO& bodyIO )
+    io.section( StateUpgradeTestState::kStateFormat, [&health, &speed]( sw::StateIO& bodyIO )
     {
         bodyIO.value( health );
         bodyIO.value( speed );
@@ -625,7 +625,7 @@ SW_TEST_CASE( StateIOTest, HeaderTagMismatchSaysTheVersionIsUnknown )
     sw::Archive crafted;
     crafted << int16{ 7 } << int16{ 0 } << int32{ 3 } << 1.5f; // 머리표 없는 칸 — 표 자리에 체력이 놓였다
     sw::Archive               reading( crafted.getData(), crafted.getSize() );
-    sw::StateUpgradeTestState state;
+    StateUpgradeTestState state;
     state._health = 11;
     SW_EXPECT_FALSE( state.readState( reading ) );
     SW_EXPECT_EQUAL( 11, state._health );
@@ -651,3 +651,5 @@ SW_TEST_CASE( StateIOTest, ListGrowsOnlyAsItReads )
     SW_EXPECT_FALSE( io.isOk() );
     SW_EXPECT_EQUAL( size_t{ 9 }, listValue.size() ); // 8 개를 읽고 아홉째에서 모자라 멈췄다
 }
+
+SW_TEST_FILE_END()

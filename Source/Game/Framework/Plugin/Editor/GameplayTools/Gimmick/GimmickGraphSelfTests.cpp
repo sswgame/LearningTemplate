@@ -19,6 +19,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( GimmickGraphSelfTests )
+
     namespace
     {
         struct GimmickGraphSelfTestsInternal
@@ -82,4 +84,6 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( gimmick, panelDraws, &GimmickGraphSelfTestsInternal::runPanelDraws )
     SW_EDITOR_SELF_TEST( gimmick, modelBuildsACircuit, &GimmickGraphSelfTestsInternal::runModelBuildsACircuit )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

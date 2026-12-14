@@ -25,6 +25,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestScavengerRules )
+
 // 협동 수집 공포 키트의 규칙: 할당량 주기, 운반 슬롯, 시설 생성과 잠긴 문, 한 판(위성 이동 · 하루 · 죽음과 시신 · 벌금 · 전멸 손실 · 매입 · 마감), 카탈로그 오류, 상태 바이트의 범위 검사.
 // 상태 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다. 위협 감독과 터미널 상점은 기반 쪽이라 여기서 보지 않는다(줄이 없는 데이터를 준다). 키트 Game_CoopScavenger(nogpu).
 
@@ -1157,3 +1159,5 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScavengerDeterminismRun>( setup, step, 160 ) );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestAccountTicketSubsystemLoopback )
+
 using namespace sw;
 
 namespace
@@ -288,3 +290,5 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     SW_EXPECT_TRUE( rig._clock._clientTime - droppedAt < Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );
 }
+
+SW_TEST_FILE_END()

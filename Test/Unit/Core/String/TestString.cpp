@@ -22,6 +22,8 @@
 
 #include <sstream>
 
+SW_TEST_FILE_BEGIN( TestString )
+
 using namespace sw;
 
 /**
@@ -2290,3 +2292,5 @@ SW_TEST_CASE( StringTest, OutOfRangePositionsAssertAndClamp )
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
 }
+
+SW_TEST_FILE_END()

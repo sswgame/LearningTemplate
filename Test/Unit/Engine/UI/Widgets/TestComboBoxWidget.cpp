@@ -12,6 +12,8 @@
 #include "Unit/Engine/Input/InputTestUtil.h"
 #include "Engine/Content/AssetID.h"
 
+SW_TEST_FILE_BEGIN( TestComboBoxWidget )
+
 using namespace sw;
 
 /** @brief [ComboBoxWidgetTest] 팝업을 항목 고르기 없이 닫으면(`UI.Back` · 밖 클릭) 핸들이 무효가 되고, 다시 누르면 새 팝업이 열린다 */
@@ -50,3 +52,5 @@ SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )
     }
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

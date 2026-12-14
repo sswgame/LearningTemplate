@@ -19,6 +19,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Localization/LocalizationTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestLocalizationFormats )
+
 namespace
 {
     struct LocalizationFormatsTestInternal
@@ -598,6 +600,8 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
     SW_EXPECT_EQUAL( sw::string( "B" ), sw::string( loose.findString( sw::hashed_string( kKeyB ) ) ) );
 }
 
+SW_TEST_FILE_END()
+
 namespace sw
 {
     /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(`LocalizationSubsystem` 의 friend). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
@@ -619,6 +623,8 @@ namespace sw
         }
     };
 } // namespace sw
+
+SW_TEST_FILE_BEGIN( TestLocalizationFormats )
 
 /**
  * @brief [LocalizationBinaryTableTest] 쿠커가 원문 · 출시 문화권의 표를 굽고, 쿠킹본 구성은 저작 XML 없이 조회 사슬의 표만 읽는다(감사 A-16)
@@ -918,3 +924,5 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
     }
     SW_EXPECT_SNAPSHOT( "formats", text.view() );
 }
+
+SW_TEST_FILE_END()

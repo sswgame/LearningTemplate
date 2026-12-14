@@ -16,6 +16,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestNetPacketSealer )
+
 // NetPacketSealer — 봉인한 본문을 반대 방향 키로 열고, 재전송 · 변조 · 짧은 본문을 결과 종류로 가른다.
 // 키 유도는 양쪽이 같은 키를 만들고, 키 확인 태그와 증명 태그는 입력(슬롯 번호 · 솔트 · 토큰)이 하나라도 다르면 맞지 않는다.
 // 엔드포인트는 암호화 방식으로 붙어 메시지를 주고받고(복호는 잠금 밖 — 받는 키는 update 스레드 소유), 끊긴 슬롯에 다시 붙으면 새 키로 연다.
@@ -421,3 +423,5 @@ SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
         SW_EXPECT_EQUAL( uint8( 0 ), value );
     }
 }
+
+SW_TEST_FILE_END()

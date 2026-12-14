@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServerDirectoryLogic )
+
 using namespace sw;
 
 namespace
@@ -649,3 +651,5 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks
     rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
+
+SW_TEST_FILE_END()

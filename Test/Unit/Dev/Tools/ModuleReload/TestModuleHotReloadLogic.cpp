@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleHotReloadLogic )
+
 using namespace sw;
 
 namespace
@@ -232,3 +234,5 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
     SW_EXPECT_EQUAL( sw::string( "EditorAll" ), sw::ModuleCompiler::resolveBuildTarget( "EditorAll" ) );
     SW_EXPECT_TRUE( sw::ModuleCompiler::resolveBuildTarget( "" ).empty() );
 }
+
+SW_TEST_FILE_END()

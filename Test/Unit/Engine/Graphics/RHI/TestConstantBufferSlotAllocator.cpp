@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestConstantBufferSlotAllocator )
+
 using namespace sw;
 
 /**
@@ -74,3 +76,5 @@ SW_TEST_CASE( ConstantBufferSlotAllocatorTest, ReusesSlotsAndClosesEmptyPages )
     SW_EXPECT_EQUAL( first._pageIndex, other._pageIndex );
     SW_EXPECT_EQUAL( 512u, other._sizeBytes );
 }
+
+SW_TEST_FILE_END()

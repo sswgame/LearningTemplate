@@ -11,6 +11,8 @@
 
 #include <cstddef>
 
+SW_TEST_FILE_BEGIN( TestVFXGPUInstanceSlots )
+
 // GPU 메시 입자의 인스턴스 칸(dead list) 계약 — 인자 버퍼의 구간이 겹치지 않고, 빈 칸 플래그를 메시 쓰기가 켜고 컬링이 빼며, C++ 인스턴스 원소의 플래그 칸이 셰이더와 같은 자리다.
 
 using namespace sw;
@@ -74,3 +76,5 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     SW_EXPECT_TRUE( Util::contains( simulateText, "popDeadSlot(" ) );
     SW_EXPECT_TRUE( Util::contains( simulateText, "storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex" ) );
 }
+
+SW_TEST_FILE_END()

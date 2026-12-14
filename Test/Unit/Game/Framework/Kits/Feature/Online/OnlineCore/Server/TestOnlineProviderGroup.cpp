@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineProviderGroup )
+
 // OnlineProviderGroupTest — 키트 제공자 그룹(`OnlineProviderGroup<TConfig>`)의 틀: 적은 순서대로 제공자를 세우고, 하나라도 실패하면(비밀 없음 · 신뢰 PEM 없는 https · 빈 제공자)
 // 만든 것을 모두 버리고 제공자 이름을 붙인 오류로 멈춘다. 가짜 설정 형식이 계약을 준다. 실제 HTTP 클라이언트를 시작하지만 요청은 보내지 않는다(nogpu).
 
@@ -172,3 +174,5 @@ SW_TEST_CASE( OnlineProviderGroupTest, RequireHTTP2ClientNeedsControlReplyLimit 
     SW_EXPECT_EQUAL( 1, group.getProviderCount() );
     group.shutdown();
 }
+
+SW_TEST_FILE_END()

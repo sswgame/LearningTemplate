@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDualQuaternion )
+
 using namespace sw;
 
 /**
@@ -54,3 +56,5 @@ SW_TEST_CASE( DualQuaternionTest, TwistKeepsVolume )
     SW_EXPECT_NEAR( 1.0f, blended.getLength(), 1e-4f );
     SW_EXPECT_NEAR( 0.0f, blended._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

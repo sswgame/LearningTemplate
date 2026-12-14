@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVulkanRHIRenderPassCache )
+
 using namespace sw;
 
 /**
@@ -36,3 +38,5 @@ SW_TEST_CASE( VulkanRHIRenderPassCacheTest, CompositeAttachmentsMustAgreeInSize 
     SW_REQUIRE_TRUE( depthOnly.addDepth( 512, 512 ) );
     SW_EXPECT_EQUAL( 512u, depthOnly._width );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScenarioGoldens )
+
 using namespace sw;
 
 namespace
@@ -126,3 +128,5 @@ SW_TEST_CASE( ScenarioGoldensTest, BackendTagsFollowTheCookTable )
     SW_EXPECT_TRUE( *wgpu == "wgpu" );
     SW_EXPECT_FALSE( AutomationGoldenUtil::findBackendTag( static_cast<uint32>( RHIBackend::WebGPU ) + 1u ).has_value() );
 }
+
+SW_TEST_FILE_END()

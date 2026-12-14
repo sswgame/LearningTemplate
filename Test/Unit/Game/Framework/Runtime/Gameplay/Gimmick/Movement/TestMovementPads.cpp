@@ -44,6 +44,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestMovementPads )
+
 using namespace sw;
 
 namespace
@@ -155,5 +157,7 @@ SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
     SW_EXPECT_FALSE( pPad->activate( pSled ) );
     SW_EXPECT_EQUAL( 1, pPad->getFireCount() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestMovementPads.cpp.gen.inl"

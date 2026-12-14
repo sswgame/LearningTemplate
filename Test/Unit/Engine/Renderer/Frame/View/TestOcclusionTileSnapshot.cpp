@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOcclusionTileSnapshot )
+
 using namespace sw;
 
 // 가림 타일 사본 — 구가 가려졌는지 묻는 식(gpu_cull.hlsl 의 isOccluded 와 같다)과 우편함.
@@ -111,3 +113,5 @@ SW_TEST_CASE( OcclusionTileMailboxTest, PublishesTheLatestSnapshotAndClears )
     mailbox.clear();
     SW_EXPECT_TRUE( mailbox.getLatest() == nullptr );
 }
+
+SW_TEST_FILE_END()

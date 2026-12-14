@@ -19,6 +19,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestBattleRoyaleGear )
+
 // BattleRoyaleLoadoutTest — 장비: 부위별 방어구 감소와 내구도, 부서지는 한 방, 가방 무게 한도와 교체 거절, 탄약 재장전, 왕복. 결함: 내구도 0 인 방어구를 입혀 공짜로 막고 세이브를 깼다.
 // BattleRoyaleCatalogTest — 카탈로그. 결함: 맵 크기가 깨진 글을 앞의 크기로 읽어 나갔다 · 슬롯 오타가 말없이 조끼가 됐다.
 // BattleRoyaleLootTest — 전리품 배치: 확률 0 과 1, 모르는 지점, 같은 아이템 합치기와 이름순, 끝에 지점을 더해도 앞 지점 그대로(결함은 없었고 설명만 고쳤다). 키트 Game_BattleRoyale(nogpu).
@@ -480,3 +482,5 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
         SW_EXPECT_EQUAL( listShort[index]._itemID, listAgain[index]._itemID );
     }
 }
+
+SW_TEST_FILE_END()

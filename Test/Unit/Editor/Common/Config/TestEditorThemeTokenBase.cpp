@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorThemeTokenBase )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -93,3 +95,5 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, ChildWithoutNameFails )
     SW_REQUIRE_FALSE( child.has_value() );
     SW_EXPECT_TRUE( child.error().message().find( "_name" ) != string_view::npos );
 }
+
+SW_TEST_FILE_END()

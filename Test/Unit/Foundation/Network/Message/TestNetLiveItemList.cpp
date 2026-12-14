@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
+SW_TEST_FILE_BEGIN( TestNetLiveItemList )
+
 using namespace sw;
 
 namespace
@@ -189,3 +191,5 @@ SW_TEST_CASE( NetLiveItemListTest, ConnectionTableActivatesOnceAndForgetsReset )
     SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
     SW_EXPECT_EQUAL( 1, table.acquire( 3, activate )->_initCount ); // 다시 켜면 기본값에서 한 번 채운다
 }
+
+SW_TEST_FILE_END()

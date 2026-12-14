@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
+SW_TEST_FILE_BEGIN( TestThemeParkWalk )
+
 using namespace sw;
 
 namespace
@@ -124,3 +126,5 @@ SW_TEST_CASE( ThemeParkWalkTest, LongQueueFollowsTheWalkRoute )
     }
     SW_EXPECT_TRUE( bPastWall );
 }
+
+SW_TEST_FILE_END()

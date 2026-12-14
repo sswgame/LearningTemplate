@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetIndex )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -392,3 +394,5 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     }
     SW_EXPECT_EQUAL( kCount, index.countReferrerFiles( "game/burst/target.png" ) );
 }
+
+SW_TEST_FILE_END()

@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEnumUtil )
+
 // ------------------------------------------------------------------------------
 // 1) Core_EnumUtil — hasFlag / hasAnyFlag / setFlag / clearFlag
 // ------------------------------------------------------------------------------
@@ -82,3 +84,5 @@ SW_TEST_CASE( EnumUtilTest, CompileTimeEvaluation )
 
     SW_EXPECT_TRUE( true ); // 위 static_assert 전부가 실질적인 검증입니다.
 }
+
+SW_TEST_FILE_END()

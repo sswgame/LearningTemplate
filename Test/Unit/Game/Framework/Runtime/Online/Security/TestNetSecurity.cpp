@@ -11,6 +11,8 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSecurity )
+
 using namespace sw;
 
 namespace
@@ -128,3 +130,5 @@ SW_TEST_CASE( NetSecurityTest, EncryptedSigningKeyFailsWithoutAPrompt )
     SW_EXPECT_FALSE( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, encryptedKeyPem, data, 3, signature ) );
     SW_EXPECT_TRUE( signature.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStandardInputCommands )
+
 using namespace sw;
 
 /**
@@ -53,3 +55,5 @@ SW_TEST_CASE( StandardInputCommandsTest, OversizedAndTrailingLinesAreReported )
     SW_EXPECT_EQUAL( size_t( 1 ), runCount );
     SW_EXPECT_TRUE( listQuit.empty() );
 }
+
+SW_TEST_FILE_END()

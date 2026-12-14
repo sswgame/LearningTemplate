@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorPopup )
+
 namespace
 {
     /** @brief 그릴 때 ImGui 처럼 `p_open` 을 false 로 쓰는 팝업입니다. 훅이 몇 번 돌았는지 셉니다. */
@@ -42,3 +44,5 @@ SW_TEST_CASE( EditorPopupTest, WindowCloseRequestRunsOnClose )
     popup.draw(); // 닫힌 팝업은 그리지 않고 훅도 다시 돌지 않는다
     SW_EXPECT_EQUAL( 1u, popup._closeCount );
 }
+
+SW_TEST_FILE_END()

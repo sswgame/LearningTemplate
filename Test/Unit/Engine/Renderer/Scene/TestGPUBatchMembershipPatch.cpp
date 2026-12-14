@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUBatchMembershipPatch )
+
 using namespace sw;
 
 namespace
@@ -176,3 +178,5 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, FreshBatchAppendsWithoutShiftingOther
     run( 2u, listBatch, listOrder );
     SW_EXPECT_EQUAL( 1u, listBatch[1]._visibleCapacity );
 }
+
+SW_TEST_FILE_END()

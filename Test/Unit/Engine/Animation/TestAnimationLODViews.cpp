@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationLODViews )
+
 using namespace sw;
 
 namespace
@@ -69,3 +71,5 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     SW_EXPECT_EQUAL( 1u, client._applyCount ); // 이 프레임은 판정을 내지 않았다
     SW_EXPECT_TRUE( client._lastState._bVisible == SW_TRUE );
 }
+
+SW_TEST_FILE_END()

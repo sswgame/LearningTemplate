@@ -10,6 +10,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestNavMeshSettings )
+
 using namespace sw;
 
 namespace
@@ -85,3 +87,5 @@ SW_TEST_CASE( NavMeshSettingsTest, NaNAndUnboundedValuesAreRejected )
     crowd._maxPathRequestsPerUpdate               = 0xFFFFFFFFu;
     SW_EXPECT_EQUAL( 2u, Util::countRangeErrors( crowd ) );
 }
+
+SW_TEST_FILE_END()

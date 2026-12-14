@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestReflectPropertyVisitor )
+
 // ReflectVisitTest — 리플렉션 칸을 도는 한 곳(`ReflectPropertyVisitor`). 순서(기반부터) · 구조체 값과 시퀀스 원소로 내려가기 · 멈춤 · 모든 깊이의 잎 바꾸기.
 
 /**
@@ -151,3 +153,5 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     SW_EXPECT_TRUE( shapes._mapGroupToID["g"].size() == 1 && shapes._mapGroupToID["g"].find( 110 ) != shapes._mapGroupToID["g"].end() );
     SW_EXPECT_EQUAL( shapes._after, 111 );
 }
+
+SW_TEST_FILE_END()

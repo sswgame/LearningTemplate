@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPackEngineSettings )
+
 namespace
 {
     struct TestPackEngineSettingsInternal
@@ -151,3 +153,5 @@ SW_TEST_CASE( PackEngineSettingsTest, StartupBindsTheActivePackSettings )
     const sw::PackEngineSettings& settings = sw::engine::getSubsystem<sw::PackEngineSettings>();
     SW_EXPECT_TRUE( settings._windowTitle.empty() == false );
 }
+
+SW_TEST_FILE_END()

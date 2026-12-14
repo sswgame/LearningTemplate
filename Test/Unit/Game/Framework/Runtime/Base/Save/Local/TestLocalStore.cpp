@@ -17,6 +17,8 @@
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+SW_TEST_FILE_BEGIN( TestLocalStore )
+
 // LocalStoreMemoryTest · LocalStoreFileTest — 로컬 저장: 메모리 저장소와 파일 저장소(전용 스레드 + 파일 바닥)가 같은 계약 열(왕복 · 나열 · 압축 · 봉인 넷 · 이름 ·
 // 순서 · 내리기)을 지킨다. 메모리는 쓰기 도중 꺼짐 · 슬롯 이름 규칙, 파일은 슬롯 → 파일 경로, 공장(file · memory · 모르는 이름 · 기반 이름 덮기)(nogpu).
 // LocalDeviceKeyTest — 장치 키: 0 바이트 · 쓰레기 키 파일은 옆에 남기고 새 키로 기동한다(nogpu).
@@ -244,3 +246,5 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     SW_REQUIRE_TRUE( fixture._directStorage.eraseSlot( "save/slot0" ) == LocalStoreResult::Ok );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( previousPath.view() ) ) ); // 지우기는 직전 세대도 지운다
 }
+
+SW_TEST_FILE_END()

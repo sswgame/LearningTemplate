@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDisplayOutputDesc )
+
 using namespace sw;
 
 /**
@@ -72,3 +74,5 @@ SW_TEST_CASE( DisplayOutputTest, PaperWhiteNeverExceedsPeak )
     const DisplayOutputDesc resolved = DisplayOutputDesc::resolve( requested, makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
     SW_EXPECT_EQUAL( 300.0f, resolved._paperWhiteNits );
 }
+
+SW_TEST_FILE_END()

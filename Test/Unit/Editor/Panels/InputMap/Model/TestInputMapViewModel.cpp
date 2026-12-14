@@ -13,6 +13,8 @@
 #define SW_TEST_INTERNAL // 임시 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchPack.h"
 
+SW_TEST_FILE_BEGIN( TestInputMapViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -471,3 +473,5 @@ SW_TEST_CASE( InputMapViewModelTest, BrokenSourceListTextIsRejected )
     SW_EXPECT_EQUAL( string( "abc" ), listSource[0]._text );
     SW_EXPECT_EQUAL( string( "b.input.xml" ), listSource[1]._assetPath );
 }
+
+SW_TEST_FILE_END()

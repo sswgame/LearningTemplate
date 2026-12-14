@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestCacheStats )
+
 using namespace sw;
 
 namespace
@@ -160,3 +162,5 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
     }
     SW_EXPECT_EQUAL( hitBefore + uint64{ kThreadCount } * kRecordCount, handle.getCounters()->getHitCount() );
 }
+
+SW_TEST_FILE_END()

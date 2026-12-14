@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTagTable )
+
 using namespace sw;
 
 /** @brief [TagTableTest] 태그 표 파일은 겹친 <Tag> 로 계층을 선언한다. 점을 담은 이름 · 같은 부모 아래 같은 이름 · 모르는 원소는 읽기 오류이고 아무것도 선언하지 않는다 */
@@ -107,3 +109,5 @@ SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
     SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/data/tags.xml
     SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/data/tags.xml
 }
+
+SW_TEST_FILE_END()

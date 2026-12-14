@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestShooterNetState )
+
 using namespace sw;
 
 /** @brief [ShooterNetStateTest] 적 상태는 자리 1 cm · 요 0.001 라디안 간격으로 돌아오고, 단계가 선언 범위 밖이면 쓰지 않는다. */
@@ -118,3 +120,5 @@ SW_TEST_CASE( ShooterNetPawnTest, ClosedSessionReturnsTheBodyToLocalMovement )
     SW_EXPECT_FALSE( pMovement->isNetDriven() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

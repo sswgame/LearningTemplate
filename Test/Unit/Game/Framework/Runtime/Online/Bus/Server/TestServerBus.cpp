@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestServerBus )
+
 // ServerBusTest — 서버 간 버스: 주제 규칙, 프로세스 안 허브(LocalServerBus)의 구독 · 배달 · 순번, 주제 정의(ServerBusTopic · ServerBusTopicFamily)의
 // 쓰기 · 읽기와 거절(다른 주제 · 의미 버전 · 깨진 바이트), 캐시 발행/구독 위 버스(CacheServerBus)의 봉투와 라우터 묶기.
 // 본문 타입은 실제 버스 본문인 `ServiceSanctionChanged` 를 쓴다(nogpu).
@@ -315,3 +317,5 @@ SW_TEST_CASE( ServerBusTest, CacheBusBindsRouterOnlyBeforeSubscribing )
     SW_REQUIRE_EQUAL( 1, bus.pollMessages( listMessage ) );
     SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 라우터 없이 버린 발행은 순번을 쓰지 않았다
 }
+
+SW_TEST_FILE_END()

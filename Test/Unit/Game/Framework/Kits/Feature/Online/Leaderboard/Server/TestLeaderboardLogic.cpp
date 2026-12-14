@@ -22,6 +22,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestLeaderboardLogic )
+
 using namespace sw;
 
 namespace
@@ -1242,3 +1244,5 @@ SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
     board._listSeason[0]._listRewardTier.push_back( tier );
     SW_EXPECT_TRUE( rig._service.registerBoard( board ) ); // 서버가 낸 점수만 받는 보드
 }
+
+SW_TEST_FILE_END()

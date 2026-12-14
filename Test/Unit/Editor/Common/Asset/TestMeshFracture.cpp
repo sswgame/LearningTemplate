@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshFracture )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -498,3 +500,5 @@ SW_TEST_CASE( FractureAssetTest, PathForMeshSwapsTheExtension )
 {
     SW_EXPECT_EQUAL( FractureAsset::makePathForMesh( "a/b.mesh" ), string( "a/b.fracture" ) );
 }
+
+SW_TEST_FILE_END()

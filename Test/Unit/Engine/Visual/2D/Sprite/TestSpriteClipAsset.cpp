@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSpriteClipAsset )
+
 using namespace sw;
 
 namespace
@@ -233,3 +235,5 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableRefusesBadRange )
     SW_EXPECT_EQUAL( 2, playable.getFirstFrame() );
     SW_EXPECT_EQUAL( 3, playable.getFrameCount() );
 }
+
+SW_TEST_FILE_END()

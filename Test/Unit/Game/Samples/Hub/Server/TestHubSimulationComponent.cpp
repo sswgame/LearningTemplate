@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestHubSimulationComponent )
+
 using namespace sw;
 
 namespace
@@ -104,3 +106,5 @@ SW_TEST_CASE( HubSimulationComponentTest, SessionWithoutTicketsHasNoHubServer )
     SW_EXPECT_EQUAL( HubNetRole::Alone, startHubAndReadRole( false, factory ) );
     SW_EXPECT_EQUAL( 0, factory._createCount );
 }
+
+SW_TEST_FILE_END()

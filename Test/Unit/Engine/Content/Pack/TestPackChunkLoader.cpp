@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPackChunkLoader )
+
 // 청크 받기는 시한과 재시도 횟수로 묶인다. 콜백을 끝내 부르지 않는 받기가 씬 열기를 영원히 Pending 으로 두지 않는다.
 
 using namespace sw;
@@ -87,3 +89,5 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
     SW_EXPECT_TRUE( prepare() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( PackChunkLoader::kMaxFetchCount, fetchCount );
 }
+
+SW_TEST_FILE_END()

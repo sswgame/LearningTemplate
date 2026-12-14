@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestServiceRecordReader )
+
 // ServiceRecordReaderTest — 목록 읽기의 유일한 입구(감사 O-18): 한 쪽 읽기는 가득 찬 쪽의 다음 커서를 싣고, 다 읽기는 쪽을 넘겨 끝까지 읽거나 상한에서 잘림을 싣는다.
 
 using namespace sw;
@@ -79,3 +81,5 @@ SW_TEST_CASE( ServiceRecordReaderTest, ReadAllPagesThroughOrReportsTruncation )
         SW_EXPECT_EQUAL( string( "row/1006" ), listRecord[2]._key ); // 내림차순
     }
 }
+
+SW_TEST_FILE_END()

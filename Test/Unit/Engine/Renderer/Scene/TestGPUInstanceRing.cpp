@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUInstanceRing )
+
 using namespace sw;
 
 namespace
@@ -110,3 +112,5 @@ SW_TEST_CASE( GPUInstanceRingTest, FullRingAppliesBackpressure )
     listHeld.erase( listHeld.begin() ); // 가장 오래된 패킷을 렌더 스레드가 놓는다
     SW_EXPECT_TRUE( ring.canAcquireWrite() );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestRHIStagingSpan )
+
 using namespace sw;
 
 /**
@@ -79,3 +81,5 @@ SW_TEST_CASE( RHIStagingSpanTest, SpanFromAnEarlierGenerationIsDropped )
     allocator.free( std::move( fresh ) );
     SW_EXPECT_EQUAL( 0u, allocator.getLiveCount() );
 }
+
+SW_TEST_FILE_END()

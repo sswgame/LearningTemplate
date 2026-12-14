@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickSnapshotCodec )
+
 // 기믹 상태 ↔ 스냅샷 복제 객체 — 작은 회로는 조각 하나, 큰 회로는 여러 조각으로 실리고 모아 읽으면 같은 상태다. 조각이 빠진 회로 · 다른 종류 번호의 복제 객체 · 읽지 못하는 조각은 건너뛴다.
 // 서버가 연 문은 루프백 복제를 거쳐 클라이언트 회로에 그대로 옮겨진다(틱을 돌려서 보며 실제 시간을 기다리지 않는다).
 
@@ -268,3 +270,5 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
     SW_EXPECT_EQUAL( entry._ownerKey, received._listEntry[0]._ownerKey );
     SW_EXPECT_NULL( received.findEntry( 0x5555555555555555ull ) );
 }
+
+SW_TEST_FILE_END()

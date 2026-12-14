@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneViewQuery )
+
 // SceneViewQueryTest — 카메라 질의: 절두체 안(점 · 구 · 상자, 기하만), 화면 크기(LOD 식과 같다), 월드 → 화면(왼쪽 위 원점, 카메라 뒤는 실패),
 // 화면 → 광선(투영한 점을 다시 지난다, 직교는 앞 방향과 나란하다)(nogpu).
 
@@ -94,3 +96,5 @@ SW_TEST_CASE( SceneViewQueryTest, OrthographicRaysAreParallel )
     SW_EXPECT_NEAR( kWidth * 0.75f, nearScreen._x, 1.0e-2f );
     SW_EXPECT_NEAR( kHeight * 0.25f, nearScreen._y, 1.0e-2f );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPasswordHashQueue )
+
 using namespace sw;
 
 namespace
@@ -138,3 +140,5 @@ SW_TEST_CASE( PasswordHashQueueTest, MissingLimitIsAStartupError )
     SW_EXPECT_FALSE( noQueued.initialize( *pTaskManager, hasher, Internal::makeLimits( 2, 0 ) ).has_value() );
     SW_EXPECT_FALSE( noQueued.tryReserve().has_value() ); // 서지 않은 줄은 자리를 내지 않는다
 }
+
+SW_TEST_FILE_END()

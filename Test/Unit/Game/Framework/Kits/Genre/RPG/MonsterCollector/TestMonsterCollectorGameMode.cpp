@@ -22,6 +22,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestMonsterCollectorGameMode )
+
 using namespace sw;
 
 namespace
@@ -216,3 +218,5 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ForgedStrideIsRefused )
     restored._manager.endPlay();
     source._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestQuestLog )
+
 using namespace sw;
 
 namespace
@@ -382,3 +384,5 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
                                                    "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.find( "choice" ) == nullptr );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Base/Duration.h"
 
+SW_TEST_FILE_BEGIN( TestRHITimestampFrame )
+
 using namespace sw;
 
 /**
@@ -70,3 +72,5 @@ SW_TEST_CASE( RHITimestampTest, ComputeQueueClockOffsetSurvivesOneBadSample )
     const vector<RHIQueueClockSample> listBehind( 3, RHIQueueClockSample{ 1000000 + kGPUFrequency, 5000, 1000200, 5020 } );
     SW_EXPECT_EQUAL( static_cast<int64>( kGPUFrequency ), RHITimestampFrame::computeComputeQueueTickOffset( listBehind, kGPUFrequency, kCPUFrequency, kTolerance ) );
 }
+
+SW_TEST_FILE_END()

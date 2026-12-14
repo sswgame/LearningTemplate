@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWriteID )
+
 // 쓰기 입구(`AssetPaths::toDiskPath`)는 에셋 id 만 받는다 — 전역 id 는 그 도메인 루트 아래(없는 파일도), 상대 키는 읽기가 고른 있는 파일이다.
 
 using namespace sw;
@@ -168,3 +170,5 @@ SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
     SW_EXPECT_TRUE( FileUtil::isFolder( *path ) );
     SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine" ).str(), path->str() );
 }
+
+SW_TEST_FILE_END()

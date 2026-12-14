@@ -27,6 +27,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIDocumentAsset )
+
 using namespace sw;
 
 namespace
@@ -460,3 +462,5 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kTreeLimits._maxDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestParsedLogLine )
+
 // 로그 줄 모양 — 백엔드가 쓴 줄을 읽는 쪽이 같은 수준 · id · 본문으로 되읽는다(자식 프로세스 중계가 기댄다). 로그 줄이 아닌 줄은 거절한다.
 
 using namespace sw;
@@ -57,3 +59,5 @@ SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
     SW_EXPECT_FALSE( ParsedLogLine::tryParse( " -> D:/a.cpp:12", parsed ) ); // 소스 위치 줄
     SW_EXPECT_FALSE( ParsedLogLine::tryParse( "plain stdout text", parsed ) );
 }
+
+SW_TEST_FILE_END()

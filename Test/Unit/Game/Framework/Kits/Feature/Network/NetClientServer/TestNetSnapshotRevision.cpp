@@ -13,6 +13,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestNetSnapshotRevision )
+
 // 복제 객체 상태 판 번호 — 서버는 바뀐 복제 객체에만 새 판을 주고, 연결별 보낸 기록은 (복제 객체, 판)만 들며, 델타는 판이 바뀐 복제 객체의 바뀐 조각만 싣는다.
 
 using namespace sw;
@@ -341,3 +343,5 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFill
     SW_REQUIRE_EQUAL( size_t{ 1 }, written._listNetObject.size() );
     SW_EXPECT_EQUAL( uint32{ 2 }, written._listNetObject[0]._netObjectID );
 }
+
+SW_TEST_FILE_END()

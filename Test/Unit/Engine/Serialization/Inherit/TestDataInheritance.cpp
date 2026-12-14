@@ -15,6 +15,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestDataInheritance )
+
 using namespace sw;
 
 namespace
@@ -605,3 +607,5 @@ SW_TEST_CASE( DataInheritanceTest, RuleNamesIgnoreCase )
     SW_REQUIRE_TRUE( document.parse( R"(<Doc><_When _if="x" /></Doc>)" ) );
     SW_EXPECT_TRUE( DataInheritance::isWhenElement( document.getRoot().findChild() ) );
 }
+
+SW_TEST_FILE_END()

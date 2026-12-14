@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetRefCountTable )
+
 // AssetRefCountTableTest — 텍스처 · 머티리얼 캐시가 함께 쓰는 참조 수 표: 같은 경로는 같은 칸, 마지막 참조에서 지움, 더 놓아도 되감기지 않음,
 // 올리는 중이면 그 스레드가 끝날 때 지움(늦은 해제), 고정한 칸은 남김.
 
@@ -108,3 +110,5 @@ SW_TEST_CASE( AssetRefCountTableTest, BusySlotIsErasedByLoader )
     SW_EXPECT_EQUAL( 1, *pErased );
     SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
 }
+
+SW_TEST_FILE_END()

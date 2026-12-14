@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSerializationText )
+
 /**
  * @brief [SerializationTextTest] 글 칸(`string`)은 끝 공백을 값으로 지키고, 이름 칸(`hashed_string`)은 자른다
  * @details 맡아 둔 원문(`MissingComponent::_originalText`)처럼 줄바꿈으로 끝나는 글이 왕복에서 바뀌지 않아야 한다.
@@ -119,3 +121,5 @@ SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
     SW_REQUIRE_TRUE( json.has_value() );
     SW_EXPECT_TRUE( json->find( "SavedHost" ) != sw::string::npos );
 }
+
+SW_TEST_FILE_END()

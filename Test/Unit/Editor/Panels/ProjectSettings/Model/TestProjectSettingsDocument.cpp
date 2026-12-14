@@ -17,6 +17,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProjectSettingsDocument )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -225,3 +227,5 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     SW_REQUIRE_TRUE( FileUtil::readTextFile( project._basePath, baseAfter ).has_value() );
     SW_EXPECT_TRUE( baseAfter == project._baseText );
 }
+
+SW_TEST_FILE_END()

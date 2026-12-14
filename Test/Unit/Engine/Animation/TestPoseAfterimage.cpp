@@ -14,6 +14,8 @@
 
 #include "Core/Container/EnumArray.h"
 
+SW_TEST_FILE_BEGIN( TestPoseAfterimage )
+
 using namespace sw;
 
 /** @brief [PoseAfterimageTest] 투명도는 수명 비율 곡선 × 색 알파이고 0..1 로 자르며, 키가 없으면 0 이다 */
@@ -91,3 +93,5 @@ SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
     SW_EXPECT_NEAR( 0.7f, pMesh->getLocalPose().getBoneTransform( 1 )._translation._y, 1e-6f );
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) ); // 더러움이 풀려 다음 프레임은 쉰다
 }
+
+SW_TEST_FILE_END()

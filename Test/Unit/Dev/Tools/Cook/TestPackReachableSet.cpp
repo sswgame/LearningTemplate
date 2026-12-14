@@ -24,6 +24,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPackReachableSet )
+
 using namespace sw;
 
 // PackReachabilityTest — 쓰는 것만 담는 쿠킹의 고르기: 뿌리(항상 담기 · 필수 데이터)에서 참조 칸 · 부모(`_base`) · 곁 파일을 따라가고, 빠진 참조는 오류다.
@@ -964,3 +966,5 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
         SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", buildTarget ), label );
     }
 }
+
+SW_TEST_FILE_END()

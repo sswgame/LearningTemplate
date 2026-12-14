@@ -12,6 +12,8 @@
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"
 
+SW_TEST_FILE_BEGIN( TestNetMessageChannel )
+
 using namespace sw;
 
 namespace
@@ -231,3 +233,5 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_EXPECT_LOG( "NetMessageChannel.MessageKindXNot" );
     SW_EXPECT_TRUE( current.readReplicated( kPawnTypeForTest, wrongReader, wrongType, nullptr ) == LayoutReadResult::SchemaMismatch );
 }
+
+SW_TEST_FILE_END()

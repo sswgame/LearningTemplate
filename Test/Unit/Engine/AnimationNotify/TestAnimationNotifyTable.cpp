@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationNotifyTable )
+
 using namespace sw;
 
 /**
@@ -173,3 +175,5 @@ SW_TEST_CASE( AnimationNotifyTableTest, OnlyHitWindowUsesBonesForHitDetection )
         SW_EXPECT_FALSE( pHandler->usesBonesForHitDetection() );
     }
 }
+
+SW_TEST_FILE_END()

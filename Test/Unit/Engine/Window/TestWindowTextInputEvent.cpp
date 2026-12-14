@@ -16,6 +16,8 @@
 #include "Unit/Engine/Input/InputTestUtil.h"
 #include "Unit/Engine/Window/FakeWindow.h"
 
+SW_TEST_FILE_BEGIN( TestWindowTextInputEvent )
+
 // WindowTextInputTest - 플랫폼 공통 입력기의 조합 → 확정 흐름(nogpu). 실제 입력기는 무인 환경(Xvfb)에 없어 가짜 창이 입력기의 몫을 스크립트로 낸다.
 // 실제 XIM · text-input-v3 호출과 한글 입력 자체는 이 테스트가 보지 못한다.
 
@@ -358,3 +360,5 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

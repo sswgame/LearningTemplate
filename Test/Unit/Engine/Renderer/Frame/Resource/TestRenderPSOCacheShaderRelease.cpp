@@ -16,6 +16,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
+SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
+
 using namespace sw;
 
 namespace
@@ -211,3 +213,5 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
     SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 7 ) ) == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
 }
+
+SW_TEST_FILE_END()

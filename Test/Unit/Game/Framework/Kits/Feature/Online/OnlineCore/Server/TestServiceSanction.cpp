@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestServiceSanction )
+
 // ServiceSanctionTest — 제재 레코드의 왕복과 로그인 차단(정지 · 영구 정지는 막고 채팅 금지는 막지 않는다), 상한 그대로인 사유,
 // 깨진 레코드 거절, 모두 풀면 지우기(nogpu).
 
@@ -128,3 +130,5 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
 
     SW_EXPECT_FALSE( sw::ServiceSanction::isActive( state, sw::ServiceSanctionKind::Count, kNow ) );
 }
+
+SW_TEST_FILE_END()

@@ -26,6 +26,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestQuestLogComponent )
+
 using namespace sw;
 
 namespace
@@ -185,3 +187,5 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_EXPECT_TRUE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

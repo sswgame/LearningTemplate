@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestArchive )
+
 /**
  * @brief [ArchiveTest] 개수는 남은 바이트로 담을 수 있을 때만 읽히고, 실패하면 0 을 돌려주고 오류를 남긴다
  */
@@ -786,3 +788,5 @@ SW_TEST_CASE( ArchiveBenchTest, SmallStateWriteCost, ._tags = "bench", ._disable
                     reuseNanos * 1000 / kRepeatCount, checksum );
     SW_EXPECT_TRUE( checksum != 0 );
 }
+
+SW_TEST_FILE_END()

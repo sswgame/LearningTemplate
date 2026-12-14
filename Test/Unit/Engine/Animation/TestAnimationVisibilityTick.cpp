@@ -14,6 +14,8 @@
 
 #include "Core/Container/EnumArray.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationVisibilityTick )
+
 using namespace sw;
 
 namespace AnimationVisibilityTickTestInternal
@@ -284,3 +286,5 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     pObject->setActive( true );
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
 }
+
+SW_TEST_FILE_END()

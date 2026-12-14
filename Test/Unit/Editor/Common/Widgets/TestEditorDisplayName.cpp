@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDisplayName )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -23,3 +25,5 @@ SW_TEST_CASE( EditorDisplayNameTest, KeepsAcronymsUpperCase )
     SW_EXPECT_EQUAL( string( "Show HUD" ), EditorDisplayNameUtil::makeDisplayName( "_bShowHUD" ) );
     SW_EXPECT_EQUAL( string( "Idle Time" ), EditorDisplayNameUtil::makeDisplayName( "_idleTime" ) ); // 약어는 낱말 전체가 같을 때만
 }
+
+SW_TEST_FILE_END()

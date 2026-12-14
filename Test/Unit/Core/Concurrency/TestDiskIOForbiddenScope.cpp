@@ -10,6 +10,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDiskIOForbiddenScope )
+
 using namespace sw;
 
 /**
@@ -80,3 +82,5 @@ SW_TEST_CASE( DiskIOScopeTest, HelpedTasksMayUseTheDisk )
     SW_EXPECT_TRUE( DiskIOForbiddenScope::isActive() );
     taskManager.shutdown();
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsOverlapTracker )
+
 using namespace sw;
 
 namespace
@@ -196,3 +198,5 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, EntryCarriesTheFirstBeginStep )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_EQUAL( uint64{ 12 }, listTransition[0]._step );
 }
+
+SW_TEST_FILE_END()

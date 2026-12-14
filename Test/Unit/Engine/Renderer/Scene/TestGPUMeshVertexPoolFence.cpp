@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestGPUMeshVertexPoolFence )
+
 using namespace sw;
 
 namespace
@@ -65,3 +67,5 @@ SW_TEST_CASE( GPUMeshVertexPoolFenceTest, RetiredSpanWaitsForTheGPUFence )
     SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, pool.getPlacementOf( meshLate.get() )._baseVertex );
 }
+
+SW_TEST_FILE_END()

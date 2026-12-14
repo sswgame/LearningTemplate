@@ -15,6 +15,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestRemoteController )
+
 using namespace sw;
 
 namespace
@@ -158,3 +160,5 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     SW_EXPECT_TRUE( ObjectStateSerializer::load( pPlaced, *saved, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NULL( pPlaced->getComponent<RemoteControllerComponent>() );
 }
+
+SW_TEST_FILE_END()

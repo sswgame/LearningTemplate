@@ -16,6 +16,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( AdminToolSelfTests )
+
     namespace
     {
         /** @brief 계정 이름 · 비밀번호 처리기 자리에 거는 기록 장치입니다. */
@@ -125,4 +127,6 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( admin, panelDraws, &AdminToolSelfTestsInternal::runPanelDraws )
     SW_EDITOR_SELF_TEST( admin, fakeRoundTrip, &AdminToolSelfTestsInternal::runFakeRoundTrip )
     SW_EDITOR_SELF_TEST( admin, credentialsHandoff, &AdminToolSelfTestsInternal::runCredentialsHandoff )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

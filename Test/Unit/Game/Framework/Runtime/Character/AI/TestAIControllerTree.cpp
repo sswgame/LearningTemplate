@@ -11,6 +11,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAIControllerTree )
+
 using namespace sw;
 
 // AIControllerTreeTest — AI 조종자의 판단을 데이터 트리로 옮긴 모양(nogpu): 동작 `ai.*` · `blackboard.add` · `blackboard.copy` 가 블랙보드 값으로 조종자의 목표를 정하고,
@@ -246,3 +248,5 @@ SW_TEST_CASE( AIControllerTreeTest, MissingRequiredFieldIsALoadError )
     BehaviorTreeAsset broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );
 }
+
+SW_TEST_FILE_END()

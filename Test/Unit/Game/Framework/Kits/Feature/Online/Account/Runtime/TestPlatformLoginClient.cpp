@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlatformLoginClient )
+
 using namespace sw;
 
 namespace
@@ -86,3 +88,5 @@ SW_TEST_CASE( PlatformLoginClientTest, ResetTicketAndDistinctRequests )
         SW_EXPECT_EQUAL( string( "new" ), PlatformLoginTestUtil::toText( result._ticket ) );
     }
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestAssetIndex )
+
 using namespace sw;
 
 namespace
@@ -246,3 +248,5 @@ SW_TEST_CASE( AssetIndexTest, MoveOntoAnotherAssetIsRefused )
     SW_EXPECT_EQUAL( string( "common/data/b.xml" ), occupantPath.value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/data/a.xml" ), movedPath.value_or( string{} ) );
 }
+
+SW_TEST_FILE_END()

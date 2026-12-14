@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsOriginShift )
+
 using namespace sw;
 
 /** @brief [PhysicsOriginShiftTest] 물리 씬의 바디가 원점 이동만큼 함께 옮고 속도 · 잠듦은 그대로다 — 예전에는 컴포넌트가 순간이동시키는 바디만 옮았다 */
@@ -181,3 +183,5 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     SW_REQUIRE_TRUE( pScene2D->getCharacterState( character2D, state2D ) );
     SW_EXPECT_NEAR( -90.0f, state2D._position._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

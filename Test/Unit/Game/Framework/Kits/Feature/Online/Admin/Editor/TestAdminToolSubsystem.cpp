@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAdminToolSubsystem )
+
 // AdminToolSubsystemTest — GM 도구 패널의 상태: 명령 뒤 새로 고침이 어느 계정을 읽는지, 결과 칸과 상태 줄이 누구의 답인지, 기간 검사, 연결 없는 실제 제공자, 로그인 넘기기(에디터 케이스).
 // 정적 멤버(입력 칸 해석 · 표 칸의 글 · 기간 계산)도 여기서 본다.
 
@@ -356,3 +358,5 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "LiveEvent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetLiveEvent::kID ) ) );
     SW_EXPECT_EQUAL( string( "Command" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
 }
+
+SW_TEST_FILE_END()

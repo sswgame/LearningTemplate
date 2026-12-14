@@ -43,6 +43,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestGameModeView )
+
 using namespace sw;
 
 namespace
@@ -146,5 +148,7 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
 }
+
+SW_TEST_FILE_END()
 
 #include "TestGameModeView.cpp.gen.inl"

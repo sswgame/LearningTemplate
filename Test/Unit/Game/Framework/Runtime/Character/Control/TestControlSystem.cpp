@@ -29,6 +29,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+SW_TEST_FILE_BEGIN( TestControlSystem )
+
 using namespace sw;
 
 namespace
@@ -1100,3 +1102,5 @@ SW_TEST_CASE( ControlSystemTest, PossessedPawnRestoresTheExactControllerRotation
     ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
     SW_EXPECT_TRUE( bytesAgain == bytes );
 }
+
+SW_TEST_FILE_END()

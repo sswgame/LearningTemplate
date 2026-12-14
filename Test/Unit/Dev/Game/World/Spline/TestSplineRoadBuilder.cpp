@@ -30,6 +30,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestSplineRoadBuilder )
+
 // 스플라인 길: 메시 정점 수 · 호 길이 UV · 구간 슬롯 · 뱅크, 지형 깎기(길 위 높이 = 곡선 높이, 바깥은 원래 땅), 쿠킹 변환(구운 메시 + 삼각 메시 충돌 — 씬 · 중첩 씬 · 프리팹 부품).
 
 using namespace sw;
@@ -633,3 +635,5 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     SW_EXPECT_TRUE( asset.getNestedInstances()[0]._resolvedStateXML.find( outputID ) != string::npos );
     SW_EXPECT_TRUE( asset.getNestedInstances()[1]._resolvedStateXML.find( Util::makeScratchID( "track.prefab.road.mesh" ) ) != string::npos );
 }
+
+SW_TEST_FILE_END()

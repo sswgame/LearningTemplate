@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationPerBackend )
+
 // AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`),
 // 부모가 모듈을 여는 방법(`CommandletRegistration::findModuleOpenMode`)(nogpu).
 
@@ -190,3 +192,5 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", { "-gv_firstScene=x" } ).empty() );
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/isolation.scenario.xml", listNone ).empty() );
 }
+
+SW_TEST_FILE_END()

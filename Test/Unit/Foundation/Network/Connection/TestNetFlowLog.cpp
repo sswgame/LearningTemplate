@@ -10,6 +10,8 @@
 
 #if !defined( SW_SHIPPING )
 
+SW_TEST_FILE_BEGIN( TestNetFlowLog )
+
 /**
  * @brief [NetFlowLogTest] 흐름 id 는 연결 · 방향 · 순서 번호마다 다르고, 같은 셋이면 같다(양쪽이 따로 계산한다). 53 비트 안이다
  */
@@ -71,5 +73,7 @@ SW_TEST_CASE( NetFlowLogTest, FlowsAreKeptOnlyWhileATimelineRecords )
     sw::NetFlowLog::collect( 0, 0, listFlow );
     SW_EXPECT_TRUE( listFlow.empty() );
 }
+
+SW_TEST_FILE_END()
 
 #endif // !SW_SHIPPING

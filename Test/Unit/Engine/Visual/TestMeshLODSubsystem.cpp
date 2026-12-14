@@ -19,6 +19,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
+
 using namespace sw;
 
 // MeshLODSystemTest — 메시 LOD 고르기: 워커로 나눠 고르고 게임 스레드가 차례로 넣은 결과가 컴포넌트 하나씩 직렬로 고른 결과와 같다(nogpu).
@@ -394,3 +396,5 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetTieFollowsPrimitiveIndexNotListOrder 
         }
     }
 }
+
+SW_TEST_FILE_END()

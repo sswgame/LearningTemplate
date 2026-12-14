@@ -16,6 +16,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestSceneStreamingSources )
+
 using namespace sw;
 
 namespace
@@ -329,3 +331,5 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellOnUndeclaredLayerIsRefused )
     SW_EXPECT_FALSE( scene.instantiate( doc ) );
     SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getCellCount() );
 }
+
+SW_TEST_FILE_END()

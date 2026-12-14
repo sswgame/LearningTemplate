@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestMailboxStoreLogic )
+
 using namespace sw;
 
 namespace
@@ -440,3 +442,5 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
 }
+
+SW_TEST_FILE_END()

@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestBodyCustomization )
+
 using namespace sw;
 
 // BodyCustomizationTest — 몸 채널 층(우선순위 · 섞기), 장비 채널이 몸 체형 축 값이 됨, 플레이어 숨김, 구간 별칭으로 고르는 염색(include · exclude · dyeable), 견본 묶음,
@@ -405,3 +407,5 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
     SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
     (void)database.getLoadIssues().report();
 }
+
+SW_TEST_FILE_END()

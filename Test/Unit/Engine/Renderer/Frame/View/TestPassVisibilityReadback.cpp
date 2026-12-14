@@ -29,6 +29,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestPassVisibilityReadback )
+
 using namespace sw;
 
 /**
@@ -48,3 +50,5 @@ SW_TEST_CASE( PassVisibilityReadbackTest, ReadbackStatsUseTheRequestMeta )
     SW_EXPECT_EQUAL( 9u, stats._candidateInstances );
     SW_EXPECT_EQUAL( 1u, stats._batchCount );
 }
+
+SW_TEST_FILE_END()

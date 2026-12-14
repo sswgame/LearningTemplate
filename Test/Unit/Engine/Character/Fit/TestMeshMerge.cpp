@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshMerge )
+
 using namespace sw;
 
 // 메시 병합(CharacterMeshUtil::mergeMeshes) — 구간 있는 부품은 고른 구간마다 조각이 되고, 고르지 않은 구간의 삼각형 · 정점은 빠진다. 디바이스 없음(nogpu).
@@ -293,3 +295,5 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     SW_EXPECT_EQUAL( 12u, result->_mesh->getIndexCount() );
     SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._arrPosition[2], 1e-5f );
 }
+
+SW_TEST_FILE_END()

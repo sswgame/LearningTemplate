@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAdventureWorld )
+
 // AdventureWorldMapTest — 탑과 사당: 탑만 깨우고 지역을 드러냄, 사당 찾기 · 마치기와 증표, 증표 교환 경계, 표지 id 겹침 거절(결함).
 // AdventureWeaponWearTest — 무기 내구도: 부서지는 한 방의 배율, 경고 구간에 들어서는 때 한 번, 던지기, 닳지 않는 무기, 슬롯 범위. 키트 Game_ActionAdventure(nogpu).
 
@@ -314,3 +316,5 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
     SW_EXPECT_EQUAL( 0, fresh.getOrbCount() );
     SW_EXPECT_FALSE( fresh.canWarpTo( kTower ) );
 }
+
+SW_TEST_FILE_END()

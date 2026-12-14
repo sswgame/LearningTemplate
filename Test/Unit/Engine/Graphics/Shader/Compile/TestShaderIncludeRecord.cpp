@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestShaderIncludeRecord )
+
 using namespace sw;
 
 namespace
@@ -117,3 +119,5 @@ SW_TEST_CASE( ShaderIncludeRecordTest, ShadowedHeaderIsAProblem )
     SW_EXPECT_FALSE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_EQUAL( size_t( 1 ), listProblem.size() );
 }
+
+SW_TEST_FILE_END()

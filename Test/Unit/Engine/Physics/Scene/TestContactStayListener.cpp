@@ -69,6 +69,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestContactStayListener )
+
 using namespace sw;
 
 namespace
@@ -249,5 +251,7 @@ SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
     SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, objectID ) ); // 파괴 단계의 해제가 구독을 놓았다
     SW_EXPECT_EQUAL( size_t{ 1 }, pCrateObject->getComponentCount() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestContactStayListener.cpp.gen.inl"

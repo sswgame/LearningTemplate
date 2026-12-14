@@ -15,6 +15,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestOcclusionSilhouetteComponent )
+
 using namespace sw;
 
 /**
@@ -91,3 +93,5 @@ SW_TEST_CASE( OcclusionSilhouetteComponentTest, LateMeshAndReleasedHighlightKeep
     pLate->setHighlight( InstanceHighlightStyle::None, float3{} );
     SW_EXPECT_TRUE( pLate->getHighlight() == silhouette );
 }
+
+SW_TEST_FILE_END()

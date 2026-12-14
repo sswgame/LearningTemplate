@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestXMLDocument )
+
 // XMLDocumentTest — 에셋 XML 의 저장 · 읽기: 긴 요소 줄을 속성 단위로 접어도(손으로 자르는 `wrapLongElementLines`) 다시 읽으면 같은 값이고,
 // 값 안의 공백 · 따옴표 · `=` · `>` 에서 자르지 않는다. 실수 묶음 읽기 규칙도 본다(nogpu).
 
@@ -298,3 +300,5 @@ SW_TEST_CASE( XMLDocumentTest, NameAttributesRejectTheEmptyNameSpelling )
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[0]._pLogID ) );
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[1]._pLogID ) );
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestTestCaseRegistration )
+
 using namespace sw;
 
 /**
@@ -143,3 +145,5 @@ SW_TEST_CASE( TestFrameworkTest, PlainCaseRunsInProcess )
 {
     SW_EXPECT_FALSE( test::isRunningIsolated() );
 }
+
+SW_TEST_FILE_END()

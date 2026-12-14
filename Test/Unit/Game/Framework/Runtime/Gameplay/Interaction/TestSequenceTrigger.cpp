@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSequenceTrigger )
+
 // SequenceTriggerTest — 들어오면 시퀀스 플레이어를 틀고(한 번 · 다시 재생), 재생 중 재진입은 다시 틀지 않으며, 플레이어가 없거나 틀지 못하면 발동한 것으로 치지 않는다(nogpu, 에셋 없음).
 
 using namespace sw;
@@ -147,3 +149,5 @@ SW_TEST_CASE( SequenceTriggerTest, PlayerThatCannotPlayDoesNotCountAsFired )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pTrigger->hasFired() );
 }
+
+SW_TEST_FILE_END()

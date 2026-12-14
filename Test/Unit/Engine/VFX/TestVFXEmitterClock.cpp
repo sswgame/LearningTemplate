@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXEmitterClock )
+
 using namespace sw;
 
 namespace
@@ -129,3 +131,5 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
     }
     SW_EXPECT_EQUAL( 3u * 17u, total ); // 4 초 = 16 바퀴 + 열여섯째 경계에서 막 시작한 바퀴
 }
+
+SW_TEST_FILE_END()

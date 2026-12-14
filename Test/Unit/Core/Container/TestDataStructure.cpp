@@ -27,6 +27,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestDataStructure )
+
 using namespace sw;
 
 namespace
@@ -2005,4 +2007,6 @@ SW_TEST_CASE( DataStructureTest, VectorIteratorGenerationCatchesUseAfterChange )
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
+
 #endif
+SW_TEST_FILE_END()

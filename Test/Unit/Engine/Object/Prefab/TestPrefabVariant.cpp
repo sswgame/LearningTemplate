@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabVariant )
+
 using namespace sw;
 
 namespace
@@ -307,3 +309,5 @@ SW_TEST_CASE( PrefabVariantTest, FileFormatComesFromTheSuffixRow )
     SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab" ) == SerializeFormat::Binary );
     SW_EXPECT_FALSE( PrefabAsset::findFileFormat( "game/scenes/hub.scene.xml" ).has_value() );
 }
+
+SW_TEST_FILE_END()

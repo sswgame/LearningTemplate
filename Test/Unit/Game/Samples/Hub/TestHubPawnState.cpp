@@ -10,6 +10,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestHubPawnState )
+
 using namespace sw;
 
 namespace
@@ -116,3 +118,5 @@ SW_TEST_CASE( HubPawnStateTest, FloorTickOffsetStaysUntilTheClocksDrift )
     TickedFloorOffset::update( 600, 24, state._floorTickOffset, state._bFloorTickKnown ); // 클라이언트가 오래 멈췄다
     SW_EXPECT_EQUAL( 576, state._floorTickOffset );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigIKNodes )
+
 using namespace sw;
 
 namespace
@@ -914,3 +916,5 @@ SW_TEST_CASE( RigIKChainTest, ContactTargetParseRefusesBadShapes )
     SW_EXPECT_FALSE( loadTarget( R"(<item name="Wall" bone="hip.l" trace_distance="1" />)" ) );                                            // 광선 칸만
     SW_EXPECT_TRUE( loadTarget( R"(<item name="Wall" trace_from="hip.l" trace_direction="0,0,1" trace_distance="1" />)" ) );
 }
+
+SW_TEST_FILE_END()

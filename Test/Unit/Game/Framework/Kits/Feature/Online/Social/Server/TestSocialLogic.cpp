@@ -23,6 +23,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestSocialLogic )
+
 using namespace sw;
 
 namespace
@@ -655,3 +657,5 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
     SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kBlocker, kAlice ) == AccountBlockState::NotBlocked );
     SW_EXPECT_TRUE( rigB._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::NotBlocked );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRequiredOptionalRead )
+
 /**
  * @brief [RequiredOptionalReadTest] XML 읽기는 필수면 없을 때 false, 선택이면 없을 때 비고 true, 깨지면 둘 다 false 다. 기본값을 받지 않고, 오류는 로그가 아니라 문맥에 적힌다
  */
@@ -95,3 +97,5 @@ SW_TEST_CASE( RequiredOptionalReadTest, JSONNullIsAbsentAndIntegerReadsAsFloat )
     SW_EXPECT_FALSE( root.readMember( "fraction", Requirement::Optional, number ) );
     SW_EXPECT_EQUAL( 5, number );
 }
+
+SW_TEST_FILE_END()

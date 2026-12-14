@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVulkanRHICommandContext )
+
 using namespace sw;
 
 /**
@@ -24,3 +26,5 @@ SW_TEST_CASE( VulkanRHICommandContextTest, BrokenCountBufferDropsTheIndirectDraw
     SW_EXPECT_TRUE( VulkanRHICommandContext::selectIndirectDrawPath( false, true, false, 8, false ) == Path::EachCommand );
     SW_EXPECT_TRUE( VulkanRHICommandContext::selectIndirectDrawPath( false, false, false, 1, false ) == Path::MultiDraw );
 }
+
+SW_TEST_FILE_END()

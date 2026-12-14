@@ -11,6 +11,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPropScatter )
+
 // PropScatterTest — 흩뿌릴 모델 검사(구간 머티리얼: 이름 · 머티리얼 필수, 겹침 거절, 컴포넌트 머티리얼과 함께 적으면 거절, 구간 없는 모델은 컴포넌트 머티리얼)와
 // 비중 고르기 · 배치의 결정성, Placement 채널 마스크 볼륨 비우기. 마스크 테스트만 씬(오브젝트 관리자)을 쓴다. nogpu.
 
@@ -175,3 +177,5 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     SW_EXPECT_TRUE( bOutside );
     SW_EXPECT_EQUAL( keptCount, listMasked.size() );
 }
+
+SW_TEST_FILE_END()

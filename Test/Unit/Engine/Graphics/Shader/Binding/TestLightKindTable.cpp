@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Container/EnumArray.h"
 
+SW_TEST_FILE_BEGIN( TestLightKindTable )
+
 // LightKindTableTest — 빛 종류마다의 처리 표(LightKindTable)가 종류 수와 맞고, 표로 옮기기 전 손으로 적었던 거르기(`<= SPOT` · 점광 · 스폿 목록)와 같은 답을 낸다.
 // 셰이더는 같은 표에서 나온 마스크(SW_LIGHT_KIND_*_MASK)를 읽는다(ShaderCompiler::appendEngineDefines). nogpu.
 
@@ -122,3 +124,5 @@ SW_TEST_CASE( LightKindTableTest, NonLightElementsHaveNoAbility )
         }
     }
 }
+
+SW_TEST_FILE_END()

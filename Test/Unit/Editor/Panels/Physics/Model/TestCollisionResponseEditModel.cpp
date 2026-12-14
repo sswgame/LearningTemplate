@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCollisionResponseEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -122,3 +124,5 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
     SW_EXPECT_EQUAL( before, model.captureText() );
     SW_EXPECT_EQUAL( size_t( 2 ), model.getPhysicsSettings()._listProfile.size() );
 }
+
+SW_TEST_FILE_END()

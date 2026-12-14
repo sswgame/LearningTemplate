@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineSessionSubsystem )
+
 // OnlineSessionSubsystemTest — 게임의 온라인 세션: 등록된 키트 클라이언트를 만들어 형식으로 찾고, 설정이 빠지면 조용히 넘어가지 않으며, 루프백 서버에 붙어 Hello 를 마치고 끊으며, 다시 붙기의 준비가 지면 지금 연결을 그대로 둔다(nogpu).
 
 using namespace sw;
@@ -136,3 +138,5 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
     SW_EXPECT_TRUE( _session.isReady() );
     _session.disconnect();
 }
+
+SW_TEST_FILE_END()

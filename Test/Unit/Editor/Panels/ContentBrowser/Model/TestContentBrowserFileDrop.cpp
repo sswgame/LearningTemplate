@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentBrowserFileDrop )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -94,3 +96,5 @@ SW_TEST_CASE( ContentBrowserFileDropTest, CountLimitRejectsTheRest )
     SW_EXPECT_TRUE( plan._listRejected[0]._reason == ContentBrowserFileDropRejection::TooMany );
     SW_EXPECT_TRUE( string_view{ ContentBrowserFileDropPlan::describeRejection( ContentBrowserFileDropRejection::TooMany ) }.empty() == false );
 }
+
+SW_TEST_FILE_END()

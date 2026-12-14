@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceCookCatalog )
+
 // AppearanceCookTest — 팩 쿠킹의 항목 단위 카탈로그 자리가 런타임(아이템 경로 규칙 · 외형 폴더의 파일 표)이 읽는 자리와 같은지 본다(nogpu).
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
         SW_EXPECT_TRUE_MSG( bItems || ( bFolder && sw::AppearanceDatabase::isDataFile( file ) ), message.view() );
     }
 }
+
+SW_TEST_FILE_END()

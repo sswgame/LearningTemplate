@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "sw/config/ConfigConstants.h"
 
+SW_TEST_FILE_BEGIN( TestProcessRoots )
+
 using namespace sw;
 
 /**
@@ -82,3 +84,5 @@ SW_TEST_CASE( ProcessRootsTest, BuildGameNameComesFromTheActiveGameFile )
     SW_REQUIRE_TRUE( FileUtil::writeFile( modules.join( config::kFileActiveGame ), string_view( "  Hub\n" ) ).has_value() );
     SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ) == "Hub" );
 }
+
+SW_TEST_FILE_END()

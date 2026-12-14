@@ -3,6 +3,8 @@
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetPrioritizer )
+
 // 누적 우선도 — 늘 같은 순서, 보낸 것만 0 으로, 잃은 비신뢰 몫은 되돌린다.
 
 using namespace sw;
@@ -98,3 +100,5 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
     prioritizer.markSent( 2 );
     SW_EXPECT_FALSE( prioritizer.findUnconfirmedSendTick( 2, sentTick ) );
 }
+
+SW_TEST_FILE_END()

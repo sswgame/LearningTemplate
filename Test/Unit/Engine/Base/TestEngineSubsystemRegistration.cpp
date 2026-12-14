@@ -122,6 +122,8 @@ namespace sw
     SubsystemSlot engine_registration_test::SlotProbeSubsystem::s_subsystemSlot{ nullptr, nullptr };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestEngineSubsystemRegistration )
+
 using namespace sw;
 using namespace sw::engine_registration_test;
 
@@ -478,3 +480,5 @@ SW_TEST_CASE( EngineRegistrationTest, CommandLineSlotsKnowTheirOwner )
     SW_REQUIRE_TRUE( SubsystemSlotOf<GlobalVariableManager>::getSlot()._pBound != nullptr );
     SW_EXPECT_TRUE( SubsystemSlotOf<GlobalVariableManager>::getSlot()._pOwner == SubsystemSlotOf<CommandLine>::getSlot()._pOwner );
 }
+
+SW_TEST_FILE_END()

@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMultiplayerSessionArguments )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -28,3 +30,5 @@ SW_TEST_CASE( MultiplayerSessionArgumentsTest, StartArgumentsApplyAllOrNothing )
     SW_EXPECT_EQUAL( 3, params._clientCount );
     SW_EXPECT_EQUAL( string( "game/a.scene.xml" ), scenePath );
 }
+
+SW_TEST_FILE_END()

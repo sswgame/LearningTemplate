@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleCatalog )
+
 using namespace sw;
 
 namespace
@@ -464,3 +466,5 @@ SW_TEST_CASE( ModuleCatalogTest, DevOnlySharedModuleLoadsAfterItsDependency )
     SW_EXPECT_TRUE( shipping.isActive( "GameFramework" ) );
     SW_EXPECT_TRUE( Util::findReason( shipping, "GameFrameworkDev" ) == "not built for Shipping" );
 }
+
+SW_TEST_FILE_END()

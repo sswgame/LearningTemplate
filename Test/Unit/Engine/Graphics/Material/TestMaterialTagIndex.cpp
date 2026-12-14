@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialTagIndex )
+
 using namespace sw;
 
 namespace
@@ -141,3 +143,5 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
     SW_EXPECT_TRUE( listDetail[0] == AssetIndex::makeReferenceText( nested ) );
     SW_EXPECT_EQUAL( size_t( 1 ), index->findByKeyword( "MATERIAL_PLAIN" ).size() );
 }
+
+SW_TEST_FILE_END()

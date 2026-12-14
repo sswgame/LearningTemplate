@@ -16,6 +16,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestNetEndpoint )
+
 // 엔드포인트 — 핸드셰이크(도전 · 가득 참 · 다른 프로토콜 · 다른 와이어 판), 나쁜 망(지연 · 흔들림 · 손실 · 중복 · 깨짐)에서의 신뢰 순서, 끊기 · 타임아웃,
 // 디버거 대기, 잃은 수락, 만료된 도전, 한가할 때의 유지 패킷, 많은 연결, 64 KB 조각, 끊김 뒤 조각 버림, 보내기 상한과 포화.
 
@@ -1340,3 +1342,5 @@ SW_TEST_CASE( NetEndpointTest, SlotTableCountsLiveSlotsPerRemoteHost )
     table.close( 0, false );
     SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( hostA ) );
 }
+
+SW_TEST_FILE_END()

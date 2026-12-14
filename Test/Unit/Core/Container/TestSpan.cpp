@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSpan )
+
 namespace
 {
     int32 computeSum( sw::vector_reference<const int32> listValue )
@@ -127,3 +129,5 @@ SW_TEST_CASE( SpanTest, SubViewsAndAccessors )
     SW_EXPECT_EQUAL( 5, *whole.rbegin() );
     SW_EXPECT_EQUAL( 1, *( whole.rend() - 1 ) );
 }
+
+SW_TEST_FILE_END()

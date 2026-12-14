@@ -20,6 +20,8 @@
 #include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestAssetImportDigest )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -746,3 +748,5 @@ SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSu
     rules._listImportedFolder[0]._listSourceExtension = { ".wav", ".mp3" }; // 공통 디코더가 읽지 못하는 형식
     SW_EXPECT_FALSE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );
 }
+
+SW_TEST_FILE_END()

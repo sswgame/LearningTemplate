@@ -15,6 +15,8 @@
 #include <mutex>
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestMemory )
+
 /**
  * @brief [MemoryTest] Memory 기본 할당/해제, SIMD 정렬 할당(allocateAligned) 및 메모리 유틸 검증
  */
@@ -634,3 +636,5 @@ SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
     SW_EXPECT_EQUAL( uint64{ 30 }, innerBytes );
     SW_EXPECT_EQUAL( uint64{ 100 }, outerBytes );
 }
+
+SW_TEST_FILE_END()

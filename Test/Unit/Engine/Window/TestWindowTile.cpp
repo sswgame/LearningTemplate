@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWindowTile )
+
 // WindowTileTest — 창 바둑판 칸의 자리(`GenericWindow::computeTilePosition`): 원점은 작업 영역, 칸 간격은 클라이언트 크기 + 창 틀 양쪽 두께, 모자라면 작업 영역 안으로(nogpu).
 // WindowClipboardLimitTest — 플랫폼 창이 같이 쓰는 클립보드 받기 한도(`GenericWindow::appendClipboardChunk`).
 
@@ -109,3 +111,5 @@ SW_TEST_CASE( WindowClipboardLimitTest, ChunkStopsAtTheSharedLimit )
     SW_EXPECT_FALSE( GenericWindow::appendClipboardChunk( text, "c" ) );
     SW_EXPECT_EQUAL( GenericWindow::kClipboardMaxBytes, text.size() );
 }
+
+SW_TEST_FILE_END()

@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetCreate )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -50,3 +52,5 @@ SW_TEST_CASE( EditorAssetCreateTest, SpriteOutsideContentIsNotPlaced )
     SW_EXPECT_NULL( EditorAssetCommands::spawnSprite( &manager, "../outside.png", EditorPlacementPose{} ) );
     SW_EXPECT_NULL( manager.findGameObjectByName( hashed_string( "outside" ) ) );
 }
+
+SW_TEST_FILE_END()

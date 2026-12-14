@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLODView )
+
 using namespace sw;
 
 namespace
@@ -34,3 +36,5 @@ SW_TEST_CASE( LODViewTest, OutsideFrustumIsZeroAndEyeInsideIsOne )
     SW_EXPECT_EQUAL( 0.0f, LODView::computeScreenSize( view, float3{ 0.0f, 0.0f, -30.0f }, 1.0f ) ); // 눈 뒤
     SW_EXPECT_EQUAL( 1.0f, LODView::computeScreenSize( view, float3{ 0.0f, 0.0f, -10.0f }, 1.0f ) ); // 눈이 구 안
 }
+
+SW_TEST_FILE_END()

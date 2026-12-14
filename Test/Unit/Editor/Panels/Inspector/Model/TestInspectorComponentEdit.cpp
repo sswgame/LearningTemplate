@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInspectorComponentEdit )
+
 // InspectorComponentEditTest — 기본 컴포넌트 인스펙터 확장의 edit model(값 모으기 · 넣기). 씬 밖의 지역 매니저로 본다.
 
 /**
@@ -63,3 +65,5 @@ SW_TEST_CASE( InspectorComponentEditTest, TransformRotationRoundTripsInDegrees )
     SW_EXPECT_NEAR( values._localRotationDegrees._y, 90.0f, 0.001f );
     SW_EXPECT_NEAR( values._localPosition._z, 3.0f, 0.0001f );
 }
+
+SW_TEST_FILE_END()

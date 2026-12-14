@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMatchmakingTypes )
+
 using namespace sw;
 
 namespace
@@ -79,3 +81,5 @@ SW_TEST_CASE( MatchmakingTypesTest, AverageRatingHandlesEmptyAndLargeTickets )
     SW_EXPECT_FALSE( party.hasMember( 9 ) );
     SW_EXPECT_EQUAL( AccountID( 7 ), party.getLeaderID() );
 }
+
+SW_TEST_FILE_END()

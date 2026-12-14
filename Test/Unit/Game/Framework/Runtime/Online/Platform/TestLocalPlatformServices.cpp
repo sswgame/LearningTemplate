@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
+SW_TEST_FILE_BEGIN( TestLocalPlatformServices )
+
 using namespace sw;
 
 namespace
@@ -216,3 +218,5 @@ SW_TEST_CASE( LocalPlatformServicesTest, ReadsDamagedLinesWithoutGuessing )
     SW_EXPECT_EQUAL( int64{ 7 }, platform->getStat( "wins" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, platform->getUnlockedAchievements().size() );
 }
+
+SW_TEST_FILE_END()

@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 
+SW_TEST_FILE_BEGIN( TestBodyDataEdit )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -378,3 +380,5 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 }
+
+SW_TEST_FILE_END()

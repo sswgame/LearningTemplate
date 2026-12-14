@@ -24,6 +24,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorThemeKeys )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -214,3 +216,5 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
         SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._setMetricKey ), message.c_str() );
     }
 }
+
+SW_TEST_FILE_END()

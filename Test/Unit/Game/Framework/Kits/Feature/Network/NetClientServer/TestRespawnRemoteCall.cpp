@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 
+SW_TEST_FILE_BEGIN( TestRespawnRemoteCall )
+
 // 부활 고르기의 멀티플레이 한 판 — 클라이언트가 선을 넘겨 부른 `RespawnRemoteTarget::requestRespawn` 을 서버의 `RespawnFlow` 가 서버 상태 · 서버 세계로 판정하고,
 // 판정을 `receiveRespawnResult` 로 돌려보낸다. 꼴이 틀린 호출 · 함수 상한(초당 4)을 넘은 호출은 몸에 닿지 않는다.
 
@@ -219,3 +221,5 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
     SW_EXPECT_EQUAL( int64{ 10 }, rig._wallet.getBalance( kGold ) );
 }
+
+SW_TEST_FILE_END()

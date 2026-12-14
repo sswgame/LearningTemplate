@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRectLight )
+
 using namespace sw;
 using shadermath::ShadingMath;
 
@@ -190,3 +192,5 @@ SW_TEST_CASE( RectLightTest, TinyRectMatchesAnInverseSquarePointLight )
     const float32 expectedBehind = intensity / ( 2.0f * 2.0f );
     SW_EXPECT_NEAR( expectedBehind, behind, expectedBehind * 1e-3f );
 }
+
+SW_TEST_FILE_END()

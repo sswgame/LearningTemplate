@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFlagTable )
+
 using namespace sw;
 
 /** @brief [FlagTableTest] 표의 `<Flag name>` 을 선언하고, 이름 없는 줄 · 같은 이름 둘 · 모르는 원소는 읽기 오류이며 아무것도 선언하지 않는다 */
@@ -76,3 +78,5 @@ SW_TEST_CASE( FlagTableTest, PackFlagsAreUndeclared )
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "flagTableMod.shared" ) );
     SW_EXPECT_FALSE( FlagRegistry::remove( listAdded[0] ).has_value() );
 }
+
+SW_TEST_FILE_END()

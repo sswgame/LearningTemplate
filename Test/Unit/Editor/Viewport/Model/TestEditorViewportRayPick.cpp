@@ -20,6 +20,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Math/Ray.h"
 
+SW_TEST_FILE_BEGIN( TestEditorViewportRayPick )
+
 namespace
 {
     struct EditorViewportRayPickTestInternal
@@ -163,3 +165,5 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     SW_EXPECT_NEAR( 9.5f, result._distance, 1e-2f );
     SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.0f, 0.0f, -10.0f }, sw::float3{ 0.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
 }
+
+SW_TEST_FILE_END()

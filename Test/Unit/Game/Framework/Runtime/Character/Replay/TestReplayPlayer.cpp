@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Base/Duration.h"
 
+SW_TEST_FILE_BEGIN( TestReplayPlayer )
+
 using namespace sw;
 
 namespace
@@ -499,3 +501,5 @@ SW_TEST_CASE( ReplayPlayerTest, RefusesInfiniteOrOverlongFrameDeltas )
     SW_REQUIRE_TRUE( player.open( fine, &replayWorld, 8 ) );
     SW_EXPECT_EQUAL( 2u, player.getEndTick() );
 }
+
+SW_TEST_FILE_END()

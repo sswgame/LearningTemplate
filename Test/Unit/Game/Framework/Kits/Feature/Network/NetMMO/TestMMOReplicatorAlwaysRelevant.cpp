@@ -10,6 +10,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
+SW_TEST_FILE_BEGIN( TestMMOReplicatorAlwaysRelevant )
+
 // 항상 보임 후보(`MMONetObject::_bAlwaysRelevant`)는 등록 · 해제 때 모은 집합에서만 정책에 묻는가 — 반경 밖 후보가 보이고,
 // 관찰자별 정책이 거르고, 표시를 내리거나 지우면 사라지며, 정책 호출 수가 월드 복제 객체 수가 아니라 관찰자 × 후보 수에 묶이는지 본다.
 
@@ -237,3 +239,5 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRefusesUnknownNetObjectType )
     SW_REQUIRE_TRUE( pNetObject != nullptr );
     SW_EXPECT_TRUE( pNetObject->_typeID == test::kMMOCrateType );
 }
+
+SW_TEST_FILE_END()

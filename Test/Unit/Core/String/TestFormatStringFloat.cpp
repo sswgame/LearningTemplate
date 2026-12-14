@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFormatStringFloat )
+
 using namespace sw;
 
 namespace
@@ -42,3 +44,5 @@ SW_TEST_CASE( FormatStringFloatTest, PrintfGeneralAndScientific )
     SW_EXPECT_TRUE( formatOne( "%g", 0.5 ).view() == "0.5" );
     SW_EXPECT_TRUE( formatOne( "%.3e", 1500.0 ).view() == "1.500e+03" );
 }
+
+SW_TEST_FILE_END()

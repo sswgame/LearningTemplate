@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPagedArray )
+
 using namespace sw;
 
 namespace
@@ -175,3 +177,5 @@ SW_TEST_CASE( PagedArrayTest, SequenceKeepsAddressesAcrossGrowthAndMove )
     SW_EXPECT_TRUE( listMoved.empty() );
     SW_EXPECT_EQUAL( 5, listMoved.emplace_back( 5 )._value );
 }
+
+SW_TEST_FILE_END()

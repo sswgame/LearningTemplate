@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestGrabber )
+
 using namespace sw;
 
 namespace
@@ -296,3 +298,5 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
     SW_EXPECT_FALSE( pGrabber->isHolding() );
     SW_EXPECT_EQUAL( 1u, backend._releaseCount );
 }
+
+SW_TEST_FILE_END()

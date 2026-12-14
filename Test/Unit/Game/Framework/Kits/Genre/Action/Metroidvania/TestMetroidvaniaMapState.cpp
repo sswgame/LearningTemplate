@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMetroidvaniaMapState )
+
 // MetroidvaniaMapStateTest — 지도: 지도 사기와 통화, 지도 없으면 안 그려짐, 아이템 표시 세 조건, 줍기, 지점 열기와 빠른 이동, 탐색 · 수집 · 완료율, 세이브 순서와 왕복.
 // 코드를 읽고 경계를 맞춰 봤으나 결함은 찾지 못했다. 키트 Game_Metroidvania(nogpu).
 
@@ -336,3 +338,5 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     SW_EXPECT_TRUE( restored._map.isCollected( kMask ) );
     SW_EXPECT_FALSE( restored._map.isCollected( kVessel ) );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
+SW_TEST_FILE_BEGIN( TestTurnRelay )
+
 using namespace sw;
 using test::FakeNetPeers;
 
@@ -917,3 +919,5 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LeavingBeforeTheStartFreesTheSeat )
     SW_EXPECT_EQUAL( relay( 1 ).getSeat(), 0 );
     SW_EXPECT_FALSE( relay( 1 ).isStarted() );
 }
+
+SW_TEST_FILE_END()

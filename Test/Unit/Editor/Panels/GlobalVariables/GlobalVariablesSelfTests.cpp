@@ -10,6 +10,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( GlobalVariablesSelfTests )
+
     namespace
     {
         struct GlobalVariablesSelfTestsInternal
@@ -56,9 +58,15 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( GlobalVariablesSelfTests )
+
     SW_EDITOR_SELF_TEST( globalVariables, groupsStack, &GlobalVariablesSelfTestsInternal::runGlobalVariableGroupsStack )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

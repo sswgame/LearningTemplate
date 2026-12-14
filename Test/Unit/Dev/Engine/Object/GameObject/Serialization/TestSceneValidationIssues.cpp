@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneValidationIssues )
+
 namespace
 {
     /** @brief 출처 @p sourceID 의 결과 하나입니다(검증 함수 없이 표를 채운다). */
@@ -74,3 +76,5 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
     manager.clear();
     SW_EXPECT_TRUE_MSG( issueLog.getIssueCount() == 0, "Object results remain in the table after the scene was cleared" );
 }
+
+SW_TEST_FILE_END()

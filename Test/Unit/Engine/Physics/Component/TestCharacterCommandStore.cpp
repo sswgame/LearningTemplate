@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterCommandStore )
+
 using namespace sw;
 
 namespace
@@ -349,3 +351,5 @@ SW_TEST_CASE( CharacterCommandStoreTest, VerticalMoveSpeedOnlySwims )
     SW_EXPECT_NEAR( -2.0f, pDown->getSimulatedPosition()._y - pIdle->getSimulatedPosition()._y, 0.2f );
     SW_EXPECT_NEAR( pFall->getSimulatedPosition()._y, pAir->getSimulatedPosition()._y, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

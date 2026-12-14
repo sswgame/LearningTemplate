@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 
+SW_TEST_FILE_BEGIN( TestSceneEnvironmentSubsystem )
+
 using namespace sw;
 
 /**
@@ -87,3 +89,5 @@ SW_TEST_CASE( SceneEnvironmentTest, SurfaceDeformValueIsClearedWithTheScene )
     SW_EXPECT_FALSE( environment.findSurfaceDeform( binding ) );
     SW_EXPECT_NEAR( 0.0f, binding._params._w, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

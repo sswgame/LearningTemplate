@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFractureNetworkSync )
+
 // FractureNetworkSyncTest — 파괴 컴포넌트의 네트워크 쪽 상태(최근 해시 · 자세 목표 대기열 · 스냅샷 바이트 형식)는 엔진 없이 정해진다.
 
 namespace
@@ -186,3 +188,5 @@ SW_TEST_CASE( FractureNetworkSyncTest, RecentStateHashIsFoundByEventCount )
     SW_EXPECT_EQUAL( hash, static_cast<uint64>( 0x2222u ) );
     SW_EXPECT_FALSE( sync.findStateHash( 3, hash ) );
 }
+
+SW_TEST_FILE_END()

@@ -18,6 +18,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPartyArena )
+
 // 파티 아레나 키트의 규칙: 튕김 타이밍과 콤보 · 돌진 · 내려찍기 · 링 아웃 점수 · 부활 · 아이템 효과 · 입력 비트 · 상태 왕복, 아이템 스포너, 라운드 시리즈.
 // 결함: 내려찍기가 방패를 뚫었다 · `start` 전에도 몸이 움직이고 아이템이 나왔다 · 사람 수 거절에 오류가 없었다 · 땅에 닿아도 돌진 시간이 남아 튀어 오른 뒤 중력 없이 떠올랐다 ·
 // Heavy 의 시간 0 이하 · 음수 배율을 받았다 · 모르는 효과를 말없이 무시했다 · 겹친 아이템 id 가 앞 정의를 덮어썼다 · 시리즈 XML 이 앞 칸만 바꾼 채 실패하고 다시 읽으면 라운드가 덧붙었다 ·
@@ -1170,3 +1172,5 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BounceWindowsComeFromTheSettings )
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Air ) );
     SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::Bounced, 0 )._grade == hashed_string( "Perfect" ) );
 }
+
+SW_TEST_FILE_END()

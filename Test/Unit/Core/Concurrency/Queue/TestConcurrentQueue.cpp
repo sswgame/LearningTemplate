@@ -31,6 +31,8 @@ namespace sw
     using OverflowTestQueue = ConcurrentQueue<T, Capacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestConcurrentQueue )
+
 /**
  * @brief [ConcurrentQueueTest] 넘침 큐에 링 용량의 세 배를 넣어도 모두 들어가고, 한 생산자가 넣은 차례대로 나온다
  */
@@ -121,3 +123,5 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     SW_EXPECT_EQUAL( 0u, wrongCount );
     SW_EXPECT_TRUE( queue.empty() );
 }
+
+SW_TEST_FILE_END()

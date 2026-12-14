@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestShooterGameModeState )
+
 using namespace sw;
 
 /**
@@ -50,3 +52,5 @@ SW_TEST_CASE( ShooterGameModeStateTest, RestoredPlayerViewIsTheWrittenOne )
     SW_EXPECT_TRUE( restored._bAlive == SW_TRUE );
     SW_EXPECT_TRUE( restored._object == world._pPlayer->getHandle() );
 }
+
+SW_TEST_FILE_END()

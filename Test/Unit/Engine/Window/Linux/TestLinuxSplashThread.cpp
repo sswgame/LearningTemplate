@@ -13,6 +13,8 @@
 #include <condition_variable>
 #include <unistd.h>
 
+SW_TEST_FILE_BEGIN( TestLinuxSplashThread )
+
 using namespace sw;
 
 namespace
@@ -165,3 +167,5 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
     { return pStall->bFinished; } );
     SW_EXPECT_TRUE( pStall->bQuitSeen );
 }
+
+SW_TEST_FILE_END()

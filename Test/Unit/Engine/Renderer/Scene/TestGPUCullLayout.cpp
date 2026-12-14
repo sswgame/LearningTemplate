@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUCullLayout )
+
 using namespace sw;
 
 /**
@@ -89,3 +91,5 @@ SW_TEST_CASE( GPUCullLayoutTest, OccludedOrderHeaderHoldsDispatchArgs )
     SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), SW_OCCLUDED_ORDERS_COUNT_WORD * static_cast<uint32>( sizeof( uint32 ) ) );
     SW_EXPECT_EQUAL( SW_OCCLUDED_ORDERS_COUNT_WORD + 1u, SW_OCCLUDED_ORDERS_HEADER_UINTS );
 }
+
+SW_TEST_FILE_END()

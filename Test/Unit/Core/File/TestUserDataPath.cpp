@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUserDataPath )
+
 // 사용자 데이터 경로 — 게임 이름은 소문자 폴더. 로컬 저장 자리(`LocalStoreLocation`)는 종류를 만드는 쪽이 고르고, 데이터 폴더 아래 자리는 상대 경로만 받는다.
 
 using namespace sw;
@@ -95,3 +97,5 @@ SW_TEST_CASE( UserDataPathTest, RelativeOSFolderVariableIsTreatedAsUnset )
         SW_EXPECT_TRUE( Process::tryUnsetEnvironment( pName ) );
 #endif
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 
+SW_TEST_FILE_BEGIN( TestAudioPause )
+
 namespace
 {
     struct AudioPauseTestUtil
@@ -169,3 +171,5 @@ SW_TEST_CASE( AudioPauseTest, MusicFollowsItsBusInGamePause )
     offline.renderBlocks( 4 );
     SW_EXPECT_NEAR( beatBefore * 2.0, engine.getMusicStatus()._beat, 1e-9 );
 }
+
+SW_TEST_FILE_END()

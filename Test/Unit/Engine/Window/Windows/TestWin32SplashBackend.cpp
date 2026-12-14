@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWin32SplashBackend )
+
 using namespace sw;
 
 namespace
@@ -60,3 +62,5 @@ SW_TEST_CASE( Win32SplashBackendTest, WindowAnswersWithoutTheCallerPumping )
     SW_EXPECT_FALSE( IsWindow( hWnd ) != FALSE );
     SW_EXPECT_FALSE( splash.isOpen() );
 }
+
+SW_TEST_FILE_END()

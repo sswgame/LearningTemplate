@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestJRPGGameMode )
+
 using namespace sw;
 
 namespace
@@ -405,3 +407,5 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     SW_EXPECT_FALSE( fixture._pGameMode->isAcceptingInput() );
     fixture._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSourceControlLocks )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -65,3 +67,5 @@ SW_TEST_CASE( EditorSourceControlLocksTest, QueuedOperationWithoutCommandIsRepor
     sourceControl.update();
     SW_EXPECT_FALSE( sourceControl.isBusy() );
 }
+
+SW_TEST_FILE_END()

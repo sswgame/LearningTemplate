@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDependencyGraph )
+
 using namespace sw;
 
 namespace
@@ -102,3 +104,5 @@ SW_TEST_CASE( DependencyGraphTest, FindCycleStaysInsideCandidates )
     SW_EXPECT_TRUE( graph.findCycle( { 0, 1, 3 } ).empty() ); // 2 가 빠지면 고리가 끊긴다
     SW_EXPECT_EQUAL( size_t{ 4 }, graph.findCycle( { 3, 0, 1, 2 } ).size() );
 }
+
+SW_TEST_FILE_END()

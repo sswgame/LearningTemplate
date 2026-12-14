@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 
+SW_TEST_FILE_BEGIN( TestAudioEmitterActivation )
+
 using namespace sw;
 
 /**
@@ -44,3 +46,5 @@ SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationR
 
     manager.getSubsystem<SceneAudioSubsystem>().setAudioEngine( nullptr );
 }
+
+SW_TEST_FILE_END()

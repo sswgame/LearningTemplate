@@ -19,6 +19,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickFrameRate )
+
 using namespace sw;
 
 namespace
@@ -107,3 +109,5 @@ SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
         SW_EXPECT_TRUE( pBlast->hasExploded() );
     }
 }
+
+SW_TEST_FILE_END()

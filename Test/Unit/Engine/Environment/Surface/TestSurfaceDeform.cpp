@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSurfaceDeform )
+
 using namespace sw;
 
 namespace
@@ -423,3 +425,5 @@ SW_TEST_CASE( SurfaceDeformGridTest, OriginShiftKeepsTracksInPlace )
     SW_EXPECT_NEAR( depth, grid.getHeightAt( -99.0f, -39.0f ), 1e-6f );
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 1.0f, 1.0f ), 1e-6f );
 }
+
+SW_TEST_FILE_END()

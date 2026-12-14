@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestPushProviders )
+
 using namespace sw;
 
 namespace
@@ -394,3 +396,5 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
         SW_EXPECT_FALSE_MSG( read( pText, config ), pText );
     }
 }
+
+SW_TEST_FILE_END()

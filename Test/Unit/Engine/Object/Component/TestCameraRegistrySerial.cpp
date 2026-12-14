@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCameraRegistrySerial )
+
 using namespace sw;
 
 // CameraRegistrySerialTest — 카메라 레지스트리 변경 일련번호: 등록 · 해제 · 역할 · 우선순위 · 출력 대상이 실제로 바뀔 때만 오른다. 장면 없이 매니저만 쓴다(nogpu).
@@ -79,3 +81,5 @@ SW_TEST_CASE( CameraRegistrySerialTest, RegisterUnregisterAndSettersBumpOnlyOnRe
     registration.reset();
     SW_EXPECT_EQUAL( afterRemove, otherRegistry.getRegistrySerial() );
 }
+
+SW_TEST_FILE_END()

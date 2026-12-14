@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRetargetProfileEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -64,3 +66,5 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
         ++stepCount;
     SW_EXPECT_EQUAL( stepCount, 1u );
 }
+
+SW_TEST_FILE_END()

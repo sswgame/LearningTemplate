@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestAdventureCampaign )
+
 using namespace sw;
 
 namespace
@@ -259,3 +261,5 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     SW_EXPECT_TRUE( backLog.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
     SW_EXPECT_TRUE( backLog.getStatus( hashed_string( "tide" ) ) == QuestStatus::NotStarted );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestLockFreeObjectPool )
+
 using namespace sw;
 
 namespace
@@ -353,3 +355,5 @@ SW_TEST_CASE( LockFreeObjectPoolTest, OwnsOnlyItsOwnBlocks )
     pool.release( pMine );
     other.release( pTheirs );
 }
+
+SW_TEST_FILE_END()

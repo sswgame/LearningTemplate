@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRendererSubsystemsWithoutRHI )
+
 using namespace sw;
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( RendererSubsystemsWithoutRHITest, InitializeFailsWithoutReadyRHI )
     SW_EXPECT_NULL( renderThread.findRenderThread() );
     renderThread.shutdownSubsystem();
 }
+
+SW_TEST_FILE_END()

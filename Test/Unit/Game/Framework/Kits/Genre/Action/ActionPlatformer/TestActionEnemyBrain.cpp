@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestActionEnemyBrain )
+
 // ActionEnemyBrainTest — 적 패턴 상태 기계: 들어선 프레임은 넘어가지 않음, 시간 · 가까움 · 맞음 전이와 그 경계, 한 번만 쏘기, 시작 상태 없음 거절(폴백 결함), 상태 왕복과 깨진 바이트. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
@@ -291,3 +293,5 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
     SW_EXPECT_TRUE( target.readState( whole ) );
     SW_EXPECT_EQUAL( kAim, target.getStateID() );
 }
+
+SW_TEST_FILE_END()

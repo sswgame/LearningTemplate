@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDocumentCoalesce )
+
 namespace
 {
     /** @brief 문서 하나(글 한 벌)와 그 되돌리기 기록입니다. 문서 패널(`EditorDocumentPanel::bindTextSource`)과 같은 길로 기록한다. */
@@ -164,3 +166,5 @@ SW_TEST_CASE( DocumentCoalesceTest, HeldSpanCapturesOnlyAtStart )
     stack.undo();
     SW_EXPECT_TRUE( document._text == "tile=0" );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProjectSettingsPage )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -90,3 +92,5 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( file, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "1" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

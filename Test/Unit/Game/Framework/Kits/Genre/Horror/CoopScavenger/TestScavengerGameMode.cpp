@@ -25,6 +25,8 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestScavengerGameMode )
+
 using namespace sw;
 
 namespace
@@ -276,3 +278,5 @@ SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheSc
     SW_EXPECT_NEAR( 6.0f, pState->getClock().getHour(), 1.0e-2f );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

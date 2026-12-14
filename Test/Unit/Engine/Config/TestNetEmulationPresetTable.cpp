@@ -10,6 +10,8 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetEmulationPresetTable )
+
 using namespace sw;
 
 /**
@@ -80,3 +82,5 @@ SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kAr
     SW_EXPECT_FALSE_MSG( table.loadFromDiskFile( path ), param._pXML );
     SW_EXPECT_TRUE( table._listPreset.empty() );
 }
+
+SW_TEST_FILE_END()

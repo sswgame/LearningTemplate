@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUInstanceMotionHistory )
+
 using namespace sw;
 
 namespace
@@ -215,3 +217,5 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, SkinResultHistorySwapsHalves )
     pool.advanceSkinHistory();
     SW_EXPECT_EQUAL( GPUMeshMorphPool::kInvalidBase, pool.getSkinPreviousShift() );
 }
+
+SW_TEST_FILE_END()

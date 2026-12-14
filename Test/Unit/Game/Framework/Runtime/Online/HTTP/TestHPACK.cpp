@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHPACK )
+
 // HPACKTest — HTTP/2 헤더 압축(RFC 7541). 부록 C 의 예제 바이트(허프만 · 동적 표가 이어지는 세 요청)를 풀고, 표 밖 색인 · 상한을 넘는 표 크기 · 깨진 블록을 거절한다(nogpu).
 
 namespace
@@ -180,3 +182,5 @@ SW_TEST_CASE( HPACKTest, RefusesMalformedBlocks )
     sw::HPACKDecoder badPadding;
     SW_EXPECT_FALSE( decode( badPadding, "4081 00 8125", listHeader ) ); // 패딩이 1 이 아닌 허프만 이름
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestBehaviorTree )
+
 using namespace sw;
 
 namespace
@@ -857,3 +859,5 @@ SW_TEST_CASE( BehaviorTreeTest, RunnerIsNeitherCopiedNorMoved )
     runner.setSlotTree( hashed_string( "Combat" ), nullptr ); // 슬롯을 비우면 소유한 슬롯 러너가 지워진다(ASan 이 이중 해제 · 누수를 잡는다)
     SW_EXPECT_TRUE( runner.getActiveLeaf().has_value() == false );
 }
+
+SW_TEST_FILE_END()

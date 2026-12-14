@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestEconomyClient )
+
 using namespace sw;
 
 namespace
@@ -537,3 +539,5 @@ SW_TEST_CASE( EconomyProtocolTest, JournalScopesShareOnePrefixTable )
     SW_EXPECT_TRUE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, tooLong ).has_value() ); // 지급 범위만 보면 지나간다
     SW_EXPECT_FALSE( EconomyProtocol::isValidStoreName( tooLong ) );
 }
+
+SW_TEST_FILE_END()

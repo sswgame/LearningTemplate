@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestClothWind )
+
 using namespace sw;
 
 namespace
@@ -104,3 +106,5 @@ SW_TEST_CASE( ClothWindTest, GustRaisesTheWindSpeed )
     // 시각 1 초 · 0.25 Hz 는 사인의 꼭대기(1)라 돌풍이 다 찬다.
     SW_EXPECT_NEAR( 15.0f, wind.computeVelocity( float3{}, 1.0f )._z, 1.0e-3f );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMetricRegistry )
+
 using namespace sw;
 
 namespace
@@ -150,3 +152,5 @@ SW_TEST_CASE( MetricRegistryTest, NotANumberIsDropped )
     SW_EXPECT_EQUAL( 0.25, pHistogram->getSum() );
     SW_EXPECT_EQUAL( uint64( 1 ), pHistogram->getBucketValue( 0 ) );
 }
+
+SW_TEST_FILE_END()

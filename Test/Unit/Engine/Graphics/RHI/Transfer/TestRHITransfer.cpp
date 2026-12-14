@@ -20,6 +20,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
+SW_TEST_FILE_BEGIN( TestRHITransfer )
+
 using namespace sw;
 
 namespace
@@ -729,3 +731,5 @@ SW_TEST_CASE( RHITransferTest, BlockingSubmitsAssertWhileAReadbackTicketIsHeld )
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( factory, RHITextureHandle{ 1 }, desc ) );
     SW_EXPECT_EQUAL( heldCount, assertCapture.getCount() ); // 가져간 티켓은 세지 않는다
 }
+
+SW_TEST_FILE_END()

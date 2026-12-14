@@ -5,38 +5,38 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShadowCache )
+using namespace sw;
+
 // 그림자 캐시의 규칙(타일마다 DrawAll · Rebuild · Reuse)을 GPU 없이 본다. 그림은 시나리오 game.testbed.shadow_cache 가 본다.
 
-namespace sw
+namespace
 {
-    namespace
+    struct ShadowCacheTestInternal
     {
-        struct ShadowCacheTestInternal
-        {
-            static constexpr uint32 kAtlasResolution = 2048;
+        static constexpr uint32 kAtlasResolution = 2048;
 
-            /** @brief 칸 @p cellIndex 의 타일입니다. 행렬의 이동 칸 하나가 빛 위치를 대신하고, 정체는 칸이 처음 가리킨 빛(@p lightKey)이다. */
-            static ShadowTileDraw makeTile( uint32 cellIndex, float32 lightX, uint64 lightKey )
-            {
-                ShadowTileDraw tile{};
-                tile._key          = lightKey;
-                tile._viewProj     = float4x4::Identity;
-                tile._viewProj._41 = lightX;
-                tile._cell._x      = cellIndex * 512u;
-                tile._cell._y      = 1024u;
-                tile._cell._size   = 512u;
-                return tile;
-            }
-        };
-    } // namespace
-} // namespace sw
+        /** @brief 칸 @p cellIndex 의 타일입니다. 행렬의 이동 칸 하나가 빛 위치를 대신하고, 정체는 칸이 처음 가리킨 빛(@p lightKey)이다. */
+        static ShadowTileDraw makeTile( uint32 cellIndex, float32 lightX, uint64 lightKey )
+        {
+            ShadowTileDraw tile{};
+            tile._key          = lightKey;
+            tile._viewProj     = float4x4::Identity;
+            tile._viewProj._41 = lightX;
+            tile._cell._x      = cellIndex * 512u;
+            tile._cell._y      = 1024u;
+            tile._cell._size   = 512u;
+            return tile;
+        }
+    };
+} // namespace
 
 /**
  * @brief [ShadowCacheTest] 캐시를 끄면 모두 DrawAll 이고, 켠 첫 프레임은 모두 Rebuild, 그 뒤로 아무것도 바뀌지 않으면 Reuse 다
  */
 SW_TEST_CASE( ShadowCacheTest, StationaryLightsRebuildOnceThenReuse )
 {
-    using Internal = sw::ShadowCacheTestInternal;
+    using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
     const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
     sw::ShadowCache                      cache;
@@ -63,7 +63,7 @@ SW_TEST_CASE( ShadowCacheTest, StationaryLightsRebuildOnceThenReuse )
  */
 SW_TEST_CASE( ShadowCacheTest, MovingLightDrawsAllAndRebuildsWhenItStops )
 {
-    using Internal = sw::ShadowCacheTestInternal;
+    using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
     sw::ShadowCache cache;
     cache.update( { Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) }, Internal::kAtlasResolution, 1, true );
@@ -90,7 +90,7 @@ SW_TEST_CASE( ShadowCacheTest, MovingLightDrawsAllAndRebuildsWhenItStops )
  */
 SW_TEST_CASE( ShadowCacheTest, StaticSceneChangeAndResolutionChangeRebuildEveryTile )
 {
-    using Internal = sw::ShadowCacheTestInternal;
+    using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
     const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
     sw::ShadowCache                      cache;
@@ -132,7 +132,7 @@ SW_TEST_CASE( ShadowCacheTest, StaticSceneChangeAndResolutionChangeRebuildEveryT
  */
 SW_TEST_CASE( ShadowCacheTest, IncompleteLayerIsRebuiltNextFrame )
 {
-    using Internal = sw::ShadowCacheTestInternal;
+    using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
     const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ) };
     sw::ShadowCache                      cache;
@@ -172,3 +172,5 @@ SW_TEST_CASE( ShadowCacheTest, OnlyTextureShapedMaterialsWaitForTextures )
         SW_EXPECT_TRUE( snapshot.hasTextureShapedDepth() );
     }
 }
+
+SW_TEST_FILE_END()

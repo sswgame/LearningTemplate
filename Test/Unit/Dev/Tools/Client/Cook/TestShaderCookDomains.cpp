@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderCookDomains )
+
 using namespace sw;
 
 /** @brief [ShaderCookDomainsTest] 요청이 있는 도메인만 처음 나온 순서로 모은다. 요청이 없는 폴더(editor)는 판정 대상이 아니다. shaders 칸이 없는 요청은 건너뛴다 */
@@ -27,3 +29,5 @@ SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
     ShaderBatchCooker::collectCookedDomains( {}, listDomain );
     SW_EXPECT_TRUE( listDomain.empty() );
 }
+
+SW_TEST_FILE_END()

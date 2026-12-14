@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestSocialCounts )
+
 using namespace sw;
 
 namespace
@@ -182,3 +184,5 @@ SW_TEST_CASE( SocialLinkRulesTest, KitConfigRequiresThePolicies )
     SocialKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 }
+
+SW_TEST_FILE_END()

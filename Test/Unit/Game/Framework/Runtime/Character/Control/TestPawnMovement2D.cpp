@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPawnMovement2D )
+
 // PawnMovement2DTest — 의도에서 수평 속도로 가는 규칙(가감속 · 끝 맞춤). 실제 2D 물리 위의 걷기 · 점프는 시나리오 game.testbed.twodphysics 가 본다(nogpu).
 
 using namespace sw;
@@ -58,3 +60,5 @@ SW_TEST_CASE( PawnMovement2DTest, OppositeIntentReversesAndClamps )
     }
     SW_EXPECT_EQUAL( -Util::kWalk, velocity );
 }
+
+SW_TEST_FILE_END()

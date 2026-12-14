@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestMemoryProfiler )
+
 using namespace sw;
 
 namespace
@@ -709,3 +711,5 @@ SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
 
     pProfiler->setTrackingEnabled( bWasTracking );
 }
+
+SW_TEST_FILE_END()

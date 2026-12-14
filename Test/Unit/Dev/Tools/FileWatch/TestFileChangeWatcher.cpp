@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileChangeWatcher )
+
 using namespace sw;
 
 namespace
@@ -381,3 +383,5 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     fixture._service.update( atMilliseconds( 1201 ) );
     SW_EXPECT_EQUAL( size_t( 21 ), receiver._listName.size() );
 }
+
+SW_TEST_FILE_END()

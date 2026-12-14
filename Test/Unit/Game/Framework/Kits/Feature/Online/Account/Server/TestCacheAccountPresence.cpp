@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+SW_TEST_FILE_BEGIN( TestCacheAccountPresence )
+
 using namespace sw;
 
 namespace
@@ -234,3 +236,5 @@ SW_TEST_CASE( CacheAccountPresenceTest, ReleasedOwnerIsNotCalled )
     SW_EXPECT_LOG( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive" );
     SW_EXPECT_EQUAL( uint64( 0 ), rig._presenceB.submitFindByAccount( kAlice, rig.makeDelegate(), owner ) );
 }
+
+SW_TEST_FILE_END()

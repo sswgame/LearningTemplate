@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPackEntryStorageRule )
+
 using namespace sw;
 
 /**
@@ -25,3 +27,5 @@ SW_TEST_CASE( PackEntryStorageRuleTest, CompressedTextureEntry )
     SW_EXPECT_TRUE( PackEntryStorageRule::select( "engine/data/table.xml", listStored ).value() == PackEntryStorage::Blocks );
     SW_EXPECT_FALSE( PackEntryStorageRule::select( "engine/textures/grass.dds", vector<string>{ ".ogg" } ).has_value() );
 }
+
+SW_TEST_FILE_END()

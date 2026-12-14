@@ -38,6 +38,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorGUISelfTests )
+
     namespace
     {
         struct EditorGUISelfTestsInternal
@@ -461,10 +463,14 @@ namespace sw::editor
             };
         };
     } // namespace
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorGUISelfTests )
+
     SW_EDITOR_SELF_TEST( theme, palette, &EditorGUISelfTestsInternal::runPaletteFollowsTheTheme )
     SW_EDITOR_SELF_TEST( theme, reapplyKeepsSizes, &EditorGUISelfTestsInternal::runThemeReapplyKeepsSizes )
     SW_EDITOR_SELF_TEST( font, iconGlyphs, &EditorGUISelfTestsInternal::runIconFontHasGlyphs )
@@ -475,4 +481,6 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )
     SW_EDITOR_SELF_TEST( dpi, monitorScaleFollows, &EditorGUISelfTestsInternal::DPITestState::runDPIMonitorScaleFollows )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

@@ -26,6 +26,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestGPUMeshVertexPoolCopy )
+
 using namespace sw;
 
 namespace
@@ -254,3 +256,5 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
     (void)large.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices );
     SW_EXPECT_TRUE( large.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
 }
+
+SW_TEST_FILE_END()

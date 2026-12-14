@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOutfitAtlas )
+
 using namespace sw;
 
 namespace
@@ -178,3 +180,5 @@ SW_TEST_CASE( OutfitAtlasTest, BlitCopiesPixelsAndBleedsTheEdges )
     edge._x              = 1; // 번짐 띠가 아틀라스 밖으로 나간다
     SW_EXPECT_FALSE( OutfitAtlasComposer::blit( kAtlasSize, edge, kPadding, texture, 2, 2, atlas ) );
 }
+
+SW_TEST_FILE_END()

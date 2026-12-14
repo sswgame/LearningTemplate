@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHubNetObjectState )
+
 using namespace sw;
 
 /** @brief [HubNetObjectStateTest] 짐승의 체력이 같은 값으로 돌아온다. 상태 바이트에는 종류 번호가 없다(MMO 머리와 두 번 싣지 않는다). */
@@ -39,3 +41,5 @@ SW_TEST_CASE( HubNetObjectStateTest, MMOViewAcceptsOnlyHubNetObjectTypes )
     SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( 0u ).has_value() );
     SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( 0x1000u ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,11 @@
 
 # ------------------------------------------------------------------------------
 # 1) sw_set_unity_build — 타겟 UNITY_BUILD ON/OFF (크기는 SW_UNITY_BATCH_SIZE 한 값, OFF 는 묶을 수 없는 타깃)
+#
+# 묶음은 최상위 폴더(`Source/Engine` · `Test/Unit` …)를 넘지 않는다(사용자 2026-12-15). CMake 의 BATCH 모드는 소스 차례대로 자르므로
+# 엔진 소스와 테스트가 한 묶음에 섞인다. 그래서 GROUP 모드로 묶음 이름을 직접 매긴다(`sw_assign_unity_groups_internal`).
+# 매기는 때는 루트 CMakeLists 가 끝날 때다. 이 호출 뒤에 더한 소스와 빼기 표시(결정성 표 · 어댑터의 SKIP_UNITY_BUILD_INCLUSION)까지 본다.
+# GROUP 모드에서 이름이 없는 소스는 따로 컴파일되므로, 늦게 붙은 소스가 조용히 묶음에서 빠지지 않게 한다.
 # ------------------------------------------------------------------------------
 function(sw_set_unity_build TARGET_NAME)
 	if(NOT TARGET ${TARGET_NAME})
@@ -25,35 +30,52 @@ function(sw_set_unity_build TARGET_NAME)
 
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		UNITY_BUILD ON
-		UNITY_BUILD_BATCH_SIZE ${SW_UNITY_BATCH_SIZE}
+		UNITY_BUILD_MODE GROUP
 	)
-
-	sw_skip_unity_for_x11_sources(${TARGET_NAME})
-	sw_skip_unity_for_test_sources(${TARGET_NAME})
+	cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL sw_assign_unity_groups_internal [[${TARGET_NAME}]])")
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 1-0) sw_skip_unity_for_test_sources — 테스트 .cpp(판정 SW_TEST_SOURCE_REGEX, SourceTree.cmake)를 Unity 배치에서 뺀다
+# 1-0) sw_assign_unity_groups_internal — 묶을 소스를 최상위 폴더마다 경로 순으로 SW_UNITY_BATCH_SIZE 개씩 한 묶음(UNITY_GROUP)으로 매긴다
 #
-# 테스트 파일은 파일마다 익명 이름공간에 짧은 이름(`kNow` · `Util` · 가짜 서비스)을 둔다 — 한 묶음에 들면 서로 부딪힌다.
-# 묶음 크기 · 파일 추가로 묶음 경계가 바뀔 때마다 다른 쌍이 깨지므로 이름을 고치지 않고 묶음에서 뺀다(엔진 소스만 묶는다 —
-# 언리얼도 테스트 모듈을 따로 짓는다).
+# 열쇠는 저장소 기준 경로의 앞 두 폴더(`Source/Engine` · `Test/Unit` · `Test/Framework`)이고, 빌드 폴더의 생성 파일은 `Generated` 하나다.
+# 테스트 .cpp 는 본문을 파일 이름공간(`SW_TEST_FILE_BEGIN`, Test/Framework/TestCaseRegistration.h)으로 감싸 익명 이름이 묶음 안에서 부딪치지 않는다.
+# 경로 순으로 자르므로 묶음 구성은 소스 목록 차례와 무관하다(구성 흉내 검사가 같은 묶음을 다시 만든다).
 # ------------------------------------------------------------------------------
-function(sw_skip_unity_for_test_sources TARGET_NAME)
-	if(NOT SW_TEST_SOURCE_REGEX) # 빈 정규식은 모든 파일에 맞는다
-		message(FATAL_ERROR "[UnityBuild] SW_TEST_SOURCE_REGEX is not set — include SourceTree.cmake first")
-	endif()
+function(sw_assign_unity_groups_internal TARGET_NAME)
+	sw_skip_unity_for_x11_sources(${TARGET_NAME})
+
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	get_target_property(source_dir ${TARGET_NAME} SOURCE_DIR)
+	set(list_path "")
 	foreach(source IN LISTS list_source)
 		if(NOT source MATCHES "\\.(c|cc|cpp|cxx)$" OR source MATCHES "^\\$<")
 			continue()
 		endif()
 		cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-		if(NOT source_path MATCHES "${SW_TEST_SOURCE_REGEX}")
-			continue()
+		get_source_file_property(b_skip "${source_path}" TARGET_DIRECTORY ${TARGET_NAME} SKIP_UNITY_BUILD_INCLUSION)
+		if(NOT b_skip)
+			list(APPEND list_path "${source_path}")
 		endif()
-		set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	endforeach()
+	list(REMOVE_DUPLICATES list_path)
+	list(SORT list_path)
+
+	foreach(source_path IN LISTS list_path)
+		cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${source_path}" NORMALIZE b_generated)
+		if(b_generated)
+			set(group_key "Generated")
+		else()
+			file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
+			string(REGEX MATCH "^[^/]+/[^/]+" group_key "${relative_path}")
+		endif()
+		string(MAKE_C_IDENTIFIER "${group_key}" group_key) # 묶음 이름이 유니티 파일 이름(`unity_<이름>_cxx.cxx`)이 된다
+		if(NOT DEFINED count_${group_key})
+			set(count_${group_key} 0)
+		endif()
+		math(EXPR batch_index "${count_${group_key}} / ${SW_UNITY_BATCH_SIZE}")
+		set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES UNITY_GROUP "${group_key}_${batch_index}")
+		math(EXPR count_${group_key} "${count_${group_key}} + 1")
 	endforeach()
 endfunction()
 
@@ -96,4 +118,3 @@ function(sw_skip_unity_for_x11_sources TARGET_NAME)
 		endif()
 	endforeach()
 endfunction()
-

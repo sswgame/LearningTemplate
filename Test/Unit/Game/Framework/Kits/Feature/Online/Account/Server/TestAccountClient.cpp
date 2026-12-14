@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestAccountClient )
+
 using namespace sw;
 
 namespace
@@ -605,3 +607,5 @@ SW_TEST_CASE( AccountClientTest, ConnectCredentialsCopyTheTicket )
     SW_EXPECT_EQUAL( uint8( 21 ), credentials._secret._arrByte[0] );
     SW_EXPECT_EQUAL( uint8( 22 ), credentials._secret._arrByte[NetGameTicket::kSecretSize - 1] );
 }
+
+SW_TEST_FILE_END()

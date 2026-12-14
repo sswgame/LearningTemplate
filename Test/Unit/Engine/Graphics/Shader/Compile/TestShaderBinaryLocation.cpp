@@ -8,6 +8,8 @@
 
 #include "Core/Container/EnumArray.h"
 
+SW_TEST_FILE_BEGIN( TestShaderBinaryLocation )
+
 using namespace sw;
 
 namespace
@@ -80,3 +82,5 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinaryPathMapsBackToItsFormat )
     SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/myshaders/bin/dx12/x.bin" ).has_value() ); // `myshaders` 는 shaders 칸이 아니다
     SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( location._binFolder ).has_value() ); // 폴더 자신은 파일이 아니다
 }
+
+SW_TEST_FILE_END()

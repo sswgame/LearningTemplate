@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWeakInternTable )
+
 // WeakInternTableTest — 키 → 약한 참조 표(공유 에셋 표 · 코드로 짓는 값 표가 쓴다): 놓인 값은 삭제자가 자기 칸을 지워 만료 칸이 쌓이지 않고,
 // 넣기는 표를 훑지 않는다(예전에는 넣을 때마다 표 전체를 돌아 N 개 넣기가 N² 이었다). 떼어 낸 뒤 같은 키로 든 새 값은 옛 값이 사라져도 지워지지 않는다.
 
@@ -146,3 +148,5 @@ SW_TEST_CASE( WeakInternTableTest, ForEachLiveVisitsHeldValuesOnce )
     SW_EXPECT_EQUAL( 2u, firstReferences );
     SW_EXPECT_EQUAL( 1u, secondReferences );
 }
+
+SW_TEST_FILE_END()

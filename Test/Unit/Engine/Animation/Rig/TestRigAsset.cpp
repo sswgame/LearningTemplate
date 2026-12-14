@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestRigAsset )
+
 using namespace sw;
 
 /**
@@ -272,3 +274,5 @@ SW_TEST_CASE( RigAssetTest, RejectedNodeTypeDoesNotDropLaterTypes )
     SW_EXPECT_FALSE( registry.registerNodes( arrType ) );
     SW_EXPECT_TRUE( VectorUtil::contains( registry.getTypeNames(), hashed_string( "TestLaterType" ) ) );
 }
+
+SW_TEST_FILE_END()

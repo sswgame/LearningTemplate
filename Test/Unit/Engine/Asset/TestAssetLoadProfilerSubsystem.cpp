@@ -8,6 +8,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetLoadProfilerSubsystem )
+
 // 에셋 로드 기록의 켜짐 — 로드 워커가 읽는 것은 게임 스레드가 뜬 사본이다(nogpu).
 
 using namespace sw;
@@ -53,3 +55,5 @@ SW_TEST_CASE( AssetLoadProfilerTest, SyncLoadsCountOnlyInsideTheSceneUpdate )
     profiler.reset();
     SW_EXPECT_EQUAL( 0u, profiler.getSceneUpdateSyncLoads()._count );
 }
+
+SW_TEST_FILE_END()

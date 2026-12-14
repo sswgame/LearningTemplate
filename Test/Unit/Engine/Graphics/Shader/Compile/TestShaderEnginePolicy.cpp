@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderEnginePolicy )
+
 // 셰이더가 읽는 렌더 정책 값(RN-16) — 설정 파일(EngineConfig `_render`)이 정본이고, 엔진이 모든 컴파일에 넣는 define 한 경로로만 셰이더에 간다.
 
 using namespace sw;
@@ -306,3 +308,5 @@ SW_TEST_CASE( ShaderEngineDefinesTest, TargetFixedNoWaveDefineIsNotPassedTwice )
     SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::WebGPU )->_bNoWaveOperations != 0 );
     SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::DirectX12 )->_bNoWaveOperations == 0 );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLiveOpsTypes )
+
 using namespace sw;
 
 /** @brief [LiveOpsTypesTest] 제공자 id 는 `[0-9a-z_]` 1..상한, 키는 `[0-9a-z_.]` 1..받은 상한이다 */
@@ -26,3 +28,5 @@ SW_TEST_CASE( LiveOpsTypesTest, ProviderIDAndKeyAcceptOnlyTheirAlphabetAndLength
     SW_EXPECT_FALSE( LiveOpsLimit::isValidKey( "Event", LiveOpsLimit::kMaxIDSize ) );
     SW_EXPECT_FALSE( LiveOpsLimit::isValidKey( "", LiveOpsLimit::kMaxIDSize ) );
 }
+
+SW_TEST_FILE_END()

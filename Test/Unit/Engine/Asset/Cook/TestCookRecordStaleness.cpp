@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestCookRecordStaleness )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -152,3 +154,5 @@ SW_TEST_CASE( CookRecordStalenessTest, ZeroHashRecordIsNeverFresh )
     SW_EXPECT_NOT_NULL( record.findChangedInput() );
     SW_EXPECT_FALSE( record.isFresh( Internal::makeDesc() ) );
 }
+
+SW_TEST_FILE_END()

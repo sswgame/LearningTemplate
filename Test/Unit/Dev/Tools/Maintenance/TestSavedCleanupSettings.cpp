@@ -14,8 +14,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-using namespace sw;
-
 namespace sw
 {
     /** @brief 규칙 파일 스키마는 서브시스템의 private 중첩 형식이다 — 테스트만 이 창구로 이름을 본다. */
@@ -40,6 +38,9 @@ namespace sw
         }
     };
 } // namespace sw
+
+SW_TEST_FILE_BEGIN( TestSavedCleanupSettings )
+using namespace sw;
 
 /** @brief [SavedCleanupSettingsTest] 저장소의 규칙 파일이 읽히고, 쓴 글을 다시 읽어 쓰면 같은 바이트다 */
 SW_TEST_CASE( SavedCleanupSettingsTest, ProjectFileReadsAndRoundTrips )
@@ -138,3 +139,5 @@ SW_TEST_CASE( SavedCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHol
     SW_EXPECT_TRUE( FileUtil::isFolder( endedFolder ) );                         // 지우지 못한 줄이 남아 기록과 세션 폴더가 남는다
     SW_EXPECT_TRUE( FileUtil::isFolder( livePile ) );
 }
+
+SW_TEST_FILE_END()

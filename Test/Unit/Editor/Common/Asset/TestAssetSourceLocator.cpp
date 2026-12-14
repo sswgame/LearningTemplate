@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetSourceLocator )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -87,3 +89,5 @@ SW_TEST_CASE( AssetSourceLocatorTest, StoreRootComesFromConfig )
 {
     SW_EXPECT_TRUE( AssetSourceLocator::loadStoreRoot().has_value() );
 }
+
+SW_TEST_FILE_END()

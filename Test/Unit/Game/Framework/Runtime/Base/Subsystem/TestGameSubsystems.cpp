@@ -9,6 +9,8 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameSubsystems )
+
 namespace
 {
     /** @brief 범위에 거는 시험 서비스입니다. */
@@ -79,3 +81,5 @@ SW_TEST_CASE( GameServiceTest, HostOnlyServicesStayHiddenWithoutAHostBinding )
     SW_EXPECT_FALSE( engine::isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
     SW_EXPECT_NULL( game::findSubsystem<AsyncFileIOSubsystem>() );
 }
+
+SW_TEST_FILE_END()

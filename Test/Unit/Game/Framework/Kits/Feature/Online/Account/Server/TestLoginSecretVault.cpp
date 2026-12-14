@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
+SW_TEST_FILE_BEGIN( TestLoginSecretVault )
+
 using namespace sw;
 
 namespace
@@ -142,3 +144,5 @@ SW_TEST_CASE( LoginSecretVaultTest, NotReadyOrMissingCryptoRefuses )
     SW_EXPECT_FALSE( rig._vault.isReady() );
     SW_EXPECT_FALSE( rig._vault.open( listSealed, "apple", plain ) );
 }
+
+SW_TEST_FILE_END()

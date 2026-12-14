@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestChatModeration )
+
 using namespace sw;
 
 namespace
@@ -124,3 +126,5 @@ SW_TEST_CASE( ChatModerationTest, IgnoredCharacterFileRejectsBadLines )
     SW_EXPECT_EQUAL( uint32( 0 ), normalizer.normalize( '.' ) );
     SW_EXPECT_EQUAL( uint32( 'a' ), normalizer.normalize( 'A' ) );
 }
+
+SW_TEST_FILE_END()

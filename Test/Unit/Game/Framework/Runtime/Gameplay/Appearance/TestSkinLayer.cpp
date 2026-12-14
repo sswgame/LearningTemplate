@@ -17,6 +17,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkinLayer )
+
 using namespace sw;
 
 namespace
@@ -291,3 +293,5 @@ SW_TEST_CASE( SkinLayerTest, SmearStateRoundTrips )
     SW_EXPECT_FALSE( coarse.readState( forCoarse ) );
     SW_EXPECT_TRUE( coarse.isClean() );
 }
+
+SW_TEST_FILE_END()

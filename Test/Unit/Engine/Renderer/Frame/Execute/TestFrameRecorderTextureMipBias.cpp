@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameRecorderTextureMipBias )
+
 // 뷰의 머티리얼 텍스처 밉 바이어스(R-15) — 배율 1 이면 0(골든 그대로), 절반으로 그려 키우면 -1, 크기를 모르면 0.
 
 using namespace sw;
@@ -18,3 +20,5 @@ SW_TEST_CASE( ViewTextureMipBiasTest, Log2OfRenderOverOutput )
     SW_EXPECT_NEAR( 0.0f, FrameRecorder::computeTextureMipBias( 0, 1080 ), 0.0f );
     SW_EXPECT_NEAR( 0.0f, FrameRecorder::computeTextureMipBias( 1080, 0 ), 0.0f );
 }
+
+SW_TEST_FILE_END()

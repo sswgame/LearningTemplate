@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTextFormatter )
+
 // TextFormatterTest — 번역 글의 ICU MessageFormat 해석: 복수형(영어 · 러시아어 · 한국어), offset 과 `=N`, 서수, select, 숫자 · 화폐 형식, 따옴표,
 // 없는 인자와 깨진 패턴. 문화권은 엔진 표(`engine/localization/engine.cultures.xml`)에서 읽는다(nogpu).
 
@@ -112,3 +114,5 @@ SW_TEST_CASE( TextFormatterTest, ReportsBrokenPatterns )
     sw::TextFormatter::collectArgumentNames( "{a} and {b, number} and {c, plural, other {#}}", listName );
     SW_EXPECT_EQUAL( size_t( 3 ), listName.size() );
 }
+
+SW_TEST_FILE_END()

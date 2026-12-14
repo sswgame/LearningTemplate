@@ -17,6 +17,8 @@
 #include <iterator>
 #include <sstream>
 
+SW_TEST_FILE_BEGIN( TestVector )
+
 using namespace sw;
 
 namespace
@@ -991,3 +993,5 @@ SW_TEST_CASE( VectorTest, StringsSurviveGrowthAndShifts )
         SW_EXPECT_TRUE( keyValue.first.compare( 0, keyValue.second.size(), keyValue.second ) == 0 );
     }
 }
+
+SW_TEST_FILE_END()

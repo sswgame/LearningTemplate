@@ -16,6 +16,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPackedTypeSerialization )
+
 using namespace sw;
 
 namespace
@@ -588,3 +590,5 @@ SW_TEST_CASE( PackedValueSerializationTest, SrgbColorKeepsFourChannelsInUnitRang
     Test::expectTextRejected( context, "SRGBColor", SRGBColor{}, "1.5,0,0,1" );
     Test::expectTextRejected( context, "SRGBColor", SRGBColor{}, "0.5,0.5,0.5" );
 }
+
+SW_TEST_FILE_END()

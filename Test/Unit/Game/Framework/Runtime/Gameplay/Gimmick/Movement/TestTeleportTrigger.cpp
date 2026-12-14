@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTeleportTrigger )
+
 using namespace sw;
 
 namespace
@@ -112,3 +114,5 @@ SW_TEST_CASE( TeleportTriggerTest, MissingDestinationDoesNotFire )
     SW_EXPECT_FALSE( pPortal->activate( pRider ) );
     SW_EXPECT_FALSE( pPortal->hasFired() );
 }
+
+SW_TEST_FILE_END()

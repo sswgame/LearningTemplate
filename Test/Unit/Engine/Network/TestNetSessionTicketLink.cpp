@@ -15,6 +15,8 @@
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
+SW_TEST_FILE_BEGIN( TestNetSessionTicketLink )
+
 using namespace sw;
 
 /** @brief [NetSessionTicketLinkTest] 접속 티켓을 켠 서버 설정으로 연 세션만 링크가 티켓을 요구한다고 알리고, 닫으면 남지 않는다 */
@@ -309,3 +311,5 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     client.shutdown();
     server.shutdown();
 }
+
+SW_TEST_FILE_END()

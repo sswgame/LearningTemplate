@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCustomizationShareCodeMigration )
+
 using namespace sw;
 
 namespace
@@ -316,3 +318,5 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, SavedItemUpgradesAndDropsOn
     SW_EXPECT_FALSE( CharacterEquipmentComponent::upgradeSavedItem( _database, helm ) );
     SW_EXPECT_TRUE( helm.getCustomization().getSchemaVersion() == uint32{ 4 } );
 }
+
+SW_TEST_FILE_END()

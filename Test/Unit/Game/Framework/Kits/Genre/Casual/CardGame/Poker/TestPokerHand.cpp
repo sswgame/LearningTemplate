@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPokerHand )
+
 // PokerHandTest — 포커 족보 판정: 열 족보, 휠(A-2-3-4-5)의 높은 카드 5, 로열 · 스트레이트 플러시, 족보 안의 비교 숫자 순서(풀하우스는 트리플 먼저,
 // 투페어는 높은 페어 · 낮은 페어 · 키커), 무늬만 다른 무승부, 7 장 중 가장 센 5 장, 5 장보다 적은 입력. 키트 Game_CardGame(nogpu).
 
@@ -392,3 +394,5 @@ SW_TEST_CASE( PokerTableTest, MinimumIntRaiseIsRefused )
     SW_EXPECT_EQUAL( stack, table.getSeat( seat )._stack );
     SW_EXPECT_TRUE( table.act( seat, sw::PokerActionKind::Raise, table.getMinRaiseTo() ) );
 }
+
+SW_TEST_FILE_END()

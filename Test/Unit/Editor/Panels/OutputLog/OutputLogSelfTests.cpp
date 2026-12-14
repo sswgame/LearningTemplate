@@ -21,6 +21,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( OutputLogSelfTests )
+
     namespace
     {
         struct OutputLogSelfTestsInternal
@@ -94,4 +96,6 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( console, tagFilter, &OutputLogSelfTestsInternal::runConsoleTagFilter )
     SW_EDITOR_SELF_TEST( console, devCommands, &OutputLogSelfTestsInternal::runConsoleDevCommands )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

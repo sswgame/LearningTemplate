@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorThemeConfigValues )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -193,3 +195,5 @@ SW_TEST_CASE( EditorThemeConfigTest, OverridesSurviveASaveAndLoad )
     SW_EXPECT_NEAR( 6.0f, EditorThemeConfigTestUtil::metric( loaded, "Radius.Scrollbar" ), EditorThemeConfigTestUtil::kTolerance );
     SW_EXPECT_NEAR( 4.0f, EditorThemeConfigTestUtil::metric( loaded, "Radius.Tab" ), EditorThemeConfigTestUtil::kTolerance );
 }
+
+SW_TEST_FILE_END()

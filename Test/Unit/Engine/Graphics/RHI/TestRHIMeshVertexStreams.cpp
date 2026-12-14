@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIMeshVertexStreams )
+
 using namespace sw;
 
 namespace
@@ -76,3 +78,5 @@ SW_TEST_CASE( RHIMeshVertexStreamsTest, FullKeepsDataCarriedInTangent )
     SW_EXPECT_NEAR( 1.0f, pAttributes->_arrNormal[1], 0.0f );
     SW_EXPECT_NEAR( 16.0f, pAttributes->_arrColor[0], 0.0f );
 }
+
+SW_TEST_FILE_END()

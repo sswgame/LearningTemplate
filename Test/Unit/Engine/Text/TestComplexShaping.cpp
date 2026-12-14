@@ -15,6 +15,8 @@
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Engine/Text/ShapingTestFontBytes.h"
 
+SW_TEST_FILE_BEGIN( TestComplexShaping )
+
 namespace
 {
     struct ComplexShapingTestUtil
@@ -241,3 +243,5 @@ SW_TEST_CASE( ComplexShapingTest, MixedScriptRunShapesEachScriptOnItsOwn )
     SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[2]._glyphIndex );
 #endif
 }
+
+SW_TEST_FILE_END()

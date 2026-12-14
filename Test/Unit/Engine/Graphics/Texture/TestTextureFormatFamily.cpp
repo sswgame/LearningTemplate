@@ -25,6 +25,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestTextureFormatFamily )
+
 using namespace sw;
 
 namespace
@@ -268,3 +270,5 @@ SW_TEST_CASE( TextureFormatSelectionTest, ExpandsThreeChannelFloatToFour )
     notFloat._dxgiFormat  = 28; // R8G8B8A8_UNORM
     SW_EXPECT_FALSE( Texture2D::expandToFourChannels( notFloat, expanded ) );
 }
+
+SW_TEST_FILE_END()

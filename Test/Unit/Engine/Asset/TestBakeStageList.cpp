@@ -7,6 +7,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestBakeStageList )
+
 using namespace sw;
 
 namespace
@@ -64,3 +66,5 @@ SW_TEST_CASE( BakeStageListTest, SameVersionStagesKeepTheirSlot )
     SW_EXPECT_NOT_EQUAL( mixFakeStages<FakeStageA>( "x", "" ), mixFakeStages<FakeStageA>( "", "x" ) );
     SW_EXPECT_NOT_EQUAL( mixFakeStages<FakeStageA>( "ab", "c" ), mixFakeStages<FakeStageA>( "a", "bc" ) );
 }
+
+SW_TEST_FILE_END()

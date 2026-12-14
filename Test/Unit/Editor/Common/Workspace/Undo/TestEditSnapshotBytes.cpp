@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestEditSnapshotBytes )
+
 /**
  * @brief [EditSnapshotBytesTest] 글은 길이, 글 시퀀스는 합, 반사 타입은 컨테이너가 자라면 함께 자란다. 결함이면 글이 아닌 스냅샷은 `sizeof` 라 원소 천 개도 같은 수였다
  */
@@ -26,3 +28,5 @@ SW_TEST_CASE( EditSnapshotBytesTest, BytesFollowHeldContent )
     SW_EXPECT_TRUE( smallBytes > 0 );
     SW_EXPECT_TRUE( largeBytes >= smallBytes + 1000 );
 }
+
+SW_TEST_FILE_END()

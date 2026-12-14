@@ -9,6 +9,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestInteractionProgress )
+
 using namespace sw;
 
 namespace
@@ -75,3 +77,5 @@ SW_TEST_CASE( InteractionProgressTest, RestoreRefusesASkillCheckForSomeoneNotInt
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_FALSE( restored.hasPendingSkillCheck() ); // 거절하면 상태는 그대로다
 }
+
+SW_TEST_FILE_END()

@@ -19,6 +19,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestWorldOrigin )
+
 using namespace sw;
 
 namespace
@@ -271,3 +273,5 @@ SW_TEST_CASE( WorldOriginTest, ShiftMovesObjectsCreatedThisFrame )
     SW_EXPECT_EQUAL( 10.0f, pRoot->getWorldPosition()._x );
     SW_EXPECT_EQUAL( 0.0f, pRoot->getWorldPosition()._z );
 }
+
+SW_TEST_FILE_END()

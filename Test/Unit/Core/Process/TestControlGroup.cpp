@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestControlGroup )
+
 using namespace sw;
 
 namespace
@@ -131,3 +133,5 @@ SW_TEST_CASE( ControlGroupTest, UsableProcessorCountIsAtLeastOne )
 {
     SW_EXPECT_TRUE( Process::getUsableProcessorCount() >= 1u );
 }
+
+SW_TEST_FILE_END()

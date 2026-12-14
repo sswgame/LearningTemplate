@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestIESProfile )
+
 using namespace sw;
 
 namespace
@@ -95,3 +97,5 @@ SW_TEST_CASE( IESProfileTest, RejectsUnsupportedOrBrokenFiles )
     SW_REQUIRE_TRUE( tilted.has_value() );
     SW_EXPECT_NEAR( 40.0f, tilted->sampleCandela( 90.0f, 123.0f ), 1e-4f ); // 수평각 하나 — 축 대칭
 }
+
+SW_TEST_FILE_END()

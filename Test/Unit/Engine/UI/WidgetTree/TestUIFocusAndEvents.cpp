@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+SW_TEST_FILE_BEGIN( TestUIFocusAndEvents )
+
 using namespace sw;
 
 namespace
@@ -838,3 +840,5 @@ SW_TEST_CASE( UIEventRouterTest, TouchHitTestGrowsSmallTargets )
     SW_REQUIRE_TRUE( UIWidgetPath::hitTestTouch( grid._tree, float2{ 90.0f, 20.0f }, 80.0f, path ) );
     SW_EXPECT_TRUE( path.getLeaf() == grid._pB->getID() );
 }
+
+SW_TEST_FILE_END()

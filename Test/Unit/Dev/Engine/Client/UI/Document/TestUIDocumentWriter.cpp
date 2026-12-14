@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIDocumentWriter )
+
 using namespace sw;
 
 namespace
@@ -58,3 +60,5 @@ SW_TEST_CASE( UIDocumentWriterTest, WriteThenReadIsTheSame )
     SW_REQUIRE_TRUE( secondRoot != nullptr );
     SW_EXPECT_EQUAL( text, UIDocumentWriter::write( reread._screenDesc, reread._listStyleSheet, *secondRoot, listSecond, reread._listAnimation, AssetFieldWrite::OmitDefaults ) );
 }
+
+SW_TEST_FILE_END()

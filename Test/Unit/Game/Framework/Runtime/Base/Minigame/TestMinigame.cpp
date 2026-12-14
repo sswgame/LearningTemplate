@@ -24,6 +24,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMinigame )
+
 using namespace sw;
 
 namespace
@@ -505,3 +507,5 @@ SW_TEST_CASE( MinigameTest, AnchorPlacementIsAbsolute )
     SW_EXPECT_EQUAL( 2.0f, placement->_position._y );
     SW_EXPECT_EQUAL( 520.0f, placement->_position._z );
 }
+
+SW_TEST_FILE_END()

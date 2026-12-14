@@ -35,6 +35,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestGameStateOpen )
+
 using namespace sw;
 
 /**
@@ -90,5 +92,7 @@ SW_TEST_CASE( GameStateOpenTest, SecondOpenFlagsOwnerIsAnError )
     SW_REQUIRE_TRUE( pLevel->removeComponent( pLoose ) );
     SW_EXPECT_TRUE( IGameFlagsOwner::findOpen( &manager ) == &pScene->getFlags() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestGameStateOpen.cpp.gen.inl"

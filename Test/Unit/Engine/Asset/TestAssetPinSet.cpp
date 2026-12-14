@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetPinSet )
+
 // AssetPinSetTest — 미리 읽은 에셋 고정 세트: 예산을 넘으면 가장 오래 안 쓴 것부터 놓고(쓰기 · 다시 넣기가 순서를 새로 한다), 경로 철자는 정규화해 찾는다.
 // 혼자 예산보다 큰 것은 붙들지 않는다. 토큰은 가짜 값이다(nogpu).
 
@@ -59,3 +61,5 @@ SW_TEST_CASE( AssetPinSetTest, RejectsAndRemoves )
     SW_EXPECT_EQUAL( uint64( 0 ), pins.getPinnedBytes() );
     SW_REQUIRE_TRUE( pins.add( "game/x/b.mesh", makePin(), 7 ) ); // 비운 뒤 다시 넣을 수 있다
 }
+
+SW_TEST_FILE_END()

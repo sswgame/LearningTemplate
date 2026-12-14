@@ -23,6 +23,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestKartGameMode )
+
 using namespace sw;
 
 namespace
@@ -196,3 +198,5 @@ SW_TEST_CASE_F( KartGameModeTest, AutoPlayedRaceEndsWithPlacesAndReward )
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
 }
+
+SW_TEST_FILE_END()

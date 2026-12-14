@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLocalizedTextBench )
+
 using namespace sw;
 
 namespace
@@ -55,3 +57,5 @@ SW_TEST_CASE( LocalizedTextBenchTest, FormatCost, ._tags = "bench", ._disabledRe
     }
     SW_EXPECT_TRUE( totalLength > 0 );
 }
+
+SW_TEST_FILE_END()

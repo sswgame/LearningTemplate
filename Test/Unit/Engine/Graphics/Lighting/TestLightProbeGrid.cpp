@@ -8,38 +8,38 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestLightProbeGrid )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 2 × 3 × 2 격자에 프로브마다 다른 계수를 채운 데이터입니다. */
+    LightProbeGrid makeLightProbeGridForTest()
     {
-        /** @brief 2 × 3 × 2 격자에 프로브마다 다른 계수를 채운 데이터입니다. */
-        LightProbeGrid makeLightProbeGridForTest()
+        LightProbeGrid grid{};
+        grid._layout._origin  = float3{ -2.0f, 0.5f, 3.0f };
+        grid._layout._spacing = float3{ 2.0f, 1.5f, 4.0f };
+        grid._layout._countX  = 2;
+        grid._layout._countY  = 3;
+        grid._layout._countZ  = 2;
+        grid._listProbe.resize( grid._layout.getProbeCount() );
+        for ( uint32 probeIndex = 0; probeIndex < static_cast<uint32>( grid._listProbe.size() ); ++probeIndex )
         {
-            LightProbeGrid grid{};
-            grid._layout._origin  = float3{ -2.0f, 0.5f, 3.0f };
-            grid._layout._spacing = float3{ 2.0f, 1.5f, 4.0f };
-            grid._layout._countX  = 2;
-            grid._layout._countY  = 3;
-            grid._layout._countZ  = 2;
-            grid._listProbe.resize( grid._layout.getProbeCount() );
-            for ( uint32 probeIndex = 0; probeIndex < static_cast<uint32>( grid._listProbe.size() ); ++probeIndex )
+            for ( uint32 index = 0; index < SH9Color::kCoefficientCount; ++index )
             {
-                for ( uint32 index = 0; index < SH9Color::kCoefficientCount; ++index )
-                {
-                    grid._listProbe[probeIndex]._arrCoefficient[index] = static_cast<float32>( probeIndex * 100 + index ) * 0.01f;
-                }
+                grid._listProbe[probeIndex]._arrCoefficient[index] = static_cast<float32>( probeIndex * 100 + index ) * 0.01f;
             }
-            return grid;
         }
-    } // namespace
-} // namespace sw
+        return grid;
+    }
+} // namespace
 
 /**
  * @brief [LightProbeGridTest] `.probes` 바이트는 왕복해도 모양과 계수가 같다
  */
 SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
 {
-    const sw::LightProbeGrid source = sw::makeLightProbeGridForTest();
+    const sw::LightProbeGrid source = makeLightProbeGridForTest();
     SW_REQUIRE_TRUE( sw::ValidationContext::validateToExpected( source, {} ).has_value() );
     sw::vector<uint8> bytes;
     source.makeBytes( bytes );
@@ -62,7 +62,7 @@ SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
  */
 SW_TEST_CASE( LightProbeGridTest, RejectsBrokenFiles )
 {
-    const sw::LightProbeGrid source = sw::makeLightProbeGridForTest();
+    const sw::LightProbeGrid source = makeLightProbeGridForTest();
     sw::vector<uint8>        bytes;
     source.makeBytes( bytes );
 
@@ -84,7 +84,7 @@ SW_TEST_CASE( LightProbeGridTest, RejectsBrokenFiles )
  */
 SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused )
 {
-    const sw::LightProbeGrid source = sw::makeLightProbeGridForTest();
+    const sw::LightProbeGrid source = makeLightProbeGridForTest();
     sw::vector<uint8>        bytes;
     source.makeBytes( bytes );
 
@@ -128,7 +128,7 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
  */
 SW_TEST_CASE( LightProbeGridTest, ProbeIndexAndPositionAgree )
 {
-    const sw::LightProbeGrid grid  = sw::makeLightProbeGridForTest();
+    const sw::LightProbeGrid grid  = makeLightProbeGridForTest();
     const uint32             index = grid._layout.computeProbeIndex( 1, 2, 1 );
     SW_EXPECT_EQUAL( index, 11u );
     const sw::float3 position = grid._layout.computeProbePosition( index );
@@ -163,3 +163,5 @@ SW_TEST_CASE( LightProbeGridTest, OversizedOrEmptyLayoutHasNoProbes )
     wrapped._layout._spacing = sw::float3{ 1.0f, 1.0f, 1.0f };
     SW_EXPECT_FALSE( sw::ValidationContext::validateToExpected( wrapped, {} ).has_value() );
 }
+
+SW_TEST_FILE_END()

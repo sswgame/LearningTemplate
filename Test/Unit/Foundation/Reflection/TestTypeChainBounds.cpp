@@ -5,6 +5,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTypeChainBounds )
+
 using namespace sw;
 
 /**
@@ -28,3 +30,5 @@ SW_TEST_CASE( TypeChainBoundsTest, IndexPastCountIsChecked )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
 }
+
+SW_TEST_FILE_END()

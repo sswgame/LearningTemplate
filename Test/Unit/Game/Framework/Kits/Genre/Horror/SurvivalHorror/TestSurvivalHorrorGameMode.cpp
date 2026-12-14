@@ -23,6 +23,8 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestSurvivalHorrorGameMode )
+
 using namespace sw;
 
 namespace
@@ -280,3 +282,5 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
     SW_EXPECT_FALSE( pDirector->isSpotUsed( 0 ) );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInventoryEquipSlotWidget )
+
 using namespace sw;
 
 /** @brief [InventoryEquipSlotWidgetTest] 패널에 다른 자식이 끼고 단추 순서가 칸 순서와 달라도, 화면 `refresh` 가 쓰는 짝짓기는 단추마다 제 칸을 준다 */
@@ -58,3 +60,5 @@ SW_TEST_CASE( InventoryEquipSlotWidgetTest, RenameKeepsEquipSlot )
     widget.setName( hashed_string{} );
     SW_EXPECT_TRUE( widget.makeCommand( InventoryCommand::kNoSlot )._equipSlot == hashed_string( "Head" ) );
 }
+
+SW_TEST_FILE_END()

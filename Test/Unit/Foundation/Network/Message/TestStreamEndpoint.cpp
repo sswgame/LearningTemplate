@@ -9,6 +9,8 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
+SW_TEST_FILE_BEGIN( TestStreamEndpoint )
+
 // 스트림 엔드포인트 — 조각나 들어와도 메시지 경계 · 순서, 깨진 프레임은 ProtocolError 로 끊기, 받은 줄 상한에서 읽기 멈춤 → poll 뒤 다시, 핑 RTT, 연결 실패도 닫힘 한 번
 
 using namespace sw;
@@ -208,3 +210,5 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
     SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
 }
+
+SW_TEST_FILE_END()

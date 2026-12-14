@@ -21,47 +21,47 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestStateIOReflected )
+using namespace sw;
+
 // StateIOReflectedTest — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`)을 선언에서 싣는다: 모든 상태 칸이 왕복하고 상태가 아닌 칸은 실리지 않으며,
 // 판은 타입(`REFLECT( Version )`)에 있고 옛 판은 그 타입의 패치 사슬이 올린다. 칸을 바꾸고 판을 안 올린 바이트는 틀리게 읽지 않고 거절한다(nogpu).
 
-namespace sw
+namespace
 {
-    namespace
+    struct StateIOReflectedTestPatches
     {
-        struct StateIOReflectedTestPatches
+        /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓히고 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
+        static bool convertHealthAndAddSpeed( Archive& inOldBody, Archive& outNewBody )
         {
-            /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓히고 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
-            static bool convertHealthAndAddSpeed( Archive& inOldBody, Archive& outNewBody )
-            {
-                int16 health = 0;
-                inOldBody >> health;
-                outNewBody << static_cast<int32>( health ) << 1.5f;
-                return inOldBody.isOk();
-            }
-        };
-
-        /** @brief 판 @p version · 배치 해시 @p layoutHash 머리 뒤에 @p body 를 붙인 바이트를 @p inoutState 로 읽습니다. */
-        template <typename TState, typename TBody>
-        bool readCrafted( uint32 version, uint64 layoutHash, TBody&& body, TState& inoutState )
-        {
-            Archive crafted;
-            crafted << version << layoutHash;
-            body( crafted );
-            Archive reading( crafted.getData(), crafted.getSize() );
-            return inoutState.readState( reading );
+            int16 health = 0;
+            inOldBody >> health;
+            outNewBody << static_cast<int32>( health ) << 1.5f;
+            return inOldBody.isOk();
         }
+    };
 
-        template <typename T>
-        uint64 computeLayoutHash()
-        {
-            const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
-            SW_ASSERT( pType != nullptr );
-            return StateIO::computeReflectedLayoutHash( *pType );
-        }
-    } // namespace
+    /** @brief 판 @p version · 배치 해시 @p layoutHash 머리 뒤에 @p body 를 붙인 바이트를 @p inoutState 로 읽습니다. */
+    template <typename TState, typename TBody>
+    bool readCrafted( uint32 version, uint64 layoutHash, TBody&& body, TState& inoutState )
+    {
+        Archive crafted;
+        crafted << version << layoutHash;
+        body( crafted );
+        Archive reading( crafted.getData(), crafted.getSize() );
+        return inoutState.readState( reading );
+    }
 
-    SW_TYPE_VERSION_PATCH( stateIOReflectedTest0To1, "sw::StateIOReflectedTestVersioned", 0, 1, &StateIOReflectedTestPatches::convertHealthAndAddSpeed );
-} // namespace sw
+    template <typename T>
+    uint64 computeLayoutHash()
+    {
+        const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
+        SW_ASSERT( pType != nullptr );
+        return StateIO::computeReflectedLayoutHash( *pType );
+    }
+} // namespace
+
+SW_TYPE_VERSION_PATCH( stateIOReflectedTest0To1, "sw::StateIOReflectedTestVersioned", 0, 1, &StateIOReflectedTestPatches::convertHealthAndAddSpeed );
 
 /**
  * @brief [StateIOReflectedTest] 상태 칸은 형식마다 모두 왕복하고(구조체 · 구조체 시퀀스 · 비트필드 포함), 상태가 아닌 칸은 실리지 않아 읽는 쪽의 값 그대로다
@@ -113,16 +113,16 @@ SW_TEST_CASE( StateIOReflectedTest, SameVersionWithAnotherLayoutIsRefused )
 {
     sw::StateIOReflectedTestVersioned state;
     state._health    = 11;
-    const uint64 now = sw::computeLayoutHash<sw::StateIOReflectedTestVersioned>();
-    SW_EXPECT_TRUE( now != sw::computeLayoutHash<sw::StateIOReflectedTestMixed>() );
-    SW_EXPECT_EQUAL( now, sw::computeLayoutHash<sw::StateIOReflectedTestVersioned>() ); // 같은 선언이면 같은 해시다
+    const uint64 now = computeLayoutHash<sw::StateIOReflectedTestVersioned>();
+    SW_EXPECT_TRUE( now != computeLayoutHash<sw::StateIOReflectedTestMixed>() );
+    SW_EXPECT_EQUAL( now, computeLayoutHash<sw::StateIOReflectedTestVersioned>() ); // 같은 선언이면 같은 해시다
 
     const auto body = []( sw::Archive& out )
     { out << int32{ 3 } << 2.0f; };
     SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" );
-    SW_EXPECT_FALSE( sw::readCrafted( 1, now + 1, body, state ) );
+    SW_EXPECT_FALSE( readCrafted( 1, now + 1, body, state ) );
     SW_EXPECT_EQUAL( 11, state._health );
-    SW_EXPECT_TRUE( sw::readCrafted( 1, now, body, state ) );
+    SW_EXPECT_TRUE( readCrafted( 1, now, body, state ) );
     SW_EXPECT_EQUAL( 3, state._health );
 }
 
@@ -132,7 +132,7 @@ SW_TEST_CASE( StateIOReflectedTest, SameVersionWithAnotherLayoutIsRefused )
 SW_TEST_CASE( StateIOReflectedTest, OldVersionIsPatchedThroughTheTypeChain )
 {
     sw::StateIOReflectedTestVersioned state;
-    SW_REQUIRE_TRUE( sw::readCrafted( 0, 0, []( sw::Archive& out )
+    SW_REQUIRE_TRUE( readCrafted( 0, 0, []( sw::Archive& out )
     { out << int16{ 7 }; }, state ) );
     SW_EXPECT_EQUAL( 7, state._health );
     SW_EXPECT_NEAR( 1.5f, state._speed, 1.0e-6f );
@@ -146,7 +146,7 @@ SW_TEST_CASE( StateIOReflectedTest, OldVersionIsPatchedThroughTheTypeChain )
     SW_EXPECT_EQUAL( 7, reread._health );
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    SW_EXPECT_FALSE( sw::readCrafted( 2, 0, []( sw::Archive& out )
+    SW_EXPECT_FALSE( readCrafted( 2, 0, []( sw::Archive& out )
     { out << int32{ 1 } << 1.0f; }, state ) );
     SW_EXPECT_EQUAL( 7, state._health );
 }
@@ -188,9 +188,9 @@ SW_TEST_CASE( StateIOReflectedTest, HandBodyAddsValuesOutsideReflection )
     SW_EXPECT_EQUAL( 20, restored._limit );
     SW_EXPECT_EQUAL( 15, restored._handOnly );
 
-    const uint64 hash = sw::computeLayoutHash<sw::StateIOReflectedTestMixed>();
+    const uint64 hash = computeLayoutHash<sw::StateIOReflectedTestMixed>();
     // 판을 적지 않은 형식은 첫 판(0)이다 — 지금 판의 바이트라 손 검사까지 간다.
-    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, []( sw::Archive& out )
+    SW_EXPECT_FALSE( readCrafted( 0, hash, []( sw::Archive& out )
     { out << int32{ 5 } << int32{ 6 }; }, restored ) ); // 손 값이 한도를 넘는다
     SW_EXPECT_EQUAL( 15, restored._handOnly );
 }
@@ -339,7 +339,7 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listCooldown.size() );
     SW_EXPECT_EQUAL( 2.0f, restored._listCooldown[1]._remaining );
 
-    const uint64 hash        = sw::computeLayoutHash<sw::StateIOReflectedTestValues>();
+    const uint64 hash        = computeLayoutHash<sw::StateIOReflectedTestValues>();
     const auto   craftValues = [&]( float32 remaining, uint32 randomState, uint32 ticket )
     {
         return [=]( sw::Archive& out )
@@ -347,10 +347,10 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
     };
     // 음성 대조: 같은 꼴의 바른 바이트는 읽힌다
     sw::StateIOReflectedTestValues target;
-    SW_EXPECT_TRUE( sw::readCrafted( 0, hash, craftValues( 1.0f, 5u, 4u ), target ) );
-    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( std::numeric_limits<float32>::quiet_NaN(), 5u, 4u ), target ) ); // Countdown 은 NaN 을 거절한다
-    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 0u, 4u ), target ) );                                      // 난수 상태 0 은 거절한다
-    SW_EXPECT_FALSE( sw::readCrafted( 0, hash, craftValues( 1.0f, 5u, 3u ), target ) );                                      // 위층 형식의 규칙(짝수)도 그대로다
+    SW_EXPECT_TRUE( readCrafted( 0, hash, craftValues( 1.0f, 5u, 4u ), target ) );
+    SW_EXPECT_FALSE( readCrafted( 0, hash, craftValues( std::numeric_limits<float32>::quiet_NaN(), 5u, 4u ), target ) ); // Countdown 은 NaN 을 거절한다
+    SW_EXPECT_FALSE( readCrafted( 0, hash, craftValues( 1.0f, 0u, 4u ), target ) );                                      // 난수 상태 0 은 거절한다
+    SW_EXPECT_FALSE( readCrafted( 0, hash, craftValues( 1.0f, 5u, 3u ), target ) );                                      // 위층 형식의 규칙(짝수)도 그대로다
     SW_EXPECT_EQUAL( 1.0f, target._cooldown._remaining );                                                                    // 거절한 읽기는 상태를 바꾸지 않는다
 }
 
@@ -439,3 +439,5 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     SW_EXPECT_EQUAL( 1u, refused.countWithLogID( "StateIO.UnsupportedStateField" ) );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestHandle::_target" ), refused.joinMessages().c_str() );
 }
+
+SW_TEST_FILE_END()

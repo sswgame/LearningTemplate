@@ -19,6 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsShapeScale )
+
 using namespace sw;
 
 namespace
@@ -377,3 +379,5 @@ SW_TEST_CASE( PhysicsShapeScaleTest, CharacterRescaleKeepsCharacter )
     SW_EXPECT_TRUE( character == pCharacter->getCharacterHandle() );
     SW_EXPECT_TRUE( character2D == pCharacter2D->getCharacterHandle() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSequenceRing )
+
 // 감기는 키 정책(NetSequence)의 KeyedRingBuffer — 칸을 다시 쓰는 방법은 원소가 `kSlotReset` 으로 밝힌다. 이름으로 찾아 고르지 않으므로
 // `resetForReuse` 이름을 틀리거나 `kSlotReset` 을 빠뜨린 원소는 컴파일 오류로 멈춘다(아래 static_assert 가 그 판정이다).
 
@@ -142,3 +144,5 @@ SW_TEST_CASE( SequenceRingTest, SequenceExactlyOneWindowBehindIsStale )
     SW_EXPECT_FALSE( wrapped.isStale( 65535 ) );
     SW_EXPECT_EQUAL( 7, wrapped.find( 2 )->_value );
 }
+
+SW_TEST_FILE_END()

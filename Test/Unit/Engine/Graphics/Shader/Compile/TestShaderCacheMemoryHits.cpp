@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderCacheMemoryHits )
+
 using namespace sw;
 
 namespace
@@ -401,3 +403,5 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
     SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
     SW_EXPECT_EQUAL( 0u, pProvider->_forbiddenCount );
 }
+
+SW_TEST_FILE_END()

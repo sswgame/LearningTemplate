@@ -23,10 +23,12 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
-// ReflectionContainersTest · ReflectionInnerTypesTest · ReflectionBitfieldTest — 리플렉션이 보는 메모리 배치(컨테이너 래퍼 · 중첩 타입 · 비트필드).
-
-// 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳).
+// 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
 sw::float3 sw::ExternalStorageTestSubject::s_arrExternalPosition[4]{};
+
+SW_TEST_FILE_BEGIN( TestReflectionLayout )
+
+// ReflectionContainersTest · ReflectionInnerTypesTest · ReflectionBitfieldTest — 리플렉션이 보는 메모리 배치(컨테이너 래퍼 · 중첩 타입 · 비트필드).
 
 /**
  * @brief [ReflectionContainersTest] Vector 래퍼
@@ -1253,3 +1255,5 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDiffe
     SW_EXPECT_TRUE( sw::PropertySerializer::copyPropertyValue( *pDelay, sw::ObjectAddress{ &empty }, sw::MutableObjectAddress{ &target }, context ) );
     SW_EXPECT_FALSE( target._delay.has_value() );
 }
+
+SW_TEST_FILE_END()

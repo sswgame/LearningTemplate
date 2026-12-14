@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPolygonTriangulation )
+
 using namespace sw;
 
 namespace
@@ -208,3 +210,5 @@ SW_TEST_CASE( PolygonTriangulationTest, TwoHolesBridgingToTheSameVertex )
     SW_EXPECT_TRUE( PolygonTriangulationUtil::triangulate( listPoint, listLoop, listIndex ) );
     SW_EXPECT_NEAR( 98.0f, PolygonTriangulationTestUtil::sumTriangleArea( listPoint, listIndex ), 0.001f );
 }
+
+SW_TEST_FILE_END()

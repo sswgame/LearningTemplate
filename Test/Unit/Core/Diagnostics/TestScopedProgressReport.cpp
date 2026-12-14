@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScopedProgressReport )
+
 using namespace sw;
 
 /**
@@ -20,3 +22,5 @@ SW_TEST_CASE( ScopedProgressReportTest, ShortScopeEndsWithoutWaitingForTheInterv
     }
     SW_EXPECT_TRUE( MonotonicClock::now() - start < ScopedProgressReport::kInterval / 10 );
 }
+
+SW_TEST_FILE_END()

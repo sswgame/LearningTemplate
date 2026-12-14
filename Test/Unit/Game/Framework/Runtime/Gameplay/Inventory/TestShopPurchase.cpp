@@ -15,6 +15,8 @@
 #include "Framework/TestFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+SW_TEST_FILE_BEGIN( TestShopPurchase )
+
 // ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 시작 전 캐릭터 거절, 가게 사기의 잔액 부족 · 재고 · 가방 반영 · 실패 때 되돌림(nogpu).
 
 namespace
@@ -222,3 +224,5 @@ SW_TEST_CASE( ShopPurchaseTest, PurchaseBytesRoundTrip )
     sw::BitReader cut( writer.getBytes().data(), 2 );
     SW_EXPECT_FALSE( loaded.read( cut ) );
 }
+
+SW_TEST_FILE_END()

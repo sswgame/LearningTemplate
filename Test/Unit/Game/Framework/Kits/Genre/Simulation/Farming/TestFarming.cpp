@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestFarming )
+
 // FarmingTest — 농사 키트: 밭 행동의 거절 이유, 물 준 날만 자람, 비 · 다시 자라는 작물, 계절이 지나 시듦, 상태 왕복,
 // 출하함 정산(수확물 판매가 · 씨앗은 절반 · 모르는 아이템 0). 카탈로그는 글로 준다. 키트 Game_Farming(nogpu).
 
@@ -362,3 +364,5 @@ SW_TEST_CASE( FarmingTest, FieldDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::FarmField>( setup, step, 90 ) );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorNetPlayServerArguments )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -43,3 +45,5 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly 
         SW_EXPECT_TRUE( line._text.find( "0123abcd" ) == string::npos );
     }
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestOverworldTileMover )
+
 using namespace sw;
 
 namespace
@@ -415,3 +417,5 @@ SW_TEST_CASE( OverworldTileMapTest, PassThroughAndVisualAreWrittenInsideTheMapOn
     SW_EXPECT_EQUAL( uint8( 0 ), map.getTileVisual( 3, 0 )._height );
     SW_EXPECT_EQUAL( OverworldTileVisual{}._tintR, map.getTileVisual( 3, 0 )._tintR ); // 맵 밖 읽기는 기본값이다
 }
+
+SW_TEST_FILE_END()

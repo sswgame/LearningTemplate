@@ -16,6 +16,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestEconomyPurchase )
+
 using namespace sw;
 
 namespace
@@ -247,3 +249,5 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionErasesPurchaseCounts )
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
 }
+
+SW_TEST_FILE_END()

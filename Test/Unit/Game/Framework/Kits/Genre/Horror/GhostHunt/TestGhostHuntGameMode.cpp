@@ -23,6 +23,8 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestGhostHuntGameMode )
+
 using namespace sw;
 
 namespace
@@ -197,3 +199,5 @@ SW_TEST_CASE( GhostHuntGameModeTest, UnlitGhostDefeatsTheHunter )
     SW_EXPECT_EQUAL( 0.0f, pDirector->getHealth() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

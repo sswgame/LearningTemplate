@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Concurrency/DevCounter.h"
 
+SW_TEST_FILE_BEGIN( TestDeviceChangeSequence )
+
 using namespace sw;
 
 namespace
@@ -169,3 +171,5 @@ SW_TEST_CASE( DeviceChangeSequenceTest, RestoredBackendRecreatesModulesWithoutQu
     SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSlotHandle )
+
 using namespace sw;
 
 SW_TEST_CASE( SlotHandleTest, PackedRoundTripAndInvalid )
@@ -417,3 +419,5 @@ SW_TEST_CASE( SlotHandleTableTest, KeyedTableOverflowsWhenTheSlotIsTaken )
     SW_EXPECT_TRUE( table.findInSlot( 10 ) == &later );
     SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 #include <linux/input-event-codes.h>
 #include <linux/joystick.h>
 
+SW_TEST_FILE_BEGIN( TestLinuxGamepadBackend )
+
 // LinuxGamepadBackendTest - joydev 노드 판정과 non-blocking read 결과 판정(nogpu).
 
 using namespace sw;
@@ -39,3 +41,5 @@ SW_TEST_CASE( LinuxGamepadBackendTest, ButtonMapNeedsAGamepadButton )
     SW_EXPECT_FALSE( LinuxGamepadBackend::isGamepadButtonMap( arrMouse, 2 ) );
     SW_EXPECT_FALSE( LinuxGamepadBackend::isGamepadButtonMap( nullptr, 2 ) );
 }
+
+SW_TEST_FILE_END()

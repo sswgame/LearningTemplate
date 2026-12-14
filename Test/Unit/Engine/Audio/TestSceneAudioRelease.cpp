@@ -31,6 +31,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestSceneAudioRelease )
+
 using namespace sw;
 
 /**
@@ -92,3 +94,5 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 0 ) == float3{ -1000.0f, 0.0f, 500.0f } ) );
     sceneAudio.setAudioEngine( nullptr );
 }
+
+SW_TEST_FILE_END()

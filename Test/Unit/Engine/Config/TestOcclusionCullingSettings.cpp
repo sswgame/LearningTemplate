@@ -6,6 +6,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOcclusionCullingSettings )
+
 using namespace sw;
 
 // HZB 가림 판정 설정 — 문턱이 범위 밖이면 이유를 돌려준다(엔진 설정 읽기가 그 이유로 멈춘다). 커밋한 값은 ConfigFileSchemaTest 가 엔진 설정으로 읽는다.
@@ -25,3 +27,5 @@ SW_TEST_CASE( OcclusionCullingSettingsTest, ValidateRejectsOutOfRange )
     config._depthBias       = -0.001f;
     SW_EXPECT_FALSE( ValidationContext::validateToExpected( config, {} ).has_value() );
 }
+
+SW_TEST_FILE_END()

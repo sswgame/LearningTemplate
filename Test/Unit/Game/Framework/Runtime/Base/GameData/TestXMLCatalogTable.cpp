@@ -11,6 +11,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestXMLCatalogTable )
+
 using namespace sw;
 
 namespace
@@ -344,3 +346,5 @@ SW_TEST_CASE( XMLCatalogTableTest, RootReadCarriesTheDocumentLine )
     SW_EXPECT_EQUAL( 3u, listIssue[0]._line );
     SW_EXPECT_EQUAL( string( "<Root> has unknown element <Mystery>" ), listIssue[0]._message );
 }
+
+SW_TEST_FILE_END()

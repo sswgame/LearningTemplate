@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 
+SW_TEST_FILE_BEGIN( TestEngineDefaultAssetsSubsystem )
+
 using namespace sw;
 
 /**
@@ -61,3 +63,5 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
+
+SW_TEST_FILE_END()

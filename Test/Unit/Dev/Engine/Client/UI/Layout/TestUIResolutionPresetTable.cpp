@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIResolutionPresetTable )
+
 using namespace sw;
 
 /**
@@ -51,3 +53,5 @@ SW_TEST_CASE( UIResolutionPresetTableTest, DefaultResolutionMustNameARow )
         R"(<UIResolutionPresetTable><_listResolution><UIResolutionPreset _name="Phone" _width="1080" _height="1920"/></_listResolution></UIResolutionPresetTable>)",
         "UIResolutionPresetTableTest" ) );
 }
+
+SW_TEST_FILE_END()

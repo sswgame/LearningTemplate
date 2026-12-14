@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFilePosix )
+
 // POSIX 전용 파일 케이스 — 플랫폼 폴더(`Posix/`)라 Windows 가 아닌 곳에서만 짓는다. Windows 짝(정션 · 심볼릭 링크)은 `Windows/TestFileWindows.cpp` 다.
 
 namespace
@@ -174,3 +176,5 @@ SW_TEST_CASE( FileTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
     SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "copy.txt" ) ) );
     SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "sub" ) ) );
 }
+
+SW_TEST_FILE_END()

@@ -36,6 +36,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestUIWidgetSkin )
+
 using namespace sw;
 
 namespace
@@ -138,3 +140,5 @@ SW_TEST_CASE( UIWidgetSkinTest, MissingValuesAreErrors )
             SW_EXPECT_EQUAL( string( row.second ), string( skin.error().detail() ) );
     }
 }
+
+SW_TEST_FILE_END()

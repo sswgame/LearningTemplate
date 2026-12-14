@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetRedirect )
+
 using namespace sw;
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( AssetRedirectTest, TableIDIsTheDomainRoot )
     SW_EXPECT_TRUE( AssetRedirect::isTable( "game/oldpack/redirects.xml" ) );
     SW_EXPECT_FALSE( AssetRedirect::isTable( "game/oldpack/maps/a.scene.xml" ) );
 }
+
+SW_TEST_FILE_END()

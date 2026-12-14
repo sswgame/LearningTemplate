@@ -11,6 +11,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWebGPUConstantRingPolicy )
+
 using namespace sw;
 
 namespace
@@ -49,3 +51,5 @@ SW_TEST_CASE( WebGPUConstantRingPolicyTest, SliceStrideCoversWrittenBytes )
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainBrushStroke )
+
 namespace
 {
     using sw::editor::TerrainBrushCommand;
@@ -105,3 +107,5 @@ SW_TEST_CASE( TerrainBrushStrokeTest, UnusableViewEndsOnlyAStroke )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
     SW_EXPECT_TRUE( isKind( listCommand, 0, TerrainBrushCommandKind::End ) );
 }
+
+SW_TEST_FILE_END()

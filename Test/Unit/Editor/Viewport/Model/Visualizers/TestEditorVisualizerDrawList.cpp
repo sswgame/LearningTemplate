@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorVisualizerDrawList )
+
 SW_TEST_CASE( EditorVisualizerDrawListTest, BoxAddsTwelveEdgesWithPrototypeStyle )
 {
     sw::editor::EditorVisualizerDrawList drawList;
@@ -66,3 +68,5 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, LineSinkTagsStatSlotAndClearResets )
     SW_EXPECT_TRUE( drawList._listLine.empty() );
     SW_EXPECT_FALSE( drawList._bDebugDrawGathered );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIBufferCopy )
+
 // 버퍼 구간 복사(R-15, 정점 풀이 GPU 원본에서 채운다): 명령 리스트 계약의 인자가 그대로 기록된다(가짜 리스트가 받은 순서대로 적는다).
 
 using namespace sw;
@@ -288,3 +290,5 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
     SW_EXPECT_TRUE( factory.registerBindlessBufferUAV( gpuVertex ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferUAV( structured ) != kInvalidDescriptorIndex );
 }
+
+SW_TEST_FILE_END()

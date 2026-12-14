@@ -8,6 +8,8 @@
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStreamConnectionState )
+
 using namespace sw;
 
 namespace
@@ -127,3 +129,5 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
     { ++slotCount; } );
     SW_EXPECT_EQUAL( 2, slotCount ); // 빈 칸 목록을 먼저 써 새 칸을 만들지 않았다
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestTagGate )
+
 using namespace sw;
 
 /** @brief [TagGateTest] 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 태그 색인에 남아도 문을 열지 않고, 켜면 연다 */
@@ -37,3 +39,5 @@ SW_TEST_CASE( TagGateTest, InactiveObjectDoesNotOpenTheGate )
     pGate->stepOnce();
     SW_EXPECT_TRUE( pGate->isOpen() );
 }
+
+SW_TEST_FILE_END()

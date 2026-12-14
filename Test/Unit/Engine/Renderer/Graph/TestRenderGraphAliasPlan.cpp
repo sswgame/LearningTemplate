@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderGraphAliasPlan )
+
 using namespace sw;
 
 /**
@@ -123,3 +125,5 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, JoinLifetimesSpansWholeBypassChain )
     const RenderGraphAliasPlan plan = RenderGraphAliasPlan::make( listCandidate );
     SW_EXPECT_TRUE( plan.findOwner( hashed_string( "Other" ) ).empty() );
 }
+
+SW_TEST_FILE_END()

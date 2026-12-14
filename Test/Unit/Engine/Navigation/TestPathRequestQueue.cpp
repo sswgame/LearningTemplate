@@ -10,6 +10,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestPathRequestQueue )
+
 namespace
 {
     /** @brief 질의 값의 두 배를 결과로 내고, 어느 구간에서 풀었는지 적는 풀이입니다. */
@@ -243,3 +245,5 @@ SW_TEST_CASE( PathRequestQueueTest, EveryHandleGetsItsOwnResult )
         SW_EXPECT_TRUE( job._chunkIndex < solver._chunkCount );
     }
 }
+
+SW_TEST_FILE_END()

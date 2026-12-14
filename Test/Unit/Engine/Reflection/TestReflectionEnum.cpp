@@ -18,6 +18,8 @@
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionEnum )
+
 // ReflectionEnumTest — EnumInfo 등록 · 조회 · 플래그 연산 · 비트플래그 문자열 · 이름 테이블 · 좁은 enum 의 부호.
 
 namespace
@@ -666,3 +668,5 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, FlagTextUsesSingleBitNames )
     SW_EXPECT_TRUE( pInfo->tryParseText( "All", value ) && value == 0x07 );   // 손으로 쓴 조합 이름도 받는다
     SW_EXPECT_TRUE( pInfo->tryParseText( "Cyan | Red", value ) && value == 0x07 );
 }
+
+SW_TEST_FILE_END()

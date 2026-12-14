@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBitUtil )
+
 using namespace sw;
 
 SW_TEST_CASE( BitUtilTest, PackAndGetBytesAreInverse )
@@ -19,3 +21,5 @@ SW_TEST_CASE( BitUtilTest, FloatBitsRoundTrip )
     SW_EXPECT_EQUAL( 0x3F800000u, BitUtil::floatToBits( 1.0f ) );
     SW_EXPECT_EQUAL( -2.5f, BitUtil::bitsToFloat( BitUtil::floatToBits( -2.5f ) ) );
 }
+
+SW_TEST_FILE_END()

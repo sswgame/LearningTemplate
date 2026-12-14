@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServiceHealthRegistry )
+
 // 서버 상태 — 틱이 멈추면 살아 있지 않음, 준비됨은 필수 검사 · 비우는 중을 본다, 보고 줄.
 
 using namespace sw;
@@ -80,3 +82,5 @@ SW_TEST_CASE( ServiceHealthRegistryTest, ReportListsEveryCheck )
     SW_EXPECT_TRUE( text.find( "check service_store degraded pending=12000\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "check ephemeral_store failing\n" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

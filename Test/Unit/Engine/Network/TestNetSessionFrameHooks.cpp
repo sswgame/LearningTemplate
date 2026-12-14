@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSessionFrameHooks )
+
 using namespace sw;
 
 namespace
@@ -95,3 +97,5 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
     session.shutdown();
     SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
 }
+
+SW_TEST_FILE_END()

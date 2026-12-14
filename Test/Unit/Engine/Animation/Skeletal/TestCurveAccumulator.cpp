@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCurveAccumulator )
+
 using namespace sw;
 
 /**
@@ -68,3 +70,5 @@ SW_TEST_CASE( CurveAccumulatorTest, ClearForgetsNamesAndIndices )
     SW_EXPECT_EQUAL( 5.0f, accumulator.getValue( hashed_string( "B" ) ) );
     SW_EXPECT_EQUAL( 0.0f, accumulator.getValue( hashed_string( "A" ) ) );
 }
+
+SW_TEST_FILE_END()

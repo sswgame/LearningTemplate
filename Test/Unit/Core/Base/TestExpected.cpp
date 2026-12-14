@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestExpected )
+
 // ------------------------------------------------------------------------------
 // sw::expected · sw::optional — 값 · 오류 · 없음, 잇기, 복사 · 이동, 비교
 // ------------------------------------------------------------------------------
@@ -164,3 +166,5 @@ SW_TEST_CASE( ExpectedTest, CopyMoveKeepsNonTrivialValue )
     SW_EXPECT_TRUE( *moved == "alpha" );
     SW_EXPECT_EQUAL( moved->size(), static_cast<size_t>( 5 ) );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestGridTopology )
+
 using namespace sw;
 
 /**
@@ -101,3 +103,5 @@ SW_TEST_CASE( GridTopologyTest, FloorToCoordinateSaturates )
     SW_EXPECT_EQUAL( GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( std::numeric_limits<float32>::infinity() ) );
     SW_EXPECT_EQUAL( -GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( std::numeric_limits<float32>::quiet_NaN() ) );
 }
+
+SW_TEST_FILE_END()

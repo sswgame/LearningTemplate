@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainGeomorph )
+
 using namespace sw;
 
 namespace
@@ -157,3 +159,5 @@ SW_TEST_CASE( TerrainGeomorphTest, MorphRangeFollowsTheLODAndTheCoarsestLODNever
         SW_EXPECT_TRUE( vertex._arrColor[1] >= 1.0e29f ); // 어떤 거리도 닿지 않는다
     }
 }
+
+SW_TEST_FILE_END()

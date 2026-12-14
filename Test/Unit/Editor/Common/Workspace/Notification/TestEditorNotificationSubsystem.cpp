@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorNotificationSubsystem )
+
 /**
  * @brief [EditorNotificationTest] 열쇠 있는 알림을 다시 쌓으면 진행 · 탐색기 경로 · 셰이더 단추까지 바뀐다. 결함이면 제목 · 글 · 유형만 바뀌어 진행 막대가 멈춰 보였다
  */
@@ -58,3 +60,5 @@ SW_TEST_CASE( EditorNotificationTest, ListIsCappedKeepingKeyedItems )
         SW_EXPECT_FALSE( item._message == "first plain" ); // 열쇠 없는 가장 오래된 알림이 먼저 버려졌다
     }
 }
+
+SW_TEST_FILE_END()

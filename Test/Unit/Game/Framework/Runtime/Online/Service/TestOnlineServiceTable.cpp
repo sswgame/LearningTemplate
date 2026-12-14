@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineServiceTable )
+
 // OnlineServiceTableTest — 온라인 서비스의 와이어 표: 메서드 영역(메서드 · 알림 절반), 메서드 표의 번호(toMethod · toPush · toIndex),
 // 공통 범주 표(양쪽 방향, 클라이언트 전용 줄), 메서드 이름 순서 해시.
 
@@ -129,3 +131,5 @@ SW_TEST_CASE( OnlineServiceTableTest, MessageTypesHashFollowsTheTypesAndTheirOrd
     SW_EXPECT_FALSE( Both::kContains<sw::AccountIdentity> );
     SW_EXPECT_EQUAL( sw::OnlineProtocolRegistry::computeSchemaHash(), sw::OnlineProtocolRegistry::computeSchemaHash() );
 }
+
+SW_TEST_FILE_END()

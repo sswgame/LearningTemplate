@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRuleHealthView )
+
 using namespace sw;
 
 namespace
@@ -84,3 +86,5 @@ SW_TEST_CASE( RuleHealthViewTest, ZeroIsDeathAndResetStartsOver )
     SW_EXPECT_NEAR( 1.0f, rig._pBar->getHPRatio(), 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, rig._pBar->getRemainRatio(), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

@@ -14,6 +14,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestInputUsers )
+
 using namespace sw;
 
 /** @brief [InputUsersTest] 패드는 사용자 1 부터 받고 남으면 사용자 0 이 받는다. 지은 짝은 패드가 끊기거나 다른 패드가 먼저 나타나도 바뀌지 않는다 */
@@ -100,3 +102,5 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     input.closeLocalUsers();
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

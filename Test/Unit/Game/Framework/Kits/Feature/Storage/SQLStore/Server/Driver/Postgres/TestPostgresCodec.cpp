@@ -9,6 +9,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPostgresCodec )
+
 // PostgresCodecTest — PostgreSQL 드라이버의 변환을 DB 없이 본다: 자리표시자 바꾸기, 매개변수 인코딩(NUL · 자리 수 · 빈 바이트), 이진 칸 읽기(길이는 믿지 않는다), SQLSTATE 분류, 전송 보안 판정(nogpu).
 
 /**
@@ -256,3 +258,5 @@ SW_TEST_CASE( PostgresCodecTest, EmptyConnectionStringIsRefused )
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestWaterSurfaceBuilder )
+
 // 물 수면 쿠킹: 구운 수면 구간 = 미리보기 수면(같은 원점 · 지형), 쿠킹 변환이 물마다 구운 수면과 구간을 적는다.
 
 using namespace sw;
@@ -115,3 +117,5 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     SW_REQUIRE_NOT_NULL( pOther );
     SW_EXPECT_TRUE( pOther->getComponent<WaterBodyComponent>() == nullptr );
 }
+
+SW_TEST_FILE_END()

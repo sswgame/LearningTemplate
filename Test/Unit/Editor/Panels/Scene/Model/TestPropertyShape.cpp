@@ -25,6 +25,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPropertyShape )
+
 namespace
 {
     using sw::editor::PropertyShapeHandle;
@@ -848,3 +850,5 @@ SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
     SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
     SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
 }
+
+SW_TEST_FILE_END()

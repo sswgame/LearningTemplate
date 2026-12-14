@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameCatalog )
+
 using namespace sw;
 
 namespace
@@ -54,3 +56,5 @@ SW_TEST_CASE( GameCatalogTest, TryAddRejectsEmptyAndDuplicateIDs )
     SW_EXPECT_EQUAL( size_t( 1 ), catalog.getCount() );
     SW_EXPECT_EQUAL( 3, catalog.find( hashed_string( "fire" ) )->_value );
 }
+
+SW_TEST_FILE_END()

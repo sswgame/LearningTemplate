@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIBufferDesc )
+
 using namespace sw;
 
 /**
@@ -113,3 +115,5 @@ SW_TEST_CASE( RHIBufferDescTest, DeviceDescStartsWithFlagsOff )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( desc._bDRED ) );
     SW_EXPECT_TRUE( desc._swapChain._pWindowHandle == nullptr );
 }
+
+SW_TEST_FILE_END()

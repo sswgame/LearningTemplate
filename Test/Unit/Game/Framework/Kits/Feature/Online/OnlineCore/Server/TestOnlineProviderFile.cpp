@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineProviderFile )
+
 // OnlineProviderFileTest — 키트 제공자 설정 파일(`{ "providers": [ … ] }`) 읽기: 파일 없음 = 제공자 없음, 신뢰 PEM 만 정함 거절,
 // 항목을 적은 순서대로 읽기, 못 읽는 파일 · JSON 아님 · 배열 없음 · 객체 아닌 항목 · 항목 읽기 실패 거절. 케이스 폴더에 작은 파일을 쓴다(nogpu).
 
@@ -139,3 +141,5 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
     const sw::string               error = describe( readProviders( providersFile, sw::nullopt, listConfig ) );
     SW_EXPECT_TRUE( error.find( "cannot read the providers file: pushProvidersFile" ) != sw::string::npos );
 }
+
+SW_TEST_FILE_END()

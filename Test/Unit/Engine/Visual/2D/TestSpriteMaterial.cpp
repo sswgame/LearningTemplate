@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSpriteMaterial )
+
 // SpriteMaterialTest — 스프라이트 머티리얼은 데이터에 적어야 한다(기본 머티리얼 없음). 디바이스 없음(nogpu).
 
 /**
@@ -28,3 +30,5 @@ SW_TEST_CASE( SpriteMaterialTest, EmptyMaterialIsAReadError )
     pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // sprite2d.material
     SW_EXPECT_FALSE( sw::ReflectionValidation::validateRead( type, pSprite ).hasError() );
 }
+
+SW_TEST_FILE_END()

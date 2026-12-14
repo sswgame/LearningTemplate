@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCityGameMode )
+
 using namespace sw;
 
 /** @brief [CityGameModeTest] 결함: 공유 시계 위 도시는 날 넘김만 보고 해 넘김을 놓쳐 범람이 나지 않았다. 날 넘김 뒤에 해 넘김이 온 결산만 범람을 낸다 */
@@ -90,3 +92,5 @@ SW_TEST_CASE( CityGameModeTest, TownWithoutCityDataDoesNotOpen )
     SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

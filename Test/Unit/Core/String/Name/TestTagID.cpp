@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestTagID )
+
 using namespace sw;
 
 /** @brief [TagIDTest] 선언된 이름은 대소문자와 상관없이 같은 태그이고, 선언되지 않은 이름은 태그가 되지 못한다(찾기는 비고, 요구는 오류 로그와 실패) */
@@ -50,3 +52,5 @@ SW_TEST_CASE( TagIDTest, DeclarationNeedsPlainPart )
     SW_EXPECT_FALSE( TagRegistry::declare( TagID{}, "" ).has_value() );
     SW_EXPECT_FALSE( TagRegistry::find( "TagIDTestDotted.Part" ).has_value() );
 }
+
+SW_TEST_FILE_END()

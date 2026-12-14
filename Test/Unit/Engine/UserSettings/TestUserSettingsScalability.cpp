@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUserSettingsScalability )
+
 using namespace sw;
 
 namespace
@@ -123,3 +125,5 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     }
     SW_EXPECT_TRUE( bFoundGroup );
 }
+
+SW_TEST_FILE_END()

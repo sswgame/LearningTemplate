@@ -14,6 +14,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestGameFlags )
+
 using namespace sw;
 
 namespace
@@ -240,3 +242,5 @@ SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
     SW_EXPECT_EQUAL( 5, restored.getFlag( kept ) );
 }
+
+SW_TEST_FILE_END()

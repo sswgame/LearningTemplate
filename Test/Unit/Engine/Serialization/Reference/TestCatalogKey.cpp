@@ -10,6 +10,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestCatalogKey )
+
 using namespace sw;
 
 namespace
@@ -55,3 +57,5 @@ SW_TEST_CASE( CatalogKeyTest, EmptyKeyIsANameValue )
 {
     SW_EXPECT_TRUE( PropertyConstraints::isNameValueType( hashed_string( CatalogKeyBase::kTypeName ) ) );
 }
+
+SW_TEST_FILE_END()

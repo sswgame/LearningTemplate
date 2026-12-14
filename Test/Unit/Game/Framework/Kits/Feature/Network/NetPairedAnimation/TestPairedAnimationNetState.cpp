@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPairedAnimationNetState )
+
 using namespace sw;
 
 /** @brief [PairedAnimationNetStateTest] 세션 상태가 같은 값으로 돌아오고, 빈 경로 · 역할 수 상한 초과는 쓰지 않으며, 잘린 바이트는 읽지 않는다. */
@@ -59,3 +61,5 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     SW_EXPECT_FALSE( PairedAnimationNetState::read( truncatedReader, cleared ) );
     SW_EXPECT_TRUE( cleared._assetPath.empty() ); // 깨졌으면 비운다
 }
+
+SW_TEST_FILE_END()

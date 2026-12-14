@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestAdventureDungeon )
+
 // AdventureDungeonTest — 던전 규칙: 작은 열쇠 · 보스 열쇠 · 조건 문, 던전마다 따로 세는 열쇠, 상자 보상과 지도 · 나침반, 장치 회로(스위치 · 눌림판 · 시간제 · 횃불), 상태 왕복과 깨진 바이트, 카탈로그 거절.
 // 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 id 를 말없이 받았다. 키트 Game_ActionAdventure(nogpu).
 // 회로 스텝은 0.25 초(2 진수로 맞아떨어진다)라 초를 스텝 수로 센다. 입력은 다음 스텝에 반영된다.
@@ -641,3 +643,5 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
         "fine" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
+
+SW_TEST_FILE_END()

@@ -15,6 +15,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestNetMessageRouter )
+
 // 메시지 라우터 — 영역 · 종류로 나눠 주기, 겹치는 처리기 거절, 라우터가 먼저 사라짐, 깨진 메시지 세기, 사건이 메시지보다 먼저, 상대 모두에게 보내기 · 중계.
 
 using namespace sw;
@@ -1251,3 +1253,5 @@ SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection 
     SW_EXPECT_EQUAL( 1, handler.getLastConnectionID() ); // 연결 번호 차례로 다시 준다
     SW_EXPECT_EQUAL( 0, router.getHeldMessageCount() );
 }
+
+SW_TEST_FILE_END()

@@ -27,6 +27,8 @@
 #include "Unit/Engine/Object/GameObject/GameObjectTestAccess.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestCameraSystem )
+
 using namespace sw;
 
 // CameraSystemTest — 디렉터 · 매니저의 미룬 포즈 계산이 시스템 한 곳에서 풀리는지, 매니저가 레지스트리에 오르는지(nogpu, 물리 없음).
@@ -225,3 +227,5 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     control.setInputManager( nullptr );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

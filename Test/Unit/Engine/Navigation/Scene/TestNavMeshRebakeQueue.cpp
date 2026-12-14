@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavMeshRebakeQueue )
+
 SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
 {
     const sw::AABB geometry{
@@ -82,3 +84,5 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, InvalidatedAreasAreCountedUntilCleared )
     SW_EXPECT_EQUAL( 0u, rebaker.getPendingAreaCount() );
     SW_EXPECT_EQUAL( uint64{ 0 }, rebaker.getRebakedTileCount().get() );
 }
+
+SW_TEST_FILE_END()

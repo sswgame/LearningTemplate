@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPathRules )
+
 using namespace sw;
 
 /** @brief [PathRulesTest] 부모는 끝 구분자를 무시하고, 부모가 뿌리면 뿌리를 남기며, 뿌리 · 한 구간은 부모가 없다 */
@@ -70,3 +72,5 @@ SW_TEST_CASE( PathRulesTest, ComponentAndAncestorWalks )
     SW_EXPECT_TRUE( PathRules::hasDrivePrefix( "c:foo" ) && PathRules::hasDrivePrefix( "Z:/" ) );
     SW_EXPECT_FALSE( PathRules::hasDrivePrefix( "1:/" ) || PathRules::hasDrivePrefix( "c" ) || PathRules::hasDrivePrefix( "/c:" ) );
 }
+
+SW_TEST_FILE_END()

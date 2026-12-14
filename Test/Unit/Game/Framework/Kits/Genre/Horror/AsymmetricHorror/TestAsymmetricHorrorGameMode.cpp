@@ -21,6 +21,8 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestAsymmetricHorrorGameMode )
+
 using namespace sw;
 
 namespace
@@ -282,3 +284,5 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
     SW_EXPECT_TRUE( pDirector->getMatch().getKiller()._abilityRemaining.isActive() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

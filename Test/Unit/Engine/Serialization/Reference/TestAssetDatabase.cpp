@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetDatabase )
+
 using namespace sw;
 
 namespace
@@ -912,3 +914,5 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsMatchTheirSource )
     SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[4] );
     SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[5] );
 }
+
+SW_TEST_FILE_END()

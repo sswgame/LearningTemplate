@@ -29,6 +29,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestMailboxService )
+
 using namespace sw;
 
 namespace
@@ -548,3 +550,5 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( "_storeName" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

@@ -19,6 +19,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( BehaviorTreeSelfTests )
+
     namespace
     {
         struct BehaviorTreeSelfTestsInternal
@@ -89,4 +91,6 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( behaviorTree, panelDraws, &BehaviorTreeSelfTestsInternal::runPanelDraws )
     SW_EDITOR_SELF_TEST( behaviorTree, modelRoundTrips, &BehaviorTreeSelfTestsInternal::runModelRoundTrips )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

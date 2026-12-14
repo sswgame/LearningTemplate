@@ -21,6 +21,8 @@
     #include "Core/Base/PlatformOSHeaders.h"
 #endif
 
+SW_TEST_FILE_BEGIN( TestThread )
+
 using namespace sw;
 
 namespace
@@ -312,4 +314,6 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     SW_EXPECT_FALSE( worker.joinable() );
     pRelease->store( true ); // 뗀 스레드가 스스로 끝난다
 }
+
 #endif
+SW_TEST_FILE_END()

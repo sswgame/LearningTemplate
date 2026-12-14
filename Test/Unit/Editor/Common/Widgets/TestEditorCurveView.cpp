@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorCurveView )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -90,3 +92,5 @@ SW_TEST_CASE( EditorCurveViewTest, GridTicksSurviveLargeTimesAtDeepZoom )
     EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.0f, listTick );
     SW_EXPECT_TRUE( listTick.empty() );
 }
+
+SW_TEST_FILE_END()

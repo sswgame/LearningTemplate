@@ -8,6 +8,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestDynamicLibrary )
+
 using namespace sw;
 
 static_assert( std::is_copy_constructible_v<DynamicLibrary> == false, "two owners would unload one library twice" );
@@ -68,8 +70,10 @@ SW_TEST_CASE( DynamicLibraryTest, EmptyAndMissingLibraryFindNothing )
     SW_EXPECT_TRUE( DynamicLibraryView{}.findSymbol( AlwaysLoadedLibrary::kSymbol ) == nullptr );
     SW_EXPECT_FALSE( DynamicLibraryView::findLoadedAndPin( "sw_no_such_library_for_test" ).isValid() );
 }
+
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
 // 늘 올라와 있는 시스템 라이브러리 이름을 정하지 않은 플랫폼이다 — 형식 검사(static_assert)만 본다.
 #else
     #error "Unsupported platform"
 #endif
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDocumentAutosave )
+
 namespace
 {
     struct EditorDocumentAutosaveTestInternal
@@ -159,3 +161,5 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     if ( listEntry.empty() == false )
         SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSelectionTopLevel )
+
 namespace
 {
     struct EditorSelectionTopLevelTestInternal
@@ -74,3 +76,5 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildWithoutPickedAncestorStays )
     SW_REQUIRE_TRUE( listTop.size() == 1u );
     SW_EXPECT_TRUE( listTop[0] == pChild );
 }
+
+SW_TEST_FILE_END()

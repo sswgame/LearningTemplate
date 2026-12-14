@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOpenGLVertexAttribShadow )
+
 using namespace sw;
 
 namespace
@@ -52,3 +54,5 @@ SW_TEST_CASE( OpenGLVertexAttribShadowTest, ResetRebindsEverything )
     SW_EXPECT_TRUE( shadow.update( 1, makeEntry( 9, 0 ) ) );
     SW_EXPECT_TRUE( shadow.update( constant::render::kVertexAttributeCount, makeEntry( 9, 0 ) ) ); // 범위 밖은 늘 건다
 }
+
+SW_TEST_FILE_END()

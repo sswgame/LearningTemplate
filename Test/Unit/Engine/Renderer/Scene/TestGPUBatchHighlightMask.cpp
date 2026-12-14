@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUBatchHighlightMask )
+
 using namespace sw;
 
 namespace
@@ -90,3 +92,5 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirS
     SW_EXPECT_FALSE( FrameRecorder::shouldDrawHighlightBatch( outlinePass, silhouette ) );
     SW_EXPECT_TRUE( FrameRecorder::shouldDrawHighlightBatch( opaquePass, plain ) );
 }
+
+SW_TEST_FILE_END()

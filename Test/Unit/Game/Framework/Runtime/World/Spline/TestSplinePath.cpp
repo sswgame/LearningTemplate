@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestSplinePath )
+
 using namespace sw;
 
 namespace
@@ -213,3 +215,5 @@ SW_TEST_CASE( SplinePathTest, DegenerateCurveStaysFinite )
     path.sampleUniform( 1.0f, listSample );
     SW_EXPECT_TRUE( listSample.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIBufferTransitionBatch )
+
 using namespace sw;
 
 /** @brief [RHIBufferTransitionBatchTest] 같은 버퍼는 하나로 합쳐 나중 상태가 이기고, 핸들 0 은 넣지 않습니다. */
@@ -39,3 +41,5 @@ SW_TEST_CASE( RHIBufferTransitionBatchTest, FlushIssuesOneCall )
     SW_EXPECT_EQUAL( commands._transitionCount, 3u );
     SW_EXPECT_TRUE( batch.getPending().empty() );
 }
+
+SW_TEST_FILE_END()

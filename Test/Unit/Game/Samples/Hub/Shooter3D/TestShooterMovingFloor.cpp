@@ -16,6 +16,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestShooterMovingFloor )
+
 using namespace sw;
 
 namespace
@@ -432,3 +434,5 @@ SW_TEST_CASE( ShooterFloorRewindTest, ShotsHitTheBodyWhereTheShooterSawItOnTheFl
     SW_EXPECT_EQUAL( 1u, pShooter->getShotCount() );
     SW_EXPECT_EQUAL( 1u, pShooter->getHitCount() );
 }
+
+SW_TEST_FILE_END()

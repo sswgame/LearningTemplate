@@ -14,6 +14,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestTickInterval )
+
 using namespace sw;
 
 namespace
@@ -193,3 +195,5 @@ SW_TEST_CASE( TickIntervalTest, InvalidSubTickIntervalIsRefused )
     TickIntervalRig rig{ true, false };
     SW_EXPECT_FALSE( ComponentTestAccess::registerSubTick( *rig._listComponent[0], TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
 }
+
+SW_TEST_FILE_END()

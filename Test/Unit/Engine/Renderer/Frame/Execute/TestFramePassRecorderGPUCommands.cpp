@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFramePassRecorderGPUCommands )
+
 // GPU 가 간접 인자 개수를 맡을지 — 주 시점을 컬링할 수 없는 프레임은 업로드 앞에서 CPU 개수 길로 보낸다(지난 프레임의 GPU 개수로 그리지 않는다).
 
 using namespace sw;
@@ -37,3 +39,5 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainViewWithoutCullConstantsKeep
     SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( false, true, mainView ) );
     SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( true, false, mainView ) );
 }
+
+SW_TEST_FILE_END()

@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+SW_TEST_FILE_BEGIN( TestUIPreviewLogic )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -745,3 +747,5 @@ SW_TEST_CASE( UIPreviewLogicTest, DevicePresetPicksScreenTags )
 
     SW_EXPECT_FALSE( uiScaleSettings.makeScreenTags( UIViewport{} ).has_value() );
 }
+
+SW_TEST_FILE_END()

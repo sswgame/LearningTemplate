@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
+
 using namespace sw;
 
 namespace
@@ -236,3 +238,5 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthMachine().getHealth() );
     test._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

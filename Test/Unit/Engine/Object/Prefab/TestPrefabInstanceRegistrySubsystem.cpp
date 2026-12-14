@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabInstanceRegistrySubsystem )
+
 using namespace sw;
 
 // 놓은 부품의 항목은 지연 파괴의 소멸 알림(`onObjectsDestroyed`)이 지운다. 삭제 대기 중인 부품과 다른 부품의 항목은 남는다.
@@ -34,3 +36,5 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, DestroyedPartsAreForgottenOnRelease )
     SW_EXPECT_TRUE( registry.findNestedPart( partID ) == nullptr );
     SW_EXPECT_NOT_NULL( registry.findNestedPart( keptID ) );
 }
+
+SW_TEST_FILE_END()

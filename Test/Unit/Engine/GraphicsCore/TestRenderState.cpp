@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderState )
+
 // RenderStateTest — 렌더 상태의 검사 · 머티리얼 덮어쓰기: 잘못된 조합의 이유, 읽기 두 번으로 만든 덮어쓰기의 칸 마스크, 패스 범위(컬만 · 고정 · 블렌드까지)와
 // 패스가 쥔 칸(깊이 테스트 · 앞면 컬링)의 우선, 블렌드 타깃 퍼뜨리기, 불투명 그리기 띠 판정(nogpu).
 
@@ -198,3 +200,5 @@ SW_TEST_CASE( RenderStateTest, HashIgnoresSignedZeroAndReservedBits )
     { state._slopeScaledDepthBias = -0.0f; } );
     SW_EXPECT_EQUAL( positiveOverride.computeHash(), negativeOverride.computeHash() );
 }
+
+SW_TEST_FILE_END()

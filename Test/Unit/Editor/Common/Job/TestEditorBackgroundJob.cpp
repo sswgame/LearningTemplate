@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorBackgroundJob )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -83,3 +85,5 @@ SW_TEST_CASE( EditorExternalToolJobTest, ScriptCommandAndIdleJob )
     job.cancelAndWait(); // 도는 것이 없어도 부를 수 있다
     SW_EXPECT_FALSE( job.isPending() );
 }
+
+SW_TEST_FILE_END()

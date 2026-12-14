@@ -8,6 +8,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestCountdown )
+
 using namespace sw;
 
 // 결함 이력 모양 1(쿨다운 · 지속 시간에 실제 시간 · 맨 float 가 흘렀다 — a67dcef0 · 308250fe): 게임 시간만 받고, 한 걸음은 게임 시간으로 넓어진다.
@@ -210,3 +212,5 @@ SW_TEST_CASE( CountdownTest, RateAccumulatorCarriesTheFractionAcrossSteps )
     cost.reset();
     SW_EXPECT_NEAR( 0.0f, cost.getFraction(), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

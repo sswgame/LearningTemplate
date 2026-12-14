@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStringTable )
+
 /**
  * @brief [StringTableTest] 같은 UI 키에 언어마다 값을 넣으면 값이 바뀌고 키 수는 그대로다 — 한국어 · 영어 · 일본어 · 중국어 · 독일어 · 러시아어
  */
@@ -60,3 +62,5 @@ SW_TEST_CASE( StringTableTest, RuntimeLanguageSwitchingOnSameUIKeys )
     SW_EXPECT_TRUE( stringTable.empty() );
     SW_EXPECT_EQUAL( size_t( 0 ), stringTable.size() );
 }
+
+SW_TEST_FILE_END()

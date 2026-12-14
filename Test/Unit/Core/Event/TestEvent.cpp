@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestEvent )
+
 namespace
 {
     /** @brief 고정 ID 이벤트(`SW_REGISTER_EVENT_ID`) 테스트가 쓰는 엔진 예약 구간(1..255)의 번호입니다. */
@@ -504,3 +506,5 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
     SW_EXPECT_TRUE( pMoved->_next.load() == nullptr );
     pMoved->~CloseProbeEvent();
 }
+
+SW_TEST_FILE_END()

@@ -19,6 +19,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainCollider )
+
 using namespace sw;
 
 namespace
@@ -122,3 +124,5 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     SW_EXPECT_EQUAL( 1u, pCollider->getBodyCount() );
     SW_EXPECT_EQUAL( 0u, restart ); // 셰이프가 바뀌며 깨운 상자도 같은 접촉을 잇는다
 }
+
+SW_TEST_FILE_END()

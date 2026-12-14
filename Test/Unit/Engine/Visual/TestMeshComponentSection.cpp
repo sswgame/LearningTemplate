@@ -14,6 +14,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestMeshComponentSection )
+
 using namespace sw;
 
 /**
@@ -67,3 +69,5 @@ SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
     SW_EXPECT_TRUE( pMesh->getMesh() == mesh );
     SW_EXPECT_TRUE( mesh->findSectionIndex( pMesh->getSectionName() ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestByteReader )
+
 using namespace sw;
 
 SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
@@ -351,3 +353,5 @@ SW_TEST_CASE( ByteStreamTest, ValueReadsPastTheEndReturnEmptyAndFail )
         SW_EXPECT_TRUE( reader.hasFailed() );
     }
 }
+
+SW_TEST_FILE_END()

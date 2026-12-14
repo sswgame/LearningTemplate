@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGLTextureUnitLimits )
+
 // shaderslot::gl::validateTextureUnits — OpenGLRHIDevice 초기화가 GL 이 보고한 텍스처 유닛 수로 백엔드를 받는지 가르는 판정.
 // 결합 유닛은 엔진 칸 끝(머티리얼 t16..t31 위 엔진 t32..)까지, 프래그먼트 유닛은 한 셰이더의 샘플러 예산만큼이다.
 
@@ -50,3 +52,5 @@ SW_TEST_CASE( GLTextureUnitLimitsTest, FragmentBelowBudgetFails )
     SW_EXPECT_EQUAL( TextureUnitCheck::Fragment, validateTextureUnits( 16, 192 ) );
     SW_EXPECT_EQUAL( TextureUnitCheck::Fragment, validateTextureUnits( static_cast<int32>( shaderslot::gl::kFragmentTextureUnitBudget ) - 1, 192 ) );
 }
+
+SW_TEST_FILE_END()

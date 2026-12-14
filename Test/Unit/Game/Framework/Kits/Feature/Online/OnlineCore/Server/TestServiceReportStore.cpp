@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestServiceReportStore )
+
 using namespace sw;
 
 namespace
@@ -208,3 +210,5 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
                     ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( transaction.isEmpty() );
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDDSLoader )
+
 using namespace sw;
 
 // DDSLoaderTest — DDS 머리 읽기: 쓰는 쪽(ImageFileWriter)과의 DX10 왕복, 옛 머리의 FourCC · D3DFMT 정수 · RGB 마스크가 가리키는 DXGI 형식,
@@ -501,3 +503,5 @@ SW_TEST_CASE( DDSLoaderTest, MipLayoutRejectsMipsLargerThanItsRange )
     const expected<TextureMipLayout> layout   = TextureMipLayout::parse( header.data(), header.size(), fileSize );
     SW_EXPECT_FALSE( layout.has_value() );
 }
+
+SW_TEST_FILE_END()

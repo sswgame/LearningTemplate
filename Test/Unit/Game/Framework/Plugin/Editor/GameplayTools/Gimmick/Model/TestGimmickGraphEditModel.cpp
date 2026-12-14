@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickGraphEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -34,3 +36,5 @@ SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
     SW_EXPECT_EQUAL( *moverID, listIssue[0]._nodeID );
 }
+
+SW_TEST_FILE_END()

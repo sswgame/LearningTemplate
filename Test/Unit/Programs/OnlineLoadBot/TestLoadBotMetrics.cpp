@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLoadBotMetrics )
+
 using namespace sw;
 
 /**
@@ -48,3 +50,5 @@ SW_TEST_CASE( LoadBotMetricsTest, PushesAndConnectionsAreCountedSeparately )
     SW_EXPECT_EQUAL( int64( 1 ), metrics.getFailedConnectionCount() );
     SW_EXPECT_EQUAL( int64( 1 ), metrics.getDisconnectCount() );
 }
+
+SW_TEST_FILE_END()

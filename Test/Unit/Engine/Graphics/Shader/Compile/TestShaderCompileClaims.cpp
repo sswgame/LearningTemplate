@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestShaderCompileClaims )
+
 using namespace sw;
 
 /**
@@ -37,3 +39,5 @@ SW_TEST_CASE( ShaderCompileClaimsTest, OneThreadHoldsATextAtATime )
     second.join();
     SW_EXPECT_EQUAL( 0u, maxInsideCount.load() );
 }
+
+SW_TEST_FILE_END()

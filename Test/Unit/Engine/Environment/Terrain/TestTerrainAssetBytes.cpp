@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainAssetBytes )
+
 using namespace sw;
 
 /** @brief [TerrainAssetBytesTest] 하이트필드는 왕복하고, 어느 길이로 잘려도 · 해상도를 꾸며도 · 뒤에 남아도 거절한다 */
@@ -136,3 +138,5 @@ SW_TEST_CASE( TerrainAssetBytesTest, EditorSaveRoundTripKeepsBytes )
         currentBytes = savedBytes;
     }
 }
+
+SW_TEST_FILE_END()

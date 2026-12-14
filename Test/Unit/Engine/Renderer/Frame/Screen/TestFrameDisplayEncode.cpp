@@ -15,6 +15,8 @@
 #include "Unit/Engine/Renderer/Frame/FrameRendererTestAccess.h"
 #include "Unit/Engine/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestFrameDisplayEncode )
+
 using namespace sw;
 
 /**
@@ -155,3 +157,5 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
     SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
+
+SW_TEST_FILE_END()

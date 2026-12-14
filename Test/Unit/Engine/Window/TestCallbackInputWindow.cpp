@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCallbackInputWindow )
+
 using namespace sw;
 
 namespace
@@ -155,3 +157,5 @@ SW_TEST_CASE( CallbackInputWindowTest, SendFocusEventTakesTheInputPath )
     SW_EXPECT_TRUE( listKind[1] == PlatformInputKind::FocusLost );
     SW_EXPECT_FALSE( window.hasFocus() );
 }
+
+SW_TEST_FILE_END()

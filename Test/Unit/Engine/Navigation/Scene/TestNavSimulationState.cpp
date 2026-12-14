@@ -25,6 +25,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavSimulationState )
+
 using namespace sw;
 
 namespace
@@ -645,3 +647,5 @@ SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
     SW_REQUIRE_NOT_NULL( pRestoredMesh );
     SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
 }
+
+SW_TEST_FILE_END()

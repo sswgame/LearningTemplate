@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 
+SW_TEST_FILE_BEGIN( TestAudioVolumes )
+
 using namespace sw;
 
 /** @brief [AudioVolumesTest] 상자 앰비언트는 안에 선 리스너의 자리에서, 밖의 리스너에게는 가장자리에서, 구는 표면에서, 점은 제 자리에서 소리가 난다 */
@@ -118,3 +120,5 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     SW_EXPECT_NEAR( 0.0f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
     sceneAudio.setAudioEngine( nullptr );
 }
+
+SW_TEST_FILE_END()

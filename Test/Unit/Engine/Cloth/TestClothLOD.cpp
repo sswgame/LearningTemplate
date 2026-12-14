@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestClothLOD )
+
 using namespace sw;
 
 // 천 LOD — 애니메이션 LOD 등급(그래프 · 리그 노드의 max_lod 와 같은 축)으로 반복 수를 낮추고 _maxLOD 를 넘으면 내린다. 내린 동안은 쉬는 격자다.
@@ -95,3 +97,5 @@ SW_TEST_CASE( ClothLODTest, GradeComesFromTheSkeletalMesh )
     SW_EXPECT_FALSE( pCape->isSimulatedAtLOD( pCape->readLODGrade() ) );
     SW_EXPECT_EQUAL( uint8( 0 ), pCurtain->readLODGrade() ); // 다른 오브젝트의 등급은 읽지 않는다
 }
+
+SW_TEST_FILE_END()

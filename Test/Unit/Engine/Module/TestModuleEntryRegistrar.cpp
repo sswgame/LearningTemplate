@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleEntryRegistrar )
+
 using namespace sw;
 
 namespace
@@ -82,3 +84,5 @@ SW_TEST_CASE( ModuleEntryRegistrar, DetachSkipsRefusedEntry )
     SW_EXPECT_EQUAL( 1, registry._addCount );
     SW_EXPECT_EQUAL( 0, registry._removeCount );
 }
+
+SW_TEST_FILE_END()

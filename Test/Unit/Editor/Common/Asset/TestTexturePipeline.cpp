@@ -22,6 +22,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTexturePipeline )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -372,3 +374,5 @@ SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs 
     SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_splat1.png" ) } ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
+
+SW_TEST_FILE_END()

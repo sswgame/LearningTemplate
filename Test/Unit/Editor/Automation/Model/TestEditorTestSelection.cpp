@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorTestSelection )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -186,3 +188,5 @@ SW_TEST_CASE( EditorScenarioListTest, ChoiceFollowsThePathAcrossRefresh )
     list.setFromFiles( { root.join( "x/automation/a.scenario.xml" ) }, root );
     SW_EXPECT_TRUE( list.getChosen().empty() );
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMath )
+
 using namespace sw;
 
 // roundUpToPowerOfTwo: 0 · 1 은 1, 2의 거듭제곱은 그대로, 사이 값은 위로, 담기지 않으면 0.
@@ -1089,11 +1091,11 @@ SW_TEST_CASE( MathTest, QuaternionSwingTwistRecomposesAndFromToKeepsSmallAngles 
     SW_EXPECT_TRUE( twist == quaternion::Identity );
     SW_EXPECT_TRUE( swing == halfTurn );
 
-    const float3     from  = float3::UnitZ;
-    const float3     to    = float3( 0.0005f, 0.0f, 1.0f ).normalize(); // 약 0.03°
-    const quaternion small = quaternion::fromToRotation( from, to );
-    SW_EXPECT_TRUE( float3::transform( from, small ).nearEqual( to, 1e-6f ) );
-    SW_EXPECT_TRUE( small._y > 0.0f );
+    const float3     from     = float3::UnitZ;
+    const float3     to       = float3( 0.0005f, 0.0f, 1.0f ).normalize(); // 약 0.03°
+    const quaternion tinyTurn = quaternion::fromToRotation( from, to );     // `small` 은 Windows rpcndr.h 매크로라 묶음에서 앞 TU 가 연 Windows.h 에 걸린다
+    SW_EXPECT_TRUE( float3::transform( from, tinyTurn ).nearEqual( to, 1e-6f ) );
+    SW_EXPECT_TRUE( tinyTurn._y > 0.0f );
 }
 
 /** @brief [MathTest] 행렬 isFinite 는 열여섯 성분 어디의 NaN 이든 잡고, orthogonalize 는 스케일 · 기울임을 빼 직교 회전을 남기며 거울(행렬식 음수)과 이동을 지킨다 */
@@ -1146,3 +1148,5 @@ SW_TEST_CASE( MathTest, RayGetPointWalksAlongTheDirection )
     SW_EXPECT_TRUE( ray.getPoint( 2.5f ) == float3( 1.0f, 0.0f, 2.5f ) );
     SW_EXPECT_TRUE( ray.getPoint( 0.0f ) == ray._origin );
 }
+
+SW_TEST_FILE_END()

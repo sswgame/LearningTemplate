@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBlendSpace )
+
 using namespace sw;
 
 namespace
@@ -275,3 +277,5 @@ SW_TEST_CASE( BlendSpaceTest, CoincidentSamplesAreDetected )
     SW_EXPECT_TRUE( line.hasValidAxisRange() );
     SW_EXPECT_TRUE( line.hasCoincidentSamples() );
 }
+
+SW_TEST_FILE_END()

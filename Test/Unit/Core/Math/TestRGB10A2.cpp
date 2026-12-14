@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRGB10A2 )
+
 /**
  * @brief [RGB10A2Test] 비트 배치 — R 은 낮은 10 비트, G 는 10..19, B 는 20..29, A 는 위쪽 2 비트(DXGI R10G10B10A2_UNORM)
  */
@@ -112,3 +114,5 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
 
 // 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
 static_assert( sw::RGB10A2::fromRaw( 1u, 2u, 3u, 3u ).getPacked() == 0xC0300801u, "R 은 낮은 비트, A 는 높은 두 비트다" );
+
+SW_TEST_FILE_END()

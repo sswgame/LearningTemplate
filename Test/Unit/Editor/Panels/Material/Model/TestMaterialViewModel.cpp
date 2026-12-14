@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -42,3 +44,5 @@ SW_TEST_CASE( MaterialViewModelTest, WriteFloatsKeepsFloat32Precision )
     MaterialViewModel::writeFloats( written, arrValue, 4 );
     SW_EXPECT_TRUE( written == "0.12345679,1,-2.5,123456.79" );
 }
+
+SW_TEST_FILE_END()

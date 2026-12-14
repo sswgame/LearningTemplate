@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSharedVectorPool )
+
 using namespace sw;
 
 /**
@@ -30,3 +32,5 @@ SW_TEST_CASE( SharedVectorPoolTest, ReusesOnlyReleasedVectors )
     SW_EXPECT_TRUE( third->empty() );
     SW_EXPECT_EQUAL( 2u, pool.getSlotCount() );
 }
+
+SW_TEST_FILE_END()

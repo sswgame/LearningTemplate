@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScenePersistentObjects )
+
 using namespace sw;
 
 namespace
@@ -166,3 +168,5 @@ SW_TEST_CASE( ScenePersistentObjectsTest, EndedGameInstanceForgetsTheMarks )
     SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( rootID ) == nullptr );
     sceneManager.setWorldPlaying( false );
 }
+
+SW_TEST_FILE_END()

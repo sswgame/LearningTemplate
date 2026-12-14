@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModulesViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -216,3 +218,5 @@ SW_TEST_CASE( ModulesViewModelLoadTest, EveryListedKindHasANameAndOnlyEditorAndG
         SW_EXPECT_TRUE( ( kind == ModuleKind::Editor || kind == ModuleKind::Game ) == ModulesViewModel::isLocked( kind ) );
     }
 }
+
+SW_TEST_FILE_END()

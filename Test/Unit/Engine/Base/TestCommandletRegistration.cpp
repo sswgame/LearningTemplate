@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCommandletRegistration )
+
 using namespace sw;
 
 namespace
@@ -104,3 +106,5 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletResult::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
 }
+
+SW_TEST_FILE_END()

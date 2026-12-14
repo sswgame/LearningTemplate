@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkyLightElements )
+
 // SkyLightElementsTest — 스카이 라이트가 프로브 버퍼(t13)에 놓이는 자리와 다시 올리는 때(CPU 쪽). 셰이더 lighting.hlsli SkyLight 가 같은 배치를 읽는다:
 // 첫 원소부터 텍셀(단계 → 행 → 열), 그 뒤 SH9 원소 일곱. 디바이스 없음(nogpu).
 
@@ -151,3 +153,5 @@ SW_TEST_CASE( SkyLightElementsTest, CollectAppendsTheSkyLightWithoutALightElemen
     SW_EXPECT_NULL( builder.getElements() );
     SW_EXPECT_NEAR( 0.0f, builder.getSkyLight()._y, 0.0f );
 }
+
+SW_TEST_FILE_END()

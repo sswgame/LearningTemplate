@@ -10,6 +10,8 @@
 #include <limits>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestHubSimulation )
+
 // 허브 규칙 — 서버가 판정하는 전투(사거리 · 재사용 대기 · 쓰러뜨림 · 다시 나기) · 채집 · 이동 상한 · 성장(단계표) · 파티(초대 · 수락 · 경험 나눔 · 떠남), 진행 바이트.
 
 using namespace sw;
@@ -366,3 +368,5 @@ SW_TEST_CASE( HubSimulationTest, InvalidRulesAreRefused )
     SW_EXPECT_LOG( "Hub.PlacementListInvalid" );
     SW_EXPECT_FALSE( world.initialize( empty ) );
 }
+
+SW_TEST_FILE_END()

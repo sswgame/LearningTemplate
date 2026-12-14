@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
+
 using namespace sw;
 
 namespace
@@ -455,3 +457,5 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitComesFromSettings )
         SW_EXPECT_NOT_EQUAL( string( "first" ), sent._deviceToken );
     }
 }
+
+SW_TEST_FILE_END()

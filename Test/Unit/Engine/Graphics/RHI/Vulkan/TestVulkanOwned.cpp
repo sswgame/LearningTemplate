@@ -13,6 +13,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestVulkanOwned )
+
 using namespace sw;
 
 namespace
@@ -120,3 +122,5 @@ SW_TEST_CASE( VulkanOwnedTest, MembersReleaseChildBeforeParent )
     VulkanHandleRelease::destroyMembers( owner ); // 빈 묶음은 놓을 것이 없다
     SW_EXPECT_EQUAL( size_t{ 2 }, log._listReleased.size() );
 }
+
+SW_TEST_FILE_END()

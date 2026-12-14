@@ -25,6 +25,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
+
 using namespace sw;
 
 namespace
@@ -265,3 +267,5 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
     SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
     SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
 }
+
+SW_TEST_FILE_END()

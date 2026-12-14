@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGBufferLayout )
+
 // G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷 · 값 풀이가 같은 표를 본다.
 
 using namespace sw;
@@ -128,3 +130,5 @@ SW_TEST_CASE( GBufferLayoutTest, VelocityIsTheFourthSlot )
     SW_EXPECT_NEAR( 0.125f, listValue[0]._value._x, 1.0e-6f );
     SW_EXPECT_NEAR( -0.25f, listValue[1]._value._x, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

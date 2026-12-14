@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationGraphEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -151,3 +153,5 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     SW_EXPECT_TRUE( lastLabel == "Remove Animation Parameter" );
     SW_EXPECT_TRUE( graph.findParameter( hashed_string( "NewTrigger2" ) ) == nullptr );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderCookSample )
+
 using namespace sw;
 
 namespace
@@ -70,3 +72,5 @@ SW_TEST_CASE( ShaderCookSampleTest, ProjectRuleFileLoads )
 {
     SW_EXPECT_TRUE( ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile ).has_value() );
 }
+
+SW_TEST_FILE_END()

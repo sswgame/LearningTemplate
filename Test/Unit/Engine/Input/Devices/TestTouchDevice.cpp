@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestTouchDevice )
+
 using namespace sw;
 
 /** @brief [TouchDeviceTest] 손가락마다 눌림 · 엣지 · 위치가 따로이고, 범위 밖 번호는 무시합니다. */
@@ -78,3 +80,5 @@ SW_TEST_CASE( TouchDeviceTest, RawEventsReachTheDevice )
 
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

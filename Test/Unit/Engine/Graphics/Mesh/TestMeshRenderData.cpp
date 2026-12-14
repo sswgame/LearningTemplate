@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestMeshRenderData )
+
 namespace
 {
     /** @brief 정점 버퍼는 만들고 인덱스 버퍼는 만들지 못하는 장치입니다(메모리가 바닥난 백엔드). */
@@ -57,3 +59,5 @@ SW_TEST_CASE( MeshRenderDataTest, ProxyLivesAndDiesWithTheMesh )
     mesh.reset();
     SW_EXPECT_EQUAL( before, sw::RHIRenderResource::getRegisteredCount() );
 }
+
+SW_TEST_FILE_END()

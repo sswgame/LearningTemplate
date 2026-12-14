@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCustomizationValueSet )
+
 using namespace sw;
 
 namespace
@@ -47,3 +49,5 @@ SW_TEST_CASE( CustomizationValueSetTest, RepeatedOrEmptyParameterFailsReadCheck 
     Internal::getList( *pList, unnamed ).push_back( Internal::makeValue( "", 1.0f ) );
     SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &unnamed ).hasError() );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServerPoseOverlaySubsystem )
+
 using namespace sw;
 
 namespace
@@ -130,3 +132,5 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, CollectsNamedTransformsInNameOrder
     string                           text;
     SW_EXPECT_FALSE( overlay.describe( text ) );
 }
+
+SW_TEST_FILE_END()

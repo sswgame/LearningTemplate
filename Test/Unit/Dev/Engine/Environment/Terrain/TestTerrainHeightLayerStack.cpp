@@ -16,6 +16,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainHeightLayerStack )
+
 using namespace sw;
 
 namespace TerrainHeightLayerTestUtil
@@ -160,3 +162,5 @@ SW_TEST_CASE( TerrainHeightLayerTest, HeightLayerLeavesTheTerrainItMovedOff )
     SW_EXPECT_EQUAL( 1u, Stack::removeLayerExcept( manager, &road, nullptr ) ); // 등록 해제: 모든 지형에서
     SW_EXPECT_NEAR( ground, pNew->getHeightfield().getSampleHeight( 4, 3 ), 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

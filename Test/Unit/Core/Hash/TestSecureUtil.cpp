@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSecureUtil )
+
 /**
  * @brief [SecureUtilTest] SipHash-2-4 가 참고 구현의 테스트 벡터와 같다(키 00..0f, 입력 00..0e · 빈 입력 · 8 바이트 경계)
  */
@@ -34,3 +36,5 @@ SW_TEST_CASE( SecureUtilTest, ConstantTimeEqualityMatchesPlainEquality )
     SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( std::string_view( "token" ), std::string_view( "tokem" ) ) );
     SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( std::string_view( "token" ), std::string_view( "token2" ) ) );
 }
+
+SW_TEST_FILE_END()

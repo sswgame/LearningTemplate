@@ -12,6 +12,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestInputMapLayerStack )
+
 using namespace sw;
 
 /**
@@ -138,3 +140,5 @@ SW_TEST_CASE( InputMapBindingRevisionTest, RebindAdvancesTheRevision )
     SW_REQUIRE_TRUE( map.resetActionToDefault( jump ) );
     SW_EXPECT_TRUE( map.getBindingRevision() != revision );
 }
+
+SW_TEST_FILE_END()

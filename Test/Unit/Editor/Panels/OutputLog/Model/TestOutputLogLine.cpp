@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOutputLogLine )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -26,3 +28,5 @@ SW_TEST_CASE( OutputLogLineTest, SourceIsAppendedOnlyWhenKnown )
     const string expected( expectedBuilder.view() );
     SW_EXPECT_TRUE( OutputLogRows::formatEntryLineWithSource( entry ) == expected );
 }
+
+SW_TEST_FILE_END()

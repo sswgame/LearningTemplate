@@ -29,6 +29,8 @@
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
+
 // 리플렉션 데이터 모델 — TypeInfo · TypeRegistry · PropertyInfo · 메타데이터.
 /**
  * @brief [ReflectionTypeRegistryTest] 등록된 클래스 조회
@@ -2362,3 +2364,5 @@ SW_TEST_CASE( ReflectionTypeInfoTest, TypeInfoCarriesTypeAlignment )
     const sw::TypeInfo copy{ info };
     SW_EXPECT_EQUAL( uint32{ 32 }, static_cast<uint32>( copy._alignment ) );
 }
+
+SW_TEST_FILE_END()

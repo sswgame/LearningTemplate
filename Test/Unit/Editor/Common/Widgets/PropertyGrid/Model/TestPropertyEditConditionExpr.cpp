@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestPropertyEditConditionExpr )
+
 // PropertyEditConditionTest — 인스펙터의 EditCondition 판정. 다른 프로퍼티 값을 따라 막고 · 숨긴다(엔진 테스트 타입 `DisplayMetaSubject` 로 본다).
 
 namespace
@@ -51,3 +53,5 @@ SW_TEST_CASE( PropertyEditConditionTest, EditConditionFollowsTheOtherProperty )
     SW_EXPECT_TRUE( getState( type, subject, "_orbitRadius" ) == sw::PropertyEditState::Disabled );
     SW_EXPECT_TRUE( getState( type, subject, "_blend" ) == sw::PropertyEditState::Enabled );
 }
+
+SW_TEST_FILE_END()

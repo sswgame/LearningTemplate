@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScheduleDebugText )
+
 using namespace sw;
 
 namespace
@@ -53,3 +55,5 @@ SW_TEST_CASE( ScheduleDebugTextTest, OutOfRangeNPCWritesNothing )
     ScheduleDebugText::describeTimeline( system, -1, text );
     SW_EXPECT_TRUE( text.empty() );
 }
+
+SW_TEST_FILE_END()

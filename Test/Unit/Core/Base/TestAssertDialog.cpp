@@ -7,6 +7,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssertDialog )
+
 using namespace sw;
 
 #if defined( SW_DO_CHECKS )
@@ -174,4 +176,6 @@ SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }
 
+
 #endif
+SW_TEST_FILE_END()

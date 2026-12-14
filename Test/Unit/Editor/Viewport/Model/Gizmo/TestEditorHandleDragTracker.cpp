@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorHandleDragTracker )
+
 namespace
 {
     struct TestDragHandle
@@ -70,3 +72,5 @@ SW_TEST_CASE( EditorHandleDragTrackerTest, IdleStepSendsNothing )
     SW_EXPECT_FALSE( tracker.step( false, false, nullptr, listCommand ) );
     SW_EXPECT_TRUE( listCommand.empty() );
 }
+
+SW_TEST_FILE_END()

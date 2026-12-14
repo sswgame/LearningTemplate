@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavClusterGraph )
+
 using namespace sw;
 
 namespace
@@ -242,3 +244,5 @@ SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._tags = "bench", ._disabledR
     SW_EXPECT_EQUAL( static_cast<size_t>( kSide * 2 - 1 ), listRoute.size() );
     SW_LOG_INFO_ID( "NavClusterGraphTest.RouteCostBench", "cluster route on a %# by %# tile grid, corner to corner: %# ns per route", kSide, kSide, nanos / static_cast<int64>( kRunCount ) );
 }
+
+SW_TEST_FILE_END()

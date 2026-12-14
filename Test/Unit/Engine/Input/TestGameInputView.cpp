@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameInputView )
+
 using namespace sw;
 
 namespace
@@ -45,3 +47,5 @@ SW_TEST_CASE( GameInputViewTest, BlocksOnlyWhatTheCaptureQueryReports )
     capture._bGameInputCaptured = true;
     SW_EXPECT_TRUE( GameInputView( inputMap, &capture ).isActionBlocked( action ) );
 }
+
+SW_TEST_FILE_END()

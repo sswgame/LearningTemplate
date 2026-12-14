@@ -7,6 +7,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestScopedWindowsHandle )
+
 // Windows 전용 케이스 — 플랫폼 폴더(`Windows/`)라 Windows 에서만 짓는다(파일 안 `#if` 를 두지 않는다).
 
 namespace
@@ -130,3 +132,5 @@ SW_TEST_CASE( ScopedWindowsHandleTest, InvalidHandleValueBecomesEmpty )
     const sw::ScopedWindowsHandle missing{ CreateFileW( L"Z:\\sw-no-such-folder\\sw-no-such-file", GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr ) };
     SW_EXPECT_FALSE( missing.isValid() );
 }
+
+SW_TEST_FILE_END()

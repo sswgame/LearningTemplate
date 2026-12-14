@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestReflectedXMLDocument )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -180,3 +182,5 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
     SW_EXPECT_FALSE( Internal::findEmitter( Internal::readInherited( document ), "Sparks" ).has_value() );
     SW_EXPECT_FALSE( Internal::findEmitter( Internal::getEffect( document ), "Sparks" ).has_value() );
 }
+
+SW_TEST_FILE_END()

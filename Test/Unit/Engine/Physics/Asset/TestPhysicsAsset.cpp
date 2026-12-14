@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsAsset )
+
 using namespace sw;
 
 namespace
@@ -68,3 +70,5 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listBody[1]._listShape.size() ) );
     SW_EXPECT_EQUAL( baseID, reloaded._baseID );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPhysicsSoftBody )
+
 using namespace sw;
 
 namespace
@@ -372,3 +374,5 @@ SW_TEST_CASE( PhysicsSoftBodyTest, DestroyedHandleStaysDead )
     pScene->destroySoftBody( first ); // 다시 지워도 새 바디는 그대로다
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );
 }
+
+SW_TEST_FILE_END()

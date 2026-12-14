@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorToolAssetSave )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -55,3 +57,5 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( read._note, string( "kept" ) );
 }
+
+SW_TEST_FILE_END()

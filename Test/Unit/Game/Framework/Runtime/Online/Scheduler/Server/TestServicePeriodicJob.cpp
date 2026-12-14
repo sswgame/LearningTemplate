@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServicePeriodicJob )
+
 /**
  * @brief [ServicePeriodicJobTest] 주기가 있으면 첫 틱에 한 번, 도는 중에는 다시 시작하지 않고, 주기가 지나거나 요청되면 다시 돈다
  */
@@ -72,3 +74,5 @@ SW_TEST_CASE( ServicePeriodicJobTest, ZeroPeriodRunsOnRequestAndHandsBackHeldRun
     SW_EXPECT_EQUAL( uint64{ 7 }, taken._runToken );
     SW_EXPECT_FALSE( job.takeHeldRun( taken ) ); // 한 번만 돌려준다
 }
+
+SW_TEST_FILE_END()

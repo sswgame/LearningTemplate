@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestTagIndex )
+
 using namespace sw;
 
 namespace
@@ -136,3 +138,5 @@ SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
     SW_EXPECT_TRUE( tags.hasTag( first, TagMatch::Exact ) );
     SW_EXPECT_TRUE( tags.hasTag( second, TagMatch::Exact ) );
 }
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDragPayload )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -44,3 +46,5 @@ SW_TEST_CASE( EditorDragPayloadTest, PayloadCopiesAsBytes )
     SW_EXPECT_TRUE( copied._kind == EditorPayloadKind::GameObject );
     SW_EXPECT_EQUAL( source._id, copied._id );
 }
+
+SW_TEST_FILE_END()

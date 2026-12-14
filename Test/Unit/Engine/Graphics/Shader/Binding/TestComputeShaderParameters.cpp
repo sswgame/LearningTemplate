@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestComputeShaderParameters )
+
 using namespace sw;
 
 namespace
@@ -155,3 +157,5 @@ SW_TEST_CASE( ComputeShaderParametersTest, PipelineResolvedForAnotherShaderIsNot
     SW_EXPECT_LOG( "ComputeShaderBindings.PipelineTableMismatch" );
     SW_EXPECT_FALSE( ComputeShaderParameters<TestComputeShader>{}.apply( context, pipeline ) );
 }
+
+SW_TEST_FILE_END()

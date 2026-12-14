@@ -23,6 +23,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
+SW_TEST_FILE_BEGIN( TestTexture2DStableSRV )
+
 using namespace sw;
 using sw::test::FakeBindlessFactory;
 
@@ -455,3 +457,5 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     cache.releaseStandInTextures();
     cache.linkDevice( nullptr );
 }
+
+SW_TEST_FILE_END()

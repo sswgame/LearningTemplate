@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTextureStreamingPolicy )
+
 // 텍스처 밉 스트리밍 정책(R6-2) — 예산을 넘으면 화면에서 작은 것부터 내리고, 아래면 화면에서 큰 것부터 필요한 밉까지 올리며, 경계에서 흔들리지 않는다.
 
 using namespace sw;
@@ -178,3 +180,5 @@ SW_TEST_CASE( TextureStreamingPolicyTest, BoundaryOscillationIsDamped )
     TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, kOtherUnderBudget + Util::sumResident( listCandidate ), kBudget, config, listDecision );
     SW_EXPECT_TRUE( listDecision.empty() );
 }
+
+SW_TEST_FILE_END()

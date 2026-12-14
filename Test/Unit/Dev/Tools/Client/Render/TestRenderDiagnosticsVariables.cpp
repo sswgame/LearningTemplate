@@ -16,6 +16,8 @@ namespace sw
     SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice ); // `RenderDiagnosticsVariables.cpp` 가 정의한다
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestRenderDiagnosticsVariables )
+
 using namespace sw;
 
 /**
@@ -59,3 +61,5 @@ SW_TEST_CASE( RenderFrameVariablesTest, SwitchesOverrideTheCapturedSettings )
     SW_EXPECT_EQUAL( uint8{ SW_TRUE }, RenderFrameSettings::capture()._bDrawMerge );
     gv_drawMerge = bPrevious;
 }
+
+SW_TEST_FILE_END()

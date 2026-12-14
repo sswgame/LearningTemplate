@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVisualizerLabels )
+
 /**
  * @brief [VisualizerLabelTest] 엔진 · 에디터 프로젝트와 올라온 모듈의 현지화 프로젝트를 맞추면 등록된 모든 시각화의 라벨과 툴팁이 풀린다
  * @details 음성 대조: 모듈 프로젝트를 맞추지 않으면(`syncModuleProjects` 를 빼면) 확장 모듈이 제 표에 둔 키가 풀리지 않아 이 검사가 진다.
@@ -31,3 +33,5 @@ SW_TEST_CASE( VisualizerLabelTest, EveryRegisteredLabelResolvesAfterModuleProjec
         SW_EXPECT_NOT_NULL( loc.findString( sw::hashed_string( visualizer._pTooltip ) ) );
     }
 }
+
+SW_TEST_FILE_END()

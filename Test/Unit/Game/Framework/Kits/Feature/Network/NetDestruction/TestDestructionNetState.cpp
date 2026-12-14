@@ -13,6 +13,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestDestructionNetState )
+
 using namespace sw;
 
 /** @brief [DestructionNetStateTest] 이벤트는 실수까지 비트 그대로 돌아오고, 등록 밖 피해 종류와 NaN 은 쓰지 않는다. */
@@ -87,3 +89,5 @@ SW_TEST_CASE( DestructionNetStateTest, MovingPoseQuantizesWithinStepAndRangeMatc
     BitWriter infiniteWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( infinite, infiniteWriter ) );
 }
+
+SW_TEST_FILE_END()

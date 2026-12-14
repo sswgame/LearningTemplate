@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneWatches )
+
 using namespace sw;
 
 namespace
@@ -52,3 +54,5 @@ SW_TEST_CASE( SceneWatchesTest, FarPositionsSaturateInsteadOfOverflowing )
     SW_REQUIRE_TRUE( readTransformHash( *pWatch, 12.5f, second ) );
     SW_EXPECT_EQUAL( first, second );
 }
+
+SW_TEST_FILE_END()

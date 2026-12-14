@@ -10,6 +10,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestShaderReflectionSPIRV )
+
 // ShaderReflectionSPIRVTest — SPIR-V 리플렉션: 손으로 지은 모듈에서 cbuffer 멤버 이름 · 오프셋 · 타입(정사각 아닌 행렬 포함), 깨진 길이 · 고리 진 타입에서도 멈추지 않기(nogpu).
 
 using namespace sw;
@@ -330,3 +332,5 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, StorageWritesNeedStageStoreFeature )
     SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( kFragment, SPIRVStorageClass::Uniform, false ).toBytes() ) );                                    // 상수 버퍼는 쓸 수 없다
     SW_EXPECT_EQUAL( kNone, ShaderReflectionUtil::findSPIRVDeviceFeatures( makeStoreModule( static_cast<SPIRVExecutionModel>( 5u ), SPIRVStorageClass::StorageBuffer, false ).toBytes() ) ); // 컴퓨트는 기능이 없다
 }
+
+SW_TEST_FILE_END()

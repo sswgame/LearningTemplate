@@ -23,6 +23,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestTaskSubsystem )
+
 namespace
 {
     /** @brief 테스트가 쓰는 최대 대기 시간. 정상 동작은 수 밀리초면 끝난다. */
@@ -2661,3 +2663,5 @@ SW_TEST_CASE( TaskManagerTest, TaskValueRejectsSameSizedOtherType )
     SW_EXPECT_TRUE( value.getPointer<float32>() == nullptr );
     SW_EXPECT_TRUE( value.getPointer<uint32>() == nullptr );
 }
+
+SW_TEST_FILE_END()

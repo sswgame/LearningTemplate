@@ -22,6 +22,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( PanelToolWindowSelfTests )
+
     namespace
     {
         struct PanelToolWindowSelfTestsInternal
@@ -127,9 +129,15 @@ namespace sw::editor
             };
         };
     } // namespace
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( PanelToolWindowSelfTests )
+
     SW_EDITOR_SELF_TEST( panels, toolWindowsOpenAtAUsableSize, &PanelToolWindowSelfTestsInternal::ToolWindowTestState::runToolWindowsOpenAtAUsableSize )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

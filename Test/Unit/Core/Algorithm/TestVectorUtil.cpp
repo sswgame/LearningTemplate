@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVectorUtil )
+
 namespace
 {
     struct KeyedItem
@@ -306,3 +308,5 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
                         {2, 8}
     } ) == nullptr );
 }
+
+SW_TEST_FILE_END()

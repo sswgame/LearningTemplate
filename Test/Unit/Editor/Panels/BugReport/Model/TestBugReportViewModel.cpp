@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBugReportViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -65,3 +67,5 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
     model.gather( state );
     SW_EXPECT_TRUE( state._listRow.empty() );
 }
+
+SW_TEST_FILE_END()

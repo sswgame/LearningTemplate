@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestValueNoise )
+
 // ValueNoiseTest: 좌표 해시(`sw::RandomMix::hashCoord`. 상태 없음, 좌표 · 씨앗에 민감, constexpr)와 값 노이즈(격자점 = 해시, 0..1, 연속, 옥타브 1 미만은 1), 1D · 3D 값 노이즈와 1D 펄린(-1..1, 연속). nogpu.
 
 /**
@@ -103,3 +105,5 @@ SW_TEST_CASE( ValueNoiseTest, SignedNoiseClampsHugeInputAndRepeats )
     SW_EXPECT_EQUAL( sw::ValueNoise::samplePerlin1D( 3.7f, 9u ), sw::ValueNoise::samplePerlin1D( 3.7f, 9u ) );
     SW_EXPECT_NOT_EQUAL( sw::ValueNoise::samplePerlin1D( 3.7f, 9u ), sw::ValueNoise::samplePerlin1D( 3.7f, 10u ) );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineServerCallTable )
+
 // OnlineServerCallTableTest — 서버 호출 표: 응답은 한 번이고 어느 순서로 끝나도 남은 수가 맞다(nogpu).
 
 using namespace sw;
@@ -76,3 +78,5 @@ SW_TEST_CASE( OnlineServerCallTableTest, OverLimitCountsTheCallJustOpened )
     SW_EXPECT_FALSE( table.isOverLimit( 2 ) );
     table.clear();
 }
+
+SW_TEST_FILE_END()

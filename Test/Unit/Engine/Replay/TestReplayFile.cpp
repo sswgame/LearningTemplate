@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestReplayFile )
+
 using namespace sw;
 
 namespace
@@ -151,3 +153,5 @@ SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
     SW_EXPECT_FALSE( file.readFile( cutPath, kBuildID ) );
     SW_EXPECT_TRUE( isSentinel( file ) );
 }
+
+SW_TEST_FILE_END()

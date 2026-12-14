@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
 
+SW_TEST_FILE_BEGIN( TestHousingLayout )
+
 using namespace sw;
 
 namespace
@@ -438,3 +440,5 @@ SW_TEST_CASE( HousingLayoutTest, RayProjectsOntoTheLevelFloor )
     SW_EXPECT_NEAR( -1.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, position._y, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

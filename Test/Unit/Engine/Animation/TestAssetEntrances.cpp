@@ -29,6 +29,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestAssetEntrances )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -287,3 +289,5 @@ SW_TEST_CASE( AssetEntranceTest, FormatSaveKeepsConditionsInTheFile )
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( saved, path.str() ) );
     SW_EXPECT_EQUAL( profile.toXML(), reread.toXML() );
 }
+
+SW_TEST_FILE_END()

@@ -32,6 +32,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( HierarchyInputSelfTests )
+
     namespace
     {
         struct HierarchyInputSelfTestsInternal
@@ -309,4 +311,6 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( input, hierarchySearchTyping, &HierarchyInputSelfTestsInternal::TypingTestState::runHierarchySearchTyping )
     SW_EDITOR_SELF_TEST( hierarchy, visibilityToggleFits, &HierarchyInputSelfTestsInternal::ToggleTestState::runVisibilityToggleFits )
     SW_EDITOR_SELF_TEST( hierarchy, selectedRowLeavesTheToggleVisible, &HierarchyInputSelfTestsInternal::RowTestState::runSelectedRowLeavesTheToggleVisible )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

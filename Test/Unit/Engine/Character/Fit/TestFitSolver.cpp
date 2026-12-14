@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFitSolver )
+
 using namespace sw;
 
 // 피팅 풀이(FitSolver)의 삼각형 자르기 — 바깥 겹의 숨김 영역이 안쪽 몸을 지우고, 남는 쪽과의 경계 한 겹은 남긴다. 디바이스 없음(nogpu).
@@ -93,3 +95,5 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
     }
     SW_EXPECT_EQUAL( 0u, result._listPart[1]._cutTriangleCount );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestXMLWriter )
+
 /**
  * @brief [XMLWriterTest] 속성 값과 글은 이스케이프되고, 다시 읽으면 같은 값이다
  */
@@ -169,3 +171,5 @@ SW_TEST_CASE( XMLWriterTest, AttributeEscapeRoundTripsThroughUnescape )
     SW_EXPECT_EQUAL( sw::string( "a&amp;b&lt;c&gt;d&quot;e'f&#9;g&#10;h&#13;i \xEA\xB0\x80" ), escaped );
     SW_EXPECT_EQUAL( value, sw::XMLDocument::unescapeString( escaped ) );
 }
+
+SW_TEST_FILE_END()

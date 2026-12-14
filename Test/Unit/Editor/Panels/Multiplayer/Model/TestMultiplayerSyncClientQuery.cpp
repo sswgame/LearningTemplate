@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMultiplayerSyncClientQuery )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -241,3 +243,5 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareWithoutASourceRepor
     SW_EXPECT_FALSE( _model.isWaitingForObjects() );
     SW_EXPECT_FALSE( _compare.hasObjectComparison() );
 }
+
+SW_TEST_FILE_END()

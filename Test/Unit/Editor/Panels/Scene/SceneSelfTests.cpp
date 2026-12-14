@@ -32,6 +32,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( SceneSelfTests )
+
     namespace
     {
         struct SceneSelfTestsInternal
@@ -483,13 +485,19 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( SceneSelfTests )
+
     SW_EDITOR_SELF_TEST( dock, followsWindowSize, &SceneSelfTestsInternal::DockResizeTestState::runDockFollowsWindowSize )
     SW_EDITOR_SELF_TEST( hierarchy, tagFilter, &SceneSelfTestsInternal::HierarchyTestState::runHierarchyTagFilter )
     SW_EDITOR_SELF_TEST( hierarchy, offscreenRootsKeepTheirPlace, &SceneSelfTestsInternal::OffscreenRowTestState::runHierarchyOffscreenRootsKeepTheirPlace )
     SW_EDITOR_SELF_TEST( sceneView, resizeEveryFrame, &SceneSelfTestsInternal::runSceneViewResizeEveryFrame )
     SW_EDITOR_SELF_TEST( sceneView, overlaysStayInsideTheCanvas, &SceneSelfTestsInternal::runOverlaysStayInsideTheCanvas )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

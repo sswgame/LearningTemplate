@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderScaleAdjuster )
+
 // 자동 렌더 배율 조정기 — GPU 프레임 표본으로 예산을 깨면 내리고, 하한에서 멈추고, 여유가 오래 가야 올리고, 같은 순번은 한 번만 세고,
 // 단계 뒤 표본을 버리고, 타임스탬프 없는 시계면 끄고, 틀린 설정은 거절한다. 렌더러 없는 순수 계산.
 
@@ -286,3 +288,5 @@ SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( RenderScaleAdjusterSettings{}, {} ).has_value() == false ); // 파일이 빈 칸을 남기면 거절한다(기본값이 없다)
     SW_EXPECT_NEAR( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ), kTolerance );                                // 설정 전에는 건드리지 않는다
 }
+
+SW_TEST_FILE_END()

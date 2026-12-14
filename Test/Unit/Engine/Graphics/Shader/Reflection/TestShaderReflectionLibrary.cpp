@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderReflectionLibrary )
+
 using namespace sw;
 
 // 리플렉션 매니페스트(ShaderReflectionLibrary) — 손으로 채운 리플렉션을 쓰고 다시 읽는다. 컴파일러 없음.
@@ -108,3 +110,5 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, RootConstantBytesAreTheLastMemberEnd 
     reflection._listConstantBuffer.push_back( root );
     SW_EXPECT_EQUAL( 12u, reflection.findRootConstantBytes() );
 }
+
+SW_TEST_FILE_END()

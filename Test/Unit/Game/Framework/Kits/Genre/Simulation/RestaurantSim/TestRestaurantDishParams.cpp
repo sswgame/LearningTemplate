@@ -8,6 +8,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRestaurantDishParams )
+
 using namespace sw;
 
 namespace
@@ -57,3 +59,5 @@ SW_TEST_CASE( XMLFieldsNumberListTest, RejectsAnUnreadableToken )
     SW_EXPECT_FALSE( XMLFields::readProperties<DishDef>( document.getRoot(), context )._bValid );
     (void)context.report();
 }
+
+SW_TEST_FILE_END()

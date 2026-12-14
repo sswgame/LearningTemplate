@@ -10,6 +10,8 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestJSONWebToken )
+
 // JSONWebTokenTest — 신뢰 경계: 서명 · 클레임(iss · aud · exp) 확인을 통과해야 본문을 읽는다. 바꾼 본문 · 다른 키 · 지난 토큰 · 알고리즘 none 을 거절하는지 본다(nogpu).
 
 namespace
@@ -168,3 +170,5 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsAlgorithmNoneAndMalformed )
     sw::JWTUnverified twoParts;
     SW_EXPECT_FALSE( twoParts.parse( "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJhIn0" ) );
 }
+
+SW_TEST_FILE_END()

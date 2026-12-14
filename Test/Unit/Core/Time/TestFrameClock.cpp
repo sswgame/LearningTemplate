@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameClock )
+
 using namespace sw;
 
 // ------------------------------------------------------------------------------
@@ -193,3 +195,5 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
     SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime.count(), 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
     SW_EXPECT_NEAR( 0.4f, fast._deltaTime.count(), 1e-5f );
 }
+
+SW_TEST_FILE_END()

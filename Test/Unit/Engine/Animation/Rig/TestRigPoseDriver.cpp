@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigPoseDriver )
+
 using namespace sw;
 
 namespace
@@ -113,3 +115,5 @@ SW_TEST_CASE_F( RigPoseDriverTest, NearPoseKeepsFullCorrection )
     SW_EXPECT_NEAR( 1.0f, findMorph( "Bulge" ), 1.0e-3f );
     SW_EXPECT_NEAR( 0.1f, getMuscleOffset(), 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

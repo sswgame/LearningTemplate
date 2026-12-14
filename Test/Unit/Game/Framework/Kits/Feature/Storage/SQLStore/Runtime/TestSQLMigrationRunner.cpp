@@ -14,6 +14,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
+SW_TEST_FILE_BEGIN( TestSQLMigrationRunner )
+
 // SQLMigrationRunnerTest — 마이그레이션: 목록 읽기 규칙(번호, 방언 분기, 목록에 없는 파일), 토큰 치환, 체크섬, 적용 순서와 실패 때의 되돌리기(가짜 드라이버), 실제 SQLite 의 원자성(nogpu).
 
 using namespace sw;
@@ -506,3 +508,5 @@ SW_TEST_CASE( SQLMigrationRunnerTest, DriverWithoutItsFileIsRefusedAndNamesAreCo
     }
     SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() ); // 겹치지 않게 더한다
 }
+
+SW_TEST_FILE_END()

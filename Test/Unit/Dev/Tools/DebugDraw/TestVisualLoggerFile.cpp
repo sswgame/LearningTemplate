@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVisualLoggerFile )
+
 using namespace sw;
 
 /**
@@ -42,3 +44,5 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
     SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
 }
+
+SW_TEST_FILE_END()

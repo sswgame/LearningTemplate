@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
+
 // CreatureTownReadStateTest — 생물 마을 상태 바이트의 신뢰 경계: 없는 종 · 서식지 · 집, 겹친 항목, 서로 맞지 않는 입주, 범위 밖 값을 거절하고 마을을 그대로 둔다.
 // 꾸민 바이트의 리플렉션 칸(생물 · 집 · 부탁 · 번호)은 마을 하나의 칸을 바꿔 코덱으로 쓰고, 격자 · 서식지 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
@@ -307,3 +309,5 @@ SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
     sw::CreatureLifeCatalog partial;
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<CreatureLifeCatalog><Rules talkPoints="5"/><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
 }
+
+SW_TEST_FILE_END()

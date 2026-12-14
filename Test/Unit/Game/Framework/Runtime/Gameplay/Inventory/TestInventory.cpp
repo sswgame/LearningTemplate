@@ -23,6 +23,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestInventory )
+
 // InventoryTest — 넣기(겹침 · 무게 한도), 빼기(모두 있을 때만), 상태 저장 왕복. 카탈로그는 글로 준다(nogpu).
 
 namespace
@@ -770,3 +772,5 @@ SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
     SW_EXPECT_FALSE( unknown.readState( readingUnknown ) );
     SW_EXPECT_EQUAL( 2, unknown.countFreeCells() );
 }
+
+SW_TEST_FILE_END()

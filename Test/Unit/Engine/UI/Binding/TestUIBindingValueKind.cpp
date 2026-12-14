@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIBindingValueKind )
+
 using namespace sw;
 
 /**
@@ -82,3 +84,5 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
             SW_EXPECT_TRUE_MSG( kind == ReflectBuiltinClass::Number, typeName.c_str() );
     }
 }
+
+SW_TEST_FILE_END()

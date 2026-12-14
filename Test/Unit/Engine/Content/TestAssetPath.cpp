@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetPath )
+
 // 에셋 경로 정규화와 도메인 표의 최장 일치 가르기.
 
 using namespace sw;
@@ -46,3 +48,5 @@ SW_TEST_CASE( DomainTableTest, SplitUsesLongestRegisteredDomain )
 
     SW_EXPECT_EQUAL( string( "game/hub" ), table.listByPriority().front()->_name );
 }
+
+SW_TEST_FILE_END()

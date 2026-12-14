@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScreenshotPathUtil )
+
 /**
  * @brief [ScreenshotPathUtilTest] 기본 경로는 `<작업 폴더>/Saved/Screenshots/<yyyyMMdd-HHmmss>.png`(절대 경로)다 — 자리마다 0 을 채운다
  */
@@ -33,3 +35,5 @@ SW_TEST_CASE( ScreenshotPathUtilTest, NowPathHasTheSameShape )
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( path, ".png", sw::TextCase::Exact ) );
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( path, sw::ProcessRoots::get()._saved.join( "Screenshots" ).str(), sw::TextCase::Exact ) );
 }
+
+SW_TEST_FILE_END()

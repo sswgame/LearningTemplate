@@ -4,6 +4,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestShooterNetSeat )
+
 using namespace sw;
 
 /** @brief [ShooterNetSeatTest] 첫 연결은 씬의 몸, 다음 연결은 씬 몸의 설정을 옮긴 새 몸에 앉고, 자리가 다 차면 더 앉히지 않는다 */
@@ -86,3 +88,5 @@ SW_TEST_CASE( ShooterNetSeatTest, LeftSeatsAreCleanedAndNotInherited )
     world.advance();
     SW_EXPECT_TRUE( world.collectPlayers() == vector<GameObjectHandle>{ world._pPlayer->getHandle() } );
 }
+
+SW_TEST_FILE_END()

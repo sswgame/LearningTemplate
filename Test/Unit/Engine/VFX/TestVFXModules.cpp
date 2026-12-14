@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXModules )
+
 using namespace sw;
 using shadermath::VFXModuleMath;
 
@@ -301,3 +303,5 @@ SW_TEST_CASE( VFXModulesTest, ShapeValidationRejectsUnusedValues )
     SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
     SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
 }
+
+SW_TEST_FILE_END()

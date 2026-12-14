@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshAppearanceRamp )
+
 // MeshAppearanceRampTest — 메시 디더 등장 램프: 시간 0 인 걸음은 램프를 끝내지 않고, 오르는 램프는 1 에서 · 내리는 램프는 0 에서만 끝난다(nogpu).
 
 /**
@@ -40,3 +42,5 @@ SW_TEST_CASE( MeshAppearanceRampTest, FallingRampEndsAtZeroAndIdleRampDoesNothin
     SW_EXPECT_FALSE( sw::MeshComponent::stepAppearanceRamp( appearance, idleRate, 1.0f ) );
     SW_EXPECT_EQUAL( 0.0f, appearance );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMatchMaker )
+
 using namespace sw;
 
 namespace
@@ -191,3 +193,5 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_EXPECT_EQUAL( 0, maker.getBackfillCount() );
     SW_EXPECT_TRUE( maker.hasTicket( 1 ) );
 }
+
+SW_TEST_FILE_END()

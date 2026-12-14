@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPredictedPawnReplicator )
+
 using namespace sw;
 
 namespace
@@ -112,3 +114,5 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, ReconcileReplaysAndSmooths )
     SW_EXPECT_FALSE( replicator.isNewOwnerState( &owner ) );
     SW_EXPECT_EQUAL( 1u, replicator.getCorrectionCount() );
 }
+
+SW_TEST_FILE_END()

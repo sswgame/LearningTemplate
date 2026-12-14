@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRuleViewCatalog )
+
 // RuleViewCatalogTest — 규칙 id → 뷰 표: 메시는 타입 있는 참조로 읽고(코드가 경로를 조립하지 않는다, 감사 K-7), 빠진 칸은 그 줄을 넣지 않는다(nogpu).
 
 /**
@@ -32,3 +34,5 @@ SW_TEST_CASE( RuleViewCatalogTest, ReadsViewsAndRefusesBrokenRows )
 </RuleViewCatalog>)",
                                                   "RuleViewCatalogTest" ) );
 }
+
+SW_TEST_FILE_END()

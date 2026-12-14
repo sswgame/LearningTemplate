@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDrawReleaseQueue )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -119,3 +121,5 @@ SW_TEST_CASE( EditorDrawReleaseQueueTest, FlushAllRunsWhatWasNotHandedOver )
     SW_EXPECT_EQUAL( 2u, callCount );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
 }
+
+SW_TEST_FILE_END()

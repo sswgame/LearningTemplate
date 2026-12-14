@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNileCityPlanner )
+
 using namespace sw;
 
 namespace
@@ -120,3 +122,5 @@ SW_TEST_CASE_F( NileCityPlannerTest, ProgressStateRoundTripsAndRefusesStepsOutsi
     SW_EXPECT_EQUAL( 0, restored.getNextStep() );
     SW_EXPECT_EQUAL( 0, restored.getSkippedCount() );
 }
+
+SW_TEST_FILE_END()

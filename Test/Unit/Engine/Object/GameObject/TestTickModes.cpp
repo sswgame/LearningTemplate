@@ -19,6 +19,8 @@
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestTickModes )
+
 using namespace sw;
 
 namespace
@@ -793,4 +795,6 @@ SW_TEST_CASE( TickModesTest, OtherObjectLookupInSameParallelGroupAsserts )
     }
     threadState = saved;
 }
+
 #endif
+SW_TEST_FILE_END()

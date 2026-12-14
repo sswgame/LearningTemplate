@@ -9,6 +9,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestStepEncounter )
+
 // StepEncounterTest — 걸음 조우 한 벌(`StepEncounterCounter`): 주기 방식의 판정(0 이하 끔 · 1 이상 매 걸음 · 1/rate 내림의 배수), 조우 뒤 유예(난수를 쓰지 않음),
 // 확률 방식의 결정성(같은 시드 · 걸음이면 같은 걸음), 세이브 값 되돌리기의 범위 검사. 오버월드와 클래식 JRPG 가 이 셈을 함께 쓴다. nogpu.
 
@@ -125,3 +127,5 @@ SW_TEST_CASE( StepEncounterTest, RestoreChecksRange )
     SW_EXPECT_EQUAL( 90, counter.getTotalSteps() );
     SW_REQUIRE_TRUE( counter.restore( StepEncounterCounter::kNoEncounterYet, 0 ) ); // "아직 조우 없음" 도 세이브 값이다
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrustum )
+
 // FrustumTest — 절두체 평면 추출과 겹침 판정의 경계 사례: 걸친 상자 · 구는 남고(가짜 컬링 없음) 바깥 · 뒤 · 먼 면 너머는 빠진다.
 // 원근 · 직교 · 매우 넓은 시야각 · 퇴화 행렬(아무것도 거르지 않는다) · reversed-Z(평면 집합이 같다) · 회전한 상자를 다시 감싼 월드 상자(nogpu).
 
@@ -121,3 +123,5 @@ SW_TEST_CASE( FrustumTest, TransformedBoxCoversRotatedCorners )
     SW_EXPECT_NEAR( -11.3f + MathUtil::sqrt( 2.0f ), box._max._x, 1.0e-4f );
     SW_EXPECT_TRUE( overlaps( Frustum::fromViewProjection( makePerspective90() ), box ) );
 }
+
+SW_TEST_FILE_END()

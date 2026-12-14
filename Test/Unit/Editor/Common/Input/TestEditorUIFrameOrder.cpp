@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorUIFrameOrder )
+
 /**
  * @brief [EditorUIFrameOrderTest] 등록부를 다시 만든 뒤 프레임 앞 준비 한 번이면 같은 프레임의 메뉴가 켜짐 값을 읽는다(다음 프레임을 기다리지 않는다)
  */
@@ -29,3 +31,5 @@ SW_TEST_CASE( EditorUIFrameOrderTest, MenusReadValuesPublishedBeforeTheUIFrame )
     sw::editor::EditorCommandGUI::syncWithRegistry(); // UI 프레임을 열기 직전(셸이 프레임마다 부른다)
     SW_EXPECT_TRUE( registry.isEnabledInSnapshot( commandIndex ) );
 }
+
+SW_TEST_FILE_END()

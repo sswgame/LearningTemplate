@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestParentDestroy )
+
 using namespace sw;
 
 namespace
@@ -72,3 +74,5 @@ SW_TEST_CASE( ParentDestroyTest, DestroyingAChildLeavesTheParent )
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( parent ) == rig._pParent );
     SW_EXPECT_TRUE( rig._pParent->getPrimarySceneComponent()->getChildren().empty() );
 }
+
+SW_TEST_FILE_END()

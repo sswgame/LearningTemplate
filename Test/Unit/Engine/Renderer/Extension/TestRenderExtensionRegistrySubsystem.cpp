@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestRenderExtensionRegistrySubsystem )
+
 using namespace sw;
 
 namespace
@@ -399,3 +401,5 @@ SW_TEST_CASE( ExtensionDrawCollectorTest, InstanceCountBoundaries )
     SW_EXPECT_TRUE( collector.add( element ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( collector.getElements().size() ) );
 }
+
+SW_TEST_FILE_END()

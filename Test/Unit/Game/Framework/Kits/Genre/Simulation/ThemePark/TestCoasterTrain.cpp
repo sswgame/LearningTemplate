@@ -10,6 +10,8 @@
 
 #include <cmath>
 
+SW_TEST_FILE_BEGIN( TestCoasterTrain )
+
 using namespace sw;
 
 namespace
@@ -539,3 +541,5 @@ SW_TEST_CASE( CoasterTrainTest, CatalogWithoutPhysicsIsRefused )
     CoasterTrain       train;
     SW_EXPECT_FALSE( train.initialize( &track, CoasterPhysicsParams{}, 0.0f ) );
 }
+
+SW_TEST_FILE_END()

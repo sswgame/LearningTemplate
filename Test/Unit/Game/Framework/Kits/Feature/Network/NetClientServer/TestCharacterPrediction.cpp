@@ -18,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterPrediction )
+
 using namespace sw;
 
 namespace
@@ -138,3 +140,5 @@ SW_TEST_CASE( CharacterPredictionTest, DivergedPredictionReturnsToTheServer )
     SW_EXPECT_TRUE( correctionCount >= 1u );
     SW_EXPECT_TRUE( error <= 0.01f );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavAgentCrowdSync )
+
 using namespace sw;
 
 namespace
@@ -210,3 +212,5 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, DestinationSurvivesRestore )
     SW_EXPECT_NEAR( -4.0f, pRestored->getDestination()._z, 1.0e-3f );
     SW_EXPECT_TRUE( pRestored->getMoveStatus() == NavMoveStatus::Moving );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServerPickerRow )
+
 using namespace sw;
 
 namespace
@@ -61,3 +63,5 @@ SW_TEST_CASE( ServerPickerRowTest, ScreenReferenceEmptiesWhenTheModelIsDestroyed
     }
     SW_EXPECT_NULL( reference.get() );
 }
+
+SW_TEST_FILE_END()

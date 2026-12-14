@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshUVDensity )
+
 // UV 밀도(텍스처 밉 스트리밍의 우선도) — UV 한 단위가 덮는 메시 공간 길이. 같은 크기라도 UV 를 촘촘히 펼치면 작아지고, UV 가 없으면 0 이다.
 
 using namespace sw;
@@ -72,3 +74,5 @@ SW_TEST_CASE( MeshUVDensityTest, MeanEdgeLengthFollowsTriangleArea )
     SW_EXPECT_NEAR( 2.149140, Mesh::computeMeanEdgeLength( listVertex, listIndex ), 1e-4 );
     SW_EXPECT_NEAR( 0.0, Mesh::computeMeanEdgeLength( listVertex, vector<uint32>{} ), 1e-9 );
 }
+
+SW_TEST_FILE_END()

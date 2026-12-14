@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhaseTimings )
+
 using namespace sw;
 
 /**
@@ -40,3 +42,5 @@ SW_TEST_CASE( PhaseTimingsTest, ScopedTimerReadsFromItsStart )
     const float64     second = timer.getElapsed().toSeconds();
     SW_EXPECT_TRUE( first >= 0.0 && second >= first );
 }
+
+SW_TEST_FILE_END()

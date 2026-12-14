@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDebugDrawCanvas )
+
 using namespace sw;
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
     SW_EXPECT_EQUAL( expectedCount, paintedCount );
     SW_EXPECT_EQUAL( size_t{ expectedCount }, canvas._listQuad.size() );
 }
+
+SW_TEST_FILE_END()

@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStringUtil )
+
 using namespace sw;
 
 SW_TEST_CASE( StringUtilTest, MatchesWildcardStarAndQuestionMark )
@@ -65,3 +67,5 @@ SW_TEST_CASE( StringUtilTest, WipeSecretOverwritesTheBytes )
         SW_EXPECT_EQUAL( 0, static_cast<int32>( pData[index] ) );
     }
 }
+
+SW_TEST_FILE_END()

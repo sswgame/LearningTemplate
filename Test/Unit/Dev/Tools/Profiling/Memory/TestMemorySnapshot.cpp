@@ -19,6 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMemorySnapshot )
+
 using namespace sw;
 
 namespace
@@ -256,3 +258,5 @@ SW_TEST_CASE( MemorySnapshotTest, PolicyNeedsBothKeysInRange )
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
 }
+
+SW_TEST_FILE_END()

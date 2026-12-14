@@ -17,6 +17,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestXMLBinary )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -299,3 +301,5 @@ SW_TEST_CASE( XMLBinaryTest, BrokenBytesAreRefused )
         (void)XMLBinary::decodeText( viewBytes( flipped ), decoded ); // 거절하거나 범위 안을 읽는다(ASan 이 본다)
     }
 }
+
+SW_TEST_FILE_END()

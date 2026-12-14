@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
+SW_TEST_FILE_BEGIN( TestGlobalVariablesViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -241,3 +243,5 @@ SW_TEST_CASE( GlobalVariablesViewModelScopeTest, FindsVariablesThroughTheEditorS
     SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "gv_editorPanelTimes" ) != nullptr );
     SW_EXPECT_TRUE( GlobalVariablesViewModel::findVariable( "gv_noSuchVariableForTheScopeTest" ) == nullptr );
 }
+
+SW_TEST_FILE_END()

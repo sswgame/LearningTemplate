@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderFramePacketDeltas )
+
 // 패킷 차분 — 렌더 스레드는 패킷을 받는 즉시 차분 묶음(`RenderFramePacketDeltas`)을 통째로 옮겨 쌓는다(`RenderThread::executePacket` 첫 줄).
 // 그리지 않고 끝난 패킷의 차분도 대기 묶음에 남아 다음 패킷의 것과 이어진다. 칸을 더하고 옮기기를 빠뜨리면 크기 검사(static_assert)가 컴파일에서 멈춘다(nogpu).
 
@@ -65,3 +67,5 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes
     packet.resetForFrame();
     SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
 }
+
+SW_TEST_FILE_END()

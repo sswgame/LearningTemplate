@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHairSurface )
+
 // 머리카락 셰이딩(hair_shading.hlsli 의 C++ 사본)의 식을 CPU 에서 본다 — 갈래 넓이 · 구 적분(에너지) · 큐티클 이동 · 탄젠트 이동 · 흡수 색.
 
 using namespace sw;
@@ -127,3 +129,5 @@ SW_TEST_CASE( HairShadingTest, ShiftTangentTiltsTowardTheNormal )
     SW_EXPECT_NEAR( MathUtil::acos( tilted.dot( tangent ) ), MathUtil::atan2( 0.2f, 1.0f ), 1.0e-4f );
     SW_EXPECT_TRUE( tilted._z > 0.0f );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneStreamingLoadQueue )
+
 using namespace sw;
 
 namespace
@@ -105,3 +107,5 @@ SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder
     SW_EXPECT_TRUE( listEntry.empty() );
     SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );
 }
+
+SW_TEST_FILE_END()

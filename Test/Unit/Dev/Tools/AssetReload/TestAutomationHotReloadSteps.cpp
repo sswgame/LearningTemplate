@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/Automation/AutomationStepTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationHotReloadSteps )
+
 using namespace sw;
 
 /** @brief [AutomationHotReloadStepsTest] 판 표에서 이름으로 판을 읽는다 — 없는 판 · 빈 글 · 빌드 트리를 벗어나는 머리 경로 · JSON 이 아닌 표는 오류다 */
@@ -112,3 +114,5 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, RebuildModuleNeedsAName )
     SW_EXPECT_TRUE( AutomationStep::validateProperties<AutomationRebuildModuleParams>( scenario.getSteps()[1] ).has_value() );
     SW_EXPECT_TRUE( AutomationStep::validateProperties<AutomationRebuildModuleParams>( scenario.getSteps()[2] ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestHTTPMessageParser )
+
 // HTTPMessageParserTest — 신뢰 경계: 받은 바이트를 요청 · 응답으로 읽는 증분 파서. 쪼개 넣기, chunked, 상한, 길이 머리의 모순을 본다(nogpu).
 
 // 받은 몸(토큰 응답 · 폼)은 지우는 버퍼에 있고, 응답 · 요청은 복사되지 않는다(지울 책임 없는 사본이 생긴다)
@@ -443,3 +445,5 @@ SW_TEST_CASE( HTTPMessageParserTest, FormAndBearerAreWrittenIntoWipedStorage )
     header = sw::HTTPHeader{ "Accept", "x" };
     SW_EXPECT_EQUAL( sw::string( "x" ), header._value );
 }
+
+SW_TEST_FILE_END()

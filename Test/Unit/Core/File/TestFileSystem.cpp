@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileSystem )
+
 // 파일 시스템 함수(네이티브 원시 연산 위의 재귀 만들기 · 지우기 · 순회 · 시각 · 읽기 전용 · 상대 경로).
 
 using namespace sw;
@@ -184,3 +186,5 @@ SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
     string emptyText;
     SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( emptyPath, emptyText ) != ReadResult::Read );
 }
+
+SW_TEST_FILE_END()

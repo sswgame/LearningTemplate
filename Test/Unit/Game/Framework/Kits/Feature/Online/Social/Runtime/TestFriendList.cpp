@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFriendList )
+
 using namespace sw;
 
 namespace
@@ -108,3 +110,5 @@ SW_TEST_CASE( FriendListTest, ScreenReferenceEmptiesWhenTheModelIsDestroyed )
     }
     SW_EXPECT_NULL( reference.get() );
 }
+
+SW_TEST_FILE_END()

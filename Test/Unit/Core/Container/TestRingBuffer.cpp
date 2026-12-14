@@ -12,6 +12,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestRingBuffer )
+
 using namespace sw;
 
 namespace
@@ -271,3 +273,5 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
         SW_EXPECT_EQUAL( ~valueIndex, listFirstWord[valueIndex] );
     }
 }
+
+SW_TEST_FILE_END()

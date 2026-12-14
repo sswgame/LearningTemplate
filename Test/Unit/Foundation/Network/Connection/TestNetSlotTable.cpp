@@ -4,6 +4,8 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSlotTable )
+
 // NetSlotTable — 주소 맵은 지금 그 주소를 가진 슬롯만 가리킨다. 풀기는 다른 슬롯이 다시 묶은 같은 주소를 지우지 않는다.
 // 빈 슬롯 · 연결 수 · 연결된 슬롯 찾기는 상태(Disconnected · Connected)로 가른다. 열기 · 닫기 · 놓기가 살아 있는 목록과 빈 슬롯 목록을 맞춘다(감사 N-8).
 
@@ -254,3 +256,5 @@ SW_TEST_CASE( NetSlotTableTest, Ipv6PeersThatDifferInTheLastByteAreDistinct )
     SW_EXPECT_TRUE( table.findByAddress( second ) == 1 );
     SW_EXPECT_FALSE( table.findByAddress( NetAddress::make( 0x20, 0x01, 0x0d, 0xb8, 5000 ) ).has_value() ); // 앞 4 바이트가 같은 IPv4 는 다른 주소다
 }
+
+SW_TEST_FILE_END()

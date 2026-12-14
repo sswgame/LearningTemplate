@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGlobalDiskPath )
+
 // 디스크 경로 전역 변수 — 받을 때 기동 기준 폴더(명령줄과 같은 기준)로 절대화하고, 드라이브 상대 경로는 거절한다.
 
 using namespace sw;
@@ -25,3 +27,5 @@ SW_TEST_CASE( GlobalDiskPathTest, RelativeValueBecomesAbsolute )
     SW_REQUIRE_TRUE( manager.setValueFromString( "gv_testDiskPath", "" ) );           // 빈 값은 "끔"
     SW_EXPECT_TRUE( value.get().empty() );
 }
+
+SW_TEST_FILE_END()

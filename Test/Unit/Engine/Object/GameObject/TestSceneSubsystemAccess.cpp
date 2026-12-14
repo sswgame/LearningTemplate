@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneSubsystemAccess )
+
 using namespace sw;
 
 namespace
@@ -68,3 +70,5 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
         GameObjectManager manager; // 일이 쓰는 것을 창 안에서 읽는다
     }
 }
+
+SW_TEST_FILE_END()

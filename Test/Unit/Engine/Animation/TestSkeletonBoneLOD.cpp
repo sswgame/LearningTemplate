@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( AnimationTestSkeletonBoneLOD )
+
 using namespace sw;
 
 // 본 LOD — 메시 LOD 에서 지은 마스크(가중치 없는 본 빼기), 핵심 본과 부모 사슬 보존, 손 파일의 핵심 본 제거 오류, 부모 파일 상속. 디바이스 없음(nogpu).
@@ -223,3 +225,5 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     SW_EXPECT_TRUE( requiredMask[*capeBone] == SW_TRUE );
     SW_EXPECT_TRUE( requiredMask[SkeletonBoneLODTestUtil::kHead] == SW_FALSE );
 }
+
+SW_TEST_FILE_END()

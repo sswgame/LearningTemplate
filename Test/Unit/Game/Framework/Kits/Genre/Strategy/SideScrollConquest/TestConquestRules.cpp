@@ -20,6 +20,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestConquestRules )
+
 // 횡스크롤 정복 키트의 규칙: 건설 · 일꾼 · 생산 · 수입 · 훈련, 전투(사기 · 성벽 보호), 지휘관, 부대 명령, 점령 · 성문 · 사다리 · 충차, 웨이브, 승패, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 고정 걸음 0.5 초는 float 로 정확해 시간 합이 떨어진다(`run` 은 걸음 수). 난수가 없어 값을 그대로 본다. 키트 Game_SideScrollConquest(nogpu).
 
@@ -1054,3 +1056,5 @@ SW_TEST_CASE( ConquestTest, CatalogReportsUnknownReferences )
     SW_EXPECT_TRUE( catalog.findBuilding( "b" ) == nullptr );
     SW_EXPECT_TRUE( catalog.getSites().empty() );
 }
+
+SW_TEST_FILE_END()

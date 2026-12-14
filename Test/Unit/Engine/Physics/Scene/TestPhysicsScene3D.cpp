@@ -19,6 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsScene3D )
+
 using namespace sw;
 
 namespace
@@ -1528,3 +1530,5 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         SW_EXPECT_TRUE( stateAgain == state );
     }
 }
+
+SW_TEST_FILE_END()

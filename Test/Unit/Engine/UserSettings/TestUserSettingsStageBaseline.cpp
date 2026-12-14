@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUserSettingsStageBaseline )
+
 using namespace sw;
 
 namespace
@@ -210,3 +212,5 @@ SW_TEST_CASE( UserSettingsHandlerRegistryTest, CallbackMayReleaseItsOwnEntry )
         SW_EXPECT_TRUE( registry.hasOptionProvider( secondName ) );
     }
 }
+
+SW_TEST_FILE_END()

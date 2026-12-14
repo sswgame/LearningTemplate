@@ -11,6 +11,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
+SW_TEST_FILE_BEGIN( TestReplicationIntent )
+
 // 폰 게임의 입력 한 길 — 클라이언트의 의도와 맞음 주장이 서버의 꺼내기까지 같은 값으로 가고, 보던 틱이 서버 시계로 잘리는가.
 
 using namespace sw;
@@ -331,3 +333,5 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
     SW_REQUIRE_TRUE( tick.has_value() );
     SW_EXPECT_EQUAL( 2u, *tick );
 }
+
+SW_TEST_FILE_END()

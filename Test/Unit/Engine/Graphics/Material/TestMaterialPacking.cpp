@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialPacking )
+
 // MaterialPacking — 타입 표 · 정렬 · 리플렉션 타입 대응 · 불리언 글 · 폴백 원소 · 값을 바이트로 묶기. 리플렉션 enum(`_enumType` 이 등록된 이름인 경우)은 TypeRegistry 서브시스템이 있어야 해서 여기서 보지 않는다.
 
 using namespace sw;
@@ -824,3 +826,5 @@ SW_TEST_CASE( MaterialPackingTest, PackKeywordAndUnknown )
     MaterialProperty unknown = Util::makeProperty( MaterialPropertyKind::Unknown, "1" );
     SW_EXPECT_FALSE( MaterialPacking::packPropertyIntoBuffer( unknown, buffer ) );
 }
+
+SW_TEST_FILE_END()

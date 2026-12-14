@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
 
+SW_TEST_FILE_BEGIN( TestFractureComponent )
+
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
 
 namespace
@@ -81,3 +83,5 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
     SW_EXPECT_TRUE( captureFractureState( restored ) == expected );
 }
+
+SW_TEST_FILE_END()

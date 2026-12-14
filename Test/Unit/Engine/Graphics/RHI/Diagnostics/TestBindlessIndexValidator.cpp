@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestBindlessIndexValidator )
+
 using namespace sw;
 
 /**
@@ -56,3 +58,5 @@ SW_TEST_CASE( BindlessIndexValidatorTest, StructuredBufferRecordsItsStride )
     buffer.release( &device );
     SW_EXPECT_EQUAL( 0u, device.getBufferStrideTable().find( second ) );
 }
+
+SW_TEST_FILE_END()

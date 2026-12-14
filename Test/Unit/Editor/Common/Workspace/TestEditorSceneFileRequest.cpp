@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSceneFileRequest )
+
 /**
  * @brief [EditorSceneFileRequestTest] 열기 · 다른 이름 저장 요청은 요청한 순서대로 꺼내지고, 꺼낸 뒤에는 비어 있다(대화상자 결과가 씬을 바로 쓰지 않는다)
  */
@@ -114,3 +116,5 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
 }
+
+SW_TEST_FILE_END()

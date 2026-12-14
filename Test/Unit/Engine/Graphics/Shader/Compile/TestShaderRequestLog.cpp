@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderRequestLog )
+
 using namespace sw;
 
 namespace
@@ -211,3 +213,5 @@ SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
     SW_EXPECT_EQUAL( size_t( 1 ), legacyLog.size() );
     SW_EXPECT_TRUE( legacyLog.isStale( desc, recordedKey ) );
 }
+
+SW_TEST_FILE_END()

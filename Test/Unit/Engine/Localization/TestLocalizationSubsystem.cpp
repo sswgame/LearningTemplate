@@ -21,6 +21,8 @@
 #include "Unit/Engine/Localization/LocalizationTestUtil.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestLocalizationSubsystem )
+
 using sw::test::LocalizationTestUtil;
 using sw::test::ScopedScratchDomain;
 
@@ -613,3 +615,5 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, LocaleTagFollowsTheEngineLanguage
     SW_REQUIRE_TRUE( _loc.setCurrentLanguage( _previousLanguage ) );
     SW_EXPECT_TRUE( hasLocaleTag( _previousLanguage ) );
 }
+
+SW_TEST_FILE_END()

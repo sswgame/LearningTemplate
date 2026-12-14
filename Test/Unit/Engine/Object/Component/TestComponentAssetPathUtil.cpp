@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/AssetRefSample.h"
 
+SW_TEST_FILE_BEGIN( TestComponentAssetPathUtil )
+
 using namespace sw;
 
 /**
@@ -63,3 +65,5 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesDataPaths )
     SW_REQUIRE_TRUE( holder._listDataPath.size() == 2 );
     SW_EXPECT_TRUE( holder._listDataPath[1] == "game/b/two.xml" );
 }
+
+SW_TEST_FILE_END()

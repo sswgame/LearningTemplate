@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGrowthLog )
+
 using namespace sw;
 
 /** @brief [GrowthLogTest] 기록한 수와 종류별 수를 센다 */
@@ -34,3 +36,5 @@ SW_TEST_CASE( GrowthLogTest, RingKeepsTheNewestEntries )
     log.clear();
     SW_EXPECT_EQUAL( 0u, log.getCount() );
 }
+
+SW_TEST_FILE_END()

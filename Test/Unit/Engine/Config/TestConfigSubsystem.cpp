@@ -24,6 +24,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestConfigSubsystem )
+
 using namespace sw;
 
 namespace
@@ -857,3 +859,5 @@ SW_TEST_CASE( ConfigManagerTest, GameNameRejectsPathCharacters )
     static_assert( kLongName.size() == GameSelection::kNameCapacity, "the name must not fit with its terminating zero" );
     SW_EXPECT_FALSE( GameSelection::isValidName( kLongName ) );
 }
+
+SW_TEST_FILE_END()

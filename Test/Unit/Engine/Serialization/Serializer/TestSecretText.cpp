@@ -19,6 +19,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestSecretText )
+
 using namespace sw;
 
 // 글로 새는 변환이 없다 — 로그 서식 · 문자열 칸에 그대로 넘길 수 없다
@@ -229,3 +231,5 @@ SW_TEST_CASE( SecretValueTest, OptionalEnvironmentTokenIsReadIntoASecretText )
     SW_EXPECT_TRUE( token.empty() );
     SW_EXPECT_FALSE( SecretText::tryReadEnvironmentNonEmpty( "", token ) );
 }
+
+SW_TEST_FILE_END()

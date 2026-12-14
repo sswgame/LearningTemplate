@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestObjectDiffSerializer )
+
 // ObjectDiffSerializerTest — 기본값(CDO) 대비 델타: 바꾼 필드만 싣고, 새 기본 객체에 적용하면 바꾼 객체와 같으며, 깨진 델타는 적용하지 않는다.
 // 대상은 문자열 · 정수 · bool · 구조체 표가 섞인 엔진 설정(`ServerConfig`, 직렬화와 같은 층)이다(nogpu).
 
@@ -80,3 +82,5 @@ SW_TEST_CASE( ObjectDiffSerializerTest, RefusesBrokenDiffs )
     const uint8 arrGarbage[16] = { 0xEF, 0xBE, 0xAD, 0xDE, 0x11, 0x22, 0x33, 0x44, 4, 0, 0, 0, 1, 2, 3, 4 };
     SW_EXPECT_FALSE( sw::ObjectDiffSerializer::deserializeDiff( &target, type, arrGarbage, sizeof( arrGarbage ), getContext() ) );
 }
+
+SW_TEST_FILE_END()

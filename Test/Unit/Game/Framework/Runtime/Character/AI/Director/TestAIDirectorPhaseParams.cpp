@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestAIDirectorPhaseParams )
+
 using namespace sw;
 
 // 태그 목록 칸(`vector<TagID>`)은 속성 하나에 낱말을 잇는다 — 데이터가 쓰는 구분자(쉼표 · 세미콜론 · 세로줄 · 공백)를 모두 받는다. 낱말은 선언된 태그여야 한다.
@@ -51,3 +53,5 @@ SW_TEST_CASE( XMLFieldsNameListTest, EachAttributeGoesToItsOwnListField )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( encounter._listPacing.size() ) );
     SW_EXPECT_TRUE( encounter._listPacing[0] == hashed_string( "c" ) );
 }
+
+SW_TEST_FILE_END()

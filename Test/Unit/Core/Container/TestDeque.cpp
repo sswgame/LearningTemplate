@@ -8,6 +8,8 @@
 
 #include <deque>
 
+SW_TEST_FILE_BEGIN( TestDeque )
+
 using namespace sw;
 
 namespace
@@ -239,3 +241,5 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     SW_EXPECT_EQUAL( size_t( 2 ), queue.size() );
     SW_EXPECT_TRUE( queue[0] == "a" && queue[1] == "b" );
 }
+
+SW_TEST_FILE_END()

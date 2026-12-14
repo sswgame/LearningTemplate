@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestWorldSeed )
+
 using namespace sw;
 
 /** @brief [WorldSeedTest] 넷 링크가 서버인 월드만 부를 때마다 다른 씨앗을 얻는다 — 정해진 씨앗이면 클라이언트가 서버의 수열을 미리 돌린다 */
@@ -58,3 +60,5 @@ SW_TEST_CASE( WorldSeedTest, SinkReceivesOnlyDrawnServerSeeds )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
     SW_EXPECT_EQUAL( seed, listReceived[0] );
 }
+
+SW_TEST_FILE_END()

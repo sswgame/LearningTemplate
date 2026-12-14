@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHitDecal )
+
 using namespace sw;
 
 namespace
@@ -74,3 +76,5 @@ SW_TEST_CASE( HitDecalTest, SurfaceBehindThenBelow )
     planar._bIs2D  = true;
     SW_EXPECT_FALSE( HitDecalComponent::findSurface( manager, planar, Util::kReach, 0, surface ) );
 }
+
+SW_TEST_FILE_END()

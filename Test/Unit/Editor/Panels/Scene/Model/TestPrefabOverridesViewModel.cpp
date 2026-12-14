@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabOverridesViewModel )
+
 /**
  * @brief [PrefabOverridesViewModelTest] 목록 밖 자리를 되돌리면 false 와 오류 로그다. 결함이면 목록 밖을 읽고 "Reverted" 를 남긴다
  */
@@ -16,3 +18,5 @@ SW_TEST_CASE( PrefabOverridesViewModelTest, RevertOutOfRangeFailsWithAnError )
     sw::editor::PrefabOverridesViewModel model;
     SW_EXPECT_FALSE( model.revertOverride( model.getOverrides().size() ) );
 }
+
+SW_TEST_FILE_END()

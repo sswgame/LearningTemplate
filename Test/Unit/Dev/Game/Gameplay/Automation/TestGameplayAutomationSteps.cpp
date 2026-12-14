@@ -4,6 +4,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/Automation/AutomationStepTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestGameplayAutomationSteps )
+
 using namespace sw;
 
 /**
@@ -20,3 +22,5 @@ SW_TEST_CASE( GameplayAutomationStepsTest, AdvanceGameTimeRejectsMoreThanAYear )
     SW_EXPECT_FALSE( Util::validateSingleStep( "<AdvanceGameTime minutes=\"600000\"/>" ).has_value() );
     SW_EXPECT_FALSE( Util::validateSingleStep( "<AdvanceGameTime hours=\"1\" minutes=\"1\"/>" ).has_value() ); // 정확히 하나
 }
+
+SW_TEST_FILE_END()

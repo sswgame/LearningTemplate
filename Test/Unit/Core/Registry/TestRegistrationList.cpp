@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRegistrationList )
+
 using namespace sw;
 
 namespace
@@ -327,3 +329,5 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
     }
     SW_EXPECT_EQUAL( listCountBefore, RegistrationListBase::getListCount() );
 }
+
+SW_TEST_FILE_END()

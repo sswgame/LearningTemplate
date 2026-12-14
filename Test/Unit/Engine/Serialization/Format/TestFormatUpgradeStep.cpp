@@ -9,37 +9,37 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestFormatUpgradeStep )
+using namespace sw;
+
+namespace
 {
-    namespace
+    struct FormatUpgradeTestSteps
     {
-        struct FormatUpgradeTestSteps
+        static constexpr const utf8* kKind = "FormatUpgradeTestKind";
+
+        /** @brief v0 → v1: 옛 칸(`speed`)의 값을 새 칸(`walkSpeed`)으로 옮겨 적는다. 옛 칸이 없으면 고칠 수 없다. */
+        static bool renameSpeed( FormatUpgradePayload& payload )
         {
-            static constexpr const utf8* kKind = "FormatUpgradeTestKind";
+            const utf8* pSpeed = payload.getRoot().findAttribute( "speed" );
+            if ( pSpeed == nullptr )
+                return false;
+            const string value{ pSpeed };
+            payload.getRoot().appendAttribute( "walkSpeed", value.c_str() );
+            return true;
+        }
 
-            /** @brief v0 → v1: 옛 칸(`speed`)의 값을 새 칸(`walkSpeed`)으로 옮겨 적는다. 옛 칸이 없으면 고칠 수 없다. */
-            static bool renameSpeed( FormatUpgradePayload& payload )
-            {
-                const utf8* pSpeed = payload.getRoot().findAttribute( "speed" );
-                if ( pSpeed == nullptr )
-                    return false;
-                const string value{ pSpeed };
-                payload.getRoot().appendAttribute( "walkSpeed", value.c_str() );
-                return true;
-            }
+        /** @brief v1 → v2: 새 필수 칸을 데이터로 채운다. */
+        static bool addRunSpeed( FormatUpgradePayload& payload )
+        {
+            payload.getRoot().appendAttribute( "runSpeed", "6" );
+            return true;
+        }
+    };
+} // namespace
 
-            /** @brief v1 → v2: 새 필수 칸을 데이터로 채운다. */
-            static bool addRunSpeed( FormatUpgradePayload& payload )
-            {
-                payload.getRoot().appendAttribute( "runSpeed", "6" );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest0, FormatUpgradeTestSteps::kKind, 0, 1, &FormatUpgradeTestSteps::renameSpeed );
-    SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest1, FormatUpgradeTestSteps::kKind, 1, 2, &FormatUpgradeTestSteps::addRunSpeed );
-} // namespace sw
+SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest0, FormatUpgradeTestSteps::kKind, 0, 1, &FormatUpgradeTestSteps::renameSpeed );
+SW_ASSET_FORMAT_UPGRADE( formatUpgradeTest1, FormatUpgradeTestSteps::kKind, 1, 2, &FormatUpgradeTestSteps::addRunSpeed );
 
 /**
  * @brief [FormatUpgradeTest] 옛 판을 현재 판까지 한 판씩 순서대로 올린다 — 같은 판은 그대로다
@@ -115,3 +115,5 @@ SW_TEST_CASE( FormatUpgradeTest, HeadIsWrittenReadAndRefusedInOnePlace )
     SW_EXPECT_FALSE( kFormat.accept( 2, "newer" ) );
     SW_EXPECT_TRUE( kFormat.accept( 1, "current" ) );
 }
+
+SW_TEST_FILE_END()

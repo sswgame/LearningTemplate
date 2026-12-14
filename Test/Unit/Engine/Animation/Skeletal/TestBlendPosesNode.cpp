@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBlendPosesNode )
+
 using namespace sw;
 
 namespace
@@ -69,3 +71,5 @@ SW_TEST_CASE( BlendPosesNodeTest, SkipsInputWithoutWeight )
         SW_EXPECT_EQUAL( arrExpectedB[index], sampler._sampleCountB );
     }
 }
+
+SW_TEST_FILE_END()

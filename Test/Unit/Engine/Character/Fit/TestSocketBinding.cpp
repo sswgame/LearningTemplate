@@ -33,6 +33,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestSocketBinding )
+
 using namespace sw;
 
 // 소켓 부착 컴포넌트 — 붙음 · 떼기(애니메이션 · 물리) · 되돌아가기 블렌드 · 주인 바꾸기, 쉬는 단위의 비용, 2D 소켓.
@@ -350,3 +352,5 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     SW_REQUIRE_TRUE( pBinding->release( SocketReleaseMode::Animated ) );
     SW_EXPECT_TRUE( Internal::isNear( float3( 9.5f, 1.0f, 0.0f ), pTorchScene->getWorldPosition(), 1.0e-4f ) );
 }
+
+SW_TEST_FILE_END()

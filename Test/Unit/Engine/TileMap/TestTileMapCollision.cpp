@@ -23,6 +23,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileMapCollision )
+
 using namespace sw;
 
 namespace
@@ -342,3 +344,5 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
     narrow.update( 1 );
     SW_EXPECT_EQUAL( rectCount, narrow._pTiles->getSolidRects().size() );
 }
+
+SW_TEST_FILE_END()

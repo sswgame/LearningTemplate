@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUMaterialRegistry )
+
 using namespace sw;
 
 /**
@@ -32,3 +34,5 @@ SW_TEST_CASE( GPUMaterialRegistryTest, MissingMaterialGivesInvalidElement )
     SW_EXPECT_LOG( "GPUMaterialRegistry.InvalidMaterialGroup" );
     SW_EXPECT_EQUAL( kInvalidMaterialElement, registry.assignMaterialElement( shared_ptr<Material>{}, shared_ptr<MaterialInstance>{}, 0u, snapshot ) );
 }
+
+SW_TEST_FILE_END()

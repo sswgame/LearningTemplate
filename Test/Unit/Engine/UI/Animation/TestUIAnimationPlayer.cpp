@@ -11,6 +11,8 @@
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+SW_TEST_FILE_BEGIN( TestUIAnimationPlayer )
+
 using namespace sw;
 
 namespace
@@ -369,3 +371,5 @@ SW_TEST_CASE( UIAnimationPlayerTest, IntegerPropertiesStayDiscrete )
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_rotation", rotation ).has_value() );
     SW_EXPECT_TRUE( rotation._kind == UIAnimatedValueKind::Discrete );
 }
+
+SW_TEST_FILE_END()

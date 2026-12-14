@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAccountServiceDesc )
+
 using namespace sw;
 
 namespace
@@ -206,3 +208,5 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesProfileHostsWithoutAppChec
     PlatformLoginProviderConfig verified; // 앱 칸(`app_id`)을 문서로 확인한 프로필 API
     SW_EXPECT_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"AccessTokenProfile","profileUrl":"https://kapi.kakao.com/v1/user/access_token_info","audiencePath":"app_id","clientIds":["1"]})", verified ) );
 }
+
+SW_TEST_FILE_END()

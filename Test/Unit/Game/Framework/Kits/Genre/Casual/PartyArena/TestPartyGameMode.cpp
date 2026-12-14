@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestPartyGameMode )
+
 using namespace sw;
 
 namespace
@@ -159,3 +161,5 @@ SW_TEST_CASE( PartyGameModeTest, BotReturnsFromTheEdge )
     SW_EXPECT_TRUE( arena.computeBotInput( 0 )._moveX < 0.0f );
     SW_EXPECT_NEAR( 0.0f, arena.computeBotInput( 7 )._moveX, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsRagdoll )
+
 using namespace sw;
 
 // 래그돌 빌더(PhysicsRagdoll) — 바디만 다루는 함수를 가짜 씬(`FakePhysicsScene3D`)으로 본다. 물리 백엔드 없음.
@@ -310,3 +312,5 @@ SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsRejectsBoneCountMismatch )
     PhysicsRagdoll::readBoneTransforms( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, span<float4x4>{ listOut.data(), listOut.size() } );
     Util::expectNear( float3{}, listOut[0].getTranslation() );
 }
+
+SW_TEST_FILE_END()

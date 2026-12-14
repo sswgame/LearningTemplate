@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileMapXMLData )
+
 namespace
 {
     /** @brief 칸마다 값이 다른 3×2 맵을 만든다 — 왕복에서 자리가 밀리면 값이 어긋난다. */
@@ -441,3 +443,5 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
         SW_EXPECT_TRUE( map._listDataLayer.empty() && map._width == 0 );
     }
 }
+
+SW_TEST_FILE_END()

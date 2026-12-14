@@ -34,6 +34,8 @@ namespace sw
     SW_GAME_ACTION( TextGathererTestHint, "test.gatherhint", TextGathererTestHintParams, &TextGathererTestHintAction::run );
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestTextGatherer )
+
 namespace
 {
     struct TextGathererTestInternal
@@ -353,5 +355,7 @@ SW_TEST_CASE( TextGathererTest, ActionListArgumentsAreGatheredByTheirSchema )
     SW_EXPECT_NULL( TextGathererTestInternal::findText( gatherer, "big plain words" ) );
     SW_EXPECT_TRUE( gatherer.getIssues().empty() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestTextGatherer.cpp.gen.inl"

@@ -34,6 +34,8 @@
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
+SW_TEST_FILE_BEGIN( TestModSession )
+
 // 모드 세션 — 엔진 팩 VFS 에 올리고 · 덮어쓰기가 낱개 파일 위에 서고 · 세션이 끝나면 내려간다. 바깥 폴더의 잘못된 모드는 하나도 올리지 않고 거절한다.
 // 기본 에셋은 케이스 도메인(`testproject/…`, 붙인 디스크 도메인 — 낱개 파일을 먼저 읽는 자리)이다.
 
@@ -499,3 +501,5 @@ SW_TEST_CASE( ModSessionTest, InstallFolderHoldsDemoModsInSourceTree )
     SW_EXPECT_TRUE( FileUtil::isRegularFile( installFolder.join( "velmora_tidecaves" ).join( ModManifest::kFileName ) ) );
     SW_EXPECT_FALSE( FileUtil::isFolder( roots._project.join( "Mods" ) ) );
 }
+
+SW_TEST_FILE_END()

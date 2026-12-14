@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCatalogDocument )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -1247,3 +1249,5 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     SW_REQUIRE_TRUE( document.findCellValue( b, "name" ) != nullptr );
     SW_EXPECT_EQUAL( string( "B" ), *document.findCellValue( b, "name" ) );
 }
+
+SW_TEST_FILE_END()

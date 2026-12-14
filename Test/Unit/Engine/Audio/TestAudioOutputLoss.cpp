@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioOutputLoss )
+
 namespace
 {
     /**
@@ -167,3 +169,5 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     service.update( 0.0f ); // 백오프를 기다리지 않는다
     SW_EXPECT_TRUE( service.isOutputOpen() );
 }
+
+SW_TEST_FILE_END()

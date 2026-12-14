@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestHubProfileRecord )
+
 using namespace sw;
 
 /** @brief [HubProfileRecordTest] 레코드가 같은 값으로 돌아오고, 깨진 바이트와 범위 밖 진행은 거절된다. */
@@ -53,3 +55,5 @@ SW_TEST_CASE( HubProfileRecordTest, RecordRoundTripsAndRefusesCorruption )
     SW_EXPECT_FALSE( HubProfileStore::encodeRecord( levelZero, refused ) );
     SW_EXPECT_TRUE( refused.empty() );
 }
+
+SW_TEST_FILE_END()
