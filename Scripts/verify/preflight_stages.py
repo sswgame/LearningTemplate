@@ -32,7 +32,6 @@ from common.project_constants import RELEASE_PRESET, RELEASE_SERVER_PRESET, SANI
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tidy.py 끝의 요약 줄
-TIDY_RESULT = "TIDY_RESULT="   # 떼어 낸 tidy 가 제 로그 끝에 덧붙이는 결과 줄
 LOAD_REPEAT_COUNT = 2                # 예산을 넘은 부하 시나리오를 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_BUDGET_TAIL_LINES = 30
 
@@ -130,18 +129,6 @@ class ShippingBuildJob(Job):
             shell.build(preset)
         # 기동 · 종료 확인을 빌드 갈래 끝에서 바로 — 살아 있음 판정이라 다른 빌드와 겹쳐도 되고, 실패가 cpu 단계 끝(2026-11-21 시작 74 분 뒤)이 아니라 배포 빌드 직후에 나온다.
         return run_shipping_check(shell, "--skip-build")
-
-
-class StdContainerBuildJob(Job):
-    """컨테이너 저장을 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER)을 증분 빌드한다. 그 구성의 테스트는 돌리지 않는다."""
-
-    name = "std container build"
-    preset = STD_CONTAINER_PRESET
-    record = preset
-
-    def run(self, shell: StageContext) -> bool:
-        shell.build(self.preset)
-        return True
 
 
 class CpuFailedTestsJob(Job):
@@ -319,7 +306,7 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
@@ -329,7 +316,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), SANITIZER)
+    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), SANITIZER)
     prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
 
 
@@ -345,30 +332,39 @@ class TidyStage(BackgroundStage):
     record = "tidy"
     inputs = (SANITIZER,)
     title = "clang-tidy"
+    result_prefix = "TIDY_RESULT="
     log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
-    lock = "build/verify.tidy.lock"   # 떼어 낸 tidy 가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시에 쓰지 않게
+    lock = "build/verify.tidy.lock"
 
-    def make_command(self, sha: str) -> list[str]:
-        return [*SCRIPTS, "preflight", "tidy", "--sha", sha]
-
-    def run_detached(self, shell: StageContext) -> int:
-        """떼어 낸 프로세스(`preflight tidy`)의 몸통 — 로그 끝에 TIDY_RESULT= 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
-        started = time.monotonic()
-        shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
         command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
         code = shell.run(command, self.log)
         list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
-        result = "passed" if code == 0 else "failed"
-        with open(shell.root / self.log, "a", encoding="utf-8", newline="\n") as stream:
-            stream.write(f"{TIDY_RESULT}{result.upper()} sha={shell.sha} 진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(command)}\n")
-        if code == 0:
-            shell.run_record_command("verify-history", "pass", self.record, shell.sha)
-        shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
-        return code
+        return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(command)}"
 
-    def read_last_result(self, root: Path) -> str:
-        """앞 tidy 가 남긴 마지막 TIDY_RESULT= 줄(없으면 빈 글)."""
-        return next((line for line in reversed(read_lines(root / self.log)) if line.startswith(TIDY_RESULT)), "")
+
+class StlStage(BackgroundStage):
+    """컨테이너 저장을 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER)을 증분 빌드한다(테스트는 돌리지 않는다). 배포하지 않는 구성이고 나오는 것이 컴파일 오류뿐이라 push 를 막지 않는다
+    (사용자 결정 2026-12-13). ASan 빌드 뒤 `preflight stl --sha <sha>` 를 낮은 우선순위로 떼어 띄우고, 결과는 제 로그 끝 줄 STL_RESULT= 와 통과 기록 stl 에만 남는다.
+    다음 실행이 시작에서 그 줄을 찍고, 졌으면 그 묶음에서 고친다."""
+
+    name = "stl"
+    time_limit = "_preflightStlSeconds"
+    last_start = "gpu-release"
+    record = "stl"
+    inputs = (SANITIZER,)   # STL 은 ASan 산출물을 쓰지 않는다. 막는 빌드들이 끝난 뒤에 띄우려고 기다린다
+    title = "std container build"
+    log = f"build/{STD_CONTAINER_PRESET}/Testing/Logs/verify.stl.log"
+    lock = "build/verify.stl.lock"
+    result_prefix = "STL_RESULT="
+
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
+        try:
+            shell.build(STD_CONTAINER_PRESET)
+            code = 0
+        except StageFailedError:
+            code = 1
+        return code, f"exit={code} · 다시: cmake --build --preset {STD_CONTAINER_PRESET}"
 
 
 class ChangedStage(Stage):

@@ -11,6 +11,7 @@
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
+- 하위 명령 `stl --sha <sha>`: std 컨테이너 구성 증분 빌드 하나만 낮은 우선순위로 돌고 결과를 tidy 와 같은 꼴(STL_RESULT= · 통과 기록 stl)로 남긴다. push 를 막지 않는다(사용자 결정 2026-12-13).
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Config/Dev/LoadBudgets.json 과 비율로 견준다.
 - gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다. cpu 의 ASan nogpu 도 바뀐 파일이 닿는 단위 테스트만 돌고(`sanitizer_scope.py`),
@@ -44,10 +45,11 @@ from typing import IO
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import read_head_commit
+from common.compile_database import lower_priority
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
-from verify.preflight_run import PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
-from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, TidyStage, list_stages
+from verify.preflight_run import BackgroundStage, PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
+from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, list_stages
 from verify.verify_record import VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
 from environment_setup.git_hooks import install_pre_commit_hook
@@ -71,14 +73,19 @@ def hold_verify_lock(path) -> IO[bytes] | bool:
     return handle
 
 
-def report_last_tidy(shell: StageContext) -> None:
-    """앞 실행이 떼어 띄운 tidy 의 결과를 찍기만 한다 — 판정 · 끝 줄 · build/verify.ok 에 넣지 않는다."""
-    lock = hold_verify_lock(shell.root / TidyStage.lock)
-    if lock is False:
-        shell.write_line(f"[tidy] 앞 실행의 tidy 가 아직 돈다({TidyStage.lock}) - 기다리지 않는다. 이번 tidy 는 잠금을 못 잡고 물러난다")
-        return
-    lock.close()
-    shell.write_line(f"[tidy] 지난 결과: {TidyStage().read_last_result(shell.root) or f'없음({TidyStage.log})'}")
+def list_background_stages() -> list[BackgroundStage]:
+    return [stage for stage in list_stages() if isinstance(stage, BackgroundStage)]
+
+
+def report_last_background(shell: StageContext) -> None:
+    """앞 실행이 떼어 띄운 단계의 결과를 찍기만 한다 — 판정 · 끝 줄 · build/verify.ok 에 넣지 않는다."""
+    for stage in list_background_stages():
+        lock = hold_verify_lock(shell.root / stage.lock)
+        if lock is False:
+            shell.write_line(f"[{stage.name}] 앞 실행의 것이 아직 돈다({stage.lock}) - 기다리지 않는다. 이번 것은 잠금을 못 잡고 물러난다")
+            continue
+        lock.close()
+        shell.write_line(f"[{stage.name}] 지난 결과: {stage.read_last_result(shell.root) or f'없음({stage.log})'}")
 
 
 class PreflightCommand(Command):
@@ -97,12 +104,14 @@ class PreflightCommand(Command):
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
-        sub = parser.add_subparsers(dest="mode", metavar="startup-check | shipping-check | tidy")
+        sub = parser.add_subparsers(dest="mode", metavar="startup-check | shipping-check | tidy | stl")
         sub.add_parser("startup-check", help="지어 둔 Ninja-Release App 을 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다(시한 TimeLimits.json _appStartupSeconds, build 단계 · merge-branch 가 부른다)")
         shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
         shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
         tidy = sub.add_parser("tidy", help="바뀐 파일 clang-tidy 를 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록 tidy 에만 남긴다(묶음 검증이 떼어 띄운다)")
-        tidy.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
+        stl = sub.add_parser("stl", help="std 컨테이너 구성을 증분 빌드하고 결과를 제 로그 끝 줄(STL_RESULT=) · 통과 기록 stl 에만 남긴다(묶음 검증이 떼어 띄운다)")
+        for detached in (tidy, stl):
+            detached.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
@@ -116,12 +125,16 @@ class PreflightCommand(Command):
         if args.mode == "shipping-check":
             from verify.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
             return run_shipping_check(root, args.skip_build)
-        if args.mode == "tidy":
-            lock = hold_verify_lock(root / TidyStage.lock)
+        for stage in list_background_stages():
+            if args.mode != stage.name:
+                continue
+            lock = hold_verify_lock(root / stage.lock)
             if lock is False:
-                print(f"앞 tidy 가 아직 돈다({TidyStage.lock}) - 물러난다")
+                print(f"앞 {stage.name} 이 아직 돈다({stage.lock}) - 물러난다")
                 return ExitCode.USAGE_ERROR
-            return TidyStage().run_detached(StageContext(root, args.sha, PreflightParams(TidyStage.last_start, 1), ""))
+            if args.mode == "stl":
+                lower_priority(idle=True)   # 자식 ninja · clang-cl 이 물려받는다. tidy 는 스스로 낮춘다
+            return stage.run_detached(StageContext(root, args.sha, PreflightParams(stage.last_start, 1), ""))
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
             for preset in (RELEASE, SANITIZER, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
@@ -152,7 +165,7 @@ class PreflightCommand(Command):
             install_pre_commit_hook(root)
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
-        report_last_tidy(shell)
+        report_last_background(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("check-next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR
