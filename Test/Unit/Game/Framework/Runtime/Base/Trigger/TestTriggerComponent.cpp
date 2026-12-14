@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/Component/ComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 // TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
@@ -106,12 +107,12 @@ SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
 {
     AutosaveVolumeRig     rig;
     game::ScopedGameScope scopedScope( rig._scope );
-    SW_EXPECT_FALSE( rig._pVolume->hasTickJobs() ); // 겹침만 받는 볼륨은 틱하지 않는다
+    SW_EXPECT_FALSE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) ); // 겹침만 받는 볼륨은 틱하지 않는다
     rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
 
     rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
-    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
+    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
     rig.moveWalkerAndTick( 50.0f );
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
     rig.moveWalkerAndTick( 1.5f );
@@ -157,7 +158,7 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( false );
     rig._pVolume->setCooldown( Duration::fromMilliseconds( 500 ) );
-    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
+    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
     for ( uint32 frame = 0; frame < 40; ++frame )

@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
 #include <limits>
@@ -190,5 +191,5 @@ SW_TEST_CASE( TickIntervalTest, InvalidSubTickIntervalIsRefused )
 {
     SW_EXPECT_LOG( "Component.SubTickInterval" );
     TickIntervalRig rig{ true, false };
-    SW_EXPECT_FALSE( rig._listComponent[0]->registerSubTick( TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
+    SW_EXPECT_FALSE( ComponentTestAccess::registerSubTick( *rig._listComponent[0], TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
 }

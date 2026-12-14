@@ -55,10 +55,12 @@ namespace sw
         friend class GameObjectManager;
         friend class GameObjectRegistry; ///< 만들 때 id, 소유 매니저, 목록 인덱스를 기록한다
         friend class ObjectStateSerializer;
-        friend class SceneComponent; ///< 붙이고 뗄 때 소유 오브젝트의 계층 활성을 다시 맞춘다
-        friend class TickRegistry;   ///< 틱 항목과 그룹 인덱스를 만들고 지운다
-        friend class TickContext;    ///< 틱 디스패치가 컨텍스트를 세울 때 매니저를 잡는다(`getMutableManager` 의 틱 단언을 지나지 않는다)
-        friend class Component;      ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)는 틱 중에도 매니저 큐에 건다
+        friend class SceneComponent;        ///< 붙이고 뗄 때 소유 오브젝트의 계층 활성을 다시 맞춘다
+        friend class TickRegistry;          ///< 틱 항목과 그룹 인덱스를 만들고 지운다
+        friend class TickStageGraph;        ///< 선행 조건 스테이지를 지을 때 틱 항목을 읽는다
+        friend class TickContext;           ///< 틱 디스패치가 컨텍스트를 세울 때 매니저를 잡는다(`getMutableManager` 의 틱 단언을 지나지 않는다)
+        friend class Component;             ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)는 틱 중에도 매니저 큐에 건다
+        friend struct GameObjectTestAccess; ///< 테스트만 수명 단계를 직접 부른다 — 배포 공개 API 에 두지 않는다
 
     public:
         REFLECT_BODY();
@@ -78,12 +80,6 @@ namespace sw
 
         /** @brief 런타임 TypeInfo 를 반환합니다. */
         const TypeInfo* getTypeInfo() const;
-
-        /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. */
-        void beginPlay();
-
-        /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). */
-        void endPlay();
 
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
         void onPropertyChanged( hashed_string propertyName );
@@ -338,24 +334,6 @@ namespace sw
             }
         }
 
-        /** @brief 소유 컴포넌트를 모두 해제합니다(직렬화 복원용). 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
-        void clearComponents();
-
-        /**
-         * @brief `getComponent<>` 한 번을 Debug 카운터 `GT.Object.getComponentLookups` 에 셉니다(5-3 측정 기반 — 틱이 프레임마다 찾는 수, 이 헤더가 프로파일러를 끌어오지 않게 .cpp 에 둔다).
-         * @details 정의는 모든 구성에서 컴파일된다. 부르는 자리(`getComponent`)는 `build::kVerboseProfileCounters`(BuildConfig.h, 리플렉션 파서도 읽는다)로 가르고, 다른 구성은 함수 호출도 없다.
-         */
-        static void countComponentLookup();
-
-        /**
-         * @brief 병렬 틱 안에서 남의 오브젝트(이 스레드가 틱하는 오브젝트가 아닌 이 오브젝트)의 컴포넌트를 찾으면 단언으로 멈춥니다.
-         * @details 찾기(`getComponent` · `findComponentByTypeName` · `GameObjectManager::resolveComponent`)가 검사 구성(SW_DO_CHECKS)에서만 부른다 — 배포본은 0 비용이다.
-         *          그 컴포넌트는 다른 워커가 같은 순간 틱하며 쓰고 있을 수 있다. 남 읽기는 틱 중에 바뀌지 않는 형식(`Component::kTickReadSafe`)만 받는
-         *          `getTickSafeComponent` · `TickContext::readOther` 로 하고, 그 밖은 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)에서 읽는다.
-         *          유니티 잡 안전 시스템 · 언리얼 Mass 의 접근 요구 검증처럼 형식(const)이 막지 못하는 읽기를 실행에서 잡는다. Main 모드(게임 스레드에서 차례로)는 남 읽기를 허용한다.
-         */
-        void assertParallelTickRead() const;
-
         /**
          * @brief 타입 T 의 첫 컴포넌트를 찾습니다. 파생 타입도 포함합니다.
          * @details 병렬 틱 안에서 남의 오브젝트에 부르면 검사 구성에서 멈춘다(`assertParallelTickRead`) — 남 읽기는 `getTickSafeComponent` 다.
@@ -490,22 +468,43 @@ namespace sw
         /** @brief componentID 로 소유 컴포넌트를 찾습니다. */
         Component* findComponentByID( uint64 componentID, bool bIncludePendingDestroy = false ) const;
 
+        /** @brief 게임 오브젝트를 해제합니다. */
+        ~GameObject();
+
+    private:
+        // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 부르는 장부 · 단계다. 게임 코드는 `destroy` · `addComponent` · `removeComponent` 로만 바꾼다
+        // (언리얼 `AActor::DispatchBeginPlay` 는 public 이지만 `UWorld` 만 부르는 약속이라, 약속 대신 접근 제어로 막는다).
+        /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
+        void beginPlay();
+        /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectRegistry::endPlay`)가 부른다. */
+        void endPlay();
+        /** @brief 소유 컴포넌트를 모두 해제합니다(직렬화 복원용). 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
+        void clearComponents();
+        /**
+         * @brief `getComponent<>` 한 번을 Debug 카운터 `GT.Object.getComponentLookups` 에 셉니다(5-3 측정 기반 — 틱이 프레임마다 찾는 수, 이 헤더가 프로파일러를 끌어오지 않게 .cpp 에 둔다).
+         * @details 정의는 모든 구성에서 컴파일된다. 부르는 자리(`getComponent`)는 `build::kVerboseProfileCounters`(BuildConfig.h, 리플렉션 파서도 읽는다)로 가르고, 다른 구성은 함수 호출도 없다.
+         */
+        static void countComponentLookup();
+        /**
+         * @brief 병렬 틱 안에서 남의 오브젝트(이 스레드가 틱하는 오브젝트가 아닌 이 오브젝트)의 컴포넌트를 찾으면 단언으로 멈춥니다.
+         * @details 찾기(`getComponent` · `findComponentByTypeName` · `GameObjectManager::resolveComponent`)가 검사 구성(SW_DO_CHECKS)에서만 부른다 — 배포본은 0 비용이다.
+         *          그 컴포넌트는 다른 워커가 같은 순간 틱하며 쓰고 있을 수 있다. 남 읽기는 틱 중에 바뀌지 않는 형식(`Component::kTickReadSafe`)만 받는
+         *          `getTickSafeComponent` · `TickContext::readOther` 로 하고, 그 밖은 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)에서 읽는다.
+         *          유니티 잡 안전 시스템 · 언리얼 Mass 의 접근 요구 검증처럼 형식(const)이 막지 못하는 읽기를 실행에서 잡는다. Main 모드(게임 스레드에서 차례로)는 남 읽기를 허용한다.
+         */
+        void assertParallelTickRead() const;
         /** @brief 이 오브젝트의 틱 멤버십이 바뀌었다고 레지스트리에 알립니다. 다음 틱 전에 항목을 다시 만듭니다. */
         void markTickOrderDirty();
-
-        /** @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순으로 정렬되어 있습니다. `TickRegistry` 가 만들고, 디스패치는 레지스트리의 슬롯(`TickObjectEntry`)으로 읽습니다. */
+        /**
+         * @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순으로 정렬되어 있습니다. `TickRegistry` 가 만들고, 디스패치는 레지스트리의 슬롯(`TickObjectEntry`)으로 읽습니다.
+         * @details 레지스트리 TU 의 지역 도우미는 `ReflectAccess<GameObjectTickAccessTag>` 로 읽는다.
+         */
         const TickItemList& getTickItems() const { return _listTickItem; }
-
         /**
          * @brief 직렬화 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
          * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
          */
         void prepareSerialize( const ObjectSaveParams& params ) const;
-
-        /** @brief 게임 오브젝트를 해제합니다. */
-        ~GameObject();
-
-    private:
         /** @brief `addComponent` 가 받는 저장소 슬롯 하나입니다. 타입 항목 풀의 블록이거나(항목 포인터 있음) 힙입니다. */
         struct ComponentStorage
         {
@@ -692,4 +691,15 @@ namespace sw
             freezeAddedLocalID( pComp );
         return pComp;
     }
+
+    /** @brief 틱 레지스트리 TU 의 지역 도우미가 오브젝트의 틱 장부를 읽는 통로의 태그입니다(`ReflectAccess<GameObjectTickAccessTag>`). */
+    struct GameObjectTickAccessTag;
+
+    /** @brief 익명 이름공간의 도우미는 친구로 적을 수 없어 `REFLECT_BODY()` 가 여는 이 자리로 private 장부를 읽는다(`ReflectAccess<ComponentTickAccessTag>` 와 같은 길). */
+    template <>
+    struct ReflectAccess<GameObjectTickAccessTag>
+    {
+        /** @brief 오브젝트의 틱 항목 목록입니다(`GameObject::getTickItems`). */
+        static const TickItemList& getTickItems( const GameObject& object ) { return object.getTickItems(); }
+    };
 } // namespace sw

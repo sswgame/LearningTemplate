@@ -24,6 +24,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Object/GameObject/GameObjectTestAccess.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
@@ -122,7 +123,7 @@ SW_TEST_CASE( CameraSystemTest, DirectorAloneHearsTheShakeChannel )
     SW_EXPECT_NEAR( 0.0f, ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength(), 1.0e-4f ); // 매니저가 자기 몫으로 더한다
 
     pCameraManager->setViewTarget( GameObjectHandle{} );
-    pRig->endPlay();
+    GameObjectTestAccess::endPlay( *pRig );
     manager.getCameraRegistry().getShakeChannel().broadcast( request );
     pDirector->updateCamera( 0.05f );
     SW_EXPECT_NEAR( 0.0f, ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength(), 1.0e-4f );
