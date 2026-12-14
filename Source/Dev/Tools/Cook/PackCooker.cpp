@@ -587,7 +587,7 @@ namespace sw
                     sources._domain            = candidates._domain;
                     sources._listExistingID    = candidates._listExisting;
                 }
-                outSelection._staged.build( listSources, reach );
+                outSelection._staged.build( listSources, reach, params._mapRequestedShaderBinary );
                 outSelection._setIncluded           = std::move( reach._setIncluded );
                 outSelection._setReferencedExcluded = std::move( reach._setReferencedExcluded );
                 outSelection._listGameLayerRoot     = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
@@ -1599,15 +1599,15 @@ namespace sw
         return listPart;
     }
 
-    bool PackCooker::isStrippedShaderVariant( const unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isStrippedShaderVariant( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
     {
         return mapRequested.find( assetID ) != mapRequested.end() && isRequestedByReachedOrigin( mapRequested, setIncluded, assetID ) == false;
     }
 
-    bool PackCooker::isRequestedByReachedOrigin( const unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isRequestedByReachedOrigin( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
     {
         const auto requestIt = mapRequested.find( assetID );
-        return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second, setIncluded );
+        return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second._listOrigin, setIncluded );
     }
 
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )

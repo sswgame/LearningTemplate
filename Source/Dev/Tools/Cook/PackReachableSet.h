@@ -212,22 +212,36 @@ namespace sw
     };
 
     /**
+     * @struct PackShaderBinary
+     * @brief 셰이더 쿠킹 요청이 만드는 바이너리 하나의 원본과 출처입니다(`PackCookParams::_mapRequestedShaderBinary` 의 값).
+     * @details 원본은 요청이 적은 셰이더 경로다. 바이너리 파일 이름(`<줄기>_<진입점>[_<순열>]`)을 `_` 로 잘라 원본을 짐작하면 줄기와 진입점에 `_` 가 든 쌍을 가리지 못한다.
+     */
+    struct PackShaderBinary
+    {
+        string                                   _sourceID;   ///< 원본 셰이더 에셋 id(`engine/shaders/post.hlsl`, 정규화)
+        vector<shared_ptr<const vector<string>>> _listOrigin; ///< 출처 묶음 — `ShaderCookRequest::OriginAssets` 그대로(요청과 같이 든다, 복사하지 않는다)
+    };
+
+    /** @brief 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화) → 그 원본과 출처입니다. */
+    using PackShaderBinaryMap = unordered_map<string, PackShaderBinary>;
+
+    /**
      * @class PackStagedSelection
      * @brief 스테이징 산출물을 담을지 고릅니다. 산출물은 원본에서 나오므로 그 원본이 쓰일 때만 담는다.
      * @details 같은 폴더 · 같은 줄기(첫 `.` 앞)의 원본이 그 원본이다(`maps/a.scene.xml` → `maps/a.scene.bin` · `a.preload.json` · 내비, 프리팹 쿠킹본).
-     *          셰이더 바이너리(`shaders/bin/<백엔드>/`)는 같은 도메인의 `.hlsl` 줄기가 원본이다(`<줄기>_<진입점>[_<순열>]` — 가장 긴 줄기).
-     *          원본을 가릴 수 없는 산출물(스탬프 · 반사 목록 · 같은 자리에 원본이 없는 산출물)은 담는다 — 모르는 것을 빼지 않는다.
+     *          셰이더 바이너리(`shaders/bin/<백엔드>/`)는 쿠킹 요청의 바이너리 표(`PackShaderBinaryMap`)가 적은 원본을 따른다.
+     *          원본을 가릴 수 없는 산출물(스탬프 · 반사 목록 · 요청 밖 바이너리 · 같은 자리에 원본이 없는 산출물)은 담는다 — 모르는 것을 빼지 않는다.
      */
     class PackStagedSelection
     {
     public:
-        /** @brief 있는 원본과 고르기 결과로 표를 만듭니다. */
-        void build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach );
+        /** @brief 있는 원본 · 고르기 결과 · 셰이더 바이너리 표로 표를 만듭니다. */
+        void build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary );
         /** @brief 도메인 기준 @p relativePath 의 산출물을 담으면 true 입니다. */
         [[nodiscard]] bool isSelected( string_view domain, string_view relativePath ) const;
 
     private:
-        unordered_map<string, bool> _mapSourceStem; ///< `<폴더 id>/<줄기>` → 그 줄기의 원본 가운데 쓰이는 것이 있는가
-        unordered_map<string, bool> _mapShaderStem; ///< `<도메인>\t<셰이더 줄기>` → 그 셰이더 원본이 쓰이는가
+        unordered_map<string, bool> _mapSourceStem;         ///< `<폴더 id>/<줄기>` → 그 줄기의 원본 가운데 쓰이는 것이 있는가
+        unordered_set<string>       _setUnusedShaderBinary; ///< 원본 셰이더가 쓰이지 않는 요청 바이너리 id
     };
 } // namespace sw

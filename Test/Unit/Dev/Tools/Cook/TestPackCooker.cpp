@@ -100,11 +100,11 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
     const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" } );
     const ShaderCookRequest::OriginAssets                                pEmptyGroup  = makeGroup( {} );
-    const unordered_map<string, vector<ShaderCookRequest::OriginAssets>> mapRequested = {
-        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) }},
-        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                  { pLitGroup }},
-        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                  { pLitGroup }},
-        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                                { pEmptyGroup }}
+    const PackShaderBinaryMap mapRequested = {
+        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/gtao.hlsl", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) } }},
+        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
+        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
+        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
     };
     const unordered_set<string> setIncluded = { "engine/pipeline/forward.xml" };
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
