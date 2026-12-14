@@ -24,51 +24,6 @@ namespace sw::editor
             static constexpr const utf8* kArrBuiltinName[] = { "get", "help", "pause", "resume", "set", "step" };
             /** @brief `help` 답에서 개발 명령 한 줄의 머리입니다(`  <사용법> - <설명>`). */
             static constexpr string_view kCommandLinePrefix = "  ";
-            /** @brief `scene.tree` 답의 첫 줄 머리입니다. */
-            static constexpr string_view kTreeHeadPrefix = "objects ";
-            /** @brief `scene.tree` 가 한도에 닿았을 때의 마지막 줄 머리입니다. */
-            static constexpr string_view kTreeLimitPrefix = "...";
-
-            /** @brief `key=value` 칸에서 값을 꺼냅니다. 머리가 다르면 false. */
-            [[nodiscard]] static bool tryGetField( string_view token, string_view key, string_view& outValue )
-            {
-                if ( StringUtil::startsWith( token, key ) == false )
-                    return false;
-                outValue = token.substr( key.size() );
-                return true;
-            }
-
-            /** @brief `<id> <이름> parent=<이름> active=<0|1> components=<목록>` 한 줄을 나눕니다. */
-            [[nodiscard]] static bool parseObjectRow( string_view line, EditorRemoteObjectRow& outRow )
-            {
-                // 이름에 공백이 있을 수 있어 뒤에서부터 열을 찾는다 — 열 머리 세 개는 서버가 늘 같은 순서로 적는다.
-                const size_t parentAt     = line.rfind( " parent=" );
-                const size_t activeAt     = line.rfind( " active=" );
-                const size_t componentsAt = line.rfind( " components=" );
-                const size_t idEnd        = line.find( ' ' );
-                const bool   bOrdered     = idEnd != string_view::npos && parentAt != string_view::npos && activeAt != string_view::npos &&
-                                      componentsAt != string_view::npos && idEnd < parentAt && parentAt < activeAt && activeAt < componentsAt;
-                if ( bOrdered == false )
-                    return false;
-                if ( StringUtil::parseUint64( line.substr( 0, idEnd ), outRow._objectID ) == false )
-                    return false;
-                string_view parentName;
-                string_view active;
-                string_view components;
-                const bool  bProperties = tryGetField( line.substr( parentAt + 1, activeAt - parentAt - 1 ), "parent=", parentName ) &&
-                                         tryGetField( line.substr( activeAt + 1, componentsAt - activeAt - 1 ), "active=", active ) &&
-                                         tryGetField( line.substr( componentsAt + 1 ), "components=", components );
-                if ( bProperties == false )
-                    return false;
-                bool bActive{ false };
-                if ( StringUtil::tryParseBool( active, bActive ) == false )
-                    return false;
-                outRow._name       = string( line.substr( idEnd + 1, parentAt - idEnd - 1 ) );
-                outRow._parentName = string( parentName );
-                outRow._bActive    = bActive;
-                outRow._components = string( components );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -150,13 +105,13 @@ namespace sw::editor
         string body;
         if ( request( "scene.tree", body ) == false )
             return false;
-        vector<EditorRemoteObjectRow> listRow;
-        if ( parseObjectRows( body, listRow ) == false )
+        optional<vector<SceneTreeRow>> listRow = SceneTreeRow::tryParseReply( body );
+        if ( listRow.has_value() == false )
         {
             _lastError = "scene.tree answered in an unknown format";
             return false;
         }
-        _listObjectRow.swap( listRow );
+        _listObjectRow.swap( *listRow );
         return true;
     }
 
@@ -231,24 +186,5 @@ namespace sw::editor
                 outListName.emplace_back( name );
         }
         VectorUtil::sortUnique( outListName );
-    }
-
-    bool EditorRemoteInspector::parseObjectRows( string_view treeBody, vector<EditorRemoteObjectRow>& outListRow )
-    {
-        outListRow.clear();
-        size_t      cursor = 0;
-        string_view line;
-        while ( StringUtil::takeLine( treeBody, cursor, line ) )
-        {
-            const bool bSkipped = line.empty() || StringUtil::startsWith( line, EditorRemoteInspectorInternal::kTreeHeadPrefix ) ||
-                                  StringUtil::startsWith( line, EditorRemoteInspectorInternal::kTreeLimitPrefix );
-            if ( bSkipped )
-                continue;
-            EditorRemoteObjectRow row;
-            if ( EditorRemoteInspectorInternal::parseObjectRow( line, row ) == false )
-                return false;
-            outListRow.push_back( std::move( row ) );
-        }
-        return true;
     }
 } // namespace sw::editor

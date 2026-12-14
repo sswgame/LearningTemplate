@@ -8,6 +8,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/SceneTreeRow.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
@@ -50,35 +51,30 @@ namespace sw
                 {
                     return pLeft->getObjectID() < pRight->getObjectID();
                 } );
-                reply = "objects ";
-                StringUtil::appendNumber( reply, listObject.size() );
-                reply += '\n';
+                // 줄 형식은 읽는 쪽(에디터 원격 검사기)과 함께 `SceneTreeRow` 하나가 정한다.
+                SceneTreeRow::appendHead( reply, listObject.size() );
                 uint64 written = 0;
                 for ( const GameObject* pObject : listObject )
                 {
                     if ( written++ >= limit )
                     {
-                        reply += "... (limit reached)\n";
+                        SceneTreeRow::appendLimitReached( reply );
                         break;
                     }
-                    StringUtil::appendNumber( reply, pObject->getObjectID() );
-                    reply += ' ';
-                    reply += pObject->getName().empty() ? "<unnamed>" : pObject->getName().c_str();
+                    SceneTreeRow      row;
                     const GameObject* pParent = pObject->getParent();
-                    reply += " parent=";
-                    reply += pParent != nullptr && pParent->getName().empty() == false ? pParent->getName().c_str() : "-";
-                    reply += pObject->isActive() ? " active=1" : " active=0";
-                    reply += " components=";
-                    bool bFirst = true;
-                    pObject->forEachComponent( [&reply, &bFirst]( Component* pComponent )
+                    row._objectID             = pObject->getObjectID();
+                    row._name                 = pObject->getName().c_str();
+                    row._parentName           = pParent != nullptr ? pParent->getName().c_str() : "";
+                    row._bActive              = pObject->isActive();
+                    pObject->forEachComponent( [&row]( Component* pComponent )
                     {
                         const TypeInfo* pType = pComponent->getTypeInfo();
-                        if ( bFirst == false )
-                            reply += ',';
-                        bFirst = false;
-                        reply += pType != nullptr ? pType->_name.c_str() : "?";
+                        if ( row._components.empty() == false )
+                            row._components += ',';
+                        row._components += pType != nullptr ? pType->_name.c_str() : "?";
                     } );
-                    reply += '\n';
+                    row.appendLine( reply );
                 }
                 return DevCommandReply::ok( reply );
             }

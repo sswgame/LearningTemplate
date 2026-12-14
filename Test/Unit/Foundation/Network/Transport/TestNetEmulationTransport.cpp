@@ -2,6 +2,7 @@
 
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -219,7 +220,8 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
     const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latency=10 pingMs=5", *overridden );
     SW_REQUIRE_FALSE( unknownKey.has_value() );
     SW_EXPECT_TRUE( unknownKey.error().kind() == ErrorKind::InvalidArgument );
-    SW_EXPECT_TRUE( unknownKey.error().detail() == "pingMs" );
+    SW_EXPECT_TRUE( StringUtil::startsWith( unknownKey.error().detail(), "pingMs (" ) );        // 대상은 그 키
+    SW_EXPECT_TRUE( unknownKey.error().detail().find( "bandwidthKBps" ) != string_view::npos ); // 받는 키는 칸 표에서 적는다
     SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "lossPercent=-1", *overridden ).has_value() );
 }
 

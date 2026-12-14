@@ -18,6 +18,10 @@ namespace sw::editor
     {
         struct MultiplayerInspectorViewModelInternal
         {
+            /** @brief 이름 없는 오브젝트 · 부모 없는 오브젝트의 표 칸 글입니다. */
+            static constexpr const utf8* kUnnamedLabel  = "<unnamed>";
+            static constexpr const utf8* kNoParentLabel = "-";
+
             /** @brief 탭과 `netplay.inspect` 가 같이 쓰는 검사기입니다(창을 닫았다 열어도 연결이 남는다 — 에디터 범위가 사라지면 끊긴다). 에디터 범위의 상태 저장소가 소유한다. */
             static EditorRemoteInspector& getInspector() { return getEditorState<EditorRemoteInspector>(); }
 
@@ -115,19 +119,20 @@ namespace sw::editor
 {
     void MultiplayerInspectorViewModel::gather( MultiplayerInspectorViewState& outState ) const
     {
-        const EditorRemoteInspector&         inspector = MultiplayerInspectorViewModelInternal::getInspector();
-        const vector<EditorRemoteObjectRow>& listRow   = inspector.getObjectRows();
+        const EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();
+        const vector<SceneTreeRow>&  listRow   = inspector.getObjectRows();
         outState._listObjectRow.resize( listRow.size() );
         for ( size_t index = 0; index < listRow.size(); ++index )
         {
-            const EditorRemoteObjectRow&   source = listRow[index];
+            const SceneTreeRow&            source = listRow[index];
             MultiplayerInspectorObjectRow& row    = outState._listObjectRow[index];
-            row._name                             = source._name;
-            row._parentName                       = source._parentName;
-            row._components                       = source._components;
-            row._objectID                         = source._objectID;
-            row._bActive                          = source._bActive ? SW_TRUE : SW_FALSE;
-            row._bNamed                           = source._name != EditorRemoteInspector::kUnnamedObject ? SW_TRUE : SW_FALSE;
+            // 이름 없는 오브젝트 · 부모는 빈 칸으로 온다 — 표에는 자리 글을 보인다.
+            row._name       = source._name.empty() ? string( MultiplayerInspectorViewModelInternal::kUnnamedLabel ) : source._name;
+            row._parentName = source._parentName.empty() ? string( MultiplayerInspectorViewModelInternal::kNoParentLabel ) : source._parentName;
+            row._components = source._components;
+            row._objectID   = source._objectID;
+            row._bActive    = source._bActive ? SW_TRUE : SW_FALSE;
+            row._bNamed     = source._name.empty() ? SW_FALSE : SW_TRUE;
         }
         outState._listConsoleLine = inspector.getConsoleLines();
         outState._remoteAddress   = inspector.getRemoteAddress().toString();

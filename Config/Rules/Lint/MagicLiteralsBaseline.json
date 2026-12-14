@@ -482,7 +482,7 @@
     "Source/Foundation/Network/Message/NetRequestClient.h": {"integer": 1},
     "Source/Foundation/Network/Security/NetPacketSealer.cpp": {"integer": 4},
     "Source/Foundation/Network/Transport/LinuxKernel/EpollStreamTransport.cpp": {"integer": 2},
-    "Source/Foundation/Network/Transport/NetEmulationTransport.cpp": {"float": 3},
+    "Source/Foundation/Network/Transport/NetEmulationTransport.cpp": {"float": 1},
     "Source/Foundation/Network/Transport/PlatformSocketUtil.cpp": {"integer": 2},
     "Source/Foundation/Network/Transport/UDPNetTransport.cpp": {"integer": 1},
     "Source/Foundation/Network/Transport/Windows/IocpStreamTransport.cpp": {"integer": 2},
