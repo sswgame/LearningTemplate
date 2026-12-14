@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -25,14 +26,17 @@ namespace sw
     {
         struct MinigameSubsystemDevCommandsInternal
         {
-            /** @brief 활성 씬의 사물 @p objectName 의 변환을 하위 레벨 자리로 만듭니다. 없으면 nullopt 입니다. */
-            static optional<SubLevelPlacement> findAnchorPlacement( string_view objectName )
+            /** @brief 플레이 씬의 사물 @p objectName(`AutomationTarget` 규칙)의 변환을 하위 레벨 자리로 만듭니다. 고르지 못하면 그 까닭입니다. */
+            static expected<SubLevelPlacement> findAnchorPlacement( string_view objectName )
             {
-                Scene* const      pScene  = MinigameSubsystem::findActivePlayScene();
-                GameObject* const pAnchor = pScene != nullptr ? pScene->getObjectManager()->findGameObjectByName( hashed_string( objectName ) ) : nullptr;
-                if ( pAnchor == nullptr )
-                    return nullopt;
-                return MinigameSubsystem::makeAnchorPlacement( *pAnchor );
+                Scene* const                pScene = MinigameSubsystem::findActivePlayScene();
+                const expected<GameObject*> anchor = AutomationTarget::find( pScene != nullptr ? pScene->getObjectManager() : nullptr, objectName );
+                if ( anchor.has_value() == false )
+                    return unexpected( anchor.error() );
+                const optional<SubLevelPlacement> placement = MinigameSubsystem::makeAnchorPlacement( **anchor );
+                if ( placement.has_value() == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the anchor object has no scene component", objectName } );
+                return *placement;
             }
 
             /** @brief `minigame.enter <이름> [얹을 사물]` 의 몸통입니다. 맡기기만 하고 켜졌는지는 로그 · 감시 값으로 본다(맵 로드를 기다린다). */
@@ -44,14 +48,15 @@ namespace sw
                 optional<SubLevelPlacement> placement = nullopt;
                 if ( listArgument.size() == 2 )
                 {
-                    placement = findAnchorPlacement( listArgument[1] );
-                    // 적은 사물이 없으면 멈춘다 — 기본 자리에 조용히 열면 오타가 틀린 위치로 통과한다.
-                    if ( placement.has_value() == false )
+                    const expected<SubLevelPlacement> anchor = findAnchorPlacement( listArgument[1] );
+                    // 적은 사물을 고르지 못하면 멈춘다 — 기본 자리에 조용히 열면 오타가 틀린 위치로 통과한다.
+                    if ( anchor.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
-                        failureBuilder.appendFormat( "minigame.enter: no object named '%#' in the active play scene", listArgument[1].c_str() );
+                        failureBuilder.appendFormat( "minigame.enter: %#", anchor.error() );
                         return DevCommandFailure::make( failureBuilder.view() );
                     }
+                    placement = *anchor;
                 }
                 const bool                               bEntering = pFlow->enter( listArgument[0], placement );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

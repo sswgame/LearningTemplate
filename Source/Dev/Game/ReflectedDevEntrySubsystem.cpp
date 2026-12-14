@@ -168,10 +168,11 @@ namespace sw
                 size_t            first   = 0;
                 if ( entry._bComponent )
                 {
-                    pObject = engine::findActiveObject( hashed_string( listArgument[0] ) ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
-                    if ( pObject == nullptr )
-                        return DevCommandFailure::make( makeProblem( "no object named '%#' in the active scene", listArgument[0] ) );
-                    first = 1;
+                    const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
+                    if ( found.has_value() == false )
+                        return DevCommandFailure::make( toString( found.error() ) );
+                    pObject = *found;
+                    first   = 1;
                 }
                 const Target target = findTarget( entry, pObject, nullptr ); // 컴포넌트 명령은 오브젝트를 꼭 받았다
                 if ( target._problem.empty() == false )

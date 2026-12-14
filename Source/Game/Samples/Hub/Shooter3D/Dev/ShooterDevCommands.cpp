@@ -232,8 +232,10 @@ namespace sw
                     }
                     else if ( bEnemy == false )
                     {
-                        const GameObject*     pObject = engine::findActiveObject( hashed_string( listArgument.front() ) );
-                        const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                        const expected<GameObject*> found = AutomationTarget::find( engine::findActiveObjectManager(), listArgument.front() );
+                        if ( found.has_value() == false )
+                            return DevCommandFailure::make( toString( found.error() ) );
+                        const SceneComponent* pScene = ( *found )->getPrimarySceneComponent();
                         if ( pScene != nullptr )
                             target = origin.toAbsolute( pScene->getWorldPosition() ) + float3{ 0.0f, height, 0.0f };
                     }

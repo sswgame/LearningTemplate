@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -84,15 +85,12 @@ namespace sw
 
             static DevCommandResult runObjectDump( const vector<string>& listArgument )
             {
-                string      replyText;
-                GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                if ( pObject == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                replyText = "object ";
+                string                      replyText;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                const GameObject* const pObject = *found;
+                replyText                       = "object ";
                 replyText += listArgument[0];
                 replyText += " id=";
                 StringUtil::appendNumber( replyText, pObject->getObjectID() );
@@ -118,6 +116,22 @@ namespace sw
                 return DevCommandReply::ok( replyText );
             }
 
+            /** @brief 활성 씬에서 이름 붙은 오브젝트(`AutomationTarget` 규칙)의 주 씬 컴포넌트입니다. 못 고르거나 씬 컴포넌트가 없으면 그 까닭입니다. */
+            static expected<SceneComponent*, DevCommandFailure> findSceneComponent( const string& objectName )
+            {
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                SceneComponent* const pScene = ( *found )->getPrimarySceneComponent();
+                if ( pScene == nullptr )
+                {
+                    StringBuilder<constant::buffer::kMax256> reply;
+                    reply.appendFormat( "'%#' has no scene component", objectName );
+                    return DevCommandFailure::make( reply.view() );
+                }
+                return pScene;
+            }
+
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 위치 (x, y, z) 에 둡니다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계). */
             static DevCommandResult setObjectPosition( const vector<string>& listArgument, bool bTeleport )
             {
@@ -125,14 +139,11 @@ namespace sw
                 const bool bParsed = StringUtil::parseFloat( listArgument[1], position._x ) && StringUtil::parseFloat( listArgument[2], position._y ) && StringUtil::parseFloat( listArgument[3], position._z );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                SceneComponent*                          pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
+                if ( scene.has_value() == false )
+                    return unexpected<DevCommandFailure>( scene.error() );
+                SceneComponent* const                    pScene = *scene;
                 StringBuilder<constant::buffer::kMax256> reply;
-                if ( pScene == nullptr )
-                {
-                    reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
                 // 결정: "그 자리에 멈춰 놓기" 다(언리얼 `SetActorLocation( …, ETeleportType::ResetPhysics )` · 고도 `teleport`) — 순간이동으로 경로를 쓸지 않고,
                 // 옮기기 전 운동(내려앉던 캐릭터 · 떨어지던 강체의 속도)을 잇지 않는다. 인자는 로컬 위치라 부모가 있으면 월드로 바꿔 넘긴다.
                 const SceneComponent* pParent = pScene->getParent();
@@ -161,15 +172,12 @@ namespace sw
                 float32 degrees = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[1], degrees ) == false )
                     return DevCommandFailure::invalidArguments();
-                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                SceneComponent*                          pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
+                if ( scene.has_value() == false )
+                    return unexpected<DevCommandFailure>( scene.error() );
+                SceneComponent* const                    pScene = *scene;
                 StringBuilder<constant::buffer::kMax256> reply;
-                if ( pScene == nullptr )
-                {
-                    reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                float3 rotation = pScene->getLocalRotation();
+                float3                                   rotation = pScene->getLocalRotation();
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
                 reply.appendFormat( "turned %#", listArgument[0] );
@@ -182,14 +190,11 @@ namespace sw
                 const bool bParsed = listArgument[1] == "0" || listArgument[1] == "1";
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
                 StringBuilder<constant::buffer::kMax256> reply;
-                if ( pObject == nullptr )
-                {
-                    reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                pObject->setActive( listArgument[1] == "1" );
+                ( *found )->setActive( listArgument[1] == "1" );
                 reply.appendFormat( "%#%#", listArgument[1] == "1" ? "activated " : "deactivated ", listArgument[0] );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
@@ -197,12 +202,15 @@ namespace sw
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
             static DevCommandResult runObjectDestroy( const vector<string>& listArgument )
             {
-                GameObject*                              pObject  = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                GameObjectManager*                       pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                GameObject* const                        pObject  = *found;
+                GameObjectManager* const                 pManager = pObject->getMutableManager();
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pManager == nullptr )
                 {
-                    reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
+                    reply.appendFormat( "'%#' has no manager", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
                 pManager->destroyGameObject( pObject );

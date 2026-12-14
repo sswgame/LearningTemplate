@@ -57,8 +57,13 @@ namespace sw
                 const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( "minimap", outValue );
                 if ( pMinimap == nullptr )
                     return false;
-                const GameObject*             pObject = query._pManager != nullptr ? query._pManager->findGameObjectByName( hashed_string( query._key ) ) : nullptr;
-                const MinimapMarkerComponent* pMarker = pObject != nullptr ? pObject->getComponent<MinimapMarkerComponent>() : nullptr;
+                const expected<const GameObject*> found = AutomationTarget::find( query._pManager, query._key );
+                if ( found.has_value() == false )
+                {
+                    outValue.setText( toString( found.error() ) );
+                    return false;
+                }
+                const MinimapMarkerComponent* pMarker = ( *found )->getComponent<MinimapMarkerComponent>();
                 if ( pMarker == nullptr )
                 {
                     outValue.setText( "key names no object with a MinimapMarkerComponent" );

@@ -159,19 +159,20 @@ namespace sw
                 return true;
             }
 
-            /** @brief 이름 붙은 오브젝트의 얼굴입니다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static FacialAnimationComponent* findFace( const string& objectName )
+            /** @brief 활성 씬에서 이름 붙은 오브젝트(`AutomationTarget` 규칙)의 얼굴입니다. 못 고르거나 얼굴이 없으면 그 까닭입니다. */
+            [[nodiscard]] static expected<FacialAnimationComponent*, DevCommandFailure> findFace( const string& objectName )
             {
-                GameObject* pObject = engine::findActiveObject( hashed_string( objectName ) );
-                return pObject != nullptr ? pObject->getComponent<FacialAnimationComponent>() : nullptr;
-            }
-
-            /** @brief 얼굴이 없다는 답입니다. */
-            static string makeNoFaceReply( const string& objectName )
-            {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "no object named '%#' with a FacialAnimationComponent in the active scene", objectName );
-                return string( reply.view() );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                FacialAnimationComponent* pFace = ( *found )->getComponent<FacialAnimationComponent>();
+                if ( pFace == nullptr )
+                {
+                    StringBuilder<constant::buffer::kMax256> reply;
+                    reply.appendFormat( "'%#' has no FacialAnimationComponent", objectName );
+                    return DevCommandFailure::make( reply.view() );
+                }
+                return pFace;
             }
 
             /** @brief `face.expression <object> <expression> <weight>` — 얼굴의 표정 가중치를 정합니다. */
@@ -180,9 +181,10 @@ namespace sw
                 float32 weight = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[2], weight ) == false )
                     return DevCommandFailure::invalidArguments();
-                FacialAnimationComponent* pFace = findFace( listArgument[0] );
-                if ( pFace == nullptr )
-                    return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
+                const expected<FacialAnimationComponent*, DevCommandFailure> face = findFace( listArgument[0] );
+                if ( face.has_value() == false )
+                    return unexpected<DevCommandFailure>( face.error() );
+                FacialAnimationComponent* const          pFace = *face;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
                 {
@@ -196,9 +198,10 @@ namespace sw
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */
             static DevCommandResult runSpeak( const vector<string>& listArgument )
             {
-                FacialAnimationComponent* pFace = findFace( listArgument[0] );
-                if ( pFace == nullptr )
-                    return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
+                const expected<FacialAnimationComponent*, DevCommandFailure> face = findFace( listArgument[0] );
+                if ( face.has_value() == false )
+                    return unexpected<DevCommandFailure>( face.error() );
+                FacialAnimationComponent* const          pFace     = *face;
                 const bool                               bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );

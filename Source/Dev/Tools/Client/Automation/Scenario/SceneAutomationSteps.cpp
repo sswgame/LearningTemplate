@@ -94,22 +94,28 @@ namespace sw
                 return true;
             }
 
-            static SequencePlayerComponent* findSequence( IAutomationStepContext& context, const AutomationStep& step )
+            /** @brief `object`(`AutomationTarget` 규칙)의 시퀀스 재생기입니다. 못 고르거나 재생기가 없으면 그 까닭입니다. */
+            [[nodiscard]] static expected<SequencePlayerComponent*> findSequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                GameObjectManager* pManager = context.findActiveObjectManager();
-                GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string{ step.readValidatedProperties<AutomationSequenceStepParams>()._object } ) : nullptr;
-                return pObject != nullptr ? pObject->getComponent<SequencePlayerComponent>() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::find( context.findActiveObjectManager(), step.readValidatedProperties<AutomationSequenceStepParams>()._object );
+                if ( found.has_value() == false )
+                    return unexpected( found.error() );
+                SequencePlayerComponent* pSequence = ( *found )->getComponent<SequencePlayerComponent>();
+                if ( pSequence == nullptr )
+                    return unexpected( Error{ ErrorKind::NotFound, "the object has no SequencePlayerComponent", ( *found )->getName().c_str() } );
+                return pSequence;
             }
 
             static bool runPlaySequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                SequencePlayerComponent* pSequence = findSequence( context, step );
-                if ( pSequence == nullptr )
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                if ( sequence.has_value() == false )
                 {
-                    context.recordFailure( step, "no object with that name and a SequencePlayerComponent in the active scene" );
+                    context.recordFailure( step, toString( sequence.error() ) );
                     return true;
                 }
-                const AutomationSequenceStepParams params = step.readValidatedProperties<AutomationSequenceStepParams>();
+                SequencePlayerComponent* const     pSequence = *sequence;
+                const AutomationSequenceStepParams params    = step.readValidatedProperties<AutomationSequenceStepParams>();
                 if ( params._loop.empty() == false )
                 {
                     const optional<LoopMode> loopMode = tryParseEnum<LoopMode>( params._loop );
@@ -148,28 +154,26 @@ namespace sw
 
             static bool runSkipSequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                SequencePlayerComponent* pSequence = findSequence( context, step );
-                if ( pSequence == nullptr )
-                    context.recordFailure( step, "no object with that name and a SequencePlayerComponent in the active scene" );
-                else if ( pSequence->skipToEnd() == false )
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                if ( sequence.has_value() == false )
+                    context.recordFailure( step, toString( sequence.error() ) );
+                else if ( ( *sequence )->skipToEnd() == false )
                     context.recordFailure( step, "the sequence was not playing" );
                 return true;
             }
 
             static AutomationStepHold holdWaitSequence( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
-                const AutomationSequenceStepParams       params    = step.readValidatedProperties<AutomationSequenceStepParams>();
-                SequencePlayerComponent*                 pSequence = findSequence( context, step );
-                const bool                               bDone     = pSequence == nullptr || pSequence->isPlaying() == false;
+                const AutomationSequenceStepParams       params   = step.readValidatedProperties<AutomationSequenceStepParams>();
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                const bool                               bDone    = sequence.has_value() == false || ( *sequence )->isPlaying() == false;
                 StringBuilder<constant::buffer::kMax256> waitingFor;
                 waitingFor.appendFormat( "the sequence on '%#' to finish playing", params._object );
-                const AutomationStepHold hold         = context.holdUntilReady( step, input, bDone, params._timeoutFrames, waitingFor.view() );
-                const bool               bNotFinished = pSequence == nullptr || bDone == false;
-                if ( hold == AutomationStepHold::Run && bNotFinished )
-                {
-                    context.recordFailure( step, pSequence == nullptr ? "no object with that name and a SequencePlayerComponent in the active scene"
-                                                                      : "the sequence was still playing when the wait timed out" );
-                }
+                const AutomationStepHold hold = context.holdUntilReady( step, input, bDone, params._timeoutFrames, waitingFor.view() );
+                if ( hold == AutomationStepHold::Run && sequence.has_value() == false )
+                    context.recordFailure( step, toString( sequence.error() ) );
+                else if ( hold == AutomationStepHold::Run && bDone == false )
+                    context.recordFailure( step, "the sequence was still playing when the wait timed out" );
                 return hold;
             }
         };
