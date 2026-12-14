@@ -114,7 +114,11 @@ namespace sw::editor
                     const AbsolutePath       imagePath   = modelFolder.getParent().join( "textures/pair/wood.png" );
                     const optional<DiskPath> image       = editor::getSubsystem<AssetPaths>().toDiskPath( "raw/editor/textures/splash.png" );
                     const bool               bImageCopied = image.has_value() && FileUtil::ensureParentFolderExists( imagePath ).has_value() && FileUtil::copyFile( *image, imagePath ).has_value();
-                    if ( bImageCopied == false )
+                    // 텍스처 임포트는 쓰임을 선언하지 않은 원본을 거절한다 — 베낀 이미지의 서술에 쓰임을 적는다(새 GUID, 원본 서술은 베끼지 않는다).
+                    AssetImportOverride kindOverride;
+                    kindOverride._key   = string( TextureImportConfig::kKindKey );
+                    kindOverride._value = R"("Color")";
+                    if ( bImageCopied == false || AssetMeta::saveBeside( imagePath, AssetGUID::create(), { kindOverride } ) == false )
                         return false;
                     const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
                     if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
