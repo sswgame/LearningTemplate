@@ -169,6 +169,11 @@ SW_TEST_CASE( HPACKTest, RefusesMalformedBlocks )
     sw::HPACKDecoder small( 256 );
     SW_EXPECT_FALSE( decode( small, "3fe1 1f", listHeader ) ); // 표 크기 갱신 4096 > 알린 256
 
+    sw::HPACKDecoder lateSizeUpdate;
+    SW_EXPECT_FALSE( decode( lateSizeUpdate, "82 20", listHeader ) ); // 항목(:method GET) 뒤의 표 크기 갱신 — 블록 머리에만 온다(RFC 7541 4.2)
+    sw::HPACKDecoder leadingSizeUpdate;
+    SW_EXPECT_TRUE( decode( leadingSizeUpdate, "20 82", listHeader ) ); // 머리의 갱신은 받는다
+
     sw::HPACKDecoder truncated;
     SW_EXPECT_FALSE( decode( truncated, "4088 25a8 49e9", listHeader ) ); // 이름 길이 8 인데 4 바이트뿐
 

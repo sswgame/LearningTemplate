@@ -7,6 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Network/HTTP1MessageHead.h"
+
 #include <algorithm>
 
 namespace sw
@@ -423,19 +425,26 @@ namespace sw
                 completeStream( _headerStreamID, outBytes );
             return {};
         }
-        bool               bHasStatus = false;
-        int32              status     = 0;
+        bool               bStatusValid = false;
+        int32              statusCount  = 0;
+        int32              status       = 0;
         vector<HTTPHeader> listRegular;
         for ( HTTPHeader& entry : listHeader )
         {
             if ( entry._name == ":status" )
-                bHasStatus = StringUtil::parseInt( entry._value, status );
+            {
+                ++statusCount;
+                bStatusValid = HTTP1MessageHead::parseStatusCode( entry._value, status );
+            }
             else if ( entry._name.empty() == false && entry._name[0] != ':' )
+            {
                 listRegular.push_back( HTTPHeader{ std::move( entry._name ), std::move( entry._value ) } );
+            }
         }
-        if ( bHasStatus == false )
+        // 세 자리 100 ~ 599 만 받는다(RFC 9113 8.3.2) — "0" 이면 응답이 전송 실패(`HTTPClientResponse::getKind`)로 읽히고, 음수 · 큰 수는 갈래를 속인다
+        if ( statusCount != 1 || bStatusValid == false )
         {
-            failStream( _headerStreamID, "response has no :status", true, HTTP2ErrorCode::kProtocolError, outBytes );
+            failStream( _headerStreamID, "response :status is missing, repeated or not a three-digit code", true, HTTP2ErrorCode::kProtocolError, outBytes );
             return {};
         }
         if ( HTTP2ConnectionInternal::kStatusInformationalBegin <= status && status < HTTP2ConnectionInternal::kStatusInformationalEnd )

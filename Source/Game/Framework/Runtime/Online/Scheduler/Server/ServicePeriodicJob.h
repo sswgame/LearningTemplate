@@ -46,13 +46,14 @@ namespace sw
 
         /**
          * @brief 지금 돌 차례면 시작 표시를 하고 true 입니다 — 도는 중이 아니고, 요청됐거나 주기가 지났다.
-         * @details 시작하면 요청 표시를 지우고 다음 주기를 @p now 에서 센다.
+         * @details 시작하면 요청 표시를 지우고 다음 주기를 @p now 에서 센다. 서버 틱의 시각은 벽시계라 NTP 가 계단으로 되돌릴 수 있다 —
+         *          다음 시각이 한 주기보다 멀리 남았으면 시계가 되돌아간 것으로 보고 지금 돈다(두면 되돌린 만큼 작업이 선다).
          */
         [[nodiscard]] bool tryStart( UnixMilliseconds now )
         {
             if ( _bRunning == SW_TRUE )
                 return false;
-            const bool bDue = _bRequested == SW_TRUE || ( _period > Duration::zero() && now >= _nextDueMs );
+            const bool bDue = _bRequested == SW_TRUE || ( _period > Duration::zero() && isPeriodDue( now, _nextDueMs, _period ) );
             if ( bDue == false )
                 return false;
             _bRequested = SW_FALSE;
@@ -60,6 +61,12 @@ namespace sw
             _nextDueMs  = now + _period;
             return true;
         }
+
+        /**
+         * @brief 벽시계로 잰 다음 시각 @p nextDue(앞 시각 + @p period)가 됐는지입니다. 상태 기계 없이 다음 시각 칸 하나만 드는 주기 · 재시도도 이것으로 잰다.
+         * @details 다음 시각이 @p period 보다 멀리 남았으면 시계가 되돌아간 것으로 보고 됐다고 답한다. `now >= nextDue` 만 보면 되돌린 시간만큼 선다.
+         */
+        [[nodiscard]] static bool isPeriodDue( UnixMilliseconds now, UnixMilliseconds nextDue, Duration period ) { return now >= nextDue || nextDue - now > period; }
 
         /** @brief 한 번 돈 것이 끝났습니다(실패여도 — 다음 주기에 다시 돈다). */
         void finish() { _bRunning = SW_FALSE; }

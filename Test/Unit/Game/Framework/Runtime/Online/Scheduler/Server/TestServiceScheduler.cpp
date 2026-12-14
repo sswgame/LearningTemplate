@@ -143,6 +143,18 @@ namespace
 
         int32 countIndex() const { return _database.countRecords( _ttlIndexTable ); }
     };
+
+    /** @brief 지우는 레코드마다 이월 줄 하나를 같은 트랜잭션에 붙입니다(원장 분개 → 이월 모양). */
+    ServiceStoreResult stageCarryPerRecord( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
+    {
+        (void)connection;
+        const ServiceIndexTable carryTable{ "ttl_test_carry" };
+        for ( const ServiceRecord* pRecord : listErased )
+        {
+            inoutTransaction.put( carryTable, pRecord->_key, ServiceRecord::kAnyVersion );
+        }
+        return ServiceStoreResult::Ok;
+    }
 } // namespace
 
 /** @brief [ServiceSchedulerTest] 일일 회차: 오늘 시각이 지났으면 오늘, 아직이면 어제다 */
@@ -502,6 +514,30 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig.count() );
     SW_EXPECT_EQUAL( 0, rig.countIndex() );
+}
+
+/**
+ * @brief [ServiceTTLTest] TTL 색인의 접두어 묶음에 함께 넣는 쓰기(`_pfnStageErase`)가 쓰기 상한을 넘기면 묶음을 줄여 나눠 지운다
+ * @details 묶음 한 쪽(63) + 색인 줄이 이미 상한이라, 레코드마다 쓰기를 붙이면 커밋이 Invalid 였고 시각 순 맨 앞 줄이 막혀 그 표의 쓸기가 멈췄다.
+ */
+SW_TEST_CASE( ServiceTTLTest, IndexGroupSplitsWhenStagedWritesOverflow )
+{
+    TTLFixture rig;
+    for ( int32 index = 0; index < 100; ++index )
+    {
+        fixed_string<constant::buffer::kMax32> key;
+        key.assignFormatTruncated( "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
+    }
+    rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
+    ServiceTTLRule rule = rig.makeIndexRule();
+    rule._pfnStageErase = &stageCarryPerRecord;
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 100, report._deletedCount );
+    SW_EXPECT_EQUAL( 0, rig.count() );
+    SW_EXPECT_EQUAL( 0, rig.countIndex() );
+    SW_EXPECT_EQUAL( 100, rig._database.countRecords( hashed_string( "ttl_test_carry" ) ) ); // 지운 만큼 이월이 같은 커밋에 들어갔다
 }
 
 /** @brief [ServiceTTLTest] 색인 백필: 색인 없는 기존 레코드를 한 번 훑어 줄을 넣고 지운다. 상한을 넘으면 진행을 남겨 이어 가고, 끝난 뒤에는 다시 훑지 않는다 */

@@ -314,25 +314,35 @@ namespace sw
         }
         ServiceTransaction           transaction;
         vector<const ServiceRecord*> listErased;
-        for ( const ServiceRecord& record : listTarget )
+        size_t                       eraseCount = listTarget.size();
+        while ( true )
         {
-            transaction.erase( rule._table, record._key, record._version );
-            listErased.push_back( &record );
-        }
-        if ( bEntryDone )
-            transaction.erase( rule._ttlIndexTable, entry._key, entry._version );
-        if ( rule._pfnStageErase != nullptr && listErased.empty() == false )
-        {
-            const ServiceStoreResult staged = rule._pfnStageErase( connection, listErased, transaction );
-            if ( staged != ServiceStoreResult::Ok )
-                return staged;
+            transaction.clear();
+            listErased.clear();
+            for ( size_t index = 0; index < eraseCount; ++index )
+            {
+                transaction.erase( rule._table, listTarget[index]._key, listTarget[index]._version );
+                listErased.push_back( &listTarget[index] );
+            }
+            if ( bEntryDone && eraseCount == listTarget.size() )
+                transaction.erase( rule._ttlIndexTable, entry._key, entry._version );
+            if ( rule._pfnStageErase != nullptr && listErased.empty() == false )
+            {
+                const ServiceStoreResult staged = rule._pfnStageErase( connection, listErased, transaction );
+                if ( staged != ServiceStoreResult::Ok )
+                    return staged;
+            }
+            if ( static_cast<int32>( transaction.getWrites().size() ) <= ServiceTransaction::kMaxWriteCount || eraseCount <= 1 )
+                break;
+            // 함께 넣는 쓰기가 상한을 넘었다(묶음 63 개 + 색인 줄이 이미 상한이다). 커서 쓸기처럼 묶음을 줄이고, 색인 줄은 남겨 다음 읽기가 같은 줄에서 잇는다
+            eraseCount = ( eraseCount + 1 ) / 2;
         }
         if ( transaction.isEmpty() )
             return ServiceStoreResult::Ok;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )
             inoutReport._deletedCount += static_cast<int32>( listErased.size() );
-        outbEntryDone = bEntryDone;
+        outbEntryDone = bEntryDone && eraseCount == listTarget.size();
         return committed;
     }
 } // namespace sw

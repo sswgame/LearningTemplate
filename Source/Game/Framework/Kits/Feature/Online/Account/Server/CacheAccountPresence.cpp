@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -121,7 +122,7 @@ namespace sw
     void CacheAccountPresence::update( UnixMilliseconds now )
     {
         deliverDeferred();
-        if ( _pHost == nullptr || now < _nextRefresh )
+        if ( _pHost == nullptr || ServicePeriodicJob::isPeriodDue( now, _nextRefresh, _settings._refreshInterval ) == false )
             return;
         _nextRefresh = now + _settings._refreshInterval;
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )

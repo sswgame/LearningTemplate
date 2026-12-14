@@ -604,9 +604,16 @@ namespace sw
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
         const uint16     method     = context._token._method;
-        if ( method == OnlineHostMethod::kHello )
+        if ( method == OnlineHostMethod::kHello && connection._bHelloDone == SW_FALSE )
         {
             handleHello( context, connection );
+            return;
+        }
+        if ( method == OnlineHostMethod::kHello )
+        {
+            // Hello 는 연결마다 한 번이다. 두 번째부터 답하면 요청 창(계정 · 주소)을 거치지 않는 요청을 끝없이 보낼 수 있다
+            (void)respondError( context._token, OnlineError::kInvalidRequest );
+            _endpoint.close( context._token._handle, StreamCloseMode::Graceful );
             return;
         }
         if ( connection._bHelloDone == SW_FALSE || context._bodySize > OnlineLimit::kMaxRequestBodySize )

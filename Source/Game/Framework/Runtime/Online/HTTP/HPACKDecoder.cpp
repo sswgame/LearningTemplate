@@ -604,9 +604,10 @@ namespace sw
 
     expected<void> HPACKDecoder::decodeHeaders( const uint8* pBlock, size_t size, vector<HTTPHeader>& outListHeader )
     {
-        const uint8* pCursor   = pBlock;
-        const uint8* pEnd      = pBlock + size;
-        uint64       listBytes = 0; // 푼 목록의 크기(항목마다 이름 + 값 + 32)
+        const uint8* pCursor     = pBlock;
+        const uint8* pEnd        = pBlock + size;
+        uint64       listBytes   = 0; // 푼 목록의 크기(항목마다 이름 + 값 + 32)
+        const size_t firstHeader = outListHeader.size();
         while ( pCursor < pEnd )
         {
             const uint8 first = *pCursor;
@@ -625,6 +626,8 @@ namespace sw
             }
             if ( ( first & 0xE0u ) == 0x20u ) // 동적 표 크기 갱신
             {
+                if ( outListHeader.size() != firstHeader )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK table size update after a header field" } ); // 블록 머리에만 온다(RFC 7541 4.2)
                 const expected<uint32> newLimit = readInteger( pCursor, pEnd, 5 );
                 if ( newLimit.has_value() == false )
                     return unexpected( newLimit.error() );

@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -211,7 +212,7 @@ namespace sw
                 ++recordIt;
         }
         const bool bCannotRead = _pRouter == nullptr || _bListPending != SW_FALSE;
-        const bool bReadDue    = _now >= _nextListRead || bReadRequested;
+        const bool bReadDue    = ServicePeriodicJob::isPeriodDue( _now, _nextListRead, _policy._recordRefresh ) || bReadRequested;
         if ( bCannotRead || bReadDue == false )
             return;
         {

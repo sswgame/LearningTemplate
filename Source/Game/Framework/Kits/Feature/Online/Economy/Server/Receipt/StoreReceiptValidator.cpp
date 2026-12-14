@@ -8,6 +8,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 
 namespace sw
 {
@@ -50,7 +51,7 @@ namespace sw
 
     bool ReceiptPollWindow::tryBegin( UnixMilliseconds now )
     {
-        if ( _bInFlight == SW_TRUE || now < _next )
+        if ( _bInFlight == SW_TRUE || ServicePeriodicJob::isPeriodDue( now, _next, _interval ) == false )
             return false;
         _bInFlight = SW_TRUE;
         _next      = now + _interval;

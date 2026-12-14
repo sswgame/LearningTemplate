@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceTTLMonitor.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
@@ -248,7 +249,7 @@ namespace sw
         vector<OnlineServerKitSubsystem*> _listKit{};      ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
         optional<Error>                   _startupError{}; ///< 노드가 남긴 기동 오류(어느 키트 · 무엇)
         ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
-        UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 };
+        ServicePeriodicJob                _remoteConfigReload{};  ///< 벽시계 틱이라 되돌림을 견디는 주기 작업 상태로 잰다
         optional<int32>                   _gameConnectionCount{}; ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
         optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
@@ -498,8 +499,10 @@ namespace sw
         parts._busFront       = make_unique<ServerBus>( *parts._bus, parts._busReadLog );
         parts._scheduler.initialize( *parts._store, serverID );
         parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
+        parts._remoteConfigReload.setPeriod( Internal::kRemoteConfigReload );
+        (void)parts._remoteConfigReload.tryStart( now ); // 첫 주기는 기동 때 읽는 이것이다. 다시 읽기는 맡기기만 하므로 바로 끝낸다
+        parts._remoteConfigReload.finish();
         parts._remoteConfig.requestReload( *parts._store );
-        parts._nextRemoteConfigReloadMs = now + Internal::kRemoteConfigReload;
 
         OnlineServerKitContext& context = parts._context;
         context._pHost                  = &parts._host;
@@ -757,9 +760,9 @@ namespace sw
             parts._reportedLoad = load;
             parts._registration.update( now );
         }
-        if ( now >= parts._nextRemoteConfigReloadMs )
+        if ( parts._remoteConfigReload.tryStart( now ) )
         {
-            parts._nextRemoteConfigReloadMs = now + OnlineServerRuntimeInternal::kRemoteConfigReload;
+            parts._remoteConfigReload.finish();
             parts._remoteConfig.requestReload( *parts._store );
         }
     }

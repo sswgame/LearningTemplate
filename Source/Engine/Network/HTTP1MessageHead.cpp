@@ -80,13 +80,8 @@ namespace sw
                 const bool   bReasonJoined = bVersionFirst && line.size() > codeAt + kStatusDigits && line[codeAt + kStatusDigits] != ' ';
                 if ( bVersionFirst == false || bReasonJoined )
                     return reject( out, "malformed status line" );
-                uint64 statusValue = 0;
-                if ( StringUtil::parseDecimalDigits( line.substr( codeAt, kStatusDigits ), statusValue ) == false )
+                if ( HTTP1MessageHead::parseStatusCode( line.substr( codeAt, kStatusDigits ), out._statusCode ) == false )
                     return reject( out, "malformed status code" );
-                const int32 status = static_cast<int32>( statusValue ); // 세 자리라 int32 안이다
-                if ( status < kFirstStatus || status > kLastStatus )
-                    return reject( out, "status code out of range" );
-                out._statusCode = status;
                 return true;
             }
 
@@ -197,6 +192,19 @@ namespace sw
         {
             out._framing = kind == HTTPMessageKind::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
         }
+        return true;
+    }
+
+    bool HTTP1MessageHead::parseStatusCode( string_view text, int32& outStatus )
+    {
+        using Internal     = HTTP1MessageHeadInternal;
+        uint64 statusValue = 0;
+        if ( text.size() != Internal::kStatusDigits || StringUtil::parseDecimalDigits( text, statusValue ) == false )
+            return false;
+        const int32 status = static_cast<int32>( statusValue ); // 세 자리라 int32 안이다
+        if ( status < Internal::kFirstStatus || status > Internal::kLastStatus )
+            return false;
+        outStatus = status;
         return true;
     }
 

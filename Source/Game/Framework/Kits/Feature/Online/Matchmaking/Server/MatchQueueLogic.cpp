@@ -308,9 +308,12 @@ namespace sw
         vector<pair<uint64, MatchQueueResult>> listExpired;
         for ( const auto& [ticketID, ticket] : _mapLocalTicket )
         {
+            // 빠지기 시한은 이 서버가 벽시계로 잡은 대기다. 남은 시간이 대기보다 길면 시계가 되돌아간 것이라 끝낸다(`ServicePeriodicJob::isPeriodDue` 와 같은 판정)
+            const bool bCancelWaiting = ticket._cancelDeadline != UnixMilliseconds{};
+            const bool bCancelExpired = now > ticket._cancelDeadline || ticket._cancelDeadline - now > _dependencies._cancelConfirmWait;
             if ( now > ticket._deadline )
                 listExpired.push_back( make_pair( ticketID, MatchQueueResult::Timeout ) );
-            else if ( ticket._cancelDeadline != UnixMilliseconds{} && now > ticket._cancelDeadline )
+            else if ( bCancelWaiting && bCancelExpired )
                 listExpired.push_back( make_pair( ticketID, MatchQueueResult::Cancelled ) );
         }
         for ( const auto& [ticketID, result] : listExpired )
