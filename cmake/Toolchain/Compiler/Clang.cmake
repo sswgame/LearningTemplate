@@ -113,7 +113,10 @@ if(MSVC)
 		$<$<AND:$<CONFIG:Release>,$<STREQUAL:${SW_RELEASE_DEBUG_INFO},full>>:/Z7>
 		$<$<AND:$<CONFIG:Release>,$<STREQUAL:${SW_RELEASE_DEBUG_INFO},lines>>:-gline-tables-only>
 
-		$<$<CONFIG:Release>:/O2>
+		# 새니타이저 구성은 메모리 오류를 잡는 곳이라 실행 속도보다 컴파일 시간을 고른다(사용자 2026-12-15, clang ASan 문서도 -O1 을 권한다).
+		# CMake 기본값의 /O2 뒤에 붙으므로 마지막 값이 이긴다.
+		$<$<AND:$<CONFIG:Release>,$<NOT:$<BOOL:${SW_ENABLE_SANITIZER}>>>:/O2>
+		$<$<AND:$<CONFIG:Release>,$<BOOL:${SW_ENABLE_SANITIZER}>>:/O1>
 		$<$<CONFIG:Release>:-clang:-fno-math-errno> # 수학 함수의 errno 설정 오버헤드 제거
 		$<$<CONFIG:Release>:-clang:-fno-trapping-math> # 부동소수점 예외 트랩 비활성화
 	)
