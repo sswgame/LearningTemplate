@@ -823,7 +823,7 @@ SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
     uint32   unitIndex = AppearanceSocketRig::kNoUnit;
     SW_REQUIRE_TRUE( rig.findSocketUnitTransform( hashed_string( "Grip" ), bones, inUnit, unitIndex ) );
     SW_EXPECT_EQUAL( unitIndex, AppearanceSocketRig::kBodyUnit );
-    SW_EXPECT_NEAR( inUnit.getTranslation().y, 1.0f, MathUtil::kEpsilon );
+    SW_EXPECT_NEAR( inUnit.getTranslation()._y, 1.0f, MathUtil::kEpsilon );
 
     uint32 missingUnit = AppearanceSocketRig::kNoUnit;
     SW_EXPECT_FALSE( rig.findSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
