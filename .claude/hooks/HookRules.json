@@ -25,7 +25,7 @@
       "4. 온라인 · 서버 · 보안 코드는 security-and-hardening, 외부 API 는 source-driven-development, 옮기기 · 이름 바꾸기는 deprecation-and-migration, 병합 · 점검은 code-review-and-quality, 테스트 · 빌드 · 시나리오 실패는 scenario-debug, 검증 · push 는 preflight 스킬을 먼저 부른다.",
       "5. 자동 요약이나 재개 뒤에는 스킬을 다시 부르고 규칙 문서를 다시 읽는다.",
       "6. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
-      "7. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다. 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 보고에 적는다.",
+      "7. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 보고에 적는다.",
       "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다."
     ],
     "editors": {
@@ -178,7 +178,7 @@
         "Bash",
         "PowerShell"
       ],
-      "path": "/(Source|Scripts|cmake|Content|Test|Config)/|/(docs|IntegrationTests)/.*\\.md$|/\\.claude/(skills|agents)/.*\\.md$|/(CLAUDE|AGENTS)\\.md$",
+      "path": "/(Source|Scripts|cmake|Content|Test|Config)/|/(docs|IntegrationTests)/.*\\.md$|/\\.claude/(skills|agents)/.*\\.md$|/\\.claude/hooks/.*\\.py$|/(CLAUDE|AGENTS)\\.md$",
       "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?commit(?![-\\w])",
       "requiresAny": [
         "skill:humanizer"
@@ -384,11 +384,11 @@
         "Bash",
         "PowerShell"
       ],
-      "shell": "(?m)(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh(?:[^|;&\\n]|[<>]&|&>)*(?:\\|(?!\\|)|(?<![<>])&(?![&>]))",
+      "shell": "(?m)(^|[;&|(]\\s*)(?:(?:bash|sh)\\s+\\S*preflight\\.sh|(?:py(?:\\s+-3)?|python3?)\\s+-m\\s+Scripts\\s+preflight\\b)(?:[^|;&\\n]|[<>]&|&>)*(?:\\|(?!\\|)|(?<![<>])&(?![&>]))",
       "requiresAny": [
         "never"
       ],
-      "hint": "preflight.sh 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
+      "hint": "preflight.sh 와 `py -3 -m Scripts preflight` 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
     },
     {
       "name": "review-before-integrating-worker",

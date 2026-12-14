@@ -314,7 +314,8 @@ class ToolPolicyTest(unittest.TestCase):
         self.read_docs("Integration")
         for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1 &", "bash Scripts/verify/preflight.sh --no-linux &",
                         "(cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1) &", "bash Scripts/verify/preflight.sh >&p.log & echo started",
-                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run >& p.log &"):
+                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run >& p.log &",
+                        "py -3 -m Scripts preflight --no-linux | tail -3"):
             self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
         for command in ("bash Scripts/verify/preflight.sh --dry-run && echo ok", "cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1",
                         "bash Scripts/verify/preflight.sh --dry-run >& p.log", "bash Scripts/verify/preflight.sh --dry-run >&2",
