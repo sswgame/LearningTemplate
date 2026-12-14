@@ -109,7 +109,10 @@ namespace sw
         /** @brief `<RunMap floors="15" columns="7" paths="6"><Node kind="Battle" weight="5" minFloor="0"/>...<Floor index="0" kind="Battle"/></RunMap>` */
         [[nodiscard]] static bool loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings );
 
-        /** @brief 지도를 새로 긋습니다. 설정이 `PROPERTY( Min )` 범위 밖이거나 시드가 0 이면 오류를 남기고 false 이며 지도를 바꾸지 않습니다(값을 조용히 맞추지 않는다). */
+        /**
+         * @brief 지도를 새로 긋습니다. 설정이 `PROPERTY( Min )` 범위 밖이거나, 고정하지 않은 층에 나올 수 있는 종류가 없거나, 시드가 0 이면 오류를 남기고 false 이며 지도를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
+         * @details 연속 금지(`RunNodeRule::_bNoRepeat`)는 그 층에 다른 종류가 없을 때만 풀린다.
+         */
         [[nodiscard]] bool generate( const RunMapRules& settings, uint32 seed );
         /** @brief 현재 위치에서 갈 수 있는 노드입니다. 시작 상태이면 첫 층 전체입니다. */
         void collectChoices( vector<int32>& outListNode ) const;

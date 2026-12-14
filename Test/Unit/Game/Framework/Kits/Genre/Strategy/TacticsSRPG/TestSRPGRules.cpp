@@ -1235,6 +1235,28 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 }
 
 /**
+ * @brief [SRPGRunMapTest] 결함: 나올 종류가 없는 층은 목록 첫 종류를 층 범위와 상관없이 받았다. 덮이지 않은 층은 거절하고, 연속 금지 종류만 있는 층은 금지를 풀어 그 종류를 받는다
+ */
+SW_TEST_CASE( SRPGRunMapTest, FloorWithoutKindIsRefused )
+{
+    sw::RunMapRules uncovered = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
+    uncovered._listRule[0]._maxFloor = 1;
+    sw::RunMap map;
+    SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
+    SW_EXPECT_FALSE( map.generate( uncovered, 3 ) );
+    SW_EXPECT_TRUE( map.getNodes().empty() );
+
+    sw::RunMapRules onlyRest       = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
+    onlyRest._listRule[0]._kind      = "Rest";
+    onlyRest._listRule[0]._bNoRepeat = true;
+    SW_REQUIRE_TRUE( map.generate( onlyRest, 3 ) );
+    for ( const sw::RunNode& node : map.getNodes() )
+    {
+        SW_EXPECT_EQUAL( sw::hashed_string( "Rest" ), node._kind );
+    }
+}
+
+/**
  * @brief [SRPGRunMapTest] 결함: 시드 0 은 난수의 고정점이라 단언에 걸렸다 — 오류로 거절하고 지도를 둔다. 범위 밖 설정도 같다
  */
 SW_TEST_CASE( SRPGRunMapTest, GenerateRefusesBadInput )

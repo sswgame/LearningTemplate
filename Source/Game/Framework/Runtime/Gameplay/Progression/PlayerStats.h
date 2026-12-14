@@ -168,7 +168,9 @@ namespace sw
 
         /** @brief 통계 값입니다. 아직 없으면 0 입니다. 최소 통계의 첫 값 전이거나 알 수 없는 id 가 해당합니다. */
         float64 getValue( const hashed_string& id ) const;
-        int64   getCount( const hashed_string& id ) const { return static_cast<int64>( getValue( id ) ); }
+        int64   getCount( const hashed_string& id ) const { return toCount( getValue( id ) ); }
+        /** @brief 통계 값을 정수(카운터 표시 · 플랫폼 정수 통계)로 바꿉니다. int64 로 적을 수 없는 큰 값(`submit` 의 기록 · 읽은 값)은 그 끝에서 자른다 — 그대로 바꾸면 정의되지 않은 동작이다. */
+        static int64 toCount( float64 value );
         /** @brief 값이 한 번이라도 들어왔으면 true 입니다. 최소 통계에서는 0 과 "없음" 이 다르기 때문에 필요합니다. */
         bool hasValue( const hashed_string& id ) const;
         /** @brief 모든 값을 지웁니다. 알림은 내지 않으며, 프로필을 새로 만들 때 씁니다. */

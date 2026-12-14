@@ -396,6 +396,32 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     SW_EXPECT_NEAR( 0.25f, ZoneCompiledModule::evaluateNumber( *pDamage, context ), 1.0e-5f );
 }
 
+/**
+ * @brief [ZoneTest] 수치 칸의 식이 값을 내지 못하면 0 대신 그 칸의 기본값이다. 대상 없이 평가하는 칸(NavArea 비용)에 대상을 읽는 식을 적으면 로드 실패다
+ * @details 중력 배율의 기본값은 1 이라 0 으로 접으면 속성이 없는 대상이 무중력이 된다.
+ */
+SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
+{
+    ZoneFixture         fixture;
+    ZoneCompiledProfile compiled;
+    ZoneProfile         field;
+    field._listModule.push_back( ZoneFixture::makeModule( "water", "PhysicsField", {
+                                                                                      { "gravityScale", "zoneAttribute(Target, FireResist)" }
+    } ) );
+    SW_REQUIRE_TRUE( compiled.compile( field, "test", &fixture._catalog ) );
+    const ZoneCompiledParam* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
+    SW_REQUIRE_NOT_NULL( pGravity );
+    GameplayContext noTarget;
+    SW_EXPECT_NEAR( 1.0f, ZoneCompiledModule::evaluateNumber( *pGravity, noTarget ), 1.0e-6f );
+
+    ZoneProfile nav;
+    nav._listModule.push_back( ZoneFixture::makeModule( "mud", "NavArea", {
+                                                                              { "cost", "zoneAttribute(Target, FireResist)" }
+    } ) );
+    SW_EXPECT_LOG( "Zone.NavAreaReadsTarget" );
+    SW_EXPECT_FALSE( compiled.compile( nav, "test", &fixture._catalog ) );
+}
+
 /** @brief [ZoneTest] 즉사는 무적을 존중하고(기본), 칸으로 넘을 수 있다 */
 SW_TEST_CASE( ZoneTest, KillRespectsInvulnerabilityUnlessTold )
 {
@@ -457,6 +483,10 @@ SW_TEST_CASE( ZoneTest, LoadRejectsWhatItCannotRun )
     SW_EXPECT_LOG( "AbilityActions.UnknownEffect" );
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "e", "Action", {
                                                                              { "do", "ability.applyEffect(effect=GE_Missing)" }
+    } ) ) );
+    SW_EXPECT_LOG( "AbilityActions.SetByCallerWithoutValue" ); // SetByCaller 이름만 적고 값 이름을 빠뜨렸다
+    SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "e2", "Action", {
+                                                                              { "do", "ability.applyEffect(effect=GE_Missing, setByCaller=Data.Damage)" }
     } ) ) );
     SW_EXPECT_LOG( "Zone.ParamMissing" );
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "f", "Blackboard", {} ) ) );
@@ -735,6 +765,20 @@ SW_TEST_CASE( ZoneTest, VolumeShapeFollowsOwnerRotation )
     SW_EXPECT_TRUE( pVolume->sampleAt( float3{ 10.0f, 0.0f, 0.0f }, 1.0f, sample ) );
     SW_EXPECT_NEAR( 10.0f, sample._center._x, 1.0e-4f );            // 당김 중심(오프셋 0)은 오너 자리다
     SW_EXPECT_NEAR( 2.0f, pVolume->getHorizontalReach(), 1.0e-4f ); // 월드 경계 상자도 돌았다(x 0.5 · z 2)
+}
+
+/** @brief [ZoneTest] 코드로 반 크기 0 을 준 볼륨은 시작에서 거절된다(깊이 계산이 반 크기로 나눈다 — 칸 하한은 데이터만 본다) */
+SW_TEST_CASE( ZoneTest, VolumeWithEmptyShapeDoesNotRun )
+{
+    GameObjectManager manager;
+    GameObject*       pSwamp = manager.createGameObject( hashed_string( "Swamp" ) );
+    (void)pSwamp->addComponent<SceneComponent>();
+    ZoneVolumeComponent* pVolume = pSwamp->addComponent<ZoneVolumeComponent>();
+    pVolume->configure( "", ZoneVolumeShape::Box, float3{ 0.0f, 1.0f, 1.0f } );
+    SW_EXPECT_LOG( "Zone.VolumeShapeEmpty" );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pVolume->isReady() );
+    manager.endPlay();
 }
 
 /**

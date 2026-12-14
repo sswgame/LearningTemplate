@@ -104,7 +104,8 @@ namespace sw
             else if ( bodySocketPath.empty() == false )
                 bSucceeded = false;
         }
-        applySocketOverrides( resolved, bodyBindBones, bodySockets );
+        if ( applySocketOverrides( resolved, bodyBindBones, bodySockets, outIssues ) == false )
+            bSucceeded = false;
         _listUnitPart.push_back( bodyPart );
         if ( _table.addUnit( hashed_string{}, kBodyUnit, bodySockets, bodyBindBones, nullptr, outIssues ) == false )
             bSucceeded = false;
@@ -149,20 +150,18 @@ namespace sw
         return true;
     }
 
-    bool AppearanceSocketRig::findSocketWorldTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, vector_reference<const float4x4> listUnitWorld,
-                                                        float4x4& outWorldTransform ) const
+    bool AppearanceSocketRig::findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
         const SocketID target = _table.resolveTarget( _table.findSocket( fullName ) );
         if ( target == kInvalidSocketID )
             return false;
-        const uint32 unitIndex = _table.getSocketUnit( target );
-        if ( unitIndex >= listUnitWorld.size() )
-            return false;
+        const uint32              unitIndex = _table.getSocketUnit( target );
         const CharacterBoneArray& unitBones = unitIndex == kBodyUnit ? bodyBones : _rigidBones;
         float4x4                  socketInUnit;
         if ( _table.computeUnitTransform( target, unitBones, socketInUnit ) == false )
             return false;
-        outWorldTransform = socketInUnit * listUnitWorld[unitIndex];
+        outInUnit    = socketInUnit;
+        outUnitIndex = unitIndex;
         return true;
     }
 
@@ -172,10 +171,11 @@ namespace sw
         return CharacterGeometryUtil::makeTransform( placement._offset, rotation, float3( 1.0f ) );
     }
 
-    void AppearanceSocketRig::applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets )
+    bool AppearanceSocketRig::applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues )
     {
         if ( resolved._listSocketOverride.empty() )
-            return;
+            return true;
+        bool      bAllParented = true;
         SocketSet upper;
         for ( const AppearanceSocketOverride& socketOverride : resolved._listSocketOverride )
         {
@@ -197,8 +197,15 @@ namespace sw
                 def._fieldMask |= SocketFieldBit::kParent;
                 break;
             }
+            // 후보가 하나도 몸에 없으면 부모 없이 몸 원점에 붙는다 — 철자 실수가 말없이 엉뚱한 자리가 되지 않게 알린다.
+            if ( ( def._fieldMask & SocketFieldBit::kParent ) == 0 )
+            {
+                outIssues.addError( "AppearanceSocketRig.OverrideParentUnknown", "소켓 덮어쓰기 '%#' 의 부모 후보가 몸의 본 · 소켓에 하나도 없다", socketOverride._name.c_str() );
+                bAllParented = false;
+            }
             upper.addSocket( def );
         }
         inoutBodySockets.applyOverride( upper );
+        return bAllParented;
     }
 } // namespace sw

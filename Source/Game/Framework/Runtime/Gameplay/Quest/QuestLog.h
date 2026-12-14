@@ -26,6 +26,7 @@ namespace sw
 
     class Archive;
     class QuestCatalog;
+    class ValidationContext;
 
     /** @brief 퀘스트 상태입니다. */
     ENUM()
@@ -105,7 +106,7 @@ namespace sw
      * @details 단계에 들어서면 그 단계의 보상이 알림으로 나간다. 경험치와 아이템을 실제로 주는 것은 게임이다. 목표가 없고 다음 단계가 있는 단계는 바로 넘어간다(대사만 있는 단계).
      *          선택지가 있는 단계는 목표를 다 한 뒤 `choose` 를 기다린다. 카탈로그는 소유하지 않고 참조만 한다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API QuestLog
     {
     public:
@@ -161,6 +162,8 @@ namespace sw
          *        카탈로그(`initialize`)에 없는 퀘스트는 경고를 남기고 버린다. 데이터에서 지운 퀘스트 하나가 일지 전체를 막지 않게 하기 위해서이다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다. id 가 빈 진행과 같은 퀘스트의 진행 둘을 거절한다(찾기는 앞의 것만 돌려주는데 알림은 둘 다 센다). 일지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
         /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 읽은 진행을 지금 카탈로그에 맞추고(없는 퀘스트는 버린다) 알림을 비운다. */
         void finishStateRead();
 

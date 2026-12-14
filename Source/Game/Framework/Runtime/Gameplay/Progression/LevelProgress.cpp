@@ -15,6 +15,18 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct LevelProgressInternal
+        {
+            /** @brief 공식 `base × L^exponent + linear × L` 입니다(반올림 전). */
+            static float32 computeFormulaXP( float32 base, float32 exponent, float32 linear, int32 level )
+            {
+                return base * MathUtil::pow( static_cast<float32>( level ), exponent ) + linear * static_cast<float32>( level );
+            }
+        };
+    } // namespace
+
     ExperienceCurve::ExperienceCurve()
         : _listXPToNext{}
         , _base{ 100.0f }
@@ -29,6 +41,16 @@ namespace sw
         if ( base < 0.0f || maxLevel < 1 )
         {
             SW_LOG_ERROR_ID( "LevelProgress.ExperienceCurveRefusedFormulaBase", "ExperienceCurve: refused formula base %# maxLevel %# - base must not be negative and maxLevel must be at least 1", base, maxLevel );
+            return false;
+        }
+        // 레벨마다 이 값 이하면 누적(`computeTotalXP` · `computeLevel`)도 int64 에 든다. 무한 · NaN 은 int64 로 바꿀 수 없다.
+        const float64 levelLimit = static_cast<float64>( MathUtil::kMaxInt64 / maxLevel );
+        for ( int32 level = 1; level < maxLevel; ++level )
+        {
+            const float64 value = static_cast<float64>( LevelProgressInternal::computeFormulaXP( base, exponent, linear, level ) );
+            if ( MathUtil::isFinite( value ) && value <= levelLimit )
+                continue;
+            SW_LOG_ERROR_ID( "LevelProgress.ExperienceCurveFormulaOverflow", "ExperienceCurve: 레벨 %# 의 필요 경험치 %# 가 유한하지 않거나 레벨 %# 까지의 누적이 int64 를 넘는다 - base · exponent · linear · maxLevel 을 줄인다", level, value, maxLevel );
             return false;
         }
         _listXPToNext.clear();
@@ -86,7 +108,7 @@ namespace sw
             return 0;
         if ( _listXPToNext.empty() == false )
             return _listXPToNext[static_cast<size_t>( level - 1 )];
-        const float32 value = _base * MathUtil::pow( static_cast<float32>( level ), _exponent ) + _linear * static_cast<float32>( level );
+        const float32 value = LevelProgressInternal::computeFormulaXP( _base, _exponent, _linear, level ); // `setFormula` 가 유한 · 범위를 보았다
         return MathUtil::max<int64>( 1, MathUtil::roundToInt<int64>( value ) );
     }
 
@@ -118,6 +140,7 @@ namespace sw
     {
         if ( amount <= 0 || _level >= curve.getMaxLevel() )
             return 0;
+        amount = MathUtil::min( amount, MathUtil::kMaxInt64 - _totalXP ); // 최고 레벨까지의 누적은 int64 에 들어(`setFormula`) 잘린 몫도 최고 레벨에서 버려진다
         _totalXP += amount;
         _xp += amount;
         int32 gained = 0;

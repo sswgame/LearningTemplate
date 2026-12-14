@@ -272,13 +272,15 @@ namespace sw
         }
 
         // 세트의 기본값은 붙이기 전에 정한다. 붙인 뒤에 정하면 "체력 ≤ 최대 체력" 같은 훅이 값을 정하는 순서에 따라 값을 잘라 버린다.
+        // 모든 세트를 먼저 만들고 본 뒤에 붙인다 — 뒤 세트가 틀려 거절할 때 앞 세트만 붙은 반쪽 주인이 남지 않는다.
+        vector<unique_ptr<AttributeSet>> listCreated;
         for ( const AbilitySetAttributeSetEntry& setEntry : pSet->_listAttributeSet )
         {
             unique_ptr<AttributeSet> pAttributeSet = pClasses->createAttributeSet( setEntry._className );
             if ( pAttributeSet == nullptr )
             {
-                SW_LOG_WARNING_ID( "AbilitySystemComponent.GrantAbilitySetAttributeSetClass", "grantAbilitySet '%#': attribute set class '%#' is not registered", setID.c_str(), setEntry._className.c_str() );
-                continue;
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.GrantAbilitySetAttributeSetClass", "grantAbilitySet '%#': 어트리뷰트 세트 클래스 '%#' 가 등록되지 않았다 - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str() );
+                return false;
             }
             for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
             {
@@ -286,11 +288,17 @@ namespace sw
                 if ( attributeEntry._minValue.has_value() || attributeEntry._maxValue.has_value() )
                     pAttributeSet->setAttributeRange( attributeEntry._attribute, attributeEntry._minValue.value_or( -MathUtil::kMaxFloat ), attributeEntry._maxValue.value_or( MathUtil::kMaxFloat ) );
             }
-            if ( addAttributeSet( std::move( pAttributeSet ) ) == nullptr )
+            if ( pAttributeSet->getUndefinedAttributes().empty() == false )
             {
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.GrantAbilitySetIncomplete", "grantAbilitySet '%#': the attribute set '%#' lacks values - the ability set is not granted", setID.c_str(), setEntry._className.c_str() );
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.GrantAbilitySetIncomplete", "grantAbilitySet '%#': 어트리뷰트 세트 '%#' 에 값이 빠졌다(첫 이름 '%#') - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str(),
+                                 pAttributeSet->getUndefinedAttributes().front().c_str() );
                 return false;
             }
+            listCreated.push_back( std::move( pAttributeSet ) );
+        }
+        for ( unique_ptr<AttributeSet>& pAttributeSet : listCreated )
+        {
+            (void)addAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
         }
 
         for ( const TagID& tag : pSet->_looseTags.getTags() )
@@ -435,7 +443,7 @@ namespace sw
         // 위치는 지금 읽는다. 자기 오브젝트이므로 이 워커가 읽어도 된다. 숫자는 창구(`IDamageNumberSink`)가 낸다 — 틱 중이면 틱 직후에 만들고, 전용 서버는 창구가 없다.
         const SceneComponent* pRoot         = pOwner->getPrimarySceneComponent();
         const float3          position      = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + _damageNumberOffset;
-        const int32           roundedDamage = MathUtil::roundToInt<int32>( amount );
+        const int32           roundedDamage = MathUtil::roundToIntClamped<int32>( amount );
         if ( roundedDamage <= 0 )
             return;
         if ( IDamageNumberSink* pDamageNumbers = game::findSubsystem<IDamageNumberSink>() )

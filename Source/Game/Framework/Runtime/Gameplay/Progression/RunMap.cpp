@@ -22,6 +22,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct RunMapInternal
+        {
+            /** @brief @p rule 이 @p floor 에 나올 수 있으면 true 입니다(층 범위 안, 무게 0 초과, 연속 금지면 @p blockedKind 와 다른 종류). */
+            static bool allowsKind( const RunNodeRule& rule, int32 floor, const hashed_string& blockedKind )
+            {
+                const bool bOnFloor = rule._minFloor <= floor && floor <= rule._maxFloor && rule._weight > 0.0f;
+                return bOnFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != blockedKind );
+            }
+        };
+    } // namespace
+
     bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings )
     {
         XMLDocument       doc;
@@ -99,7 +112,7 @@ namespace sw
         if ( fromColumn == toColumn )
             return false;
         // 옆 열에서 거꾸로 이어진 선이 있으면 X 자로 엇갈린다.
-        const int32 neighborIndex = _listCell[static_cast<size_t>( floor * _columnCount + toColumn )];
+        const int32 neighborIndex = _listCell[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( toColumn )];
         if ( neighborIndex < 0 )
             return false;
         const int32 targetIndex = _listCell[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
@@ -113,25 +126,30 @@ namespace sw
     {
         if ( floor < static_cast<int32>( settings._listForcedFloor.size() ) && settings._listForcedFloor[static_cast<size_t>( floor )].empty() == false )
             return settings._listForcedFloor[static_cast<size_t>( floor )];
-        float32 total = 0.0f;
-        for ( const RunNodeRule& rule : settings._listRule )
+        // 연속 금지는 이 층에 다른 종류가 없으면 풀린다. 층을 덮는 종류가 있는지는 `generate` 가 미리 보았다.
+        hashed_string blockedKind = previousKind;
+        float32       total       = 0.0f;
+        for ( int32 attempt = 0; attempt < 2 && total <= 0.0f; ++attempt )
         {
-            const bool bAllowed = rule._minFloor <= floor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
-            total += bAllowed ? rule._weight : 0.0f;
+            blockedKind = attempt == 0 ? previousKind : hashed_string{};
+            for ( const RunNodeRule& rule : settings._listRule )
+            {
+                total += RunMapInternal::allowsKind( rule, floor, blockedKind ) ? rule._weight : 0.0f;
+            }
         }
-        if ( total <= 0.0f )
-            return settings._listRule.empty() ? hashed_string{} : settings._listRule.front()._kind;
-        float32 pick = random.nextFloat() * total;
+        SW_ASSERT( total > 0.0f );
+        float32       pick = random.nextFloat() * total;
+        hashed_string lastAllowed;
         for ( const RunNodeRule& rule : settings._listRule )
         {
-            const bool bAllowed = rule._minFloor <= floor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
-            if ( bAllowed == false )
+            if ( RunMapInternal::allowsKind( rule, floor, blockedKind ) == false )
                 continue;
             if ( pick < rule._weight )
                 return rule._kind;
             pick -= rule._weight;
+            lastAllowed = rule._kind;
         }
-        return settings._listRule.back()._kind;
+        return lastAllowed; // 빼기의 반올림으로 pick 이 끝까지 남은 경우 — 허락된 마지막 종류다(목록 끝 종류는 이 층에 허락되지 않았을 수 있다)
     }
 
     bool RunMap::generate( const RunMapRules& settings, uint32 seed )
@@ -144,12 +162,22 @@ namespace sw
             SW_LOG_ERROR_ID( "RunMap.RunMapRefusedSeedZero", "RunMap: refused seed 0 - give a non-zero seed" );
             return false;
         }
+        for ( int32 floor = 0; floor < settings._floorCount; ++floor )
+        {
+            const bool bForced  = floor < static_cast<int32>( settings._listForcedFloor.size() ) && settings._listForcedFloor[static_cast<size_t>( floor )].empty() == false;
+            const bool bCovered = std::any_of( settings._listRule.begin(), settings._listRule.end(), [floor]( const RunNodeRule& rule )
+            { return RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
+            if ( bForced || bCovered )
+                continue;
+            SW_LOG_ERROR_ID( "RunMap.FloorWithoutKind", "RunMap: 층 %# 에 나올 수 있는 노드 종류가 없다 - 그 층을 minFloor · maxFloor 로 덮고 무게가 0 보다 큰 <Node> 를 두거나 <Floor> 로 고정한다", floor );
+            return false;
+        }
         GameRandom random( seed );
         _floorCount  = settings._floorCount;
         _columnCount = settings._columnCount;
         _current     = kStart;
         _listNode.clear();
-        _listCell.assign( static_cast<size_t>( _floorCount * _columnCount ), constant::invalid_index::kInt32 );
+        _listCell.assign( MathUtil::multiplySize( _floorCount, _columnCount ), constant::invalid_index::kInt32 );
 
         // 길을 아래에서 위로 긋는다. 마지막 층 바로 아래까지 긋는다. 첫 두 길은 서로 다른 열에서 시작한다.
         const int32 lastFloor  = _floorCount - 1;

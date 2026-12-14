@@ -102,6 +102,13 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::addImpulse( const float3& worldVelocity )
     {
+        // 개발 명령(Exec) · 맞음이 넘긴 값이다. NaN · 무한이 한 번 들면 지글 입자 속도가 다시 돌아오지 않는다.
+        const bool bFinite = MathUtil::isFinite( worldVelocity._x ) && MathUtil::isFinite( worldVelocity._y ) && MathUtil::isFinite( worldVelocity._z );
+        if ( bFinite == false )
+        {
+            SW_LOG_ERROR_ID( "BodyDynamics.ImpulseNotFinite", "'%#': 유한하지 않은 지글 충격을 버린다", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            return;
+        }
         _pendingImpulse += worldVelocity;
     }
 
@@ -142,7 +149,9 @@ namespace sw
         const SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             strength = MathUtil::max( strength, pAnimator->getCurveValue( trigger ) );
-        return strength;
+        // 세기는 0..1 이다(데이터의 비율은 "방아쇠 1 에서 초당 줄기 수"). 자르지 않으면 개발 명령 `triggerFluid` 의 큰 값 · 무한이 줄기 쌓기를
+        // 수억 번 돌리거나 `RateAccumulator::add` 에서 멈추고, NaN 은 동공 크기로 번진다. 겹친 커브의 합도 같은 길이다.
+        return MathUtil::saturate( strength );
     }
 
     void CharacterBodyDynamicsComponent::applyProfile( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef* pProfile, uint64 resolvedHash )
@@ -322,11 +331,21 @@ namespace sw
                 continue;
             }
             // 자국을 찍을 부품 — 이름을 적었으면 그 몸 부품, 아니면 몸 첫 부품(해석 순서의 0 번이 몸이다).
-            uint32 partIndex = 0;
+            // 적은 이름이 차림에 없으면 몸 첫 부품에 몰래 찍지 않고 알린 뒤 이 줄기를 건너뛴다.
+            optional<uint32> partIndex;
+            if ( def._part.empty() )
+                partIndex = 0u;
             for ( size_t index = 0; def._part.empty() == false && index < resolved._listPart.size(); ++index )
             {
                 if ( resolved._listPart[index]._owner.empty() && resolved._listPart[index]._partName == def._part )
                     partIndex = static_cast<uint32>( index );
+            }
+            if ( partIndex.has_value() == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidPartUnknown", "'%#': 체액 '%#' 의 부품 '%#' 이 차림의 몸 부품에 없다 - 자국을 찍지 않는다", getOwner()->getName().c_str(), def._name.c_str(), def._part.c_str() );
+                stream._listDistance.clear();
+                updateFluidEffect( appearance, def, stream, amount, 0, seconds );
+                continue;
             }
             const float32 length = def.computePathLength();
             for ( float32& distance : stream._listDistance )
@@ -334,13 +353,13 @@ namespace sw
                 const float2 from = def.samplePath( distance );
                 distance += def._speed * seconds;
                 const float2 to = def.samplePath( distance );
-                if ( surface.paintHit( partIndex, CharacterGeometryConstant::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
+                if ( surface.paintHit( *partIndex, CharacterGeometryConstant::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidChannelUnknown", "'%#': fluid '%#' channel '%#' is not in the surface channels - no tears are drawn", getOwner()->getName().c_str(), def._name.c_str(),
                                           def._channel.c_str() );
                 }
                 if ( def._residueChannel.empty() == false )
-                    (void)surface.paintHit( partIndex, CharacterGeometryConstant::kNoGroup, def._residueChannel, to, def._radius, def._residueValue );
+                    (void)surface.paintHit( *partIndex, CharacterGeometryConstant::kNoGroup, def._residueChannel, to, def._radius, def._residueValue );
                 // 화장 번짐 — 눈물 길 아래의 층이 흐름 방향으로 끌리고 묽어진다(층의 번짐 저항만큼 덜).
                 const float2  flow    = to - from;
                 const float32 length2 = flow.getLength();

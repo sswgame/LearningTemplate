@@ -225,6 +225,26 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     SW_EXPECT_TRUE( again.findPresetByName( "Later" )->_code == futureCode );
 }
 
+/** @brief [CustomizationShareCodeMigrationTest] 같은 이름의 프리셋이 둘 든 세이브는 읽지 않는다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다. 목록은 그대로다 */
+SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetFileWithDuplicateNamesIsRefused )
+{
+    SW_EXPECT_LOG( "UserAppearancePresetStore.DuplicateName" );
+    UserAppearancePresetStore store;
+    SW_REQUIRE_TRUE( store.savePreset( "Left", AppearanceSelection{}, _database ) );
+    SW_REQUIRE_TRUE( store.savePreset( "Right", AppearanceSelection{}, _database ) );
+    const expected<string> written = store.saveToText();
+    SW_REQUIRE_TRUE( written.has_value() );
+    string       text          = *written;
+    const size_t namePosition = text.find( "\"Right\"" );
+    SW_REQUIRE_TRUE( namePosition != string::npos );
+    text.replace( namePosition, 7, "\"Left\"" );
+
+    UserAppearancePresetStore loaded;
+    SW_REQUIRE_TRUE( loaded.savePreset( "Kept", AppearanceSelection{}, _database ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( text ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, loaded.getPresets().size() );
+}
+
 /** @brief [CustomizationShareCodeMigrationTest] 펼치기는 옛 판 값을 올린 뒤 스키마로 거른다 — 올리지 않으면 Tint 가 "지워진 값" 으로 버려진다 */
 SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBeforeFiltering )
 {

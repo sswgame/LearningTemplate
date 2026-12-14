@@ -5,6 +5,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -117,6 +119,37 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
     SW_EXPECT_TRUE( _resolved._listSocketSource[0]._owner.empty() );
     SW_EXPECT_TRUE( _resolved._listSocketSource[1]._owner == hashed_string( "MainHand" ) );
     SW_EXPECT_TRUE( _resolved._listSocketSource[1]._socketSet == hashed_string( "rifle.sockets.xml" ) );
+}
+
+// 한 세트에 같은 체형의 변형이 둘이거나 한 변형에 같은 슬롯 조각이 둘이면 로드 오류다 — 뒤 것이 말없이 이기지 않는다.
+SW_TEST_CASE( EquipmentSetCatalogTest, VariantDuplicatesAreRefused )
+{
+    SW_EXPECT_LOG( "Appearance.SetVariantDuplicate" );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    AppearanceDatabase database;
+    SW_EXPECT_FALSE( database.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><Set id="TwoGiants">
+        <Piece slot="Head" items="helmet"/>
+        <Variant bodyType="Giant"><Piece slot="Head" items="hood"/></Variant>
+        <Variant bodyType="Giant"><Piece slot="Head" items="helmet"/></Variant>
+    </Set></EquipmentSetCatalog>)",
+                                                           "test" ) );
+    SW_EXPECT_FALSE( database.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><Set id="TwoHeads">
+        <Piece slot="Head" items="helmet"/>
+        <Variant bodyType="Giant"><Piece slot="Head" items="hood"/><Piece slot="Head" items="helmet"/></Variant>
+    </Set></EquipmentSetCatalog>)",
+                                                           "test" ) );
+    (void)database.getLoadIssues().report();
+}
+
+// 장비를 바꿨다고 알리면 주소 · 판 번호가 그대로여도 다시 푼다 — 지운 장비 자리에 같은 판 번호의 새 장비가 와도 옛 해석이 남지 않는다.
+SW_TEST_CASE_F( AppearanceResolverTest, StateResolvesAgainAfterEquipmentChange )
+{
+    CharacterAppearanceState state;
+    state.initialize( _database, _spec );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+    SW_EXPECT_FALSE( state.update( _database, nullptr ) ); // 바뀐 것이 없다
+    state.markEquipmentChanged();
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
 }
 
 // 아이템 표를 거쳐 외형을 고르고, 표에 없으면 "외형 없음" 을 설명에 남긴다.
@@ -732,4 +765,67 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_REQUIRE_NOT_NULL( pLips );
     SW_REQUIRE_EQUAL( pLips->_listSwatch.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
     SW_EXPECT_NEAR( pLips->_listSwatch[0]._x, 0.8f, MathUtil::kEpsilon );
+}
+
+namespace
+{
+    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
+    class NoSocketSource final : public IAppearanceSocketSource
+    {
+    public:
+        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
+    };
+} // namespace
+
+// 소켓 덮어쓰기의 부모 후보가 몸의 본 · 소켓에 하나도 없으면 몸 원점에 말없이 붙지 않고 소켓 표 오류다.
+SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
+{
+    CharacterBoneArray bones;
+    SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
+    ResolvedAppearance resolved;
+    resolved._listPart.push_back( ResolvedPart{} ); // 주인 없는 휘는 스킨드 = 몸, 소켓 에셋 없음
+    AppearanceSocketOverride socketOverride;
+    socketOverride._name = hashed_string( "Grip" );
+    socketOverride._placement._listSocket.push_back( hashed_string( "Nope" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
+
+    NoSocketSource      source;
+    AppearanceSocketRig rig;
+    ValidationContext   issues;
+    SW_EXPECT_FALSE( rig.rebuild( resolved, bones, source, issues ) );
+    SW_EXPECT_EQUAL( issues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
+
+    resolved._listSocketOverride[0]._placement._listSocket[0] = hashed_string( "root" );
+    ValidationContext knownIssues;
+    SW_EXPECT_TRUE( rig.rebuild( resolved, bones, source, knownIssues ) );
+    SW_EXPECT_EQUAL( knownIssues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
+}
+
+// 이름으로 찾은 소켓은 그 유닛 번호와 유닛 공간 변환을 낸다. 월드 목록 없이 부르는 쪽이 그 유닛 하나의 월드만 곱한다.
+SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
+{
+    CharacterBoneArray bones;
+    SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
+    ResolvedAppearance resolved;
+    resolved._listPart.push_back( ResolvedPart{} ); // 몸
+    AppearanceSocketOverride socketOverride;
+    socketOverride._name              = hashed_string( "Grip" );
+    socketOverride._placement._offset = float3( 0.0f, 1.0f, 0.0f );
+    socketOverride._placement._listSocket.push_back( hashed_string( "root" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
+
+    NoSocketSource      source;
+    AppearanceSocketRig rig;
+    ValidationContext   issues;
+    SW_REQUIRE_TRUE( rig.rebuild( resolved, bones, source, issues ) );
+
+    float4x4 inUnit;
+    uint32   unitIndex = AppearanceSocketRig::kNoUnit;
+    SW_REQUIRE_TRUE( rig.findSocketUnitTransform( hashed_string( "Grip" ), bones, inUnit, unitIndex ) );
+    SW_EXPECT_EQUAL( unitIndex, AppearanceSocketRig::kBodyUnit );
+    SW_EXPECT_NEAR( inUnit.getTranslation()._y, 1.0f, MathUtil::kEpsilon );
+
+    uint32 missingUnit = AppearanceSocketRig::kNoUnit;
+    SW_EXPECT_FALSE( rig.findSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
+    SW_EXPECT_EQUAL( missingUnit, AppearanceSocketRig::kNoUnit ); // 못 찾으면 출력 칸을 건드리지 않는다
 }

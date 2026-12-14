@@ -90,7 +90,7 @@ namespace sw
         void defineAttribute( const hashed_string& name, float32 baseValue );
         /** @brief 값을 데이터가 정해야 하는 어트리뷰트 가운데 아직 정하지 않은(`defineAttribute`) 이름들입니다. 남아 있으면 컴포넌트가 이 세트를 붙이지 않는다. */
         const vector<hashed_string>& getUndefinedAttributes() const { return _listUndefinedName; }
-        /** @brief 어트리뷰트 값이 머물 범위를 정합니다. 기본 훅(`preAttributeChange`, `preAttributeBaseChange`)이 이 범위로 값을 자릅니다. */
+        /** @brief 어트리뷰트 값이 머물 범위를 정합니다(@p minValue ≤ @p maxValue 여야 한다. 맞바꿔 주지 않고 단언). 기본 훅(`preAttributeChange`, `preAttributeBaseChange`)이 이 범위로 값을 자릅니다. */
         void setAttributeRange( const hashed_string& name, float32 minValue, float32 maxValue );
         /** @brief 어트리뷰트가 있으면 true 입니다. */
         bool hasAttribute( const hashed_string& name ) const;

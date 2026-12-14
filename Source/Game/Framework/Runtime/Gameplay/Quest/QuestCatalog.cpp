@@ -139,6 +139,14 @@ namespace sw
                 context.addError( "QuestCatalog.QuestDuplicateStage", "quest '%#' has a duplicate stage '%#'", pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다
                 bValid = false;
             }
+            for ( size_t branchIndex = 0; branchIndex < stage._listBranch.size(); ++branchIndex )
+            {
+                const hashed_string& choice = stage._listBranch[branchIndex]._choice;
+                if ( VectorUtil::findBy<&QuestBranch::_choice>( stage._listBranch, choice ) == &stage._listBranch[branchIndex] )
+                    continue;
+                context.addError( "QuestCatalog.QuestDuplicateChoice", "퀘스트 '%#' 단계 '%#' 에 선택지 '%#' 가 둘 있다 - 고르기(`QuestLog::choose`)는 앞의 것만 따라가 뒤의 갈래에는 닿지 못한다", pID, stage._id.c_str(), choice.c_str() );
+                bValid = false;
+            }
             const bool bDeadEnd = stage._bComplete == false && stage._bFail == false && stage._nextStage.empty() && stage._listBranch.empty();
             if ( bDeadEnd )
                 context.addWarning( "QuestCatalog.QuestStageDeadEnd", "quest '%#' stage '%#' has no next stage and is neither complete nor fail - the quest stays active forever", pID, stage._id.c_str() );

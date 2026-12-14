@@ -93,6 +93,7 @@ namespace sw
 
     private:
         vector<SmearTexture> _listSmearTexture{};
+        vector<uint32>       _listSmearRevision{}; ///< `apply` 의 층마다 번짐 번호 — 틱마다 다시 쓰는 칸(할당하지 않게)
         BakeSet              _applied{};
         BakeSet              _pending{};
     };

@@ -229,8 +229,8 @@ namespace sw
             DamageAppliedEvent applied;
             applied._instigator  = hitEvent._instigator;
             applied._target      = hitEvent._target;
-            applied._amount      = MathUtil::roundToInt<int32>( damage );
-            applied._remainingHP = MathUtil::roundToInt<int32>( newHealth );
+            applied._amount      = MathUtil::roundToIntClamped<int32>( damage ); // 피해는 데이터 크기 × 레벨 × 스택이라 int32 를 넘을 수 있다
+            applied._remainingHP = MathUtil::roundToIntClamped<int32>( newHealth );
             applied._bKilled     = newHealth <= 0.0f ? SW_TRUE : SW_FALSE;
             GameEventUtil::send( applied );
         }

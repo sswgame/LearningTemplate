@@ -48,8 +48,9 @@ namespace sw
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _setID ) )
-                        _variant._listPiece.push_back( piece );
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _setID ) == false )
+                        return true;
+                    (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _variant._listPiece, _setID.c_str() ); // 한 변형의 같은 슬롯 둘은 오류다(뒤 것이 말없이 이기지 않게)
                     return true;
                 }
             };
@@ -73,6 +74,8 @@ namespace sw
                     EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, _source, context )._value;
                     if ( variant._bodyType.empty() )
                         context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", _source._path, _set._id.c_str() );
+                    else if ( VectorUtil::containsBy<&EquipmentSetVariantDef::_bodyType>( _set._listVariant, variant._bodyType ) )
+                        context.addError( "Appearance.SetVariantDuplicate", "%#: 세트 '%#' 에 체형 '%#' 의 <Variant> 가 둘이다", _source._path, _set._id.c_str(), variant._bodyType.c_str() );
                     using Element                          = XMLCatalogElement<VariantReader>;
                     static constexpr Element kArrElement[] = {
                         Element::of<&VariantReader::readPiece>( "Piece" ),

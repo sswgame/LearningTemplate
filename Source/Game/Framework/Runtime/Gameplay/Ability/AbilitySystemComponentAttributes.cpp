@@ -150,6 +150,11 @@ namespace sw
         AttributeData* pData         = findAttributeDataMutable( name, &pAttributeSet );
         if ( pData == nullptr )
             return false;
+        if ( MathUtil::isFinite( value ) == false )
+        {
+            SW_LOG_ERROR_ID( "AbilitySystemComponent.AttributeValueNotFinite", "어트리뷰트 '%#' 에 유한하지 않은 값 %# 을 쓰려 했다 - 거절한다", name.c_str(), value );
+            return false;
+        }
 
         float32 newBase = value;
         pAttributeSet->preAttributeBaseChange( name, newBase );

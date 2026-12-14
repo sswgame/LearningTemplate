@@ -172,14 +172,16 @@ namespace sw
         }
         const Material*         pParent   = instance.getParent();
         const MaterialProperty* pBaseProp = pParent != nullptr ? pParent->findProperty( hashed_string( kAlbedoParameter ) ) : nullptr;
-        const string            basePath  = pBaseProp != nullptr ? pBaseProp->_assetPath : string{};
-        if ( basePath.empty() || resolution == 0 )
+        const bool              bNoBase   = pBaseProp == nullptr || pBaseProp->_assetPath.empty();
+        if ( bNoBase || resolution == 0 )
         {
             SW_LOG_ERROR_ONCE_ID( "SkinLayerBake.NoBase", "The body material has no '%#' texture (or the bake resolution is 0) - skin layers have nothing to bake onto", kAlbedoParameter );
             return;
         }
-
-        vector<uint32> listSmearRevision( listLayer.size(), 0u );
+        // 매 틱 부른다(`CharacterAppearanceComponent::applySkinLayers`) — 경로는 머티리얼의 것을 빌리고 번짐 번호 목록은 칸을 다시 써 틱마다 할당하지 않는다.
+        const string& basePath = pBaseProp->_assetPath;
+        _listSmearRevision.assign( listLayer.size(), 0u );
+        vector<uint32>& listSmearRevision = _listSmearRevision;
         for ( uint32 index = 0; index < listLayer.size() && index < listSmear.size(); ++index )
         {
             listSmearRevision[index] = syncSmearTexture( *pCache, ownerKey, index, listSmear[index] );

@@ -1,8 +1,9 @@
-// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef).
+// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위.
 // PlayerStatsSlotTest — 통계는 로컬 저장 슬롯으로 저장하고, 깨진 슬롯 파일은 직전 세대로 읽는다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
@@ -13,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
+
+#include <cmath>
 
 using namespace sw;
 
@@ -65,6 +68,27 @@ SW_TEST_CASE( PlayerStatsSlotTest, CorruptSlotLoadsThePreviousGeneration )
     SW_EXPECT_EQUAL( int64( 3 ), stats.getCount( kills ) );
 }
 
+/** @brief [ProgressionCatalogsTest] 통계는 유한하지 않은 값을 거절한다(첫 NaN 이 기록을 막고 저장 파일을 읽을 수 없게 했다), 큰 기록은 정수로 바꿀 때 int64 끝에서 자른다 */
+SW_TEST_CASE( ProgressionCatalogsTest, StatRefusesNonFiniteValues )
+{
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="best" kind="Max"/><Stat id="played" kind="Time"/></StatCatalog>)", "stats" ) );
+    const hashed_string best( "best" );
+    const hashed_string played( "played" );
+    PlayerStats         stats;
+    stats.initialize( catalog );
+    {
+        SW_EXPECT_LOG( "PlayerStats.NonFiniteValueRefused" ); // 둘 다
+        SW_EXPECT_FALSE( stats.submit( best, std::nan( "" ) ) );
+        SW_EXPECT_FALSE( stats.addTime( played, std::nan( "" ) ) );
+    }
+    SW_EXPECT_FALSE( stats.hasValue( best ) );
+    SW_EXPECT_FALSE( stats.hasValue( played ) );
+    SW_EXPECT_TRUE( stats.submit( best, 1.0e300 ) );
+    SW_EXPECT_TRUE( stats.getCount( best ) > 0 );
+    SW_EXPECT_TRUE( PlayerStats::toCount( -1.0e300 ) < 0 );
+}
+
 /** @brief [ProgressionCatalogsTest] 경험치 곡선 — 공식의 빠진 칸은 생성자 값, 표의 xp 는 1 이상이어야 한다 */
 SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
 {
@@ -81,6 +105,26 @@ SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     ExperienceCurve bad;
     SW_EXPECT_FALSE( bad.loadFromDetachedText( R"(<ExperienceCurve><Level xp="0"/></ExperienceCurve>)", "bad" ) );
+}
+
+/**
+ * @brief [ProgressionCatalogsTest] 경험치 공식은 레벨 값이 무한이거나 누적이 int64 를 넘으면 거절하고, 끝값 경험치를 더해도 누적이 넘치지 않는다
+ * @details 1e30 × L^2 는 int64 로 바꿀 수 없는 값이라 예전에는 `roundToInt` 가 정의되지 않은 값을 냈다.
+ */
+SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveRefusesOverflowingFormula )
+{
+    ExperienceCurve curve;
+    SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
+    SW_EXPECT_FALSE( curve.setFormula( 1.0e30f, 2.0f, 0.0f, 10 ) );
+    SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
+    SW_EXPECT_FALSE( curve.setFormula( 1.0e18f, 0.0f, 0.0f, 99 ) ); // 레벨마다는 int64 에 들지만 98 번 더하면 넘친다
+
+    SW_REQUIRE_TRUE( curve.setFormula( 100.0f, 1.0f, 0.0f, 5 ) );
+    LevelProgress progress;
+    progress.setLevel( curve, 2 );
+    SW_EXPECT_EQUAL( 3, progress.addXP( curve, MathUtil::kMaxInt64 ) );
+    SW_EXPECT_EQUAL( 5, progress.getLevel() );
+    SW_EXPECT_EQUAL( curve.computeTotalXP( 5 ), progress.getTotalXP() );
 }
 
 /** @brief [ProgressionCatalogsTest] 날씨 — 전환 시간 · 지속 시간을 읽고, 최대가 최소보다 작은 날씨가 있으면 카탈로그를 파일째 거절한다 */
@@ -133,4 +177,27 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
     SW_REQUIRE_EQUAL( size_t( 1 ), pTown->_listLink.size() );
     SW_EXPECT_NEAR( -0.5f, pTown->_listLink[0]._ratio, 1e-6f );
     SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
+}
+
+/** @brief [ProgressionCatalogsTest] 평판 변화량이 int32 끝값이어도 넘치지 않고 세력 범위에서 멈추고, 큰 비율의 연결도 넘치지 않는다(미니게임 보상은 결과 값을 int32 끝값까지 넘긴다) */
+SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverflow )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ReputationCatalog>
+        <Faction id="Town" min="-100" max="100" start="10"><Link faction="Rival" ratio="1000000"/></Faction>
+        <Faction id="Rival" min="-50" max="50" start="0"/>
+    </ReputationCatalog>)",
+                                                   "reputation" ) );
+    const hashed_string town( "Town" );
+    const hashed_string linked( "Rival" );
+    ReputationState     state;
+    state.initialize( catalog );
+    SW_EXPECT_EQUAL( 90, state.changeValue( town, MathUtil::kMaxInt32 ) );
+    SW_EXPECT_EQUAL( 100, state.getValue( town ) );
+    SW_EXPECT_EQUAL( 50, state.getValue( linked ) );
+    SW_EXPECT_EQUAL( -200, state.changeValue( town, -MathUtil::kMaxInt32 ) );
+    SW_EXPECT_EQUAL( -100, state.getValue( town ) );
+    SW_EXPECT_EQUAL( -50, state.getValue( linked ) );
+    state.setValue( hashed_string( "Stranger" ), MathUtil::kMaxInt32 ); // 카탈로그에 없는 id 는 0..1000
+    SW_EXPECT_EQUAL( 1000, state.getValue( hashed_string( "Stranger" ) ) );
 }

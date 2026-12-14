@@ -174,6 +174,12 @@ namespace sw
         return mapIter != _mapValue.end() ? mapIter->second : 0.0;
     }
 
+    int64 PlayerStats::toCount( float64 value )
+    {
+        // 0 쪽으로 버린다(2.7 초는 2). 버린 값은 정수라 반올림이 바꾸지 않고, int64 밖은 끝값이다.
+        return MathUtil::roundToIntClamped<int64>( value >= 0.0 ? MathUtil::floor( value ) : MathUtil::ceil( value ) );
+    }
+
     bool PlayerStats::hasValue( const hashed_string& id ) const
     {
         return _mapValue.find( id ) != _mapValue.end();
@@ -207,6 +213,12 @@ namespace sw
 
     bool PlayerStats::applyValue( const StatDef& def, float64 newValue )
     {
+        // NaN 은 어떤 비교에도 거짓이라 `submit` · `addTime` 의 검사를 지나고, 한 번 들면 기록이 다시 바뀌지 않으며 저장한 파일은 읽기가 통째로 거절한다.
+        if ( MathUtil::isFinite( newValue ) == false )
+        {
+            SW_LOG_ERROR_ID( "PlayerStats.NonFiniteValueRefused", "통계 '%#' 가 유한하지 않은 값을 거절했다", def._id.c_str() );
+            return false;
+        }
         if ( def._maxValue > 0.0 )
             newValue = MathUtil::min( newValue, def._maxValue );
         const bool    bHad     = hasValue( def._id );

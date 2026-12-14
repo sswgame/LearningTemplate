@@ -19,6 +19,7 @@
 namespace sw
 {
     class AppearanceDatabase;
+    class ValidationContext;
 
     /**
      * @brief 플레이어 프리셋 하나입니다(`UserAppearancePresetFile` 의 원소). 내용은 공유 코드(`AppearanceSelection`) 한 줄이며, 부분 프리셋이면 그 카테고리만 담습니다.
@@ -57,6 +58,9 @@ namespace sw
 
         PROPERTY()
         vector<UserAppearancePresetRecord> _listPreset; ///< 저장한 순서의 프리셋
+
+        /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 

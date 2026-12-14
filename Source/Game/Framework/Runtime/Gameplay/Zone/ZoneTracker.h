@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
@@ -113,12 +114,12 @@ namespace sw
          * @brief 기록 하나의 모듈마다 대상 역할을 다시 풀어, 새로 대상이 된 것에는 진입 · 이제 대상이 아닌 것에는 이탈 · 남은 것에는 체류를 넘깁니다. @p bInside 가 false(나갔다)면 붙든 대상 모두에 이탈입니다.
          * @details 역할의 답은 안에 있는 동안 바뀐다(타고 내림 · 근처를 드나듦). 나가는 때 다시 푼 답에만 이탈을 주면, 안에서 내린 탑승자에게 건 것이 남는다.
          */
-        static void updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime );
+        void updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime );
         /** @brief 대상 하나에 모듈의 사건 @p event 를 넘깁니다. */
         static void dispatch( GameObjectManager& manager, const ZoneCompiledModule& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneModuleMemory& memory, Event event, float32 deltaTime );
-        /** @brief 모듈 @p module 의 대상 역할을 @p occupant 기준으로 풉니다. */
-        static void resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledModule& module, GameObject& occupant, vector<GameObject*>& outListTarget );
-        void        appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event );
+        /** @brief 모듈 @p module 의 대상 역할을 @p occupant 기준으로 풉니다. 근처 역할은 후보를 이 추적기의 작업 목록에 받는다. */
+        void resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledModule& module, GameObject& occupant, vector<GameObject*>& outListTarget );
+        void appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event );
         /** @brief 안에 든 @p target 을 나타남으로 뺄지입니다(`setIgnoreSpawnInside`) — 이미 빠져 있었거나, 아직 대상이 아닌데 진입이 나타남에서 왔으면 뺀다(`_listSpawnHeldNext` 에 적는다). */
         bool holdSpawnedInside( const GameObject& target );
 
@@ -127,9 +128,13 @@ namespace sw
         vector<GameObjectHandle> _listSpawnHeld;     ///< 나타남으로 안에 있어 대상이 아닌 오브젝트(지난 프레임)
         vector<GameObjectHandle> _listSpawnHeldNext; ///< 이번 프레임에 다시 빠진 오브젝트 — 알리지 않은(밖에 나간) 것은 빠짐이 풀린다
         TriggerSpawnWindow       _spawnWindow;       ///< 나타남 판정(활성자 볼륨과 같은 판정)
-        ZoneLogEntry             _arrLog[kLogCapacity];
-        uint32                   _logCount;
-        uint32                   _generation;
-        uint8                    _bIgnoreSpawnInside : 1;
+        // 대상 풀기의 작업 목록 — 대상마다 매 프레임 부르므로 용량을 남겨 두고 다시 쓴다. 처리기는 추적기를 모르므로 사건 안에서 다시 들어오지 않는다.
+        vector<GameObject*>           _listTargetScratch;
+        vector<Component*>            _listKeyScratch;
+        vector<ZoneOccupantCandidate> _listCandidateScratch;
+        ZoneLogEntry                  _arrLog[kLogCapacity];
+        uint32                        _logCount;
+        uint32                        _generation;
+        uint8                         _bIgnoreSpawnInside : 1;
     };
 } // namespace sw

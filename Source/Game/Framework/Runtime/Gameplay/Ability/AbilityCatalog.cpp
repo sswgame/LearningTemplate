@@ -98,18 +98,24 @@ namespace sw
                 outModifier._setByCallerName              = params._name;    // 아래에서 SetByCaller 일 때 필수로 확인한다
                 outModifier._bFromSource                  = StringUtil::equals( params._from, "Target" ) ? SW_FALSE : SW_TRUE;
 
+                // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
+                const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;
+                if ( bUnknownFrom )
+                {
+                    context.addError( "AbilityCatalog.EffectModifierUnknownFrom", "이펙트 '%#' 의 '%#' 모디파이어 from=\"%#\" 는 Source · Target 이 아니다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(),
+                                      params._from.c_str() );
+                    return false;
+                }
                 const bool bMissingBacking = outModifier._magnitudeSource == EffectMagnitudeSource::AttributeBased && outModifier._backingAttribute.empty();
                 if ( bMissingBacking )
                 {
-                    context.addWarning( "AbilityCatalog.EffectAttributeBasedModifierNo", "effect '%#' AttributeBased modifier on '%#' has no backing attribute - skipped", pEffectID,
-                                        outModifier._attribute.c_str() );
+                    context.addError( "AbilityCatalog.EffectAttributeBasedModifierNo", "이펙트 '%#' 의 AttributeBased 모디파이어 '%#' 에 backing 이 없다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str() );
                     return false;
                 }
                 const bool bMissingCallerName = outModifier._magnitudeSource == EffectMagnitudeSource::SetByCaller && outModifier._setByCallerName.empty();
                 if ( bMissingCallerName )
                 {
-                    context.addWarning( "AbilityCatalog.EffectSetByCallerModifierNo", "effect '%#' SetByCaller modifier on '%#' has no name - skipped", pEffectID,
-                                        outModifier._attribute.c_str() );
+                    context.addError( "AbilityCatalog.EffectSetByCallerModifierNo", "이펙트 '%#' 의 SetByCaller 모디파이어 '%#' 에 name 이 없다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str() );
                     return false;
                 }
                 return true;
@@ -271,6 +277,10 @@ namespace sw
         {
             for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
             {
+                // 코드로 더한 세트도 글로 읽은 세트와 같이 뒤바뀐 범위를 받지 않는다 — 받으면 줄 때 setAttributeRange 의 단언에 걸린다.
+                const bool bRangeInverted = entry._minValue.has_value() && entry._maxValue.has_value() && ( *entry._minValue <= *entry._maxValue ) == false;
+                if ( bRangeInverted )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "어트리뷰트 범위가 뒤바뀌었거나 NaN 이다(어트리뷰트)", entry._attribute.c_str() } );
                 const expected<DeclaredNameResult<AttributeName>> declared = AttributeRegistry::declare( entry._attribute );
                 if ( declared.has_value() == false )
                     return unexpected( declared.error() );
@@ -364,8 +374,9 @@ namespace sw
         for ( XMLNode modifierNode = node.findChild( "Modifier" ); modifierNode; modifierNode = modifierNode.findNextSibling( "Modifier" ) )
         {
             AbilityEffectModifier modifier;
-            if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) )
-                outDef._listModifier.push_back( modifier );
+            if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) == false )
+                return false;
+            outDef._listModifier.push_back( modifier );
         }
 
         for ( XMLNode executionNode = node.findChild( "Execution" ); executionNode; executionNode = executionNode.findNextSibling( "Execution" ) )
@@ -379,8 +390,9 @@ namespace sw
             const auto factoryIter = _mapExecutionFactory.find( className );
             if ( factoryIter == _mapExecutionFactory.end() )
             {
-                context.addWarning( "AbilityCatalog.EffectUsesExecutionClass", "effect '%#' uses execution class '%#' which is not registered - skipped", pID, className.c_str() );
-                continue;
+                // 실행 클래스는 카탈로그가 만들 때 모두 올린다(`registerExecutionClass`) — 모르는 이름은 적은 사람의 실수다.
+                context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, className.c_str() );
+                return false;
             }
             shared_ptr<const IGameplayEffectExecution> pExecution = factoryIter->second( executionNode );
             if ( pExecution == nullptr )
@@ -528,6 +540,14 @@ namespace sw
                 if ( bAttributeEntryRead == false )
                 {
                     context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
+                    return false;
+                }
+                // 뒤바뀐 범위를 조용히 맞바꾸지 않는다 — 적은 사람이 어느 끝을 틀렸는지 코드가 알 수 없다.
+                const bool bRangeInverted = attributeEntry._minValue.has_value() && attributeEntry._maxValue.has_value() && *attributeEntry._minValue > *attributeEntry._maxValue;
+                if ( bRangeInverted )
+                {
+                    context.addError( "AbilityCatalog.AbilitySetAttributeRangeInverted", "어빌리티 세트 '%#' 의 어트리뷰트 '%#' 범위가 뒤바뀌었다(min %# > max %#) - 세트를 건너뛴다", pID, attributeEntry._attribute.c_str(), *attributeEntry._minValue,
+                                      *attributeEntry._maxValue );
                     return false;
                 }
                 setEntry._listAttribute.push_back( attributeEntry );

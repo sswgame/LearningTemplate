@@ -125,6 +125,52 @@ SW_TEST_CASE( AbilityCatalogTest, UnwrittenAttributeRangeEndStaysEmpty )
     SW_EXPECT_FALSE( listAttribute[1]._minValue.has_value() || listAttribute[1]._maxValue.has_value() );
 }
 
+/** @brief [AbilityCatalogTest] 모디파이어 · 실행 계산이 깨진 이펙트는 그 부분만 빼고 남지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다 */
+SW_TEST_CASE( AbilityCatalogTest, BrokenModifierOrExecutionRejectsTheEffect )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.EffectSetByCallerModifierNo" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectAttributeBasedModifierNo" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectModifierUnknownFrom" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectUsesExecutionClass" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_NoCaller" durationPolicy="Instant"><Modifier attribute="Health" op="Add" source="SetByCaller"/></AbilityEffect>
+  <AbilityEffect id="GE_NoBacking" durationPolicy="Instant"><Modifier attribute="Health" op="Add" source="AttributeBased"/></AbilityEffect>
+  <AbilityEffect id="GE_BadFrom" durationPolicy="Instant"><Modifier attribute="Health" op="Add" magnitude="1" from="Taget"/></AbilityEffect>
+  <AbilityEffect id="GE_BadExecution" durationPolicy="Instant"><Execution class="Damge"/></AbilityEffect>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_NoCaller" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_NoBacking" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_BadFrom" ) );
+    SW_EXPECT_NULL( catalog.findEffect( "GE_BadExecution" ) );
+}
+
+/** @brief [AbilityCatalogTest] 세트의 어트리뷰트 범위가 뒤바뀌면(min > max) 맞바꾸지 않고 카탈로그를 파일째 거절한다 */
+SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.AbilitySetAttributeRangeInverted" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="AS_Inverted"><AttributeSet class="Generic"><Attribute name="Health" base="10" min="100" max="0"/></AttributeSet></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    SW_EXPECT_NULL( catalog.findAbilitySet( "AS_Inverted" ) );
+
+    AbilitySetAttributeEntry inverted;
+    inverted._attribute = "Health";
+    inverted._minValue  = 100.0f;
+    inverted._maxValue  = 0.0f;
+    AbilitySetDef codeSet;
+    codeSet._id = "AS_CodeInverted";
+    codeSet._listAttributeSet.push_back( AbilitySetAttributeSetEntry{} );
+    codeSet._listAttributeSet.back()._className = "Generic";
+    codeSet._listAttributeSet.back()._listAttribute.push_back( inverted );
+    const expected<int32> added = catalog.addAbilitySet( codeSet ); // 코드로 더하는 길도 같은 규칙이다
+    SW_REQUIRE_FALSE( added.has_value() );
+    SW_EXPECT_TRUE( added.error().kind() == ErrorKind::InvalidArgument );
+}
+
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */
 SW_TEST_CASE( AbilityClassRegistryTest, DuplicateClassIsRejectedUntilReleased )
 {

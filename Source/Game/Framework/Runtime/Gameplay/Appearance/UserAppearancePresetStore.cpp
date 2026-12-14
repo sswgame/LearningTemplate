@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -35,6 +36,28 @@ namespace sw
 
 namespace sw
 {
+    void UserAppearancePresetFile::validate( ValidationContext& context ) const
+    {
+        // 프리셋은 몇 개라 둘씩 견준다.
+        for ( size_t index = 0; index < _listPreset.size(); ++index )
+        {
+            const string& name = _listPreset[index]._name;
+            if ( name.empty() )
+            {
+                context.addError( "UserAppearancePresetStore.EmptyName", "%#번째 프리셋의 이름이 비었다", static_cast<uint32>( index ) );
+                continue;
+            }
+            for ( size_t laterIndex = index + 1; laterIndex < _listPreset.size(); ++laterIndex )
+            {
+                if ( _listPreset[laterIndex]._name == name )
+                {
+                    context.addError( "UserAppearancePresetStore.DuplicateName", "프리셋 이름 '%#' 이 두 번 있다", name.c_str() );
+                    break;
+                }
+            }
+        }
+    }
+
     UserAppearancePresetStore::UserAppearancePresetStore()
         : _listPreset{}
     {

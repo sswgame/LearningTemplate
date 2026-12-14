@@ -65,13 +65,7 @@ namespace sw
         struct ZoneModulesInternal
         {
             /** @brief 수치 칸 @p slot 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */
-            static bool usesContext( const ZoneCompiledModule& module, uint32 slot )
-            {
-                bool bReads = false;
-                module.getParam( slot )._expr.forEachCall( [&bReads]( ConditionFunction, const void* )
-                { bReads = true; } );
-                return bReads;
-            }
+            static bool usesContext( const ZoneCompiledModule& module, uint32 slot ) { return module.getParam( slot ).usesContext(); }
         };
 
         /**
@@ -280,7 +274,7 @@ namespace sw
                 Blackboard* const pBoard = context._world.find<BlackboardWriteSlot>();
                 if ( pBoard == nullptr )
                     return; // AI 가 없는 대상(플레이어 · 물체)은 할 일이 없다
-                const hashed_string key( context._pModule->getText( Key ).c_str() );
+                const hashed_string& key = context._pModule->getTextName( Key );
                 if ( isListened( *pBoard, key ) == false )
                     return;
                 if ( context._bConditionTrue == SW_TRUE )
@@ -291,8 +285,8 @@ namespace sw
 
             void onExit( ZoneEventContext& context ) const override
             {
-                Blackboard* const   pBoard = context._world.find<BlackboardWriteSlot>();
-                const hashed_string key( context._pModule->getText( Key ).c_str() );
+                Blackboard* const    pBoard = context._world.find<BlackboardWriteSlot>();
+                const hashed_string& key    = context._pModule->getTextName( Key );
                 if ( pBoard != nullptr && isListened( *pBoard, key ) )
                     (void)pBoard->clearByName( key );
             }
@@ -330,6 +324,15 @@ namespace sw
                 outListInfo[Agents]  = ZoneParamInfo{ "agents", ZoneParamKind::Text, "" };
                 outListInfo[Cost]    = ZoneParamInfo{ "cost", ZoneParamKind::Number, "1" };
                 outListInfo[Blocked] = ZoneParamInfo{ "blocked", ZoneParamKind::Number, "0" };
+            }
+            bool validateModule( const ZoneCompiledModule& module, string_view sourceName ) const override
+            {
+                // 비용 · 막힘은 대상 없이 입력이 시작할 때 한 번 평가한다(`onSourceBegin`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
+                const bool bReadsTarget = ZoneModulesInternal::usesContext( module, Cost ) || ZoneModulesInternal::usesContext( module, Blocked );
+                if ( bReadsTarget == false )
+                    return true;
+                SW_LOG_ERROR_ID( "Zone.NavAreaReadsTarget", "%#: NavArea 의 cost · blocked 는 대상 없이 한 번 정해진다 - 위치 값 · 속성 · 태그를 읽지 않는 수나 식으로 적는다", sourceName );
+                return false;
             }
 
             void onSourceBegin( GameObjectManager& manager, const ZoneCompiledModule& module ) const override
@@ -382,10 +385,10 @@ namespace sw
                 const bool                          bHasSurface = pAppearance != nullptr && pAppearance->hasSurfaceState();
                 if ( context._bConditionTrue == SW_FALSE || bHasSurface == false )
                     return; // 표면 채널이 없는 대상(물체 · 외형을 끈 캐릭터)은 할 일이 없다
-                const hashed_string    channel( context._pModule->getText( Channel ).c_str() );
-                const float32          amount = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
-                CharacterSurfaceState& state  = pAppearance->getSurfaceState();
-                bool                   bKnown = true;
+                const hashed_string&   channel = context._pModule->getTextName( Channel );
+                const float32          amount  = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
+                CharacterSurfaceState& state   = pAppearance->getSurfaceState();
+                bool                   bKnown  = true;
                 for ( uint32 region = 0; region < state.getRegionCount(); ++region )
                 {
                     bKnown = state.addRegionValue( region, channel, amount ) && bKnown;

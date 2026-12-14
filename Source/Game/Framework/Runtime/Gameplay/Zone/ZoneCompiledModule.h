@@ -85,11 +85,16 @@ namespace sw
         ZoneParamKind          _kind{ ZoneParamKind::Number };
         ConditionExpr          _expr{};                  ///< Number
         string                 _text{};                  ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
+        hashed_string          _textName{};              ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
         int64                  _enumValue{ 0 };          ///< Enum
         float3                 _vector{};                ///< Vector
         vector<GameActionCall> _listCall{};              ///< Actions
         const EnumInfo*        _pEnum{ nullptr };        ///< Enum — `getEnum<E>` 가 형식을 견준다
+        float32                _missingValue{ 0.0f };    ///< Number — 식이 값을 내지 못할 때(대상에 없는 속성 · 0 나누기)의 값. 처리기 표의 기본값(칸을 적지 않은 것과 같다), 기본값이 없으면 0
         uint8                  _bExtraValue{ SW_FALSE }; ///< 처리기 표에 없는 수치 칸 — 동작이 이름으로 읽는 값(`ActionValues`)
+
+        /** @brief 수치 칸의 식이 문맥(대상 속성 · 위치 값 · 태그 · 플래그)을 읽으면 true 입니다. 수만 든 식은 읽을 때 값이 정해진다. */
+        bool usesContext() const;
     };
 
     /** @brief 경우 목록의 한 줄(조건 · 동작)입니다. */
@@ -124,12 +129,17 @@ namespace sw
             SW_ASSERT( slot < _listParam.size() && _listParam[slot]._bExtraValue == SW_FALSE );
             return _listParam[slot];
         }
-        /** @brief 수치 칸 @p slot 을 @p context 로 평가합니다. 값이 없음(NaN — 대상에 없는 속성)이면 0 입니다(영향 없음). */
+        /**
+         * @brief 수치 칸 @p slot 을 @p context 로 평가합니다. 값이 없으면(NaN · 무한 — 대상에 없는 속성) 그 칸의 기본값입니다(`ZoneCompiledParam::_missingValue` — 칸을 적지 않은 것과 같다).
+         * @details 0 이 늘 "영향 없음" 은 아니다 — 중력 배율 · 마찰은 1 이 영향 없음이라 0 으로 접으면 무중력 · 빙판이 된다.
+         */
         float32 evaluateNumber( uint32 slot, const GameplayContext& context ) const { return evaluateNumber( getParam( slot ), context ); }
         /** @brief 찾아 둔 칸 @p param 을 평가합니다. 수치 칸이 아니면 0 이고, 나머지는 번호판과 같다. */
         static float32 evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context );
         /** @brief 글 칸 @p slot 입니다. */
         const string& getText( uint32 slot ) const { return getParam( slot )._text; }
+        /** @brief 글 칸 @p slot 의 이름(블랙보드 키 · 채널 · 영역)입니다. */
+        const hashed_string& getTextName( uint32 slot ) const { return getParam( slot )._textName; }
         /** @brief 열거 칸 @p slot(`ZoneParamInfo::makeEnum<E>`)입니다. 읽을 때 검사했으므로 늘 선언된 열거자다. 다른 열거형으로 읽으면 멈춘다. */
         template <typename E>
         E getEnum( uint32 slot ) const

@@ -103,11 +103,13 @@ namespace sw
          */
         bool computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
         /**
-         * @brief 이름(접두어 포함)의 소켓 월드 변환입니다. 몸은 @p bodyBones 와 @p listUnitWorld[0] 으로, 부품은 그 유닛의 월드 행렬로 계산합니다.
-         * @param listUnitWorld 유닛 번호 순서의 월드 행렬입니다. 빠진 유닛의 소켓은 찾지 못합니다.
+         * @brief 이름(접두어 포함)의 소켓을 그 소켓이 속한 유닛 공간의 변환으로 계산합니다. 월드는 부르는 쪽이 그 유닛 하나의 월드 행렬을 곱해 낸다.
+         * @details 유닛 전체의 월드 목록을 받지 않는다. 쓰는 것은 소켓의 유닛 하나뿐이고, 애니메이션 알림 틱에서도 불려 목록을 지으면 부를 때마다 할당한다.
+         * @param bodyBones 몸 소켓이면 이 본(모델 공간)으로 계산합니다. 부품 소켓은 그 부품의 강체 본입니다.
+         * @param outUnitIndex 소켓이 속한 유닛입니다. 몸이면 `kBodyUnit` 입니다.
+         * @return 이번 외형에 켜진 그 이름의 소켓이 없으면 false 입니다.
          */
-        [[nodiscard]] bool findSocketWorldTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, vector_reference<const float4x4> listUnitWorld,
-                                                     float4x4& outWorldTransform ) const;
+        [[nodiscard]] bool findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
 
         /** @brief 해석된 소켓 테이블입니다. */
         const ResolvedSocketTable& getTable() const { return _table; }
@@ -120,8 +122,8 @@ namespace sw
         static float4x4 makePlacementTransform( const AppearancePlacement& placement );
 
     private:
-        /** @brief 몸 소켓 에셋에 외형의 소켓 덮어쓰기를 적용합니다. 부모 후보 중 몸에 있는 본(또는 이미 있는 소켓의 부모)을 고릅니다. */
-        static void applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets );
+        /** @brief 몸 소켓 에셋에 외형의 소켓 덮어쓰기를 적용합니다. 부모 후보 중 몸에 있는 본(또는 이미 있는 소켓의 부모)을 고릅니다. 후보가 하나도 없는 덮어쓰기는 @p outIssues 에 오류로 남기고 false 입니다. */
+        [[nodiscard]] static bool applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues );
 
     private:
         ResolvedSocketTable      _table;

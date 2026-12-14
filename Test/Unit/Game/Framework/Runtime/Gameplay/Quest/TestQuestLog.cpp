@@ -1,6 +1,7 @@
 // QuestLogTest — 퀘스트 일지: 받기 조건, 목표 세기(선택 목표 · 개수 정하기), 단계 사슬 · 선택지 · 시간 제한, 저장과 데이터가 바뀐 뒤의 복원, 카탈로그 검사(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -166,6 +167,15 @@ SW_TEST_CASE_F( QuestLogTest, NotifyCountSetsAbsolute )
     SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::Completed );
 }
 
+/** @brief [QuestLogTest] 이미 센 목표에 int32 끝값을 더해도 넘치지 않고 목표 수에서 멈춘다(미니게임 보상은 결과 값을 int32 끝값까지 알린다) */
+SW_TEST_CASE_F( QuestLogTest, ExtremeNotifyAmountClampsWithoutOverflow )
+{
+    SW_REQUIRE_TRUE( _log.start( "gather", 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_EQUAL( 1, _log.notify( "Have", "herb", 1 ) );
+    SW_EXPECT_EQUAL( 1, _log.notify( "Have", "herb", MathUtil::kMaxInt32 ) );
+    SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::Completed );
+}
+
 /** @brief [QuestLogTest] 선택지: 목표를 다 하면 기다리고 그동안 세지 않는다. 없는 선택은 거절하고, 고른 갈래의 보상과 결말을 따른다 */
 SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
 {
@@ -191,6 +201,25 @@ SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
         bSawReward = bSawReward || ( event._kind == QuestEvent::Kind::StageEntered && event._pReward != nullptr && event._pReward->_items.hasItem( "ring" ) );
     }
     SW_EXPECT_TRUE( bSawReward );
+}
+
+/** @brief [QuestLogTest] 카탈로그 없이 연 일지(허브)가 선택 대기로 읽은 퀘스트를 고르면 거절한다(카탈로그를 거치지 않고 정의를 읽어 멈췄다) */
+SW_TEST_CASE_F( QuestLogTest, ChooseWithoutCatalogIsRefused )
+{
+    finishIntro();
+    SW_REQUIRE_TRUE( _log.start( "wolves", 2 ) == QuestStartResult::Ok );
+    (void)_log.notify( "Kill", "wolf", 2 );
+    (void)_log.notify( "Talk", "elder" );
+    SW_REQUIRE_EQUAL( SW_TRUE, _log.findProgress( "wolves" )->_bAwaitingChoice );
+    Archive archive;
+    _log.writeState( archive );
+
+    QuestLog withoutCatalog;
+    Archive  reading( archive.getData(), archive.getSize() );
+    SW_REQUIRE_TRUE( withoutCatalog.readState( reading ) );
+    SW_REQUIRE_EQUAL( SW_TRUE, withoutCatalog.findProgress( "wolves" )->_bAwaitingChoice );
+    SW_EXPECT_FALSE( withoutCatalog.choose( "wolves", "spare" ) );
+    SW_EXPECT_TRUE( withoutCatalog.getStatus( "wolves" ) == QuestStatus::Active );
 }
 
 /** @brief [QuestLogTest] 실패 결말 · 시간 제한 · 실패시키기 · 포기: 실패한 퀘스트와 포기한 퀘스트는 다시 받을 수 있다 */
@@ -343,4 +372,13 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
                                                    "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.find( "next" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
+
+    // 한 단계의 같은 선택지 둘은 뒤의 갈래에 닿지 못한다 — 로드 실패다
+    SW_EXPECT_LOG( "QuestCatalog.QuestDuplicateChoice" );
+    SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="choice"><Stage id="a"><Branch choice="x" next="b"/><Branch choice="x" next="c"/></Stage><Stage id="b" complete="true"/><Stage id="c" fail="true"/></Quest>
+</QuestCatalog>)",
+                                                   "QuestLogTest" ) );
+    SW_EXPECT_TRUE( catalog.find( "choice" ) == nullptr );
 }

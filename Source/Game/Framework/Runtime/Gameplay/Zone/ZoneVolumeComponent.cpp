@@ -41,6 +41,7 @@ namespace sw
         , _tracker{}
         , _listCandidateScratch{}
         , _listKeyScratch{}
+        , _sourceName{}
         , _bReady{ SW_FALSE }
         , _bOpened{ SW_FALSE }
         , _bIgnoreSpawnInside{ SW_FALSE }
@@ -129,14 +130,6 @@ namespace sw
         return _halfExtents;
     }
 
-    hashed_string ZoneVolumeComponent::getSourceName() const
-    {
-        const GameObject* const                  pOwner = getOwner();
-        StringBuilder<constant::buffer::kMax256> sourceName;
-        sourceName.appendFormat( "volume:%#", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
-        return hashed_string( sourceName.view() );
-    }
-
     bool ZoneVolumeComponent::composeProfile( ZoneProfile& outProfile ) const
     {
         const GameObject* const                  pOwner = getOwner();
@@ -174,8 +167,19 @@ namespace sw
             return;
         _bOpened                 = SW_TRUE;
         const GameObject* pOwner = getOwner();
-        ZoneProfile       composed;
-        if ( pOwner == nullptr || composeProfile( composed ) == false )
+        if ( pOwner == nullptr )
+            return;
+        // 깊이는 반 크기 · 반지름으로 나눈다(`sampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
+        const float32 minHalf     = ZoneVolumeComponentInternal::kMinCellHalfSize;
+        const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
+        if ( bShapeEmpty )
+        {
+            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "지역 볼륨 '%#' 는 돌지 않는다: 반 크기(%#, %#, %#)가 %# m 보다 작다", pOwner->getName().c_str(), _halfExtents._x, _halfExtents._y,
+                             _halfExtents._z, minHalf );
+            return;
+        }
+        ZoneProfile composed;
+        if ( composeProfile( composed ) == false )
             return;
         // 참조(이펙트 · 스킬)는 게임의 어빌리티 카탈로그로 본다 — 틀리면 이 영역은 돌지 않는다(반쯤 맞은 효과로 돌지 않는다).
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
@@ -186,7 +190,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Zone.VolumeNotReady", "Zone volume '%#' does not run: its profile did not load (see the errors above)", pOwner->getName().c_str() );
             return;
         }
-        _bReady = SW_TRUE;
+        StringBuilder<constant::buffer::kMax256> actionSourceName;
+        actionSourceName.appendFormat( "volume:%#", pOwner->getName().c_str() );
+        _sourceName = hashed_string( actionSourceName.view() ); // 프레임마다 글을 이어 이름을 찾지 않게 한 번 짓는다(표면 지역의 `_sourceName` 과 같다)
+        _bReady     = SW_TRUE;
         if ( GameObjectManager* pManager = pOwner->getMutableManager() )
             ZoneTracker::onZoneOpened( *pManager, _compiled );
     }

@@ -671,6 +671,7 @@ namespace sw
     void CharacterAppearanceComponent::setEquipment( const Equipment* pEquipment )
     {
         _pEquipment = pEquipment;
+        _state.markEquipmentChanged(); // 같은 주소에 새 장비가 올 수 있다 — 주소 비교만으로 다시 풀지 않게 두지 않는다
         if ( _bStarted == SW_TRUE )
             requestAssemble();
     }
@@ -852,24 +853,28 @@ namespace sw
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr; // 읽기다 — 틱(애니메이션 알림)에서 부른다
         if ( pManager == nullptr || _assembleCount == 0 )
             return false;
-        // 유닛 번호 순서의 월드이다. 몸은 이 오브젝트이고, 부품은 그 부품 오브젝트이며, 지난 프레임에 적용된 위치를 쓴다.
-        vector<float4x4> listUnitWorld;
-        listUnitWorld.reserve( _rig.getUnitCount() );
-        for ( uint32 unitIndex = 0; unitIndex < _rig.getUnitCount(); ++unitIndex )
-        {
-            const GameObject*     pObject = findUnitObject( *pManager, unitIndex );
-            const SceneComponent* pScene  = pObject != nullptr ? CharacterAppearanceComponentInternal::findUnitScene( *pObject ) : nullptr;
-            if ( pScene == nullptr )
-                break;
-            listUnitWorld.push_back( pScene->getWorldMatrix() );
-        }
-        return _rig.findSocketWorldTransform( fullName, _bodyBones, vector_reference<const float4x4>( listUnitWorld ), outWorldTransform );
+        float4x4 socketInUnit;
+        uint32   unitIndex = AppearanceSocketRig::kNoUnit;
+        if ( _rig.findSocketUnitTransform( fullName, _bodyBones, socketInUnit, unitIndex ) == false )
+            return false;
+        // 소켓이 속한 유닛 하나의 월드만 읽는다(몸은 이 오브젝트, 부품은 그 부품 오브젝트, 지난 프레임에 적용된 위치).
+        const GameObject*     pObject = findUnitObject( *pManager, unitIndex );
+        const SceneComponent* pScene  = pObject != nullptr ? CharacterAppearanceComponentInternal::findUnitScene( *pObject ) : nullptr;
+        if ( pScene == nullptr )
+            return false;
+        outWorldTransform = socketInUnit * pScene->getWorldMatrix();
+        return true;
     }
 
     bool CharacterAppearanceComponent::findBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const
     {
-        const float4x4 arrIdentity[1] = { float4x4::Identity };
-        return _rig.findSocketWorldTransform( fullName, _bodyBindBones, vector_reference<const float4x4>( arrIdentity ), outUnitTransform );
+        // 바인드 포즈는 몸에만 있다. 부품 유닛의 소켓은 몸 공간 값이 아니므로 찾지 못한 것으로 둔다.
+        float4x4 socketInUnit;
+        uint32   unitIndex = AppearanceSocketRig::kNoUnit;
+        if ( _rig.findSocketUnitTransform( fullName, _bodyBindBones, socketInUnit, unitIndex ) == false || unitIndex != AppearanceSocketRig::kBodyUnit )
+            return false;
+        outUnitTransform = socketInUnit;
+        return true;
     }
 
     void CharacterAppearanceComponent::collectPartObjects( vector<GameObjectHandle>& outListObject ) const

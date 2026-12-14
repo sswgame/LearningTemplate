@@ -367,6 +367,17 @@ namespace sw
             return static_cast<TInt>( round( x ) );
         }
 
+        /**
+         * @brief 반올림한 값을 @p TInt 전체 범위로 자릅니다. 데이터 · 피해 · 통계처럼 크기를 믿을 수 없는 값을 셀 때 씁니다.
+         * @details NaN 은 받지 않습니다(단언). 아래 끝으로 접으면 개수 · 피해가 가장 작은 값이 됩니다.
+         */
+        template <typename TInt, typename TFloat>
+        [[nodiscard]] static SW_INLINE TInt roundToIntClamped( const TFloat x ) noexcept
+        {
+            SW_ASSERT( isNan( x ) == false );
+            return roundToIntClamped<TInt>( x, std::numeric_limits<TInt>::min(), std::numeric_limits<TInt>::max() );
+        }
+
         /** @brief 내림(floor)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 floor( const float32 x ) noexcept { return ::floorf( x ); }
         [[nodiscard]] static SW_INLINE float64 floor( const float64 x ) noexcept { return ::floor( x ); }

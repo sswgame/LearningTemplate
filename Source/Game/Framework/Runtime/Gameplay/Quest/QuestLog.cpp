@@ -14,6 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -255,7 +256,8 @@ namespace sw
                 if ( bMatches == false )
                     continue;
                 const int32 before = progress._listCount[index];
-                const int32 after  = MathUtil::clamp( bAbsolute ? value : before + value, 0, objective._count );
+                const int64 wanted = bAbsolute ? static_cast<int64>( value ) : static_cast<int64>( before ) + value; // 보상이 int32 끝값까지 알린다 — 더하기가 넘치지 않게
+                const int32 after  = static_cast<int32>( MathUtil::clamp<int64>( wanted, 0, objective._count ) );
                 if ( after == before )
                     continue;
                 progress._listCount[index] = after;
@@ -297,8 +299,11 @@ namespace sw
         const bool     bNoPendingChoice = pProgress == nullptr || pProgress->_status != QuestStatus::Active || pProgress->_bAwaitingChoice == SW_FALSE;
         if ( bNoPendingChoice )
             return false;
-        const QuestDef*   pQuest = _pCatalog->find( questID );
-        const QuestStage* pStage = pQuest->findStage( pProgress->_stageID );
+        // 카탈로그 없이 연 일지(허브의 `_bOpenAtBeginPlay`)는 읽은 진행을 대조 없이 들고 있다 — 선택 대기로 읽힌 퀘스트에 정의가 없을 수 있다.
+        const QuestDef*   pQuest = _pCatalog != nullptr ? _pCatalog->find( questID ) : nullptr;
+        const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
+        if ( pStage == nullptr )
+            return false;
         for ( const QuestBranch& branch : pStage->_listBranch )
         {
             if ( branch._choice == choice )
@@ -378,6 +383,21 @@ namespace sw
     void QuestLog::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 단계 시간 · 완료 횟수의 하한과 상태 열거자는 칸이 지킨다. 정의 대조는 읽은 뒤 처리기(`finishStateRead`)가 한다
+    }
+
+    void QuestLog::validateRead( ValidationContext& context ) const
+    {
+        for ( size_t index = 0; index < _listProgress.size(); ++index )
+        {
+            const hashed_string& questID = _listProgress[index]._questID;
+            if ( questID.empty() )
+                context.addError( "퀘스트 일지에 id 없는 진행이 있다" );
+            for ( size_t previous = 0; previous < index; ++previous )
+            {
+                if ( _listProgress[previous]._questID == questID )
+                    context.addError( "퀘스트 일지에 같은 퀘스트가 둘 있다" );
+            }
+        }
     }
 
     void QuestLog::finishStateRead()

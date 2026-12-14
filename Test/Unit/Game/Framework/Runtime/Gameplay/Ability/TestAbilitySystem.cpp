@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+#include <cmath>
+
 using namespace sw;
 
 namespace
@@ -187,6 +189,28 @@ SW_TEST_CASE( AbilityAttributeTest, RangeClampsBothValues )
     SW_EXPECT_EQUAL( 0.0f, rig.base( Rig::kMana ) );
 }
 
+/** @brief [AbilityAttributeTest] 어빌리티 세트의 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 아무 세트도 붙이지 않는다(앞 세트만 붙은 반쪽 주인이 남지 않는다) */
+SW_TEST_CASE( AbilityAttributeTest, GrantAbilitySetIsAllOrNothing )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.CreateAttributeSetAttributeSetClass" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GrantAbilitySetAttributeSetClass" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GrantAbilitySetIncomplete" );
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="AS_UnknownClass"><AttributeSet class="Generic"><Attribute name="Stamina" base="10"/></AttributeSet><AttributeSet class="NoSuchSet"/></AbilitySet>
+  <AbilitySet id="AS_Incomplete"><AttributeSet class="Generic"><Attribute name="Stamina" base="10"/></AttributeSet><AttributeSet class="Combat"/></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityAttributeTest" ) );
+    AbilityClassRegistry    classes;
+    GameObjectManager       manager;
+    AbilitySystemComponent* pAbilities = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>();
+    pAbilities->setCatalog( &catalog );
+    pAbilities->setClassRegistry( &classes );
+    SW_EXPECT_FALSE( pAbilities->grantAbilitySet( hashed_string( "AS_UnknownClass" ) ) );
+    SW_EXPECT_FALSE( pAbilities->grantAbilitySet( hashed_string( "AS_Incomplete" ) ) ); // Combat 의 체력 · 마나 값이 없다
+    SW_EXPECT_FALSE( pAbilities->hasAttribute( hashed_string( "Stamina" ) ) );
+}
+
 SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
 {
     Rig           rig;
@@ -264,7 +288,8 @@ SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
     SW_EXPECT_EQUAL( 30.0f, rig.base( Rig::kMana ) );
 }
 
-SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeIsWarnedAsZero )
+/** @brief [AbilityEffectTest] 결함: 넣지 않은 SetByCaller 를 0 으로 채워 Override 모디파이어가 어트리뷰트를 0 으로 만들었다 — 오류를 남기고 그 모디파이어를 뺀다 */
+SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectSetByCallerNotSet" );
     Rig                   rig;
@@ -274,7 +299,28 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeIsWarnedAsZero )
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
     byCaller._setByCallerName = hashed_string( "Unset" );
     pDef->_listModifier.push_back( byCaller );
+    byCaller._op = AttributeModOp::Override;
+    pDef->_listModifier.push_back( byCaller );
     (void)rig.apply( pDef );
+    SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
+}
+
+/** @brief [AbilityEffectTest] 결함: NaN 크기 · 값이 base 에 그대로 들어가 클램프 · 죽음 판정을 지나 체력에 남았다 — 유한하지 않은 base 는 쓰지 않는다 */
+SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
+{
+    SW_EXPECT_LOG( "AbilitySystemComponent.AttributeValueNotFinite" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.EffectValueNotFinite" );
+    Rig rig;
+    SW_EXPECT_FALSE( rig._pAbilities->setAttributeBaseValue( Rig::kMana, std::nanf( "" ) ) );
+    auto                  pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityEffectModifier byCaller;
+    byCaller._attribute       = Rig::kMana;
+    byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
+    byCaller._setByCallerName = hashed_string( "Spent" );
+    pDef->_listModifier.push_back( byCaller );
+    AbilityEffectSpec spec = rig._pAbilities->makeOutgoingSpec( pDef );
+    spec.setSetByCallerMagnitude( hashed_string( "Spent" ), std::nanf( "" ) );
+    (void)rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
     SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
 }
 
