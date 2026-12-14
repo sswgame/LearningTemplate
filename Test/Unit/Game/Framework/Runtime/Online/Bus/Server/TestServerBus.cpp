@@ -238,6 +238,28 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
 }
 
 /**
+ * @brief [ServerBusTest] 주제 규칙 밖의 접미사로 낸 가족 발행은 false 이고 아무것도 보내지 않는다(전송이 경고만 남기고 버리는 것을 성공으로 알리지 않는다)
+ */
+SW_TEST_CASE( ServerBusTest, TopicFamilyPublishRefusesAnInvalidSuffix )
+{
+    // 틀리면: 발행이 주제를 보지 않으면 전송이 버린 발행이 true 라 첫 단언이 지고, 전송 경고(ServerBus.InvalidMessage)가 기대하지 않은 로그로 남는다.
+    SW_EXPECT_LOG( "ServerBus.PublishTopicInvalid" );
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
+    sw::LocalServerBusHub hub;
+    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::ServerBus         bus( transport, readLog );
+    transport.subscribe( kTestFamily.makeTopic( "room1" ) );
+    SW_EXPECT_FALSE( kTestFamily.publish( bus, "Room 1", makeChanged( 31 ) ) );
+    SW_EXPECT_FALSE( kTestFamily.publish( bus, sw::string( sw::IServerBusTransport::kMaxTopicSize, 'a' ), makeChanged( 31 ) ) ); // 접두사를 더하면 상한을 넘는다
+    SW_REQUIRE_TRUE( kTestFamily.publish( bus, "room1", makeChanged( 32 ) ) );
+
+    sw::vector<sw::ServerBusMessage> listMessage;
+    SW_REQUIRE_EQUAL( 1, transport.pollMessages( listMessage ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 거절한 발행은 전송에 닿지 않아 순번을 쓰지 않았다
+}
+
+/**
  * @brief [ServerBusTest] 캐시 위 버스 둘(앞 둘이 데이터 하나): 봉투를 벗겨 보낸 서버 id · 순번 · 본문을 되살리고, 봉투가 아닌 채널 메시지는 버린 수로만 센다
  */
 SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )

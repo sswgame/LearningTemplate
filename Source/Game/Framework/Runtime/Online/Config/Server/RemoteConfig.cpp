@@ -178,6 +178,8 @@ namespace sw
         , _store{}
         , _lastReloadResult{ ServiceStoreResult::Ok }
         , _lastSetResult{ ServiceStoreResult::Ok }
+        , _bReloadInFlight{ SW_FALSE }
+        , _reserved{ 0 }
     {
         computeSnapshotHash();
     }
@@ -186,6 +188,10 @@ namespace sw
 
     void RemoteConfig::requestReload( ServiceStore& store )
     {
+        // 저장소가 주기(60 초)보다 느리면 표 전체 읽기가 주기마다 쌓이고, 저장소 스레드 여럿(SQL 풀)이 거꾸로 끝내면 옛 표가 새 표를 덮는다
+        if ( _bReloadInFlight == SW_TRUE )
+            return;
+        _bReloadInFlight = SW_TRUE;
         _store.linkStore( &store ); // 부르는 쪽이 저장소를 넘긴다 — 같은 저장소다
         _store.submit( []( IServiceStoreConnection& connection )
         { return readTable( connection ); },
@@ -375,6 +381,7 @@ namespace sw
 
     void RemoteConfig::onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry )
     {
+        _bReloadInFlight  = SW_FALSE;
         _lastReloadResult = result;
         if ( result != ServiceStoreResult::Ok )
         {

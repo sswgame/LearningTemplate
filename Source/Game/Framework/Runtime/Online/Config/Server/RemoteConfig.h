@@ -124,7 +124,7 @@ namespace sw
         RemoteConfig( const RemoteConfig& )            = delete;
         RemoteConfig& operator=( const RemoteConfig& ) = delete;
 
-        /** @brief 저장소에서 다시 읽는 작업을 요청합니다. 완료되면 값과 번들 해시가 바뀝니다. */
+        /** @brief 저장소에서 다시 읽는 작업을 요청합니다. 완료되면 값과 번들 해시가 바뀝니다. 앞 다시 읽기가 아직 끝나지 않았으면 맡기지 않습니다. */
         void requestReload( ServiceStore& store );
         /** @brief 운영자나 GM 이 값 하나를 바꿉니다. 버전 조건과 감사 줄을 한 트랜잭션에 넣습니다. 다른 서버는 주기적으로 다시 읽어 반영합니다. */
         void submitSet( ServiceStore& store, string_view key, const RemoteConfigValue& value, const ServiceAuditEntry& audit );
@@ -174,10 +174,12 @@ namespace sw
                                                     uint64 expectedVersion );
 
     private:
-        map<string, Entry>  _mapEntry;
-        uint64              _snapshotHash;
-        ServiceStoreTracker _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소)
-        ServiceStoreResult  _lastReloadResult;
-        ServiceStoreResult  _lastSetResult;
+        map<string, Entry>     _mapEntry;
+        uint64                 _snapshotHash;
+        ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소)
+        ServiceStoreResult     _lastReloadResult;
+        ServiceStoreResult     _lastSetResult;
+        uint8                  _bReloadInFlight : 1; ///< 맡긴 다시 읽기의 완료가 아직 오지 않았다
+        [[maybe_unused]] uint8 _reserved        : 7;
     };
 } // namespace sw

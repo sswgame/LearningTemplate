@@ -577,7 +577,26 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillsLegacyRecordsOnce )
     SW_EXPECT_EQUAL( 0, rig.count() );
 }
 
-/** @brief [ServiceTTLTest] 색인 백필의 배포 창: 창 안에 끝난 바퀴는 처음부터 다시 돌아, 그사이 옛 판 서버가 색인 줄 없이 쓴 레코드를 창이 지난 뒤의 바퀴가 줍는다 */
+/** @brief [ServiceTTLTest] 색인 키가 키 상한을 넘는 레코드는 백필이 건너뛴다. 넣으면 그 쪽의 커밋이 Invalid 로 져 진행이 서고, 표의 쓸기가 회차마다 백필에서 멈춘다 */
+SW_TEST_CASE( ServiceTTLTest, IndexBackfillSkipsRecordsWhoseIndexKeyIsTooLong )
+{
+    // 틀리면: 백필이 긴 색인 키를 그대로 넣으면 쓸기가 Invalid 를 돌려주고 a 도 지우지 못해 결과 · 지운 수 단언이 진다.
+    SW_EXPECT_LOG( "ServiceTTLRule.BackfillIndexKeyTooLong" );
+    TTLFixture rig;
+    rig.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
+    rig.put( string( static_cast<size_t>( OnlineLimit::kMaxKeySize ), 'b' ), kNow - Duration::fromMilliseconds( 2000 ) ); // 레코드 키는 상한 안이고 색인 키는 넘는다
+    ServiceTTLRule rule   = rig.makeIndexRule();
+    rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
+    rule._backfillVersion = 0;
+
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._backfilledCount );
+    SW_EXPECT_EQUAL( 1, report._deletedCount );
+    SW_EXPECT_EQUAL( 1, rig.count() ); // 긴 키 레코드만 남는다
+}
+
+/** @brief [ServiceTTLTest] 색인 백필의 배포 창:창 안에 끝난 바퀴는 처음부터 다시 돌아, 그사이 옛 판 서버가 색인 줄 없이 쓴 레코드를 창이 지난 뒤의 바퀴가 줍는다 */
 SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
 {
     TTLFixture rig;

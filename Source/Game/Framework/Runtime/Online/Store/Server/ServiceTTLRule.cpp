@@ -54,6 +54,13 @@ namespace sw
                     string indexKey;
                     if ( _pRule->_pBackfillSource->makeIndexKey( connection, record, indexKey ) == false )
                         continue; // 기준 시각이 아직 없는 레코드(열린 거래 · 열린 신고)다. 시각이 생기는 쓰기가 줄을 넣는다
+                    if ( ServiceTransaction::isValidKey( indexKey ) == false )
+                    {
+                        // 색인 키는 레코드 키보다 17 바이트 길다. 넣으면 이 쪽의 커밋이 Invalid 로 지고 진행이 같은 쪽에 서서, 이 표의 쓸기가 회차마다 백필에서 멈춘다
+                        SW_LOG_WARNING_ID( "ServiceTTLRule.BackfillIndexKeyTooLong", "TTL 백필이 '%#' 의 레코드 '%#' 를 건너뛴다: 색인 키가 키 상한을 넘어 이 레코드는 보존 쓸기가 지우지 못한다",
+                                           _pRule->_table.c_str(), record._key );
+                        continue;
+                    }
                     if ( std::find( listIndexKey.begin(), listIndexKey.end(), indexKey ) != listIndexKey.end() )
                         continue;
                     inoutTransaction.put( _pRule->_ttlIndexTable, indexKey, ServiceRecord::kAnyVersion ); // 버전 조건이 없어 있는 줄은 덮는다(upsert). 몇 바퀴를 돌아도 줄 수는 같다
