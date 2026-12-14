@@ -16,7 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 // RemoteConfigTest — 원격 설정: 다시 읽기 뒤 값 · 해시, 출시 비율(0 · 10000 · 5000)과 계정마다 늘 같은 쪽, 클라이언트 묶음에 숨은 키 없음 · 잘린 묶음은 바꾸지 않음,
-// 낡은 판의 바꾸기는 Conflict(감사 줄 포함), A/B 실험(변형 비중 규칙, 계정마다 같은 변형, 클라이언트도 같은 변형, 변형별 지표), 키 규칙 · 틀린 바꾸기 거절(nogpu).
+// 낡은 판의 바꾸기는 Conflict(감사 줄 포함), 다시 읽기는 한 번에 하나, A/B 실험(변형 비중 규칙, 계정마다 같은 변형, 클라이언트도 같은 변형, 변형별 지표), 키 규칙 · 틀린 바꾸기 거절(nogpu).
 
 using namespace sw;
 
@@ -241,6 +241,25 @@ SW_TEST_CASE( RemoteConfigTest, StaleSetConflictsAndOnlyTheWinnerIsWritten )
     SW_EXPECT_FALSE( configB.isFeatureEnabled( "feature.trade_enabled", 7 ) );
     frontA.shutdown();
     frontB.shutdown();
+}
+
+/** @brief [RemoteConfigTest] 앞 다시 읽기의 완료가 오기 전에는 다시 읽기를 맡기지 않는다. 느린 저장소에 표 전체 읽기가 쌓이거나 옛 읽기가 늦게 끝나 새 표를 덮지 않는다 */
+SW_TEST_CASE( RemoteConfigTest, ReloadIsNotQueuedWhileOneIsInFlight )
+{
+    // 틀리면: 막지 않으면 둘째 요청도 일이 되어 남은 일 수 단언이 2 로 진다. 완료에서 표지를 풀지 않으면 마지막 요청이 맡겨지지 않아 남은 일 수 단언이 0 으로 진다.
+    MemoryServiceDatabase database;
+    MemoryServiceStore    front{ &database };
+    RemoteConfig          config;
+    config.requestReload( front );
+    config.requestReload( front );
+    SW_EXPECT_EQUAL( 1, config.getPendingJobCount() );
+    (void)front.pollCompletions();
+    SW_EXPECT_EQUAL( 0, config.getPendingJobCount() );
+    config.requestReload( front ); // 끝난 뒤에는 다시 맡긴다
+    SW_EXPECT_EQUAL( 1, config.getPendingJobCount() );
+    (void)front.pollCompletions();
+    SW_EXPECT_TRUE( config.getLastReloadResult() == ServiceStoreResult::Ok );
+    front.shutdown();
 }
 
 /** @brief [RemoteConfigTest] 키는 `[0-9a-z_.]` 1 자 이상이다. 틀린 키 · 범위 밖 출시 비율 · 상한을 넘는 글은 쓰기 전에 거절되고 아무것도 바뀌지 않는다 */
