@@ -26,6 +26,11 @@ namespace
             reflection._groupSize._x      = 8;
             reflection._groupSharedBytes  = 4096;
             reflection._pushConstantBytes = 12;
+            ShaderVertexInputInfo input{};
+            input._semantic      = "TEXCOORD";
+            input._semanticIndex = 1;
+            input._location      = 3;
+            reflection._listVertexInput.push_back( std::move( input ) );
             return reflection;
         }
     };
@@ -56,6 +61,11 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
     SW_EXPECT_EQUAL( 8u, mapLoaded["c_cs.dxil"]->_groupSize._x );
     SW_EXPECT_EQUAL( 4096u, mapLoaded["c_cs.dxil"]->_groupSharedBytes );
     SW_EXPECT_EQUAL( 12u, mapLoaded["c_cs.dxil"]->_pushConstantBytes );
+    // 정점 입력을 빠뜨리면 배포본의 입력 레이아웃이 비어 PSO 가 서지 않는다
+    SW_REQUIRE_TRUE( mapLoaded["c_cs.dxil"]->_listVertexInput.size() == 1 );
+    SW_EXPECT_EQUAL( string( "TEXCOORD" ), mapLoaded["c_cs.dxil"]->_listVertexInput.front()._semantic );
+    SW_EXPECT_EQUAL( 1u, mapLoaded["c_cs.dxil"]->_listVertexInput.front()._semanticIndex );
+    SW_EXPECT_EQUAL( 3u, mapLoaded["c_cs.dxil"]->_listVertexInput.front()._location );
 
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapLoaded, folder ) );
     vector<uint8> secondBytes;

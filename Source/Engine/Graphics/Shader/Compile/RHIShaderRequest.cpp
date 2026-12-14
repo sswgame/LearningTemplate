@@ -221,16 +221,17 @@ namespace sw
                 return false;
             }
             // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
-            const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( vsResult._bytecode, targetFormat );
-            if ( reflected.has_value() == false )
+            // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
+            ShaderReflectionData reflected{};
+            if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( request._vertex, reflected ) == false )
             {
-                SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#': %#", desc._vertexShaderPath, reflected.error() );
+                SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
                 return false;
             }
-            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *reflected );
+            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( reflected );
             outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
             outStages._vertex                    = RHICompiledShaderStage{ std::move( vsResult._bytecode ), request._vertex._entryPoint };
-            outStages._vertex._rootConstantBytes = reflected->findRootConstantBytes();
+            outStages._vertex._rootConstantBytes = reflected.findRootConstantBytes();
             if ( request._bHasPixelShader != SW_FALSE )
                 outStages._pixel = RHICompiledShaderStage{ std::move( psResult._bytecode ), request._pixel._entryPoint };
             if ( request._bHasGeometryShader != SW_FALSE )

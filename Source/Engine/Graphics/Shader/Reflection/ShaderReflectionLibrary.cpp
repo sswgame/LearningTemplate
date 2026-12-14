@@ -26,7 +26,7 @@ namespace sw
     namespace
     {
         /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
-        constexpr FormatDesc kFormat{ "SRFM", 2 };
+        constexpr FormatDesc kFormat{ "SRFM", 3 };
 
         void writeVariableInternal( Archive& archive, const ShaderVariableInfo& variable )
         {
@@ -93,6 +93,13 @@ namespace sw
                 {
                     writeVariableInternal( archive, variable );
                 }
+            }
+            archive << static_cast<uint32>( reflection._listVertexInput.size() );
+            for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
+            {
+                archive << string_view( input._semantic );
+                archive << input._semanticIndex;
+                archive << input._location;
             }
             archive << reflection._groupSize._x;
             archive << reflection._groupSize._y;
@@ -172,6 +179,18 @@ namespace sw
                     if ( readVariableInternal( archive, variable ) == false )
                         return false;
                 }
+            }
+
+            uint32 inputCount{ 0 };
+            inputCount = archive.readCount( kMinElementBytes );
+            if ( archive.isError() )
+                return false;
+            outReflection._listVertexInput.resize( inputCount );
+            for ( ShaderVertexInputInfo& input : outReflection._listVertexInput )
+            {
+                archive >> input._semantic;
+                archive >> input._semanticIndex;
+                archive >> input._location;
             }
 
             archive >> outReflection._groupSize._x;

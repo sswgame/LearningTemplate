@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
 
 using namespace sw;
 
@@ -45,6 +46,20 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
     RHICapabilities           capabilities{}; // 선택 스테이지 없음(WebGPU 와 같다)
     RHICompiledGraphicsStages stages;
     SW_EXPECT_FALSE( RHIShaderRequest::buildGraphicsStages( desc, RHIBackend::WebGPU, capabilities, stages ) );
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 정점 리플렉션은 셰이더 캐시의 공급자에게서 받는다 — 바이트코드를 직접 읽으면 리플렉터가 없는 배포본에서 PSO 가 서지 않는다
+ * @details 변이: 앞단이 `ShaderReflectionData::reflect` 로 바이트코드를 읽으면 가짜의 빈 SPIR-V 에는 입력이 없어 마스크가 0 이다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, VertexReflectionComesFromTheShaderCache )
+{
+    const test::FakeShaderBytecodeScope shaders;
+    RHIPipelineStateDesc                desc;
+    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    RHICompiledGraphicsStages stages;
+    SW_REQUIRE_TRUE( RHIShaderRequest::buildGraphicsStages( desc, RHIBackend::Vulkan, RHICapabilities{}, stages ) );
+    SW_EXPECT_EQUAL( 1u, stages._consumedAttributeMask );
 }
 
 /**
