@@ -67,12 +67,11 @@ namespace sw
                     appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
                     return false;
                 }
+                // 모으는 것은 `.hlsli` 뿐이라 쿠킹 바이너리(`shaders/bin`)는 섞이지 않는다. 절대 경로 글로 거르면 저장소 경로의 `bin` 폴더가 헤더를 통째로 뺀다.
                 unordered_set<string> setOwnKey;
                 for ( const DiskPath& ownPath : listOwn )
                 {
-                    const string normOwn = PathText::normalizeSeparators( ownPath.str() );
-                    if ( normOwn.find( "/bin/" ) == string::npos )
-                        setOwnKey.insert( makeRelativeKey( normOwn, shadersDir.str() ) );
+                    setOwnKey.insert( makeRelativeKey( ownPath.str(), shadersDir.str() ) );
                 }
 
                 const string ownDirLower = StringUtil::toLower( shadersDir.c_str() );
@@ -91,8 +90,7 @@ namespace sw
                     }
                     for ( const DiskPath& headerPath : listRootHeader )
                     {
-                        const string normHeader = PathText::normalizeSeparators( headerPath.str() );
-                        const string key        = normHeader.find( "/bin/" ) == string::npos ? makeRelativeKey( normHeader, rootDir.str() ) : string{};
+                        const string key = makeRelativeKey( headerPath.str(), rootDir.str() );
                         if ( key.empty() == false && setOwnKey.find( key ) != setOwnKey.end() )
                         {
                             appendProblem( outListProblem, "%#: header '%#' has the same name as '%#/shaders/%#' and would hide it (rename it)", shadersDir.str(), key, rootDomain._domain, key );
@@ -139,6 +137,15 @@ namespace sw
             begin = componentEnd;
         }
         return nullopt;
+    }
+
+    optional<string_view> ShaderSourceID::getDomain() const
+    {
+        const optional<string_view> shadersFolder = getShadersFolder();
+        if ( shadersFolder.has_value() == false )
+            return nullopt;
+        // 끝 칸은 `shaders` 와 길이가 같다(대소문자만 다를 수 있다) - 그 칸과 앞 `/` 를 뗀다.
+        return shadersFolder->substr( 0, shadersFolder->size() - string_view( constant::path::kShaderFolder ).size() - 1 );
     }
 
     string ShaderSourceID::getStemLower() const

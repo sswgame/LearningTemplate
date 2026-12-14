@@ -824,16 +824,15 @@ namespace sw
 
     void ShaderBatchCooker::collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain )
     {
-        static constexpr string_view kShadersSuffix = "/shaders";
         outListDomain.clear();
         unordered_set<string> uniqueDomain; // 목록은 처음 나온 순서를 지키고, 있는지는 집합으로 본다(요청 수 × 도메인 수를 훑지 않는다)
         for ( const ShaderCookRequest& request : listRequest )
         {
-            const ShaderSourceID        source{ request._shaderPath }; // 폴더 값은 이 객체의 글을 가리킨다
-            const optional<string_view> shadersFolder = source.getShadersFolder();
-            if ( shadersFolder.has_value() == false || StringUtil::endsWith( *shadersFolder, kShadersSuffix ) == false )
+            const ShaderSourceID        source{ request._shaderPath }; // 도메인 값은 이 객체의 글을 가리킨다
+            const optional<string_view> sourceDomain = source.getDomain();
+            if ( sourceDomain.has_value() == false )
                 continue;
-            string domain{ shadersFolder->substr( 0, shadersFolder->size() - kShadersSuffix.size() ) };
+            string domain{ *sourceDomain };
             if ( uniqueDomain.insert( domain ).second )
                 outListDomain.push_back( std::move( domain ) );
         }
