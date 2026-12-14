@@ -404,11 +404,23 @@ function(sw_apply_layer_guards PART GUARD_ROOT)
 	target_include_directories(${PART} BEFORE PRIVATE "${GUARD_ROOT}")
 endfunction()
 
-# sw_add_layer_guards: 부분 PART(층 LAYER)의 include 자리 맨 앞에 모듈 MODULE(Engine · GameFramework · Core)의 층 가드 폴더를 둔다.
-#   가드 파일(LAYER 보다 위 층의 헤더마다 `#error`)은 configure 생성기(`Scripts/generators/module_layer_guards.py`)가 표(`Config/Rules/Layers/<MODULE>Layers.toml`)로 쓴다.
-#   판정이 파이썬 한 곳이라 `py -3 -m Scripts cpp-syntax-check` 가 워크트리의 표로 같은 가드를 다시 만든다.
+# sw_add_layer_guards: 부분 PART(층 LAYER)의 include 자리 맨 앞에 모듈 MODULE(Engine · GameFramework · Core · Editor)의 LAYER 보다 위 층 가드 폴더를 모두 둔다.
+#   폴더 `layer<N>` 는 층 N 의 헤더마다 `#error` 를 담는다. configure 생성기(`Scripts/generators/module_layer_guards.py` · `editor_layer_guards.py`)가 표(`Config/Rules/Layers/<MODULE>Layers.toml`)로 쓰고,
+#   층 목록은 같은 생성기가 쓴 `SW_<MODULE>_LAYER_LIST` 다. 판정이 파이썬 한 곳이라 `py -3 -m Scripts cpp-syntax-check` 가 워크트리의 표로 같은 가드를 다시 만든다.
 function(sw_add_layer_guards PART LAYER MODULE)
-	target_include_directories(${PART} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${LAYER}")
+	string(TOUPPER "${MODULE}" module_upper)
+	if(NOT DEFINED SW_${module_upper}_LAYER_LIST)
+		message(FATAL_ERROR "sw_add_layer_guards(${PART}): SW_${module_upper}_LAYER_LIST is not set - include ${MODULE}Layers.cmake first")
+	endif()
+	set(list_guard_dir "")
+	foreach(upper_layer IN LISTS SW_${module_upper}_LAYER_LIST)
+		if(upper_layer GREATER LAYER)
+			list(APPEND list_guard_dir "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${upper_layer}")
+		endif()
+	endforeach()
+	if(list_guard_dir)
+		target_include_directories(${PART} BEFORE PRIVATE ${list_guard_dir})
+	endif()
 endfunction()
 
 # sw_add_folder_guards: 층 표의 `[folderGuard]` 줄(`<VAR_PREFIX>_FOLDER_GUARD_<번호>_DIR` · `_SOURCES`, 모듈 폴더 ROOT_DIR 기준)마다 그 폴더의 .cpp 에만 가드 폴더를 둔다.

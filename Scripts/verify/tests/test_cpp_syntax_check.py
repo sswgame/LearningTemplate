@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.cpp_syntax_check import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
                            add_first_include, borrow_unit, describe_header_problem, find_export_problems, find_material_graph_rebake, find_new_static_declarations, find_owner_binaries,
-                           find_parser_problem, find_reflection_problems, find_stale_inlines,
+                           find_parser_problem, find_reflection_problems, find_stale_guard_layout, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
                            make_header_units, make_include_index, make_parser_arguments, make_units, prepend_include, read_include_dropping_headers, read_link_binaries, read_other_platform_folders,
                            read_reflection_folders, render_config_constants,
@@ -106,15 +106,15 @@ class MakeUnitsTest(unittest.TestCase):
         self.assertEqual(add_first_include('"C:/a b/clang-cl.exe" -TP', Path("C:/s")), '"C:/a b/clang-cl.exe" "-IC:/s" -TP')
 
     def test_layer_table_change_reaches_the_guards(self) -> None:
-        """표에서 폴더 층을 내리면 그 헤더가 아래 층 가드에서 빠진다 — 가드는 표를 읽은 그 자리에서 정해진다(본 트리 빌드에 기대지 않는다)."""
+        """표에서 폴더 층을 맨 아래로 내리면 그 헤더가 층 가드에서 빠진다 — 가드는 표를 읽은 그 자리에서 정해진다(본 트리 빌드에 기대지 않는다)."""
         table = read_layer_table("Engine")
         engine_dir = SOURCE_ROOT / MODULE_ROOT_FOLDER["Engine"]
         key, layer = next((key, layer) for key, layer in table["layer"].items() if layer > 0 and (engine_dir / key).is_dir())
         header = next(path.relative_to(SOURCE_ROOT).as_posix() for path in sorted((engine_dir / key).rglob("*.h")))
-        self.assertIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
+        self.assertIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", layer)][0])
         lowered = {**table, "layer": {**table["layer"], key: 0}}
         with mock.patch("generators.module_layer_guards.read_layer_table", return_value=lowered):
-            self.assertNotIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
+            self.assertFalse(any(header in list_header for list_header, _ in collect_module_layer_guards("Engine").values()))
 
 
 class ReflectionPlaceholderTest(unittest.TestCase):
@@ -177,18 +177,38 @@ class SelectUnitsTest(unittest.TestCase):
         """DB 명령(본 트리 층)의 층 가드를 파일마다 이 트리의 표로 다시 고른다 — 새 폴더로 옮겨 이웃 명령을 빌린 .cpp 와 표에서 키만 바꾼 테스트가 거짓 위반을 내지 않는다."""
         maps = {"Core": {"Base": 0, "Time": 2}, "Engine": {"Base": 0, "Physics": 5}, "GameFramework": {"Base": 0, "Character": 3, "Character/Control/TestX.cpp": 5, "Instance": 5},
                 "Editor": {"Common/Asset": 1, "Panels": 4}}
-        command = r"cl -IC:\T\generated\sw\GameFrameworkLayerGuards\layer0 -IC:\T\generated\sw\EditorPanelViewGuards"
+        # 층 K 부분의 명령은 K 보다 위 층마다 그 층 헤더의 가드 폴더를 하나씩 받는다 — 아래는 GameFramework 층 0 부분의 명령이다
+        command = r"cl -IC:\T\generated\sw\GameFrameworkLayerGuards\layer3 -IC:\T\generated\sw\GameFrameworkLayerGuards\layer5 -IC:\T\generated\sw\EditorPanelViewGuards"
         with mock.patch("verify.cpp_syntax_check.read_tree_layer_maps", return_value=maps):
-            self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Runtime/Instance/A.cpp"),
+            self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Runtime/Instance/A.cpp"), r"cl -IC:\T\generated\sw\EditorPanelViewGuards")   # 맨 위 층은 막을 위 층이 없다
+            self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Runtime/Character/A.cpp"),
                              r"cl -IC:\T\generated\sw\GameFrameworkLayerGuards\layer5 -IC:\T\generated\sw\EditorPanelViewGuards")
-            self.assertIn(r"GameFrameworkLayerGuards\layer5", retarget_layer_guard(command, "Test/Unit/Game/Framework/Runtime/Character/Control/TestX.cpp"))
-            self.assertIn("EngineLayerGuards/layer5", retarget_layer_guard("cl -IC:/T/generated/sw/EngineLayerGuards/layer0", "Source/Engine/Physics/B.cpp"))
+            self.assertNotIn("LayerGuards\\layer", retarget_layer_guard(command, "Test/Unit/Game/Framework/Runtime/Character/Control/TestX.cpp"))
+            self.assertEqual(retarget_layer_guard("cl -IC:/T/generated/sw/EngineLayerGuards/layer9 -TP", "Source/Engine/Base/B.cpp"), "cl -IC:/T/generated/sw/EngineLayerGuards/layer5 -TP")
             self.assertEqual(retarget_layer_guard(command, "Source/Game/Framework/Client/C.cpp"), command)   # 표가 덮지 않는 파일은 그대로
-            core = "cl -IC:/T/generated/sw/CoreLayerGuards/layer0"
-            self.assertIn("CoreLayerGuards/layer2", retarget_layer_guard(core, "Source/Core/Time/Clock.cpp"))
-            self.assertIn("CoreLayerGuards/layer2", retarget_layer_guard(core, "Source/Core/Root.cpp"))   # Core 바로 아래 .cpp 는 맨 위 층
+            core = "cl -IC:/T/generated/sw/CoreLayerGuards/layer2"
+            self.assertEqual(retarget_layer_guard(core, "Source/Core/Base/Low.cpp"), core)
+            self.assertEqual(retarget_layer_guard(core, "Source/Core/Time/Clock.cpp"), "cl")
+            self.assertEqual(retarget_layer_guard(core, "Source/Core/Root.cpp"), "cl")   # Core 바로 아래 .cpp 는 맨 위 층
             self.assertEqual(retarget_layer_guard(core, "Test/Unit/Core/Time/TestClock.cpp"), core)   # Core 테스트는 DB 의 층을 둔다
-            self.assertIn("EditorLayerGuards/layer4", retarget_layer_guard("cl -IC:/T/generated/sw/EditorLayerGuards/layer1", "Source/Editor/Panels/Scene/View.cpp"))
+            self.assertIn("EditorLayerGuards/layer4", retarget_layer_guard("cl -IC:/T/generated/sw/EditorLayerGuards/layer9", "Source/Editor/Common/Asset/Model.cpp"))
+            # 파일을 덮지 않는 모듈의 층 가드는 남는다
+            mixed = "cl -IC:/T/generated/sw/CoreLayerGuards/layer2 -IC:/T/generated/sw/EngineLayerGuards/layer9 -TP"
+            self.assertEqual(retarget_layer_guard(mixed, "Source/Engine/Base/B.cpp"), "cl -IC:/T/generated/sw/CoreLayerGuards/layer2 -IC:/T/generated/sw/EngineLayerGuards/layer5 -TP")
+
+    def test_old_guard_layout_of_main_build_stops(self) -> None:
+        """본 트리 빌드가 가드를 옛 꼴(가드마다 폴더, 층 K 부분마다 위 층 전부)로 썼으면 멈춘다 — 이 트리 꼴로 읽으면 가드가 풀리거나 자기 층에 걸린다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config = build / "generated/sw/config"
+            write(config / "TargetLayers.cmake", 'set(SW_TARGET_LAYER_GUARDS "core")\n')
+            self.assertIn("SW_TARGET_LAYER_GUARD_UNITS_", find_stale_guard_layout(build))
+            write(config / "TargetLayers.cmake", 'set(SW_TARGET_LAYER_GUARDS "core")\nset(SW_TARGET_LAYER_GUARD_UNITS_core "path/Engine")\n')
+            write(config / "EngineLayers.cmake", 'set(SW_ENGINE_LAYER_LIST "0;3;5")\n')
+            (build / "generated/sw/EngineLayerGuards/layer3").mkdir(parents=True)
+            self.assertIsNone(find_stale_guard_layout(build))
+            (build / "generated/sw/EngineLayerGuards/layer0").mkdir()
+            self.assertIn("layer0", find_stale_guard_layout(build))
 
     def test_new_module_file_uses_its_module_target_guards(self) -> None:
         """configure 전의 새 모듈 파일이 이웃 타깃(DevTools)의 명령을 빌리면 타깃 가드를 자기 모듈 것(종류 + module/ 의 단위 폴더)으로 바꾼다. 구성 가드(serverbuild)의 단위는 남는다."""

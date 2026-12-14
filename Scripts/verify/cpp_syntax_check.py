@@ -138,9 +138,9 @@ ERROR_PATTERN = re.compile(r"(?::| )(?:fatal )?error: ")
 MAX_ERRORS_PER_UNIT = 5
 #: 모듈 안 층 가드(`generated/sw/CoreLayerGuards/layer3` 류). 빌린 TU 의 층이 헤더의 층과 다를 수 있어 헤더 모드에서 뺀다. 층 검사는 TU 모드가 한다.
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
-#: 층 표 모듈의 층 가드 자리(`…/generated/sw/EngineLayerGuards/layer3`). DB 명령의 층은 본 트리를 지을 때의 표라
+#: 층 표 모듈의 층 가드 include 한 개(`-I…/generated/sw/EngineLayerGuards/layer3`, 층 3 헤더의 가드). DB 명령의 층은 본 트리를 지을 때의 표라
 #: 옮긴 파일 · 키를 바꾼 파일은 이 트리의 표와 다르다. TU 를 고를 때 파일마다 이 트리의 표로 다시 고른다(`retarget_layer_guard`).
-MODULE_LAYER_GUARD_PATTERN = re.compile(r"(?<=[/\\]generated[/\\]sw[/\\])(Core|Engine|GameFramework|Editor)LayerGuards([/\\])layer\d+")
+MODULE_LAYER_GUARD_PATTERN = re.compile(r"\s-I(?P<prefix>\S*?[/\\]generated[/\\]sw[/\\])(?P<module>Core|Engine|GameFramework|Editor)LayerGuards[/\\]layer\d+(?=\s|$)")
 #: 타깃 가드 단위 include 한 개(`-I<빌드>/guards/path/Editor` · `…/guards/module/3-1a2b3c4d`). 첫째 묶음은 `guards` 까지의 앞머리, 둘째는 단위 이름이다.
 TARGET_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I(\S*?[/\\]" + GUARD_FOLDER_NAME + r"[/\\])(\S+)")
 #: 개발 전용 .cpp(CMake `sw_allow_dev_headers` 의 `/Dev/.*\.cpp$` 와 같다).
@@ -232,6 +232,22 @@ def rewrite_guard_paths(command: str, main_root: Path, tree_guard_dir: Path, reb
         guard_text = str(tree_guard_dir).replace("\\", "/").replace("/", separator) + separator
         command = re.sub(re.escape(main_text) + tail, lambda _: guard_text, command, flags=re.IGNORECASE)
     return command
+
+
+def find_stale_guard_layout(build_dir: Path) -> str | None:
+    """본 트리 빌드(@p build_dir)의 가드가 이 트리의 생성기보다 옛 꼴이면 그 까닭, 아니면 None. 옛 꼴은 타깃 가드가 가드마다 폴더 하나, 층 가드가 층 K 부분마다 위 층 전부다.
+    옛 꼴 명령을 이 트리 꼴로 읽으면 넣을 타깃 단위 폴더가 없고, 층 K 부분이 자기 층 헤더에 걸리거나 바로 위 층 헤더를 놓친다."""
+    config_dir = build_dir / "generated" / "sw" / "config"
+    target_file = config_dir / "TargetLayers.cmake"
+    if target_file.is_file() and "SW_TARGET_LAYER_GUARD_UNITS_" not in target_file.read_text(encoding="utf-8"):
+        return f"{target_file} 에 타깃 가드 단위 목록(SW_TARGET_LAYER_GUARD_UNITS_)이 없다"
+    for module in MODULE_ROOT_FOLDER:
+        layer_file = config_dir / f"{module}Layers.cmake"
+        match = re.search(rf'^set\(SW_{module.upper()}_LAYER_LIST "([^"]+)"\)', layer_file.read_text(encoding="utf-8"), re.MULTILINE) if layer_file.is_file() else None
+        lowest = None if match is None else build_dir / "generated" / "sw" / f"{module}LayerGuards" / f"layer{min(int(value) for value in match.group(1).split(';'))}"
+        if lowest is not None and lowest.is_dir():
+            return f"맨 아래 층 가드 폴더 {lowest} 가 있다(층마다 그 층 헤더만 담는 꼴은 이 폴더를 쓰지 않는다)"
+    return None
 
 
 def has_target_rule_change(tree_root: Path) -> bool:
@@ -562,13 +578,23 @@ def find_tree_layer(module: str, relative: str) -> int | None:
 
 
 def retarget_layer_guard(arguments: str, relative: str) -> str:
-    """@p arguments 의 층 가드 자리를 이 트리의 표가 @p relative 에 매긴 층으로 바꾼다(`find_tree_layer`). 표가 그 파일을 덮지 않으면 그대로다.
-    빌린 명령(새 폴더로 옮긴 .cpp)과 표에서 키만 바꾼 .cpp 가 본 트리 층의 가드로 보여 거짓 위반이 나지 않게 한다."""
-    def replace_layer(match: re.Match[str]) -> str:
-        layer = find_tree_layer(match.group(1), relative)
-        return match.group(0) if layer is None else f"{match.group(1)}LayerGuards{match.group(2)}layer{layer}"
-
-    return MODULE_LAYER_GUARD_PATTERN.sub(replace_layer, arguments)
+    """@p arguments 의 층 가드 자리를 이 트리의 표가 @p relative 에 매긴 층의 것(그보다 위 층마다 폴더 하나, CMake `sw_add_layer_guards`)으로 바꾼다(`find_tree_layer`).
+    표가 그 파일을 덮지 않으면 그대로다. 빌린 명령(새 폴더로 옮긴 .cpp)과 표에서 키만 바꾼 .cpp 가 본 트리 층의 가드로 보여 거짓 위반이 나지 않게 한다."""
+    list_match = list(MODULE_LAYER_GUARD_PATTERN.finditer(arguments))
+    # 파일을 덮는 표의 모듈 것만 바꾸고 다른 모듈의 층 가드는 그대로 둔다
+    covered = next(((module, layer) for module in dict.fromkeys(match.group("module") for match in list_match)
+                    if (layer := find_tree_layer(module, relative)) is not None), None)
+    if covered is None:
+        return arguments
+    module, layer = covered
+    list_own = [match for match in list_match if match.group("module") == module]
+    prefix = list_own[0].group("prefix")
+    separator = prefix[-1]
+    list_upper = sorted(upper for upper in set(read_tree_layer_maps()[module].values()) if upper > layer)
+    flags = "".join(f" -I{prefix}{module}LayerGuards{separator}layer{upper}" for upper in list_upper)
+    kept = MODULE_LAYER_GUARD_PATTERN.sub(lambda match: "" if match.group("module") == module else match.group(0), arguments)
+    position = list_own[0].start()   # 그 앞의 글은 지우지 않아 자리가 그대로다
+    return kept[:position] + flags + kept[position:]
 
 
 def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False,
@@ -1115,6 +1141,8 @@ class SyntaxCommand(Command):
 
         def load_units(preset: str) -> tuple[dict[str, SyntaxUnit], dict[str, SyntaxUnit]]:
             """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_unity_units`)."""
+            if (stale := find_stale_guard_layout(main_root / "build" / preset)) is not None:
+                raise RuntimeError(f"본 트리 빌드({preset})의 가드가 이 트리보다 옛 꼴이다: {stale} — 본 트리를 다시 configure 한다")
             database = read_database(main_root, preset)
             units = make_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, preset)

@@ -83,7 +83,8 @@ def require_no_stale_keys(map_layer: dict[str, int], list_root_dir: Sequence[Pat
 
 
 def get_layer_guard_name(module: str, layer: int) -> str:
-    """층 부분 하나의 가드 폴더(`<빌드>/generated/sw` 기준). CMake(`sw_add_layer_guards` · Core 의 층 부분)가 같은 자리를 include 앞에 둔다."""
+    """층 @p layer 의 헤더를 막는 가드 폴더(`<빌드>/generated/sw` 기준). 층 K 부분은 K 보다 위 층마다 이 폴더를 include 앞에 둔다(CMake `sw_add_layer_guards`).
+    층마다 "위 층 헤더 전부" 를 복사하면 층 수만큼 같은 파일을 써(Engine 12 층: 헤더 1,167 개가 6,213 개) 층 하나의 헤더만 담는다."""
     return f"{module}LayerGuards/layer{layer}"
 
 
@@ -121,11 +122,10 @@ def collect_folder_guards(module: str) -> dict[str, tuple[list[str], str]]:
             for folder, list_header in read_folder_guards(module).items()}
 
 
-def collect_upper_layer_guards(module: str, list_layer: Sequence[int], map_header: dict[int, list[str]], message: str) -> dict[str, tuple[list[str], str]]:
-    """가드 이름(`get_layer_guard_name`) → (그 층보다 위 층의 헤더, `#error` 글). 생성기와 `cpp-syntax-check`(워크트리 표로 다시 만든다)가 같이 쓴다."""
-    return {get_layer_guard_name(module, layer): (sorted(header for upper in list_layer if upper > layer for header in map_header.get(upper, [])),
-                                                  f"#error \"{message.format(layer=layer)}\"\n")
-            for layer in list_layer}
+def collect_layer_guards(module: str, list_layer: Sequence[int], map_header: dict[int, list[str]], message: str) -> dict[str, tuple[list[str], str]]:
+    """가드 이름(`get_layer_guard_name`) → (그 층의 헤더, `#error` 글). 맨 아래 층은 그 아래 부분이 없어 쓰지 않는다. 생성기와 `cpp-syntax-check`(워크트리 표로 다시 만든다)가 같이 쓴다."""
+    return {get_layer_guard_name(module, layer): (sorted(map_header.get(layer, [])), f"#error \"{message.format(layer=layer)}\"\n")
+            for layer in list_layer if layer > min(list_layer)}
 
 
 def get_mirror_to_root(table: LayerTable) -> str:
@@ -177,9 +177,9 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
 
 def collect_module_layer_guards(module: str) -> dict[str, tuple[list[str], str]]:
     list_layer, _, map_header = collect_module_layers(module)
-    return collect_upper_layer_guards(module, list_layer, map_header,
-                                      f"{module} layer header @HEADER@ is above layer {{layer}} and cannot be included from layer {{layer}} code (Config/Rules/Layers/{module}Layers.toml). "
-                                      "A lower layer must not see an upper layer: move what you need down, or invert the dependency.")
+    return collect_layer_guards(module, list_layer, map_header,
+                                f"{module} layer {{layer}} header @HEADER@ cannot be included from code in a lower layer (Config/Rules/Layers/{module}Layers.toml). "
+                                "A lower layer must not see an upper layer: move what you need down, or invert the dependency.")
 
 
 def generate_module_layer_guards(module: str, output_path: Path) -> None:
@@ -241,9 +241,9 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
 
 def collect_core_layer_guards() -> dict[str, tuple[list[str], str]]:
     _, map_source, map_header = collect_core_layers()
-    return collect_upper_layer_guards("Core", sorted(set(map_source) | set(map_header)), map_header,
-                                      "Core layer header @HEADER@ is above layer {layer} and cannot be included from layer {layer} Core code (Config/Rules/Layers/CoreLayers.toml). "
-                                      "A lower layer must not see an upper one: move what you need down, or report through SW_LOW_LEVEL_REPORT.")
+    return collect_layer_guards("Core", sorted(set(map_source) | set(map_header)), map_header,
+                                "Core layer {layer} header @HEADER@ cannot be included from Core code in a lower layer (Config/Rules/Layers/CoreLayers.toml). "
+                                "A lower layer must not see an upper one: move what you need down, or report through SW_LOW_LEVEL_REPORT.")
 
 
 def generate_core_layer_guards(output_path: Path) -> None:
