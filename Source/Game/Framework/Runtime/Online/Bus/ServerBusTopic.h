@@ -60,6 +60,8 @@ namespace sw
 
         /** @brief 크기 상한을 넘어 발행하지 않은 메시지를 알립니다(매번). 고칠 곳은 값을 만든 코드라 지표로 세지 않습니다. */
         static void recordTooLarge( const hashed_string& typeFqn, string_view topic, int32 byteCount );
+        /** @brief 주제 규칙(`IServerBusTransport::isValidTopic`) 밖이라 발행하지 않은 메시지를 알립니다(매번). 고칠 곳은 접미사를 만든 코드입니다. */
+        static void recordInvalidTopic( const hashed_string& typeFqn, string_view topic );
 
     private:
         MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다
@@ -97,20 +99,8 @@ namespace sw
         const utf8* getName() const { return _pName; }
         bool        matches( const ServerBusMessage& message ) const { return message._topic == _pName; }
 
-        /** @brief @p message 를 발행합니다. 쓰지 못했거나 크기 상한을 넘으면 오류 로그를 남기고 false 입니다(고칠 곳은 값을 만든 코드입니다). */
-        [[nodiscard]] bool publish( ServerBus& bus, const T& message ) const
-        {
-            vector<uint8> bytes;
-            if ( MixedBuildCodec::encode( T::kBusVersion, message, bytes ) == false )
-                return false;
-            if ( static_cast<int32>( bytes.size() ) > IServerBusTransport::kMaxMessageSize )
-            {
-                ServerBusReadLog::recordTooLarge( T::StaticType()->_fullyQualifiedName, _pName, static_cast<int32>( bytes.size() ) );
-                return false;
-            }
-            bus.publishBytes( _pName, bytes );
-            return true;
-        }
+        /** @brief @p message 를 발행합니다. 쓰지 못했거나 크기 상한을 넘거나 주제가 규칙 밖이면 오류 로그를 남기고 false 입니다(고칠 곳은 값을 만든 코드입니다). */
+        [[nodiscard]] bool publish( ServerBus& bus, const T& message ) const { return publishTo( bus, _pName, message ); }
 
         /** @brief 이 주제의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. 거절은 @p bus 의 읽기 기록이 셉니다. */
         ServerBusReadResult read( const ServerBus& bus, const ServerBusMessage& message, T& outMessage ) const
@@ -123,6 +113,26 @@ namespace sw
     private:
         template <typename U>
         friend class ServerBusTopicFamily;
+
+        /** @brief @p topic 으로 쓰고 보냅니다. 두 주제 정의가 함께 씁니다. 전송은 규칙 밖 주제를 경고만 남기고 버리므로 그 전에 거절해 false 로 알린다. */
+        [[nodiscard]] static bool publishTo( ServerBus& bus, string_view topic, const T& message )
+        {
+            if ( IServerBusTransport::isValidTopic( topic ) == false )
+            {
+                ServerBusReadLog::recordInvalidTopic( T::StaticType()->_fullyQualifiedName, topic );
+                return false;
+            }
+            vector<uint8> bytes;
+            if ( MixedBuildCodec::encode( T::kBusVersion, message, bytes ) == false )
+                return false;
+            if ( static_cast<int32>( bytes.size() ) > IServerBusTransport::kMaxMessageSize )
+            {
+                ServerBusReadLog::recordTooLarge( T::StaticType()->_fullyQualifiedName, topic, static_cast<int32>( bytes.size() ) );
+                return false;
+            }
+            bus.publishBytes( topic, bytes );
+            return true;
+        }
 
         /** @brief 주제를 이미 확인한 메시지를 읽고, 실패를 알립니다. 두 주제 정의가 함께 씁니다. */
         static ServerBusReadResult decode( const ServerBus& bus, const ServerBusMessage& message, T& outMessage )
@@ -189,20 +199,7 @@ namespace sw
         }
 
         /** @brief `makeTopic( suffix )` 로 @p message 를 발행합니다. 실패 규칙은 `ServerBusTopic::publish` 와 같습니다. */
-        [[nodiscard]] bool publish( ServerBus& bus, string_view suffix, const T& message ) const
-        {
-            const string  topic = makeTopic( suffix );
-            vector<uint8> bytes;
-            if ( MixedBuildCodec::encode( T::kBusVersion, message, bytes ) == false )
-                return false;
-            if ( static_cast<int32>( bytes.size() ) > IServerBusTransport::kMaxMessageSize )
-            {
-                ServerBusReadLog::recordTooLarge( T::StaticType()->_fullyQualifiedName, topic, static_cast<int32>( bytes.size() ) );
-                return false;
-            }
-            bus.publishBytes( topic, bytes );
-            return true;
-        }
+        [[nodiscard]] bool publish( ServerBus& bus, string_view suffix, const T& message ) const { return ServerBusTopic<T>::publishTo( bus, makeTopic( suffix ), message ); }
 
         /** @brief 이 가족의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. 거절은 @p bus 의 읽기 기록이 셉니다. */
         ServerBusReadResult read( const ServerBus& bus, const ServerBusMessage& message, T& outMessage ) const
