@@ -143,8 +143,8 @@ namespace sw
         [[nodiscard]] bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
         /** @brief 리플렉션에 머티리얼 스키마(`g_SwMaterials` 원소 또는 MaterialCB)가 있으면 true 입니다. */
         static bool hasMaterialSchema( const ShaderReflectionData& reflectionData );
-        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 얻지 못하면 false 입니다. `ensureShaderLayout` 과 로드 검증이 함께 씁니다. */
-        [[nodiscard]] static bool reflectMaterialSchema( const string& shaderPath, RHIBackend targetFormat, ShaderReflectionData& outReflection );
+        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 `getShaderLayoutDefines` 로 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 얻지 못하면 false 입니다. */
+        [[nodiscard]] bool reflectMaterialSchema( RHIBackend targetFormat, ShaderReflectionData& outReflection ) const;
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
          * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
@@ -209,6 +209,12 @@ namespace sw
         optional<uint32> findTextureSlot( hashed_string name ) const;
         /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
         uint32 getTextureSlotCount() const;
+        /**
+         * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`) 하나만 든다.
+         * @details 쿠커가 이 목록으로 레이아웃 변형을 굽고 런타임이 같은 목록으로 찾는다. 칸 수가 없으면 웹 머티리얼 셰이더가 #error 로 진다(material_shader.hlsli).
+         *          변형 define 을 모두 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
+         */
+        vector<string> getShaderLayoutDefines() const;
         /** @brief 쿠킹 · 미리 만들기가 모든 조합을 다루는 런타임 스위치(`bShaderFeature="0"`) 수의 상한입니다. 조합이 2^n 이라 넘으면 에셋 상태만 쿠킹하고 오류로 알린다. */
         static constexpr uint32 kMaxRuntimeStaticSwitchCount = 4;
         /**

@@ -568,7 +568,7 @@ namespace sw
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
 
         ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( _desc._shaderPath, backend, reflection ) == false )
+        if ( reflectMaterialSchema( backend, reflection ) == false )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
@@ -578,13 +578,22 @@ namespace sw
         return bAllPacked && _elementStride != 0;
     }
 
-    bool Material::reflectMaterialSchema( const string& shaderPath, RHIBackend targetFormat, ShaderReflectionData& outReflection )
+    vector<string> Material::getShaderLayoutDefines() const
+    {
+        return { MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
+    }
+
+    bool Material::reflectMaterialSchema( RHIBackend targetFormat, ShaderReflectionData& outReflection ) const
     {
         ShaderCompileDesc desc{};
-        desc._source                      = ShaderSourceID{ shaderPath };
-        desc._entryPoint                  = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
-        desc._stage                       = ShaderStage::Pixel;
-        desc._targetFormat                = targetFormat;
+        desc._source       = ShaderSourceID{ _desc._shaderPath };
+        desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
+        desc._stage        = ShaderStage::Pixel;
+        desc._targetFormat = targetFormat;
+        for ( const string& define : getShaderLayoutDefines() )
+        {
+            desc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
+        }
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         if ( shaderCache.getReflection( desc, outReflection ) == false )
             return false;

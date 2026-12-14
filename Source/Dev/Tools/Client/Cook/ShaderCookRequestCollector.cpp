@@ -563,7 +563,7 @@ namespace sw
                 return bAllRead;
             }
 
-            /** @brief 머티리얼 하나의 define 목록마다 변형과 VS · PS 요청을 더합니다(불투명이면 등장 디더 변형도, define 없는 레이아웃 변형도). */
+            /** @brief 머티리얼 하나의 define 목록마다 변형과 VS · PS 요청을 더합니다(불투명이면 등장 디더 변형도, 리플렉션용 레이아웃 변형도). */
             static void appendMaterialVariants( const Material& material, vector<vector<string>>& listRuntimeDefine, const string& originID, vector<MaterialVariantInfo>& outListMaterialVariant,
                                                 RequestList& outListRequest )
             {
@@ -594,11 +594,11 @@ namespace sw
                                          ditherVariant._listOrigin, anyRole, use );
                     outListMaterialVariant.push_back( std::move( ditherVariant ) );
                 }
-                // 정의 없는 변형도 — 머티리얼이 원소 레이아웃을 읽는 자리다(`Material::ensureShaderLayout` 은 define 없이 리플렉션한다). 패스 기본
-                // 셰이더(forward_lit)는 위 1) 에서 이미 쿠킹되지만, 머티리얼만 쓰는 셰이더(지형 · 식생 · 물)는 여기서 쿠킹하지 않으면 Shipping 에서
-                // 매니페스트를 못 찾아 XML 순서 패킹으로 남는다.
-                appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, {}, variant._listOrigin );
-                appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, {}, variant._listOrigin );
+                // 레이아웃 변형도 굽는다. 머티리얼이 원소 레이아웃을 읽는 리플렉션(`Material::reflectMaterialSchema`)이 이 define 으로 찾는다.
+                // 쿠킹하지 않으면 Shipping 에서 매니페스트를 못 찾아 머티리얼 바이트가 비워진다. 빈 목록으로 구우면 웹 머티리얼 셰이더가 칸 수 없이 #error 로 진다.
+                const vector<string> listLayoutDefine = material.getShaderLayoutDefines();
+                appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listLayoutDefine, variant._listOrigin );
+                appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listLayoutDefine, variant._listOrigin );
             }
 
             /**

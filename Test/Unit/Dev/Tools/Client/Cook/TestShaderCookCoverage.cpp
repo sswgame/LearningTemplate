@@ -3,6 +3,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/PathText.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
@@ -10,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -135,6 +137,47 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
             ++tessellatedVertexCount;
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
+}
+
+/**
+ * @brief [ShaderCookCoverageTest] 머티리얼이 출처인 요청은 모두 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`)를 든다. 레이아웃 리플렉션 변형도 같다.
+ * @details 칸 수가 없는 머티리얼 셰이더는 웹에서 material_shader.hlsli 의 #error 로 진다(`--cook-shaders -wgpu` 가 24 개 셰이더에서 멈췄다).
+ *          레이아웃 변형은 런타임 리플렉션(`Material::reflectMaterialSchema`)과 같은 목록(`Material::getShaderLayoutDefines`)이어야 Shipping 이 매니페스트를 찾는다.
+ *          변이: 쿠커의 레이아웃 변형을 빈 목록으로 되돌리면 두 단언이 함께 진다.
+ */
+SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
+{
+    vector<ShaderCookRequest> listRequest;
+    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
+    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
+    const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
+    { return VectorUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
+    uint32 materialRequestCount = 0;
+    for ( const ShaderCookRequest& request : listRequest )
+    {
+        if ( VectorUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
+            continue;
+        ++materialRequestCount;
+        fixed_string<constant::buffer::kMax512> message;
+        message.assignFormatTruncated( "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
+        SW_EXPECT_TRUE_MSG( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialTextureCountDefine ), message );
+    }
+    SW_EXPECT_TRUE( materialRequestCount > 0u );
+
+    vector<AbsolutePath> listMaterialFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( displacementRoot, ".material", listMaterialFile ) );
+    SW_REQUIRE_TRUE( listMaterialFile.empty() == false );
+    for ( const AbsolutePath& materialFile : listMaterialFile )
+    {
+        const shared_ptr<Material> material = Material::create();
+        SW_REQUIRE_TRUE_MSG( material->loadFromDiskFile( materialFile ), materialFile.str().c_str() );
+        if ( material->getShaderPath().empty() )
+            continue;
+        const vector<string> listLayoutDefine = material->getShaderLayoutDefines();
+        const bool           bLayoutCooked    = VectorUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
+                                                               { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Pixel && request._listPermutation == listLayoutDefine; } );
+        SW_EXPECT_TRUE_MSG( bLayoutCooked, materialFile.str().c_str() );
+    }
 }
 
 SW_TEST_FILE_END()
