@@ -20,8 +20,8 @@
  *
  * 선행 조건(주 틱 `addTickPrerequisite` · 서브틱 `addSubTickPrerequisite`)을 가진 항목만 스테이지로 갑니다. 그런 항목은 오브젝트 항목 목록에서 그룹의 끝에 모이고 목록 항목은 그 앞까지만
  * 가리키므로, 나머지 항목과 선행 조건이 없는 오브젝트는 모두 기본 경로(오브젝트 단위 포크-조인)로 처리합니다. 매니저는 그룹마다 기본 경로를 먼저, 그 그룹의
- * 스테이지를 뒤에 실행합니다. 그래서 선행 조건이 기본 경로의 항목(다른 오브젝트의 주 틱이나 서브틱)이어도 순서가 맞습니다. 스테이지는 **이 레지스트리가
- * 만들고 보관합니다**(`rebuildStages`). 선행 조건을 가진 오브젝트와 그것이 가리키는 오브젝트가 바뀔 때만 다시 만듭니다. 체인 밖 오브젝트의 스폰과
+ * 스테이지를 뒤에 실행합니다. 그래서 선행 조건이 기본 경로의 항목(다른 오브젝트의 주 틱이나 서브틱)이어도 순서가 맞습니다. 스테이지는 이 레지스트리가 소유한
+ * 스테이지 그래프(`TickStageGraph`)가 만들고 보관합니다. 선행 조건을 가진 오브젝트와 그것이 가리키는 오브젝트가 바뀔 때만 다시 만듭니다. 체인 밖 오브젝트의 스폰과
  * 파괴는 스테이지를 건드리지 않습니다. 언리얼이 선행 조건 없는 틱 함수를 그룹 안에서 바로 실행하고 선행 조건이 있는 것만 기다리게 하는 것과 같습니다.
  * 스테이지 안은 자리 키(`TickStageOrder` — 순서 키, 타입, 서브틱, 오브젝트)로 같은 타입 · 서브틱의 이웃을 붙여 두고 파도와 같은 일괄 목록(`TickStage::_listBatch`)으로
  * 돕니다(1b). 간선은 종류(`TickPrerequisiteKind`)로 갈립니다 — 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용하므로(`_bApplyBefore`), 선행이 쓴 자리를
@@ -48,9 +48,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Container/set.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Object/GameObject/Tick/TickItem.h"
 
@@ -64,6 +64,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class TickBatchRegistrySubsystem;
+    class TickStageGraph;
 
     /**
      * @enum TickMode
@@ -98,6 +99,23 @@ namespace sw
     {
         TickBatchFunction _pFunction{ nullptr };
         TickMode          _mode{ TickMode::Batch };
+    };
+
+    /**
+     * @class TickTypeDispatchCache
+     * @brief 컴포넌트 타입의 모드 · 일괄 함수를 타입마다 한 번 표(`TickBatchRegistrySubsystem::findDispatch`)에 묻고 기억합니다. 파도와 스테이지 일괄 목록이 함께 씁니다.
+     * @details 표 세대가 바뀌면 `TickRegistry::refresh` 가 비운다(내려간 모듈의 함수를 들고 있지 않게).
+     */
+    class SW_API TickTypeDispatchCache
+    {
+    public:
+        /** @brief @p pComp 타입의 모드 · 일괄 함수입니다. 표가 없는 매니저(엔진 없는 테스트)이거나 함수 등록이 없으면 가상 호출 함수(`tickBatchVirtual`)입니다. */
+        TickTypeDispatch resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
+        /** @brief 기억을 비웁니다. */
+        void clear() { _mapTypeDispatch.clear(); }
+
+    private:
+        unordered_map<const TypeInfo*, TickTypeDispatch> _mapTypeDispatch; ///< 타입 → 모드 · 함수
     };
 } // namespace sw
 
@@ -192,7 +210,8 @@ namespace sw
 {
     /**
      * @class TickRegistry
-     * @brief 그룹마다의 "틱할 것이 있는 오브젝트" 목록, 멤버십 더티 표시, 오브젝트 항목 재구축, 선행 조건 스테이지를 맡습니다.
+     * @brief 그룹마다의 "틱할 것이 있는 오브젝트" 목록, 멤버십 더티 표시, 오브젝트 항목 재구축을 맡고, 선행 조건 스테이지는 `TickStageGraph` 에 맡깁니다.
+     * @details 스테이지 그래프는 이 클래스만 들고 다른 TU 에 보이지 않는다(`TickStageGraph.h` 를 읽는 TU 를 늘리지 않게 소유 포인터로 든다).
      * @note 락 순서: 이 클래스의 락(`_dirtyLock`)은 가장 안쪽입니다. `markObjectDirty` 는 워커에서 불려도 됩니다(원자 플래그와 짧은 잠금을 씁니다).
      */
     class SW_API TickRegistry
@@ -206,7 +225,7 @@ namespace sw
         /** @brief 빈 레지스트리를 만듭니다. 첫 `refresh` 가 씬 전체를 한 번 훑습니다. */
         TickRegistry();
         /** @brief 목록을 해제합니다. 오브젝트의 수명은 매니저가 관리합니다. */
-        ~TickRegistry() = default;
+        ~TickRegistry();
 
         TickRegistry( const TickRegistry& )            = delete;
         TickRegistry& operator=( const TickRegistry& ) = delete;
@@ -221,7 +240,7 @@ namespace sw
 
         /**
          * @brief 표시된 오브젝트의 항목을 다시 만들고 그룹 목록을 맞춥니다. 게임 스레드에서 틱 밖에 부릅니다.
-         * @details 선행 조건에 걸린 오브젝트가 바뀌었으면 이어서 스테이지를 다시 만든다(`rebuildStages`).
+         * @details 이어서 스테이지 그래프가 다시 짓거나 쌓인 편집을 적용한다(`TickStageGraph::refresh`).
          * @return 하나라도 다시 만들었으면 true 입니다.
          */
         bool refresh( GameObjectManager& manager );
@@ -251,60 +270,13 @@ namespace sw
          * @note `refresh` 가 끝난 뒤에만 맞습니다. `unregisterObject` 와 `refresh` 사이에는 파괴된 오브젝트의 항목이 남아 있을 수 있어(`getStageItemCount` 도 같다)
          *       틱 디스패치처럼 `refresh` 직후에만 읽습니다.
          */
-        const vector<TickStage>& getStages() const { return _listStage; }
+        const vector<TickStage>& getStages() const;
         /** @brief 스테이지가 처리하는 항목 수입니다(선행 조건을 가진 켜진 항목). 나머지는 모두 기본 경로입니다. */
-        uint32 getStageItemCount() const { return _stageItemCount; }
+        uint32 getStageItemCount() const;
 
     private:
-        /** @brief 스테이지에서 한 오브젝트의 항목을 빼 달라는 대기 요청입니다. */
-        struct StageRemoval
-        {
-            uint64 _objectID{ 0 };
-            uint64 _order{ 0 }; ///< `_stageEditOrder` 순번
-        };
-        /** @brief 레벨 0 스테이지에 끼울 대기 항목입니다. 어느 스테이지인지는 (그룹, 오브젝트 안의 순번)으로 적용할 때 정합니다. */
-        struct StageInsertion
-        {
-            TickItem       _item{};
-            TickStageOrder _stageOrder{};                 ///< 스테이지 안 자리 키(오브젝트 id 를 든다)
-            uint64         _order{ 0 };                   ///< `_stageEditOrder` 순번
-            uint32         _slot{ 0 };                    ///< 같은 오브젝트의 같은 그룹 안에서 몇 번째 항목인가(레벨 0 의 몇 번째 스테이지인가)
-            uint8          _bMarkApplyBefore{ SW_FALSE }; ///< 이 그룹의 오브젝트 항목이 끝났고 기다리는 항목이 있었다 — 그룹 레벨 0 의 첫 스테이지에 적용 먼저를 켠다
-        };
-
-        /**
-         * @brief 선행 조건을 가진 항목으로 스테이지 목록을 만듭니다. 그룹 순서대로 만들고, 스테이지 안은 병렬로 처리합니다.
-         * @details 먼저 선행 조건이 뒤쪽 그룹에 있는 항목을 그 그룹으로 옮긴다(체인을 따라가며, 언리얼의 `ActualStartTickGroup` 에 해당한다). 기본 경로에서 도는
-         *          선행 조건은 핸들의 오브젝트 id 로 그 오브젝트의 항목만 찾아 그룹을 본다. 그다음 그룹마다 후보 사이의 선행 조건 DAG 를 Kahn 알고리즘으로
-         *          레벨별 스테이지로 나누고(레벨은 쓰기를 보는 간선 `ReadsWrites` 만 올리고 순서만 간선은 같은 레벨에 남긴다) 레벨 하나를 다시
-         *          오브젝트별 스테이지로 나눈다. 같은 오브젝트의 항목이 한 스테이지에서 나란히 실행되지 않게 하려는 것이다. 칸은 레벨 안 위상 순으로 고르고
-         *          순서만 간선의 뒤쪽이 앞쪽보다 앞 칸에 들지 않게 해서, 같은 칸의 간선은 스테이지의 태스크 간선(`_listEdge`)이 되고 앞 칸의 간선은 장벽이 지킨다.
-         *          쓰기를 기다리는 레벨의 첫 스테이지에 `TickStage::_bApplyBefore` 를 켠다.
-         *          순환은 남은 항목을 순서 키 순으로 마지막 스테이지에 붙여 방어한다.
-         */
-        void rebuildStages( GameObjectManager& manager );
-        /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춥니다. */
+        /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
-        /**
-         * @brief 아무도 기다리지 않는 오브젝트의 선행 조건 항목만 스테이지에 다시 끼웁니다(스폰 · 파괴가 잦은 팔로워가 매번 전체 재구축을 부르지 않게).
-         * @details 말단의 조건은 새 항목의 선행 조건이 모두 의존 오브젝트 밖(보통 길)을 가리키는 것이다. 그러면 후보 사이의 간선이 없어 레벨 0 에 들고,
-         *          뒤에 오는 항목의 순서는 달라지지 않는다. 오브젝트 id 로 이전 항목을 빼고(아무도 기다리지 않으니 늘 안전하다) 새 항목을 그룹의 레벨 0 스테이지에
-         *          순서 키 자리로 넣는다. 말단이 아니면 false 를 돌려, 부른 쪽이 전체 재구축을 세운다.
-         *          스테이지는 바로 고치지 않고 제거와 끼움을 요청으로 쌓는다(`flushStageEdits`가 `refresh` 끝에서 한 번에 적용한다).
-         */
-        [[nodiscard]] bool applyStageDelta( GameObjectManager& manager, GameObject* pObject );
-        /**
-         * @brief 스테이지에서 이 오브젝트의 항목을 모두 빼 달라고 기록만 합니다(O(1)). 실제로 빼는 일은 `flushStageEdits` 가 모아서 한 번에 합니다.
-         * @details 오브젝트마다 스테이지를 훑어 지우면 K 개를 지우는 데 O(K · S)(S 는 스테이지의 항목 수)가 든다. 요청을 순번과 함께 쌓아 두고 스테이지를 한 번만 훑는다.
-         */
-        void queueStageRemoval( uint64 objectID );
-        /**
-         * @brief 쌓인 스테이지 편집(제거 요청, 끼움 요청)을 요청 순서대로 한 번에 적용합니다. 스테이지 안 항목의 순서는 하나씩 적용했을 때와 같습니다.
-         * @details 제거는 스테이지마다 한 번 훑으며 요청된 오브젝트의 항목을 걷어 내고(남은 항목의 순서는 그대로), 그다음 끼움 요청을 쌓인 순서대로
-         *          `insertIntoStage` 로 넣는다. 끼움 요청 뒤에 같은 오브젝트의 제거 요청이 또 있었으면(낡은 요청) 건너뛴다. `refresh` 가 끝에서 부르고
-         *          `rebuildStages` 는 쌓인 편집을 버린다.
-         */
-        void flushStageEdits();
         /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
         void removeMembership( GameObject* pObject );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
@@ -315,39 +287,21 @@ namespace sw
         void removeWaveElement( GameObject* pObject, TickItem& item );
         /** @brief 이 그룹의 파도 키 (@p orderKey, @p ordinal) 파도입니다. 없으면 키 순 자리에 만듭니다. */
         TickWave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
-        /**
-         * @brief 스테이지마다 항목에서 일괄 목록을 다시 짓습니다(스테이지가 다시 지어지거나 편집된 `refresh` 끝). 이웃한 같은 (타입 함수, 서브틱 id) 항목이 한 목록이다.
-         *        간선이 있는 스테이지는 항목마다 목록 하나다(태스크 하나가 항목 하나를 돈다).
-         * @details 자리 키가 같은 타입 · 서브틱을 붙여 두므로 목록은 대개 (순서 키, 타입) 마다 하나다. 원소의 오브젝트는 이때의 주인이다(틱 중 구조 변경은 미뤄진다).
-         */
-        void refreshStageBatches( TickBatchRegistrySubsystem* pBatchRegistry );
-        /** @brief 항목의 스테이지 자리 키입니다. 일괄 경로를 끈 기준 길은 타입 키 · 서브틱 id 를 0 으로 둔다(옛 순서 — `TickStageOrder`). */
-        TickStageOrder makeStageOrder( const TickItem& item, uint64 objectID ) const;
         /** @brief 빈 일괄 목록 · 빈 파도를 걷습니다(모듈이 내려간 타입의 함수를 들고 있지 않게). 목록 안의 위치는 바뀌지 않는다. */
         void removeEmptyBatchLists();
-        /** @brief 컴포넌트 타입의 모드 · 일괄 함수입니다. 타입마다 한 번 표에 묻고 기억합니다(표 세대가 바뀌면 `refresh` 가 비운다). */
-        TickTypeDispatch resolveTypeDispatch( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
 
     private:
-        vector<TickObjectEntry>                          _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
-        vector<TickObjectEntry>                          _arrListMainEntry[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
-        vector<TickWave>                                 _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
-        unordered_map<const TypeInfo*, TickTypeDispatch> _mapTypeDispatch;               ///< 타입 → 모드 · 함수 기억(`resolveTypeDispatch`)
-        uint8                                            _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
-        uint32                                           _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
-        vector<uint64> _listDirtyObjectID                SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
-        vector<uint64>                                   _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
-        SpinLock                                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
-        atomic<uint8>                                    _bAllDirty;                     ///< 전부 다시 훑을지 여부
-        uint32                                           _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
-        uint32                                           _stageItemCount;                ///< 스테이지가 도는 항목 수
-        uint64                                           _stageEditOrder;                ///< 스테이지 편집 요청마다 오르는 순번이다(제거와 끼움의 선후를 가린다)
-        vector<StageRemoval>                             _listStageRemoval;              ///< 스테이지에서 빼 달라는 대기 요청이다. `flushStageEdits` 가 적용한다
-        vector<StageInsertion>                           _listStageInsertion;            ///< 레벨 0 스테이지에 끼울 대기 항목이다(요청 순서)
-        uint64                                           _stageGeneration;               ///< 선행 조건에 걸린 오브젝트가 바뀔 때마다 오른다
-        uint64                                           _builtStageGeneration;          ///< `_listStage` 를 만든 세대
-        set<uint64>                                      _uniqueDependentObjectID;       ///< 선행 조건을 가진 항목이 있는 오브젝트 id(id 순 — 스테이지가 늘 같은 순서로 지어진다)
-        set<uint64>                                      _uniqueReferencedObjectID;      ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id 다. 바뀌면 다시 만든다
-        vector<TickStage>                                _listStage;                     ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
+        vector<TickObjectEntry>           _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
+        vector<TickObjectEntry>           _arrListMainEntry[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
+        vector<TickWave>                  _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
+        TickTypeDispatchCache             _typeDispatchCache;             ///< 타입 → 모드 · 함수 기억(파도 · 스테이지 일괄 목록이 함께 쓴다)
+        uint8                             _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
+        uint32                            _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
+        vector<uint64> _listDirtyObjectID SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
+        vector<uint64>                    _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
+        SpinLock                          _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
+        atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
+        uint32                            _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
+        unique_ptr<TickStageGraph>        _pStageGraph;                   ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
     };
 } // namespace sw
