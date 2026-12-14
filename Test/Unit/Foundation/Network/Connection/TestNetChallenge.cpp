@@ -4,6 +4,8 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetChallenge )
+
 // NetChallenge — 같은 시드는 같은 솔트 수열과 같은 챌린지 값을 낸다. 값은 주소 · 클라이언트 솔트 · 시간 윈도우에 묶이고,
 // 만든 윈도우와 그다음 윈도우에서만 유효하며 0 이 되지 않는다.
 
@@ -73,3 +75,5 @@ SW_TEST_CASE( NetChallengeTest, TokenIsBoundToTheWholeIpv6Address )
     SW_EXPECT_FALSE( challenge.isTokenValid( NetAddress::makeIpv6( kArrNeighbour, 4000 ), 5, token, kStart + Duration::fromSeconds( 12 ) ) );
     SW_EXPECT_FALSE( challenge.isTokenValid( NetAddress::make( 0x20, 0x01, 0x0d, 0xb8, 4000 ), 5, token, kStart + Duration::fromSeconds( 12 ) ) ); // 앞 4 바이트가 같은 IPv4
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialLibrary )
+
 using namespace sw;
 
 namespace
@@ -200,3 +202,5 @@ SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
     SW_EXPECT_TRUE( coatCount >= 5 );
     SW_EXPECT_TRUE( anisotropicCount >= 2 );
 }
+
+SW_TEST_FILE_END()

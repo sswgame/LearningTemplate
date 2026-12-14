@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTemporalJitterSequence )
+
 // TAA 서브픽셀 지터(RN-2) — 표본은 픽셀 안에 고르게 퍼져 평균이 0 근처이고, 지터를 실은 래스터 위치에서 이번 지터를 빼면 지터 없는 위치(화면 속도의 기준)와 같다.
 
 using namespace sw;
@@ -171,3 +173,5 @@ SW_TEST_CASE( TemporalJitterSequenceTest, LongerCycleWrapsAtPhaseCount )
     jitter.advanceFrame();
     SW_EXPECT_EQUAL( 0u, jitter.getSampleIndex( 32u ) );
 }
+
+SW_TEST_FILE_END()

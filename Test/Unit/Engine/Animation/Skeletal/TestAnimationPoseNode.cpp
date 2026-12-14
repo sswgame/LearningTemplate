@@ -25,6 +25,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestAnimationPoseNode )
+
 using namespace sw;
 
 namespace
@@ -545,3 +547,5 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     const MirrorPoseNode mirror( slow, AnimationMirrorAxis::X );
     SW_EXPECT_NEAR( -0.5f, mirror.computeRootMotion( parameter, step, source )._translation._x, 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

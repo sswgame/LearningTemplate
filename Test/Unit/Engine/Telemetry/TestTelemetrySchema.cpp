@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTelemetrySchema )
+
 /**
  * @brief [TelemetrySchemaTest] 텔레메트리 스키마의 파이프라인 · 사건 · 칸을 정의 구조체로 읽고, 범위 밖 값은 파일을 받지 않는다
  */
@@ -25,3 +27,5 @@ SW_TEST_CASE( TelemetrySchemaTest, ReadsThroughSchemas )
     sw::TelemetrySchema broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( "<TelemetrySchema><Pipeline sessionSample=\"2\"/></TelemetrySchema>" ) );
 }
+
+SW_TEST_FILE_END()

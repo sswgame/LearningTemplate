@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHistoryViewModel )
+
 // HistoryViewModelTest — 히스토리 창이 읽는 값(`EditorUndoHistorySnapshot`)과 이동의 실행(`EditorUndoCommands`). ViewModel 은 이 값을 옮기고 이동을 게임 단계로 요청만 하므로,
 // 값의 이름 · 위치와 실행 쪽의 이동 · 거절을 직접 본다(실행 중인 에디터 안에서 돌아도 그 에디터의 기록을 건드리지 않는다).
 
@@ -97,3 +99,5 @@ SW_TEST_CASE( HistoryViewModelTest, RefusedWhileEditOpen )
     SW_EXPECT_TRUE( sw::editor::EditorUndoCommands::jumpTo( 0 ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCurrentIndex() );
 }
+
+SW_TEST_FILE_END()

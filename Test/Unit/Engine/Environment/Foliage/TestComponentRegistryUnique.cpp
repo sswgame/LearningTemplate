@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestComponentRegistryUnique )
+
 // 컴포넌트 레지스트리의 "씬에 하나" 찾기(`ComponentRegistry::findUnique`) — 등록 순서로 첫 것을 고르지 않고 둘째를 오류로 본다(nogpu, 헤드리스).
 // 등록하는 컴포넌트는 아무 것이나 되므로 바람(`WindComponent`)을 쓴다.
 
@@ -61,3 +63,5 @@ SW_TEST_CASE( ComponentRegistryUniqueTest, MarkedTypeListsDerivedComponentsWitho
     SW_REQUIRE_TRUE( pObject->removeComponent( pLight ) );
     SW_EXPECT_TRUE( registry.getAll<LightComponent>( pointChannel ).empty() );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameRendererSubsystemWithoutRHI )
+
 using namespace sw;
 
 /**
@@ -22,3 +24,5 @@ SW_TEST_CASE( FrameRendererSubsystemWithoutRHITest, InitializeFailsWithoutReadyR
     FrameRendererSubsystem frameRendererSubsystem{ make_unique<FrameRenderer>(), rhiSubsystem };
     SW_EXPECT_TRUE( frameRendererSubsystem.initializeSubsystem() == SubsystemInitResult::Failed );
 }
+
+SW_TEST_FILE_END()

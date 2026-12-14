@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCacheEndpoint )
+
 using namespace sw;
 
 /** @brief [CacheEndpointTest] 포트 · 인자를 적지 않으면 기본 포트 · 시한 · TLS 끔이다 */
@@ -75,3 +77,5 @@ SW_TEST_CASE( CacheEndpointTest, ReadsIpv6Addresses )
     SW_EXPECT_TRUE( endpoint._address._port == CacheEndpoint::kDefaultRESPPort );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "[2001:db8::7", endpoint ).has_value() );
 }
+
+SW_TEST_FILE_END()

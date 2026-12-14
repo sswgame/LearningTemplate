@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDataTableViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -608,3 +610,5 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
     SW_EXPECT_TRUE( ( listLabel == vector<string>{ "packa/flags.xml", "packb/flags.xml" } ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
+
+SW_TEST_FILE_END()

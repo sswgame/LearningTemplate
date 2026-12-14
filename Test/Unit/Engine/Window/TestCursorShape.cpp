@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCursorShape )
+
 using namespace sw;
 
 /**
@@ -23,3 +25,5 @@ SW_TEST_CASE( CursorShapeTest, EveryShapeHasACSSName )
     SW_EXPECT_TRUE( string_view( toCursorCSSName( CursorShape::NotAllowed ) ) == "not-allowed" );
     SW_EXPECT_TRUE( string_view( kHiddenCursorCSSName ) == "none" );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationHangWatchdog )
+
 using namespace sw;
 
 /**
@@ -48,3 +50,5 @@ SW_TEST_CASE( AutomationHangWatchdogTest, StopWakesTheSleepingWatchThread )
     SW_EXPECT_FALSE( watchdog.stop() ); // 행으로 처리하지 않았다
     SW_EXPECT_FALSE( watchdog.isRunning() );
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestHidingSpot )
+
 using namespace sw;
 
 namespace
@@ -76,3 +78,5 @@ SW_TEST_CASE( HidingSpotTest, DestroyedSpotRevealsItsOccupant )
     rig._manager.update( GameSeconds{ rig.kFrame } );
     SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *rig._pPlayer ) );
 }
+
+SW_TEST_FILE_END()

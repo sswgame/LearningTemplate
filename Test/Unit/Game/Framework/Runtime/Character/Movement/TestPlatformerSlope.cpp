@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestPlatformerSlope )
+
 namespace
 {
     struct PlatformerSlopeTestUtil
@@ -124,3 +126,5 @@ SW_TEST_CASE( PlatformerSlopeTest, TileMapRefusesNonFiniteSizeAndOverflowingCell
     SW_EXPECT_EQUAL( 3, map.getHeight() );
     SW_EXPECT_EQUAL( 1.0f, map.getTileSize() );
 }
+
+SW_TEST_FILE_END()

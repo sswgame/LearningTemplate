@@ -20,6 +20,8 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestGhostHuntRules )
+
 // 유령 사냥 키트의 규칙: 카탈로그, 손전등 원뿔과 스트로브, 청소기 줄다리기와 서지, 저택(불 켜기, 열쇠 문, 가구, 부), 상태 왕복과 꾸민 바이트 거절. 키트 Game_GhostHunt(nogpu).
 // 꾸민 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다.
 
@@ -1155,3 +1157,5 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterDeterminism )
     };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<GhostEncounter>( setup, step, 200 ) );
 }
+
+SW_TEST_FILE_END()

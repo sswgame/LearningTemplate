@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestEngineConstantRing )
+
 using namespace sw;
 
 namespace
@@ -161,3 +163,5 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     SW_EXPECT_TRUE( ring.getSlotCount() >= ring.getHighWater() * 2u );
     ring.release( &device );
 }
+
+SW_TEST_FILE_END()

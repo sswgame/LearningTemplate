@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+SW_TEST_FILE_BEGIN( TestRTSUnitViewPoolReset )
+
 using namespace sw;
 
 /** @brief [RTSUnitViewPoolResetTest] 유닛을 따라가던 뷰를 돌려주고 다시 꺼내면 같은 오브젝트가 배정 전 뷰다 */
@@ -35,3 +37,5 @@ SW_TEST_CASE( RTSUnitViewPoolResetTest, ReleasedViewComesBackUnassigned )
     SW_EXPECT_NEAR( -1.0f, pView->measureViewLag(), 1.0e-6f );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }
+
+SW_TEST_FILE_END()

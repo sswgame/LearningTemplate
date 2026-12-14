@@ -13,6 +13,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestMonotonicClock )
+
 /**
  * @brief [MonotonicClockTest] 지금 시각은 줄지 않고, 스톱워치 · 기한이 실제로 흐른 시간을 본다
  * @details 엔진의 모든 시간 측정(프로파일러 · 태스크 대기 · 로거 기한)이 이 시계 하나를 쓴다. 카운터 → 나노초 변환이 넘치면
@@ -115,4 +117,6 @@ SW_TEST_CASE( MonotonicClockTest, SleepTimerIsClosedWhenTheThreadEnds )
     SW_REQUIRE_TRUE( GetProcessHandleCount( GetCurrentProcess(), &after ) != FALSE );
     SW_EXPECT_TRUE( after < before + kSlack );
 }
+
 #endif
+SW_TEST_FILE_END()

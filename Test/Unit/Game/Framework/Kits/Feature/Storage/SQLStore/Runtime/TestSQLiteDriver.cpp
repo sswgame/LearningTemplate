@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestSQLiteDriver )
+
 // SQLiteDriverTest · SQLDriverRegistryTest — 드라이버 계약을 실제 SQLite(메모리 DB)로 본다: 값 왕복, 매개변수가 문장이 되지 않음, 한 문 규칙, 자리 수,
 // 제약 종류, 바뀐 행 수, 실패 뒤 문장 재사용, 여는 실패. 등록표는 이름 찾기와 범위 등록(nogpu, 외부 DB 없음).
 
@@ -253,3 +255,5 @@ SW_TEST_CASE( SQLiteDriverTest, OpenFailuresExplainAndLeaveNoConnection )
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
+
+SW_TEST_FILE_END()

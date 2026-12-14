@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCommandStackOwner )
+
 namespace
 {
     bool applyAlways()
@@ -101,3 +103,5 @@ SW_TEST_CASE( CommandStackOwnerTest, StackReleasedBeforeOwner )
     pRecorder.reset(); // 주인이 사라질 때 풀린 구독은 부르지 않는다 — 터지지 않으면 통과다
     SW_EXPECT_TRUE( pRecorder == nullptr );
 }
+
+SW_TEST_FILE_END()

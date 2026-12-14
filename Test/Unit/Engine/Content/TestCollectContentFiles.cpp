@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCollectContentFiles )
+
 using namespace sw;
 
 SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
@@ -57,3 +59,5 @@ SW_TEST_CASE( CollectContentFilesTest, GamePackDomainsAreListedByName )
     SW_EXPECT_TRUE( AssetPaths::collectGamePackDomains( root.join( "game/alpha" ), listNone ) );
     SW_EXPECT_TRUE( listNone.empty() );
 }
+
+SW_TEST_FILE_END()

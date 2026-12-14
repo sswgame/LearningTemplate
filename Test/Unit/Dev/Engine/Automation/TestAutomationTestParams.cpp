@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationTestParams )
+
 using namespace sw;
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( AutomationTestParamsTest, ScenarioStemIsTheFileNameBeforeItsFirstD
     SW_EXPECT_EQUAL( string( "fog" ), getAutomationScenarioStem( "game/v1.2/fog" ) );
     SW_EXPECT_TRUE( getAutomationScenarioStem( "" ).empty() );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/LogCheck.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationLogPolicy )
+
 using namespace sw;
 
 namespace
@@ -90,3 +92,5 @@ SW_TEST_CASE( AutomationLogPolicyTest, NextStageAndEndedEvaluationDropDeclaratio
     }
     SW_EXPECT_FALSE( Util::isDeclared( *pLog, "Test.Second" ) );
 }
+
+SW_TEST_FILE_END()

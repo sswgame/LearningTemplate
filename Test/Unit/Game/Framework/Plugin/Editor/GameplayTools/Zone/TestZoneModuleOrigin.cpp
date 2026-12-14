@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestZoneModuleOrigin )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -30,3 +32,5 @@ SW_TEST_CASE( ZoneModuleOriginTest, OverrideAndPresetDecideTheOrigin )
     listOverride[1]._op = ZoneOverrideOp::Remove;
     SW_EXPECT_TRUE( ZoneModuleOriginClassifier::classify( pFog, true ) == ZoneModuleOrigin::Removed );
 }
+
+SW_TEST_FILE_END()

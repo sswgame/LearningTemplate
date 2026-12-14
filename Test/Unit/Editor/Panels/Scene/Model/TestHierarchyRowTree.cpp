@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHierarchyRowTree )
+
 // HierarchyRowTreeTest — 계층 창의 행 트리. 펼침을 ImGui 저장소가 아니라 모델이 들고, 접힌 행의 자식은 행 목록에 없으며, 행 높이 위치와 행 번호가 서로 맞는지 씬 밖의 지역 매니저로 본다.
 
 namespace
@@ -150,3 +152,5 @@ SW_TEST_CASE( HierarchyRowTreeTest, OnlyABareActiveGameCameraIsAnEmptyScene )
     SW_REQUIRE_TRUE( pOther->attachToParent( pCameraObject ) );
     SW_EXPECT_FALSE( HierarchyViewModel::isBareGameCamera( *pCameraObject, pCamera ) );
 }
+
+SW_TEST_FILE_END()

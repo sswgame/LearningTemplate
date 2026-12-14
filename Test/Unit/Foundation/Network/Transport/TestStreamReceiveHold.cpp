@@ -6,6 +6,8 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStreamReceiveHold )
+
 // 브라우저 WebSocket 의 받는 쪽 배압 — 멈춘 동안은 들고, 다시 열면 받은 순서대로 넘기고, 상한을 넘으면 Overflow 다.
 
 using namespace sw;
@@ -49,3 +51,5 @@ SW_TEST_CASE( StreamReceiveHoldTest, OverflowBeyondLimitKeepsHeldBytes )
     SW_EXPECT_FALSE( hold.isPaused() );
     SW_EXPECT_EQUAL( 0, hold.getHeldBytes() );
 }
+
+SW_TEST_FILE_END()

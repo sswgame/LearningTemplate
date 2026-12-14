@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXParticleRenderer )
+
 // 입자 그리기의 셰이더 계약(PS-2) — 순서 목록 슬롯이 띠(t4..)와 겹치지 않고, 플래그 칸의 순서 구간 비트가 C++ 과 particle.hlsl 에서 같다.
 
 using namespace sw;
@@ -94,3 +96,5 @@ SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 0u ), 0u );
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 5u ), 5u );
 }
+
+SW_TEST_FILE_END()

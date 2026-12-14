@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRecoveredSceneViewModel )
+
 // RecoveredSceneViewModelTest — 복구 창 줄의 "언제" 글. 시각을 모르면 회색 대시, 미래 시각(시계가 뒤로 간 기계)은 0 초다.
 
 /**
@@ -22,3 +24,5 @@ SW_TEST_CASE( RecoveredSceneViewModelTest, SavedAgeReadsInTheLargestWholeUnit )
     SW_EXPECT_TRUE( ViewModel::formatSavedAge( kNow - 7200 * kSecond, kNow ) == "2 h ago" );
     SW_EXPECT_TRUE( ViewModel::formatSavedAge( kNow + 5 * kSecond, kNow ) == "0 s ago" );
 }
+
+SW_TEST_FILE_END()

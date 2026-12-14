@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRenderGraph )
+
 using namespace sw;
 
 namespace
@@ -1213,3 +1215,5 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
     graph.releaseDeviceResources();
     SW_EXPECT_EQUAL( 0u, graph.getBufferSlotCount() );
 }
+
+SW_TEST_FILE_END()

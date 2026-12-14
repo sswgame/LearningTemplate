@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameDataCurve )
+
 using namespace sw;
 
 /** @brief [GameDataCurveTest] 키 칸은 `FloatCurveKey` 에서 나온다: 보간을 적지 않으면 직선, 열거 이름으로 고른다. 빠진 값 · 최솟값 아래 · 모르는 속성은 그 키를 넣지 않는다 */
@@ -33,3 +35,5 @@ SW_TEST_CASE( GameDataCurveTest, KeyAttributesComeFromFloatCurveKey )
     SW_EXPECT_EQUAL( brokenContext.countWithLogID( "GameData.CurveKeyBelowMinimum" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( brokenContext.countWithLogID( "XMLFields.UnknownField" ), uint32{ 1 } );
 }
+
+SW_TEST_FILE_END()

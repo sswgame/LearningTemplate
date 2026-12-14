@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestServiceStore )
+
 // ServiceStoreTest — 서비스 저장소 트랜잭션의 약속(원장 · 우편 · 거래가 기대는 것): "없어야 한다" 조건, 버전 조건, 원자성, 키 규칙,
 // 그리고 그 위의 멱등 기록. 메모리 구현으로 본다(SQL 구현도 같은 약속을 지킨다)(nogpu).
 
@@ -126,3 +128,5 @@ SW_TEST_CASE( ServiceStoreTest, FlushReturnsWhenNothingCanFinish )
     { return ++pollCount <= 2 ? 1 : 0; } );
     SW_EXPECT_EQUAL( 3, pollCount ); // 거둔 두 번은 다시 돌고, 빈 셋째에서 멈춘다
 }
+
+SW_TEST_FILE_END()

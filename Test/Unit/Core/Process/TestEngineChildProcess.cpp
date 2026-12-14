@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEngineChildProcess )
+
 namespace
 {
     /** @brief @p argument 하나(없으면 실행 파일 이름만)로 파싱한 명령줄입니다. */
@@ -53,3 +55,5 @@ SW_TEST_CASE( EngineChildProcessTest, EmptyExecutableMakesEmptyCommand )
     const sw::ProcessCommand command = sw::ProcessCommand::forEngineChild( humanRun, sw::AbsolutePath{}, { "-x" } );
     SW_EXPECT_TRUE( command._listArgument.empty() );
 }
+
+SW_TEST_FILE_END()

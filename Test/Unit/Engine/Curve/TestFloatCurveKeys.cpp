@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFloatCurveKeys )
+
 // FloatCurveKeysTest — 커브 키 다루기: 키 넣기의 자리(같은 시각은 뒤로), 자동 접선(가운데는 이웃 기울기 · 끝은 평평), 구간 찾기(키 여럿), 보간 종류마다의 값(nogpu).
 
 using namespace sw;
@@ -115,3 +117,5 @@ SW_TEST_CASE( FloatCurveKeysTest, EasedSegmentFollowsTheBlendCurve )
     SW_EXPECT_NEAR( 20.0f, *curve.evaluate( 0.1f ), 1e-4f );
     SW_EXPECT_NEAR( 10.0f, *curve.evaluate( 0.0f ), 1e-4f );
 }
+
+SW_TEST_FILE_END()

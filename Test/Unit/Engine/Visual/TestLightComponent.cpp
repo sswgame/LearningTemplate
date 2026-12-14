@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLightComponent )
+
 using namespace sw;
 
 /**
@@ -97,3 +99,5 @@ SW_TEST_CASE( LightComponentTest, LightingChannelsStayWithinTheDeferredBits )
     pPoint->onPostLoad();
     SW_EXPECT_EQUAL( 1u, pPoint->getLightingChannels() );
 }
+
+SW_TEST_FILE_END()

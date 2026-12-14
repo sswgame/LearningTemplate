@@ -16,6 +16,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( ParkLayoutSelfTests )
+
     namespace
     {
         struct ParkLayoutSelfTestsInternal
@@ -57,4 +59,6 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( themepark, extensionPanelDraws, &ParkLayoutSelfTestsInternal::runExtensionPanelDraws )
     SW_EDITOR_SELF_TEST( themepark, layoutPreviewLoads, &ParkLayoutSelfTestsInternal::runLayoutPreviewLoads )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

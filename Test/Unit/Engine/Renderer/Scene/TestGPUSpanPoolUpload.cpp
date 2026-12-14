@@ -22,6 +22,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestGPUSpanPoolUpload )
+
 using namespace sw;
 
 namespace
@@ -376,3 +378,5 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     SW_EXPECT_EQUAL( lastBuffer, pool.getSkinRestBuffer()._buffer );
     pool.release( &device );
 }
+
+SW_TEST_FILE_END()

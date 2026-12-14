@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBodyCustomizationEdit )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -94,3 +96,5 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, ReorderHideRemoveAndHideSlot )
     SW_EXPECT_EQUAL( size_t{ 2 }, state._listAvailableLayer.size() );
     SW_EXPECT_EQUAL( SW_FALSE, state._bHasBody );
 }
+
+SW_TEST_FILE_END()

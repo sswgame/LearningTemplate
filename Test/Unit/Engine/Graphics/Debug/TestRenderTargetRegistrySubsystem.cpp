@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderTargetRegistrySubsystem )
+
 using namespace sw;
 
 /**
@@ -39,3 +41,5 @@ SW_TEST_CASE( RenderTargetRegistryTest, OnlyPublishedHandlesAreReadable )
     SW_EXPECT_FALSE( registry.isPublished( RHITextureHandle{ 11 } ) );
     SW_EXPECT_FALSE( registry.isPublished( RHITextureHandle{ 9 } ) );
 }
+
+SW_TEST_FILE_END()

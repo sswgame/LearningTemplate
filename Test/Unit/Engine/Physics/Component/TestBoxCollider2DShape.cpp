@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBoxCollider2DShape )
+
 using namespace sw;
 
 namespace
@@ -115,3 +117,5 @@ SW_TEST_CASE( BoxCollider2DShapeTest, SweepFindsTheFirstContactFraction )
     SW_REQUIRE_TRUE( mover.sweep( float2{ 10.0f, 0.0f }, target, fraction ) );
     SW_EXPECT_NEAR( 0.0f, fraction, Internal::kTolerance );
 }
+
+SW_TEST_FILE_END()

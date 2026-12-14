@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUTF8Util )
+
 using namespace sw;
 
 namespace
@@ -249,3 +251,5 @@ SW_TEST_CASE( UTF8UtilTest, UTF16UnitsReplaceLoneSurrogatesAndBadBytes )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listUnit.size() );
     SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, listUnit[0] );
 }
+
+SW_TEST_FILE_END()

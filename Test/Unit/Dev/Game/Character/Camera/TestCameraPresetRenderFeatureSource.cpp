@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCameraPresetRenderFeatureSource )
+
 // 카메라 프리셋 렌즈의 렌더 기능 출처: 조리개를 연 원근 프리셋이 있는 카탈로그는 피사계 심도를 쓴다(쿠킹의 패스 대조가 본다).
 
 using namespace sw;
@@ -31,3 +33,5 @@ SW_TEST_CASE( CameraPresetRenderFeaturesTest, OpenApertureLensUsesDepthOfField )
     SW_REQUIRE_TRUE( pSource->_pCollect( "engine/cameras/default.cameras.xml", listFeature ) );
     SW_EXPECT_TRUE( listFeature.empty() );
 }
+
+SW_TEST_FILE_END()

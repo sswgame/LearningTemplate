@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServerKitDirectory )
+
 // 서버 키트 창구 — 서버 서비스가 선 동안만 키트 범위를 보이고, 내려가면(리로드 · stopService) 비어 게임이 매달린 범위를 보지 않는다.
 
 using namespace sw;
@@ -48,3 +50,5 @@ SW_TEST_CASE( ServerKitDirectoryTest, WithdrawIsAnnouncedWhileTheScopeIsVisible 
     SW_EXPECT_TRUE( pSeen == &kits );
     SW_EXPECT_TRUE( directory.findKitScope() == nullptr );
 }
+
+SW_TEST_FILE_END()

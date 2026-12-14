@@ -22,6 +22,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestClimbMovement )
+
 using namespace sw;
 
 namespace
@@ -242,3 +244,5 @@ SW_TEST_CASE( ClimbMovementTest, ResetTeleportClearsThe2DWalkSpeed )
     world.drive( float2{}, 1 );
     SW_EXPECT_EQUAL( 0.0f, world._pMovement->getVelocity() );
 }
+
+SW_TEST_FILE_END()

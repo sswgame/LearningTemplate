@@ -19,6 +19,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOverworldGameMode )
+
 using namespace sw;
 
 namespace
@@ -218,3 +220,5 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
     SW_EXPECT_TRUE( battleTown._pGameMode->isStarted() );
     battleTown._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

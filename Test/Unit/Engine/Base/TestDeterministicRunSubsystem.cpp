@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDeterministicRunSubsystem )
+
 using namespace sw;
 
 SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrames )
@@ -47,3 +49,5 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     SW_EXPECT_TRUE( &deterministicRun.getClock() == &testClock );
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
 }
+
+SW_TEST_FILE_END()

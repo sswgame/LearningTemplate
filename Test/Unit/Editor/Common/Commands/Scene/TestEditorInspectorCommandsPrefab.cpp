@@ -13,6 +13,8 @@
 
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestEditorInspectorCommandsPrefab )
+
 /**
  * @brief [EditorInspectorCommandsPrefabTest] 프리팹 자리에 읽을 수 없는 항목(같은 이름의 폴더)이 있으면 적용은 false 이고 그 자리를 덮지 않는다
  */
@@ -31,3 +33,5 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UnreadablePrefabIsNotOverwritte
     SW_EXPECT_FALSE( sw::editor::EditorInspectorCommands::applyToPrefab( pObject, sw::AssetID{ sw::test::EditorScratchDomain::makeID( "blocked.prefab.xml" ) } ) );
     SW_EXPECT_TRUE( sw::FileUtil::isFolder( blocked ) );
 }
+
+SW_TEST_FILE_END()

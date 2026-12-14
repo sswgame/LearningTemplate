@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestGPUUploadQueue )
+
 using namespace sw;
 
 namespace
@@ -122,3 +124,5 @@ SW_TEST_CASE( GPUUploadQueueTest, OpenGLCapabilitiesEnableWorkerMeshCreation )
     SW_EXPECT_EQUAL( 1u, queue.flush() );
     SW_EXPECT_TRUE( mesh->getRenderData().isRHIValid() );
 }
+
+SW_TEST_FILE_END()

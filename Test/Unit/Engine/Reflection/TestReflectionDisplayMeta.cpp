@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionDisplayMeta )
+
 // ReflectionDisplayMetaTest — 표시 메타(단위 · 슬라이더 범위 · HDR 색 · 여러 줄 · 파일 필터)와 C 고정 배열 프로퍼티. 편집 조건 판정은 편집기 쪽(Test/Unit/Editor/Panels/Inspector/Model)이 본다.
 
 /**
@@ -113,3 +115,5 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
     SW_EXPECT_EQUAL( sw::string( "!_bEnabled" ), pFallback->_metadata->getEditor()._editCondition );
     SW_EXPECT_TRUE( pFallback->_metadata->getEditor()._bEditConditionHides == SW_TRUE );
 }
+
+SW_TEST_FILE_END()

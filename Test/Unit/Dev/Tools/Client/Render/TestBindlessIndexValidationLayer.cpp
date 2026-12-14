@@ -27,6 +27,8 @@ namespace sw
     SW_EXTERN_TEST_GLOBAL_VARIABLE( BindlessIndexCheck, gv_validateBindlessIndex ); // `RenderDiagnosticsVariables.cpp` 가 정의한다
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestBindlessIndexValidationLayer )
+
 using namespace sw;
 
 namespace
@@ -203,3 +205,5 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
     SW_EXPECT_EQUAL( kThreadCount * 64u, failCount.load() );
     SW_EXPECT_EQUAL( 1u, _layer.getReportCount() );
 }
+
+SW_TEST_FILE_END()

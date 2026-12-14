@@ -20,6 +20,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestSRPGRules )
+
 // 택틱스 SRPG 키트의 규칙: 전투 공식(명중 · 피해 · 크리티컬), 공격 순서(반격 · 지원 · 동기 · MAP), 전장(지형 · 이동 · ZOC · 차례 · 개발), AI 계획, 승패, 로그라이트 지도와 캠페인, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 숫자가 정확히 떨어지도록 능력치 0 인 파일럿과 명중 100 · 크리티컬 0 인 무기(sure)를 쓴다. 땅 빌리기(`claimLand`)는 기반 쪽이라 보지 않는다. 키트 Game_TacticsSRPG(nogpu).
 
@@ -1721,3 +1723,5 @@ SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
     sw::SRPGCatalog invalidOrder;
     SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
 }
+
+SW_TEST_FILE_END()

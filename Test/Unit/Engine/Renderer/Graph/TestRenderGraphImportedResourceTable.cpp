@@ -15,6 +15,8 @@
 #include <type_traits>
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestRenderGraphImportedResourceTable )
+
 using namespace sw;
 
 namespace
@@ -285,3 +287,5 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, IsRegisteredIsQuietAndNeedsB
     SW_EXPECT_FALSE( context.isRegistered( RenderGraphBufferSRV{ orders } ) );                        // 다른 접근
     SW_EXPECT_FALSE( context.isRegistered( RenderGraphBufferUAV{ hashed_string( "Undeclared" ) } ) ); // 선언하지 않았다
 }
+
+SW_TEST_FILE_END()

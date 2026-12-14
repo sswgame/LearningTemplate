@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestX11Window )
+
 using namespace sw;
 
 /**
@@ -43,3 +45,5 @@ SW_TEST_CASE( X11WindowTest, SelectionReplyMatchesOnlyItsRequest )
     SW_EXPECT_FALSE( ( X11SelectionKey{ kClipboard, kURIList, kProperty }.isAnswerTo( request ) ) );
     SW_EXPECT_FALSE( ( X11SelectionKey{ kClipboard, kUTF8, kProperty + 1 }.isAnswerTo( request ) ) );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestRenderConvergence )
+
 using namespace sw;
 
 /** @brief [RenderConvergenceTest] 정지 프레임은 TAA 기록을 버린 프레임 · 카메라가 움직인 프레임 · 물체가 움직인 프레임에서 0 이 되고, 아니면 하나씩 는다 */
@@ -230,3 +232,5 @@ SW_TEST_CASE( RenderConvergenceTest, PublishedSampleIsReadAsOneFrame )
     SW_EXPECT_EQUAL( kPublishCount, RenderConvergenceSample::readPublished()._stillFrameCount );
     RenderConvergenceSample::publish( RenderConvergenceSample{} ); // 뒤 테스트가 보는 엔진 값을 되돌린다
 }
+
+SW_TEST_FILE_END()

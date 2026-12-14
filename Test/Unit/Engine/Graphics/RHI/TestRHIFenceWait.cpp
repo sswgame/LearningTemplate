@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIFenceWait )
+
 using namespace sw;
 
 /**
@@ -76,3 +78,5 @@ SW_TEST_CASE( RHIFenceWaitTest, ExpiredDeadlineStillAsksOnce )
     SW_EXPECT_TRUE( result == RHIFenceWaitResult::Reached );
     SW_EXPECT_EQUAL( 1u, sliceCount );
 }
+
+SW_TEST_FILE_END()

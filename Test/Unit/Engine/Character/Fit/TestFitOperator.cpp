@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFitOperator )
+
 using namespace sw;
 
 // 피팅 연산(FitOperator) — 조임 · 밀어내기 · 잘라 내기 · 보고를 풀이 상태에 직접 걸어 변위와 표시를 본다. 디바이스 없음(nogpu).
@@ -572,3 +574,5 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
         SW_EXPECT_TRUE( scene._report._listPenetration.empty() );
     }
 }
+
+SW_TEST_FILE_END()

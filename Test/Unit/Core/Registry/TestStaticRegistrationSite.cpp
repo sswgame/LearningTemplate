@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStaticRegistrationSite )
+
 using namespace sw;
 
 namespace
@@ -142,3 +144,5 @@ SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
     SW_EXPECT_EQUAL( before, collectRejectedStaticRegistrations().size() );
     DuplicateProbeRegistry::remove( &first );
 }
+
+SW_TEST_FILE_END()

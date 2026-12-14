@@ -15,6 +15,8 @@
 #include "Unit/Engine/Object/Component/SpawnInitTestComponent.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestComponentStateCodec )
+
 using namespace sw;
 
 namespace
@@ -200,3 +202,5 @@ SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
     ComponentStateCodec::remove( &second );
     NamedEntryRegistry<ComponentStateCodec>::unregisterEntry( &first );
 }
+
+SW_TEST_FILE_END()

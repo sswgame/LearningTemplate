@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIFence )
+
 using namespace sw;
 
 /**
@@ -82,3 +84,5 @@ SW_TEST_CASE( RHIFenceTest, AbandonedNotificationDoesNotCompleteTheValue )
     listCompletion[1]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), fence.getCompletedValue() );
 }
+
+SW_TEST_FILE_END()

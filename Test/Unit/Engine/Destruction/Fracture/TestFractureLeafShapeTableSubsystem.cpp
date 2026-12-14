@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFractureLeafShapeTableSubsystem )
+
 using namespace sw;
 
 namespace
@@ -99,3 +101,5 @@ SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
     SW_EXPECT_EQUAL( second->getPendingCount(), 0u );
     SW_EXPECT_EQUAL( second->warm( FrameTimeBudget{} ), 0u );
 }
+
+SW_TEST_FILE_END()

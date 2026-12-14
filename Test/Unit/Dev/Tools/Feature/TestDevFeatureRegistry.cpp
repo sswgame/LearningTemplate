@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDevFeatureRegistry )
+
 namespace
 {
     /** @brief 붙이기 함수가 쥐는 관찰자 칸과 되돌린 횟수입니다. 붙이기 함수는 함수 포인터라 상태를 파일 범위에 둔다. */
@@ -181,3 +183,5 @@ SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )
     SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
     ValidatorSlotProbe::s_pSlot = nullptr;
 }
+
+SW_TEST_FILE_END()

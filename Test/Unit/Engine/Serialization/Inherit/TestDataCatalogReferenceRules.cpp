@@ -26,6 +26,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestDataCatalogReferenceRules )
+
 using namespace sw;
 
 namespace
@@ -605,3 +607,5 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     }
     SW_EXPECT_TRUE( listProblem.empty() );
 }
+
+SW_TEST_FILE_END()

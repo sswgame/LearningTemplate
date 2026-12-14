@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDisplayEncoding )
+
 using namespace sw;
 
 /**
@@ -46,3 +48,5 @@ SW_TEST_CASE( DisplayEncodingTest, Rec709ToRec2020KeepsWhite )
     SW_EXPECT_NEAR( 0.069097f, red._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.016392f, red._z, 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

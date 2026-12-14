@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabOverrides )
+
 using namespace sw;
 
 namespace
@@ -338,3 +340,5 @@ SW_TEST_CASE( PrefabOverridesTest, OmitDefaultValuesKeepsComponentLocalID )
     SW_REQUIRE_TRUE( PrefabOverrides::omitDefaultValues( state, trimmed ) );
     SW_EXPECT_TRUE( trimmed.find( "_localID=\"9027683366464785044\"" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

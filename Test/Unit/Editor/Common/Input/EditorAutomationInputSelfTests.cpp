@@ -16,6 +16,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorAutomationInputSelfTests )
+
     namespace
     {
         struct EditorAutomationInputSelfTestsInternal
@@ -185,4 +187,6 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( input, tooltipOnHover, &EditorAutomationInputSelfTestsInternal::runTooltipOnHover )
     SW_EDITOR_SELF_TEST( input, coveredMarkHitTest, &EditorAutomationInputSelfTestsInternal::runCoveredMarkHitTest )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

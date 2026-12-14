@@ -6,6 +6,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestProfilerTimeline )
+
 // ProfilerTimeline — 스레드별 링 · 프레임 구간 · 넘침 · 꺼짐.
 
 /**
@@ -189,4 +191,6 @@ SW_TEST_CASE( ProfilerTimelineTest, RestartedLongCaptureDropsThePreviousCapture 
     SW_EXPECT_FALSE( bTruncated );
 }
 
+
 #endif // !SW_SHIPPING
+SW_TEST_FILE_END()

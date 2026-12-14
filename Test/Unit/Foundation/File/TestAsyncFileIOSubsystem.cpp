@@ -27,6 +27,8 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestAsyncFileIOSubsystem )
+
 namespace
 {
     /** @brief 테스트 파일 크기 — IOCP 가 한 번에 끝내지 못할 만큼 크지는 않지만 구간 테스트가 의미 있는 크기. */
@@ -825,3 +827,5 @@ SW_TEST_CASE( AsyncFileIOTest, AbandonedOperationKeepsItsBufferForTheOS )
     pOSBuffer[63] = 0x5A;
     SW_EXPECT_EQUAL( 0u, queue.getOutstandingCount() );
 }
+
+SW_TEST_FILE_END()

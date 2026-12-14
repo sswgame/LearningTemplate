@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAssetCacheReloadResult )
+
 using namespace sw;
 
 namespace
@@ -129,3 +131,5 @@ SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findReloadFunction( engine::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetKindName ) ) != nullptr );
 }
+
+SW_TEST_FILE_END()

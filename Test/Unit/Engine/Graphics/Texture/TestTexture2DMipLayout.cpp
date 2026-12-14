@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTexture2DMipLayout )
+
 using namespace sw;
 
 namespace
@@ -137,3 +139,5 @@ SW_TEST_CASE( Texture2DMipLayoutTest, DDSRowBlocksMatchTheirFormat )
         SW_EXPECT_TRUE_MSG( block._blockWidth == value._blockWidth && block._blockHeight == value._blockHeight && block._blockBytes == value._blockBytes, value._pName );
     }
 }
+
+SW_TEST_FILE_END()

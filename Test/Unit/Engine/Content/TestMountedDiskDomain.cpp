@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMountedDiskDomain )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -261,3 +263,5 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
     SW_REQUIRE_TRUE( writePath.has_value() );
     SW_EXPECT_TRUE( writePath->str() == domain.getFolder().str() );
 }
+
+SW_TEST_FILE_END()

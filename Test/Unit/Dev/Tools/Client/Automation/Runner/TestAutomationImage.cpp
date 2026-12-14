@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationImage )
+
 using namespace sw;
 
 namespace
@@ -398,3 +400,5 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareLargestDeepRegion )
     SW_EXPECT_EQUAL( 3u, difference->_largestDeepRegionPixels );
     SW_EXPECT_NEAR( 5.0 / 24.0, difference->_differingFraction, 0.0000001 );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileUtilBom )
+
 using namespace sw;
 
 /**
@@ -35,3 +37,5 @@ SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsBytesAndTextFiles )
     SW_EXPECT_TRUE( sw::FileUtil::readTextFile( bomFilePath, readText ).has_value() );
     SW_EXPECT_EQUAL( sw::string_view( "Hello UTF-8 BOM!" ), sw::string_view( readText.c_str() ) );
 }
+
+SW_TEST_FILE_END()

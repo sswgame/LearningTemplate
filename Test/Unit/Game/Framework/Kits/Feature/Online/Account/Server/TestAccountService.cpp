@@ -22,6 +22,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestAccountService )
+
 using namespace sw;
 
 namespace
@@ -730,3 +732,5 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     SW_EXPECT_EQUAL( OnlineError::kOk, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
 }
+
+SW_TEST_FILE_END()

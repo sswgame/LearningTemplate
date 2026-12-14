@@ -17,6 +17,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestNavMeshAsset )
+
 using namespace sw;
 
 namespace
@@ -431,3 +433,5 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     geometry.collectTriangles( float2{ -1.0f, -1.0f }, float2{ 1.0f, 1.0f }, listTriangle );
     SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestWebSocketAcceptTransport )
+
 // WebSocket 수락 장식자 — 업그레이드 응답(RFC 6455 의 예시 키) · 가린 클라이언트 프레임의 몸만 위로 · 서버 보내기는 이진 프레임 · 원시 스트림은 그대로 · 잘못된 요청은 400.
 // 루프백 망(I/O 스레드 없이 pollIO — 결정적)에서 "클라이언트" 는 감싸지 않은 전송이 바이트를 손으로 짠다(브라우저가 보낼 모양).
 
@@ -384,3 +386,5 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived().empty() );
     SW_EXPECT_TRUE( toText( rig._clientRecorder.copyReceived() ).find( "400 Bad Request" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

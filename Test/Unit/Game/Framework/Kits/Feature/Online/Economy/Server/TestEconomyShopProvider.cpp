@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEconomyShopProvider )
+
 using namespace sw;
 
 namespace
@@ -108,3 +110,5 @@ SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
     twoPrices._listPrice.push_back( twoPrices._listPrice[0] );
     SW_EXPECT_FALSE( EconomyShopPurchaseProvider::makeOffer( twoPrices, offer ) );
 }
+
+SW_TEST_FILE_END()

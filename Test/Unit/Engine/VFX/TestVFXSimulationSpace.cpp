@@ -20,6 +20,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXSimulationSpace )
+
 using namespace sw;
 
 namespace
@@ -271,3 +273,5 @@ SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags 
     SW_REQUIRE_EQUAL( size_t{ 1 }, sink._listRenderFlags.size() );
     SW_EXPECT_TRUE( sink._listRenderFlags[0] == hidden );
 }
+
+SW_TEST_FILE_END()

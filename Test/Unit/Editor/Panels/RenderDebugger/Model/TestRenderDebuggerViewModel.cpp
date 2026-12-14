@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderDebuggerViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -221,3 +223,5 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     SW_EXPECT_TRUE( state._bBufferReading == SW_FALSE );
     SW_EXPECT_EQUAL( 2u, state._bufferLayout.getRowCount( state._bufferContent._byte.size() ) );
 }
+
+SW_TEST_FILE_END()

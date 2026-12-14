@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBoneMaskHierarchy )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -153,3 +155,5 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     SW_REQUIRE_TRUE( loaded.computeBoneWeights( skeleton, listAfter ) );
     SW_EXPECT_TRUE( listBefore == listAfter );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEmote )
+
 using namespace sw;
 
 /** @brief [EmoteTest] 애니메이터가 없으면 오류이고, 폰 스키마에 없는 버튼을 적은 이모트도 오류다 */
@@ -38,3 +40,5 @@ SW_TEST_CASE( EmoteTest, ReportsMissingAnimatorAndUnknownButton )
     SW_EXPECT_TRUE( pEmote->getActiveState().empty() );
     SW_EXPECT_TRUE( pUnknown->getActiveState().empty() );
 }
+
+SW_TEST_FILE_END()

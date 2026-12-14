@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXParticleOrder )
+
 // 입자 순서 목록(PS-1) — 뷰 깊이는 먼 것부터, 반대편 눈은 순서를 뒤집고, 같은 깊이는 번호 순, 나이 순서는 눈을 보지 않는다. 구간은 목록 끝에 붙는다.
 
 using namespace sw;
@@ -141,3 +143,5 @@ SW_TEST_CASE( VFXParticleOrderTest, ManyParticlesKeepTheSameRule )
     }
     SW_EXPECT_TRUE( bYoung );
 }
+
+SW_TEST_FILE_END()

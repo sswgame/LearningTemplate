@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestFrameViewResources )
+
 // 자동 렌더 배율의 단계(RS-4) — 풀은 그대로 두고 그리는 사각형만 줄인다(할당 0), 지난 사각형 배율이 남아 히스토리를 지난 배율로 읽는다. 디바이스 없이 돈다.
 
 using namespace sw;
@@ -250,3 +252,5 @@ SW_TEST_CASE( FrameViewResourcesTest, ExtensionDeclarationsKeepAttachments )
     SW_EXPECT_TRUE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "DBufferB" ) );
 }
+
+SW_TEST_FILE_END()

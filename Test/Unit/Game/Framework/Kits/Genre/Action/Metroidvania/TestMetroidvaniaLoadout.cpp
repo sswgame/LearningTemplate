@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestMetroidvaniaLoadout )
+
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
 // MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원, 왕복. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
 // MetroidvaniaTrinketLoadoutTest — 부적(아이템 조각): 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복, 조각 없는 부적을 주는 줍는 것 거절. 키트 Game_Metroidvania(nogpu).
@@ -546,3 +548,5 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( clean, "MetroidvaniaTrinketLoadoutTest" ) );
     SW_EXPECT_TRUE( loadout.initialize( clean, items ) );
 }
+
+SW_TEST_FILE_END()

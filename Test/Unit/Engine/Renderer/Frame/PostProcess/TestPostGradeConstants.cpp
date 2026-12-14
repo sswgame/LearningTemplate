@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPostGradeConstants )
+
 using namespace sw;
 
 /** @brief [FramePostGradeTest] 기본 후처리 값은 그레이딩을 끈다 — 화이트 밸런스 단위 행렬, 범위 값 중립, LUT 없음 */
@@ -117,3 +119,5 @@ SW_TEST_CASE( FramePostGradeTest, TwoLUTsBlendByWeight )
     // 첫 LUT 무게 0(항등만 남는다)이면 LUT 를 걸지 않는다.
     SW_EXPECT_NEAR( 0.0f, PostGradeConstants::make( values, 16, 0, 0.0f )._lut._x, 0.0f );
 }
+
+SW_TEST_FILE_END()

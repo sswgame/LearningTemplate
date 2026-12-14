@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetPackIndex )
+
 using namespace sw;
 
 SW_TEST_CASE( AssetPackIndexTest, TextIsSortedByGUIDAndReadsBack )
@@ -46,3 +48,5 @@ SW_TEST_CASE( AssetPackIndexTest, RefusesRepeatedLinesAndOtherShapes )
     SW_EXPECT_FALSE( AssetPackIndex::parseText( "<AssetIndex formatVersion=\"0\"><Asset guid=\"nope\" path=\"a.xml\"/></AssetIndex>", "bad guid" ).has_value() );
     SW_EXPECT_FALSE( AssetPackIndex::parseText( "<Other formatVersion=\"0\"/>", "other root" ).has_value() );
 }
+
+SW_TEST_FILE_END()

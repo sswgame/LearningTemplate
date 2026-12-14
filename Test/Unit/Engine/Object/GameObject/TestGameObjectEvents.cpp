@@ -54,6 +54,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestGameObjectEvents )
+
 using namespace sw;
 
 namespace
@@ -196,5 +198,7 @@ SW_TEST_CASE( GameObjectEventsTest, RemovedComponentReleasesItsSubscription )
     SW_EXPECT_FALSE( pObject->findEvents()->_hitReceived.isBound() );
     SW_EXPECT_FALSE( pObject->findEvents()->_collisionBegin.isBound() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestGameObjectEvents.cpp.gen.inl"

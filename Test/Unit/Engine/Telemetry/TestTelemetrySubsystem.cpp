@@ -16,6 +16,8 @@
 #include <thread>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestTelemetrySubsystem )
+
 using namespace sw;
 
 namespace
@@ -312,3 +314,5 @@ SW_TEST_CASE( TelemetrySubsystemTest, HTTPUploaderSendsTheKeyFromASecretText )
     SW_EXPECT_TRUE( client._apiKey.empty() );
     SW_EXPECT_EQUAL( 2, client._callCount );
 }
+
+SW_TEST_FILE_END()

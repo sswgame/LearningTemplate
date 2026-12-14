@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScreenStabilityState )
+
 using namespace sw;
 
 SW_TEST_CASE( ScreenStabilityStateTest, ReadyWhenScreenAndJobsStable )
@@ -63,3 +65,5 @@ SW_TEST_CASE( ScreenStabilityStateTest, PendingJobsResetIdleMovement )
     (void)stability.advance( false, true );
     SW_EXPECT_TRUE( stability.isStalled() );
 }
+
+SW_TEST_FILE_END()

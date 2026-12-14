@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHISurfaceSwap )
+
 namespace
 {
     /** @brief recreateSurface 호출 수를 세고 정해 둔 결과를 돌려주는 테스트 표면입니다. */
@@ -63,3 +65,5 @@ SW_TEST_CASE( RHISurfaceSwapTest, SwapWithoutWindowRequirementLeavesTheSurface )
     SW_EXPECT_TRUE( sw::RHI::recreateSurfaceForSwap( nullptr, sw::RHIBackend::DirectX12, sw::RHIBackend::OpenGL ) );
     SW_EXPECT_EQUAL( 0u, surface._recreateCount );
 }
+
+SW_TEST_FILE_END()

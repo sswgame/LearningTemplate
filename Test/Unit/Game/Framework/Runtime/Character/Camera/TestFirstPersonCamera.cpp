@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFirstPersonCamera )
+
 using namespace sw;
 
 /**
@@ -32,3 +34,5 @@ SW_TEST_CASE( FirstPersonCameraTest, TruncatedStateLeavesEyeUntouched )
     SW_EXPECT_EQUAL( 7.0f, pCamera->getEyePosition()._x );
     SW_EXPECT_EQUAL( 9.0f, pCamera->getEyePosition()._z );
 }
+
+SW_TEST_FILE_END()

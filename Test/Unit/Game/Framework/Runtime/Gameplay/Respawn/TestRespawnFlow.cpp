@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Respawn/RespawnTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestRespawnFlow )
+
 // CheckpointStateTest — 켜기 규칙(처음 · 다시 쓰기 · 한 번뿐 · 앞으로만), 상태 바이트 왕복과 어긋난 바이트 거절.
 // RespawnRulesTest: `<Respawn>` 읽기와 틀린 규칙 거절. RespawnFlowTest: 정책 고르기 차례 · 제자리(안전 지점 · 낭떠러지) · 대기 · 자리 준비 · 무적 · 벌칙 · 고르기 시한 · 동료 부활 · 상태 왕복.
 
@@ -594,3 +596,5 @@ SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
     SW_EXPECT_FALSE( truncatedTarget.readState( truncated ) );
     SW_EXPECT_TRUE( truncatedTarget.getPhase() == sw::RespawnPhase::Alive );
 }
+
+SW_TEST_FILE_END()

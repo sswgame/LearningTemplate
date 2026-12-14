@@ -7,45 +7,45 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Math/DeterministicRandom32.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSH9Color )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 구면 조화 함수 테스트의 도우미입니다. */
+    struct SphericalHarmonicsTestInternal
     {
-        /** @brief 구면 조화 함수 테스트의 도우미입니다. */
-        struct SphericalHarmonicsTestInternal
+        static constexpr uint32 kSampleCount = 20000;
+        static constexpr uint32 kSeed        = 0x9E3779B9u;
+
+        /** @brief 균일 구 샘플로 "방향 @p toLight 쪽 반구만 복사휘도 @p radiance" 인 하늘을 투영합니다. */
+        static SH9Color projectHemisphere( const float3& toLight, const float3& radiance )
         {
-            static constexpr uint32 kSampleCount = 20000;
-            static constexpr uint32 kSeed        = 0x9E3779B9u;
-
-            /** @brief 균일 구 샘플로 "방향 @p toLight 쪽 반구만 복사휘도 @p radiance" 인 하늘을 투영합니다. */
-            static SH9Color projectHemisphere( const float3& toLight, const float3& radiance )
+            SH9Color              result{};
+            DeterministicRandom32 random{ kSeed };
+            const float32         weight = 4.0f * MathUtil::kPi / static_cast<float32>( kSampleCount );
+            for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
             {
-                SH9Color              result{};
-                DeterministicRandom32 random{ kSeed };
-                const float32         weight = 4.0f * MathUtil::kPi / static_cast<float32>( kSampleCount );
-                for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
-                {
-                    const float3 direction = SH9Color::makeUniformSphereDirection( random );
-                    if ( direction.dot( toLight ) > 0.0f )
-                        result.addSample( direction, radiance, weight );
-                }
-                return result;
+                const float3 direction = SH9Color::makeUniformSphereDirection( random );
+                if ( direction.dot( toLight ) > 0.0f )
+                    result.addSample( direction, radiance, weight );
             }
+            return result;
+        }
 
-            /** @brief 셰이더 `LightProbe::evaluateSphericalHarmonics` 와 같은 식으로 GPU 원소를 평가합니다(채널 하나). */
-            static float32 evaluateGPUChannel( const float4 ( &arrElement )[SH9Color::kGPUFloat4Count], uint32 channel, const float3& normal )
-            {
-                const float4& linear    = arrElement[channel];
-                const float4& quadratic = arrElement[3 + channel];
-                const float32 arrSquare[3]{ arrElement[6]._x, arrElement[6]._y, arrElement[6]._z };
-                const float32 linearTerm    = linear._x * normal._x + linear._y * normal._y + linear._z * normal._z + linear._w;
-                const float32 quadraticTerm = quadratic._x * normal._x * normal._y + quadratic._y * normal._y * normal._z + quadratic._z * normal._z * normal._z +
-                                              quadratic._w * normal._x * normal._z;
-                return linearTerm + quadraticTerm + arrSquare[channel] * ( normal._x * normal._x - normal._y * normal._y );
-            }
-        };
-    } // namespace
-} // namespace sw
+        /** @brief 셰이더 `LightProbe::evaluateSphericalHarmonics` 와 같은 식으로 GPU 원소를 평가합니다(채널 하나). */
+        static float32 evaluateGPUChannel( const float4 ( &arrElement )[SH9Color::kGPUFloat4Count], uint32 channel, const float3& normal )
+        {
+            const float4& linear    = arrElement[channel];
+            const float4& quadratic = arrElement[3 + channel];
+            const float32 arrSquare[3]{ arrElement[6]._x, arrElement[6]._y, arrElement[6]._z };
+            const float32 linearTerm    = linear._x * normal._x + linear._y * normal._y + linear._z * normal._z + linear._w;
+            const float32 quadraticTerm = quadratic._x * normal._x * normal._y + quadratic._y * normal._y * normal._z + quadratic._z * normal._z * normal._z +
+                                          quadratic._w * normal._x * normal._z;
+            return linearTerm + quadraticTerm + arrSquare[channel] * ( normal._x * normal._x - normal._y * normal._y );
+        }
+    };
+} // namespace
 
 /**
  * @brief [SphericalHarmonicsTest] 한 색 하늘은 어느 방향에서나 같은 복사휘도와 조도(π × 복사휘도)를 준다
@@ -94,7 +94,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, DirectionalLightPeaksTowardTheLight )
  */
 SW_TEST_CASE( SphericalHarmonicsTest, ProjectedHemisphereMatchesTheAnalyticIrradiance )
 {
-    using Internal = sw::SphericalHarmonicsTestInternal;
+    using Internal = SphericalHarmonicsTestInternal;
     const sw::float3   up{ 0.0f, 1.0f, 0.0f };
     const sw::SH9Color color = Internal::projectHemisphere( up, sw::float3{ 1.0f, 1.0f, 1.0f } );
     const float32      pi    = sw::MathUtil::kPi;
@@ -108,7 +108,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectedHemisphereMatchesTheAnalyticIrrad
  */
 SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
 {
-    using Internal = sw::SphericalHarmonicsTestInternal;
+    using Internal = SphericalHarmonicsTestInternal;
     const sw::float3   up{ 0.0f, 1.0f, 0.0f };
     const sw::SH9Color first  = Internal::projectHemisphere( up, sw::float3{ 1.0f, 0.5f, 0.25f } );
     const sw::SH9Color second = Internal::projectHemisphere( up, sw::float3{ 1.0f, 0.5f, 0.25f } );
@@ -129,7 +129,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
  */
 SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
 {
-    using Internal     = sw::SphericalHarmonicsTestInternal;
+    using Internal     = SphericalHarmonicsTestInternal;
     sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalize(), sw::float3{ 0.9f, 0.6f, 0.3f } );
     color.add( sw::SH9Color::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
     sw::float4 arrElement[sw::SH9Color::kGPUFloat4Count];
@@ -151,3 +151,5 @@ SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
         SW_EXPECT_NEAR( expected._z, Internal::evaluateGPUChannel( arrElement, 2, normal ), 1e-4f );
     }
 }
+
+SW_TEST_FILE_END()

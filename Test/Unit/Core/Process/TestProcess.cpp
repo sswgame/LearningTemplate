@@ -28,6 +28,8 @@
     #error "Unsupported platform"
 #endif
 
+SW_TEST_FILE_BEGIN( TestProcess )
+
 /**
  * @brief 프로세스 생성 및 표준 출력 라인 읽기
  */
@@ -765,3 +767,5 @@ SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
     SW_EXPECT_FALSE_MSG( sw::Process::waitForDetachedExit( *detached, 100 ), "2 초 도는 명령이 0.1 초 안에 끝났다고 했다 — id 가 가운데 프로세스를 가리킨다" );
     SW_EXPECT_TRUE( sw::Process::waitForDetachedExit( *detached, 20000 ) );
 }
+
+SW_TEST_FILE_END()

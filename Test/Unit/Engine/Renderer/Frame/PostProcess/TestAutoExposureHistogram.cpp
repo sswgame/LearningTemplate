@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutoExposureHistogram )
+
 // 자동 노출 히스토그램(auto_exposure.hlsl 과 같은 식) — log2 휘도 칸 고르기와 백분위 컷 평균.
 
 using namespace sw;
@@ -63,3 +65,5 @@ SW_TEST_CASE( AutoExposureHistogramTest, SingleLuminanceRoundTripsToItsBinCenter
     SW_EXPECT_NEAR( -10.0f + ( static_cast<float32>( bin ) + 0.5f ) * binWidth, FrameAutoExposure::computeHistogramPercentileMeanLog( listBin, -10.0f, 6.0f, 10.0f, 90.0f ), 1.0e-5f );
     SW_EXPECT_NEAR( MathUtil::log2( 0.18f ), FrameAutoExposure::computeHistogramPercentileMeanLog( listBin, -10.0f, 6.0f, 10.0f, 90.0f ), binWidth * 0.5f );
 }
+
+SW_TEST_FILE_END()

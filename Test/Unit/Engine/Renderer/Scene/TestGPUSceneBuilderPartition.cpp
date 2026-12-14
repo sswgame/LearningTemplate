@@ -77,6 +77,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
+
 using namespace sw;
 
 /**
@@ -199,3 +201,5 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
     SW_EXPECT_EQUAL( layer5, uploaded );
 }
+
+SW_TEST_FILE_END()

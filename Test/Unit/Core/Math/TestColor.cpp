@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestColor )
+
 using namespace sw;
 
 /**
@@ -196,3 +198,5 @@ SW_TEST_CASE( ColorTest, TemperatureKeepsLuminanceAndWarmsLowKelvin )
     const float3 limit   = Color::fromTemperature( 15000.0f );
     SW_EXPECT_NEAR( limit._z, clamped._z, 0.0f );
 }
+
+SW_TEST_FILE_END()

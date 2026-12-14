@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestConsentLink )
+
 using namespace sw;
 
 namespace
@@ -65,3 +67,5 @@ SW_TEST_CASE( ConsentLinkTest, UnreadableValueIsNarrowest )
     SW_EXPECT_TRUE( listConsent[0] == 0 );
     SW_EXPECT_TRUE( listConsent[1] == 0 );
 }
+
+SW_TEST_FILE_END()

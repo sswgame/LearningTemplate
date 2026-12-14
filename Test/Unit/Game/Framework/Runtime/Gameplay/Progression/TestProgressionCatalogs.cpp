@@ -17,6 +17,8 @@
 
 #include <cmath>
 
+SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
+
 using namespace sw;
 
 /** @brief [ProgressionCatalogsTest] 통계 — 종류는 열거자 이름, 이름을 적지 않으면 id, 상한은 `max` */
@@ -201,3 +203,5 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverfl
     state.setValue( hashed_string( "Stranger" ), MathUtil::kMaxInt32 ); // 카탈로그에 없는 id 는 0..1000
     SW_EXPECT_EQUAL( 1000, state.getValue( hashed_string( "Stranger" ) ) );
 }
+
+SW_TEST_FILE_END()

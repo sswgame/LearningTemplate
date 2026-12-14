@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRagdollSpawnStateReset )
+
 using namespace sw;
 
 /** @brief [RagdollSpawnStateResetTest] 갓 스폰한 래그돌은 되돌려도 그대로이다 — 풀이 처음 만든 인스턴스로 계약을 확인할 때 아무것도 바꾸지 않는다 */
@@ -70,3 +72,5 @@ SW_TEST_CASE( RagdollSpawnStateResetTest, RagdollWithoutASkeletalMeshIsReported 
     manager.beginPlay();
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

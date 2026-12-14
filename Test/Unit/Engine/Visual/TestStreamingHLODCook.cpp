@@ -19,6 +19,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestStreamingHLODCook )
+
 using namespace sw;
 
 namespace
@@ -327,3 +329,5 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         SW_EXPECT_EQUAL( mergeMaxInstanceCount == 0 ? 0u : 1u, mergedCount );
     }
 }
+
+SW_TEST_FILE_END()

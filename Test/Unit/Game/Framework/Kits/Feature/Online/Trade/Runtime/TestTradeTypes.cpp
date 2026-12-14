@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTradeTypes )
+
 using namespace sw;
 
 /** @brief [TradeTypesTest] 쪽 번호는 계정으로 찾고, 거래 밖 · 무효 계정은 없음이다. 두 쪽이 모두 확정해야 확정이다 */
@@ -24,3 +26,5 @@ SW_TEST_CASE( TradeTypesTest, FindsSideByAccountAndNeedsBothConfirmations )
     snapshot._arrSide[1]._bConfirmed = SW_TRUE;
     SW_EXPECT_TRUE( snapshot.isBothConfirmed() );
 }
+
+SW_TEST_FILE_END()

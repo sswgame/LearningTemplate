@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestReserveUniquePath )
+
 using namespace sw;
 
 SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
@@ -78,3 +80,5 @@ SW_TEST_CASE( ReserveUniquePathTest, GivesUpAfterTheLastAttempt )
     SW_EXPECT_LOG( "File.CreateFailed" );
     SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder, 1 ).empty() );
 }
+
+SW_TEST_FILE_END()

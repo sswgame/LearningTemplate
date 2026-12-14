@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationGraphLayerEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -66,3 +68,5 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, EmptyPresetEmbedsTheEntries )
     SW_EXPECT_TRUE( AnimationGraphLayerEditModel::applyMaskPreset( mask, "" ) == BoneMaskPresetResult::Embedded );
     SW_EXPECT_TRUE( mask._filePath.empty() );
 }
+
+SW_TEST_FILE_END()

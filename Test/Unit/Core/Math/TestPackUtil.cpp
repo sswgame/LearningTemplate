@@ -7,27 +7,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    namespace
-    {
-        /** @brief 패킹 테스트의 도우미입니다. */
-        struct PackUtilTestInternal
-        {
-            static constexpr uint32 kQuietNaNBits = 0x7FC00000u;
+SW_TEST_FILE_BEGIN( TestPackUtil )
+using namespace sw;
 
-            /** @brief 셰이더 짝(`Content/engine/shaders/pack.hlsli`)의 본문입니다. 프로젝트 루트가 없으면 빈 글입니다. */
-            static string readShaderPair()
-            {
-                const AbsolutePath projectRoot = ProcessRoots::get()._project;
-                string             text;
-                if ( projectRoot.empty() == false )
-                    std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( "pack.hlsli" ), text ).has_value();
-                return text;
-            }
-        };
-    } // namespace
-} // namespace sw
+namespace
+{
+    /** @brief 패킹 테스트의 도우미입니다. */
+    struct PackUtilTestInternal
+    {
+        static constexpr uint32 kQuietNaNBits = 0x7FC00000u;
+
+        /** @brief 셰이더 짝(`Content/engine/shaders/pack.hlsli`)의 본문입니다. 프로젝트 루트가 없으면 빈 글입니다. */
+        static string readShaderPair()
+        {
+            const AbsolutePath projectRoot = ProcessRoots::get()._project;
+            string             text;
+            if ( projectRoot.empty() == false )
+                std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( "pack.hlsli" ), text ).has_value();
+            return text;
+        }
+    };
+} // namespace
 
 using namespace sw;
 using Internal = PackUtilTestInternal;
@@ -199,3 +199,5 @@ SW_TEST_CASE( PackUtilTest, ShaderPairDefinesSameFunctions )
     SW_EXPECT_TRUE( text.find( "absoluteBits >= 0x477FF000u" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "absoluteBits > 0x33000000u" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

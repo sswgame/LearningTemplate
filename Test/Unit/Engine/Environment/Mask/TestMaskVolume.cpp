@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaskVolume )
+
 // 마스크 볼륨 — 게임 질의(채널 · 모양 · 붙은 오브젝트의 회전 · 배율), GPU 원소, 물속 판정 · 식생 배치가 볼륨을 따르는지.
 
 using namespace sw;
@@ -178,3 +180,5 @@ SW_TEST_CASE( MaskVolumeTest, UnderwaterChannelKeepsHullDry )
     SW_EXPECT_NEAR( 0.5f, depth, 1.0e-5f );
     SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, outside, fog ) );
 }
+
+SW_TEST_FILE_END()

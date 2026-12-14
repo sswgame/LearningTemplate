@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRetargetProfileEdit )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -292,3 +294,5 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, FrameSphereHoldsEveryBoneAndAMissing
     SW_EXPECT_NEAR( 2.5f, center._y, 1e-4f ); // 본은 1 ~ 4 m 높이에 있다
     SW_EXPECT_NEAR( 1.5f * RetargetPreviewViewModel::kFramePadding, radius, 1e-4f );
 }
+
+SW_TEST_FILE_END()

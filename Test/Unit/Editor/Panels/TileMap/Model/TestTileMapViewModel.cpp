@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileMapViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -754,3 +756,5 @@ SW_TEST_CASE( TileMapViewModelTest, EditOperationNotifiesOnceWithModelName )
     SW_EXPECT_FALSE( document.removeSelectedDataLayer() ); // 고른 데이터 레이어가 없다 — 바뀐 것이 없다
     SW_EXPECT_EQUAL( count, 1u );
 }
+
+SW_TEST_FILE_END()

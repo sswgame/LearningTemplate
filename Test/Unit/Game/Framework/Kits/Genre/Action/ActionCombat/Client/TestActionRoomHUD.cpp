@@ -19,6 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestActionRoomHUD )
+
 using namespace sw;
 
 /** @brief [ActionCombatRoomHUDTest] 문이 잠긴 동안 잠김 표시가, 방을 비우면 알림과 카메라 흔들림(보스는 두 배)이 나고 알림은 시간이 지나면 사라진다 */
@@ -98,3 +100,5 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
     SW_EXPECT_EQUAL( pTarget->getObjectID(), listShake[0]._sourceObjectID );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

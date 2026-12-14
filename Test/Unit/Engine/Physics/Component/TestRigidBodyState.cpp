@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigidBodyState )
+
 using namespace sw;
 
 /** @brief [RigidBodyStateTest] 멈춘 바디는 빈 바이트이고, 되돌린 속도는 바디가 서기 전에 다시 떠도 같은 바이트다 */
@@ -78,3 +80,5 @@ SW_TEST_CASE( RigidBodyStateTest, KinematicVelocity2DStaysOutOfTheStateHash )
     }
     SW_EXPECT_TRUE( fold( *pMoving ) != fold( *pResting ) );
 }
+
+SW_TEST_FILE_END()

@@ -26,6 +26,8 @@
     #include <unistd.h>
 #endif
 
+SW_TEST_FILE_BEGIN( TestFile )
+
 // 파일 도우미 — 경로 문자열(이름 · 폴더 · 확장자 · 절대 판정), 읽기 · 쓰기(대소문자 · 한글 경로 · 원자적 바꿔 끼우기 · 실패 · 범위),
 // 폴더 만들기 · 막힌 폴더, 스탬프, 수집 · 순회, 읽기 전용, 대소문자 무시 풀기, 덧붙이기, 쓰기 게이트.
 
@@ -1257,3 +1259,5 @@ SW_TEST_CASE( FileTest, ExternalChangesAdvanceBothEpochs )
     SW_EXPECT_TRUE( sw::FileUtil::getCreationEpoch() > creationEpoch );
     SW_EXPECT_TRUE( sw::FileUtil::getRemovalEpoch() > removalEpoch );
 }
+
+SW_TEST_FILE_END()

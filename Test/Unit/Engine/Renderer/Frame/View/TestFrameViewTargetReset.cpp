@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameViewTargetReset )
+
 using namespace sw;
 
 /**
@@ -37,3 +39,5 @@ SW_TEST_CASE( FrameViewTargetResetTest, ResetStateKeepsPoolAndAddress )
     SW_EXPECT_TRUE( view._previousRectScale._x == 1.0f && view._previousRectScale._y == 1.0f );
     SW_EXPECT_TRUE( view._listPassDisabled.empty() );
 }
+
+SW_TEST_FILE_END()

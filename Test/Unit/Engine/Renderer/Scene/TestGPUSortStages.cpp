@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <numeric>
 
+SW_TEST_FILE_BEGIN( TestGPUSortStages )
+
 using namespace sw;
 
 namespace
@@ -120,3 +122,5 @@ SW_TEST_CASE( GPUSortStageTest, StagesSortEveryCount )
         }
     }
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
+SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -190,3 +192,5 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
     textures.linkDevice( pPreviousDevice );
     SW_EXPECT_EQUAL( declaredBefore, declaredAfter );
 }
+
+SW_TEST_FILE_END()

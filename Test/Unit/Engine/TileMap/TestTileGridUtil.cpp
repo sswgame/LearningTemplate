@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileGridUtil )
+
 /**
  * @brief [TileGridUtilTest] 병합 사각형은 단단한 칸을 하나도 빠짐없이 꼭 한 번 덮고 빈 칸은 덮지 않으며, 칸마다 상자보다 훨씬 적다
  * @details ㄱ 자(위 한 줄 · 왼쪽 세로 · 오른아래 한 칸): 위 줄 3 칸이 하나, 왼쪽 아래 2 칸이 하나, 외딴 칸 하나 — 사각형 셋(칸 여섯). 벽 16 × 16 의 테두리는
@@ -126,3 +128,5 @@ SW_TEST_CASE( TileGridUtilTest, ChunkGridSplitsTheMapRowMajorWithShorterEdgeChun
     SW_EXPECT_EQUAL( 0u, outsideCount );
     SW_EXPECT_EQUAL( 0u, duplicateCount );
 }
+
+SW_TEST_FILE_END()

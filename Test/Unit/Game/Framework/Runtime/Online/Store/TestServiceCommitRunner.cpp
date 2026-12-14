@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestServiceCommitRunner )
+
 // ServiceCommitRunnerTest — 커밋의 유일한 길: 충돌이면 시도 함수를 다시 부르고 시도마다 다시 읽으며, 상한까지 충돌하면 답은 kBusy 하나이고 로그를 남기고, 적용됐는지 모르는 실패는 다시 하지 않는다.
 
 using namespace sw;
@@ -117,3 +119,5 @@ SW_TEST_CASE( ServiceCommitRunnerTest, EveryAttemptReadsAgain )
     SW_EXPECT_EQUAL( 2, attemptCount );
     SW_EXPECT_EQUAL( size_t{ 3 }, readRowSize( database ) );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNavMeshObstacleScale )
+
 using namespace sw;
 
 /**
@@ -40,3 +42,5 @@ SW_TEST_CASE( NavMeshObstacleScaleTest, RotatedObstacleKeepsExactExtents )
         SW_EXPECT_TRUE( desc._halfExtents._x == 1.0f && desc._halfExtents._y == 1.5f && desc._halfExtents._z == 0.5f );
     }
 }
+
+SW_TEST_FILE_END()

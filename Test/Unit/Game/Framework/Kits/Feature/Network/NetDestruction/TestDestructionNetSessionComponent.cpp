@@ -66,6 +66,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestDestructionNetSessionComponent )
+
 // DestructionNetSessionComponentTest — 씬의 넷 링크(서버)에 붙은 파괴 세션이 틱 뒤 큐에서 프레임마다 한 번 복제를 돌리는지 본다(틱은 델타만 적는다).
 // 관측점: 같은 틱 그룹에서 세션의 주 틱 뒤에 도는 서브틱이 세션 번호를 읽는다 — 틱 안에서 복제하면 오른 번호, 틱 뒤 큐면 오르기 전 번호가 보인다.
 
@@ -288,5 +290,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     SW_EXPECT_EQUAL( uint64{ 2 }, server.getStats()._snapshotCount ); // 한 요청에 한 번만 간다
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()
 
 #include "TestDestructionNetSessionComponent.cpp.gen.inl"

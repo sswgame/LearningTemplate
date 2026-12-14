@@ -6,6 +6,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIRingBounds )
+
 using namespace sw;
 
 /**
@@ -43,3 +45,5 @@ SW_TEST_CASE( RHIRingBoundsTest, TimestampRingSeparatesComputeQueueSlots )
     SW_EXPECT_FALSE( ring.getSlotMask( 1 ).any() );
     SW_EXPECT_FALSE( ring.getComputeQueueMask( 1 ).any() );
 }
+
+SW_TEST_FILE_END()

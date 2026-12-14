@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRegistrationListOwned )
+
 using namespace sw;
 
 namespace
@@ -94,3 +96,5 @@ SW_TEST_CASE( RegistrationListOwnedTest, OwnedItemsRejectDuplicatesAndRemoveKeep
     SW_EXPECT_NULL( registry.findByName( "b" ) );
     SW_EXPECT_EQUAL( 2u, registry.getCount() );
 }
+
+SW_TEST_FILE_END()

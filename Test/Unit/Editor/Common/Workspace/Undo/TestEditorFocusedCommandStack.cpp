@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorFocusedCommandStack )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -75,3 +77,5 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, ClosedRememberedPanelFallsBackToMai
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kHistoryWindow, listPanel, "document", &mainStack ) == &mainStack );
     SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, listPanel, "document", &mainStack ) == &mainStack );
 }
+
+SW_TEST_FILE_END()

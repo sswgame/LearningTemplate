@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameSceneSubsystem )
+
 using namespace sw;
 
 /**
@@ -32,3 +34,5 @@ SW_TEST_CASE( GameSceneSubsystemTest, TitleSceneMatchesAsAssetID )
     SW_EXPECT_TRUE( flow.isTitleScene( "game\\probe\\maps\\title.scene.xml" ) );
     SW_EXPECT_FALSE( flow.isTitleScene( "game/probe/maps/start.scene.xml" ) );
 }
+
+SW_TEST_FILE_END()

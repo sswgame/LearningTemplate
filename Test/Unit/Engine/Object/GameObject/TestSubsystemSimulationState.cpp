@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSubsystemSimulationState )
+
 using namespace sw;
 
 namespace
@@ -296,3 +298,5 @@ SW_TEST_CASE( SceneSimulationStateTest, OtherVersionIsRejected )
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Version" );
     SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
 }
+
+SW_TEST_FILE_END()

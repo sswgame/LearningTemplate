@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestGlyphAtlas )
+
 namespace
 {
     struct GlyphAtlasTestUtil
@@ -566,3 +568,5 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemoveFaceDropsOnlyThatFace )
     SW_EXPECT_NOT_NULL( cache.getOrCreateGlyph( closedFace, 'A', 2 )._pGlyph ); // 닫은 면의 번호 — 새로 만든다
     SW_EXPECT_EQUAL( rasterizedBefore + 1, rasterizer.getRasterizeCount() );
 }
+
+SW_TEST_FILE_END()

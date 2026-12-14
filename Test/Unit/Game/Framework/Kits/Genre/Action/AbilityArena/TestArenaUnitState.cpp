@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+SW_TEST_FILE_BEGIN( TestArenaUnitState )
+
 using namespace sw;
 
 /** @brief [ArenaUnitStateTest] 몸 바이트를 다시 세운 몸에 입히면 바라보는 쪽이 저장한 몸과 같다(유닛 컴포넌트 코덱이 올라 있다) */
@@ -48,3 +50,5 @@ SW_TEST_CASE( ArenaUnitStateTest, RestoredBodyFacesTheSavedWay )
     SW_REQUIRE_TRUE( pRebuiltMesh != nullptr );
     SW_EXPECT_EQUAL( MathUtil::atan2( savedFacing._x, savedFacing._z ), pRebuiltMesh->getLocalRotation()._y );
 }
+
+SW_TEST_FILE_END()

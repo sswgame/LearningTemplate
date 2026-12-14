@@ -14,6 +14,8 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
+SW_TEST_FILE_BEGIN( TestThemeParkReadState )
+
 // ThemeParkReadStateTest — 놀이공원 상태 바이트의 신뢰 경계: 음수 · 범위 밖 값, 손님과 맞지 않는 줄과 탑승자를 거절하고 공원을 그대로 둔다.
 // 꾸민 바이트의 리플렉션 칸은 공원 하나의 칸을 바꿔 코덱으로 쓰고, 입장료 · 운행 시간 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
@@ -348,3 +350,5 @@ SW_TEST_CASE( ThemeParkSimulationTest, RejectsZeroDivisorSettings )
     SW_EXPECT_FALSE( park.initialize( noSeed, wallet, walkGrid ) );
     SW_EXPECT_TRUE( park.initialize( sw::ThemeParkTestRules::make(), wallet, walkGrid ) );
 }
+
+SW_TEST_FILE_END()

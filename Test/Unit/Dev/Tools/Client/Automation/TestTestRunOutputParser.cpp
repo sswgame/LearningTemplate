@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestRunner.h"
 
+SW_TEST_FILE_BEGIN( TestTestRunOutputParser )
+
 using namespace sw;
 
 SW_TEST_CASE( TestRunOutputParserTest, EditorScenariosTurnTheEditorOn )
@@ -84,3 +86,5 @@ SW_TEST_CASE( TestRunOutputParserTest, DeclaredErrorLinesAreNotCounted )
     const vector<string> listLine{ "12:00:00 [Error] Core - declared one", "12:00:00 [Error] Core - declared two", "12:00:01 [Error] Core - real", string( declaredLine.view() ) };
     SW_EXPECT_EQUAL( 1u, TestRunOutputParser::countUndeclaredErrorLines( listLine ) );
 }
+
+SW_TEST_FILE_END()

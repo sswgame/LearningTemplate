@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSurfaceReaction )
+
 using namespace sw;
 
 namespace
@@ -228,3 +230,5 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );
     SW_EXPECT_TRUE( listDecal.back() == listHandle[3] );
 }
+
+SW_TEST_FILE_END()

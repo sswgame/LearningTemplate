@@ -19,6 +19,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabEditorViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -130,3 +132,5 @@ SW_TEST_CASE( PrefabEditorViewModelTest, IsolationFollowsAMovedPrefab )
     isolation.remapPath( "game/a/inner.prefab.xml", "game/b/inner.prefab.xml" );
     SW_EXPECT_TRUE( isolation.getPrefabPath() == "game/b/inner.prefab.xml" );
 }
+
+SW_TEST_FILE_END()

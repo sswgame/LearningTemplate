@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorViewportMouseCapture )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -43,3 +45,5 @@ SW_TEST_CASE( EditorViewportMouseCaptureTest, IsCapturedByFollowsTheCurrentOwner
     SW_EXPECT_FALSE( EditorViewportMouseCapture::isCapturedBy( &ownerB ) );
     SW_EXPECT_FALSE( EditorViewportMouseCapture::isCaptured() );
 }
+
+SW_TEST_FILE_END()

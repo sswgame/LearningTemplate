@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestReportWriter.h"
 
+SW_TEST_FILE_BEGIN( TestTestReportWriter )
+
 using namespace sw;
 
 SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
@@ -46,3 +48,5 @@ SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
     SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"kind\":\"Scenario\",\"run\":{},\"items\":[{\"name\":\"hang\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"failures\":[]" ) );
 }
+
+SW_TEST_FILE_END()

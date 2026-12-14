@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioSurround )
+
 namespace
 {
     struct AudioSurroundTestInternal
@@ -253,3 +255,5 @@ SW_TEST_CASE( AudioSurroundTest, BinauralDelaysAndShadowsTheFarEar )
         SW_EXPECT_NEAR( arrLeft[frameIndex], arrRight[frameIndex], 1e-6f );
     }
 }
+
+SW_TEST_FILE_END()

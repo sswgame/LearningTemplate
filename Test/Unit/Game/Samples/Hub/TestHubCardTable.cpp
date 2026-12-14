@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
+SW_TEST_FILE_BEGIN( TestHubCardTable )
+
 using namespace sw;
 using test::FakeNetPeers;
 
@@ -285,3 +287,5 @@ SW_TEST_CASE( HubCardHUDTest, CardsAreShownAsStringTableText )
     SW_EXPECT_TRUE( viewModel.getHand().find( "HubCard.Card" ) != string::npos );
     SW_EXPECT_TRUE( viewModel.getHand().find( "HubCard.WildDrawFour" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

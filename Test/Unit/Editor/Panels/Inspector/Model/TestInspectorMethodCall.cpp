@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestInspectorMethodCall )
+
 // InspectorMethodCallTest — 인스펙터의 FUNCTION 호출. 인자 칸(내장 표 위젯 값)은 `ReflectedValue` 로 넘어가 인자 타입으로 바뀌고,
 // 결과 갈래(`ReflectCallResult`) · 반환 글 · 실패 수/대상 수가 결과 칸에 남는다(엔진 테스트 타입 `InvokeDemoSubject` 로 본다 — 씬 밖 대상이라 바로 부른다).
 
@@ -158,3 +160,5 @@ SW_TEST_CASE( InspectorMethodCallTest, ActionFavoriteKeyAndLookup )
     SW_EXPECT_TRUE( model.isActionFavorite( *pType, *pHeal ) );
     model.setActionFavorites( nullptr );
 }
+
+SW_TEST_FILE_END()

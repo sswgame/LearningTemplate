@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScheduleDebugViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -86,3 +88,5 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     SW_EXPECT_TRUE( state._rawTimeline.empty() );
     SW_EXPECT_EQUAL( state._nowMinute, state._previewMinute );
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 #include "Foundation/File/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
+
 using namespace sw;
 
 namespace
@@ -225,3 +227,5 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeBundledRead )
     SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
     io.shutdown();
 }
+
+SW_TEST_FILE_END()

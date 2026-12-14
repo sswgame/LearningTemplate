@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetSimSampleGame )
+
 // NetSimSampleGameTest — 본보기 게임을 화면 없는 하니스(월드가 씬을 가진다)로 돌린다: 연결마다 아바타 하나, 초점 월드의 입력만 움직임, 아레나 벽, 클라이언트 수렴, 이탈의 뒷정리(에디터 케이스).
 
 using namespace sw;
@@ -161,3 +163,5 @@ SW_TEST_CASE( NetSimSampleGameTest, LeavingClientsAvatarIsRemoved, ._timeout = D
     }
     SW_EXPECT_EQUAL( 1, clientAvatarCount );
 }
+
+SW_TEST_FILE_END()

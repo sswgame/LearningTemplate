@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProjectSettingsJSONDocument )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -272,3 +274,5 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
     SW_REQUIRE_TRUE( document.restoreText( text ) );
     SW_EXPECT_FALSE( document.isUnsaved() ); // 디스크와 같은 글이면 바뀐 것이 없다
 }
+
+SW_TEST_FILE_END()

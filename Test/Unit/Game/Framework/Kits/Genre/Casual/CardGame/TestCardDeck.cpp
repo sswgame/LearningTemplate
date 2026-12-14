@@ -8,6 +8,8 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
+SW_TEST_FILE_BEGIN( TestCardDeck )
+
 // CardDeckTest — 카드 게임 공통: 트럼프 덱 구성, 더미의 뽑기 · 옮기기(순서 뒤집힘) · 번호로 빼기 · 맨 아래 끼우기, 씨앗 셔플의 결정성,
 // 돌아가며 나누기와 모자란 덱, 행동 바이트(10 B, 리틀 엔디언, 태그) 왕복과 거절, 더미 상태 왕복과 깨진 상태. 키트 Game_CardGame(nogpu).
 
@@ -243,3 +245,5 @@ SW_TEST_CASE( CardDeckTest, SecretShuffleFollowsTheKey )
     SW_EXPECT_FALSE( base.getCards() == makeSecretDeck( 1, 6, 0 ).getCards() );
     SW_EXPECT_FALSE( base.getCards() == makeSecretDeck( 1, 5, 1 ).getCards() );
 }
+
+SW_TEST_FILE_END()

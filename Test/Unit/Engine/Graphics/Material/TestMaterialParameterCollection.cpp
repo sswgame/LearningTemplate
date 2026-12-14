@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialParameterCollection )
+
 using namespace sw;
 
 namespace
@@ -220,3 +222,5 @@ SW_TEST_CASE( MaterialParameterCollectionTest, MaterialPropertyReadsTheBinding )
     SW_EXPECT_EQUAL( string( "game/x.matparams.xml" ), property._collectionPath );
     SW_EXPECT_EQUAL( string( "Tint" ), property._collectionParameter );
 }
+
+SW_TEST_FILE_END()

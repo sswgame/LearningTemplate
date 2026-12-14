@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickDamageHealth )
+
 using namespace sw;
 
 namespace
@@ -106,3 +108,5 @@ SW_TEST_CASE( GimmickDamageHealthTest, DestructibleStageMustNotBeNegative )
     PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ pComponent }, "", listError );
     SW_EXPECT_EQUAL( size_t( 1 ), listError.size() );
 }
+
+SW_TEST_FILE_END()

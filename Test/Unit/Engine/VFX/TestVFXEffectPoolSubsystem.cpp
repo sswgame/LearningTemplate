@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXEffectPoolSubsystem )
+
 using namespace sw;
 
 /**
@@ -40,3 +42,5 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
     pool.onSceneCleared();
     SW_EXPECT_EQUAL( 0u, pool.getPlayCount( splashKey ) );
 }
+
+SW_TEST_FILE_END()

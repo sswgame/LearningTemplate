@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIResourceFront )
+
 using namespace sw;
 
 namespace
@@ -238,3 +240,5 @@ SW_TEST_CASE( RHIResourceFrontTest, ReleasingAnIndexTwiceIsReported )
     factory._releasedIndex = RHIBufferSRVIndex{ 3 };
     factory.unregisterBindlessResource( RHIBufferSRVIndex{ 3 } );
 }
+
+SW_TEST_FILE_END()

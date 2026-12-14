@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModuleCatalogLoader )
+
 using namespace sw;
 
 /**
@@ -30,3 +32,5 @@ SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsManifestsBesideTheExecutable )
         SW_EXPECT_FALSE( resolution._listInactive[index]._name < resolution._listInactive[index - 1]._name );
     }
 }
+
+SW_TEST_FILE_END()

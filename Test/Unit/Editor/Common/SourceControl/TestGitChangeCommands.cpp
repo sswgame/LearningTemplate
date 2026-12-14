@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGitChangeCommands )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -62,3 +64,5 @@ SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
     const ProcessCommand revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
     SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
 }
+
+SW_TEST_FILE_END()

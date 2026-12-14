@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestChatTypes )
+
 using namespace sw;
 
 /** @brief [ChatTypesTest] 종류 표의 모양이 종류를 정하고, 이름 없는 id · 모르는 모양 · 숫자 칸이 아닌 길드 id · 허락하지 않은 글자 · 상한 + 1 은 거절한다 */
@@ -74,3 +76,5 @@ SW_TEST_CASE( ChatTypesTest, ScreenReferenceEmptiesWhenTheModelIsDestroyed )
     }
     SW_EXPECT_NULL( reference.get() );
 }
+
+SW_TEST_FILE_END()

@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestUIInputConsumption )
+
 using namespace sw;
 
 namespace
@@ -215,3 +217,5 @@ SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
     router.shutdown();
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

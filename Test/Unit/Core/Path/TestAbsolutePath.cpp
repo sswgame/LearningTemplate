@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAbsolutePath )
+
 // 엄격한 절대 경로 판정: 드라이브 상대 · 드라이브 없는 루트 · 상대 경로는 거절한다.
 
 using namespace sw;
@@ -252,3 +254,5 @@ SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
     SW_EXPECT_EQUAL( PathRules::kPathsAreCaseInsensitive, upper->isSamePath( *lower ) );
     SW_EXPECT_FALSE( *upper == *lower ); // `==` 는 정렬과 같은 바이트 비교로 남는다
 }
+
+SW_TEST_FILE_END()

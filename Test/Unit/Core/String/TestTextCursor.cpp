@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTextCursor )
+
 using namespace sw;
 
 /** @brief [TextCursorTest] 공백을 건너뛰고 기호 · 낱말 · 식별자를 차례로 먹는다. 낱말 뒤에 글자가 붙으면 맞지 않는다 */
@@ -76,3 +78,5 @@ SW_TEST_CASE( TextCursorTest, ReportsLineAndColumn )
     cursor.setPosition( 1000 ); // 글 밖은 끝
     SW_EXPECT_TRUE( cursor.isAtEnd() );
 }
+
+SW_TEST_FILE_END()

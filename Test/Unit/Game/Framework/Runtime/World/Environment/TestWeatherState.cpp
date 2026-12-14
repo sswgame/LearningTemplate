@@ -15,6 +15,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestWeatherState )
+
 using namespace sw;
 
 namespace
@@ -358,3 +360,5 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
     SW_EXPECT_NEAR( 4.0f, pWind->makeSettings()._speed, 1.0e-6f );
     SW_EXPECT_FALSE( writer.isSoundPlaying( hashed_string( "Weather.Rain" ) ) );
 }
+
+SW_TEST_FILE_END()

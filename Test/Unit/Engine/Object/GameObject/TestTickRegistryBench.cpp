@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestTickRegistryBench )
+
 using namespace sw;
 
 namespace
@@ -197,3 +199,5 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
         }
     }
 }
+
+SW_TEST_FILE_END()

@@ -18,6 +18,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestTurret )
+
 // TurretTest — 포탑이 탄도 계산(`Ballistics`)을 묶어 쓰는 길(`TurretComponent::computeAim`)과 쏜 탄의 세계 질의. 물리 씬 없이 설정된 중력만 읽는다(nogpu).
 // 탄도 계산 자체는 Character 층의 `BallisticsTest` 가 본다 — 포탑(Gameplay 층)은 아래층 테스트가 include 하지 못한다(Config/Rules/Layers/GameFrameworkLayers.toml).
 
@@ -203,3 +205,5 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }
+
+SW_TEST_FILE_END()

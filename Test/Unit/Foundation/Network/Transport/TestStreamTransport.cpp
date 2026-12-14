@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestStreamTransport )
+
 // 스트림 전송의 계약 — 열기 · 순서대로 받기 · 우아한 종료(양쪽 닫힘 까닭) · 끊기(Reset) · 연결 실패 · 낡은 핸들 · 보낼 줄 물금 · 상한 · 읽기 멈춤 뒤 다시 받기.
 // 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)은 읽기 예산 · 핸드셰이크 기한 · 주소당 상한(PROXY 뒤)을 실제 루프백 소켓으로 본다(역시 I/O 스레드 없이 pollIO).
 
@@ -599,3 +601,5 @@ SW_TEST_CASE( StreamTransportTest, DelayedLinkRoundTripIsTwiceTheDelay )
     SW_EXPECT_TRUE( roundTrip <= delay + delay + tick );
     rig.shutdown();
 }
+
+SW_TEST_FILE_END()

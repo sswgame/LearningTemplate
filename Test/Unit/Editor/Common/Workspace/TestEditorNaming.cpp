@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorNaming )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -45,3 +47,5 @@ SW_TEST_CASE( EditorNamingTest, LongBaseNameStillFindsFreeNumber )
     second += "2";
     SW_EXPECT_TRUE( EditorNaming::makeNumbered( base, "", 1, isTaken ) == second );
 }
+
+SW_TEST_FILE_END()

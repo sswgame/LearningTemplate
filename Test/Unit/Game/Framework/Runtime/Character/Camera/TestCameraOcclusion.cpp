@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestCameraOcclusion )
+
 using namespace sw;
 
 // CameraOcclusionTest — 카메라 가림(`<Occlusion>`)의 프리셋 읽기, 페이드 상태, 디렉터가 메시 · 카메라에 쓰는 값(nogpu, 물리 없음 — 가린 물체는 가짜 질의가 준다).
@@ -235,3 +237,5 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_NEAR( 0.0f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

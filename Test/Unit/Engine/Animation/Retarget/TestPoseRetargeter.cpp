@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 
+SW_TEST_FILE_BEGIN( TestPoseRetargeter )
+
 using namespace sw;
 
 namespace
@@ -105,3 +107,5 @@ SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
     pRetarget->finishAnimationFrame( *pTarget );
     SW_EXPECT_FALSE( pRetarget->isRetargeting() );
 }
+
+SW_TEST_FILE_END()

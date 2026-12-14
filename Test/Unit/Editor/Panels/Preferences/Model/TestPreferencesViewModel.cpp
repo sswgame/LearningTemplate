@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPreferencesViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -241,3 +243,5 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ResetWithoutSelectionDoesNothing )
     SW_EXPECT_EQUAL( 0, s_changedCount );
     SW_EXPECT_FALSE( _model.hasPendingSave() );
 }
+
+SW_TEST_FILE_END()

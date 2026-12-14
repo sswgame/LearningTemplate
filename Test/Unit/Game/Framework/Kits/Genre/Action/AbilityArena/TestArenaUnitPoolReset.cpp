@@ -17,6 +17,8 @@
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestArenaUnitPoolReset )
+
 using namespace sw;
 
 /** @brief [ArenaUnitPoolResetTest] 쓰러진 졸개를 돌려주고 다시 꺼내면 같은 몸에 쓰러짐 표시 · 어트리뷰트 세트가 없고, AI 조종자는 폰을 놓은 채 다시 나온다 */
@@ -52,3 +54,5 @@ SW_TEST_CASE( ArenaUnitPoolResetTest, FallenGruntAndItsAIComeBackFresh )
     SW_EXPECT_EQUAL( uint64{ 1 }, bodyPool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( uint64{ 1 }, aiPool.getCreatedCount().get() );
 }
+
+SW_TEST_FILE_END()

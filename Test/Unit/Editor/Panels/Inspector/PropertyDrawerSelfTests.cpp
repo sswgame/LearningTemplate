@@ -11,6 +11,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( PropertyDrawerSelfTests )
+
     namespace
     {
         struct PropertyDrawerSelfTestsInternal
@@ -37,4 +39,6 @@ namespace sw::editor
 
     SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerProbe, "SelfTestDrawerProbe", PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer );
     SW_EDITOR_SELF_TEST( inspector, propertyDrawerRegistered, &PropertyDrawerSelfTestsInternal::runPropertyDrawerRegistered )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

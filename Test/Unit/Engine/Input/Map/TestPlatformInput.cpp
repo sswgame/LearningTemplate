@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlatformInput )
+
 using namespace sw;
 
 namespace
@@ -96,3 +98,5 @@ SW_TEST_CASE( PlatformInputTest, ScanCodesMapToPhysicalKeys )
     SW_EXPECT_TRUE( InputKeyTable::mapScanCodeToKey( 0x11, true ) == Key::W ); // 확장 표에 없는 번호는 기본 표로 간다
     SW_EXPECT_TRUE( InputKeyTable::mapScanCodeToKey( 0xFF ) == Key::Unknown );
 }
+
+SW_TEST_FILE_END()

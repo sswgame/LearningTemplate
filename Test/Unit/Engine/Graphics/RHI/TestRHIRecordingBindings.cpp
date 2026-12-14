@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIRecordingBindings )
+
 using namespace sw;
 
 namespace
@@ -507,3 +509,5 @@ SW_TEST_CASE( RHIRecordingBindingsTest, InvalidIndexStrideUnbindsTheIndexBuffer 
     context.setIndexBuffer( RHIBufferHandle{ 4 }, 3, 0 );
     SW_EXPECT_TRUE( context.getBindings()._geometry._index._buffer == nullptr );
 }
+
+SW_TEST_FILE_END()

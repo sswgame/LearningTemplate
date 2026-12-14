@@ -23,6 +23,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestOpsHTTPEndpoint )
+
 // 운영 HTTP — 경로 셋 · 405 · 404 · 400 · Content-Length(전송 없이), 루프백 위 /metrics · 머리 상한 431 · 조각난 머리 · 요청 마감 408, 실제 소켓(이 기계 주소)의 /healthz,
 // 게임 UDP 포트(NetSessionSubsystem)의 샤드 지표가 /metrics 에 보인다(감사 N-7).
 
@@ -332,3 +334,5 @@ SW_TEST_CASE( OpsHTTPEndpointTest, NetSessionMetricsReachTheMetricsPath )
     session.unlinkMetricRegistry(); // 레지스트리보다 세션이 늦게 닫힌다(전용 서버와 같은 순서)
     session.shutdown();
 }
+
+SW_TEST_FILE_END()

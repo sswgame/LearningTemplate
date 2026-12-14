@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetComposer )
+
 using namespace sw;
 
 namespace
@@ -160,3 +162,5 @@ SW_TEST_CASE( AssetComposerTest, ChainIsCollectedFromTheTop )
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
     SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Leaf _base="none.xml" />)", "leaf", source, listLayer ) );
 }
+
+SW_TEST_FILE_END()

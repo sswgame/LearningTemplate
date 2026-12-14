@@ -20,6 +20,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameFeature )
+
 using namespace sw;
 
 namespace
@@ -358,3 +360,5 @@ SW_TEST_CASE( GameFeatureTest, CatalogRuleDeclaredListsUnloadedKinds )
     SW_EXPECT_NULL( fixture.makeScope( "nothing" )->findUnloadedCatalog() );
     SW_EXPECT_NULL( fixture.makeScope( "game", GameFeatureScope::CatalogRule::PackData )->findUnloadedCatalog() );
 }
+
+SW_TEST_FILE_END()

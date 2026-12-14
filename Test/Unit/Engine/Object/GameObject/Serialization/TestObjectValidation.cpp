@@ -37,6 +37,8 @@ namespace sw
                             &ValidatedTestComponent::validateSpeed );
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestObjectValidation )
+
 // ObjectValidationTest — 오브젝트 로드 · 저장 · 인스펙터 편집이 엔진 입구(`ObjectValidation`)로 컴포넌트 검증 함수를 돌리는 길. 월드의 결과 표는 EngineDev 테스트(`SceneValidationIssuesTest`)가 본다.
 
 /**
@@ -75,5 +77,7 @@ SW_TEST_CASE( ObjectValidationTest, LoadSaveAndEditValidateTheObject )
     pComp->_speed = 3.0f;
     SW_EXPECT_EQUAL( 0u, sw::ObjectValidation::reportGameObject( *pObject, false ) );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestObjectValidation.cpp.gen.inl"

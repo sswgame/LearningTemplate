@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineProtocolTable )
+
 // OnlineProtocolTableTest — 프로토콜 표: 메서드 서술자의 번호와 호출 규칙, 메서드와 타입의 짝이 스키마 해시에 섞임, 번호로 메서드 찾기, 본문 없는 메시지,
 // 저장 함수 결과(업무 결과와 공통 범주), 재시도 범주, 공통 범주 지표. 서버 · 클라이언트 끝단은 우편함 키트(`MailboxServiceTest`)가 본다. 파일 · 네트워크 없음(nogpu).
 
@@ -173,3 +175,5 @@ SW_TEST_CASE( OnlineProtocolTableTest, ReplyResultFieldIsDetected )
     SW_EXPECT_FALSE( OnlineReplyHasResult<NoResultReply>::value );
     SW_EXPECT_FALSE( OnlineReplyHasResult<OnlineNoBody>::value );
 }
+
+SW_TEST_FILE_END()

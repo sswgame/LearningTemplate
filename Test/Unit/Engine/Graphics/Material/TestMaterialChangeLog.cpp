@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialChangeLog )
+
 using namespace sw;
 
 /**
@@ -155,3 +157,5 @@ SW_TEST_CASE( MaterialChangeLogTest, PollCallbackRunsOutsideTheWatchLock )
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
     SW_EXPECT_EQUAL( 0u, watch.getWatchCount() );
 }
+
+SW_TEST_FILE_END()

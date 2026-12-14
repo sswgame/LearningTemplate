@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWindowMonitor )
+
 // WindowMonitorTest - 창 시스템이 알린 모니터 값을 목록으로 맞추는 규칙(nogpu). 실제 다중 모니터가 없는 곳(Xvfb)에서도 해석을 시험한다.
 
 using namespace sw;
@@ -126,3 +128,5 @@ SW_TEST_CASE( WindowMonitorTest, PrimaryComesFirst )
     WindowMonitor::orderPrimaryFirst( listUnmarked );
     SW_EXPECT_TRUE( listUnmarked[0]._bPrimary );
 }
+
+SW_TEST_FILE_END()

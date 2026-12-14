@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPickupState )
+
 using namespace sw;
 
 /** @brief [PickupStateTest] 닳은 아이템을 떠서 다시 지은 픽업에 되돌리면 닳은 채다 — 시작해도 씬 데이터의 새것으로 바뀌지 않는다 */
@@ -36,3 +38,5 @@ SW_TEST_CASE( PickupStateTest, DroppedItemKeepsItsDurability )
     SW_EXPECT_NEAR( 12.0f, pRebuilt->getItem()._durability, 1.0e-6f );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestAreaGraph )
+
 using namespace sw;
 
 namespace
@@ -76,3 +78,5 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
     flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );
     SW_EXPECT_TRUE( explicitCall.canTraverse( hashed_string( "hall" ), hashed_string( "vault" ), flags ) );
 }
+
+SW_TEST_FILE_END()

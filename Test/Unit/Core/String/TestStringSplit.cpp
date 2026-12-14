@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStringSplit )
+
 using namespace sw;
 
 SW_TEST_CASE( StringSplitTest, KeepsEmptyTokensByDefault )
@@ -70,3 +72,5 @@ SW_TEST_CASE( StringSplitTest, QuotedTokensDropTheQuoteCharacters )
     SW_EXPECT_TRUE( listWord[2].empty() ); // `""` 는 빈 낱말 하나다
     SW_EXPECT_EQUAL( string( "bc de" ), listWord[3] );
 }
+
+SW_TEST_FILE_END()

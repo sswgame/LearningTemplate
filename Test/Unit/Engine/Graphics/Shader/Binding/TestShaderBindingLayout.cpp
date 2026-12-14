@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderBindingLayout )
+
 // ShaderBindingLayout — 스테이지별 리플렉션을 슬롯으로 합치기(가시성 · CB 멤버 · 구조 버퍼 stride), 이름 조회(선언 이름 · 엔진 구조 버퍼 열거자), 드로우 전 바인딩 계획.
 // 리플렉션 값은 손으로 만든다 — 실제 바이트코드의 리플렉션은 ShaderReflectionData 쪽이 본다.
 
@@ -551,3 +553,5 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
     SW_EXPECT_TRUE( Util::makeSingleStage( materialCb ).usesMaterialData() );
     SW_EXPECT_TRUE( Util::makeSingleStage( materialCb ).usesMaterialCb() );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDebugDrawQueueSubsystem )
+
 using namespace sw;
 
 namespace
@@ -215,3 +217,5 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
     SW_EXPECT_NEAR( -99.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );
     SW_EXPECT_NEAR( -100.0f, queue.getVisibleSpheres()[0]._center._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGridPathSolver )
+
 namespace
 {
     /** @brief 12 × 12 격자, 가운데 세로 벽(맨 아래 두 줄만 열림)을 깝니다. 격자를 만들지 못하면 false 입니다. */
@@ -88,3 +90,5 @@ SW_TEST_CASE( GridPathSolverTest, BlockedStartReportsNoPath )
     SW_EXPECT_TRUE( job._result == sw::GridPathResult::InvalidStart );
     SW_EXPECT_TRUE( job._listPoint.empty() );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOutfitAtlasDef )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -77,3 +79,5 @@ SW_TEST_CASE( OutfitAtlasDefTest, UnknownPartIsRefusedAndClearsTheDef )
     SW_EXPECT_TRUE( def._listPart.empty() );
     SW_EXPECT_TRUE( def._listMap.empty() );
 }
+
+SW_TEST_FILE_END()

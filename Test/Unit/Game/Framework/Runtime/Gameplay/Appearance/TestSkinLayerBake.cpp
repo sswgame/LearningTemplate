@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkinLayerBake )
+
 using namespace sw;
 
 namespace
@@ -116,3 +118,5 @@ SW_TEST_CASE( SkinLayerBakeTest, SmearPixelsEncodeOffsetAndDilution )
     far.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, listPixel );
     SW_EXPECT_EQUAL( uint8( 255 ), listPixel[size_t{ 1 * 4 + 1 } * 4] );
 }
+
+SW_TEST_FILE_END()

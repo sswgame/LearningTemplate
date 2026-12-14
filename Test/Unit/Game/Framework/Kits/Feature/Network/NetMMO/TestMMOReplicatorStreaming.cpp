@@ -19,6 +19,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMMOReplicatorStreaming )
+
 // 스트리밍 월드의 MMO 복제(docs/agents/Gameplay.md "스트리밍 · 네트워크") — 클라이언트 보류 큐 · 정적 복제 객체 묶기 · 관찰자 소스 합집합을 손 메시지로 보고,
 // 루프백 끝단 위의 서버 · 두 클라이언트(씬 셋)로 서로 다른 셀 · 경계 넘기 · 늦게 오르는 셀을 끝까지 돌린다.
 
@@ -622,3 +624,5 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     }
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
 }
+
+SW_TEST_FILE_END()

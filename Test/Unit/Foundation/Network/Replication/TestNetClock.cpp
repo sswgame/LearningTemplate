@@ -5,6 +5,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestNetClock )
+
 // 서버 시계: 서버는 흐른 시간이 시각이고 클라이언트는 받은 틱을 하한으로 흐르되 정한 만큼까지만 앞선다. 화면 시계: 지연 규칙(최소값 · 표본 간격 × 2), 받은 표본을 지나치지 않음, 되돌아가지 않음, 비우기.
 
 using namespace sw;
@@ -183,3 +185,5 @@ SW_TEST_CASE( NetClockTest, RenderTickAdvancesAfterDaysOfTicks )
     render.follow( clock );
     SW_EXPECT_NEAR( 0.5, render.getRenderTick() - before, 1.0e-3 );
 }
+
+SW_TEST_FILE_END()

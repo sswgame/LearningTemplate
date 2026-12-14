@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Character/PairedAnimation/PairedAnimationTestRig.h"
 
+SW_TEST_FILE_BEGIN( TestInteractorPairedState )
+
 using namespace sw;
 
 namespace
@@ -189,3 +191,5 @@ SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetResto
     SW_EXPECT_TRUE( pInteractor->getSession().getDefinition() == nullptr );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetCache )
+
 using namespace sw;
 
 namespace
@@ -181,3 +183,5 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
                     static_cast<float64>( cacheNanos ) / kIterations, static_cast<float64>( tableNanos ) / kIterations, kKeyCount );
     SW_EXPECT_EQUAL( int64( 0 ), checksum ); // 두 고리가 같은 값을 읽었다(최적화가 고리를 지우지 않게 결과를 쓴다)
 }
+
+SW_TEST_FILE_END()

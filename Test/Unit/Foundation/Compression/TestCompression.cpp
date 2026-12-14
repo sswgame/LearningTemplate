@@ -11,6 +11,8 @@
 #include "Foundation/Compression/RLECompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCompression )
+
 // 압축 — Null · RLE 코덱 왕복, 레지스트리 조회, 활성 레지스트리에 등록한 코덱을 스트림이 쓰는가, 스트림 헤더 · 체크섬,
 // 없는 코덱 · 모르는 코덱 · 넘치는 크기 · 터무니없는 해제 크기 · 퍼저 입력을 할당 전에 거절.
 
@@ -591,3 +593,5 @@ SW_TEST_CASE( CompressionTest, SourceAboveStreamLimitIsNotWritten )
     SW_EXPECT_FALSE( sw::CompressionStream::compressBuffer( &oneByte, static_cast<size_t>( sw::CompressionStream::kMaxUncompressedSize ) + 1, stream ) );
     SW_EXPECT_TRUE( stream.empty() );
 }
+
+SW_TEST_FILE_END()

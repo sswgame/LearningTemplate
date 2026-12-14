@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabReferenceText )
+
 using namespace sw;
 
 namespace
@@ -74,3 +76,5 @@ SW_TEST_CASE( PrefabReferenceTextTest, NestedPrefabReadsBothAndWritesTheGUID )
     PrefabInstanceParams fromPath;
     SW_EXPECT_EQUAL( string( Util::kGUIDText ), Util::readAndWrite( "<PrefabInstance prefab=\"game/x/prefabs/crate.prefab.xml\"/>", fromPath ) );
 }
+
+SW_TEST_FILE_END()

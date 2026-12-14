@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestVFXEffectDef )
+
 using namespace sw;
 
 namespace
@@ -665,3 +667,5 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
     SW_EXPECT_TRUE( pFresh.get() != pHeld.get() );
     SW_EXPECT_EQUAL( 128u, pFresh->_listEmitter[0]._maxParticles );
 }
+
+SW_TEST_FILE_END()

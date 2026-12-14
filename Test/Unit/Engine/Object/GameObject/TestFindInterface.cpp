@@ -61,6 +61,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestFindInterface )
+
 using namespace sw;
 
 /** @brief [FindInterfaceTest] 인터페이스 형식은 상태 없는 계약으로 등록되고, 내보내는 컴포넌트의 표에 포트 오프셋이 오른다 */
@@ -161,5 +163,7 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     SW_EXPECT_LOG( "Reflection.InterfaceExportedTwice" );
     registry.registerClass( twice );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestFindInterface.cpp.gen.inl"

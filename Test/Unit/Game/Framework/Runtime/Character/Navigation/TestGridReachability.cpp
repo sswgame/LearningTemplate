@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGridReachability )
+
 /**
  * @brief [GridReachabilityTest] 막힘을 최대 정수 비용으로 적은 지형은 남은 이동력보다 비싸 닿지 않는다 — 더해서 넘친 음수 비용으로 받아들이지 않는다
  */
@@ -34,3 +36,5 @@ SW_TEST_CASE( GridReachabilityTest, HugeRangeStaysInsideTheGrid )
     sw::GridReachability::collectRangeCells( sw::int2{ 1, 1 }, 0, -1, topology, listCell );
     SW_EXPECT_TRUE( listCell.empty() );
 }
+
+SW_TEST_FILE_END()

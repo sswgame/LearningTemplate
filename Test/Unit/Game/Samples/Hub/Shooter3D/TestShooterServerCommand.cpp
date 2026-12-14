@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestShooterServerCommand )
+
 using namespace sw;
 
 namespace
@@ -150,3 +152,5 @@ SW_TEST_CASE( ShooterServerCommandTest, NetDrivenEyeHeightIgnoresTheVisibleBody 
     SW_EXPECT_NEAR( 1.8f, ShooterPlayerComponent::chooseEyeHeight( 1.5f, 1.7f, 0.1f, false ), 1.0e-6f );
     SW_EXPECT_NEAR( 1.5f, ShooterPlayerComponent::chooseEyeHeight( 1.5f, 0.0f, 0.0f, false ), 1.0e-6f ); // 아직 조립 전이다
 }
+
+SW_TEST_FILE_END()

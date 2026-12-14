@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioStreamSource )
+
 using namespace sw;
 
 namespace
@@ -528,3 +530,5 @@ SW_TEST_CASE( AudioStreamTest, ReopenDropsTheDownmixAndTheWindow )
     SW_EXPECT_NEAR( 1.0f, left, 0.0f );
     SW_EXPECT_NEAR( 1.25f, right, 0.0f );
 }
+
+SW_TEST_FILE_END()

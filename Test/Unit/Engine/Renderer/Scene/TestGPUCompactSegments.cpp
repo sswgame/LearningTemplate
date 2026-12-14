@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUCompactSegments )
+
 using namespace sw;
 
 namespace
@@ -155,3 +157,5 @@ SW_TEST_CASE( GPUCompactSegmentTest, GroupsMustCoverWholeSegments )
     SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 8, 8 ) );  // 구간 뒤의 배치가 섞였다
     SW_EXPECT_FALSE( GPUScene::isCompactSegmentSpan( listSegment, 0, 0 ) );
 }
+
+SW_TEST_FILE_END()

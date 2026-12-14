@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSelectionUpdateQueue )
+
 /**
  * @brief [EditorSelectionUpdateQueueTest] 선택을 바꿔도 되돌리기 스택에는 아무것도 오르지 않는다 — Ctrl+Z 가 클릭을 되감지 않는다
  */
@@ -82,3 +84,5 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     SW_EXPECT_EQUAL( size_t{ 1 }, selection.getSelectedObjectCount() );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() ); // 선택을 고친 것도 기록이 아니다
 }
+
+SW_TEST_FILE_END()

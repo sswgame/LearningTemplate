@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestBehaviorTreeVariant )
+
 using namespace sw;
 
 // BehaviorTreeVariantTest — 행동 트리 데이터의 공통 조건 · 동작(조건식 · 등록된 동작)와 변형(`_base` 가지 교체 · SubTree 펼침 · 슬롯)을 값으로 본다(nogpu).
@@ -150,3 +152,5 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.0f ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, slotFlags.getFlag( sw::test::declareTestFlag( "fought" ) ) );
 }
+
+SW_TEST_FILE_END()

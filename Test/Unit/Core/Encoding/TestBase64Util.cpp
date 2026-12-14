@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBase64Util )
+
 using namespace sw;
 
 SW_TEST_CASE( Base64UtilTest, StandardAlphabetPadsAndRoundTrips )
@@ -48,3 +50,5 @@ SW_TEST_CASE( Base64UtilTest, DecodeRejectsExtraOrMisplacedPadding )
     SW_EXPECT_FALSE( Base64Util::decode( "QQ===", listDecoded, Base64Alphabet::URLSafe ) );
     SW_EXPECT_TRUE( Base64Util::decode( "QQ", listDecoded, Base64Alphabet::URLSafe ) ); // 채우지 않은 글은 그대로 받는다
 }
+
+SW_TEST_FILE_END()

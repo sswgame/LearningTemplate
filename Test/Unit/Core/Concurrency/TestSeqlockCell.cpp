@@ -10,6 +10,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestSeqlockCell )
+
 using namespace sw;
 
 namespace
@@ -189,3 +191,5 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
     Internal::CheckedValue last;
     SW_EXPECT_TRUE( cell.tryRead( last, static_cast<uint64>( Internal::kThreadCount ) * Internal::kWriteCount ) );
 }
+
+SW_TEST_FILE_END()

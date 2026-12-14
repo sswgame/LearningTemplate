@@ -22,6 +22,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestRhythmGameMode )
+
 using namespace sw;
 
 namespace
@@ -186,3 +188,5 @@ SW_TEST_CASE( RhythmGameModeTest, JudgeDataIsRequired )
     xml.appendFormat( kDirectorXML, "game/none.chart.xml", "" );
     SW_EXPECT_FALSE( XMLSerializer::deserialize( pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ).isRead() );
 }
+
+SW_TEST_FILE_END()

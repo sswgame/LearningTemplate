@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestPropertyEditRequest )
+
 // PropertyEditRequestTest — 인스펙터 프로퍼티 칸 편집 요청(경로 · 종류 · 새 값): 값만 들고 적용할 때 대상 인스턴스에 경로를 풀어 쓴다. 끌기는 프레임마다 요청이고
 // 되돌리기는 편집 구간 하나다. 씬 밖 지역 매니저로 본다(게임 단계로 넘기기 · 스택 기록은 시나리오 `editor/undocoverage` 의 길이다).
 
@@ -231,3 +233,5 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, afterText ) ); // 다시 하기
     SW_EXPECT_NEAR( 3.0f, pScene->getLocalPosition()._x, 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

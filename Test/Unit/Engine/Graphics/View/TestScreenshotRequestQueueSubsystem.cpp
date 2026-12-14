@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScreenshotRequestQueueSubsystem )
+
 // ScreenshotRequestQueueTest — 스크린샷 우편함: 요청은 받은 차례의 줄이고 표마다 제 결과를 읽는다. 처리하면 끝나지 않은 요청이 없다. 패킷 칸은 하나다.
 // 경로는 `AbsolutePath` 라 빈 경로 요청은 형식으로 만들 수 없다(빈 칸이 "요청 없음" 이다)(nogpu).
 
@@ -166,3 +168,5 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PNGBytesAreTakenOnceByTicket )
     SW_EXPECT_TRUE( bytes.size() == 1 );
     SW_EXPECT_TRUE( queue.findResult( ticketA ) == ScreenshotTicketState::Written );
 }
+
+SW_TEST_FILE_END()

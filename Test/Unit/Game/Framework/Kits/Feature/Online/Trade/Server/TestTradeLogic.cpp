@@ -17,6 +17,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestTradeLogic )
+
 using namespace sw;
 
 namespace
@@ -541,3 +543,5 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     restarted._service.update( kNow + TradeConstant::kExpiryRetry );
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
 }
+
+SW_TEST_FILE_END()

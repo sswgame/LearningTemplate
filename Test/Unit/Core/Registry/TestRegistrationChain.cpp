@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRegistrationChain )
+
 using namespace sw;
 
 namespace
@@ -59,3 +61,5 @@ SW_TEST_CASE( RegistrationChainTest, ResetHeadRestoresSavedChain )
     SW_EXPECT_TRUE( chain.getHead() == &kept );
     SW_EXPECT_TRUE( kept._pNext == nullptr );
 }
+
+SW_TEST_FILE_END()

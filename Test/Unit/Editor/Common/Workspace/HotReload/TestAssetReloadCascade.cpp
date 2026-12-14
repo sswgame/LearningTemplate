@@ -21,6 +21,8 @@
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 #include "Engine/Content/AssetID.h"
 
+SW_TEST_FILE_BEGIN( TestAssetReloadCascade )
+
 namespace
 {
     using sw::editor::EditorAssetReference;
@@ -249,3 +251,5 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogBaseCycleIsAnError )
     SW_EXPECT_FALSE( index.planDependents( "common/data/base.xml", inlinesCatalog, listOrder ) );
     SW_EXPECT_TRUE( listOrder.empty() );
 }
+
+SW_TEST_FILE_END()

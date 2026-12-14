@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTemporalMath )
+
 // 시간 누적 · 업스케일 · 노출 히스토그램의 스칼라 식(temporal_math.hlsli — 셰이더와 같은 파일)과 해상도 공간 크기(배율 → 렌더 크기)를 잰다(nogpu).
 
 using namespace sw;
@@ -131,3 +133,5 @@ SW_TEST_CASE( TemporalMathTest, RenderExtentScalesTheOutputExtent )
     SW_EXPECT_EQUAL( 0u, TransientAttachmentPool::computeRenderExtent( 0u, 0.5f ) );
     SW_EXPECT_EQUAL( 1280u, TransientAttachmentPool::computeRenderExtent( 1280u, 2.0f ) );
 }
+
+SW_TEST_FILE_END()

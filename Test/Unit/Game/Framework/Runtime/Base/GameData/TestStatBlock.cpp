@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStatBlock )
+
 using namespace sw;
 
 /** @brief [StatBlockTest] 건너뛸 이름은 대소문자와 상관없이 빼고, 나머지 숫자 속성을 능력치로 더한다 */
@@ -58,3 +60,5 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
     SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
 }
+
+SW_TEST_FILE_END()

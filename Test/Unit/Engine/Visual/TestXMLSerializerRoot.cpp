@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestXMLSerializerRoot )
+
 using namespace sw;
 
 namespace
@@ -72,3 +74,5 @@ SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
     MeshLODSettings           missing;
     SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
 }
+
+SW_TEST_FILE_END()

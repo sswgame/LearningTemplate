@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigJiggle )
+
 // RigJiggleTest — 지글: 동작 배율이 느슨함에 곱해진다, 충격이 끝 입자를 밀었다 돌아온다, 최대 벌어짐 각이 흔들림을 자른다, 충격은 준비 단계에서 프레임 값이 된다(nogpu).
 
 namespace
@@ -123,3 +125,5 @@ SW_TEST_CASE( RigJiggleTest, ImpulseLatchesOncePerFrame )
     input.setMotionScale( 5.0f );
     SW_EXPECT_NEAR( sw::RigBodyInput::kMaxMotionScale, input.getMotionScale(), 1e-6f );
 }
+
+SW_TEST_FILE_END()

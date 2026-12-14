@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShippedPipelineFeatures )
+
 using namespace sw;
 
 namespace
@@ -133,3 +135,5 @@ SW_TEST_CASE( SceneRenderFeatureTest, DecalWithoutPackRequirementIsAGap )
     SW_REQUIRE_TRUE( Util::findMissingFeatures( listLayer, Util::kArrDecalPack, listGap ) );
     SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::DBufferDecal ) );
 }
+
+SW_TEST_FILE_END()

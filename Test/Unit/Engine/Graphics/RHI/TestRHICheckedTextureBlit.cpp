@@ -6,6 +6,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
+SW_TEST_FILE_BEGIN( TestRHICheckedTextureBlit )
+
 // 블릿의 허용 조합은 공용 입구 한 곳이다(`RHICheckedTextureBlit`). 같은 입력이 백엔드마다 다르게 끝나지 않고 입구에서 같이 거절되는지 본다.
 
 using namespace sw;
@@ -211,3 +213,5 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, CopyableFormatFollowsOnlyAChannelSwizzl
     SW_EXPECT_TRUE( RHICheckedTextureBlit::findCopyableFormat( RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, true ) == RHIFormat::R8G8B8A8_UNORM );
     SW_EXPECT_TRUE( RHICheckedTextureBlit::findCopyableFormat( RHIFormat::R8G8B8A8_UNORM, RHIFormat::R16G16B16A16_FLOAT, false ) == RHIFormat::R8G8B8A8_UNORM );
 }
+
+SW_TEST_FILE_END()

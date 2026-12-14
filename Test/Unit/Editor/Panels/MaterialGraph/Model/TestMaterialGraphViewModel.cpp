@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -146,3 +148,5 @@ SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNotifiesOnceWithModelName )
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Material Graph Node" );
 }
+
+SW_TEST_FILE_END()

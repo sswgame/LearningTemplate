@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEnumArray )
+
 namespace
 {
     enum class EnumArrayColor : uint8
@@ -114,3 +116,5 @@ SW_TEST_CASE( EnumArrayTest, MakeEnumTableKeepsOrder )
     SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Green] ) == "Green" );
     SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Blue] ) == "Blue" );
 }
+
+SW_TEST_FILE_END()

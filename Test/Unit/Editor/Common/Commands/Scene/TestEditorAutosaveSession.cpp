@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAutosaveSession )
+
 // EditorAutosaveSessionTest — 자동 저장 세션 폴더의 디스크 규칙. 세션마다 폴더 하나라 다른 에디터가 begin · end 해도 살아 있는 세션의 사본은 남고,
 // 주인 파일 세션이 끝난(OS 잠금이 풀린) 세션만 넘겨받아 지운다. 스크래치 폴더와 스크래치 파일 세션만 쓴다.
 
@@ -252,3 +254,5 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder 
     SW_EXPECT_FALSE( isInside( root.getParent() ) );
     SW_EXPECT_FALSE( isInside( root.getParent().join( "other" ).join( "slot" ) ) );
 }
+
+SW_TEST_FILE_END()

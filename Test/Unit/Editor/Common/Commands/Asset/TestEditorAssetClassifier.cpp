@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetClassifier )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -51,3 +53,5 @@ SW_TEST_CASE( EditorAssetClassifierTest, OutputsAreListedAndSourcesAreNot )
     index.applyChanges( contentRoot, { "game/x/models/barrel.mesh" } );
     SW_EXPECT_TRUE( index.containsFile( "game/x/models/barrel.mesh" ) );
 }
+
+SW_TEST_FILE_END()

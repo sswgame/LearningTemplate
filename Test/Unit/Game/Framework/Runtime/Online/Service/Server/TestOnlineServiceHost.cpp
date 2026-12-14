@@ -19,6 +19,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineServiceHost )
+
 // OnlineServiceHostTest — 서비스 틀: 루프백 스트림 위 호스트 + 클라이언트(한 스레드, 결정적). Hello 전 요청 거절 · 스키마 해시 불일치 · 로그인 확인(익명 메서드는 통과) ·
 // 몸 상한 · 주소 도배 제한 · 캐시가 없거나 세지 못하면 거절 · 두 호스트가 계정 창 하나를 나눔 · 늦은 답(토큰) · 닫힌 뒤 답은 버림 · 계정 떼기 → 모든 서비스에 떠남 · 알림은 그 계정에만 · 모두에게 알림 · 멱등 재시도 ·
 // 캐시 답과 버스 메시지는 맡긴 · 구독한 서비스로만 · 공유 엔드포인트 클라이언트 둘 · 요청 추적 id 가 서비스의 로그 문맥까지 · GM 리슨이 서비스의 노출대로 리슨을 가른다 ·
@@ -1218,3 +1220,5 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     SW_EXPECT_EQUAL( OnlineError::kForbidden, rig.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount );
 }
+
+SW_TEST_FILE_END()

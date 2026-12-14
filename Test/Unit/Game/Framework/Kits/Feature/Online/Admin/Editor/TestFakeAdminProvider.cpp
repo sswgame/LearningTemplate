@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestFakeAdminProvider )
+
 // FakeAdminProviderTest — 서버 없이 도는 메모리 제공자가 서버 규칙(`AdminStoreLogic`)의 일부를 같은 답으로 지키는지 본다: 등급, 메모, 잔액, 빚, 상한, 자산 이름, 멱등 키, 감사(에디터 케이스).
 
 using namespace sw;
@@ -273,3 +275,5 @@ SW_TEST_CASE( FakeAdminProviderTest, LiveProviderWithoutAClientAnswersUnavailabl
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._last._errorCode );
     SW_EXPECT_TRUE( live.isLive() );
 }
+
+SW_TEST_FILE_END()

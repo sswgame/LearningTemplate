@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXMeshSlots )
+
 using namespace sw;
 
 // VFXMeshSlotsTest — 입자의 인스턴스 칸(빈 칸 목록에서 꺼내고 죽으면 돌려준다)과 메시 방출기 배치에서 살아 있는 칸만 보이게 두는 표.
@@ -220,3 +222,5 @@ SW_TEST_CASE( VFXMeshSlotsTest, OnlyAliveSlotsAreVisibleAndOnlyChangesAreDirty )
     SW_EXPECT_TRUE( Util::consumeDirtyEntries( registry, batch ) == ( vector<uint32>{ 1u, 5u } ) );
     registry.removeInstanceBatch( &batch );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshImpostor )
+
 using namespace sw;
 
 namespace
@@ -216,3 +218,5 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
 }
+
+SW_TEST_FILE_END()

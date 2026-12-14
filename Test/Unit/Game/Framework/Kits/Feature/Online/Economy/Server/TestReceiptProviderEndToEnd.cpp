@@ -34,6 +34,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestReceiptProviderEndToEnd )
+
 using namespace sw;
 
 namespace
@@ -412,3 +414,5 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
     SW_REQUIRE_TRUE_MSG( read.has_value(), read.has_value() ? string_view{} : read.error().message() );
     SW_EXPECT_EQUAL( size_t( 3 ), listConfig.size() );
 }
+
+SW_TEST_FILE_END()

@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRemoteConfig )
+
 // RemoteConfigTest — 원격 설정: 다시 읽기 뒤 값 · 해시, 출시 비율(0 · 10000 · 5000)과 계정마다 늘 같은 쪽, 클라이언트 묶음에 숨은 키 없음 · 잘린 묶음은 바꾸지 않음,
 // 낡은 판의 바꾸기는 Conflict(감사 줄 포함), 다시 읽기는 한 번에 하나, A/B 실험(변형 비중 규칙, 계정마다 같은 변형, 클라이언트도 같은 변형, 변형별 지표), 키 규칙 · 틀린 바꾸기 거절(nogpu).
 
@@ -324,3 +326,5 @@ SW_TEST_CASE( RemoteConfigTest, SnapshotRolloutIsCheckedBeforeNarrowing )
     SW_EXPECT_FALSE( refused.readClientSnapshot( wrappedReader ) );
     SW_EXPECT_EQUAL( 0, refused.getValueCount() );
 }
+
+SW_TEST_FILE_END()

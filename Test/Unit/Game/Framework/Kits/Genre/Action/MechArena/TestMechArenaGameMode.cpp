@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestMechArenaGameMode )
+
 using namespace sw;
 
 namespace
@@ -227,3 +229,5 @@ SW_TEST_CASE( MechArenaGameModeTest, MeleeSoundsComeFromTheMoveTable )
     SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "MechArenaHit" ) );
     test._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

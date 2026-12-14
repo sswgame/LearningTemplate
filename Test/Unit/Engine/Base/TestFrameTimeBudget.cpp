@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameTimeBudget )
+
 using namespace sw;
 
 namespace
@@ -110,3 +112,5 @@ SW_TEST_CASE( FrameTimeModeTest, FollowsPolicyAndDefaultIsWallClock )
     policy.setSkipLoadingScreenMinimum( true );
     SW_EXPECT_TRUE( LoadingScreenMinimumTime::fromPolicy( policy ).shouldSkip() );
 }
+
+SW_TEST_FILE_END()

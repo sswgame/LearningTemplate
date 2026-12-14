@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFrameRecorderRoleTexel )
+
 // 역할 칸에 첨부를 걸 때 따라 채우는 텍셀 값(g_SourceTexel). 값은 첨부 이름이 아니라 걸린 역할을 따른다.
 
 using namespace sw;
@@ -26,3 +28,5 @@ SW_TEST_CASE( FrameRecorderRoleTexelTest, OnlySourceRoleGetsTexel )
     SW_EXPECT_FALSE( FrameRecorder::computeRoleTexel( names.getEngineTexture( EngineTextureRole::BloomBright ), 640, 360 ).has_value() );
     SW_EXPECT_FALSE( FrameRecorder::computeRoleTexel( names.getEngineTexture( EngineTextureRole::SourceColor ), 0, 360 ).has_value() );
 }
+
+SW_TEST_FILE_END()

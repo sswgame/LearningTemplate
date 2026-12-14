@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSurfaceStateClear )
+
 using namespace sw;
 
 namespace
@@ -49,3 +51,5 @@ SW_TEST_CASE( SurfaceStateClearTest, ClearReturnsValuesAndMasksToZero )
     SW_EXPECT_TRUE( state.getRevision() != revisionAfterHit );
     SW_EXPECT_EQUAL( 2u, state.getRegionCount() );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/StaticGameModuleLoader.h"
 
+SW_TEST_FILE_BEGIN( TestStaticGameModuleLoader )
+
 using namespace sw;
 
 /** @brief [StaticGameModuleLoaderTest] 표를 받지 못한 기동은 false 다 — 예전에는 늘 true 라 배포 호스트가 게임 인스턴스 없이 메인 루프에 들었다 */
@@ -37,3 +39,5 @@ SW_TEST_CASE( StaticGameModuleLoaderTest, StartFailsWithoutGameInstance )
             pScenes->setSaveBlockReason( {} );
     }
 }
+
+SW_TEST_FILE_END()

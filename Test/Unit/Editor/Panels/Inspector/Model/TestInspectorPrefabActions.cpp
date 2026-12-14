@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInspectorPrefabActions )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -24,3 +26,5 @@ SW_TEST_CASE( InspectorPrefabActionsTest, EachActionHasItsOwnTooltip )
     }
     SW_EXPECT_TRUE( string_view{ InspectorViewModel::getPrefabActionTooltipKey( InspectorPrefabAction::ApplyToOuter ) } == "EditorInspector.ApplyToOuterPrefab" );
 }
+
+SW_TEST_FILE_END()

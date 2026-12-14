@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestChatScreenStatus )
+
 using namespace sw;
 
 /** @brief [ChatScreenStatusTest] 성공만 빈 글이고 나머지 업무 결과는 서로 다른 글이다 */
@@ -46,3 +48,5 @@ SW_TEST_CASE( ChatScreenStatusTest, TransportErrorsComeFirst )
                      ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUnavailable ), Duration::zero() ) );
     SW_EXPECT_FALSE( signIn == ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kInvalidRequest ), Duration::zero() ) );
 }
+
+SW_TEST_FILE_END()

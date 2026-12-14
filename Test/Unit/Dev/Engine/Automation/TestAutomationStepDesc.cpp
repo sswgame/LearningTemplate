@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationStepDesc )
+
 using namespace sw;
 
 namespace
@@ -84,3 +86,5 @@ SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames 
     step._listAttribute.back()._value = "assets";
     SW_EXPECT_FALSE( step.readProperties<AutomationScreenshotParams>().has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorNodeGraphRules )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -237,3 +239,5 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, UnreachableNodesAreFoundFromTheStart )
     EditorNodeGraphRules::collectUnreachableNodes( listNode, vector<uint32>{}, listEdge, listIssue );
     SW_EXPECT_EQUAL( size_t{ 5 }, listIssue.size() ); // 시작이 없으면 아무것도 돌지 않는다
 }
+
+SW_TEST_FILE_END()

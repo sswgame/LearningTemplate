@@ -11,6 +11,8 @@
 
 #include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestReflectedDevEntrySubsystem )
+
 using namespace sw;
 
 /**
@@ -144,3 +146,5 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
         SW_EXPECT_NULL( AutomationWatchRegistry::find( "Test.ReflectedCount" ) );
     }
 }
+
+SW_TEST_FILE_END()

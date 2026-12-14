@@ -17,81 +17,81 @@
 
 #include <thread>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestQueueBench )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 한 번 잰 값입니다. */
+    struct QueueBenchResult
     {
-        /** @brief 한 번 잰 값입니다. */
-        struct QueueBenchResult
-        {
-            int64 _nanosPerItem{ 0 };
-            bool  _bEveryItemArrived{ false }; ///< 꺼낸 항목의 합이 넣은 합과 같다
-        };
+        int64 _nanosPerItem{ 0 };
+        bool  _bEveryItemArrived{ false }; ///< 꺼낸 항목의 합이 넣은 합과 같다
+    };
 
-        struct QueueBenchInternal
-        {
-            /** @brief 생산자 하나가 넣는 항목 수입니다. */
-            static constexpr uint32 kItemsPerProducer = 1000000;
-            /** @brief 링 용량입니다(엔진 큐의 흔한 크기). */
-            static constexpr uint32 kCapacity = 1024;
+    struct QueueBenchInternal
+    {
+        /** @brief 생산자 하나가 넣는 항목 수입니다. */
+        static constexpr uint32 kItemsPerProducer = 1000000;
+        /** @brief 링 용량입니다(엔진 큐의 흔한 크기). */
+        static constexpr uint32 kCapacity = 1024;
 
-            /**
-             * @brief 생산자 @p producerCount · 소비자 같은 수로 모든 항목을 넘기고 항목 하나의 평균 ns 를 잽니다.
-             * @param push 넣기(실패하면 false)
-             * @param pop  꺼내기(비었으면 false)
-             */
-            template <typename TPush, typename TPop>
-            static QueueBenchResult measure( uint32 producerCount, TPush push, TPop pop )
+        /**
+         * @brief 생산자 @p producerCount · 소비자 같은 수로 모든 항목을 넘기고 항목 하나의 평균 ns 를 잽니다.
+         * @param push 넣기(실패하면 false)
+         * @param pop  꺼내기(비었으면 false)
+         */
+        template <typename TPush, typename TPop>
+        static QueueBenchResult measure( uint32 producerCount, TPush push, TPop pop )
+        {
+            const uint64        totalCount = static_cast<uint64>( kItemsPerProducer ) * producerCount;
+            atomic<uint64>      poppedCount{ 0 };
+            atomic<uint64>      checksum{ 0 };
+            const Stopwatch     watch;
+            vector<std::thread> listThread;
+            for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
             {
-                const uint64        totalCount = static_cast<uint64>( kItemsPerProducer ) * producerCount;
-                atomic<uint64>      poppedCount{ 0 };
-                atomic<uint64>      checksum{ 0 };
-                const Stopwatch     watch;
-                vector<std::thread> listThread;
-                for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
+                listThread.emplace_back( [&push]()
                 {
-                    listThread.emplace_back( [&push]()
+                    for ( uint32 itemIndex = 0; itemIndex < kItemsPerProducer; ++itemIndex )
                     {
-                        for ( uint32 itemIndex = 0; itemIndex < kItemsPerProducer; ++itemIndex )
+                        while ( push( static_cast<uint64>( itemIndex ) ) == false )
                         {
-                            while ( push( static_cast<uint64>( itemIndex ) ) == false )
-                            {
-                                std::this_thread::yield();
-                            }
+                            std::this_thread::yield();
                         }
-                    } );
-                    listThread.emplace_back( [&pop, &poppedCount, &checksum, totalCount]()
-                    {
-                        uint64 localSum = 0;
-                        while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
-                        {
-                            uint64 item = 0;
-                            if ( pop( item ) )
-                            {
-                                localSum += item;
-                                poppedCount.fetch_add( 1, std::memory_order_relaxed );
-                            }
-                            else
-                            {
-                                std::this_thread::yield();
-                            }
-                        }
-                        checksum.fetch_add( localSum, std::memory_order_relaxed );
-                    } );
-                }
-                for ( std::thread& thread : listThread )
+                    }
+                } );
+                listThread.emplace_back( [&pop, &poppedCount, &checksum, totalCount]()
                 {
-                    thread.join();
-                }
-                const uint64     expectedSum = static_cast<uint64>( kItemsPerProducer ) * ( kItemsPerProducer - 1 ) / 2 * producerCount;
-                QueueBenchResult result;
-                result._nanosPerItem      = watch.getElapsed().toNanoseconds() / static_cast<int64>( totalCount );
-                result._bEveryItemArrived = checksum.load() == expectedSum;
-                return result;
+                    uint64 localSum = 0;
+                    while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
+                    {
+                        uint64 item = 0;
+                        if ( pop( item ) )
+                        {
+                            localSum += item;
+                            poppedCount.fetch_add( 1, std::memory_order_relaxed );
+                        }
+                        else
+                        {
+                            std::this_thread::yield();
+                        }
+                    }
+                    checksum.fetch_add( localSum, std::memory_order_relaxed );
+                } );
             }
-        };
-    } // namespace
-} // namespace sw
+            for ( std::thread& thread : listThread )
+            {
+                thread.join();
+            }
+            const uint64     expectedSum = static_cast<uint64>( kItemsPerProducer ) * ( kItemsPerProducer - 1 ) / 2 * producerCount;
+            QueueBenchResult result;
+            result._nanosPerItem      = watch.getElapsed().toNanoseconds() / static_cast<int64>( totalCount );
+            result._bEveryItemArrived = checksum.load() == expectedSum;
+            return result;
+        }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -136,3 +136,5 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
         SW_EXPECT_TRUE( result._bEveryItemArrived );
     }
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestRhythmPlayState )
+
 // RhythmPlayStateTest — 리듬 한 판의 상태 바이트 신뢰 경계: 레인 대기열 · 판정 수 · 입력 기록 · 라이프 · 상태가 서로와 채보에 맞지 않으면 거절하고 판을 둔다.
 // 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 키트 Game_Rhythm(nogpu).
 
@@ -344,3 +346,5 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     SW_REQUIRE_TRUE( custom.initialize( _chart, _judge, settings, false ) );
     SW_EXPECT_TRUE( custom.computeRank() == sw::hashed_string( "Gold" ) );
 }
+
+SW_TEST_FILE_END()

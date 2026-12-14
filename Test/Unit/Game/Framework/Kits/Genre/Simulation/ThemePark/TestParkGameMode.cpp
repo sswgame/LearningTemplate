@@ -25,6 +25,8 @@
 #include "Unit/Engine/Content/ScopedScratchPack.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
+SW_TEST_FILE_BEGIN( TestParkGameMode )
+
 using namespace sw;
 
 namespace
@@ -143,3 +145,5 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_EXPECT_EQUAL( 2u, pGameMode->getParkRevision() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

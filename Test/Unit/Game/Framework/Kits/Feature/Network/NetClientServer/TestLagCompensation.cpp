@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Math/Ray.h"
 
+SW_TEST_FILE_BEGIN( TestLagCompensation )
+
 using namespace sw;
 
 namespace
@@ -177,3 +179,5 @@ SW_TEST_CASE( LagCompensationTest, BodyPoseMovesTheRayToTheCurrentBody )
     SW_EXPECT_NEAR( 1.0f, moved._direction.getLength(), 1e-4f );
     SW_EXPECT_NEAR( 0.2f, nowLocal._x, 1e-3f );
 }
+
+SW_TEST_FILE_END()

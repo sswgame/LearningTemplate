@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAssetHotReloadPending )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -58,3 +60,5 @@ SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
     AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 }
+
+SW_TEST_FILE_END()

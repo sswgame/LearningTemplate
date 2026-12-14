@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileWatcher )
+
 namespace
 {
     /** @brief OS 를 쓰지 않는 테스트용 워처 — 공유 큐 규칙만 드러낸다. */
@@ -175,3 +177,5 @@ SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
     SW_EXPECT_TRUE_MSG( after._bWatchLost == false, "the lost watch was reported twice" );
     SW_EXPECT_EQUAL( 0u, after._eventCount );
 }
+
+SW_TEST_FILE_END()

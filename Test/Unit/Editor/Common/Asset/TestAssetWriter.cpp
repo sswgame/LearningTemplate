@@ -12,6 +12,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAssetWriter )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -239,3 +241,5 @@ SW_TEST_CASE( AssetWriterTest, RefusalIsNotAWriteFailure )
     SW_EXPECT_TRUE( writer.saveAsset( path, FakeAsset{ false } ) == AssetWriteResult::Failed ); // 확인은 지났고 쓰기가 졌다
     SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
 }
+
+SW_TEST_FILE_END()

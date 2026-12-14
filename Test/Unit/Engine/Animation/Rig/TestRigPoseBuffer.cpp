@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigPoseBuffer )
+
 /**
  * @brief [RigPoseBufferTest] `isAncestorOf` 는 부모 사슬을 뿌리까지 따라간다 — 자기도 조상으로 치고, 다른 가지와 자손은 아니다
  * @details 본 넷: 0(뿌리) → 1 → 2, 0 → 3. 변이: 사슬을 한 단계만 보면 조부모(0 → 2) 단언이 진다.
@@ -26,3 +28,5 @@ SW_TEST_CASE( RigPoseBufferTest, AncestorFollowsTheParentChain )
     SW_EXPECT_FALSE( buffer.isAncestorOf( 3, 2 ) );  // 다른 가지
     SW_EXPECT_FALSE( buffer.isAncestorOf( -1, 2 ) ); // 없는 본
 }
+
+SW_TEST_FILE_END()

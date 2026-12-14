@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBattleRoyaleTerrain )
+
 using namespace sw;
 
 namespace
@@ -111,3 +113,5 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, EmptySceneBlocksNothing )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listPoint.size() ) );
     SW_EXPECT_EQUAL( 9.0f, listPoint[0]._x );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileSetEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -149,3 +151,5 @@ SW_TEST_CASE( TileSetEditModelTest, EditOperationNotifiesOnceWithModelName )
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Rule Tile Brush" );
 }
+
+SW_TEST_FILE_END()

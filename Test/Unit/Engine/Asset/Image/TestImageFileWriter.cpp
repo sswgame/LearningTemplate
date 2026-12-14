@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestImageFileWriter )
+
 using namespace sw;
 
 namespace
@@ -70,3 +72,5 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
         SW_EXPECT_TRUE( std::equal( pRaw + 1, pRaw + 1 + rowBytes, rgbaBytes.begin() + static_cast<ptrdiff_t>( row * rowBytes ) ) );
     }
 }
+
+SW_TEST_FILE_END()

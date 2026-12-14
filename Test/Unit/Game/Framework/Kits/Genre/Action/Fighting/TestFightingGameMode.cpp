@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestFightingGameMode )
+
 using namespace sw;
 
 namespace
@@ -174,3 +176,5 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
     test._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServiceKeyUtil )
+
 using namespace sw;
 
 /** @brief [ServiceKeyUtilTest] 16 진 키는 16 자 소문자이고 키 사전순이 수 순서와 같으며, 읽기는 그 모양만 받는다 */
@@ -355,3 +357,5 @@ SW_TEST_CASE( ServiceKeyUtilTest, TokenTextIsAnAllowlistWithACap )
     SW_EXPECT_FALSE( StringUtil::isTokenText( string_view( "a\0b", 3 ), 8, "_." ) );
     SW_EXPECT_FALSE( StringUtil::isTokenText( "a\xc3\xa9", 8, "_." ) ); // 비 ASCII 바이트
 }
+
+SW_TEST_FILE_END()

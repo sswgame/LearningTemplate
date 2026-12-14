@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneStreamingHLOD )
+
 using namespace sw;
 
 namespace
@@ -166,3 +168,5 @@ SW_TEST_CASE( SceneStreamingHLODTest, PriorityAtMatchesCellLoadPriority )
     const Scene flat{ "HLODPlain" }; // 셀을 받지 않았다
     SW_EXPECT_TRUE( flat.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().computePriorityAt( float3{} ) == Priority::Normal );
 }
+
+SW_TEST_FILE_END()

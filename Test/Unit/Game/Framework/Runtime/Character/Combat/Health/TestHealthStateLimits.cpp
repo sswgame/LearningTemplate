@@ -11,6 +11,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestHealthStateLimits )
+
 // 결함: 상태 바이트의 값이 최대를 넘어도 받아 체력 · 자원이 그릇보다 많은 채로 복원됐다 - 키트마다 손으로 막던 것을 읽기 입구에서 막는다.
 SW_TEST_CASE( HealthStateLimitsTest, VitalityRefusesHealthAboveItsMaximum )
 {
@@ -138,3 +140,5 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     SW_EXPECT_FALSE( gauge.readState( reading ) );
     SW_EXPECT_EQUAL( gauge.getRegenScale(), kOne );
 }
+
+SW_TEST_FILE_END()

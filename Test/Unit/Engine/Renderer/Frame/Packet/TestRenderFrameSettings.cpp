@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestRenderFrameSettings )
+
 // 렌더 설정 사본 — 콘솔(전역 변수 표)이 게임 스레드에서 값을 바꾸면 그 뒤에 지은 패킷부터 새 값이 들고, 이미 지은 패킷(렌더 스레드가 그리는 프레임)은 끝까지 옛 값이다(nogpu).
 
 using namespace sw;
@@ -112,3 +114,5 @@ SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPas
     SW_REQUIRE_TRUE( antiAliasingValue.set( "None" ) );
     SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( false ) == AntiAliasingMethod::None );
 }
+
+SW_TEST_FILE_END()

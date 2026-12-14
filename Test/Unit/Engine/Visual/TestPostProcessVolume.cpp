@@ -13,6 +13,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPostProcessVolume )
+
 using namespace sw;
 
 namespace
@@ -260,3 +262,5 @@ SW_TEST_CASE( PostProcessVolumeTest, ColorGradingLUTsBlendByWeight )
     SW_EXPECT_FALSE( toIdentity._colorGradingLUTBlend.isSet() );
     SW_EXPECT_NEAR( 0.4f, toIdentity._colorGradingLUTBlendWeight, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestLogContext )
+
 // 로그 문맥 — 범위가 앞 문맥을 되돌림, 스레드마다 따로, 꼬리표 글(있는 칸만), 문맥 있는 줄에만 꼬리표 · 없는 줄은 예전과 같은 글, 리스너의 LogEntry 에 문맥.
 
 using namespace sw;
@@ -198,3 +200,5 @@ SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndKind )
     LogOnce::clearClaims();
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
 }
+
+SW_TEST_FILE_END()

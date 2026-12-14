@@ -23,6 +23,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabSpawnTemplate )
+
 using namespace sw;
 
 namespace
@@ -417,3 +419,5 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnFailsWhenNestedPartIsSkipped )
     SW_EXPECT_EQUAL( 1u, result._skippedCount );
     SW_EXPECT_FALSE( result.isComplete() );
 }
+
+SW_TEST_FILE_END()

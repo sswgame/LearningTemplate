@@ -25,6 +25,8 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineConfigTestKitConfig.h"
 
+SW_TEST_FILE_BEGIN( TestOnlineServerRuntime )
+
 // OnlineServerRuntimeTest — 온라인 서비스 서버 조립: 키트를 이름 의존 순서로 세우고(설정 순서 · 이름 순서와 상관없이) 반대로 내린다, 앞 키트가 지역 범위에 건 인터페이스를
 // 뒤 키트가 받는다, 모르는 키트 · 빠진 필수 키트 · 초기화와 시작 실패는 기동을 멈추고 만든 것을 되돌린다, 상태 검사(online_services)(nogpu).
 
@@ -850,3 +852,5 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     SW_EXPECT_EQUAL( probe._status._load, int32( 3 ) );
     runtime.shutdown();
 }
+
+SW_TEST_FILE_END()

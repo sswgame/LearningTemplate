@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUInstanceHighlight )
+
 // GPUInstanceHighlightTest — 강조 칸(색 RGB8 · 방식 3 비트 · 불투명도 5 비트)이 셰이더 instance_data.hlsli 의 읽기(`getHighlightStyle` · `getHighlightOpacity`)와 같은 자리에 담긴다. nogpu.
 
 using namespace sw;
@@ -38,3 +40,5 @@ SW_TEST_CASE( GPUInstanceHighlightTest, OpacityClampsAndNoneIsZero )
     const InstanceHighlight opaque{ InstanceHighlightStyle::OccludedOutline, white };
     SW_EXPECT_TRUE( highlight != opaque ); // 불투명도만 달라도 다시 올린다
 }
+
+SW_TEST_FILE_END()

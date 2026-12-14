@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <iterator>
 
+SW_TEST_FILE_BEGIN( TestJRPGRules )
+
 // 클래식 JRPG 키트의 규칙: 전투(피해 공식 · 명령 거절 · 타이밍 · 합동기 · 시전 잠금 · 도망 · 승패 · 내공), 파티(성장 · 전직 · 여관 · 교회 · 장비 · 비급), 걸음 조우, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 난수가 끼는 수치는 공식의 범위로 본다(물리 피해 ×0.875..1.125, 주문 ×0.9..1.1). 키트 Game_ClassicJRPG(nogpu).
 
@@ -1381,3 +1383,5 @@ SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
     battle.initialize( catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu );
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }
+
+SW_TEST_FILE_END()

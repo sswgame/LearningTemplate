@@ -12,6 +12,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMeshAssetFormatBytes )
+
 using namespace sw;
 
 namespace
@@ -313,3 +315,5 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, NonFiniteValuesAreRefused )
         XTestUtil::expectRefused( crafted );
     }
 }
+
+SW_TEST_FILE_END()

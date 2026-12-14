@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneSpatialGridSubsystem )
+
 using namespace sw;
 
 namespace
@@ -295,3 +297,5 @@ SW_TEST_CASE( SceneSpatialGridTest, OriginShiftRefreshesTheFrontBuffer )
         SW_EXPECT_TRUE( contains( listKey, pOccupant ) );
     }
 }
+
+SW_TEST_FILE_END()

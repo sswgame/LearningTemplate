@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestInputFrameQueue )
+
 using namespace sw;
 
 // 셸 디버그 키(셰이더 · 게임 · 에디터 다시 읽기)는 게임이 멈춘 동안에도 눌린다. 게임 시간을 받으면 정지 중 입력 맵의 누르기 시간이 흐르지 않는다.
@@ -136,3 +138,5 @@ SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
     SW_EXPECT_TRUE( input.getMouse()->isCursorVisible() );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

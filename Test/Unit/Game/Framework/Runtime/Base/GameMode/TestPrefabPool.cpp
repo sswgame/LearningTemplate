@@ -12,6 +12,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabPool )
+
 // PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 프리팹 대신 코드로 만든 오브젝트다(nogpu, 에셋 없음).
 
 using namespace sw;
@@ -165,3 +167,5 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
+SW_TEST_FILE_BEGIN( TestRHIUploadLog )
+
 using namespace sw;
 
 namespace
@@ -372,3 +374,5 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
     SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
     device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
 }
+
+SW_TEST_FILE_END()

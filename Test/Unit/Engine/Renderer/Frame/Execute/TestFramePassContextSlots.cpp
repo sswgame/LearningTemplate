@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFramePassContextSlots )
+
 using namespace sw;
 
 /**
@@ -29,3 +31,5 @@ SW_TEST_CASE( FramePassContextSlotsTest, GrowKeepsSlotsAndConstListYieldsWritabl
     slots.ensureCount( 8 ); // 줄이지 않는다
     SW_EXPECT_TRUE( slots.size() == 64 );
 }
+
+SW_TEST_FILE_END()

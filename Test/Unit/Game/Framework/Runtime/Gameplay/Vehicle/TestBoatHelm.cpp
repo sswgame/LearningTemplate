@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBoatHelm )
+
 // BoatHelmTest — 의도(가고 싶은 월드 방향)를 배의 추진 · 키로 바꾸는 규칙. 물리 씬 없이 돈다. 실제 항해는 BoatTest(엔진)와 시나리오 game.testbed.boat 가 본다.
 
 using namespace sw;
@@ -29,3 +31,5 @@ SW_TEST_CASE( BoatHelmTest, IntentBecomesThrottleAndRudderAlongTheBow )
     SW_EXPECT_NEAR( 0.0f, input._throttle, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, input._rudder, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

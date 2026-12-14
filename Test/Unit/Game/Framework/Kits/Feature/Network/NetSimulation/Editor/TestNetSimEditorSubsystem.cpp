@@ -11,6 +11,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestNetSimEditorSubsystem )
+
 // NetSimStepPacerTest · NetSimWorldLayoutTest · NetSimEditorSubsystemTest — 한 프로세스 재생: 프레임 시간 → 고정 스텝, 뷰포트 칸 크기, 돌지 않는 세션의 답과 시작 거절(에디터 케이스, 씬을 세우지 않는다).
 
 using namespace sw;
@@ -123,3 +125,5 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, SampleGameFramesItsArena )
     SW_EXPECT_NEAR( 30.0f, framing._distance, 0.001f );
     SW_EXPECT_TRUE( framing._floorSize > settings._arenaHalfSize * 2.0f ); // 바닥이 벽 밖으로 더 나간다
 }
+
+SW_TEST_FILE_END()

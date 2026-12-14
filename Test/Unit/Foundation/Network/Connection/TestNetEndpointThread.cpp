@@ -14,6 +14,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestNetEndpointThread )
+
 // 네트워크 스레드 · 비동기 — 전용 스레드가 도는 엔드포인트(루프백 · 실제 UDP), 비동기 연결(성공 · 가득 참 · 타임아웃 · 끊음 · 잘못된 주소),
 // 여러 게임 스레드가 동시에 보내고 받기(스레드마다 순서 · 빠짐 · 겹침 없음), 게임 스레드가 멈춰도 끊기지 않기.
 
@@ -515,3 +517,5 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     SW_EXPECT_TRUE( NetTestUtil::copyBytes( buffer ) == message );
     SW_EXPECT_TRUE_MSG( milliseconds >= 200, "the host thread does not send faster than the cap" );
 }
+
+SW_TEST_FILE_END()

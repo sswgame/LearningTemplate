@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHITextureSlot )
+
 using namespace sw;
 
 namespace
@@ -159,3 +161,5 @@ SW_TEST_CASE( RHITextureSlotTest, MoveLeavesTheSourceEmpty )
     SW_EXPECT_TRUE( moved._texture == RHITextureHandle{ 5 } );
     moved.release( nullptr ); // 디바이스가 없으면 값만 잊는다
 }
+
+SW_TEST_FILE_END()

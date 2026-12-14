@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorGizmoDragTracker )
+
 namespace
 {
     using sw::editor::EditorGizmoCommand;
@@ -147,3 +149,5 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
     }
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
+
+SW_TEST_FILE_END()

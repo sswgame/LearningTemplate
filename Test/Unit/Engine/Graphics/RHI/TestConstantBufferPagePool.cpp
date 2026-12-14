@@ -19,6 +19,8 @@
 #include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
+SW_TEST_FILE_BEGIN( TestConstantBufferPagePool )
+
 using namespace sw;
 
 namespace
@@ -378,3 +380,5 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, BaseFakeDeviceKeepsWrittenBytesAtTheSl
     second.reset();
     pool.releaseAllPages( device );
 }
+
+SW_TEST_FILE_END()

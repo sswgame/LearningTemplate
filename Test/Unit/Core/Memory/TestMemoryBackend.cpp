@@ -7,6 +7,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestMemoryBackend )
+
 using namespace sw;
 
 // ------------------------------------------------------------------------------
@@ -209,3 +211,5 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
         }
     }
 }
+
+SW_TEST_FILE_END()

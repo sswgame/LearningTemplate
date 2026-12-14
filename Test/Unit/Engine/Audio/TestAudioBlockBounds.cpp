@@ -6,6 +6,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioBlockBounds )
+
 using namespace sw;
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( AudioBlockBoundsTest, ChannelAndFrameCountAreChecked )
         SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     }
 }
+
+SW_TEST_FILE_END()

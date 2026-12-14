@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
 
+SW_TEST_FILE_BEGIN( TestLandRegistry )
+
 // LandRegistryTest — 땅 주인 등록의 상한과 그 상한을 넘는 상태 바이트 거절. nogpu.
 
 using namespace sw;
@@ -60,3 +62,5 @@ SW_TEST_CASE( LandRegistryTest, OwnerCountIsCapped )
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( other.readState( reading ) );
 }
+
+SW_TEST_FILE_END()

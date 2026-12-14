@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInspectorCardRules )
+
 // InspectorCardRulesTest — 인스펙터 카드 틀 하나가 내용마다 받는 정책. 단일 · 미리보기는 씬만 다르고, 다중 선택만 편집을 선택 전부에 입힌다.
 
 /**
@@ -48,3 +50,5 @@ SW_TEST_CASE( InspectorCardRulesTest, ContentWithoutCardsHasNoScene )
         SW_EXPECT_FALSE( rules.isSingleObject() );
     }
 }
+
+SW_TEST_FILE_END()

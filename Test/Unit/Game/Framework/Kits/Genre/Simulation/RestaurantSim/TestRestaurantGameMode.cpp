@@ -22,6 +22,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestRestaurantGameMode )
+
 using namespace sw;
 
 namespace
@@ -245,3 +247,5 @@ SW_TEST_CASE( RestaurantGameModeTest, StationsStaffAndReputationGrow )
     SW_EXPECT_TRUE( fixture._pGameMode->getReputation() > 0 );
     fixture._manager.endPlay();
 }
+
+SW_TEST_FILE_END()

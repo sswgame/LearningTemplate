@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAIDirectorDebugText )
+
 using namespace sw;
 
 namespace
@@ -67,3 +69,5 @@ SW_TEST_CASE( AIDirectorDebugTextTest, TraceListsThePhaseChangeAndThePick )
     SW_EXPECT_TRUE( text.find( "PhaseChanged 'B' from 'A'" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "Encounter 'swarm' from 'horde'" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

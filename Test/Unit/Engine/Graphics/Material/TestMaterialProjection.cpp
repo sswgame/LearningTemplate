@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialProjection )
+
 using namespace sw;
 
 /**
@@ -106,3 +108,5 @@ SW_TEST_CASE( MaterialProjectionTest, TriplanarFaceUVIsNeverMirrored )
         SW_EXPECT_NEAR( 0.0f, toUp._x - base._x, 1.0e-5f );
     }
 }
+
+SW_TEST_FILE_END()

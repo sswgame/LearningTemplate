@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFacialRig )
+
 using namespace sw;
 
 /**
@@ -44,3 +46,5 @@ SW_TEST_CASE( FacialRigTest, FailedReloadKeepsPreviousRig )
     SW_REQUIRE_EQUAL( size_t( 1 ), rig.getExpressions().size() );
     SW_EXPECT_TRUE( rig.getExpressions()[0]._name == hashed_string( "Happy" ) );
 }
+
+SW_TEST_FILE_END()

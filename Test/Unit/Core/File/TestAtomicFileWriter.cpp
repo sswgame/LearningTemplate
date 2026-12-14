@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAtomicFileWriter )
+
 // AtomicFileWriter — 조각으로 이어 쓰고 머리를 나중에 덮은 뒤 바꿔 끼우기, commit 없이 끝나면 원본이 그대로이고 임시 파일이 남지 않는다.
 
 namespace
@@ -59,3 +61,5 @@ SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
     SW_EXPECT_TRUE( text == "original" );
     SW_EXPECT_EQUAL( countFiles( path.getParent() ), size_t{ 1 } );
 }
+
+SW_TEST_FILE_END()

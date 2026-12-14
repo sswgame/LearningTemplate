@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestTextLayoutEngine )
+
 namespace
 {
     /** @brief 가짜 글꼴 시스템 + 배치기입니다. 기본 가족 "Latin"(라틴 · 한글 · 한자 · 기호 모두), 큰 가족 "Tall"(한글만, 상승 1.0). */
@@ -252,3 +254,5 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
         SW_EXPECT_NEAR( 5.0f * static_cast<float32>( index ), wrapped._listGlyph[second._firstGlyph + index]._origin._x, 1e-4f );
     }
 }
+
+SW_TEST_FILE_END()

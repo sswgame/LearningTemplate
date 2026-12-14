@@ -16,6 +16,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestVoxelRules )
+
 using namespace sw;
 
 namespace
@@ -977,3 +979,5 @@ SW_TEST_CASE( VoxelTerrainTest, DecorationsFollowSeed )
     SW_EXPECT_EQUAL( first, computeOreDigest( 7u ) );
     SW_EXPECT_TRUE( first != computeOreDigest( 8u ) );
 }
+
+SW_TEST_FILE_END()

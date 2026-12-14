@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDocumentPanel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -163,3 +165,5 @@ SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer 
     loaded.clear();
     SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, listRecent ) );
 }
+
+SW_TEST_FILE_END()

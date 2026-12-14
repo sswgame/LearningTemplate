@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBodyShapeChannels )
+
 // BodyShapeChannelsTest — 체형 축을 "채널 → 본 · 모프" 매핑으로 쓴다: 회전 보정(하이힐 발목), 응답 곡선, 받지 않는 채널 선언, 발 들림 축(nogpu).
 
 namespace
@@ -95,3 +97,5 @@ SW_TEST_CASE( BodyShapeChannelsTest, FootLiftAxisMustExist )
     SW_EXPECT_LOG( "Character.BodyFootLiftAxisUnknown" );
     SW_EXPECT_FALSE( shapes.loadFromDetachedText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
 }
+
+SW_TEST_FILE_END()

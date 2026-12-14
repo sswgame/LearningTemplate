@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 
+SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
+
 using namespace sw;
 
 namespace
@@ -283,3 +285,5 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
     chain.resetHead( pPreviousHead );
 }
+
+SW_TEST_FILE_END()

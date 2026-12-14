@@ -21,6 +21,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestTextMeasureCache )
+
 namespace
 {
     struct TextMeasureCacheTestInternal
@@ -236,3 +238,5 @@ SW_TEST_CASE( TextMeasureCacheTest, MeasureDoesNotRecomputeEarlierTextWhenTheCac
     SW_EXPECT_EQUAL( filled._hitCount + 1, again._hitCount );
     SW_EXPECT_EQUAL( filled._missCount, again._missCount ); // 다시 재지 않았다
 }
+
+SW_TEST_FILE_END()

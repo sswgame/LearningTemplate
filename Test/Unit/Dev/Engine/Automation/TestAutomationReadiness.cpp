@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationReadiness )
+
 using namespace sw;
 
 /** @brief [AutomationReadinessTest] 해당 없음은 진행 중이 아니다 — 막지 않는다(TAA 없는 Forward 뷰가 시한까지 기다리던 실패 1) */
@@ -77,3 +79,5 @@ SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )
     SW_EXPECT_TRUE( clock.advance( nullptr, 0, at( 300 ) ) == Duration::zero() );                    // 기다릴 것이 없다
     SW_EXPECT_TRUE( clock.advance( kAssets, pActivity( nullptr ), at( 400 ) ) == Duration::zero() ); // 되돌린 뒤 처음 본 것은 0 부터
 }
+
+SW_TEST_FILE_END()

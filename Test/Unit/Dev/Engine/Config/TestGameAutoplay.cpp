@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameAutoplay )
+
 using namespace sw;
 
 namespace
@@ -66,3 +68,5 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
     variables.unregisterVariablesByModule( "GameAutoplayTest" );
     s_fakeGameAutoPlay = 0;
 }
+
+SW_TEST_FILE_END()

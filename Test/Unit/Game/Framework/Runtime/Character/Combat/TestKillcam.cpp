@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestKillcam )
+
 using namespace sw;
 
 namespace
@@ -196,3 +198,5 @@ SW_TEST_CASE( KillcamTest, OverlapsASequenceCut )
     pKillcam->skip();
     SW_EXPECT_TRUE( registry.getCutCamera() == nullptr );
 }
+
+SW_TEST_FILE_END()

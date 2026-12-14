@@ -24,6 +24,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestReflectedXMLFile )
+
 using namespace sw;
 
 /**
@@ -49,5 +51,7 @@ SW_TEST_CASE( ReflectedXMLFileTest, FailedStrictReadKeepsTheDesc )
     SW_EXPECT_EQUAL( 800.0f, desc._width );
     SW_EXPECT_EQUAL( 0, desc._count ); // 다 읽으면 적지 않은 칸은 형식 기본값이다(새 desc 에 읽어 옮긴다)
 }
+
+SW_TEST_FILE_END()
 
 #include "TestReflectedXMLFile.cpp.gen.inl"

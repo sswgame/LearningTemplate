@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInputMapXML )
+
 namespace
 {
     /** @brief 형식이 담는 바인딩 종류를 모두 가진 맵을 만듭니다. */
@@ -291,3 +293,5 @@ SW_TEST_CASE( InputMapXMLTest, WriteRejectsSlotTheElementCannotName )
     const sw::XMLNode root = doc.appendRoot( "UserBindings" );
     SW_EXPECT_FALSE( sw::InputMapXML::writeActionElement( root, "action", sw::hashed_string( "Reload" ), sw::InputActionValueType::Boolean, listBinding ) );
 }
+
+SW_TEST_FILE_END()

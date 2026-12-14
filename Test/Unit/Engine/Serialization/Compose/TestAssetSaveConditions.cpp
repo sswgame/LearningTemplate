@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAssetSaveConditions )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -264,3 +266,5 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
     composition.collectDigest( listDigest );
     SW_EXPECT_TRUE( listDigest.empty() );
 }
+
+SW_TEST_FILE_END()

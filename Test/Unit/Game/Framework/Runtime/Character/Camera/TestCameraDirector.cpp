@@ -18,6 +18,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestCameraDirector )
+
 using namespace sw;
 
 /** @brief [CameraDirectorTest] 후처리 덧칠: 가중치만큼 섞인 포즈의 후처리 위에 얹고, 같은 출처는 바꾸며, 가중치 0 이면 빠져 프리셋 값으로 돌아온다 */
@@ -304,3 +306,5 @@ SW_TEST_CASE( CameraDirectorTest, TeleportedTargetIsNotMotion )
     SW_EXPECT_NEAR( 0.0f, carried.getModeState()._lookAhead.getLength(), 1.0e-4f );
     SW_EXPECT_FALSE( carried.consumeCut() );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestUndoAssetRef )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -61,3 +63,5 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     SW_EXPECT_LOG( "UndoAssetRef.NotResolved" );
     SW_EXPECT_FALSE( captured.resolve().has_value() );
 }
+
+SW_TEST_FILE_END()

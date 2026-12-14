@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestViewportInputOverlayState )
+
 SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
 {
     sw::InputSubsystem input;
@@ -43,3 +45,5 @@ SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
     SW_EXPECT_EQUAL( 0.0f, state._leftStick._x );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

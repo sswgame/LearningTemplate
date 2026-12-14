@@ -31,6 +31,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestPropertySerializer )
+
 // ValueSerializerTest · PropertySerializerTest · PropertyConstraintsTest · SchemaMigrateTest · DataPathTest · JSONSerializerTest —직렬화 공통 도우미: 값 텍스트 왕복 · 범위 밖 정수 거절 · 키 철자 일치 · 모르는 이름 · 비트필드 한 칸만 쓰기 ·
 // 페이로드 끝까지 읽기 · 선언 범위(경계 포함) · 선언 기본값, 판 정확 일치(옛 판은 이관하지 않고 거절) · orphan 정책(텍스트는 버리고 알림, 바이너리는 거절) ·
 // 값으로만 옮기는 강제 변환(스칼라 · 다른 enum · 글 blob · 비트필드는 그 비트만) · 스크래치 인스턴스 · 기록 타입 이름 찾기, 데이터 경로 칸(읽지 않은 칸 · 앞뒤 공백 · 빈 글은 비움)(nogpu).
@@ -1307,3 +1309,5 @@ SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
     SerializerSampleCounted fromLongList;
     SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_listValue":[1,2,3]})" ).isRead() );
 }
+
+SW_TEST_FILE_END()

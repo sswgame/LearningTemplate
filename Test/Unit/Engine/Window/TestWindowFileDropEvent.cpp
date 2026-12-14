@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWindowFileDropEvent )
+
 // WindowFileDropTest — X11 XDND · Wayland 가 주는 `text/uri-list` 를 로컬 경로로 바꾼다. 다른 호스트 · 스킴 · 깨진 `%` · NUL 은 버리고 그 수를 돌려준다(경로는 믿지 않는 바깥 입력이다).
 
 /**
@@ -32,3 +34,5 @@ SW_TEST_CASE( WindowFileDropTest, UntrustedLinesAreRejected )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
     SW_EXPECT_TRUE( listPath[0] == "/tmp/ok.png" );
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEngineConstantValues )
+
 using namespace sw;
 
 namespace
@@ -74,3 +76,5 @@ SW_TEST_CASE( EngineConstantValuesTest, FindsEveryNameAcrossGrowthAndRemoval )
     values.clear();
     SW_EXPECT_EQUAL( constant::invalid_index::kUint32, EngineConstantTestUtil::read( values, 1 ) );
 }
+
+SW_TEST_FILE_END()

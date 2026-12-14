@@ -28,6 +28,8 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestRHIBackendRelease )
+
 using namespace sw;
 
 /**
@@ -861,3 +863,5 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     SW_EXPECT_EQUAL( 1u, winnerCount.load() );
     SW_EXPECT_EQUAL( 7u, state.load() );
 }
+
+SW_TEST_FILE_END()

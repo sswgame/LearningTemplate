@@ -8,6 +8,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSequenceAsset )
+
 using namespace sw;
 
 /**
@@ -428,3 +430,5 @@ SW_TEST_CASE( SequencerTest, EasingSurvivesTheSaveRoundTrip )
     SW_REQUIRE_TRUE( oldAsset.loadFromDetachedText( oldKey ) );
     SW_EXPECT_TRUE( oldAsset._listTrack[0]._listChannel[0]._listKey[0]._easing == BlendCurve::Linear );
 }
+
+SW_TEST_FILE_END()

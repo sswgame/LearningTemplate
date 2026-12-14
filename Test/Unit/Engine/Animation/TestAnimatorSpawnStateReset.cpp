@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimatorSpawnStateReset )
+
 using namespace sw;
 
 /** @brief [AnimatorSpawnStateResetTest] 쓰러짐(`Dead`) · 맞음 트리거를 쓴 애니메이터를 되돌리면 파라미터 · 상태 · 시각이 갓 스폰한 것과 같다 */
@@ -41,3 +43,5 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == pFresh->getCurrentStateName() );
     SW_EXPECT_NEAR( pFresh->getStateTime(), pAnimator->getStateTime(), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

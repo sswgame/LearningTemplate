@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBoat )
+
 // 배 — 키 힘의 부호 · 돛 각 · 돛 힘(순수 함수), 잔잔한 호수에서 노로 나아가기 · 키로 오른쪽 선회 · 강물에 밀리기 · 순풍과 역풍의 돛(물리 바디).
 
 using namespace sw;
@@ -224,3 +226,5 @@ SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
     SW_EXPECT_NEAR( 0.0f, pUpwind->getState()._sailForce, 1.0f );
     SW_EXPECT_TRUE( pUpwind->getState()._forwardSpeed < 0.3f );
 }
+
+SW_TEST_FILE_END()

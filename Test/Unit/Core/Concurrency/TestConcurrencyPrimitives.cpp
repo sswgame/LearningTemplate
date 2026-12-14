@@ -18,6 +18,8 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestConcurrencyPrimitives )
+
 using namespace sw;
 
 namespace
@@ -704,3 +706,5 @@ SW_TEST_CASE( AtomicTest, ReflectedAtomicCopiesValueAndAtomicMoves )
     sw::atomic<int32> moved{ std::move( original ) };
     SW_EXPECT_EQUAL( 7, moved.load() );
 }
+
+SW_TEST_FILE_END()

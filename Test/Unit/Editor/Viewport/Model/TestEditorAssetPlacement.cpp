@@ -13,58 +13,58 @@
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
 #include "Core/Math/Ray.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestEditorAssetPlacement )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 높이 2 m 의 무한한 단(위를 향한다) 하나입니다. 레이캐스트만 답한다. */
+    class PlatformPhysicsScene final : public FakePhysicsScene3D
     {
-        /** @brief 높이 2 m 의 무한한 단(위를 향한다) 하나입니다. 레이캐스트만 답한다. */
-        class PlatformPhysicsScene final : public FakePhysicsScene3D
+    public:
+        static constexpr float32 kHeight = 2.0f;
+
+        bool raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& /*filter*/, CastHit& outHit ) const override
         {
-        public:
-            static constexpr float32 kHeight = 2.0f;
+            const bool bAway = origin._y <= kHeight || direction._y >= 0.0f;
+            if ( bAway )
+                return false;
+            const float32 distance = ( origin._y - kHeight ) / -direction._y;
+            if ( distance > maxDistance )
+                return false;
+            outHit           = CastHit{};
+            outHit._point    = float3{ origin._x + direction._x * distance, kHeight, origin._z + direction._z * distance };
+            outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
+            outHit._distance = distance;
+            outHit._fraction = distance / maxDistance;
+            return true;
+        }
+    };
 
-            bool raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& /*filter*/, CastHit& outHit ) const override
-            {
-                const bool bAway = origin._y <= kHeight || direction._y >= 0.0f;
-                if ( bAway )
-                    return false;
-                const float32 distance = ( origin._y - kHeight ) / -direction._y;
-                if ( distance > maxDistance )
-                    return false;
-                outHit           = CastHit{};
-                outHit._point    = float3{ origin._x + direction._x * distance, kHeight, origin._z + direction._z * distance };
-                outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
-                outHit._distance = distance;
-                outHit._fraction = distance / maxDistance;
-                return true;
-            }
-        };
-
-        /** @brief 높이 10 m 에서 아래로 쏘는 레이입니다. */
-        const Ray kDownRay{
-            float3{1.3f, 10.0f, -2.6f},
-            float3{0.0f, -1.0f,  0.0f}
-        };
-    } // namespace
-} // namespace sw
+    /** @brief 높이 10 m 에서 아래로 쏘는 레이입니다. */
+    const Ray kDownRay{
+        float3{1.3f, 10.0f, -2.6f},
+        float3{0.0f, -1.0f,  0.0f}
+    };
+} // namespace
 
 /**
  * @brief [EditorAssetPlacementTest] 콜라이더가 있으면 그 면에 놓고(높이 2), 없으면 바닥 평면(높이 0)에 놓는다
  */
 SW_TEST_CASE( EditorAssetPlacementTest, ColliderBeforeGroundPlane )
 {
-    const sw::PlatformPhysicsScene   physics;
+    const PlatformPhysicsScene   physics;
     sw::editor::EditorPlacementQuery query;
     query._maxDistance = 100.0f;
     query._pPhysics    = &physics;
     sw::editor::EditorPlacementHit hit{};
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, sw::kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::Collider );
     SW_EXPECT_NEAR( 2.0f, hit._position._y, 1e-5f );
     SW_EXPECT_NEAR( 8.0f, hit._distance, 1e-5f );
 
     query._pPhysics = nullptr;
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, sw::kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
     SW_EXPECT_TRUE( hit._surface == sw::editor::EditorPlacementSurface::GroundPlane );
     SW_EXPECT_NEAR( 0.0f, hit._position._y, 1e-6f );
     SW_EXPECT_NEAR( 1.3f, hit._position._x, 1e-5f );
@@ -98,7 +98,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, RefusesWithoutVisibleSurface )
     SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, flatRay, hit ) );
 
     query._maxDistance = 0.0f; // 거리 상한이 없으면 찾지 않는다(설정이 비었다)
-    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, sw::kDownRay, hit ) );
+    SW_EXPECT_FALSE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
 }
 
 /**
@@ -122,7 +122,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
     query._maxDistance = 100.0f;
     query._snapStep    = 1.0f;
     sw::editor::EditorPlacementHit hit{};
-    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, sw::kDownRay, hit ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAssetPlacement::findSurface( query, kDownRay, hit ) );
     SW_EXPECT_NEAR( 1.0f, hit._position._x, 1e-6f );
     SW_EXPECT_NEAR( -3.0f, hit._position._z, 1e-6f );
 }
@@ -132,7 +132,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
  */
 SW_TEST_CASE( EditorAssetPlacementTest, TwoDimensionalUsesZPlane )
 {
-    const sw::PlatformPhysicsScene   physics;
+    const PlatformPhysicsScene   physics;
     sw::editor::EditorPlacementQuery query;
     query._maxDistance   = 100.0f;
     query._pPhysics      = &physics;
@@ -199,3 +199,5 @@ SW_TEST_CASE( EditorAssetPlacementTest, DropResultUpdatesStats )
     SW_EXPECT_NEAR( 0.5f, stats._lastYaw, 1e-6f );
     SW_EXPECT_TRUE( stats._surface == sw::editor::EditorPlacementSurface::GroundPlane );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionPurpose )
+
 // ReflectionPurposeTest — 저장 목적(Authoring · Snapshot · SaveGame) × 필드 플래그(없음 · Transient · RuntimeState · SaveGame) × 형식(XML · JSON · 바이너리)의 표가
 // `PropertySerializer::shouldSerializeProperty` 한 곳에서 같게 나오는지 본다. 읽는 쪽은 목적이 다루지 않는 필드를 지금 값 그대로 둔다.
 
@@ -244,3 +246,5 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBi
     SW_EXPECT_EQUAL( 11, authoringTarget._listSample[0]._plain );
     SW_EXPECT_EQUAL( 9, authoringTarget._after );
 }
+
+SW_TEST_FILE_END()

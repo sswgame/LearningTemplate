@@ -13,6 +13,8 @@
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestHealthBarSpawnStateReset )
+
 using namespace sw;
 
 /** @brief [HealthBarSpawnStateResetTest] 시작 전(갓 스폰)이면 되돌려도 그대로이고, 시작 뒤 쓰러진 바는 시작할 때의 비율 · 보임으로 돌아온다 */
@@ -77,3 +79,5 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth 
     SW_EXPECT_NEAR( 0.3f, pBar->getHPRatio(), 1.0e-4f );
     SW_EXPECT_NEAR( 0.3f, pBar->getRemainRatio(), 1.0e-4f ); // 흔적 없이 시작한다
 }
+
+SW_TEST_FILE_END()

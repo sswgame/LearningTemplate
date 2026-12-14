@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIStyleSheetVariants )
+
 using namespace sw;
 
 namespace
@@ -153,3 +155,5 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TableErrorsCarryPathAndLine )
     SW_REQUIRE_FALSE( unknown.has_value() );
     SW_EXPECT_TRUE( unknown.error().detail().find( "engine/ui/lines.uistyle.xml:3: <UIStyleSheet> has unknown element <Odd>" ) != string_view::npos );
 }
+
+SW_TEST_FILE_END()

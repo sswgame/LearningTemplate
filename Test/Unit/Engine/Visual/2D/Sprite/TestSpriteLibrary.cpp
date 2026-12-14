@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestSpriteLibrary )
+
 using namespace sw;
 
 namespace
@@ -96,3 +98,5 @@ SW_TEST_CASE( SpriteLibraryTest, ClipFrameLabelsRoundTrip )
     SW_EXPECT_LOG( "SpriteClip.SpriteClipLabelNeedsCategory" );
     SW_EXPECT_FALSE( clip.loadFromDetachedText( R"(<SpriteClipAsset><_listFrame><SpriteClipFrame _label="Idle" /></_listFrame></SpriteClipAsset>)" ) );
 }
+
+SW_TEST_FILE_END()

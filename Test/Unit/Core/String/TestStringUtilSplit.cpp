@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStringUtilSplit )
+
 using namespace sw;
 
 SW_TEST_CASE( StringUtilSplitTest, ForEachLineStripsCarriageReturnAndKeepsEmptyLines )
@@ -137,3 +139,5 @@ SW_TEST_CASE( StringUtilSplitTest, ParseExactFloatsRequiresExactCountOfNumbers )
     SW_EXPECT_NEAR( 1.0f, arrValue[0], 1e-6f );
     SW_EXPECT_NEAR( -2.0f, arrValue[2], 1e-6f );
 }
+
+SW_TEST_FILE_END()

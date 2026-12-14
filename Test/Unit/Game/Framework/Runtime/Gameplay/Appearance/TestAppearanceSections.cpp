@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceSections )
+
 using namespace sw;
 
 namespace
@@ -271,3 +273,5 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     SW_EXPECT_EQUAL( dyed._meshHash, plain._meshHash );
     SW_EXPECT_NOT_EQUAL( dyed._hash, plain._hash );
 }
+
+SW_TEST_FILE_END()

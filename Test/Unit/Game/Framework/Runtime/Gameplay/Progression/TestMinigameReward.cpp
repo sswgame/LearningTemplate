@@ -20,6 +20,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestMinigameReward )
+
 using namespace sw;
 
 namespace
@@ -187,3 +189,5 @@ SW_TEST_CASE( MinigameRewardTest, EmptyResultIsNothing )
     SW_EXPECT_TRUE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {} ) ) );
     SW_EXPECT_EQUAL( 0u, rig._pReward->getAppliedCount().get() );
 }
+
+SW_TEST_FILE_END()

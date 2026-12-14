@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDebugOverlaySubsystem )
+
 using namespace sw;
 
 /**
@@ -35,3 +37,5 @@ SW_TEST_CASE( DebugOverlayStateTest, RowsAreSortedAndFormatted )
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_EQUAL( string( "arena.wave" ), listRow[0]._key );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPackManager )
+
 // 팩 가상 파일 시스템 — 도메인 팩은 도메인을 뗀 경로로, 패치 팩은 전체 경로로 담는다. 도메인이 붙은 키와 없는 키 모두에서 패치의 교체 · 지움이 보이고, dlc 팩도 찾는다.
 // 도메인은 팩이 적은 마운트 도메인이다 — 파일 이름과 상관없다.
 
@@ -299,3 +301,5 @@ SW_TEST_CASE( PackManifestXMLTest, RemovedPathWithHashIsReportedAndRejected )
     SW_EXPECT_LOG( "PackPatch.PackPatchManifestRemovedHash" );
     SW_EXPECT_FALSE( PackManifestXML::parse( kWithHash, "patch.xml", manifest ) );
 }
+
+SW_TEST_FILE_END()

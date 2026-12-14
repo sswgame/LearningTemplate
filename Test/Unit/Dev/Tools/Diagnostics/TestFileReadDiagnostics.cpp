@@ -12,6 +12,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFileReadDiagnostics )
+
 using namespace sw;
 
 /** @brief [FileReadDiagnosticsTest] 지연을 켜면 이어진 두 읽기는 적어도 지연 둘만큼, 대역폭을 켜면 적어도 바이트 / 대역폭만큼 걸리고, 둘 다 끄면 기다리지 않는다 */
@@ -40,3 +42,5 @@ SW_TEST_CASE( FileReadDiagnosticsTest, LatencyAndBandwidthAreLowerBounds )
     SW_REQUIRE_TRUE( rate.set( "0" ) );
     PlatformFileUtil::recordDeviceRead( size_t{ 1 } << 40 ); // 대역폭을 켰다면 몇 날이 걸릴 크기 — 멈추지 않고 돌아온다
 }
+
+SW_TEST_FILE_END()

@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUMessageChannel )
+
 using namespace sw;
 
 namespace
@@ -245,3 +247,5 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     inspector.clearSelection();
     SW_EXPECT_EQUAL( SW_GPU_MESSAGE_NO_COORD, inspector.getSelection()._thread );
 }
+
+SW_TEST_FILE_END()

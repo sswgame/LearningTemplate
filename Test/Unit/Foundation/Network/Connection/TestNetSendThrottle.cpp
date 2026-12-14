@@ -8,6 +8,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestNetSendThrottle )
+
 // 송신 속도 조절(AIMD, 감사 N-11) — 계수 검사, 손실 · 줄 지연에 곱셈 감소와 하한, 맑은 회선에 덧셈 증가와 상한,
 // 손실 20 % 회선에서 고정 버킷보다 적은 재전송과 하한 밑으로 내려가지 않는 처리량, 손실이 0 으로 돌아오면 상한까지 회복.
 
@@ -248,3 +250,5 @@ SW_TEST_CASE( NetSendThrottleTest, LossyLineResendsLessThanTheFixedBucketAndReco
     SW_EXPECT_NEAR( static_cast<float32>( Internal::kMaxBytesPerSecond ), clearRun._lastSendRate, 1.0f ); // 맑은 회선에서 상한까지 돌아온다
     SW_EXPECT_TRUE( clearRun._deliveredBytes > lossyRun._deliveredBytes );
 }
+
+SW_TEST_FILE_END()

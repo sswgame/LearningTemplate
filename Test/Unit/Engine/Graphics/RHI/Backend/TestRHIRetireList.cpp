@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIRetireList )
+
 using namespace sw;
 
 /**
@@ -106,3 +108,5 @@ SW_TEST_CASE( RHIRetireListTest, SwapThenExtractAllTakesEverything )
     SW_EXPECT_EQUAL( 20, listAll[1] );
     SW_EXPECT_TRUE( taken.isEmpty() );
 }
+
+SW_TEST_FILE_END()

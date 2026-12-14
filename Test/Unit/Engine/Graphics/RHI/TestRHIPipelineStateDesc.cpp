@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIPipelineStateDesc )
+
 using namespace sw;
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     const RHIPipelineStateDesc copy = base;
     SW_EXPECT_EQUAL( base.computeHash(), copy.computeHash() );
 }
+
+SW_TEST_FILE_END()

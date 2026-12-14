@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPredictionSmoother )
+
 using namespace sw;
 
 /**
@@ -26,3 +28,5 @@ SW_TEST_CASE( PredictionSmootherTest, CorrectionsFadeByHalfLifeAndLargeOnesSnap 
     smoother.addCorrection( float3{ 5.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 0.0f } ); // 순간 이동 — 녹이지 않는다
     SW_EXPECT_NEAR( 0.0f, smoother.getOffset().getLength(), 0.0001f );
 }
+
+SW_TEST_FILE_END()

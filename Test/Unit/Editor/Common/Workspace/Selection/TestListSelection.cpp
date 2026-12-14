@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestListSelection )
+
 /**
  * @brief [ListSelectionTest] Shift 는 기준부터 구간, Ctrl 은 낱개 넣고 빼기, Ctrl+Shift 는 구간을 더한다(윈도 탐색기 · 언리얼 목록과 같다)
  */
@@ -82,3 +84,5 @@ SW_TEST_CASE( ListSelectionTest, FollowsListChanges )
     selection.select( 5 );
     SW_EXPECT_FALSE( selection.eraseFrom( list ) );
 }
+
+SW_TEST_FILE_END()

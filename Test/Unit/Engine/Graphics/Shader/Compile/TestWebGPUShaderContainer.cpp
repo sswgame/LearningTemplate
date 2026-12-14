@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWebGPUShaderContainer )
+
 using namespace sw;
 
 // WebGPU 셰이더 꾸러미(WebGPUShaderContainer) — 손으로 짠 바이트와 WGSL 글로 본다. Tint · 장치 없음.
@@ -82,3 +84,5 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
     SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var t : texture_external;\n", listBinding ).has_value() );
     SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var<workgroup> w : f32;\n", listBinding ).has_value() );
 }
+
+SW_TEST_FILE_END()

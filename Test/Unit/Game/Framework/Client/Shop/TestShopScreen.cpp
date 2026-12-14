@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShopScreen )
+
 using namespace sw;
 
 namespace
@@ -41,3 +43,5 @@ SW_TEST_CASE( ShopScreenTest, ChangedOrMissingOfferIsNotBought )
     SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { otherCurrency }, confirmed ) == nullptr );
     SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( {}, confirmed ) == nullptr );
 }
+
+SW_TEST_FILE_END()

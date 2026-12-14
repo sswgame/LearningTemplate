@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAbilityCatalogReferences )
+
 using namespace sw;
 
 /** @brief [AbilityCatalogReferencesTest] 모든 연결이 파일 안에 있으면 읽힌다(대상이 뒤에 적혀도 된다) */
@@ -188,3 +190,5 @@ SW_TEST_CASE( AbilityClassRegistryTest, DuplicateClassIsRejectedUntilReleased )
     set     = classes.registerAttributeSetClass<AttributeSet>( "KitStats" );
     SW_EXPECT_TRUE( ability.isActive() && set.isActive() );
 }
+
+SW_TEST_FILE_END()

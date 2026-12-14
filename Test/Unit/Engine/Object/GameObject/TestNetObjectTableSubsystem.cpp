@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestNetObjectTableSubsystem )
+
 using namespace sw;
 
 // 씬 번호는 64 비트 해시에서 나와 32 비트를 넘고 생성 비트가 꺼져 있다. 대소문자는 무시한다.
@@ -88,3 +90,5 @@ SW_TEST_CASE( NetObjectTableTest, SpawnedIDsAreSmallOddNumbersAndBindOnTheClient
     SW_EXPECT_TRUE( clientTable.registerSpawnedWithID( shotID, *pLocalShot ) );
     SW_EXPECT_EQUAL( clientTable.findID( *pLocalShot ), shotID );
 }
+
+SW_TEST_FILE_END()

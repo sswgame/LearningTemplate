@@ -32,6 +32,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestChatLogic )
+
 using namespace sw;
 
 namespace
@@ -1080,3 +1082,5 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     settings._maxChannelPerMember = 0;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
 }
+
+SW_TEST_FILE_END()

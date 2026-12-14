@@ -10,6 +10,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAdventureVitals )
+
 // AdventureVitalsTest — 몸 상태: 4분의 1 하트 피해 · 회복 경계, 하트 조각 · 그릇 상한, 두 배 마법, 스태미나 바닥의 행동별 결과와 탈진 회복, 상태 왕복.
 // 결함: 체력 · 마력 · 지구력이 최대를 넘는 상태 바이트를 받았다 · 체력 알림을 꺼낼 길이 없어 끝없이 쌓였다. 키트 Game_ActionAdventure(nogpu).
 
@@ -342,3 +344,5 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     SW_EXPECT_FALSE( target.readState( truncated ) );
     SW_EXPECT_EQUAL( 11, target.computeHealthQuarters() );
 }
+
+SW_TEST_FILE_END()

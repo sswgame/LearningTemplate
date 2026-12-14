@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestDedicatedWorker )
+
 using namespace sw;
 
 SW_TEST_CASE( DedicatedWorkerTest, ProcessesInOrderAndDrainsOnStop )
@@ -47,3 +49,5 @@ SW_TEST_CASE( DedicatedWorkerTest, RejectedJobKeepsValue )
     SW_EXPECT_FALSE( worker.submit( job ) );
     SW_EXPECT_EQUAL( string( "a job long enough to live outside the small buffer" ), job );
 }
+
+SW_TEST_FILE_END()

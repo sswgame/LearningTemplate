@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorMapCheck )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -84,3 +86,5 @@ SW_TEST_CASE( EditorMapCheckTest, CheckSourceIsNotAnObject )
     SW_EXPECT_FALSE( EditorMapCheck::isCheckSource( 17u ) );
     SW_EXPECT_TRUE( EditorMapCheck::makeSourceID( "catalog.files" ) != EditorMapCheck::makeSourceID( "housing.partPrefabs" ) );
 }
+
+SW_TEST_FILE_END()

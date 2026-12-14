@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVoxelMesher )
+
 using namespace sw;
 
 namespace
@@ -276,3 +278,5 @@ SW_TEST_CASE( VoxelMesherTest, FaceShadeDarkensSidesAndBottom )
     SW_EXPECT_NEAR( 0.75f, VoxelMesher::getFaceShade( VoxelFace::PositiveX ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.75f, VoxelMesher::getFaceShade( VoxelFace::NegativeX ), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

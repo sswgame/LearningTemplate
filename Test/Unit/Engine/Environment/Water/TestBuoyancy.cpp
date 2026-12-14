@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBuoyancy )
+
 // 부력 — 구 폰툰의 잠긴 부피 비율(구 캡) · 부력 크기 · 호수 위 상자가 잠긴 비율이 질량과 맞는 높이에 뜨고, 물 밖 상자는 떨어진다.
 
 using namespace sw;
@@ -106,3 +108,5 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
     SW_EXPECT_TRUE( pOutside->getWorldPosition()._y < -10.0f );
     SW_EXPECT_FALSE( pOutside->getOwner()->getComponent<BuoyancyComponent>()->isInWater() );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDebrisBudget )
+
 using namespace sw;
 
 /**
@@ -50,3 +52,5 @@ SW_TEST_CASE( DebrisBudgetTest, GlobalBudgetEvictsOldestAcrossObjects )
     budget.removeOwner( oldObject );
     SW_EXPECT_EQUAL( 1u, budget.getBodyCount() );
 }
+
+SW_TEST_FILE_END()

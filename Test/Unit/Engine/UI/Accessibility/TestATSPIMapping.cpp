@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestATSPIMapping )
+
 using namespace sw;
 
 // 리눅스 AT-SPI 브리지의 순수 규칙 — 역할 · 상태 · 인터페이스가 at-spi2-core 의 번호로 바뀌는지 본다(D-Bus 는 쓰지 않는다).
@@ -69,3 +71,5 @@ SW_TEST_CASE( ATSPIMappingTest, InterfacesFollowTheRole )
     SW_EXPECT_EQUAL( ATSPIInterface::kComponent | ATSPIInterface::kValue, ATSPIMapping::getInterfaces( AccessibleRole::Slider ) );
     SW_EXPECT_EQUAL( ATSPIInterface::kComponent | ATSPIInterface::kValue, ATSPIMapping::getInterfaces( AccessibleRole::ProgressBar ) );
 }
+
+SW_TEST_FILE_END()

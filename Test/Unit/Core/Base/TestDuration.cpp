@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestDuration )
+
 // 단위 생성 · 변환은 컴파일 때 맞는지 본다(정수 하나라 실행 비용이 없어야 한다).
 static_assert( sw::Duration::fromMilliseconds( 3 ).toNanoseconds() == 3'000'000, "milliseconds" );
 static_assert( sw::Duration::fromMicroseconds( 7 ).toNanoseconds() == 7'000, "microseconds" );
@@ -88,3 +90,5 @@ SW_TEST_CASE( DurationTest, KeyUnitIntegerRejectsNanosecondOverflow )
     SW_EXPECT_FALSE( sw::Duration::fromKeyUnit( int64( 1 ), 0, duration ) );
     SW_EXPECT_TRUE( duration == before );
 }
+
+SW_TEST_FILE_END()

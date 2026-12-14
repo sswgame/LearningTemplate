@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorStateSubsystem )
+
 namespace
 {
     struct EditorStateSubsystemTestInternal
@@ -45,3 +47,5 @@ SW_TEST_CASE( EditorStateSubsystemTest, StatesAreMadeOnFirstAskAndResetInPlace )
     SW_EXPECT_EQUAL( counter._count, 0u ); // 앞서 받은 참조로 읽는다 — 주소가 그대로다
     SW_EXPECT_TRUE( store.get<Internal::NameState>()._name.empty() );
 }
+
+SW_TEST_FILE_END()

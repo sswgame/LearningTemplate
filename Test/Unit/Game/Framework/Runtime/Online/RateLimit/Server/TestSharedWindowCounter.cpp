@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestSharedWindowCounter )
+
 // SharedWindowCounterTest — 서버 사이 고정 창 카운터(메모리 캐시): 상한까지 받고 넘으면 OverLimit, 창은 첫 셈에서 열려 TTL 뒤 1 부터 다시 세고,
 // 캐시 데이터를 나눈 두 서버가 한 셈을 쓰며, 저장소가 세지 못하면 Unavailable(거절), 내린 뒤에는 완료를 부르지 않는다. 버킷 값의 창 변환은
 // 어느 구간에서도 버킷보다 많이 받지 않는다. 시계는 손으로 민다(nogpu).
@@ -215,3 +217,5 @@ SW_TEST_CASE( SharedWindowCounterTest, BucketLimitIsNotLooserThanBucket )
     SW_EXPECT_TRUE( passedCount <= kBurst + 2 );
     SW_EXPECT_EQUAL( 2 * limit._limit, passedCount );
 }
+
+SW_TEST_FILE_END()

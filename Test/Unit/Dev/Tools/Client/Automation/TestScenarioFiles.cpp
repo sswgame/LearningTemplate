@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
+SW_TEST_FILE_BEGIN( TestScenarioFiles )
+
 using namespace sw;
 
 // 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 게임 팩마다의 자동화 폴더(하위 폴더 포함).
@@ -269,3 +271,5 @@ SW_TEST_CASE( ScenarioFilesTest, FrameAfterScreenshotKnowsItsFrameStartJob )
     SW_EXPECT_TRUE( scenario.hasFrameStartJobAt( 1, 1 ) );
     SW_EXPECT_FALSE( scenario.hasFrameStartJobAt( 2, 1 ) );
 }
+
+SW_TEST_FILE_END()

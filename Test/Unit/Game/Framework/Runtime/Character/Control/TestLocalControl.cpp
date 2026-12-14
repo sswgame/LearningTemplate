@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestLocalControl )
+
 // LocalControlTest — "로컬이 조종하는 폰"(ControlSystem::isLocallyControlled) · 서버의 소유 연결(PawnComponent::findInputConnection) 정본 창구와
 // 플레이어 상태(PlayerStateComponent — 조종자 오브젝트의 진행 플래그, 폰에서 찾기 · 상태 저장 왕복)를 본다(nogpu, 헤드리스).
 
@@ -90,3 +92,5 @@ SW_TEST_CASE( LocalControlTest, PlayerStateIsFoundFromThePawnAndRoundTripsItsFla
     SW_EXPECT_TRUE( pRestored->readState( reader ) );
     SW_EXPECT_EQUAL( 1, pRestored->getProgressFlags().getFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) ) );
 }
+
+SW_TEST_FILE_END()

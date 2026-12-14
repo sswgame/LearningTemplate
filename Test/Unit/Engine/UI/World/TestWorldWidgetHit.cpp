@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWorldWidgetHit )
+
 // WorldWidgetPickTest — 화면 점 → 광선 → World 위젯 사각형의 위젯 좌표(앞면 · 뒷면 · 밖 · 평행 · 뒤). 디바이스 없음(nogpu).
 
 namespace
@@ -137,3 +139,5 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
 
     SW_EXPECT_FALSE( sw::WorldWidgetHit::makeRay( inverse, screen, sw::float2{}, ray ) ); // 뷰포트가 비었다
 }
+
+SW_TEST_FILE_END()

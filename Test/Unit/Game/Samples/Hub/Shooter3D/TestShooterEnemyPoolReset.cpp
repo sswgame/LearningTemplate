@@ -23,6 +23,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+SW_TEST_FILE_BEGIN( TestShooterEnemyPoolReset )
+
 using namespace sw;
 
 namespace
@@ -205,3 +207,5 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, ShiftedOriginMovesOnlyTheView )
     SW_EXPECT_TRUE( pEnemy->getPosition()._value == float3( 101.0f, 0.0f, -48.0f ) );
     SW_EXPECT_TRUE( pScene->getWorldPosition() == float3( 1.0f, 0.0f, 2.0f ) );
 }
+
+SW_TEST_FILE_END()

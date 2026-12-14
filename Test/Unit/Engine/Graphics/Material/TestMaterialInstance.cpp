@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialInstance )
+
 // MaterialInstance — 값 덮어쓰기의 사본 재사용과 조회 글, 런타임 스위치 검사와 정적 종류 거절(nogpu).
 
 using namespace sw;
@@ -517,3 +519,5 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     SW_EXPECT_NEAR( Color::decodeSRGB( float3{ 0.5f, 0.5f, 0.5f } )._x, arrColor[0], 1e-6f ); // 덮지 않은 칸은 새 부모 값(sRGB 색을 선형으로 푼 값)
     SW_EXPECT_NEAR( 0.25f, roughness, 1e-6f );                                                // 덮은 칸은 인스턴스 값
 }
+
+SW_TEST_FILE_END()

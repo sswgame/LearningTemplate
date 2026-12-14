@@ -20,6 +20,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestAbilitySave )
+
 using namespace sw;
 
 namespace
@@ -403,3 +405,5 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
     SW_EXPECT_FALSE( StateIO::readInPlace( *rig._pTarget, reading ) );
     SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
 }
+
+SW_TEST_FILE_END()

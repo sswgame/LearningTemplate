@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestJobObjectLimit )
+
 using namespace sw;
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( JobObjectLimitTest, ProcessorNoRateOrFullRateMeansNoLimit )
     SW_EXPECT_FALSE( JobObjectLimit::findProcessorLimit( 20000, 16 ).has_value() );
     SW_EXPECT_FALSE( JobObjectLimit::findProcessorLimit( 5000, 0 ).has_value() );
 }
+
+SW_TEST_FILE_END()

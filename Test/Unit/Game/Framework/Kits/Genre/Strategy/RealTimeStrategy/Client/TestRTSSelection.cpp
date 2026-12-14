@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
 
+SW_TEST_FILE_BEGIN( TestRTSSelection )
+
 using namespace sw;
 
 namespace
@@ -195,3 +197,5 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     sw::ComponentStateCodec::restoreComponent( *pCommandInput, std::move( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
 }
+
+SW_TEST_FILE_END()

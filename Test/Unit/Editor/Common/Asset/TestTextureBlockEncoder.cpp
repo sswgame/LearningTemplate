@@ -26,6 +26,8 @@
 #include <astcenc/astcenc.h>
 #include <etcpak/Decode.hpp>
 
+SW_TEST_FILE_BEGIN( TestTextureBlockEncoder )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -435,3 +437,5 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderCookCoverage )
+
 using namespace sw;
 
 /**
@@ -134,3 +136,5 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
 }
+
+SW_TEST_FILE_END()

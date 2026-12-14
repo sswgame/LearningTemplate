@@ -17,6 +17,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorToolbarSelfTests )
+
     namespace
     {
         struct EditorToolbarSelfTestsInternal
@@ -60,4 +62,6 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( toolbar, autoplayButton, &EditorToolbarSelfTestsInternal::AutoplayTestState::runAutoplayButton )
     // 등록 항목 커맨드의 예제다. 테이블이 아닌 파일에서 한 줄로 추가한 커맨드가 팔레트에 나온다. 메뉴 경로가 없으면 팔레트와 단축키만 쓴다.
     SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", &EditorToolbarSelfTestsInternal::runPingCommand, nullptr, NoScene, nullptr );
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

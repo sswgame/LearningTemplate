@@ -36,6 +36,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestRTSUnitIDState )
+
 // 유닛 id 는 표 밖의 값 형식이라 코덱이 있고, 런타임 표의 핸들(SlotHandle)은 코덱이 없다.
 static_assert( sw::StateIO::findStateValue<sw::RTSUnitID>() != nullptr );
 static_assert( sw::StateIO::findStateValue<sw::vector<sw::RTSUnitID>>() != nullptr );
@@ -75,5 +77,7 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
     SW_EXPECT_TRUE( restored._listUnit[0] == state._listUnit[0] );
     SW_EXPECT_TRUE( restored._listUnit[1] == state._listUnit[1] );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestRTSUnitIDState.cpp.gen.inl"

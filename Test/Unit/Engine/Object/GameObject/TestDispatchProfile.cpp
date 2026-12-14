@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDispatchProfile )
+
 using namespace sw;
 
 namespace
@@ -73,3 +75,5 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     // 씬 서브시스템은 기능 폴더가 정적 초기화에서 올린다 — 어느 것이 있는지는 링크한 모듈에 달려, 적어도 하나가 자기 이름으로 불렸는지만 본다.
     SW_EXPECT_TRUE( countCalledSceneServiceScopes( profiler ) > 0 );
 }
+
+SW_TEST_FILE_END()

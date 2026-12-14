@@ -12,6 +12,8 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
+SW_TEST_FILE_BEGIN( TestMMOReplicatorParallel )
+
 // MMO 관심 영역의 관찰자별 계산을 작업 스레드에 나눠도 결과가 같은가 — 결정적인 루프백 망에서 한 스레드 · 여러 스레드로 같은 판을 돌려
 // 관찰자가 받은 바이트를 비교한다(관찰자마다 독립이라 보낸 내용이 바이트까지 같아야 한다).
 
@@ -129,3 +131,5 @@ SW_TEST_CASE( MMOReplicatorParallelTest, MMOReplicatorSendsTheSameViewsOnWorkerT
     }
     SW_EXPECT_TRUE( listSerial.back() > 100u ); // 갱신이 실제로 오갔다
 }
+
+SW_TEST_FILE_END()

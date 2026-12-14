@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestServerKitDependencies )
+
 using namespace sw;
 
 namespace
@@ -102,3 +104,5 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingOptionalInterfaceIsNull )
     SW_REQUIRE_TRUE( withBackfill.has_value() );
     SW_EXPECT_TRUE( withBackfill->find<ITestBackfill>() == &backfill );
 }
+
+SW_TEST_FILE_END()

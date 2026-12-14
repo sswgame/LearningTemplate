@@ -20,6 +20,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSelectionBatch )
+
 namespace
 {
     struct EditorSelectionBatchTestInternal
@@ -270,3 +272,5 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, PreviewRegistrationEndsWithTheSelect
     sw::editor::setFocusedSelection( &unregistered );
     SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
 }
+
+SW_TEST_FILE_END()

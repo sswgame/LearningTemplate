@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestTaskNodePool )
+
 using namespace sw;
 
 namespace
@@ -377,3 +379,5 @@ SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNo
     pStage->release();
     pOther->release();
 }
+
+SW_TEST_FILE_END()

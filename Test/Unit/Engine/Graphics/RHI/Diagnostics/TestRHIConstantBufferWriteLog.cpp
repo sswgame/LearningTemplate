@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIConstantBufferWriteLog )
+
 using namespace sw;
 
 /**
@@ -30,3 +32,5 @@ SW_TEST_CASE( RHIConstantBufferWriteLogTest, SecondWriteInAFrameIsRejected )
     SW_EXPECT_TRUE( log.recordWrite( kBufferA, 0 ) );
     SW_EXPECT_FALSE( log.recordWrite( kBufferA, 0 ) );
 }
+
+SW_TEST_FILE_END()

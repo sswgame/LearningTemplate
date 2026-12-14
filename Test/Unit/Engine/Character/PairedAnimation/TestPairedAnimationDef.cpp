@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPairedAnimationDef )
+
 using namespace sw;
 
 /**
@@ -171,3 +173,5 @@ SW_TEST_CASE_EACH( PairedAnimationDefTest, DefRejectsMissingAndInvalidValues, kA
     SW_EXPECT_FALSE( def.loadFromDetachedText( param._pXML, "bad.pairedanim.xml" ) );
     SW_EXPECT_TRUE( def.getRoles().empty() ); // 실패하면 반쯤 읽은 내용을 남기지 않는다
 }
+
+SW_TEST_FILE_END()

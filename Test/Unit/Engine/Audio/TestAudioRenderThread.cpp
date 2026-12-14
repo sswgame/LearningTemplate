@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 
+SW_TEST_FILE_BEGIN( TestAudioRenderThread )
+
 using namespace sw;
 
 namespace
@@ -71,3 +73,5 @@ SW_TEST_CASE( AudioRenderThreadTest, ShortReadIsSilenceAndCounted )
     SW_EXPECT_EQUAL( 0.0f, listOutput[0] );
     offline.getEngine().releaseAudioThread();
 }
+
+SW_TEST_FILE_END()

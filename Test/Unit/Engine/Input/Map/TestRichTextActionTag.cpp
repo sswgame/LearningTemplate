@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRichTextActionTag )
+
 /**
  * @brief [RichTextTest] 행동 태그 [action=이름] 은 지금 장치의 글리프 글로 바뀐다 — 키보드면 "[ E ]", 패드면 패드 버튼. 다른 태그 · [[ 는 그대로
  * @details 변이: `expandActionTags` 가 태그를 그대로 두면 키보드 글이 "[action=Interact] open" 으로 남아 진다.
@@ -36,3 +38,5 @@ SW_TEST_CASE( RichTextTest, ActionTagUsesCurrentInputGlyph )
     SW_EXPECT_EQUAL( 0u, sw::RichTextParser::expandActionTags( "no tags [[action=Interact]", resolver, text ) );
     SW_EXPECT_EQUAL( sw::string( "no tags [[action=Interact]" ), text );
 }
+
+SW_TEST_FILE_END()

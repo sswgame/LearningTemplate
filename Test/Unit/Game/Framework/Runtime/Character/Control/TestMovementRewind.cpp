@@ -18,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMovementRewind )
+
 using namespace sw;
 
 namespace
@@ -191,3 +193,5 @@ SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
     SW_EXPECT_NEAR( 2.0f, world._pMovement->getState()._motion._position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 4.0f, world._pMovement->getState()._motion._position._y, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

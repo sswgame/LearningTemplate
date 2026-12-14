@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUPassTimeline )
+
 using namespace sw;
 
 /** @brief [GPUPassTimelineTest] 칸 배치: 뷰 패스 쌍 · 프레임 패스 쌍 · 예약 셋이 겹치지 않고, 측정 칸 밖의 프레임 패스는 칸이 없다. */
@@ -239,3 +241,5 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsOverlappingComputeQueuePass )
     SW_REQUIRE_TRUE( singleExporter.openContext( singleBackend, ProfilerGraphicsAPI::Vulkan, "test", nullptr, &singleBackend, 0 ) );
     SW_EXPECT_EQUAL( 3u, singleExporter.exportFrame( singleBackend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIMemoryTracker )
+
 using namespace sw;
 
 /**
@@ -315,3 +317,5 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectsAllocatorStatsNamesOnly )
     SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( nullptr ).empty() );
     SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( "\"Name\": \"cut" ).empty() ); // 잘린 글에서 멈춘다
 }
+
+SW_TEST_FILE_END()

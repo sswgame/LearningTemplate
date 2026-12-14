@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModManifest )
+
 // 모드 매니페스트 · 순서 · 구성 해시 · 허용 목록 — 바깥 입력의 거절과 결정성. 파일을 읽지 않는 순수 판단이다(마운트는 TestModSession).
 
 using namespace sw;
@@ -384,3 +386,5 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
         R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data"/></ModSupportSettings>)",
         "test", settings ) );
 }
+
+SW_TEST_FILE_END()

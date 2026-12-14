@@ -19,6 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCollisionProfile )
+
 using namespace sw;
 
 namespace
@@ -394,3 +396,5 @@ SW_TEST_CASE( CollisionProfileTest, EmptyOrUnknownProfileMakesNoBody )
     SW_EXPECT_FALSE( physics.resolveLayer( hashed_string{} ).has_value() );
     SW_EXPECT_FALSE( physics.resolveLayer( hashed_string( "Nowhere" ) ).has_value() ); // 위에서 알린 이름이라 다시 알리지 않는다(이름마다 한 번)
 }
+
+SW_TEST_FILE_END()

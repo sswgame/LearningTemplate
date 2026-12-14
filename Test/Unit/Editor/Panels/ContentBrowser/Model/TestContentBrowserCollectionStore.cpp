@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestContentBrowserCollectionStore )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -181,3 +183,5 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefuse
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
+
+SW_TEST_FILE_END()

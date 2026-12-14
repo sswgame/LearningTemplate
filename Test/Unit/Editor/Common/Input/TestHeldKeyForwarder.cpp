@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHeldKeyForwarder )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -84,3 +86,5 @@ SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
     SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventKind::KeyUp );
     SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::A );
 }
+
+SW_TEST_FILE_END()

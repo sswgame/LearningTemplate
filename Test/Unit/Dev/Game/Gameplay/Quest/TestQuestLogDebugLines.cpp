@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestQuestLogDebugLines )
+
 using namespace sw;
 
 namespace
@@ -74,3 +76,5 @@ SW_TEST_CASE_F( QuestLogDebugLinesTest, ExplainProgressAndLocks )
     SW_EXPECT_EQUAL( uint32( 3 ), capped.getLineCount() ); // 두 줄 + "… N more"
     SW_EXPECT_EQUAL( string( "..." ), capped.getLineAt( 2 )._label );
 }
+
+SW_TEST_FILE_END()

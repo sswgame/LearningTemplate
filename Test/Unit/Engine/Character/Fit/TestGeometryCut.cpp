@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGeometryCut )
+
 using namespace sw;
 
 // 형상 자르기(GeometryCut) — 삼각형 뽑기 · 나누기 · 붙이기 · 경계 고리 · 캡 · 닫힘 판정. 디바이스 없음(nogpu).
@@ -657,3 +659,5 @@ SW_TEST_CASE( GeometryCutTest, IsClosedWeldsDuplicatedVertices )
     geometry._listIndex[0] = 4u;
     SW_EXPECT_TRUE( AppearanceGeometry::isClosed( geometry ) );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPackConfig )
+
 using namespace sw;
 
 namespace
@@ -48,3 +50,5 @@ SW_TEST_CASE( PackConfigTest, WriteWindowAndLevelHaveAnUpperBound )
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_writeWindowBytes", uint64{ 1 } << 40 ), "huge window" ).has_value() );
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", 23 ), "level 23" ).has_value() );
 }
+
+SW_TEST_FILE_END()

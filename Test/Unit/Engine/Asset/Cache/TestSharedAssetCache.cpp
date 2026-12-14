@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestSharedAssetCache )
+
 using namespace sw;
 
 // SharedAssetCacheTest — 모듈이 자기 종류를 인스턴스화해 모듈 수명으로 올리는 공유 캐시(`SW_MODULE_SHARED_ASSET_CACHE` 의 몸통)를 테스트 이미지가 같은 길로 세워 본다.
@@ -40,27 +42,33 @@ namespace
     };
 } // namespace
 
+SW_TEST_FILE_END()
+
 namespace sw
 {
-    /** 캐시 등록 줄과 같은 모양이다 — 정의 한 벌이 이름 · 로더를 든다(종류 등록과 모듈 서브시스템 등록은 테스트 이미지에서 하지 않는다). */
+    /** 캐시 등록 줄과 같은 모양이다 — 정의 한 벌이 이름 · 로더를 든다(종류 등록과 모듈 서브시스템 등록은 테스트 이미지에서 하지 않는다). 특수화는 `sw` 에 두므로 에셋은 파일 이름공간으로 부른다. */
     template <>
-    struct SharedAssetCacheTraits<SharedAssetCacheTestAsset>
+    struct SharedAssetCacheTraits<sw_testFile_TestSharedAssetCache::SharedAssetCacheTestAsset>
     {
-        static constexpr AssetTypeDef kType =
-            SharedAssetCacheTestAsset::kAssetType.withLoader( AssetTypeLoader::with<SharedAssetCacheTestAsset, &SharedAssetCacheTestAsset::load>( MemoryTag::Game ) );
+        using Asset = sw_testFile_TestSharedAssetCache::SharedAssetCacheTestAsset;
+
+        static constexpr AssetTypeDef kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
     };
 
-    template class SharedAssetCache<SharedAssetCacheTestAsset>;
+    template class SharedAssetCache<sw_testFile_TestSharedAssetCache::SharedAssetCacheTestAsset>;
 
     template <>
-    struct SharedAssetCacheTraits<SharedAssetCacheOtherTestAsset>
+    struct SharedAssetCacheTraits<sw_testFile_TestSharedAssetCache::SharedAssetCacheOtherTestAsset>
     {
-        static constexpr AssetTypeDef kType =
-            SharedAssetCacheOtherTestAsset::kAssetType.withLoader( AssetTypeLoader::with<SharedAssetCacheOtherTestAsset, &SharedAssetCacheOtherTestAsset::load>( MemoryTag::Game ) );
+        using Asset = sw_testFile_TestSharedAssetCache::SharedAssetCacheOtherTestAsset;
+
+        static constexpr AssetTypeDef kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
     };
 
-    template class SharedAssetCache<SharedAssetCacheOtherTestAsset>;
+    template class SharedAssetCache<sw_testFile_TestSharedAssetCache::SharedAssetCacheOtherTestAsset>;
 } // namespace sw
+
+SW_TEST_FILE_BEGIN( TestSharedAssetCache )
 
 namespace
 {
@@ -295,3 +303,5 @@ SW_TEST_CASE( SharedAssetRefTest, BorrowedSnapshotPointsAtTheBorrowedValue )
     SW_EXPECT_EQUAL( &value, held.get() );
     SW_EXPECT_EQUAL( 0L, held.use_count() ); // 소유권 없는 별칭이다
 }
+
+SW_TEST_FILE_END()

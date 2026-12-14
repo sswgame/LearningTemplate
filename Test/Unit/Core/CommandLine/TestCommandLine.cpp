@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCommandLine )
+
 namespace
 {
     /** @brief 디스크 경로 인자의 상대 경로 기준 폴더입니다 — 이 케이스 폴더. */
@@ -907,3 +909,5 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
     SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-gv_<name>" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );
 }
+
+SW_TEST_FILE_END()

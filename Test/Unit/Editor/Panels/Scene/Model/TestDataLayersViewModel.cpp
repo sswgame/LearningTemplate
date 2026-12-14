@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDataLayersViewModel )
+
 // DataLayersViewModelTest — 데이터 레이어 창의 ViewModel 명령. 결함: "On at load" 칸이 씬 설정을 되돌리기 · dirty 없이 바로 고쳤다.
 
 namespace
@@ -90,3 +92,5 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     if ( bWasDirty == false )
         workspace.markSceneSaved();
 }
+
+SW_TEST_FILE_END()

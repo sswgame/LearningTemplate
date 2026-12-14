@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 
+SW_TEST_FILE_BEGIN( TestSkirmishGameMode )
+
 using namespace sw;
 
 /** @brief [SkirmishGameModeTest] 디렉터가 하나면 그것이고, 둘이면 등록 순서로 첫 것을 고르지 않고 오류와 nullptr 이다 */
@@ -37,3 +39,5 @@ SW_TEST_CASE( SkirmishGameModeTest, MatchWithoutUnitDataDoesNotOpenAndTakesNoCom
     SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

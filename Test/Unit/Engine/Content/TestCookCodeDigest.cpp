@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCookCodeDigest )
+
 using namespace sw;
 
 /**
@@ -69,3 +71,5 @@ SW_TEST_CASE( CookCodeDigestTest, ShaderCompilerVersionComesFromTheInstallRecord
     SW_EXPECT_TRUE( dawnAt > string_view( "directx-dxc " ).size() );
     SW_EXPECT_TRUE( version.size() > dawnAt + string_view( "; dawn " ).size() );
 }
+
+SW_TEST_FILE_END()

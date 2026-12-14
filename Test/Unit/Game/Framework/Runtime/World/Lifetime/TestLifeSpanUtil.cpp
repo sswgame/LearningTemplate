@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLifeSpanUtil )
+
 using namespace sw;
 
 /** @brief [LifeSpanUtilTest] 흐른 시간이 수명에 닿는 걸음부터 다한 것이고 그 뒤로도 그렇다 */
@@ -36,3 +38,5 @@ SW_TEST_CASE( LifeSpanUtilTest, FadeIsClamped )
     SW_EXPECT_NEAR( 0.0f, LifeSpanUtil::computeFade( 5.0f, life ), 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, LifeSpanUtil::computeFade( -1.0f, life ), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

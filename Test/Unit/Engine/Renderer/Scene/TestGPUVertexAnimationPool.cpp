@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestGPUVertexAnimationPool )
+
 using namespace sw;
 
 namespace
@@ -73,3 +75,5 @@ SW_TEST_CASE( GPUVertexAnimationPoolTest, ReplacingAllocatesANewBufferEvenWhenIt
 
     pool.release( &device );
 }
+
+SW_TEST_FILE_END()

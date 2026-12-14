@@ -15,6 +15,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestSceneNavigationCooker )
+
 using namespace sw;
 
 /**
@@ -59,3 +61,5 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     sceneID.appendFormat( "%#/navprefab.scene.xml", test::ScopedScratchDomain::kDomain );
     SW_EXPECT_TRUE( FileUtil::exists( cookedDir.join( NavMeshAsset::makeCookedPath( sceneID.view() ) ) ) );
 }
+
+SW_TEST_FILE_END()

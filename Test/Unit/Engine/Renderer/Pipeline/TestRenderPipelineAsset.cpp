@@ -35,6 +35,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestRenderPipelineAsset )
+
 using namespace sw;
 using test::RenderPipelineTestUtil;
 
@@ -2513,3 +2515,5 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedPassCBParamTheShaderReadsButNobodyFi
     SW_EXPECT_LOG( "RenderGraphPassDesc.NamedPassCBParamUnfilled" );
     SW_EXPECT_FALSE( makeNamedFullscreenPass().validateNamedPassCBParams( makePassCbMembers( { "g_SceneColorIndex", "g_Strength", "g_Radius" } ) ) );
 }
+
+SW_TEST_FILE_END()

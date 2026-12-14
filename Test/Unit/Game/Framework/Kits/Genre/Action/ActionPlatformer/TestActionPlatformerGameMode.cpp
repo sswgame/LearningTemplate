@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestActionPlatformerGameMode )
+
 using namespace sw;
 
 /** @brief [ActionPlatformerGameModeTest] 스테이지가 열리기 전에는 입력 명령도 죽이기 명령도 거절한다 — 클라이언트 · 개발 명령이 먼저 와도 진행을 바꾸지 않는다 */
@@ -21,3 +23,5 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CommandsBeforeTheStageOpensAreRefuse
     SW_EXPECT_FALSE( pGameMode->killPlayer() );
     SW_EXPECT_EQUAL( 0, pGameMode->getRespawnCount() );
 }
+
+SW_TEST_FILE_END()

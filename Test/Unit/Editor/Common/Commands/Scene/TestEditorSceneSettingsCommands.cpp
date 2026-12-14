@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSceneSettingsCommands )
+
 namespace
 {
     struct EditorSceneSettingsCommandsTestInternal
@@ -91,3 +93,5 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
     SW_EXPECT_FALSE( Commands::apply( scene, scene.getSceneSettings(), "Probe" ) );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } );
 }
+
+SW_TEST_FILE_END()

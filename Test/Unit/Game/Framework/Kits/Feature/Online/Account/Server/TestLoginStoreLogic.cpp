@@ -15,6 +15,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestLoginStoreLogic )
+
 using namespace sw;
 
 namespace
@@ -614,3 +616,5 @@ SW_TEST_CASE( LoginStoreLogicTest, LoginUnderConflictsIsBusy )
     SW_EXPECT_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ).hasError( OnlineError::kBusy ) );
     SW_EXPECT_TRUE( grant._token.isEmpty() );
 }
+
+SW_TEST_FILE_END()

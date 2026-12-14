@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSiblingOrder )
+
 // EditorSiblingOrderTest — 형제 옮기기가 정하는 키(분수 색인, 설계 E-6). 씬 밖의 지역 매니저로 키 계획만 본다(기록 · 되돌리기는 editor/hierarchyorder 시나리오).
 
 namespace
@@ -100,3 +102,5 @@ SW_TEST_CASE( EditorSiblingOrderTest, TiesKeepObjectIDOrder )
     Order::sortSiblings( listSorted );
     SW_EXPECT_TRUE( listSorted == listSibling ); // C, A, B
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationLogCapture )
+
 using namespace sw;
 
 // `Log.Count` 를 기다리는 `<WaitUntil>` 은 그리며 기다린다. 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있어(`RHIContractCheck.Done`), 그리지 않는 프레임으로 기다리면 오지 않는다.
@@ -80,3 +82,5 @@ SW_TEST_CASE( AutomationLogCaptureTest, LinesPastTheCaptureLimitFailTheLogGate )
     SW_REQUIRE_EQUAL( size_t{ 1 }, result._listUnhandled.size() );
     SW_EXPECT_TRUE( result._listUnhandled[0].find( "Automation.LogCaptureOverflow" ) != string::npos );
 }
+
+SW_TEST_FILE_END()

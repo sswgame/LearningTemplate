@@ -18,6 +18,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestPhysicsReadScope )
+
 using namespace sw;
 
 // 증표는 주인만 만든다 — 아무나 만들 수 있으면 워커를 기다리지 않고 씬을 고치는 길이 컴파일된다.
@@ -45,3 +47,5 @@ SW_TEST_CASE( PhysicsReadScopeTest, ScopesAreCountedUntilClosed )
     (void)physics.closeReadScope( std::move( second ) );
     SW_EXPECT_EQUAL( 0u, PhysicsReadScopeTestAccess::getOpenReadScopeCount( physics ) );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Window/FakeWindow.h"
 
+SW_TEST_FILE_BEGIN( TestFramePacer )
+
 using namespace sw;
 
 namespace
@@ -154,3 +156,5 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
     SW_EXPECT_EQUAL( 2u, window._frameWaitCount );
     SW_EXPECT_EQUAL( 1u, window._messageWaitCount );
 }
+
+SW_TEST_FILE_END()

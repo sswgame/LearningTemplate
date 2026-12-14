@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestTradeStateMachine )
+
 using namespace sw;
 
 namespace
@@ -169,3 +171,5 @@ SW_TEST_CASE( TradeStateMachineTest, CancelClosesOnceAndKeepsTheFirstReason )
     SW_EXPECT_EQUAL( trade._updated.count(), 5 );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, cancel, getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::WrongState );
 }
+
+SW_TEST_FILE_END()

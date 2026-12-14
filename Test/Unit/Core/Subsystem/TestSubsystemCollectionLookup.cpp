@@ -7,6 +7,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSubsystemCollectionLookup )
+
 using namespace sw;
 
 namespace
@@ -550,3 +552,5 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, AddStampsSimulationStateDeclaration
     SW_EXPECT_TRUE( instance.getSimulationState().getKind() == SubsystemSimulationStateKind::Presentation );
     SW_EXPECT_TRUE( derived.getSimulationState().getKind() == SubsystemSimulationStateKind::Derived );
 }
+
+SW_TEST_FILE_END()

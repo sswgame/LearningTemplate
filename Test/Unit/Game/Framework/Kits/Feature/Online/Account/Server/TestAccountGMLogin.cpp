@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestAccountGMLogin )
+
 using namespace sw;
 
 namespace
@@ -154,3 +156,5 @@ SW_TEST_CASE( AccountGMLoginTest, MissingCredentialsOrAttachSendNothing )
     detached.update();
     SW_EXPECT_TRUE( detached.getState() == AccountGMLoginState::Idle );
 }
+
+SW_TEST_FILE_END()

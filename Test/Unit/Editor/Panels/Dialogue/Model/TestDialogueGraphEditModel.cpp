@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDialogueGraphEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -109,3 +111,5 @@ SW_TEST_CASE( DialogueGraphEditModelTest, FieldOpsWriteAndNotify )
     SW_EXPECT_TRUE( graph.findSpeaker( speakerID )->_name == "Captain" );
     SW_EXPECT_EQUAL( count, 6u ); // 범위 밖 선택지는 알리지 않는다
 }
+
+SW_TEST_FILE_END()

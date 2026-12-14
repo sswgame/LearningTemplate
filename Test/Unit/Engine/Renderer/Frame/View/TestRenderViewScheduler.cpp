@@ -15,6 +15,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestRenderViewScheduler )
+
 // 추가 뷰 자리 고르기(RN-13) — 카메라가 자리 수보다 많으면 보이는 뷰 먼저, 그다음 늦은 뷰 먼저 자리를 준다. 등록 순서로 자르지 않는다.
 
 using namespace sw;
@@ -96,3 +98,5 @@ SW_TEST_CASE( RenderViewSchedulerTest, StarvedViewsGetSlotsNextFrame )
         SW_EXPECT_TRUE( listEverRendered[index] != SW_FALSE );
     }
 }
+
+SW_TEST_FILE_END()

@@ -23,6 +23,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestWesternRules )
+
 // 서부극 키트의 규칙: 법(목격 · 신고 시간 · 입막음 · 수배 상한과 식기 · 현상금), 명예, 말(유대 · 코어 · 겁 · 질주), 생존(온도 · 데드아이), 사냥(가죽 등급 · 부패 · 값), 카탈로그 오류와 상태 바이트의 범위 검사.
 // 상태 바이트는 객체의 리플렉션 칸만 범위 밖 값으로 바꿔 리플렉션 코덱으로 쓴다(정상 값이 읽히는 것을 함께 본다). 키트 Game_OpenWorldWestern(nogpu).
 
@@ -1175,3 +1177,5 @@ SW_TEST_CASE_F( WesternHorseTest, RecoveryRatesComeFromTheBreed )
     slow.update( sw::GameSeconds{ 10.0f }, 0.0f );
     SW_EXPECT_TRUE( slow.getStamina().isExhausted() ); // 보통 품종(steady)은 같은 10 초에 풀린다(GallopDrainsAndExhausts)
 }
+
+SW_TEST_FILE_END()

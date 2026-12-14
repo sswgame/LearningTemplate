@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorViewportProjection )
+
 namespace
 {
     struct EditorViewportProjectionTestInternal
@@ -94,3 +96,5 @@ SW_TEST_CASE( EditorViewportProjectionTest, ZeroSizeHandleIsPushedAlongItsScreen
     SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, sw::float3{}, center, canvasPosition, canvasSize, kMinPixels, screen ) );
     SW_EXPECT_NEAR( 50.0f, screen._x, 1e-3f ); // 축이 없다(점 손잡이) — 제자리
 }
+
+SW_TEST_FILE_END()

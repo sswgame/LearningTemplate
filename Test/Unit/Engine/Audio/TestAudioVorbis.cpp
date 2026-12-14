@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioVorbis )
+
 // AudioVorbisTest — 저장소의 실제 .ogg 를 디코더가 끝까지 푸는지(nogpu).
 // 약어 일괄 변경이 Ogg 페이지 매직 "OggS" 를 "OGGS" 로 바꿔 모든 .ogg 가 디코드에 실패했다(1dafbae0c9) — 형식 매직은 바깥 규격이라 이름 규칙의 대상이 아니다.
 
@@ -44,3 +46,5 @@ SW_TEST_CASE( AudioVorbisTest, DecodeOutputLimitRejectsTheFirstByteOver )
     SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( kLimit + 1, 0 ) );
     SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( 16, static_cast<uint64>( -8 ) ) );
 }
+
+SW_TEST_FILE_END()

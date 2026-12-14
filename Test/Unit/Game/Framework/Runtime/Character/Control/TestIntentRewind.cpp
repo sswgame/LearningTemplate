@@ -45,6 +45,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+SW_TEST_FILE_BEGIN( TestIntentRewind )
+
 namespace
 {
     /** @brief 상태가 64 비트 값 하나인 세계입니다. 키는 상태 · 틱을 앞에 적고 @p keyBytes 바이트까지 0 으로 채운다(바이트 수를 테스트가 정한다). */
@@ -738,3 +740,5 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
                         ( captureTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), ( restoreTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), kRounds );
     }
 }
+
+SW_TEST_FILE_END()

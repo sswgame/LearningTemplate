@@ -6,6 +6,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestRHISurfaceTransform )
+
 // 논리 크기와 실제 이미지 크기는 서로 넘겨지지 않는다. 옮기는 길은 RHISurfaceRotation 하나다.
 static_assert( std::is_convertible_v<sw::RHILogicalExtent, sw::RHIPhysicalExtent> == false, "논리 크기를 실제 이미지 크기 자리에 넘길 수 없어야 한다" );
 static_assert( std::is_convertible_v<sw::RHIPhysicalExtent, sw::RHILogicalExtent> == false, "실제 이미지 크기를 논리 크기 자리에 넘길 수 없어야 한다" );
@@ -160,3 +162,5 @@ SW_TEST_CASE( RHISurfaceTransformTest, OutOfTargetRectIsClippedBeforeMapping )
     SW_EXPECT_EQUAL( 2400u, wide._width );
     SW_EXPECT_EQUAL( 1080u, wide._height );
 }
+
+SW_TEST_FILE_END()

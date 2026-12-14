@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationSet )
+
 using namespace sw;
 
 namespace
@@ -217,3 +219,5 @@ SW_TEST_CASE( AnimationSetTest, TooManyChainedSetsStopWithAnError )
     SW_EXPECT_LOG( "AnimationSet.TooManyChainedSets" );
     SW_EXPECT_FALSE( animationSet.loadFromDetachedText( xml.view(), "<test>" ) );
 }
+
+SW_TEST_FILE_END()

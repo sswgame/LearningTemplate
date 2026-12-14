@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorUICommandQueueSubsystem )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -130,3 +132,5 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, EjectIsOneCommand )
     SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::StartPlay );
     SW_EXPECT_TRUE( listDue[1]._kind == EditorUICommandKind::ToggleEject );
 }
+
+SW_TEST_FILE_END()

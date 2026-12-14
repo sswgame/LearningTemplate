@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFadeOut )
+
 using namespace sw;
 
 namespace
@@ -94,3 +96,5 @@ SW_TEST_CASE( FadeOutTest, ZeroDurationStays )
     rig._pFade->setCurrentAlpha( 0.5f );
     SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

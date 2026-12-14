@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
+SW_TEST_FILE_BEGIN( TestDataCatalogInheritance )
+
 using namespace sw;
 
 namespace
@@ -362,3 +364,5 @@ SW_TEST_CASE( DataCatalogInheritance, DocumentReadFlattens )
     SW_EXPECT_FALSE( broken.parseData( R"(<ItemCatalog><Item id="b" _base="missing" /></ItemCatalog>)", "items.xml" ) );
     SW_EXPECT_FALSE( broken.getLastError().empty() );
 }
+
+SW_TEST_FILE_END()

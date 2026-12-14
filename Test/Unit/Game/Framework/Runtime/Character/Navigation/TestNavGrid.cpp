@@ -7,6 +7,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestNavGrid )
+
 /**
  * @brief [NavGridTest] 칸 크기가 NaN · 무한대이거나 셀 수가 int32 를 넘거나 원점이 유한하지 않으면 격자를 만들지 않는다 — 앞 격자가 그대로 남는다
  */
@@ -59,3 +61,5 @@ SW_TEST_CASE( NavGridTest, FarAndNaNPositionsMapOutside )
     SW_EXPECT_FALSE( grid.isInside( grid.computeCell( sw::float3{ 1.0f, 0.0f, -1.0e20f } ) ) );
     SW_EXPECT_FALSE( grid.isInside( grid.computeCell( sw::float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 1.0f } ) ) );
 }
+
+SW_TEST_FILE_END()

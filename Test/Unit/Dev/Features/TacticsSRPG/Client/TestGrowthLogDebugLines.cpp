@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestGrowthLogDebugLines )
+
 using namespace sw;
 
 /** @brief [GrowthLogDebugLinesTest] 줄은 출처와 함께 최근 것부터 나오고, 출처가 없는 줄은 그렇다고 적힌다 — 성장 디버거가 "왜 올랐는지" 를 보인다 */
@@ -40,3 +42,5 @@ SW_TEST_CASE( GrowthLogDebugLinesTest, EmptyLogSaysSo )
     SW_REQUIRE_EQUAL( 1u, writer.getLineCount() );
     SW_EXPECT_EQUAL( string( "no change recorded yet" ), string( writer.getLineAt( 0 )._value ) );
 }
+
+SW_TEST_FILE_END()

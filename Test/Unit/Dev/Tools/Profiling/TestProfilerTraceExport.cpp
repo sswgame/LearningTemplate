@@ -16,6 +16,8 @@
 
 #if !defined( SW_SHIPPING )
 
+SW_TEST_FILE_BEGIN( TestProfilerTraceExport )
+
 namespace
 {
     sw::vector<sw::ProfilerTimelineThread> makeThreads()
@@ -516,5 +518,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
 }
+
+SW_TEST_FILE_END()
 
 #endif // !SW_SHIPPING

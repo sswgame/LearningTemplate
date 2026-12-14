@@ -25,6 +25,8 @@
 
 #include <initializer_list>
 
+SW_TEST_FILE_BEGIN( TestAssetConditions )
+
 using namespace sw;
 using sw::test::ScopedScratchDomain;
 
@@ -743,3 +745,5 @@ SW_TEST_CASE( AssetTagsTest, AxisOverrideReplacesOnlyItsAxes )
     SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "layer.night" } ) ) );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
 }
+
+SW_TEST_FILE_END()

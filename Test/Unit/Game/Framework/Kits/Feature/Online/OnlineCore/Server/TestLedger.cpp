@@ -10,6 +10,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
+SW_TEST_FILE_BEGIN( TestLedger )
+
 // LedgerTest — 복식 원장의 돈 이동: 발행 · 계정 사이 이동, 잔액 부족 · 상한, 분개 키 멱등, 저장소 실패(커밋 거절 · 응답 유실)에서도 정확히 한 번.
 // 매 케이스 끝에 감사(자산마다 보유 = 발행 - 소각)를 본다. 저장소는 메모리 구현이다(nogpu).
 
@@ -363,3 +365,5 @@ SW_TEST_CASE( LedgerTest, BurnQueueSkipsStuckHeadEntries )
     SW_EXPECT_EQUAL( sw::string( "aaa.malformed" ), listQueued[0]._key );
     expectAuditBalanced( database );
 }
+
+SW_TEST_FILE_END()

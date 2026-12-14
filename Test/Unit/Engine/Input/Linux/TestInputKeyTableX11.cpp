@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInputKeyTableX11 )
+
 // InputKeyTableX11Test - X11 · Wayland 키 이벤트를 Key 로 읽는 규칙(nogpu). X11 헤더 없이 프로토콜 번호로 적는다.
 
 using namespace sw;
@@ -47,3 +49,5 @@ SW_TEST_CASE( InputKeyTableX11Test, UnknownKeySymReadsThePhysicalKey )
     SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, kUnmappedCode ) == Key::Unknown );
     SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, 0 ) == Key::Unknown ); // 입력기가 만든 가짜 키 이벤트
 }
+
+SW_TEST_FILE_END()

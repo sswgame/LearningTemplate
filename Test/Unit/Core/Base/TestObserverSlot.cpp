@@ -14,6 +14,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestObserverSlot )
+
 namespace
 {
     struct ObserverSlotTestInternal
@@ -141,3 +143,5 @@ SW_TEST_CASE( ObserverSlotTest, RebindReplacesAndLateReleaseKeepsTheNewerValue )
     SW_EXPECT_TRUE( slot.get() == nullptr );
     SW_EXPECT_FALSE( slot.rebind( nullptr ).isActive() );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLiveLinkFaceLayout )
+
 using namespace sw;
 
 namespace
@@ -199,3 +201,5 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
     SW_EXPECT_FALSE( mapping.loadFromDetachedText( makeMapping( "NoSuchChannel" ), "unknown channel" ) );
     SW_EXPECT_TRUE( mapping.getLayout().findChannelIndex( hashed_string{ "JawOpen" } ).has_value() ); // 진 다시 읽기는 앞 연결 표와 배치 표를 지킨다
 }
+
+SW_TEST_FILE_END()

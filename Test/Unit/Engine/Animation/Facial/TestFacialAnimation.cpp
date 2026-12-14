@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFacialAnimation )
+
 using namespace sw;
 
 /**
@@ -34,3 +36,5 @@ SW_TEST_CASE( FacialAnimationTest, RigIsNotBoundBeforeTheMeshArrives )
     pFace->runAnimationPhase( AnimationPhase::PostProcess, *pUnit, AnimationFrameContext{} );
     SW_EXPECT_EQUAL( 0u, pUnit->getMorphTargetCount() );
 }
+
+SW_TEST_FILE_END()

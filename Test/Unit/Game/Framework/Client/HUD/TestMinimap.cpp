@@ -18,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMinimap )
+
 using namespace sw;
 
 /** @brief [MinimapTest] 요 0 이면 +Z 가 위(-Y), +X 가 오른쪽이고, 요 90° 면 +X 가 위다 */
@@ -88,3 +90,5 @@ SW_TEST_CASE( MinimapTest, FollowsThePossessedPawn )
     SW_EXPECT_NEAR( 0.5f, pMinimap->computeMarkerPlacement( *pMarker )._offset._x, 1.0e-3f );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

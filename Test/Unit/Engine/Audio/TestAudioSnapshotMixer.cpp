@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioSnapshotMixer )
+
 using namespace sw;
 
 namespace
@@ -216,3 +218,5 @@ SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapsh
     snapshots.update( nextMixer );
     SW_EXPECT_NEAR( -6.0f, Util::getMusicOffsetDb( nextMixer ), 0.001f );
 }
+
+SW_TEST_FILE_END()

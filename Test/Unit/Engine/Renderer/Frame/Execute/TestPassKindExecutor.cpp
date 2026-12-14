@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPassKindExecutor )
+
 // 패스 종류 → 실행 함수 · 뷰 켜짐 규칙 표. 칸을 가질 종류는 패스 종류 표의 범위(뷰 · 프레임)가 정한다.
 
 using namespace sw;
@@ -26,3 +28,5 @@ SW_TEST_CASE( PassKindExecutorTest, EveryKindHasCellForItsScope )
         SW_EXPECT_EQUAL( info.isFramePass(), FramePassRecorder::hasPassExecutor( type ) );
     }
 }
+
+SW_TEST_FILE_END()

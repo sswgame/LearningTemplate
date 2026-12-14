@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHotReloadTrackerSubsystem )
+
 using namespace sw;
 
 /** @brief [HotReloadTrackerSubsystemTest] 맡은 곳이 없는 결과는 적지 않고, 실패하면 낡음 · 성공하면 낡음이 풀리며 적용 차례가 그 성공이다 */
@@ -109,3 +111,5 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
     } );
     SW_EXPECT_TRUE( tracker.isStale( HotReloadKind::Shader, "scratch/s/shaders/glow.hlsl" ) );
 }
+
+SW_TEST_FILE_END()

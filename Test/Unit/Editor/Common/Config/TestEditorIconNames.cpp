@@ -17,6 +17,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorIconNames )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -112,3 +114,5 @@ SW_TEST_CASE( EditorIconNames, BrokenTablesAreNotRead )
     SW_EXPECT_FALSE( EditorIconGlyphTable::parseCodepoint( "U+10000", codepoint ) );
     SW_EXPECT_TRUE( EditorIconGlyphTable::parseCodepoint( "U+E003", codepoint ) && codepoint == 0xE003 );
 }
+
+SW_TEST_FILE_END()

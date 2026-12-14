@@ -10,6 +10,8 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestRESPCacheStore )
+
 using namespace sw;
 
 namespace
@@ -678,3 +680,5 @@ SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 }
+
+SW_TEST_FILE_END()

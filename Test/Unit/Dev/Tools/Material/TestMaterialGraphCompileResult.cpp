@@ -19,6 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialGraphCompileResult )
+
 using namespace sw;
 
 namespace
@@ -923,3 +925,5 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SurfaceFunction::computeGradientNoise( " ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::findField( result, "_coatRoughness" ) != nullptr );
 }
+
+SW_TEST_FILE_END()

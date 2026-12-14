@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUnionFind )
+
 using namespace sw;
 
 /** @brief [UnionFindTest] 처음에는 원소마다 자기 자신이 루트다 */
@@ -35,3 +37,5 @@ SW_TEST_CASE( UnionFindTest, SmallestElementIsRootWhateverTheOrder )
     SW_EXPECT_EQUAL( 0u, forward.findRoot( 0 ) );
     SW_EXPECT_EQUAL( 2u, backward.findRoot( 2 ) );
 }
+
+SW_TEST_FILE_END()

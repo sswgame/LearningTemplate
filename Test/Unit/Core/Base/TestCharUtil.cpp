@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharUtil )
+
 using namespace sw;
 
 SW_TEST_CASE( CharUtilTest, ParsesBothHexCasesAndRejectsOthers )
@@ -23,3 +25,5 @@ SW_TEST_CASE( CharUtilTest, ParsesFixedWidthHexText )
     SW_EXPECT_EQUAL( uint64{ 0xFF }, value );
     SW_EXPECT_FALSE( CharUtil::tryParseHexFixed( "", value ) );
 }
+
+SW_TEST_FILE_END()

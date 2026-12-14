@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLockedSwapQueue )
+
 using namespace sw;
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( LockedSwapQueueTest, TakeAllDropsThePreviousBatchInsteadOfRequeuei
     SW_EXPECT_FALSE( queue.takeAll( listTaken ) ); // 1 · 2 어느 것도 다시 나오지 않는다
     SW_EXPECT_TRUE( listTaken.empty() );
 }
+
+SW_TEST_FILE_END()

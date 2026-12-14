@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorCommandRequest )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -134,3 +136,5 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     registry.gatherContextMenu( target, state );
     SW_EXPECT_EQUAL( uint8{ 1 }, state._listEnabled[1] );
 }
+
+SW_TEST_FILE_END()

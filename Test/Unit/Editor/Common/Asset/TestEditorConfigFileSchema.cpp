@@ -28,6 +28,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorConfigFileSchema )
+
 namespace
 {
     struct EditorConfigFileSchemaInternal
@@ -192,3 +194,5 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EditorToolDefaultsMissingRequiredKeyIs
     // 하한(Min = 1)이 있는 칸은 적는다 — 비우면 형식의 초기값 0 이 범위 검사에도 걸려 빠짐 하나만 보지 못한다
     SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( defaults, R"({"_fileDropMaxMegabytes": 512, "_fileDropMaxCount": 256})", "missing-required" ) );
 }
+
+SW_TEST_FILE_END()

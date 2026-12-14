@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioConvolution )
+
 /**
  * @brief [AudioConvolutionTest] FFT 를 갔다 오면 원래 값이고, 임펄스(첫 샘플 1)의 스펙트럼은 모든 빈이 1 이다
  */
@@ -41,3 +43,5 @@ SW_TEST_CASE( AudioConvolutionTest, FFTRoundTripsAndTransformsAnImpulse )
         SW_EXPECT_NEAR( 0.0f, bin._imaginary, 1e-5f );
     }
 }
+
+SW_TEST_FILE_END()

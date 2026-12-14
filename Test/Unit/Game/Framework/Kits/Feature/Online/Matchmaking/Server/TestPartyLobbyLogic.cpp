@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestPartyLobbyLogic )
+
 using namespace sw;
 
 namespace
@@ -630,3 +632,5 @@ SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
     SW_EXPECT_FALSE( listLobby[0].hasMember( kBob ) );
 }
+
+SW_TEST_FILE_END()

@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlacementScatter )
+
 using namespace sw;
 
 namespace
@@ -71,3 +73,5 @@ SW_TEST_CASE( PlacementScatterTest, MinDistanceMatchesBruteForceWithCappedGrid )
 {
     expectSameAsBruteForce( 4000.0f, 0.0002f, 0.5f );
 }
+
+SW_TEST_FILE_END()

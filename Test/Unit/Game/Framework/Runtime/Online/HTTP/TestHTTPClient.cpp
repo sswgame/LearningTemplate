@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestHTTPClient )
+
 using namespace sw;
 
 namespace
@@ -343,3 +345,5 @@ SW_TEST_CASE( HTTPClientTest, HeaderBlockOverHTTP1LimitFailsTheConnection )
     SW_REQUIRE_EQUAL( 1, connection.takeResponses( listResponse ) );
     SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
 }
+
+SW_TEST_FILE_END()

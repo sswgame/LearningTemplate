@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationCrowdVertexAnimation )
+
 using namespace sw;
 
 namespace
@@ -178,3 +180,5 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 메시가 다시 오면 다시 판정에 든다
 }
+
+SW_TEST_FILE_END()

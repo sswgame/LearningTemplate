@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIStructuredBufferRegions )
+
 using namespace sw;
 
 /** @brief [RHIStructuredBufferRegionsTest] 같은 배열은 조각이 없고, 바뀐 원소 하나는 그 원소만의 조각입니다(원본 · 목적 오프셋이 같다). */
@@ -56,3 +58,5 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u );
 }
+
+SW_TEST_FILE_END()

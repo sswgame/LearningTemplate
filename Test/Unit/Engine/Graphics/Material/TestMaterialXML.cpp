@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialXML )
+
 // MaterialXMLTest — 저장소의 실제 .material 을 읽어 프로퍼티 깃발(bSrgb · bHdr)이 데이터대로인지(nogpu).
 // 약어 일괄 변경(1dafbae0c9)이 읽기 철자를 bSRGB · bHDR 로 바꿔 데이터의 bSrgb="0" 이 조용히 기본값(true)이 되었다 — 스플랫 · 노멀 맵이 sRGB 로 읽혔다.
 
@@ -351,3 +353,5 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
     SW_EXPECT_FALSE( material.setStaticSwitch( sw::hashed_string( "NoSuchSwitch" ), true ) );
     SW_EXPECT_EQUAL( assetHash, material.getPermutationHash() );
 }
+
+SW_TEST_FILE_END()

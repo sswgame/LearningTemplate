@@ -14,6 +14,8 @@
     #error "Unsupported platform"
 #endif
 
+SW_TEST_FILE_BEGIN( TestShutdownSignal )
+
 using namespace sw;
 
 SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
@@ -82,6 +84,8 @@ SW_TEST_CASE( ShutdownSignalTest, SignalDecisions )
     SW_EXPECT_TRUE( ShutdownSignal::decideSignal( SIGINT, 1 )._bPassToDefault );
     SW_EXPECT_TRUE( ShutdownSignal::decideSignal( SIGHUP, 0 )._cause == ShutdownCause::Hangup );
 }
+
 #else
     #error "Unsupported platform"
 #endif
+SW_TEST_FILE_END()

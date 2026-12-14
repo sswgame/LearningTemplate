@@ -17,6 +17,8 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestEditorFileTransaction )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -299,3 +301,5 @@ SW_TEST_CASE( EditorFileTransactionTest, MoveStoppedAfterCopyKeepsTheSource )
     SW_EXPECT_TRUE( Internal::readText( source ) == "A" );
     SW_EXPECT_FALSE( FileUtil::exists( copy ) );
 }
+
+SW_TEST_FILE_END()

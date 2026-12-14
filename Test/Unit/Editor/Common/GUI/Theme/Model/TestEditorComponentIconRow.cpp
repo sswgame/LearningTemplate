@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorComponentIconRow )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -18,3 +20,5 @@ SW_TEST_CASE( EditorComponentIconRowTest, DecodesOnlyBasicPlaneGlyphs )
     SW_EXPECT_EQUAL( uint32{ 0 }, EditorComponentIconRow::decodeGlyph( "\xEF\x80" ) );         // 잘린 글
     SW_EXPECT_EQUAL( uint32{ 0 }, EditorComponentIconRow::decodeGlyph( "\xF0\x9F\x98\x80" ) ); // 기본 평면 밖
 }
+
+SW_TEST_FILE_END()

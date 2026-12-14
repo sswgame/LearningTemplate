@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestDerivedDataCache )
+
 using namespace sw;
 
 namespace
@@ -197,3 +199,5 @@ SW_TEST_CASE( DerivedDataCacheTest, RecordsRoundTripBesideEntries )
     SW_EXPECT_EQUAL( record._outputHash, read._outputHash );
     SW_EXPECT_TRUE( read._listInput == record._listInput );
 }
+
+SW_TEST_FILE_END()

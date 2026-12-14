@@ -5,6 +5,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
+SW_TEST_FILE_BEGIN( TestAssetStreamingQueueSubsystem )
+
 // AssetStreamingQueueTest — 에셋 스트리밍 큐: 취소는 요청자 단위다(같은 경로를 기다리는 다른 요청자는 결과를 받는다). 엔진 콘텐츠의 기본 머티리얼을 읽는다(nogpu).
 
 namespace
@@ -84,3 +86,5 @@ SW_TEST_CASE( AssetStreamingQueueTest, FutureCarriesTheCompletion )
     queue.shutdown();
     SW_EXPECT_TRUE( found.get() );
 }
+
+SW_TEST_FILE_END()

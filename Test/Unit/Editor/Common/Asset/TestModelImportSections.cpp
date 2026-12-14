@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestModelImportSections )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -252,3 +254,5 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
+
+SW_TEST_FILE_END()

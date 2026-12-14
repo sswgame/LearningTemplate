@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestScreenTransition )
+
 using namespace sw;
 
 namespace
@@ -219,3 +221,5 @@ SW_TEST_CASE( ScreenTransitionTest, FixedFrameDeltaFadeInTakesTheSameFrameCount 
     SW_EXPECT_EQUAL( frameCount, countFadeInFrames( 0.0166667f, 0.0f, 5 ) );  // 정지 메뉴(배율 0)
     SW_EXPECT_TRUE_MSG( countFadeInFrames( 0.0f, 1.0f, 40 ) != frameCount, "벽시계 실행인데 프레임 수가 같다 — 이 테스트가 벽시계 차이를 보지 못한다" );
 }
+
+SW_TEST_FILE_END()

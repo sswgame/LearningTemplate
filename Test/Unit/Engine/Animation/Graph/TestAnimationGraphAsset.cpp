@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationGraphAsset )
+
 namespace
 {
     /** @brief 노드 · 블렌드 스페이스 · 포즈 노드 · 조건 링크 · inertialization 링크 · 마스크 · 레이어 · 주석을 모두 쓰는 그래프입니다. */
@@ -457,3 +459,5 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterWritesBeforeTheDeclarationApplyA
     SW_EXPECT_LOG( "AnimationParameter.NotNumberName" );
     SW_EXPECT_FALSE( unknown.declare( { gait } ) );
 }
+
+SW_TEST_FILE_END()

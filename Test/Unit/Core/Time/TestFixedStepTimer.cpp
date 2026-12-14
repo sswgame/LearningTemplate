@@ -9,6 +9,8 @@
 #include <limits>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestFixedStepTimer )
+
 using namespace sw;
 
 // 걸음 누적기는 프레임의 게임 시간을 받는다 — 실제 시간 · 맨 float 는 컴파일되지 않고, 한 걸음 길이는 형식으로 나온다(결함 511b3359 · 41653ecd 의 바탕).
@@ -119,3 +121,5 @@ SW_TEST_CASE( FixedStepTimerTest, SecondsToStepsRoundsWithTheTimerStepAndClampsT
     SW_EXPECT_EQUAL( 1, timer.secondsToSteps( 0.0f, 1 ) );  // 최소 한 스텝
     SW_EXPECT_EQUAL( 0, timer.secondsToSteps( 0.0f, 0 ) );
 }
+
+SW_TEST_FILE_END()

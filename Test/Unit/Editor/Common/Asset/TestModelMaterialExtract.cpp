@@ -17,6 +17,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestModelMaterialExtract )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -169,3 +171,5 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     SW_REQUIRE_EQUAL( size_t{ 3 }, meta._listMaterialRemap.size() );
     SW_EXPECT_EQUAL( remap._material, meta._listMaterialRemap[0]._material );
 }
+
+SW_TEST_FILE_END()

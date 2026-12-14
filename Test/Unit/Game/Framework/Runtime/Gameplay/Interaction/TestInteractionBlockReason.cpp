@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestInteractionBlockReason )
+
 using namespace sw;
 
 /** @brief [InteractionBlockReasonTest] 까닭은 정의 · 꺼짐 · 필수 태그 · 금지 태그 순으로 첫 것이고, 모두 맞으면 None(= isAvailableFor) */
@@ -55,3 +57,5 @@ SW_TEST_CASE( InteractionBlockReasonTest, EffectPropertiesReadFromData )
     SW_REQUIRE_TRUE( pKeep != nullptr );
     SW_EXPECT_TRUE( pKeep->_bEndStartEffect == SW_FALSE );
 }
+
+SW_TEST_FILE_END()

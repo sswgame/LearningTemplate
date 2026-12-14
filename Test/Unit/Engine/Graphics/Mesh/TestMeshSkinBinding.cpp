@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshSkinBinding )
+
 using namespace sw;
 
 // 역 바인드와 본 배치 지문은 메시의 값이다 — `.mesh` 왕복과 잘림, 스킨 설정 규칙, 합칠 수 있는지의 판정. 디바이스 없음(nogpu).
@@ -212,3 +214,5 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     SW_REQUIRE_TRUE( mesh->replaceContent( std::move( rigidData ) ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestParallaxLayer )
+
 // ParallaxLayerTest — 2D 시차 레이어: 카메라에 대한 배율 · 되풀이 길이로 감기 · 저작 자리 복원. 디바이스 없음(nogpu).
 
 /**
@@ -110,3 +112,5 @@ SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
     pLayer->onEndPlay();
     SW_EXPECT_NEAR( 1.0f, pRoot->getLocalPosition()._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

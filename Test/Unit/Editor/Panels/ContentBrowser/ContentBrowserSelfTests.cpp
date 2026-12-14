@@ -25,6 +25,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( ContentBrowserSelfTests )
+
     namespace
     {
         /**
@@ -291,11 +293,17 @@ namespace sw::editor
             };
         };
     } // namespace
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( ContentBrowserSelfTests )
+
     SW_EDITOR_SELF_TEST( contentBrowser, deleteRefreshesTheList, &ContentBrowserSelfTestsInternal::ContentBrowserTestState::runDeleteRefreshesTheList )
     SW_EDITOR_SELF_TEST( contentBrowser, treeDoesNotReadTheDiskEveryFrame, &ContentBrowserSelfTestsInternal::FolderTreeTestState::runTreeDoesNotReadTheDiskEveryFrame )
     SW_EDITOR_SELF_TEST( contentBrowser, showsActivePackOnly, &ContentBrowserSelfTestsInternal::ActivePackTestState::runShowsActivePackOnly )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

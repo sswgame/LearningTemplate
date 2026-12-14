@@ -23,6 +23,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestSceneSubLevel )
+
 using namespace sw;
 
 namespace
@@ -549,3 +551,5 @@ SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
     SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Structure ) );
     SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Transform ) );
 }
+
+SW_TEST_FILE_END()

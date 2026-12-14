@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshModifierHandleCommand )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -120,3 +122,5 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, StepDragsWhileHeldAndEndsOnReleaseO
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
     SW_EXPECT_TRUE( listCommand[0]._kind == MeshModifierHandleCommandKind::End );
 }
+
+SW_TEST_FILE_END()

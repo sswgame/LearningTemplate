@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Container/SecretBuffer.h"
 
+SW_TEST_FILE_BEGIN( TestPercentUtil )
+
 using namespace sw;
 
 SW_TEST_CASE( PercentUtilTest, EncodesOutsideKeptSetInUpperCase )
@@ -46,3 +48,5 @@ SW_TEST_CASE( PercentUtilTest, RejectsTruncatedOrNonHexEscapes )
     SW_EXPECT_FALSE( PercentUtil::decode( "%+1", decoded, PercentPlus::Space ) );
     SW_EXPECT_TRUE( decoded.empty() );
 }
+
+SW_TEST_FILE_END()

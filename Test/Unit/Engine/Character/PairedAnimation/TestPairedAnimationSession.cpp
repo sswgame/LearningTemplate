@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Character/PairedAnimation/PairedAnimationTestRig.h"
 
+SW_TEST_FILE_BEGIN( TestPairedAnimationSession )
+
 using namespace sw;
 
 namespace
@@ -194,3 +196,5 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
     SW_EXPECT_FALSE( pWarping->beginWindow( window ) );
     SW_EXPECT_EQUAL( 1u, pWarping->getOpenWindowCount() );
 }
+
+SW_TEST_FILE_END()

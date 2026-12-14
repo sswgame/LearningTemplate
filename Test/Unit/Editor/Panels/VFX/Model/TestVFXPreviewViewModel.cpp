@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -76,3 +78,5 @@ SW_TEST_CASE( VFXPreviewViewModelTest, TargetOrbitStaysOnTheCircle )
         SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, MathUtil::sqrt( point._x * point._x + point._z * point._z ), 1e-4f );
     }
 }
+
+SW_TEST_FILE_END()

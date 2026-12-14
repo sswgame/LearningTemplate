@@ -6,6 +6,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Process/Process.h"
 
+SW_TEST_FILE_BEGIN( TestPackagingViewModel )
+
 /** @brief [PackagingViewModelTest] 플랫폼 — 데스크톱은 타깃을 넘기고, 다른 플랫폼은 플랫폼만 넘긴다(클라이언트뿐이고 백엔드 · 이 에디터의 Bin 은 그 패키지와 상관없다) */
 SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
 {
@@ -48,3 +50,5 @@ SW_TEST_CASE( PackagingViewModelTest, ErrorLineIsWhatTheToolMarked )
     SW_EXPECT_FALSE( Model::isErrorLine( "Compiling error_report.cpp" ) );
     SW_EXPECT_FALSE( Model::isErrorLine( "copied ErrorScreen.ui.xml" ) );
 }
+
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterLODSettings )
+
 using namespace sw;
 
 // 조립한 캐릭터 메시의 LOD(CharacterLODSettings::buildLODs) — 단계마다 구간이 그대로 있고 구간마다 줄며, 단계는 쓰는 정점만 스킨과 함께 가진다. 디바이스 없음(nogpu).
@@ -219,3 +221,5 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     SW_EXPECT_EQUAL( expected._listSectionRange[1]._firstIndex, actual._listSectionRange[1]._firstIndex );
     SW_EXPECT_TRUE( mesh->getLODIndices() == rigid->getLODIndices() );
 }
+
+SW_TEST_FILE_END()

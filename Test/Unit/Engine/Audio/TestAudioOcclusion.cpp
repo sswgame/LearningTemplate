@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
 
+SW_TEST_FILE_BEGIN( TestAudioOcclusion )
+
 // ------------------------------------------------------------------------------
 // AudioOcclusionTest — 2D 물리 레이 가림 · 방/포털 그래프 가림
 // ------------------------------------------------------------------------------
@@ -184,3 +186,5 @@ SW_TEST_CASE( AudioOcclusionTest, NestedRoomsPreferTheSmallest )
     graph.clear();
     SW_EXPECT_EQUAL( uint32( 0 ), graph.getRoomCount() );
 }
+
+SW_TEST_FILE_END()

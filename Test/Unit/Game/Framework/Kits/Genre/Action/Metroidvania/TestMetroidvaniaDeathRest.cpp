@@ -21,6 +21,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
+
 // MetroidvaniaDeathRestTest — 죽음과 휴식: 쉬기, 시체 떨어뜨리기 · 되찾기 · 영구 손실, 물약, 처치와 보스, 왕복. 결함: NaN 시체 위치(어디서든 되찾음) · 쉬는 곳이 아닌 되살아날 지점 · 겹친 처치 위치를 받았다.
 // MetroidvaniaDuelistTest — 맞붙기: 패리 창 경계, 막기 · 가드 붕괴, 강인도, 반격 배율, 왕복. 결함: 음수 피해가 가드를 깨고 NaN 피해가 스태미나를 NaN 으로 만들었다 · NaN 표지 값의 상태를 받았다. 키트 Game_Metroidvania(nogpu).
 
@@ -686,3 +688,5 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::MetroidvaniaDuelist>( setup, step, 160 ) );
 }
+
+SW_TEST_FILE_END()

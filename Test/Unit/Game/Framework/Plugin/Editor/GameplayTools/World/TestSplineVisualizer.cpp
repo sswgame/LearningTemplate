@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSplineVisualizer )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -67,3 +69,5 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
     pVisualizer->_pGather( args, drawList );
     SW_EXPECT_TRUE( drawList._listLine.empty() );
 }
+
+SW_TEST_FILE_END()

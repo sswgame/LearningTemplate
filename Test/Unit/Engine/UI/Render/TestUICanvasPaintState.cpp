@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
+
 using namespace sw;
 
 namespace
@@ -100,3 +102,5 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
     state.markLastCanvasReused();
     SW_EXPECT_EQUAL( 0u, state.getDeferredGlyphCount() );
 }
+
+SW_TEST_FILE_END()

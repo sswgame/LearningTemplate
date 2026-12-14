@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSky )
+
 // 하늘 — 그러데이션 식(천정 · 지평선 · 땅, 지수, 세기)과 씬의 하늘 찾기. 같은 식의 셰이더(sky.hlsl evaluateSky)는 GPU 캡처로 본다.
 
 using namespace sw;
@@ -477,3 +479,5 @@ SW_TEST_CASE( SkyTest, SecondActiveSkyIsAnError )
     SW_EXPECT_FALSE( SkyComponent::findSky( manager, gradient ) );
     SW_EXPECT_NEAR( 0.0f, gradient._intensity, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestStreamNetTransport )
+
 // 스트림 위의 데이터그램 전송(브라우저 게임 세션의 길). 루프백 스트림 망(I/O 스레드 없이 pollIO 라 결정적)에서 서버는 운영과 같은 WebSocketAcceptTransport 로 감싼다.
 // 주소당 상한 · 핸드셰이크 기한은 플랫폼 전송이 재므로(루프백 망은 흉내 내지 않는다) 그 테스트만 실제 루프백 소켓으로 돈다.
 
@@ -315,3 +317,5 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     }
     SW_EXPECT_EQUAL( 8, received );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
+SW_TEST_FILE_BEGIN( TestOcclusionTileStats )
+
 using namespace sw;
 
 namespace
@@ -64,3 +66,5 @@ SW_TEST_CASE( OcclusionDebugStatsTest, CountsSpheresBehindTheSameRuleAsCulling )
     SW_EXPECT_EQUAL( 1u, occluded ); // 왼쪽(화면 u 약 0.16 — 0 열)만
     SW_EXPECT_TRUE( OcclusionTileSnapshot::isSphereOccluded( snapshot, float3{ -10.0f, 0.0f, 40.0f }, 0.5f ) );
 }
+
+SW_TEST_FILE_END()

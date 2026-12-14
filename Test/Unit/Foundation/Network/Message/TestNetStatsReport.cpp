@@ -8,6 +8,8 @@
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetStatsReport )
+
 using namespace sw;
 
 /**
@@ -125,3 +127,5 @@ SW_TEST_CASE( NetStatsReportTest, OverlongLineIsCappedAndMarkedTruncated )
     SW_REQUIRE_TRUE( NetStatsReport::tryParseLine( small.makeLine(), smallParsed ) );
     SW_EXPECT_EQUAL( smallParsed._truncatedLineBytes, uint64{ 0 } );
 }
+
+SW_TEST_FILE_END()

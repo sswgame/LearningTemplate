@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorStatusViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -22,3 +24,5 @@ SW_TEST_CASE( EditorStatusViewModelTest, IdleBakesReportNothing )
     EditorStatusViewModel::cancelReflectionProbeBake();
     SW_EXPECT_FALSE( EditorStatusViewModel::gatherLightProbeBake( status ) );
 }
+
+SW_TEST_FILE_END()

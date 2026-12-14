@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorVisualizerToggles )
+
 using sw::editor::EditorVisualizerRegistration;
 using sw::editor::EditorVisualizerToggles;
 
@@ -50,3 +52,5 @@ SW_TEST_CASE( EditorVisualizerTogglesTest, OnlyOverridesOfTheDefaultAreKept )
     SW_EXPECT_FALSE( toggles.isOn( offByDefault ) );
     SW_EXPECT_FALSE( toggles.isOn( onByDefault ) ); // 다른 id 의 기록은 그대로다
 }
+
+SW_TEST_FILE_END()

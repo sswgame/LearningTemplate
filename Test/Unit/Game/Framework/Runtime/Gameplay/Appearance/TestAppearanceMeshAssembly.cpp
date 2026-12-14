@@ -13,6 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceMeshAssembly )
+
 using namespace sw;
 
 // 외형 런타임 조립(언리얼 Mutable 과 같은 단계) — 체형 모프를 굽고(`AppearanceMeshPart::assemble`) 몸과 부품을 구간 있는 메시 하나로 합친다(`mergeParts`).
@@ -117,3 +119,5 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     const expected<shared_ptr<Mesh>> rejected = AppearanceMeshPart::mergeParts( listEmpty, noLevels, listLODRule );
     SW_EXPECT_FALSE( rejected.has_value() );
 }
+
+SW_TEST_FILE_END()

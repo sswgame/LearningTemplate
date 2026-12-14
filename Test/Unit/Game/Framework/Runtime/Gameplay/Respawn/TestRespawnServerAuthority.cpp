@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Respawn/RespawnTestWorld.h"
 
+SW_TEST_FILE_BEGIN( TestRespawnServerAuthority )
+
 // RespawnServerAuthorityTest — 서버 판정: 클라이언트는 정책 종류 · 지점 해시만 보내고 자리 · 비용 · 횟수는 서버 상태 · 서버 세계로 정한다.
 // 잘못된 요청(열거 밖 · 고르기 단계 밖 · 허용 안 된 정책 · 모르는 지점 · 남의 팀 지점 · 돈 부족 · 횟수 끝 · 안전 지점 없음)은 거절하고 흐름은 그대로다.
 
@@ -201,3 +203,5 @@ SW_TEST_CASE( RespawnServerAuthorityTest, PointChoiceAcceptsOnlyServerKnownPoint
     SW_EXPECT_TRUE( client._lastResult == sw::RespawnRequestResult::UnknownPoint );
     SW_EXPECT_EQUAL( 1, client._resultCount );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestProxyProtocol )
+
 // PROXY protocol v2(감사 O-17) — 해석기: 잘린 머리는 기다리고, 거짓 길이 · 틀린 서명 · 판 · 주소족은 거절한다, 머리 뒤 바이트는 스트림이다.
 // 장식자: 신뢰 프록시의 연결은 머리의 실제 주소로 열고, 신뢰 밖 출처는 위로 알리지 않고 닫는다. 루프백 망(I/O 스레드 없이 pollIO — 결정적)에서 돈다.
 
@@ -244,3 +246,5 @@ SW_TEST_CASE( ProxyProtocolTest, TrustedProxyListAcceptsOnlyIpv4 )
         SW_EXPECT_FALSE( ProxyProtocolAcceptTransport::parseTrustedProxies( vector<string>{ "10.0.0.5", pBad } ).has_value() );
     }
 }
+
+SW_TEST_FILE_END()

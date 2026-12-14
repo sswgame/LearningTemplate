@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPostProcessMaterialChain )
+
 // 같은 자리 후처리 머티리얼의 이어 읽기 — 둘째부터 앞 결과를 읽는다(언리얼 블렌더블의 PostProcessInput0). 톤맵 대체 자리 · PSO 없는 그리기는 잇지 않는다.
 
 using namespace sw;
@@ -53,3 +55,5 @@ SW_TEST_CASE( PostProcessMaterialChainTest, SkippedDrawsAndReplacingTonemapDoNot
     SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 1 ) );
     SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 3 ) );
 }
+
+SW_TEST_FILE_END()

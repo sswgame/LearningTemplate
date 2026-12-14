@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentPackList )
+
 using namespace sw;
 
 namespace
@@ -126,3 +128,5 @@ SW_TEST_CASE( ContentPackListTest, EntryAssetMustLieInsideItsPack )
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game/hub", entry, string{ "game/hubextra/data/quests.xml" } ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game/hub", entry, string{ "game/hub" } ).error().kind() == ErrorKind::InvalidArgument );
 }
+
+SW_TEST_FILE_END()

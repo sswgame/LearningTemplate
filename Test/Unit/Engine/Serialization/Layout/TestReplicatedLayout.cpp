@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"
 
+SW_TEST_FILE_BEGIN( TestReplicatedLayout )
+
 using namespace sw;
 
 namespace
@@ -149,3 +151,5 @@ SW_TEST_CASE( ReplicatedLayoutTest, EncodeCost, ._tags = "bench" )
     const int64 elapsedNanoseconds = ( MonotonicClock::now() - start ).toNanoseconds();
     SW_LOG_INFO_ID( "ReplicatedLayoutTest.EncodeCost", "Replicated state write: %# ns per entity", elapsedNanoseconds / kRepeatCount );
 }
+
+SW_TEST_FILE_END()

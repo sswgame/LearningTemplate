@@ -10,6 +10,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestBitWriter )
+
 // 비트 스트림 — 범위 · 실수 · 가변 정수 · 덩어리 쓰기와 읽기, 넘침 검출, 잘라 쓰지 않는 실패, 버퍼 다시 쓰기, 와이어 배치 고정.
 
 using namespace sw;
@@ -599,3 +601,5 @@ SW_TEST_CASE( BitStreamTest, MovedFromWriterIsEmptyAndUnwritableWritesFail )
     writer.writeBytes( nullptr, -1 );
     SW_EXPECT_TRUE( writer.hasFailed() );
 }
+
+SW_TEST_FILE_END()

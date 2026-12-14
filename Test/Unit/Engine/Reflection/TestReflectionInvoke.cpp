@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionInvoke )
+
 // ReflectionInvokeTest — 이름으로 부르기 · 인자 변환 · 기본 인자 · 이벤트. 타입을 모르는 쪽(콘솔 · 비주얼 스크립팅 · 기믹 배선)이 쓰는 길.
 
 namespace
@@ -317,3 +319,5 @@ SW_TEST_CASE( ReflectionInvokeTest, DescribeTypeShowsParametersAndEvents )
     SW_EXPECT_TRUE_MSG( text.find( "FUNCTION heal(int32 amount, float32 multiplier = 1.5f) -> int32" ) != sw::string::npos, text.c_str() );
     SW_EXPECT_TRUE_MSG( text.find( "EVENT _onHpChanged(int32 newHp, string reason)" ) != sw::string::npos, text.c_str() );
 }
+
+SW_TEST_FILE_END()

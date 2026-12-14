@@ -16,50 +16,50 @@
 
 #include <cmath>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestMathBench )
+using namespace sw;
+
+namespace
 {
-    namespace
+    struct MathBenchInternal
     {
-        struct MathBenchInternal
+        static constexpr uint32  kInputCount = 1000000;
+        static constexpr float32 kAngleRange = 20.0f; ///< 각도 입력은 [-10, 10) 라디안이다(사분면 축약을 여러 번 지난다)
+
+        /** @brief 걸린 시간 @p elapsedNanos 를 부름 1000 번의 ns 로 바꿉니다. */
+        static int64 toNanosPer1000( int64 elapsedNanos ) { return elapsedNanos * 1000 / static_cast<int64>( kInputCount ); }
+
+        /** @brief [0, 1) 의 고르게 퍼진 입력 1M 개입니다. 황금비 수열이라 같은 값이 겹치지 않고 실행마다 같다. */
+        static vector<float32> makeUnitInputs()
         {
-            static constexpr uint32  kInputCount = 1000000;
-            static constexpr float32 kAngleRange = 20.0f; ///< 각도 입력은 [-10, 10) 라디안이다(사분면 축약을 여러 번 지난다)
-
-            /** @brief 걸린 시간 @p elapsedNanos 를 부름 1000 번의 ns 로 바꿉니다. */
-            static int64 toNanosPer1000( int64 elapsedNanos ) { return elapsedNanos * 1000 / static_cast<int64>( kInputCount ); }
-
-            /** @brief [0, 1) 의 고르게 퍼진 입력 1M 개입니다. 황금비 수열이라 같은 값이 겹치지 않고 실행마다 같다. */
-            static vector<float32> makeUnitInputs()
+            vector<float32> listInput;
+            listInput.reserve( kInputCount );
+            float64 value = 0.0;
+            for ( uint32 index = 0; index < kInputCount; ++index )
             {
-                vector<float32> listInput;
-                listInput.reserve( kInputCount );
-                float64 value = 0.0;
-                for ( uint32 index = 0; index < kInputCount; ++index )
-                {
-                    value += 0.6180339887498949;
-                    value -= std::floor( value );
-                    listInput.push_back( static_cast<float32>( value ) );
-                }
-                return listInput;
+                value += 0.6180339887498949;
+                value -= std::floor( value );
+                listInput.push_back( static_cast<float32>( value ) );
             }
+            return listInput;
+        }
 
-            /** @brief @p function 을 입력마다 한 번씩 불러 걸린 ns 를 돌려주고 결과 합을 @p inoutChecksum 에 더합니다. */
-            template <typename TFunction>
-            static int64 measure( const vector<float32>& listInput, TFunction function, float64& inoutChecksum )
+        /** @brief @p function 을 입력마다 한 번씩 불러 걸린 ns 를 돌려주고 결과 합을 @p inoutChecksum 에 더합니다. */
+        template <typename TFunction>
+        static int64 measure( const vector<float32>& listInput, TFunction function, float64& inoutChecksum )
+        {
+            float64         sum = 0.0;
+            const Stopwatch watch;
+            for ( const float32 input : listInput )
             {
-                float64         sum = 0.0;
-                const Stopwatch watch;
-                for ( const float32 input : listInput )
-                {
-                    sum += static_cast<float64>( function( input ) );
-                }
-                const int64 elapsed = watch.getElapsed().toNanoseconds();
-                inoutChecksum += sum;
-                return elapsed;
+                sum += static_cast<float64>( function( input ) );
             }
-        };
-    } // namespace
-} // namespace sw
+            const int64 elapsed = watch.getElapsed().toNanoseconds();
+            inoutChecksum += sum;
+            return elapsed;
+        }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -115,3 +115,5 @@ SW_TEST_CASE( MathBenchTest, InverseTrigThroughput, ._tags = "bench", ._disabled
                     Internal::toNanosPer1000( standardAtan2 ), Internal::toNanosPer1000( mathAtan2 ), standardChecksum, mathChecksum );
     SW_EXPECT_TRUE( MathUtil::isFinite( mathChecksum ) );
 }
+
+SW_TEST_FILE_END()

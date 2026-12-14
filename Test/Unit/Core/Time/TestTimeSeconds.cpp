@@ -8,6 +8,8 @@
 #include <functional>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestTimeSeconds )
+
 using namespace sw;
 
 // 결함 308250fe(입력 장치가 게임 시간을 받아 정지 동안 진동이 꺼지지 않았다) · a67dcef0(자막이 실제 시간으로 흘러 정지에도 넘어갔다): 다른 시계의 길이를 넣는 꼴이 컴파일되지 않는다.
@@ -33,3 +35,5 @@ SW_TEST_CASE( TimeSecondsTest, SameClockArithmetic )
     SW_EXPECT_NEAR( 0.25f, ( frame * 0.5f ).count(), 1e-6f );
     SW_EXPECT_EQUAL( 0.0f, RealSeconds{}.count() );
 }
+
+SW_TEST_FILE_END()

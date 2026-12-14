@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestObjectStateHierarchy )
+
 using namespace sw;
 
 /**
@@ -44,3 +46,5 @@ SW_TEST_CASE( ObjectStateHierarchyTest, ReloadingTheParentKeepsTheChildLocal )
     SW_EXPECT_TRUE( pChildScene->getLocalPosition() == float3( 0.0f, 0.0f, 0.0f ) );
     SW_EXPECT_TRUE( pChildScene->getWorldPosition() == float3( 0.0f, 0.5f, 0.0f ) );
 }
+
+SW_TEST_FILE_END()

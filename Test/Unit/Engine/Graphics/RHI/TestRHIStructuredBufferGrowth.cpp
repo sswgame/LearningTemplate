@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIStructuredBufferGrowth )
+
 using namespace sw;
 
 /**
@@ -55,3 +57,5 @@ SW_TEST_CASE( RHIStructuredBufferGrowthTest, InitialDataIsUploadedOnceForTheRequ
     SW_EXPECT_EQUAL( 15u, buffer._capacityElements );
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
 }
+
+SW_TEST_FILE_END()

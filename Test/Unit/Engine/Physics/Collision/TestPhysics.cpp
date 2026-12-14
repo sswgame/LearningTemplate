@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysics )
+
 using namespace sw;
 
 SW_TEST_CASE( PhysicsTest, AABBIntersectsAndContains )
@@ -414,3 +416,5 @@ SW_TEST_CASE( PhysicsContactTrackerTest, StayOnlyForListeners )
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_TRUE( listEvent[1]._phase == PhysicsContactPhase::Stay );
 }
+
+SW_TEST_FILE_END()

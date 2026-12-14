@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
+
 using namespace sw;
 
 /**
@@ -378,3 +380,5 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
         }
     }
 }
+
+SW_TEST_FILE_END()

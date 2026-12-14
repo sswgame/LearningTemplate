@@ -10,6 +10,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestCookJob )
+
 using namespace sw;
 
 /**
@@ -95,3 +97,5 @@ SW_TEST_CASE( CookJobTest, MissingFolderListingHasNoHash )
     SW_EXPECT_TRUE( listing.computeCurrentHash().value().has_value() );
     SW_EXPECT_TRUE( listing.computeCurrentHash().value() != listing._contentHash );
 }
+
+SW_TEST_FILE_END()

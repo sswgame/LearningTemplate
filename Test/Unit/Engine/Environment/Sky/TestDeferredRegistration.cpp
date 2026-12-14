@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDeferredRegistration )
+
 // 등록 미루기 — 씬을 짓는 배치(`Scene::instantiate`)는 등록(`onRegister`)을 배치 끝으로, 비동기 로드는 씬을 받는 게임 스레드로 미룬다.
 // 하늘 컴포넌트는 `onRegister` 에서 타입별 레지스트리에 들어가므로 `findSky` 로 등록 여부를 본다.
 
@@ -93,3 +95,5 @@ SW_TEST_CASE( DeferredRegistrationTest, DestroyedBeforeRegistrationSkipsBothHook
     manager.endDeferredRegistration();
     SW_EXPECT_FALSE( SkyComponent::findSky( manager, gradient ) );
 }
+
+SW_TEST_FILE_END()

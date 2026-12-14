@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTextureStreamingDemand )
+
 using namespace sw;
 
 /** @brief [TextureStreamingDemandTest] 합치면 화면 크기는 큰 값, 우선순위는 급한 값이 남는다 — 둘은 따로 고른다 */
@@ -20,3 +22,5 @@ SW_TEST_CASE( TextureStreamingDemandTest, MergeKeepsLargestSizeAndMostUrgentPrio
     SW_EXPECT_EQUAL( 0.5f, demand._screenSize );
     SW_EXPECT_TRUE( demand._priority == Priority::High );
 }
+
+SW_TEST_FILE_END()

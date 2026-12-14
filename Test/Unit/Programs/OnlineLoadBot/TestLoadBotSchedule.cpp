@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestLoadBotSchedule )
+
 using namespace sw;
 
 namespace
@@ -174,3 +176,5 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
     LoadBotRunner                runner;
     SW_EXPECT_FALSE( runner.initialize( transport.get(), *scenario, settings ).has_value() );
 }
+
+SW_TEST_FILE_END()

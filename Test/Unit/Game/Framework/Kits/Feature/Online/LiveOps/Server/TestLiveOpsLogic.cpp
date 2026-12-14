@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLiveOpsLogic )
+
 using namespace sw;
 
 namespace
@@ -327,3 +329,5 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
     SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
     SW_EXPECT_EQUAL( revision, client.getRevision() );
 }
+
+SW_TEST_FILE_END()

@@ -42,6 +42,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestHitReceiver )
+
 using namespace sw;
 
 /**
@@ -58,5 +60,7 @@ SW_TEST_CASE( HitReceiverTest, ReceiverTakesTheHitBeforeReactions )
     CharacterRayHit::deliverHit( *pTarget, hit );
     SW_EXPECT_TRUE( pComponent->_order == "RE" );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestHitReceiver.cpp.gen.inl"

@@ -19,6 +19,8 @@
     #error "Unsupported platform"
 #endif
 
+SW_TEST_FILE_BEGIN( TestModuleBuildID )
+
 using namespace sw;
 
 #if defined( SW_PLATFORM_WEB )
@@ -146,6 +148,8 @@ SW_TEST_CASE( ModuleBuildIDTest, FoldCountsEachImageOnceInKeyOrder )
     const vector<uint8> heapBytes( 16, 0 ); // 힙 주소는 어느 이미지에도 없다
     SW_EXPECT_FALSE( ModuleBuildID::foldBuildID( { heapBytes.data() } ).has_value() );
 }
+
 #else
     #error "Unsupported platform"
 #endif
+SW_TEST_FILE_END()

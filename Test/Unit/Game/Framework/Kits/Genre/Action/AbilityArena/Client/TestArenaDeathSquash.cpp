@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestArenaDeathSquash )
+
 using namespace sw;
 
 /** @brief [ArenaDeathSquashTest] 쓰러진 몸은 스폰 크기에서 높이만 줄고(줄인 크기에서 다시 줄지 않는다), 풀에 돌아가면 스폰 크기다 */
@@ -29,3 +31,5 @@ SW_TEST_CASE( ArenaDeathSquashTest, SquashShrinksFromTheSpawnScaleAndResets )
     SW_EXPECT_TRUE( pSquash->resetToSpawnState() == SpawnStateReset::Reset );
     SW_EXPECT_EQUAL( 2.0f, pMesh->getLocalScale()._y );
 }
+
+SW_TEST_FILE_END()

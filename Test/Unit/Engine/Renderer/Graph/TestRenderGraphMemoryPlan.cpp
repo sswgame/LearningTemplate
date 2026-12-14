@@ -5,6 +5,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderGraphMemoryPlan )
+
 using namespace sw;
 
 namespace
@@ -73,3 +75,5 @@ SW_TEST_CASE( RenderGraphMemoryPlanTest, EmptyItemsTakeNoBytes )
     SW_EXPECT_EQUAL( uint64( 4096 ), plan._heapBytes );
     SW_EXPECT_EQUAL( uint64( 0 ), plan._listOffset[1] );
 }
+
+SW_TEST_FILE_END()

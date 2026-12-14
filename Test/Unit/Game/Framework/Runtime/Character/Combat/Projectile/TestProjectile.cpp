@@ -15,6 +15,8 @@
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestProjectile )
+
 // ProjectileTest — 무기 · 탄 · 수정자 조합이 결과를 바꾸는지(받음 조건 · 합치는 순서 · 맞음 표 · 맞음 동작)와 단일 발사체 시뮬레이션의 규칙(관통 · 튕김 · 유도 · 사거리 · 수명 · 평면 · 상태 왕복). nogpu.
 
 using namespace sw;
@@ -552,3 +554,5 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
     bullet.deflect( 1, 1.0f, 1.0f );
     SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ 0 } ) );
 }
+
+SW_TEST_FILE_END()

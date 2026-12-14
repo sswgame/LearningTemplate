@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAbilityCatalogEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -126,3 +128,5 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
     model.collectReferencesFrom( model.findEntry( AbilityEntryKind::AbilitySet, "Player" ).value(), listFrom );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFrom.size() ) );
 }
+
+SW_TEST_FILE_END()

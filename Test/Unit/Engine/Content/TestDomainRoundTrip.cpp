@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDomainRoundTrip )
+
 using namespace sw;
 
 namespace
@@ -129,3 +131,5 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
         SW_EXPECT_EQUAL( edited, text );
     }
 }
+
+SW_TEST_FILE_END()

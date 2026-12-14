@@ -5,20 +5,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestID128 )
+
 using namespace sw;
 
-namespace sw
+namespace
 {
-    namespace
-    {
-        struct ID128TestOtherTag;
-        using OtherID128 = ID128<ID128TestOtherTag>;
+    struct ID128TestOtherTag;
+    using OtherID128 = ID128<ID128TestOtherTag>;
 
-        // 태그가 다른 128 비트 값끼리는 변환되지 않는다(에셋 GUID 를 멱등 키 자리에 넘기면 컴파일 오류).
-        static_assert( std::is_convertible_v<GUID, OtherID128> == false && std::is_convertible_v<OtherID128, GUID> == false );
-        static_assert( sizeof( GUID ) == 16 );
-    } // namespace
-} // namespace sw
+    // 태그가 다른 128 비트 값끼리는 변환되지 않는다(에셋 GUID 를 멱등 키 자리에 넘기면 컴파일 오류).
+    static_assert( std::is_convertible_v<sw::GUID, OtherID128> == false && std::is_convertible_v<OtherID128, sw::GUID> == false );
+    static_assert( sizeof( sw::GUID ) == 16 );
+} // namespace
 
 /** @brief [ID128Test] 만든 값은 모두 0 이 아니고 서로 다르며, 기본 생성은 모두 0(없음)이다 */
 SW_TEST_CASE( ID128Test, CreateGivesDistinctValidValues )
@@ -76,3 +75,5 @@ SW_TEST_CASE( ID128Test, HashContainerKey )
     }
     SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), setGUID.size() );
 }
+
+SW_TEST_FILE_END()

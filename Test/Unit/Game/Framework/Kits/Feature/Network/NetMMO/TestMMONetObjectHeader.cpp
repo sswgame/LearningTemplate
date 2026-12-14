@@ -13,6 +13,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestMMONetObjectHeader )
+
 using namespace sw;
 
 /** @brief [MMONetObjectHeaderTest] 새로 보임 머리는 id · 자리 · 타입 · 정적 id 가 그대로 돌아오고, 선언 범위 밖 자리는 쓰지 않는다. */
@@ -66,3 +68,5 @@ SW_TEST_CASE( MMONetObjectHeaderTest, NonFinitePositionIsRejectedOnBothSides )
     replicator.setNetObject( netObject );
     SW_EXPECT_EQUAL( uint64{ 1 }, replicator.getOutOfRangeNetObjectCount() );
 }
+
+SW_TEST_FILE_END()

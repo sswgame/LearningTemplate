@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderSourceRecord )
+
 using namespace sw;
 
 /**
@@ -115,3 +117,5 @@ SW_TEST_CASE( ShaderSourceRecordTest, FreshEntriesCarryOver )
     SW_EXPECT_TRUE( description != ShaderSourceRecord::makeKeyDescription( "engine/shaders/a.hlsl", "dx12", 3, 2 ) );
     SW_EXPECT_TRUE( description != ShaderSourceRecord::makeKeyDescription( "engine/shaders/a.hlsl", "dx12", 1, 3 ) );
 }
+
+SW_TEST_FILE_END()

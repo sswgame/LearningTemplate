@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShooterArenaBox )
+
 using namespace sw;
 
 namespace
@@ -88,3 +90,5 @@ SW_TEST_CASE( ShooterArenaBoxTest, BodyCircleIsPushedOutOfTheTurnedFace )
     SW_EXPECT_NEAR( outside._x, kept._x, 0.0f );
     SW_EXPECT_NEAR( outside._z, kept._z, 0.0f );
 }
+
+SW_TEST_FILE_END()

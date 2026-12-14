@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestSceneObjectReferencePicker )
+
 using namespace sw;
 
 /**
@@ -44,3 +46,5 @@ SW_TEST_CASE( SceneObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     SW_EXPECT_EQUAL( pickedID, row._currentObjectID );
     SW_EXPECT_EQUAL( uint64{ 0 }, scene.findFileID( otherID ) ); // 고르지 않은 오브젝트에는 파일 id 가 없다
 }
+
+SW_TEST_FILE_END()

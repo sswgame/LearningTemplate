@@ -11,6 +11,8 @@
 
 #include <algorithm>
 
+SW_TEST_FILE_BEGIN( TestCustomizationMigration )
+
 using namespace sw;
 
 namespace
@@ -270,3 +272,5 @@ SW_TEST_CASE( CustomizationMigrationLoadTest, RejectsUnusableConditionRange )
         <Slider name="Height" min="0" max="2"/><Slider name="Beard"><Condition parameter="Height" min="0.5"/></Slider></Schema></CustomizationSchemaCatalog>)",
                                  catalog ) );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestActionPlatformerRespawnWorld )
+
 // ActionPlatformerRespawnWorldTest — 칸 지형의 설 자리: 땅 위면 그 자리, 낭떠러지면 반경 안 가장 가까운 칸, 위험 칸 위 · 반경 밖은 없음. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
@@ -65,3 +67,5 @@ SW_TEST_CASE( ActionPlatformerRespawnWorldTest, HazardAndOutOfRadiusGiveNoLocati
     SW_EXPECT_FALSE( world.findSafeLocation( sw::float3{ 5.0f, -20.0f, 0.0f }, 5.0f ).has_value() );
     SW_EXPECT_FALSE( world.findSafeLocation( sw::float3{ 4.4f, -3.0f, 0.0f }, 1.0f ).has_value() );
 }
+
+SW_TEST_FILE_END()

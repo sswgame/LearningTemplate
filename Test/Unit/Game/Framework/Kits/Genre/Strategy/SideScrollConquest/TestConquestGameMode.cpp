@@ -17,6 +17,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestConquestGameMode )
+
 using namespace sw;
 
 namespace
@@ -149,3 +151,5 @@ SW_TEST_CASE_F( ConquestGameModeTest, AutoPlayedMatchIsWonWithTheReward )
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
 }
+
+SW_TEST_FILE_END()

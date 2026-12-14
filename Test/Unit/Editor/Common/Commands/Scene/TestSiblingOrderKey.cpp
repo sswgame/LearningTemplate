@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestSiblingOrderKey )
+
 // SiblingOrderKeyTest — 형제 순서 분수 색인 키: 사이 고르기 · 틈이 다 찬 경우 · 끝에 더하기 · 다시 펴기(설계 E-6).
 
 /**
@@ -60,3 +62,5 @@ SW_TEST_CASE( SiblingOrderKeyTest, AppendKeepsStep )
     SW_REQUIRE_TRUE( tail.has_value() );
     SW_EXPECT_TRUE( *tail > kNearEnd );
 }
+
+SW_TEST_FILE_END()

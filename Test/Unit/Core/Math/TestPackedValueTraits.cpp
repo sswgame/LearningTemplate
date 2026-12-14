@@ -5,32 +5,32 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    // 성분 수와 판별은 컴파일 때 정해진다.
-    static_assert( kIsPackedValue<half> && kIsPackedValue<half4> && kIsPackedValue<unorm8x4> && kIsPackedValue<OctahedralNormal> && kIsPackedValue<RGB10A2>,
-                   "압축 타입은 특성이 있다" );
-    static_assert( kIsPackedValue<float3> == false && kIsPackedValue<int32> == false && kIsPackedValue<float32> == false, "압축 타입이 아니면 특성이 비어 있다" );
-    static_assert( PackedValueTraits<half>::kComponentCount == 1 && PackedValueTraits<half3>::kComponentCount == 3 && PackedValueTraits<snorm16x2>::kComponentCount == 2 &&
-                       PackedValueTraits<unorm8x4>::kComponentCount == 4 && PackedValueTraits<OctahedralNormal>::kComponentCount == 2 &&
-                       PackedValueTraits<RGB10A2>::kComponentCount == 4,
-                   "성분 수는 메모리 성분 수와 같다" );
+SW_TEST_FILE_BEGIN( TestPackedValueTraits )
+using namespace sw;
 
-    namespace
+// 성분 수와 판별은 컴파일 때 정해진다.
+static_assert( kIsPackedValue<half> && kIsPackedValue<half4> && kIsPackedValue<unorm8x4> && kIsPackedValue<OctahedralNormal> && kIsPackedValue<RGB10A2>,
+               "압축 타입은 특성이 있다" );
+static_assert( kIsPackedValue<float3> == false && kIsPackedValue<int32> == false && kIsPackedValue<float32> == false, "압축 타입이 아니면 특성이 비어 있다" );
+static_assert( PackedValueTraits<half>::kComponentCount == 1 && PackedValueTraits<half3>::kComponentCount == 3 && PackedValueTraits<snorm16x2>::kComponentCount == 2 &&
+                   PackedValueTraits<unorm8x4>::kComponentCount == 4 && PackedValueTraits<OctahedralNormal>::kComponentCount == 2 &&
+                   PackedValueTraits<RGB10A2>::kComponentCount == 4,
+               "성분 수는 메모리 성분 수와 같다" );
+
+namespace
+{
+    /** @brief 압축 타입 특성 테스트의 도우미입니다. */
+    struct PackedValueTraitsTestInternal
     {
-        /** @brief 압축 타입 특성 테스트의 도우미입니다. */
-        struct PackedValueTraitsTestInternal
+        /** @brief `fromFloats( toFloats( value ) )` 가 같은 바이트인지입니다. */
+        template <typename T>
+        static bool isRestoredByFloats( const T& value )
         {
-            /** @brief `fromFloats( toFloats( value ) )` 가 같은 바이트인지입니다. */
-            template <typename T>
-            static bool isRestoredByFloats( const T& value )
-            {
-                const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
-                return std::memcmp( &restored, &value, sizeof( T ) ) == 0;
-            }
-        };
-    } // namespace
-} // namespace sw
+            const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
+            return std::memcmp( &restored, &value, sizeof( T ) ) == 0;
+        }
+    };
+} // namespace
 
 /**
  * @brief [PackedValueTraitsTest] 성분 실수로 풀었다 다시 담으면 같은 비트다 — half 는 NaN 을 뺀 모든 비트 패턴, 정규화 정수는 정수 최솟값을 뺀 모든 값
@@ -38,7 +38,7 @@ namespace sw
  */
 SW_TEST_CASE( PackedValueTraitsTest, FloatsRestoreEveryStoredValue )
 {
-    using Test = sw::PackedValueTraitsTestInternal;
+    using Test = PackedValueTraitsTestInternal;
 
     uint32 mismatchCount{ 0 };
     for ( uint32 bits = 0; bits <= 0xFFFFu; ++bits )
@@ -79,7 +79,7 @@ SW_TEST_CASE( PackedValueTraitsTest, FloatsRestoreEveryStoredValue )
  */
 SW_TEST_CASE( PackedValueTraitsTest, ComponentsFollowMemoryOrderAndRestore )
 {
-    using Test = sw::PackedValueTraitsTestInternal;
+    using Test = PackedValueTraitsTestInternal;
 
     const sw::half3        halves     = sw::half3::fromFloat3( sw::float3{ 0.5f, -2.0f, 8.0f } );
     const sw::PackedFloats halfFloats = sw::PackedValueTraits<sw::half3>::toFloats( halves );
@@ -147,3 +147,5 @@ SW_TEST_CASE( PackedValueTraitsTest, RangeCheckAcceptsBoundsAndRejectsEverything
     SW_EXPECT_TRUE( floats.isInRange<sw::unorm16x2>() );
     SW_EXPECT_FALSE( floats.isInRange<sw::unorm8x4>() );
 }
+
+SW_TEST_FILE_END()

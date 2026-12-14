@@ -9,6 +9,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestWeatherWave )
+
 // WeatherWaveTest — 날씨 값 → 파도 진폭 배율(잔잔 1 · 폭풍 stormScale), 날씨가 없는 씬은 배율 1. 폭풍 속 배의 롤 · 피치는 시나리오 game.testbed.boat 가 본다.
 
 using namespace sw;
@@ -41,3 +43,5 @@ SW_TEST_CASE( WeatherWaveTest, NoWeatherKeepsTheWrittenWaves )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_NEAR( 1.0f, pWater->getWaveAmplitudeScale(), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

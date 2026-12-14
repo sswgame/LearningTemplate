@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMarkupToken )
+
 using namespace sw;
 
 /** @brief [MarkupTokenTest] 토큰 — 글 · 여는 태그(값) · 닫는 태그 · [[ 를 차례로 읽고, 모양이 아닌 [ 는 글에 넣는다 */
@@ -44,3 +46,5 @@ SW_TEST_CASE( MarkupTokenTest, ComparesTagSequences )
     SW_EXPECT_TRUE( MarkupToken::hasMarkup( "a [[ b" ) );
     SW_EXPECT_FALSE( MarkupToken::hasMarkup( "a [1] b" ) );
 }
+
+SW_TEST_FILE_END()

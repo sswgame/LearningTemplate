@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderTargetViewParams )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -133,3 +135,5 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndMipExtentStaysPosit
     SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 5u ) );
     SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 40u ) );
 }
+
+SW_TEST_FILE_END()

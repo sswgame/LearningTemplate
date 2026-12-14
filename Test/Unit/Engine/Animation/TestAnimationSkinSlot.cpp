@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationSkinSlot )
+
 using namespace sw;
 
 /**
@@ -27,3 +29,5 @@ SW_TEST_CASE( AnimationSkinSlotTest, ReusedSlotNumberIsNewIdentity )
     SW_EXPECT_EQUAL( slotUsed, newKey._slot );
     SW_EXPECT_TRUE( newKey != oldKey );
 }
+
+SW_TEST_FILE_END()

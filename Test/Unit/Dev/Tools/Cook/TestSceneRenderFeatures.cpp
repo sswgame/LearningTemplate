@@ -23,6 +23,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSceneRenderFeatures )
+
 using namespace sw;
 
 /** @brief [SceneRenderFeatureTest] 하늘의 볼륨 구름과 안개의 Volumetric 만 기능으로 센다(평면 구름 · 평범한 안개는 아니다). 같은 기능은 한 번이다 */
@@ -214,3 +216,5 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     SceneCooker::collectRenderFeatures( cameraOnly, listFeature );
     SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
 }
+
+SW_TEST_FILE_END()

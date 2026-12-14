@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEnumNameCache )
+
 using namespace sw;
 
 // EnumNameTest — 리플렉션 `ENUM()` 열거자 이름: 빈틈없는 열거형(목록 인덱스) · 빈틈 있는 열거형(맵), 범위 밖 · 등록 안 된 열거형의 대신 이름,
@@ -67,3 +69,5 @@ SW_TEST_CASE( EnumNameTest, NamesParseBackToValues )
     SW_EXPECT_FALSE( tryParseEnum<PackFlag>( "HasStringPool|Bogus" ).has_value() ); // 아는 토큰만 남기지 않는다
     SW_EXPECT_EQUAL( string( "Encrypted" ), string( getEnumName( PackFlag::Encrypted ) ) );
 }
+
+SW_TEST_FILE_END()

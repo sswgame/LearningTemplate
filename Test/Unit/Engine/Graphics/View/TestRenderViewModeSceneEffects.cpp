@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderViewModeSceneEffects )
+
 using namespace sw;
 
 /**
@@ -20,3 +22,5 @@ SW_TEST_CASE( RenderViewModeSceneEffectsTest, OverlayKeepsEffectsWireframeAndBuf
     SW_EXPECT_FALSE( RenderViewModeInfo::find( RenderViewMode::Normals ).usesSceneEffects() );
     SW_EXPECT_FALSE( RenderViewModeInfo::find( RenderViewMode::Overdraw ).usesSceneEffects() );
 }
+
+SW_TEST_FILE_END()

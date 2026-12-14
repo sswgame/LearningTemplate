@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIDeviceRelease )
+
 using namespace sw;
 
 namespace
@@ -105,3 +107,5 @@ SW_TEST_CASE( RHIDeviceReleaseTest, WatermarkStopsAtTheLastSubmittedSerial )
     ring.markCompleted( UINT64_MAX );
     SW_EXPECT_EQUAL( uint64( 1 ), ring.getCompletedSerial() );
 }
+
+SW_TEST_FILE_END()

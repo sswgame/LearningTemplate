@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShooterPacingProfile )
+
 using namespace sw;
 
 namespace
@@ -74,3 +76,5 @@ SW_TEST_CASE( ShooterPacingProfileTest, EnemyKindsMatchTheSpawnTableByID )
     listKind[0]._spawnEntryID = hashed_string{}; // 적지 않았다
     SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, listKind, "test" ) );
 }
+
+SW_TEST_FILE_END()

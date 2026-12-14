@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshVertexCheck )
+
 using namespace sw;
 
 /**
@@ -56,3 +58,5 @@ SW_TEST_CASE( MeshVertexCheckTest, SeparatesPositionsFromAttributes )
     SW_EXPECT_TRUE( difference->_bAttribute == SW_FALSE );
     SW_EXPECT_EQUAL( kVertexCount - 1u, difference->_vertexIndex );
 }
+
+SW_TEST_FILE_END()

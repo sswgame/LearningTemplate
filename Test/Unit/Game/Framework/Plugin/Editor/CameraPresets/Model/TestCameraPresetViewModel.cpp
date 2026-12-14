@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCameraPresetViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -83,3 +85,5 @@ SW_TEST_CASE( CameraPresetViewModelTest, TargetYawTurnsTheFollowPose )
     SW_EXPECT_NEAR( -forward._position._z, backward._position._z, 1.0e-2f );
     SW_EXPECT_NEAR( forward._position._y, backward._position._y, 1.0e-2f );
 }
+
+SW_TEST_FILE_END()

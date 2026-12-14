@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderReachableText )
+
 using namespace sw;
 
 // 진입점이 닿는 글(ShaderReachableText) — 셰이더 DDC 의 바이트코드 키가 이것을 해시한다. 손으로 쓴 전처리 글로 본다. 컴파일러 없음.
@@ -88,3 +90,5 @@ SW_TEST_CASE( ShaderReachableTextTest, UnbalancedTextIsKeptWhole )
     SW_EXPECT_TRUE( ShaderReachableTextTestUtil::contains( ShaderReachableText::make( "namespace X\nfloat unused()", "Main" ), "unused" ) );
     SW_EXPECT_TRUE( ShaderReachableText::make( "", "Main" ).empty() );
 }
+
+SW_TEST_FILE_END()

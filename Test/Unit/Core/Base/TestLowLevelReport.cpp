@@ -21,6 +21,8 @@
     #error "Unsupported platform"
 #endif
 
+SW_TEST_FILE_BEGIN( TestLowLevelReport )
+
 using namespace sw;
 
 namespace
@@ -379,3 +381,5 @@ SW_TEST_CASE( LowLevelReportTest, SecondReporterBindAsserts )
     received._file.shrink_to_fit();
     received._message.shrink_to_fit();
 }
+
+SW_TEST_FILE_END()

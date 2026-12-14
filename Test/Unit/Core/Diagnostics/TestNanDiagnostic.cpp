@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNanDiagnostic )
+
 using namespace sw;
 
 /**
@@ -53,3 +55,5 @@ SW_TEST_CASE( NanDiagnosticTest, CheckLogsOnlyForNonFiniteValues )
     SW_DIAGNOSTIC_CHECK_NAN_ID( "NanDiagnosticTest.NonFinite", float3( 0.0f, std::numeric_limits<float32>::quiet_NaN(), 0.0f ), name, "'%#' is not finite", name.data() );
     SW_DIAGNOSTIC_CHECK_NAN_ID( "NanDiagnosticTest.Finite", float3::UnitY, name, "'%#' must stay quiet", name.data() );
 }
+
+SW_TEST_FILE_END()

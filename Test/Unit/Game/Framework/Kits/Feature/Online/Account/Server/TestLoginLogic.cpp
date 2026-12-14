@@ -23,6 +23,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestLoginLogic )
+
 using namespace sw;
 
 namespace
@@ -777,3 +779,5 @@ SW_TEST_CASE( LoginLogicTest, RevocationScanResumesAfterTheLastKey )
     SW_EXPECT_EQUAL( string( "secret-3" ), rig._provider.getRevokedSecrets()[0] );
     SW_EXPECT_EQUAL( 2, database.countRecords( revokeTable ) ); // 철회한 항목만 지웠다
 }
+
+SW_TEST_FILE_END()

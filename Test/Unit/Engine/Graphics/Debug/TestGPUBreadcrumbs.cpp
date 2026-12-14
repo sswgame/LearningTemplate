@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUBreadcrumbs )
+
 using namespace sw;
 
 /**
@@ -45,3 +47,5 @@ SW_TEST_CASE( GPUBreadcrumbsTest, ParseSkipsZeroAndDuplicates )
     SW_EXPECT_EQUAL( 0u, empty._lastCompletedID );
     SW_EXPECT_EQUAL( 0u, empty._inFlightCount );
 }
+
+SW_TEST_FILE_END()

@@ -25,6 +25,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestRagdollHitImpulse )
+
 using namespace sw;
 
 namespace
@@ -77,3 +79,5 @@ SW_TEST_CASE( RagdollHitImpulseTest, HitThenFatalGivesOneImpulse )
     SW_EXPECT_NEAR( 40.0f, RagdollTestAccess::sumPendingImpulseZ( *pRagdoll ), 1.0e-4f );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

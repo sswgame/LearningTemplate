@@ -5,6 +5,8 @@
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRemotePawnTable )
+
 using namespace sw;
 
 namespace
@@ -75,3 +77,5 @@ SW_TEST_CASE( RemotePawnTableTest, KeepsVisibleEntryTheGameSkipped )
     SW_EXPECT_EQUAL( 1u, seven._spawnCount );
     SW_EXPECT_EQUAL( 0u, destroyedCount );
 }
+
+SW_TEST_FILE_END()

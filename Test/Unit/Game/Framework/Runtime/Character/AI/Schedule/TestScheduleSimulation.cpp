@@ -14,6 +14,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestScheduleSimulation )
+
 // ScheduleSimulationTest — 계획은 저장하지 않고 다시 세운다(`ScheduleSaveState` 머리말). 저장 → 새 시스템에 복원한 상태가 저장 전과 같고, 그 뒤로도 같이 가는지 본다(nogpu).
 
 namespace
@@ -411,3 +413,5 @@ SW_TEST_CASE( ScheduleSimulationTest, NetSummaryDecodeRejectsOutOfRangeValues )
     badPhase._phase                 = static_cast<uint8>( static_cast<uint8>( sw::NPCSchedulePhase::Interrupted ) + 1 );
     SW_EXPECT_FALSE( decode( badPhase, listRead ) );
 }
+
+SW_TEST_FILE_END()

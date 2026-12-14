@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkirmishMatch )
+
 using namespace sw;
 
 namespace
@@ -293,3 +295,5 @@ SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
     }
     SW_EXPECT_EQUAL( host.computeChecksum(), client.computeChecksum() );
 }
+
+SW_TEST_FILE_END()

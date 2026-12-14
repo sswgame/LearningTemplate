@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
+SW_TEST_FILE_BEGIN( TestWeapon )
+
 // WeaponTest — 피해 공식(거리 감쇠 · 머리 · 방어)과 총 한 자루의 상태(연사 속도 · 재장전 · 반자동 · 소리 · 상태 왕복). 정의는 구조체로 직접 준다(nogpu).
 
 using namespace sw;
@@ -276,3 +278,5 @@ SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
     SW_EXPECT_EQUAL( 2.0f, player.getLastX() );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
+
+SW_TEST_FILE_END()

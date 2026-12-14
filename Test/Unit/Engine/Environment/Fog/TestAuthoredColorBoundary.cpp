@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAuthoredColorBoundary )
+
 using namespace sw;
 
 namespace
@@ -85,3 +87,5 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     pFog->writeDrawData( fog );
     SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, fog._color._x, AuthoredColorBoundaryTestUtil::kTolerance );
 }
+
+SW_TEST_FILE_END()

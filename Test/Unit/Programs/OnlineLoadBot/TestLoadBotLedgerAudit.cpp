@@ -16,6 +16,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
+SW_TEST_FILE_BEGIN( TestLoadBotLedgerAudit )
+
 using namespace sw;
 
 namespace
@@ -187,3 +189,5 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, StoreCountsCommitsAndConflicts )
     SW_EXPECT_EQUAL( int64( 2 ), store.getCommitStats()._commitCount.load() );
     SW_EXPECT_EQUAL( int64( 1 ), store.getCommitStats()._conflictCount.load() );
 }
+
+SW_TEST_FILE_END()

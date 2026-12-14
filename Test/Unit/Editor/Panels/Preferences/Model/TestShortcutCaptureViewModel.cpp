@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShortcutCaptureViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -296,3 +298,5 @@ SW_TEST_CASE_F( ShortcutCaptureViewModelTest, ResetWithoutCaptureLeavesCommandsA
     SW_EXPECT_EQUAL( 1, _bindings._resetAllCount );
     SW_EXPECT_EQUAL( 0, _bindings._suspendCallCount );
 }
+
+SW_TEST_FILE_END()

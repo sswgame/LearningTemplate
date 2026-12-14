@@ -11,6 +11,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
+SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
+
 // ReflectionDocWriterTest — 리플렉션 → Markdown API 문서(`App --write-reflection-docs`).
 
 /**
@@ -62,3 +64,5 @@ SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
     SW_EXPECT_EQUAL( uint32( 0 ), sw::ReflectionDocWriter::writeMarkdown( registry, outputDir ) );
 }
+
+SW_TEST_FILE_END()

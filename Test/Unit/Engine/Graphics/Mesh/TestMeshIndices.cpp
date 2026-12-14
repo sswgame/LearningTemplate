@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshIndices )
+
 namespace
 {
     /** @brief 정점 넷을 나눠 쓰는 사각형(삼각형 둘)입니다. */
@@ -223,3 +225,5 @@ SW_TEST_CASE( MeshIndicesTest, CPUViewReadsKeptVertices )
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), view.getVertices().size() );
     SW_EXPECT_TRUE( view.getLODVertices().empty() );
 }
+
+SW_TEST_FILE_END()

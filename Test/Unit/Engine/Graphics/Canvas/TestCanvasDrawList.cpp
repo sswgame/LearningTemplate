@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestCanvasDrawList )
+
 namespace
 {
     struct CanvasDrawListTestUtil
@@ -364,3 +366,5 @@ SW_TEST_CASE( CanvasDrawListTest, AppendMergesBatchesAndRemapsTextures )
     copy._listQuad[0]._color._x = 0.5f;
     SW_EXPECT_FALSE( copy.isSameContent( frame ) );
 }
+
+SW_TEST_FILE_END()

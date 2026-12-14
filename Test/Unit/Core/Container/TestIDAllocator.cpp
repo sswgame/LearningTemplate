@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestIDAllocator )
+
 using namespace sw;
 
 namespace
@@ -206,3 +208,5 @@ SW_TEST_CASE( IDAllocatorTest, ReuseRejectsDoubleRelease )
     // 범위 밖은 조용히 무시한다(단언도 없다).
     SW_EXPECT_EQUAL( 0u, freeList.release( listRegistered, 9999u, 0u ) );
 }
+
+SW_TEST_FILE_END()

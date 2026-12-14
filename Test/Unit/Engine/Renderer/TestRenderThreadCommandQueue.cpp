@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderThreadCommandQueue )
+
 using namespace sw;
 
 /**
@@ -22,3 +24,5 @@ SW_TEST_CASE( RenderThreadCommandQueueTest, StopDropsQueuedCommands )
     SW_EXPECT_TRUE( pToken.use_count() == 1 );
     SW_EXPECT_TRUE( *pToken == 0 );
 }
+
+SW_TEST_FILE_END()

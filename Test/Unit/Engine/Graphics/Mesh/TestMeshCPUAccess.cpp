@@ -12,6 +12,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestMeshCPUAccess )
+
 using namespace sw;
 
 namespace
@@ -157,3 +159,5 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh->getCPUView().getVertices().size() );
     mesh->getRenderData().releaseRHI( &device );
 }
+
+SW_TEST_FILE_END()

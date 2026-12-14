@@ -8,6 +8,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestReadLimits )
+
 using namespace sw;
 
 /**
@@ -77,3 +79,5 @@ SW_TEST_CASE( ReadLimitsTest, OverflowingLengthsAreRefused )
     // 쓰는 쪽 상한은 읽는 쪽이 받는 바이트 수 안이다.
     static_assert( WriteLimits::kMaxBitStreamBitCount / 8 <= ReadLimits::kMaxBitStreamByteCount, "a written bit stream must fit the reader's byte limit" );
 }
+
+SW_TEST_FILE_END()

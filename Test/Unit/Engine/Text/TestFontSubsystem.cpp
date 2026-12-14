@@ -22,6 +22,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestFontSubsystem )
+
 namespace
 {
     struct FontSubsystemTestUtil
@@ -256,3 +258,5 @@ SW_TEST_CASE( FontSubsystemTest, FormatControlsAreNotMissingGlyphs )
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex );
     SW_EXPECT_EQUAL( 0u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
+
+SW_TEST_FILE_END()

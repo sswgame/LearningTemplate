@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestDeferredSetters )
+
 // DeferredSettersTest — 틱 중(구조가 얼었을 때) 미뤄지는 세터가 지금 값과 견주기 전에 미루는지 본다. 견주기가 먼저면 앞서 미룬 반대 요청
 // (끄기 → 다시 켜기, A → B → A)이 큐에 있는데 지금 값과 같다고 버려, 틱 뒤에는 마지막 요청이 아니라 앞 요청이 남는다(nogpu).
 
@@ -134,3 +136,5 @@ SW_TEST_CASE( DeferredSettersTest, SmallLocalStepsAccumulate )
     { pChildScene->setLocalPosition( pChildScene->getLocalPosition() + float3{ 0.0f, 0.0f, kStep } ); } ) );
     SW_EXPECT_NEAR( kStep, rig._pChildScene->getLocalPosition()._z, 1.0e-7f );
 }
+
+SW_TEST_FILE_END()

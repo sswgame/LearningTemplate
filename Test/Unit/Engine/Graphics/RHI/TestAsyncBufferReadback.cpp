@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestAsyncBufferReadback )
+
 using namespace sw;
 
 /**
@@ -264,3 +266,5 @@ SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, DiscardPendingDropsEarlierRequest
     SW_EXPECT_EQUAL( 20u, takeMeta( readback, serial ) );
     readback.shutdown();
 }
+
+SW_TEST_FILE_END()

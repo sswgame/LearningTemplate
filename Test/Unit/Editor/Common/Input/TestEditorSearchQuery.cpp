@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSearchQuery )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -82,3 +84,5 @@ SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
     SW_EXPECT_EQUAL( string( "cheer_38d0c41c7cc28857.animclip" ), listFound[0]->_title );
 }
+
+SW_TEST_FILE_END()

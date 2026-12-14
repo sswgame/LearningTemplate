@@ -50,6 +50,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestInterpToMovement )
+
 // InterpToMovementTest — 틱 함수 바닥의 자리 계산(왕복 · 고리)과, 바닥이 서버 틱을 알리는 틱 뒤에 돌아 같은 프레임에 알린 틱의 자리에 서는지 본다(서브틱 선행 조건, 씬 순회 없음).
 
 using namespace sw;
@@ -209,5 +211,7 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
     pPath->applyTick( kTick );
     SW_EXPECT_NEAR( absoluteX - 100.0f, pRoot->getWorldPosition()._x, 1.0e-3f );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestInterpToMovement.cpp.gen.inl"

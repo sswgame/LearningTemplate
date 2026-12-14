@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterDataReader )
+
 using namespace sw;
 
 /** @brief [CharacterDataReaderTest] 루트: 찾으면 true 이고, 다른 루트는 오류로 모은 뒤 finish 가 id 로 낸다 */
@@ -197,3 +199,5 @@ SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
     SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, fnRead ) );
     SW_EXPECT_EQUAL( 3, target._value );
 }
+
+SW_TEST_FILE_END()

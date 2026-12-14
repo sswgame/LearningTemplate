@@ -7,6 +7,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioGraphViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -149,3 +151,5 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
     def.validate( context );
     SW_EXPECT_EQUAL( 1u, context.countWithLogID( "AudioGraphDef.NodeUnknownType" ) );
 }
+
+SW_TEST_FILE_END()

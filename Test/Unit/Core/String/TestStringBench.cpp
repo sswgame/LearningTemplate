@@ -16,20 +16,20 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    namespace
-    {
-        struct StringBenchInternal
-        {
-            static constexpr uint32 kRepeatCount = 1000000;
-            static constexpr uint32 kNameCount   = 1024;
+SW_TEST_FILE_BEGIN( TestStringBench )
+using namespace sw;
 
-            /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
-            static int64 toNanosPer1000( int64 elapsedNanos, uint64 opCount ) { return elapsedNanos * 1000 / static_cast<int64>( opCount ); }
-        };
-    } // namespace
-} // namespace sw
+namespace
+{
+    struct StringBenchInternal
+    {
+        static constexpr uint32 kRepeatCount = 1000000;
+        static constexpr uint32 kNameCount   = 1024;
+
+        /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
+        static int64 toNanosPer1000( int64 elapsedNanos, uint64 opCount ) { return elapsedNanos * 1000 / static_cast<int64>( opCount ); }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -229,3 +229,5 @@ SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._tags = "bench", ._disabledRea
                     Internal::toNanosPer1000( fixedWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
     SW_EXPECT_TRUE( checksum > 0 );
 }
+
+SW_TEST_FILE_END()

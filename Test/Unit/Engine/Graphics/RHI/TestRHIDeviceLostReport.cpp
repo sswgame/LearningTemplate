@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRHIDeviceLostReport )
+
 using namespace sw;
 
 /**
@@ -24,3 +26,5 @@ SW_TEST_CASE( RHIDeviceLostReportTest, FirstReportMarksAndReportsOnce )
     device.reportDeviceLost( "test again" );
     SW_EXPECT_EQUAL( 1u, device._deviceFaultReportCount );
 }
+
+SW_TEST_FILE_END()

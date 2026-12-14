@@ -55,6 +55,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestLootGrants )
+
 using namespace sw;
 
 /**
@@ -267,5 +269,7 @@ SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
     SW_EXPECT_EQUAL( 2, pNode->getUsesLeft() );
     SW_EXPECT_EQUAL( 1u, pInteractable->getCompletedCount() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestLootGrants.cpp.gen.inl"

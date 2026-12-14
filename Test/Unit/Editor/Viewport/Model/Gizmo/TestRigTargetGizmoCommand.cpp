@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigTargetGizmoCommand )
+
 namespace
 {
     using sw::editor::RigTargetGizmoCommand;
@@ -49,3 +51,5 @@ SW_TEST_CASE( RigTargetGizmoCommandTest, IdleSendsNothing )
     RigTargetGizmoCommand::step( true, nullptr, true, listCommand ); // 쥐고 있지만 이번 프레임에 옮기지 않았다
     SW_EXPECT_TRUE( listCommand.empty() );
 }
+
+SW_TEST_FILE_END()

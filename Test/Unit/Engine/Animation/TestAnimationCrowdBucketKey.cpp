@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAnimationCrowdBucketKey )
+
 using namespace sw;
 
 /** @brief [AnimationCrowdBucketKeyTest] 방식만 다른 두 열쇠는 같은 상태가 아니고 같은 열쇠도 아니며, 해시가 갈린다 */
@@ -27,3 +29,5 @@ SW_TEST_CASE( AnimationCrowdBucketKeyTest, SkinningMethodSplitsBuckets )
     otherVariation._variation              = 3;
     SW_EXPECT_TRUE( dq.isSameState( otherVariation ) ); // 변형 칸만 다르면 같은 상태다
 }
+
+SW_TEST_FILE_END()

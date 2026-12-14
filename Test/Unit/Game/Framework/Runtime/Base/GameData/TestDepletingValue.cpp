@@ -6,6 +6,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestDepletingValue )
+
 using namespace sw;
 
 /** @brief [DepletingValue] 값보다 적게 깎으면 그 양만 줄고 소진이 아니다. */
@@ -55,3 +57,5 @@ SW_TEST_CASE( DepletingValue, RatioClampsAndGuardsZeroMax )
     SW_EXPECT_NEAR( 1.0f, DepletingValue::ratio( 12.0f, 10.0f ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, DepletingValue::ratio( 5.0f, 0.0f ), 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

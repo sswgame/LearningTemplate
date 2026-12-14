@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCommandStack )
+
 namespace
 {
     struct CommandStackTestInternal
@@ -452,3 +454,5 @@ SW_TEST_CASE( CommandStackTest, UndoStepHandlerOfTheSameHashSurvivesTheFirstModu
     sw::editor::UndoStepRegistry::remove( &secondHandler );
     SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == nullptr );
 }
+
+SW_TEST_FILE_END()

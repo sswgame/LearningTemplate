@@ -20,6 +20,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestAudioVoice )
+
 using namespace sw;
 
 namespace
@@ -777,3 +779,5 @@ SW_TEST_CASE( AudioVoiceTest, SilencedTargetRampsToZeroAcrossTheBlock )
     SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), Util::kTolerance );         // 페이드 상태는 그대로다
     SW_EXPECT_FALSE( voice.isFinished() );
 }
+
+SW_TEST_FILE_END()

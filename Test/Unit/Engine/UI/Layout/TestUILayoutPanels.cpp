@@ -26,6 +26,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestUILayoutPanels )
+
 using namespace sw;
 
 // ---------------------------------------------------------------------- 상자
@@ -701,3 +703,5 @@ SW_TEST_CASE( UILayoutPassTest, TreesAnnounceRevisionChanges )
     SW_EXPECT_EQUAL( 1u, pLeaf->_textCount );
     SW_EXPECT_EQUAL( 1u, pLeaf->_glyphCount );
 }
+
+SW_TEST_FILE_END()

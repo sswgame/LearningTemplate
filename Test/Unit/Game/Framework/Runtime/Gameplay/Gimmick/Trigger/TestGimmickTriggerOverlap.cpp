@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickTriggerOverlap )
+
 using namespace sw;
 
 namespace
@@ -109,3 +111,5 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     Internal::run( manager, 3 );
     SW_EXPECT_EQUAL( 0, pTrigger->getOccupantCount() );
 }
+
+SW_TEST_FILE_END()

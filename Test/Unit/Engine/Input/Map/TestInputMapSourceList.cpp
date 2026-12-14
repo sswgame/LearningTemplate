@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInputMapSourceList )
+
 using namespace sw;
 
 namespace
@@ -334,3 +336,5 @@ SW_TEST_CASE( InputMapSourceListTest, EveryGamePackSourceListLoads )
         SW_EXPECT_TRUE_MSG( InputMapSourceList::validatePack( preset._packRoot.get() ), presetPath.c_str() );
     }
 }
+
+SW_TEST_FILE_END()

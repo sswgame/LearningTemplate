@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioReloadCache )
+
 using namespace sw;
 
 /** @brief [AudioReloadCacheTest] 쓰지 않는 경로는 캐시에 없고, 리로드는 다른 곳으로 넘긴다(NotTracked) — 빈 경로도 같다 */
@@ -26,3 +28,5 @@ SW_TEST_CASE( AudioReloadCacheTest, UnusedFilesAreNotTracked )
     pCache->clear(); // 데이터는 오디오 서비스의 것이라 비우지 않는다
     SW_EXPECT_EQUAL( cachedCount, pCache->getCachedCount() );
 }
+
+SW_TEST_FILE_END()

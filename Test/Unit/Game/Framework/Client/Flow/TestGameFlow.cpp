@@ -24,6 +24,8 @@
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestGameFlow )
+
 using namespace sw;
 
 /** @brief [GameFlowTest] 팁 파일: 적은 순서대로 읽고 먼저 비운다. 팁이 없어도 파일은 맞다 */
@@ -228,3 +230,5 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SW_EXPECT_TRUE( dispatcher.findGameInstanceState() != nullptr );
     dispatcher.resetGameInstanceState( GameInstanceBoundary::Ended );
 }
+
+SW_TEST_FILE_END()

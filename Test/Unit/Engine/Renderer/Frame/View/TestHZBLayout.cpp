@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHZBLayout )
+
 using namespace sw;
 
 // HZB 피라미드 — 밉 배치(크기 · 시작 원소), 경계 상자 → 화면 사각형, 사각형을 덮는 밉 고르기. 셰이더(hzb.hlsli · gpu_cull.hlsl)가 같은 식이다.
@@ -124,3 +126,5 @@ SW_TEST_CASE( HZBPyramidTest, SelectMipFitsFootprint )
     // 피라미드가 없으면 고를 밉이 없다.
     SW_EXPECT_FALSE( HZBLayout{}.selectMip( makeRect( 0.0f, 0.0f, 1.0f, 1.0f ), kFootprint ).has_value() );
 }
+
+SW_TEST_FILE_END()

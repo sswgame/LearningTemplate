@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCrashReportSubsystem )
+
 using namespace sw;
 
 namespace
@@ -379,3 +381,5 @@ SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )
     SW_EXPECT_TRUE( consent == CrashReportConsent::Ask );
     SW_EXPECT_FALSE( parseCrashReportConsent( "yes", consent ) );
 }
+
+SW_TEST_FILE_END()

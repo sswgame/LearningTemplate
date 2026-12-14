@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTimingJudge )
+
 // TimingJudgeTest: 이른 쪽 · 늦은 쪽 폭이 따로인 창에서 놓침(`hasExpired`)과 가장 이른 누름(`getEarliestWidth`)이 판정(`judge`)과 어긋나지 않는지. nogpu.
 
 using namespace sw;
@@ -53,3 +55,5 @@ SW_TEST_CASE( TimingJudgeTest, EarliestWidthIsNotTheLastWindowEarlyWidth )
     SW_EXPECT_NEAR( 0.3f, judge.getEarliestWidth(), 1e-5f );
     SW_EXPECT_FALSE( judge.hasExpired( kTarget, kTarget + 0.29f ) );
 }
+
+SW_TEST_FILE_END()

@@ -35,6 +35,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestZone )
+
 using namespace sw;
 
 // ZoneTest — 지역 효과의 처리 길(진입 · 체류 · 이탈 · 조건 전환 · 경우 목록 · 식 값 · 출처), 읽기 검사(모르는 종류 · 매개변수 · 참조), 배치 덮어쓰기(nogpu, 물리 없음).
@@ -983,3 +985,5 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     SW_EXPECT_TRUE( listCandidate[0]._pBody == pCrate );
     ZoneOccupantIndex::removeLayerReader( objects );
 }
+
+SW_TEST_FILE_END()

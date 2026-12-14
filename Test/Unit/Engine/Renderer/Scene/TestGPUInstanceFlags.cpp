@@ -20,6 +20,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGPUInstanceFlags )
+
 using namespace sw;
 
 namespace
@@ -394,3 +396,5 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
         SW_EXPECT_EQUAL( 0u, range._count );
     }
 }
+
+SW_TEST_FILE_END()

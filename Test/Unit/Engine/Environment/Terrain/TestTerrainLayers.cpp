@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTerrainLayers )
+
 using namespace sw;
 
 /**
@@ -122,3 +124,5 @@ SW_TEST_CASE( TerrainLayersTest, HighLayerWeightsAreReadAndNormalized )
     SW_EXPECT_NEAR( 1.0f, weight.getSum(), 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, weight.get( 0 ), 1.0e-5f );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsWorkerCount2D )
+
 using namespace sw;
 
 namespace
@@ -111,3 +113,5 @@ SW_TEST_CASE( PhysicsWorkerCount2DTest, StepIsDeterministicAcrossWorkerCounts )
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }
+
+SW_TEST_FILE_END()

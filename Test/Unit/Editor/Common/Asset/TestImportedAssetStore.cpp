@@ -25,6 +25,8 @@
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
+SW_TEST_FILE_BEGIN( TestImportedAssetStore )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -431,3 +433,5 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     SW_EXPECT_EQUAL( kept, text );
 }
+
+SW_TEST_FILE_END()

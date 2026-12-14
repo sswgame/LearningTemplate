@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPackStreamWriter )
+
 // 팩 스트림 쓰기(형식 3) — 경로 해시 순으로 받아 블록마다 압축해 이어 쓰고, 끝에 색인 · 헤더를 쓴다. 쓰는 동안 센 내용 해시가 파일의 해시와 같다.
 
 using namespace sw;
@@ -248,3 +250,5 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
+
+SW_TEST_FILE_END()

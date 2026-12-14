@@ -24,8 +24,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
-using namespace sw;
-
 namespace sw
 {
     /** @brief 항목 id 칸 예외 한 줄입니다 — 값이 우연히 항목 id 와 같은 칸과 그 이유. */
@@ -52,6 +50,9 @@ namespace sw
         vector<PackEntryIDFieldExemption> _listExempt;
     };
 } // namespace sw
+
+SW_TEST_FILE_BEGIN( TestPackEntryIDParams )
+using namespace sw;
 
 namespace
 {
@@ -300,5 +301,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     scannedText.assignFormat( "only %# data files were read - the content root is wrong and this test saw nothing", scannedCount );
     SW_EXPECT_TRUE_MSG( scannedCount > 100u, scannedText );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestPackEntryIDParams.cpp.gen.inl"

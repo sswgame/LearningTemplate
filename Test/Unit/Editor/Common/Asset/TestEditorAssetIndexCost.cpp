@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetIndexCost )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -106,3 +108,5 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabled
         SW_LOG_INFO_ID( "EditorAssetIndexTest.ScanCost", "Asset index: %# files -> full scan %# ns, one changed file %# ns (UI thread)", fileCount, scanNanoseconds, refreshNanoseconds );
     }
 }
+
+SW_TEST_FILE_END()

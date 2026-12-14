@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBitStreamWire )
+
 namespace
 {
     struct BitStreamWireTestInternal
@@ -81,3 +83,5 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
     SW_EXPECT_EQUAL( 0x12345u, reader.readBits( 17 ) );
     SW_EXPECT_FALSE( reader.hasFailed() );
 }
+
+SW_TEST_FILE_END()

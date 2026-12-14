@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkirmishLockstepSession )
+
 using namespace sw;
 
 /** @brief [SkirmishLockstepSessionTest] 판의 월드에 들어왔던 상대가 나가면 락스텝을 한 번 놓는다 — 기다리던 상대(아직 들어오지 않음)는 나간 것이 아니다 */
@@ -76,3 +78,5 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     link.close();
     session.shutdown();
 }
+
+SW_TEST_FILE_END()

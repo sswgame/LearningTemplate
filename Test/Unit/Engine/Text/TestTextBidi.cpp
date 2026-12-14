@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestTextBidi )
+
 namespace
 {
     /** @brief @p text 한 줄을 눈에 보이는 순서(왼쪽 → 오른쪽)의 UTF-8 로 바꿉니다. 폭 없는 문자(방향 제어)는 뺍니다. */
@@ -170,3 +172,5 @@ SW_TEST_CASE( TextBidiTest, LineBreakThenReorder )
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NEAR( 0.0f, result._listGlyph[3]._origin._x, 1e-4f );
 }
+
+SW_TEST_FILE_END()

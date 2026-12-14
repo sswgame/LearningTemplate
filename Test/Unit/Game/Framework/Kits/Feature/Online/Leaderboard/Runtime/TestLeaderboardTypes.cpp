@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLeaderboardTypes )
+
 using namespace sw;
 
 /** @brief [LeaderboardTypesTest] 소문자 · 숫자 · 밑줄 id 는 받고, 빈 id · 대문자 · 다른 글자 · 상한 + 1 은 거절한다 */
@@ -21,3 +23,5 @@ SW_TEST_CASE( LeaderboardTypesTest, IDRuleAcceptsLowercaseDigitsAndUnderscore )
     overLimit.appendFormat( "%#a", atLimit );
     SW_EXPECT_FALSE( LeaderboardNameRule::isValidID( overLimit.view() ) );
 }
+
+SW_TEST_FILE_END()

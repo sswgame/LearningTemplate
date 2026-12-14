@@ -16,6 +16,8 @@
 
 #include <initializer_list>
 
+SW_TEST_FILE_BEGIN( TestSequenceEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -906,3 +908,5 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
         ++stepCount;
     SW_EXPECT_EQUAL( stepCount, 1u );
 }
+
+SW_TEST_FILE_END()

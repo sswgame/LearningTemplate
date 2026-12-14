@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
+SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
+
 using namespace sw;
 
 namespace
@@ -251,3 +253,5 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorWriteFailsWhenDemotedBeforeCommit )
     ServiceRecord record;
     SW_EXPECT_TRUE( fixture.database.readRecord( AdminStoreLogic::getRoleTable(), "spring.sale", record ) == ServiceStoreResult::NotFound );
 }
+
+SW_TEST_FILE_END()

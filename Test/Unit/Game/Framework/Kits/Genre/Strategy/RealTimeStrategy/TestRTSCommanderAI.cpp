@@ -17,6 +17,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestRTSCommanderAI )
+
 using namespace sw;
 
 namespace
@@ -565,3 +567,5 @@ SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
         SW_EXPECT_FALSE( missing.isSet() );
     }
 }
+
+SW_TEST_FILE_END()

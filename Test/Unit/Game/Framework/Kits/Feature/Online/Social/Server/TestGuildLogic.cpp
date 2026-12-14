@@ -24,6 +24,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 
+SW_TEST_FILE_BEGIN( TestGuildLogic )
+
 using namespace sw;
 
 namespace
@@ -1373,3 +1375,5 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() );
 }
+
+SW_TEST_FILE_END()

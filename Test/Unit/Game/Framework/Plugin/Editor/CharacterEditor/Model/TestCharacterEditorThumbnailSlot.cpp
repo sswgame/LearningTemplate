@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterEditorThumbnailSlot )
+
 // CharacterEditorThumbnailSlotTest — 썸네일 슬롯은 이름에서 만들지 않고 번호로 준다: 대소문자 · 규칙 밖 글자만 다른 두 프리셋도 슬롯을 나누지 않고, 이미 든 슬롯은 그대로 쓴다.
 
 using namespace sw;
@@ -36,3 +38,5 @@ SW_TEST_CASE( CharacterEditorThumbnailSlotTest, PresetKeepsItsSlot )
     SW_REQUIRE_TRUE( store.setThumbnailSlot( "Hero", slot ) );
     SW_EXPECT_TRUE( slot == CharacterEditorStoreSubsystem::makeThumbnailSlot( store, "Hero" ) );
 }
+
+SW_TEST_FILE_END()

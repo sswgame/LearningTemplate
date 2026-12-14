@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
+SW_TEST_FILE_BEGIN( TestModelImportPBR )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -218,3 +220,5 @@ SW_TEST_CASE( ModelImportPBRTest, OversizedGltfJSONIsRefused )
     SW_EXPECT_TRUE( ModelImportGeometry::parseDocument( params, makeJSON( ReadLimits::kMaxDocumentNodeCount ), "large.gltf", large._pData ) == cgltf_result_out_of_memory );
     SW_EXPECT_TRUE( large._pData == nullptr );
 }
+
+SW_TEST_FILE_END()

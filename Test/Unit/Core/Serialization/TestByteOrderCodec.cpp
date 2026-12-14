@@ -8,6 +8,8 @@
 
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestByteOrderCodec )
+
 using namespace sw;
 
 SW_TEST_CASE( ByteOrderCodecTest, ReadsLowByteFirst )
@@ -109,3 +111,5 @@ SW_TEST_CASE( ByteOrderCodecTest, CountReadStopsAtRemainingBytes )
     SW_EXPECT_FALSE( fullReader.hasFailed() );
     SW_EXPECT_EQUAL( 1u, count );
 }
+
+SW_TEST_FILE_END()

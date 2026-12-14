@@ -8,6 +8,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSkyLightCache )
+
 // 스카이 라이트 — 하늘을 거칠기 단계마다 거른 데이터(반사 · SH9)와 다시 거르는 때. 셰이더 쪽 읽기(lighting.hlsli SkyLight)는 시나리오 그림으로 본다.
 
 using namespace sw;
@@ -291,3 +293,5 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     SW_EXPECT_LOG( "SkyLight.FilterFailed" );
     SW_EXPECT_NULL( cache.update( &sky, Util::makeConfig() ) );
 }
+
+SW_TEST_FILE_END()

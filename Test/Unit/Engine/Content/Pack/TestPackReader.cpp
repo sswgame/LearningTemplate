@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPackReader )
+
 using namespace sw;
 
 namespace
@@ -711,3 +713,5 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     SW_EXPECT_FALSE( reader.readAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), ByteRange{ 3, 3 }, Priority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
     io.shutdown();
 }
+
+SW_TEST_FILE_END()

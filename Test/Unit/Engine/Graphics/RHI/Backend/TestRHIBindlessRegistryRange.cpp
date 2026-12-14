@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIBindlessRegistryRange )
+
 // 한 번호 공간을 구간으로 나눈 두 표(Vulkan UAV: RW 텍스처 배열 칸 수 미만은 텍스처, 그 위는 버퍼)가 서로의 구간을 쓰지 않는다.
 
 using namespace sw;
@@ -36,3 +38,5 @@ SW_TEST_CASE( RHIBindlessRegistryRangeTest, LowerRangeIsNotTakenByUpper )
     SW_EXPECT_EQUAL( RHIDescriptorIndex{ 1 }, lower.allocate( RHIBufferHandle{ 101 } ) );
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, lower.allocate( RHIBufferHandle{ 102 } ) ); // 아래 구간 상한
 }
+
+SW_TEST_FILE_END()

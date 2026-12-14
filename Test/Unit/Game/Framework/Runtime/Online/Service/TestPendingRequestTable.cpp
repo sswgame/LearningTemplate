@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPendingRequestTable )
+
 // PendingRequestTableTest — 바깥에 맡긴 요청의 표: 답은 그 요청의 완료를 한 번 부르고 지운다, 모르는 번호 · 같은 번호 두 번은 맡지 않는다,
 // 주인 취소는 그 주인 것만, 전체 취소는 두 인자 완료에만 알린다, 완료 안에서 새 요청을 맡겨도 된다(nogpu).
 
@@ -83,3 +85,5 @@ SW_TEST_CASE( PendingRequestTableTest, DiscardIsSilentAndAnswerAllReachesEveryRe
     SW_EXPECT_TRUE( table.isIdle() );
     SW_EXPECT_EQUAL( 10, answeredSum );
 }
+
+SW_TEST_FILE_END()

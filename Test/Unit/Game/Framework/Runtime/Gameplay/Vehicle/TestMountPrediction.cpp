@@ -18,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMountPrediction )
+
 using namespace sw;
 
 namespace
@@ -162,3 +164,5 @@ SW_TEST_CASE( MountPredictionTest, RideStateSurvivesASnapshot )
     SW_EXPECT_TRUE( pRestored->getMaxGait() == MountGait::Canter );
     SW_EXPECT_FALSE( pRestored->isGallopAllowed() );
 }
+
+SW_TEST_FILE_END()

@@ -25,6 +25,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestServiceScheduler )
+
 using namespace sw;
 
 namespace
@@ -734,3 +736,5 @@ SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
     SW_EXPECT_EQUAL( 1, rig.count() );
     job.shutdown();
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLocomotionSpeedUtil )
+
 using namespace sw;
 
 // LocomotionSpeedUtilTest — 다리 길이 비: 클립 발 속도(레퍼런스 스켈레톤으로 잰 값)에 곱해 체형이 바꾼 보폭에 재생 속도를 맞춘다(nogpu).
@@ -94,3 +96,5 @@ SW_TEST_CASE( LocomotionSpeedUtilTest, OtherBonesLeaveTheLegRatio )
     SW_EXPECT_NEAR( body.ratio( body.makeModel( { LocomotionLegBody::kArm, LocomotionLegBody::kHand }, 1.5f ) ), 1.0f, 1.0e-5f );
     SW_EXPECT_NEAR( LocomotionSpeedUtil::computeLegLengthRatio( body._skeleton, body.makeModel( {}, 1.0f ), hashed_string( "paw.l" ), hashed_string( "paw.r" ) ), 1.0f, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

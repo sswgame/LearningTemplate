@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestRaceDetectContext )
+
 using namespace sw;
 
 /**
@@ -281,3 +283,5 @@ SW_TEST_CASE( DataRaceDetectorTest, SecondReportFunctionBindAsserts )
     }
     SW_EXPECT_TRUE( sw::RaceDetectContext::getReportFunction() == pHostReport );
 }
+
+SW_TEST_FILE_END()

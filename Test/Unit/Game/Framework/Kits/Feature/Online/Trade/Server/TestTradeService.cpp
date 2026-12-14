@@ -22,6 +22,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
+SW_TEST_FILE_BEGIN( TestTradeService )
+
 using namespace sw;
 
 namespace
@@ -692,3 +694,5 @@ SW_TEST_CASE( TradeServiceTest, RetryableReplyReachesTheServiceAgain )
     finished._result = TradeResult::Ok;
     rig.expectFailureReachesService( TradeMethod::Invite::kID, OnlineError::kUnavailable, finished );
 }
+
+SW_TEST_FILE_END()

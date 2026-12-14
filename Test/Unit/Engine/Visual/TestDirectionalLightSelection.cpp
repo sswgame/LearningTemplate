@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDirectionalLightSelection )
+
 // 방향광 고르기 — 주광(`findActive`) · 그림자 빛(`findShadowCasting`)은 등록 순서가 아니라 세기로 고른다(nogpu, 헤드리스).
 
 using namespace sw;
@@ -35,3 +37,5 @@ SW_TEST_CASE( DirectionalLightSelectionTest, BrightestLightWinsOverRegistrationO
     pMoon->setIntensity( 3.0f );
     SW_EXPECT_TRUE( DirectionalLightComponent::findActive( &manager ) == ( pMoon->getComponentID() < pSun->getComponentID() ? pMoon : pSun ) ); // 같은 세기는 번호가 작은 쪽
 }
+
+SW_TEST_FILE_END()

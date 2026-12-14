@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetImportPlan )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -57,3 +59,5 @@ SW_TEST_CASE( EditorAssetImportPlanTest, ChangedInputJoinsNoBatch )
     } )
                         .empty() );
 }
+
+SW_TEST_FILE_END()

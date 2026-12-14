@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentBrowserFavorite )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -32,3 +34,5 @@ SW_TEST_CASE( ContentBrowserFavoriteTest, ShippedTableIsReadable )
     }
     SW_EXPECT_TRUE( bEngineListed );
 }
+
+SW_TEST_FILE_END()

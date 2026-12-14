@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDevConsoleRegistries )
+
 using namespace sw;
 
 namespace
@@ -340,3 +342,5 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDStateText )
     SW_EXPECT_EQUAL( string( "net -physics fps" ), DebugHUDSectionState::makeStateText( "net, FPS  -physics", "fps", true, false ) );
     SW_EXPECT_EQUAL( string( "net" ), DebugHUDSectionState::makeStateText( "-fps net", "fps", false, false ) );
 }
+
+SW_TEST_FILE_END()

@@ -24,6 +24,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorThemeSelfTests )
+
     namespace
     {
         struct EditorThemeSelfTestsInternal
@@ -135,4 +137,6 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_SELF_TEST( input, themeSwatch, &EditorThemeSelfTestsInternal::SwatchTestState::runThemeSwatch )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

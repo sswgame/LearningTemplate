@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+SW_TEST_FILE_BEGIN( TestConfirmDialogScreen )
+
 using namespace sw;
 
 namespace
@@ -82,3 +84,5 @@ SW_TEST_CASE( ConfirmDialogTest, AnswersOnlyOnce )
     SW_EXPECT_EQUAL( 1, fixture._probe._count );
     SW_EXPECT_TRUE( fixture._probe._last == ConfirmDialogResult::Accepted );
 }
+
+SW_TEST_FILE_END()

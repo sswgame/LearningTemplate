@@ -6,6 +6,8 @@
 #include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentFileSource )
+
 using namespace sw;
 
 namespace
@@ -160,3 +162,5 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 
     io.shutdown();
 }
+
+SW_TEST_FILE_END()

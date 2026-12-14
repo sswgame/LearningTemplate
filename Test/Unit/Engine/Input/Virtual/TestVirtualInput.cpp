@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestVirtualInput )
+
 using namespace sw;
 
 namespace
@@ -200,3 +202,5 @@ SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
     SW_EXPECT_TRUE( input.getVirtualInput() == &script );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

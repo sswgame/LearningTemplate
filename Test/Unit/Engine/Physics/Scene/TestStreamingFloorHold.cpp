@@ -18,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestStreamingFloorHold )
+
 using namespace sw;
 
 namespace
@@ -238,3 +240,5 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsFoundBySweepingTheBodyShape )
     SW_EXPECT_TRUE( streaming.isFloorMissing( pByWall->getWorldPosition() ) );
     SW_EXPECT_TRUE( pByWall->isStreamingHeld() );
 }
+
+SW_TEST_FILE_END()

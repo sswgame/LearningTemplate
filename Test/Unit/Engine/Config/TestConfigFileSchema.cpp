@@ -18,6 +18,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestConfigFileSchema )
+
 namespace
 {
     struct ConfigFileSchemaInternal
@@ -221,3 +223,5 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     countMessage.assignFormat( "only %# config files were read", loadedCount );
     SW_EXPECT_TRUE_MSG( loadedCount >= 8u, countMessage );
 }
+
+SW_TEST_FILE_END()

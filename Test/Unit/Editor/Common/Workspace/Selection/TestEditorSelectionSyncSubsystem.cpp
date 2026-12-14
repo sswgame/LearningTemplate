@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorSelectionSyncSubsystem )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -49,3 +51,5 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, SameValueKeepsTheSequenceAndEmpt
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._sequence > first );
     SW_EXPECT_TRUE( sync.findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) == nullptr );
 }
+
+SW_TEST_FILE_END()

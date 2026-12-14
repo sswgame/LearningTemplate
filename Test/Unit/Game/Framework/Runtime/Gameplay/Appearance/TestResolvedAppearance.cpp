@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+SW_TEST_FILE_BEGIN( TestResolvedAppearance )
+
 using namespace sw;
 
 namespace
@@ -829,3 +831,5 @@ SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
     SW_EXPECT_FALSE( rig.findSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
     SW_EXPECT_EQUAL( missingUnit, AppearanceSocketRig::kNoUnit ); // 못 찾으면 출력 칸을 건드리지 않는다
 }
+
+SW_TEST_FILE_END()

@@ -23,6 +23,8 @@
 
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestMovingFloorPrediction )
+
 using namespace sw;
 
 namespace
@@ -257,3 +259,5 @@ SW_TEST_CASE( MovingFloorPredictionTest, RiderStaysPutAcrossAFloorTickJump )
     }
     SW_EXPECT_TRUE( float3::getDistance( before, world.computeFloorLocal( static_cast<uint32>( 1 + kJump ) ) ) <= 0.05f ); // 한 틱만 실으면 0.27 m 밀린다
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestComponentTickTime )
+
 using namespace sw;
 
 /**
@@ -39,3 +41,5 @@ SW_TEST_CASE( ComponentTickTimeTest, BothPhasesAccumulateIntoTheComponentTickSco
     SW_EXPECT_EQUAL( uint64{ 2 }, profiler.getLastFrameCount( slot ) );
     SW_EXPECT_TRUE( profiler.getLastFrameNanos( slot ) > 0 );
 }
+
+SW_TEST_FILE_END()

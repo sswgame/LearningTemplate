@@ -7,50 +7,49 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestHalf )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief half 테스트의 도우미입니다. */
+    struct HalfTestInternal
     {
-        /** @brief half 테스트의 도우미입니다. */
-        struct HalfTestInternal
+        static constexpr uint32 kSampleCount = 50000;
+        static constexpr uint32 kSeed        = 0x2545F491u;
+
+        static uint32 getBitsOf( const float32 value ) { return half::fromFloat( value ).getBits(); }
+
+        /** @brief half 비트 패턴이 뜻하는 값을 `ldexp` 로 따로 계산합니다(유한한 값만) — 변환 코드와 같은 식을 쓰지 않는 기준입니다. */
+        static float32 referenceValue( const uint32 bits )
         {
-            static constexpr uint32 kSampleCount = 50000;
-            static constexpr uint32 kSeed        = 0x2545F491u;
+            const int32   exponent = static_cast<int32>( ( bits >> 10 ) & 0x1Fu );
+            const int32   mantissa = static_cast<int32>( bits & 0x3FFu );
+            const float32 magnitude =
+                exponent == 0 ? std::ldexp( static_cast<float32>( mantissa ), -24 ) : std::ldexp( static_cast<float32>( 1024 + mantissa ), exponent - 25 );
+            return ( bits & 0x8000u ) != 0u ? -magnitude : magnitude;
+        }
 
-            static uint32 getBitsOf( const float32 value ) { return half::fromFloat( value ).getBits(); }
-
-            /** @brief half 비트 패턴이 뜻하는 값을 `ldexp` 로 따로 계산합니다(유한한 값만) — 변환 코드와 같은 식을 쓰지 않는 기준입니다. */
-            static float32 referenceValue( const uint32 bits )
+        /** @brief float32 비트 패턴(NaN · 무한대 포함)을 결정적 난수로 만들어 half 로 바꾼 결과를 한 값으로 접습니다. */
+        static uint32 hashRandomBitPatterns()
+        {
+            uint32 state = 0x9E3779B9u;
+            uint32 hash  = 0u;
+            for ( uint32 sampleIndex = 0; sampleIndex < 4096; ++sampleIndex )
             {
-                const int32   exponent = static_cast<int32>( ( bits >> 10 ) & 0x1Fu );
-                const int32   mantissa = static_cast<int32>( bits & 0x3FFu );
-                const float32 magnitude =
-                    exponent == 0 ? std::ldexp( static_cast<float32>( mantissa ), -24 ) : std::ldexp( static_cast<float32>( 1024 + mantissa ), exponent - 25 );
-                return ( bits & 0x8000u ) != 0u ? -magnitude : magnitude;
+                state = DeterministicRandom32::step( state );
+                hash  = hash * 31u + half::fromFloat( BitUtil::bitsToFloat( state ) ).getBits();
             }
-
-            /** @brief float32 비트 패턴(NaN · 무한대 포함)을 결정적 난수로 만들어 half 로 바꾼 결과를 한 값으로 접습니다. */
-            static uint32 hashRandomBitPatterns()
-            {
-                uint32 state = 0x9E3779B9u;
-                uint32 hash  = 0u;
-                for ( uint32 sampleIndex = 0; sampleIndex < 4096; ++sampleIndex )
-                {
-                    state = DeterministicRandom32::step( state );
-                    hash  = hash * 31u + half::fromFloat( BitUtil::bitsToFloat( state ) ).getBits();
-                }
-                return hash;
-            }
-        };
-    } // namespace
-} // namespace sw
+            return hash;
+        }
+    };
+} // namespace
 
 /**
  * @brief [HalfTest] 알려진 값의 비트 패턴 — 0 · -0 · 1 · -2 · 0.5 · 최대 · 최소 정규 · 최소 비정규 · 0.1 · 3.140625
  */
 SW_TEST_CASE( HalfTest, KnownBitPatterns )
 {
-    using sw::HalfTestInternal;
     SW_EXPECT_EQUAL( 0x0000u, HalfTestInternal::getBitsOf( 0.0f ) );
     SW_EXPECT_EQUAL( 0x8000u, HalfTestInternal::getBitsOf( -0.0f ) );
     SW_EXPECT_EQUAL( 0x3C00u, HalfTestInternal::getBitsOf( 1.0f ) );
@@ -69,7 +68,6 @@ SW_TEST_CASE( HalfTest, KnownBitPatterns )
  */
 SW_TEST_CASE( HalfTest, RoundsToNearestEven )
 {
-    using sw::HalfTestInternal;
     const float32 tieBelowEven = 1.00048828125f; // 1 + 2^-11: 0x3C00 과 0x3C01 의 한가운데 → 짝수 0x3C00
     SW_EXPECT_EQUAL( 0x3C00u, HalfTestInternal::getBitsOf( tieBelowEven ) );
     SW_EXPECT_EQUAL( 0x3C01u, HalfTestInternal::getBitsOf( sw::BitUtil::bitsToFloat( sw::BitUtil::floatToBits( tieBelowEven ) + 1u ) ) );
@@ -90,7 +88,6 @@ SW_TEST_CASE( HalfTest, RoundsToNearestEven )
  */
 SW_TEST_CASE( HalfTest, InfinityOverflowUnderflowAndNaN )
 {
-    using sw::HalfTestInternal;
     const float32 infinity = sw::BitUtil::bitsToFloat( 0x7F800000u );
     SW_EXPECT_EQUAL( 0x7C00u, HalfTestInternal::getBitsOf( infinity ) );
     SW_EXPECT_EQUAL( 0xFC00u, HalfTestInternal::getBitsOf( -infinity ) );
@@ -118,7 +115,6 @@ SW_TEST_CASE( HalfTest, InfinityOverflowUnderflowAndNaN )
  */
 SW_TEST_CASE( HalfTest, EveryBitPatternRoundTrips )
 {
-    using sw::HalfTestInternal;
     uint32 mismatchCount = 0;
     uint32 valueMismatch = 0;
     for ( uint32 bits = 0; bits <= 0xFFFFu; ++bits )
@@ -177,7 +173,6 @@ SW_TEST_CASE( HalfTest, ToFiniteFloatClampsOnlyNonFinite )
  */
 SW_TEST_CASE( HalfTest, RoundTripErrorIsWithinHalfStep )
 {
-    using sw::HalfTestInternal;
     uint32  state             = HalfTestInternal::kSeed;
     float32 worstRelative     = 0.0f;
     float32 worstSubnormalAbs = 0.0f;
@@ -212,7 +207,7 @@ SW_TEST_CASE( HalfTest, ConversionIsDeterministicAndConstexpr )
     volatile float32 runtimeValue = 0.1f;
     SW_EXPECT_EQUAL( static_cast<uint32>( kCompileTime.getBits() ), static_cast<uint32>( sw::half::fromFloat( runtimeValue ).getBits() ) );
 
-    SW_EXPECT_EQUAL( sw::HalfTestInternal::hashRandomBitPatterns(), sw::HalfTestInternal::hashRandomBitPatterns() );
+    SW_EXPECT_EQUAL( HalfTestInternal::hashRandomBitPatterns(), HalfTestInternal::hashRandomBitPatterns() );
 }
 
 /**
@@ -254,3 +249,5 @@ SW_TEST_CASE( HalfTest, LargeValuesLoseSubUnitPrecision )
 
 // 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
 static_assert( sw::half::fromFloat( 1.0f ).getBits() == 0x3C00u && sw::half::fromBits( 0x3C00u ).toFloat() == 1.0f, "half 1.0 은 0x3C00 이다" );
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFriendListRow )
+
 using namespace sw;
 
 /** @brief [FriendListRowTest] 활동이 있으면 함께 보이고, 없는 친구에 다시 이으면 사라진다. 줄은 키와 인자를 들므로 보이는 글은 표로 푼 글이다 */
@@ -33,3 +35,5 @@ SW_TEST_CASE( FriendListRowTest, ReusedRowShowsTheFriendItIsBoundTo )
     FriendListScreen::bindRow( *row, entry );
     SW_EXPECT_EQUAL( string( "#7  offline" ), LocalizedText::resolve( &localization, static_cast<const TextWidget&>( *row ).getText() ) );
 }
+
+SW_TEST_FILE_END()

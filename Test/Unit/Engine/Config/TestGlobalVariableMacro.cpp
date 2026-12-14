@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGlobalVariableMacro )
+
 enum class TestGlobalVariableMode : uint8
 {
     First,
@@ -171,3 +173,5 @@ SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSk
     }
     manager.unregisterVariablesByModule( kTestEngineEnumModule );
 }
+
+SW_TEST_FILE_END()

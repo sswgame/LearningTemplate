@@ -22,6 +22,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestGameModeComponent )
+
 using namespace sw;
 
 /**
@@ -214,3 +216,5 @@ SW_TEST_CASE( GameModeTest, ReloadedCatalogRebindsTheRunningGame )
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

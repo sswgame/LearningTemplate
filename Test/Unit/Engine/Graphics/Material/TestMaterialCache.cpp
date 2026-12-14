@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialCache )
+
 using namespace sw;
 
 /**
@@ -40,3 +42,5 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
     SW_EXPECT_FALSE( cache.isCached( assetID ) );
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
 }
+
+SW_TEST_FILE_END()

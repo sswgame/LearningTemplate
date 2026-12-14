@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLensFlare )
+
 using namespace sw;
 
 namespace
@@ -189,3 +191,5 @@ SW_TEST_CASE( LensFlareTest, GroupsImageSpritesByTexture )
     SW_EXPECT_EQUAL( 4u, listRange[2]._firstSprite );
     SW_EXPECT_EQUAL( 4u, listRange[2]._spriteCount );
 }
+
+SW_TEST_FILE_END()

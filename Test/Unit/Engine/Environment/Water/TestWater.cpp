@@ -24,6 +24,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestWater )
+
 // 물 — 거스트너 변위 · 노멀 · 수면 높이 질의(부력의 기반) · 호수 · 강 · 물속 판정. GPU 쪽 같은 식의 대조는 RenderPassGPUTest.WaterWaveShaderMatchesCPU.
 
 using namespace sw;
@@ -376,3 +378,5 @@ SW_TEST_CASE( WaterTest, EmptyMaterialIsAReadError )
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     SW_EXPECT_EQUAL( 0u, ObjectValidation::reportEmptyRequired( *pWater ) );
 }
+
+SW_TEST_FILE_END()

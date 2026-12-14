@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFoliageSections )
+
 using namespace sw;
 
 // 식생 메시의 구간 목록 검사(FoliageComponent::validateMeshSections) — 구간 있는 메시(나무의 줄기 · 잎)는 구간마다 한 번씩 머티리얼을 적어야 하고,
@@ -104,3 +106,5 @@ SW_TEST_CASE( FoliageSectionTest, EverySectionNeedsItsMaterialOnce )
                          Internal::makeFoliageMesh( { Internal::makeSection( "bark", "bark.material" ), Internal::makeSection( "leaves", "" ) } ), *tree )
                          .has_value() );
 }
+
+SW_TEST_FILE_END()

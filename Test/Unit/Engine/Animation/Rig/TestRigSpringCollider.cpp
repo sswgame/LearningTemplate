@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRigSpringCollider )
+
 // RigSpringColliderTest — 스프링 사슬의 충돌체: 모델 공간 충돌체(리그 목표 · 다른 유닛 본에 붙은 것)도 본 충돌체처럼 입자를 밀어낸다(nogpu).
 
 namespace
@@ -97,3 +99,5 @@ SW_TEST_CASE( RigSpringColliderTest, SpeedAndOffsetFollowTheChainMotion )
     SW_EXPECT_NEAR( chain.computeMaxSpeed(), 0.0f, 1.0e-4f );
     SW_EXPECT_NEAR( chain.computeMaxOffset(), 0.0f, 1.0e-4f );
 }
+
+SW_TEST_FILE_END()

@@ -21,6 +21,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestEditorDocumentPanelStack )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -405,3 +407,5 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
     workspace.setFocusedAssetPath( focusBefore.c_str() );
 }
+
+SW_TEST_FILE_END()

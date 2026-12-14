@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorWidgetsStringInput )
+
 namespace
 {
     template <typename TText, typename = void>
@@ -51,3 +53,5 @@ SW_TEST_CASE( EditorWidgetsStringInputTest, EditingEntriesTakeUnboundedStrings )
     // 경로 칸은 고정 버퍼 판이 없다 — 잘리는 경로를 쓰는 칸이 새로 생기지 않는다.
     SW_EXPECT_FALSE( CanDrawAssetPathField<sw::fixed_string<sw::constant::buffer::kMax256>&>::value );
 }
+
+SW_TEST_FILE_END()

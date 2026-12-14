@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShaderBindingValidatorIssue )
+
 // ShaderBindingValidatorIssue — 계약 표, 백엔드마다의 자리 규칙, 충돌, assert 슬롯, 정점 입력, 구조 버퍼 원소 배치. 리플렉션은 손으로 만든다(`g_Test*` 는 계약에 없는 이름이다).
 
 using namespace sw;
@@ -1091,3 +1093,5 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
     Util::addResource( array, "g_TestArray", "StructuredBuffer", 0, 40, *limit + 1 ); // 배열은 원소마다 하나
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "", "Test" ) );
 }
+
+SW_TEST_FILE_END()

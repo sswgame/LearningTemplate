@@ -18,6 +18,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestDestructionData )
+
 using namespace sw;
 
 namespace
@@ -483,3 +485,5 @@ SW_TEST_CASE( DestructionProfileTest, SharedCacheGivesOneObjectAndReloadDetaches
     SW_EXPECT_TRUE( pFresh.get() != pHeld.get() );
     SW_EXPECT_NEAR( 5.0f, pFresh->_density, 0.0001f );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestShardedCounter )
+
 namespace
 {
     struct ShardedCounterTestInternal
@@ -124,3 +126,5 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
     counter.addToShard( longLivedShard, -1 );
     SW_EXPECT_EQUAL( int64{ 0 }, counter.sum() );
 }
+
+SW_TEST_FILE_END()

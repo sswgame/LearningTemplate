@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInteractionSession )
+
 using namespace sw;
 
 namespace
@@ -107,3 +109,5 @@ SW_TEST_CASE( InteractionSessionTest, ReactionTooEarlyOrTooLateCancels )
     }
     SW_EXPECT_TRUE( late.getState() == InteractionSessionState::Cancelled );
 }
+
+SW_TEST_FILE_END()

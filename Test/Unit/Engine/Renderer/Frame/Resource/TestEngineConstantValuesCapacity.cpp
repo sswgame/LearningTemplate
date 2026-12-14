@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEngineConstantValuesCapacity )
+
 using namespace sw;
 
 /**
@@ -43,3 +45,5 @@ SW_TEST_CASE( EngineConstantValuesCapacityTest, FindsValuesBeyondUint16Entries )
     Memory::copy( &lastValue, pLast, sizeof( uint32 ) );
     SW_EXPECT_TRUE( lastValue == kValueCount - 1 );
 }
+
+SW_TEST_FILE_END()

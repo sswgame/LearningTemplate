@@ -26,8 +26,7 @@
 #include "Unit/Game/Framework/Runtime/Character/Control/GameModeEnemyTestComponent.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
-using namespace sw;
-
+// 헤더가 선언한 `sw` 형식의 정의라 감싸개 밖이다.
 void sw::DerivedOwnerTestComponent::onBeginPlay()
 {
     Component::onBeginPlay();
@@ -35,6 +34,10 @@ void sw::DerivedOwnerTestComponent::onBeginPlay()
     GameModeBodyCounterTestComponent::decorate( pBody );
     _body = pBody != nullptr ? pBody->getHandle() : GameObjectHandle{};
 }
+
+SW_TEST_FILE_BEGIN( TestGameModeReplayKey )
+
+using namespace sw;
 
 namespace
 {
@@ -572,3 +575,5 @@ SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
     }
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

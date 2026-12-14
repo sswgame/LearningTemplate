@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialDisplacement )
+
 using namespace sw;
 
 /** @brief [MaterialDisplacementTest] 끝점 순서를 바꿔도 같은 계수다 — 변을 나누는 두 패치가 같은 값을 내어 틈이 없다 */
@@ -156,3 +158,5 @@ SW_TEST_CASE( MaterialDisplacementTest, SeamFadeOnAnEdgeIgnoresTheOppositeVertex
     SW_EXPECT_NEAR( 0.4f, fade, 1.0e-6f ); // 꼭짓점 0 에서 0.2 × 변 계수 2
     SW_EXPECT_NEAR( fade, neighbour, 1.0e-6f );
 }
+
+SW_TEST_FILE_END()

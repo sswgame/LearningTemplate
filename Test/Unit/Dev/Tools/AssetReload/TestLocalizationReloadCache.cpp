@@ -13,6 +13,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Localization/LocalizationTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestLocalizationReloadCache )
+
 namespace
 {
     /** @brief 엔진 관리자의 게임 범위 프로젝트 · 언어를 소멸자에서 되돌린다(도메인은 그 뒤에 뗀다). */
@@ -74,3 +76,5 @@ SW_TEST_CASE_F( LocalizationReloadCacheTest, HotReloadGoesThroughTheAssetCacheRe
     pCache->clear(); // 캐시 비우기(재초기화)는 화면의 글을 지우지 않는다
     SW_EXPECT_EQUAL( sw::string( "수수께끼 섬" ), lookup( _loc, "ui.title" ) );
 }
+
+SW_TEST_FILE_END()

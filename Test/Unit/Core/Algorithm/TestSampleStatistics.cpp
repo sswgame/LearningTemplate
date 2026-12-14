@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSampleStatistics )
+
 using namespace sw;
 
 static_assert( SampleStatistics::getNearestRank( 0, 50 ) == 0, "no samples have no rank" );
@@ -34,3 +36,5 @@ SW_TEST_CASE( SampleStatisticsTest, RankHasNoFloatingRoundOff )
     SW_EXPECT_EQUAL( uint64{ 7 }, SampleStatistics::getNearestRank( 100, 7 ) );
     SW_EXPECT_EQUAL( uint64{ 57 }, SampleStatistics::getNearestRank( 100, 57 ) );
 }
+
+SW_TEST_FILE_END()

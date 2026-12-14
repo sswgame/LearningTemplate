@@ -18,6 +18,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAIPerception )
+
 using namespace sw;
 
 // AIPerceptionTest — AI 판단 간격(`ControlFrameInterval`)과 감각의 공유 질의(자극 원천이 팀 · 종류별 씬 공간 색인에 오르고 감각이 직접 묻는다)를 본다(nogpu).
@@ -304,3 +306,5 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_NULL( restored.findTarget( 7u ) );
 }
+
+SW_TEST_FILE_END()

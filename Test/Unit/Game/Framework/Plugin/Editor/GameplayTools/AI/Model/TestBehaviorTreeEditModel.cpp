@@ -13,6 +13,8 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestBehaviorTreeEditModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -83,3 +85,5 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     SW_EXPECT_EQUAL( count, 2u );
     SW_EXPECT_TRUE( lastLabel == "Edit Behavior Node" );
 }
+
+SW_TEST_FILE_END()

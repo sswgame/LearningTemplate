@@ -18,6 +18,8 @@
 
 #include <cmath>
 
+SW_TEST_FILE_BEGIN( TestAbilitySystem )
+
 using namespace sw;
 
 namespace
@@ -922,3 +924,5 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     rig._pAbilities->setManualTime( false );
     SW_EXPECT_TRUE( rig._pAbilities->canEverTick() );
 }
+
+SW_TEST_FILE_END()

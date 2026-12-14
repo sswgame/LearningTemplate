@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameSpeedControl )
+
 // GameSpeedControlTest · SimulationViewSyncTest — 디렉터가 같이 쓰는 배속 · 일시정지와 규칙 → 뷰 동기화(감사 K-10, nogpu).
 
 /** @brief [GameSpeedControlTest] 한 단계와 범위는 데이터다 — 범위 끝에서 멈추고, 빠지거나 뒤집힌 범위는 거절한다. 일시정지는 배속을 지우지 않고 뒤집기만 한다. 범위 밖 배속 · 저장값은 거절한다 */
@@ -155,3 +157,5 @@ SW_TEST_CASE( SimulationViewSyncTest, RespawnMissingRetriesFailedAndVanishedSlot
     SW_EXPECT_EQUAL( 5, spawnCount );
     SW_EXPECT_TRUE( sync.getSlots()[1]._object.isValid() );
 }
+
+SW_TEST_FILE_END()

@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestFloatCurve )
+
 using namespace sw;
 
 namespace
@@ -116,3 +118,5 @@ SW_TEST_CASE( FloatCurveTest, NaNTimeHoldsTheFirstKey )
     SW_REQUIRE_TRUE( pairValue.has_value() );
     SW_EXPECT_EQUAL( 0.0f, *pairValue );
 }
+
+SW_TEST_FILE_END()

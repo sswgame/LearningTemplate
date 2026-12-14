@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestRenderThreadCapability )
+
 using namespace sw;
 
 /**
@@ -26,3 +28,5 @@ SW_TEST_CASE( RenderThreadCapabilityTest, StartRejectsDeviceBoundToCreatingThrea
     SW_EXPECT_FALSE( renderThread.isRunning() );
     SW_EXPECT_FALSE( renderThread.isBound() );
 }
+
+SW_TEST_FILE_END()

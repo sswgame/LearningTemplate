@@ -52,6 +52,8 @@
 
 namespace sw::editor
 {
+    SW_TEST_FILE_BEGIN( EditorDevToolsSelfTests )
+
     namespace
     {
         struct EditorSelfTestDevToolsInternal
@@ -489,4 +491,6 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorSelfTestDevToolsInternal::OverlayTestState::runGridAndGizmoDraw )
     SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorSelfTestDevToolsInternal::OverlayTestState::runGameViewHidesEditorOverlays )
     SW_EDITOR_SELF_TEST( gameView, pointerOriginReachesTheGame, &EditorSelfTestDevToolsInternal::runGameViewPointerOriginReachesTheGame )
+
+    SW_TEST_FILE_END()
 } // namespace sw::editor

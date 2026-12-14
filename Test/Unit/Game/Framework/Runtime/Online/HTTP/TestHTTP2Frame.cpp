@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHTTP2Frame )
+
 // HTTP2FrameTest — HTTP/2 프레임 머리 · SETTINGS · WINDOW_UPDATE · GOAWAY 의 쓰기와 읽기, 범위 밖 값 거절(RFC 9113 4.1 · 6)(nogpu).
 
 /**
@@ -68,3 +70,5 @@ SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 3, data ) );
     SW_EXPECT_TRUE( sw::HTTP2FrameHeader::writeData( 1, arrData, 4, true, 4, data ) );
 }
+
+SW_TEST_FILE_END()

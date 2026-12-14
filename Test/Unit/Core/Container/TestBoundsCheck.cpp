@@ -13,6 +13,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBoundsCheck )
+
 using namespace sw;
 
 namespace
@@ -219,3 +221,5 @@ SW_TEST_CASE( BoundsCheckTest, RingBuffer )
         { (void)&ring.front(); } ) );
     }
 }
+
+SW_TEST_FILE_END()

@@ -20,6 +20,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestAdminService )
+
 using namespace sw;
 
 namespace
@@ -580,3 +582,5 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     AdminService          service;
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), AdminServiceDesc{}, metricRegistry ) );
 }
+
+SW_TEST_FILE_END()

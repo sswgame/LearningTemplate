@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestGlobalVariable )
+
 namespace
 {
     /** @brief 열쇠 없이 칸에 바로 쓰는 `storeBits( bits )` 를 밖에서 부를 수 있는지 봅니다(접근 검사도 대입 실패로 친다). */
@@ -671,3 +673,5 @@ SW_TEST_CASE( GlobalVariableTest, RangedValueSetRejectsOutsideValues )
     SW_EXPECT_NEAR( 1.0, pInfo->_range._minValue, 1e-9 );
     SW_EXPECT_NEAR( 4.0, pInfo->_range._maxValue, 1e-9 );
 }
+
+SW_TEST_FILE_END()

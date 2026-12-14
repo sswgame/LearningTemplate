@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestAssetHandle )
+
 using namespace sw;
 
 namespace
@@ -513,3 +515,5 @@ SW_TEST_CASE( AssetReadySetTest, SetKeepsOperationsAliveUntilCleared )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.getCount() ) );
     SW_EXPECT_TRUE( readySet.isReady() );
 }
+
+SW_TEST_FILE_END()

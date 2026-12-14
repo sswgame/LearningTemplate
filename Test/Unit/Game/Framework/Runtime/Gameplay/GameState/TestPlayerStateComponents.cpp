@@ -27,6 +27,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlayerStateComponents )
+
 // PlayerStateComponentsTest: 플레이어 상태 컴포넌트(조종자 오브젝트의 지갑 · 가방 · 퀘스트 일지 · 평판, 기능마다 하나): 각자의 저장 왕복과 열기 전에 받은 복원 바이트,
 // 가방 없음 = 컴포넌트 없음(아이템 받기 계약도 가방 컴포넌트가 내보낸다), 폰에서 찾기, 씬 하나를 읽는 쪽의 "하나뿐" 규칙(nogpu, 헤드리스).
 
@@ -376,3 +378,5 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     moveTo( nearPosition );
     expectCart( 75 );
 }
+
+SW_TEST_FILE_END()

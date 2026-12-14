@@ -14,6 +14,8 @@
 #include <cstddef>
 #include <utility>
 
+SW_TEST_FILE_BEGIN( TestConditionExpr )
+
 using namespace sw;
 
 // ConditionExprTest — 조건식 문법 · 컴파일 오류 · 평가와 동작 호출의 글 왕복(nogpu). 세계는 시험용 칸 하나로 준다.
@@ -497,3 +499,5 @@ SW_TEST_CASE( ConditionExprTest, GameplayContextRefusesASlotPastTheTable )
     SW_EXPECT_TRUE( context.find<OverflowTestSlot<0>>() == &values );
     SW_EXPECT_EQUAL( 1234u, context.getSeed() );
 }
+
+SW_TEST_FILE_END()

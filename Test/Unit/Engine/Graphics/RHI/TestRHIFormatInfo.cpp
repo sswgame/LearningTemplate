@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIFormatInfo )
+
 using namespace sw;
 
 /** @brief [RHIFormatInfoTest] 표가 예전 손 표(블록 · 렌더 가능 · 깊이 · 실수)와 같은 답을 냅니다. */
@@ -157,3 +159,5 @@ SW_TEST_CASE( RHIFormatInfoTest, NativeReverseLookupUsesTheForwardTable )
     SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kArrNativeRow, &NativeFormatRow::_native, 99u ).has_value() );
     SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kArrNativeRow, &NativeFormatRow::_native, 0u ).has_value() );
 }
+
+SW_TEST_FILE_END()

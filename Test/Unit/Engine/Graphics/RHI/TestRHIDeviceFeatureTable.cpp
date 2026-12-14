@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRHIDeviceFeatureTable )
+
 // 장치 기능 요구는 표 하나다. 백엔드는 "있는가" 만 답하고, 켜기 · 거절은 표가 정한다.
 
 using namespace sw;
@@ -88,3 +90,5 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, RowsCoverEveryFeatureInOrder )
     }
     SW_EXPECT_EQUAL( kRowCount - 1u, static_cast<size_t>( RHIDeviceFeature::BufferDeviceAddress ) );
 }
+
+SW_TEST_FILE_END()

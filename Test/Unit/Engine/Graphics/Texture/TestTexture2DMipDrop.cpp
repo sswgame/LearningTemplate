@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTexture2DMipDrop )
+
 // Texture2DMipDropTest — 텍스처 품질(gv_textureMipDrop)이 읽을 때 버리는 위쪽 밉의 수와 건너뛸 바이트. 디바이스 없음(nogpu).
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( Texture2DMipDropTest, KeepsSmallSingleMipAndUnalignedTextures )
     SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2D::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 128, 128, 8, 2 )._mipCount );
     SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2D::computeMipDrop( sw::RHIFormat::BC1_UNORM, 296, 296, 9, 3 )._mipCount );
 }
+
+SW_TEST_FILE_END()

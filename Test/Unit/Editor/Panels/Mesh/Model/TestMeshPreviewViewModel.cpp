@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeshPreviewViewModel )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -49,3 +51,5 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     SW_EXPECT_FALSE( model.syncSubject( &scene, "", center, radius ) );
     SW_EXPECT_FALSE( model.getStatus() == "Loaded" );
 }
+
+SW_TEST_FILE_END()

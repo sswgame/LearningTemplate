@@ -12,6 +12,8 @@
 
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestUIAccessibility )
+
 // UIAccessibilityTest — 스크린 리더가 읽고 시키는 화면의 규칙(플랫폼 API · 디바이스 없이)(nogpu).
 
 using namespace sw;
@@ -142,3 +144,5 @@ SW_TEST_CASE( UIAccessibilityTest, InteractiveScreensStopAtTheModal )
     SW_EXPECT_TRUE( listInteractive[0] == listScreen[3].get() );
     SW_EXPECT_TRUE( listInteractive[1] == listScreen[2].get() ); // 모달에서 멈춘다
 }
+
+SW_TEST_FILE_END()

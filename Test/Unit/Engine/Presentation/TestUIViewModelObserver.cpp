@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUIViewModelObserver )
+
 using namespace sw;
 
 namespace
@@ -73,3 +75,5 @@ SW_TEST_CASE( UIViewModelObserverTest, ReleasedObserverIsNotNotified )
     SW_EXPECT_EQUAL( 1, second._notifiedCount );
     SW_EXPECT_FALSE( second._subscription.isActive() );
 }
+
+SW_TEST_FILE_END()

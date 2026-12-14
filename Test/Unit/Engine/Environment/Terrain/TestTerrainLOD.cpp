@@ -24,6 +24,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestTerrainLOD )
+
 using namespace sw;
 
 namespace TerrainLODTestUtil
@@ -137,3 +139,5 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._tags = "bench", ._disabledReason 
     SW_EXPECT_TRUE( built <= changed );
     SW_LOG_INFO_ID( "TerrainLODTest.CrossingBench", "terrain crossing: %# chunk mesh changes, %# built (rest reused), updateLODs total %# ns", changed, built, nanos );
 }
+
+SW_TEST_FILE_END()

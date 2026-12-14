@@ -9,6 +9,8 @@
     #include <sys/stat.h>
 #endif
 
+SW_TEST_FILE_BEGIN( TestFileUtilOwnerOnly )
+
 using namespace sw;
 
 /**
@@ -31,3 +33,5 @@ SW_TEST_CASE( FileUtilOwnerOnlyTest, OwnerOnlyFileIsCreatedPrivate )
 #endif
     (void)FileUtil::removeFile( path );
 }
+
+SW_TEST_FILE_END()

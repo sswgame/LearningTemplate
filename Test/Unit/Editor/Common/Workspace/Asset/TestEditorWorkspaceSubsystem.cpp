@@ -15,6 +15,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorWorkspaceSubsystem )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -77,3 +79,5 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, SceneObjectPrefabPathFollo
     SW_EXPECT_TRUE( scene.getSceneObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
     SW_EXPECT_TRUE( scene.getObjectManager()->resolveGameObject( pObject->getHandle() ) == pObject );
 }
+
+SW_TEST_FILE_END()

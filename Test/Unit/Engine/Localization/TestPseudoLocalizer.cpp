@@ -15,6 +15,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Localization/LocalizationTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestPseudoLocalizer )
+
 namespace
 {
     uint32 countCodepoints( sw::string_view text )
@@ -159,3 +161,5 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoCultureIsSelectableAtRuntime )
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "qps-plocm" ) );
     SW_EXPECT_TRUE( loc.getTextDirection() == sw::TextDirection::RightToLeft );
 }
+
+SW_TEST_FILE_END()

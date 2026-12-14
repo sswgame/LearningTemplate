@@ -32,6 +32,8 @@
 #include <cstdlib>
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestLog )
+
 // 로그 — 전역 백엔드 · 폴더, 레벨마다 리스너까지 닿기, 런타임 상세도, 컴파일 상한, id 로 찾기, 서식 치환, 잘못된 UTF-8, 호출자,
 // 여러 스레드 · 큰 묶음 · 리스너 붙였다 떼기, 출력 장치 상한, 잘못된 바이트만 바꾸기, 같은 이름 파일의 호출자, 시간별 파일 장치,
 // 자식 역할(`SW_TEST_CHILD_ROLE`)로 보는 교착 · 콘솔 · stderr · 백엔드 없는 리스너, 크래시 flush 가 장치 락에서 기다리지 않기, 큐가 찬 줄의 순서.
@@ -1267,3 +1269,5 @@ SW_TEST_CASE( LogTest, FatalFormatCarriesTheCallSite )
     SW_EXPECT_EQUAL( sw::string( __FILE__ ), sw::string( format._location._pFile ) );
     SW_EXPECT_EQUAL( sw::string( "value %#" ), sw::string( format._format ) );
 }
+
+SW_TEST_FILE_END()

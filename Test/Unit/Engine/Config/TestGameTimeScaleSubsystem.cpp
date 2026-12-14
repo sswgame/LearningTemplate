@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestGameTimeScaleSubsystem )
+
 using namespace sw;
 
 /** @brief [GameTimeScaleTest] 요청은 쌓이고, 구독이 사라지면 풀린다 — 겹친 요청은 하나가 풀려도 멈춰 있다 */
@@ -54,3 +56,5 @@ SW_TEST_CASE( GameTimeScaleTest, ReleasingMoreThanAddedStops, ._tags = "slow", .
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "probe request is released more often than it was added" ), child.getOutputTail() );
 }
+
+SW_TEST_FILE_END()

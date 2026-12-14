@@ -14,6 +14,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestAbilityCueSink )
+
 using namespace sw;
 
 /** @brief [AbilityCueSinkTest] 빈 큐는 아무것도 스폰하지 않고 씬의 오브젝트는 그대로다 */
@@ -59,3 +61,5 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
     SW_EXPECT_NEAR( 0.4, last._duration.toSeconds(), 1e-5 );
     SW_EXPECT_NEAR( 15.0f, last._falloffRadius, 1e-5f );
 }
+
+SW_TEST_FILE_END()

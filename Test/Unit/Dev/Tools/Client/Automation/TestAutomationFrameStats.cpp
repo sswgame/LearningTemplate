@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationFrameStats )
+
 using namespace sw;
 
 SW_TEST_CASE( AutomationFrameStatsTest, SummaryUsesNearestRankPercentiles )
@@ -31,3 +33,5 @@ SW_TEST_CASE( AutomationFrameStatsTest, EmptyRecordingIsAllZero )
     SW_EXPECT_EQUAL( 0u, summary._frameCount );
     SW_EXPECT_NEAR( 0.0, summary._p99Milliseconds, 0.0 );
 }
+
+SW_TEST_FILE_END()

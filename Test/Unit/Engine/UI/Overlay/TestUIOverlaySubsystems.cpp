@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+SW_TEST_FILE_BEGIN( TestUIOverlaySubsystems )
+
 using namespace sw;
 
 namespace
@@ -314,3 +316,5 @@ SW_TEST_CASE( UIScreenServicesTest, CommandMayReleaseItself )
     SW_EXPECT_EQUAL( 1, probe._count );
     SW_EXPECT_FALSE( rig._screen.onCommand( command, *rig._pLeaf ) );
 }
+
+SW_TEST_FILE_END()

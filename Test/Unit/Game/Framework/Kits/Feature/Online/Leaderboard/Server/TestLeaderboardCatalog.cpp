@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLeaderboardCatalog )
+
 using namespace sw;
 
 /** @brief [LeaderboardCatalogTest] 시즌 보드의 시즌 · 보상 구간과 순서 · 갱신 · 초기화 규칙을 그대로 읽는다 */
@@ -57,3 +59,5 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
     SW_EXPECT_FALSE( bLoaded );
     SW_EXPECT_TRUE( catalog.getBoards().empty() );
 }
+
+SW_TEST_FILE_END()

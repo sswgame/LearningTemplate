@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDevCounter )
+
 using namespace sw;
 
 /**
@@ -23,3 +25,5 @@ SW_TEST_CASE( DevCounterTest, AddsAndResets )
     counter.reset();
     SW_EXPECT_EQUAL( uint64{ 0 }, counter.get() );
 }
+
+SW_TEST_FILE_END()

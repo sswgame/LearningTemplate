@@ -18,6 +18,8 @@
 #include "Unit/Engine/Object/Component/ComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestTriggerComponent )
+
 // TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
 
 using namespace sw;
@@ -168,3 +170,5 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
 }
+
+SW_TEST_FILE_END()

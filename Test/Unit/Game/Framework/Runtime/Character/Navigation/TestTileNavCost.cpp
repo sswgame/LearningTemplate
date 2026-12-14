@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTileNavCost )
+
 /**
  * @brief [TileNavCostTest] 이동 비용 격자는 NavGrid 와 같은 값이라 그대로 넣어 경로를 찾을 수 있다 — 벽(단단한 타일)을 돌아가고, 늪(비용 40)보다 풀(5)을 고른다
  */
@@ -63,3 +65,5 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     SW_EXPECT_FALSE( bCrossesWall );
     SW_EXPECT_TRUE( bUsesBottomRow );
 }
+
+SW_TEST_FILE_END()

@@ -17,6 +17,8 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestInstancedMeshPacking )
+
 using namespace sw;
 
 namespace
@@ -175,3 +177,5 @@ SW_TEST_CASE( InstancedMeshPackingTest, LocalMatrixIsScaleRotateTranslate )
     const float3 unitX = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, matrix );
     SW_EXPECT_EQUAL( 7.0f, unitX._x );
 }
+
+SW_TEST_FILE_END()

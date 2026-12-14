@@ -20,6 +20,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestVehicleSeat )
+
 using namespace sw;
 
 namespace
@@ -440,3 +442,5 @@ SW_TEST_CASE( VehicleSeatTest, OnlyTheAuthorityMounts )
         manager.endPlay();
     }
 }
+
+SW_TEST_FILE_END()

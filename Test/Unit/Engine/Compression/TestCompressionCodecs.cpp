@@ -11,6 +11,8 @@
 #include "Foundation/Compression/CompressionStream.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCompressionCodecs )
+
 namespace
 {
     /** @brief 엔진 데이터를 닮은 테스트 버퍼 — 반복 구조 + 유사 난수 바이트가 섞인다. */
@@ -189,3 +191,5 @@ SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachable
         SW_EXPECT_TRUE( sw::Memory::compare( listRestored.data(), listOriginal.data(), listOriginal.size() ) == 0 );
     }
 }
+
+SW_TEST_FILE_END()

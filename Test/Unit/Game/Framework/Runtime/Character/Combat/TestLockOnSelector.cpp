@@ -8,6 +8,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestLockOnSelector )
+
 using namespace sw;
 
 namespace
@@ -130,3 +132,5 @@ SW_TEST_CASE( LockOnSelectorTest, StateRoundTrips )
     SW_EXPECT_FALSE( selector.readState( brokenReading ) );
     SW_EXPECT_EQUAL( uint64( 1 ), selector.getTarget() );
 }
+
+SW_TEST_FILE_END()

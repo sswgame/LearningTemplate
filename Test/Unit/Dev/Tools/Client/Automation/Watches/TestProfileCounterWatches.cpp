@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProfileCounterWatches )
+
 using namespace sw;
 
 /**
@@ -28,3 +30,5 @@ SW_TEST_CASE( ProfileCounterWatchesTest, UnknownNameHasNoValue )
         SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( nullptr, {}, "ProfileCounterWatchesTest.Knwon" ), value ) );
     }
 }
+
+SW_TEST_FILE_END()

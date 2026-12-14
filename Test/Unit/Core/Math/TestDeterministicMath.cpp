@@ -12,18 +12,18 @@
 #include <cmath>
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestDeterministicMath )
+using namespace sw;
+
+namespace
 {
-    namespace
+    struct DeterministicMathTestSample
     {
-        struct DeterministicMathTestSample
-        {
-            float32 _input;
-            uint32  _first;  ///< sin 또는 acos 의 비트
-            uint32  _second; ///< cos 의 비트(acos 표는 쓰지 않는다)
-        };
-    } // namespace
-} // namespace sw
+        float32 _input;
+        uint32  _first;  ///< sin 또는 acos 의 비트
+        uint32  _second; ///< cos 의 비트(acos 표는 쓰지 않는다)
+    };
+} // namespace
 
 using namespace sw;
 
@@ -220,3 +220,5 @@ SW_TEST_CASE( DeterministicMathTest, InlineVectorOpsAreNotContracted )
     const sw::float2 rhs2{ a, c };
     SW_EXPECT_EQUAL( sw::BitUtil::floatToBits( 0.0f ), sw::BitUtil::floatToBits( lhs2.dot( rhs2 ) ) );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlainHTTPClient )
+
 using namespace sw;
 
 namespace
@@ -213,3 +215,5 @@ SW_TEST_CASE( PlainHTTPClientTest, RequestURLTakesPlainTextOnlyForLoopback )
     SW_EXPECT_TRUE( base.parseSameOrigin( "http://127.0.0.1:1112/file?path=a" ).has_value() );
     SW_EXPECT_FALSE( base.parseSameOrigin( "http://127.0.0.1:1113/file" ).has_value() );
 }
+
+SW_TEST_FILE_END()

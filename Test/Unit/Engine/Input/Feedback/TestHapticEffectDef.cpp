@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestHapticEffectDef )
+
 using namespace sw;
 
 namespace
@@ -142,3 +144,5 @@ SW_TEST_CASE( HapticEffectTest, ActiveEffectsAreCappedByDroppingTheOldest )
     }
     SW_EXPECT_EQUAL( playback.getActiveCount(), HapticPlayback::kMaxActiveEffects );
 }
+
+SW_TEST_FILE_END()

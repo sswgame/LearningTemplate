@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestTextShaper )
+
 namespace
 {
     struct TextShaperTestUtil
@@ -176,3 +178,5 @@ SW_TEST_CASE( TextShaperTest, ItemizerMarksRightToLeftRuns )
     SW_EXPECT_TRUE( sw::TextItemizer::isStrongRightToLeft( 0x05D0u ) );
     SW_EXPECT_FALSE( sw::TextItemizer::isStrongRightToLeft( 0x0661u ) ); // 아랍 숫자는 약하다
 }
+
+SW_TEST_FILE_END()

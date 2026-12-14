@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+SW_TEST_FILE_BEGIN( TestSteamReceiptValidator )
+
 using namespace sw;
 
 namespace
@@ -690,3 +692,5 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     rig.poll();
     SW_EXPECT_EQUAL( reportCount, rig._listReportTime.size() );
 }
+
+SW_TEST_FILE_END()

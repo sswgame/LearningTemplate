@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestObjectGameActions )
+
 using namespace sw;
 
 namespace
@@ -55,3 +57,5 @@ SW_TEST_CASE( ObjectGameActionsTest, TeleportToObjectWithoutPositionFails )
     SW_EXPECT_TRUE( Internal::invokeOn( toHome, *pKey ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( pKeyScene->getWorldPosition() == home );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAutomationStepArgs )
+
 using namespace sw;
 
 namespace
@@ -56,3 +58,5 @@ SW_TEST_CASE( AutomationStepArgsTest, NumbersKeepTheirExponent )
     SW_EXPECT_EQUAL( string( "1.5e-10" ), AutomationStepArgsUtil::formatNumber( 1.5e-10 ) );
     SW_EXPECT_EQUAL( string( "1.5e+20" ), AutomationStepArgsUtil::formatNumber( 1.5e20 ) );
 }
+
+SW_TEST_FILE_END()

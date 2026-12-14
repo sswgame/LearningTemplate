@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentScenes )
+
 using namespace sw;
 
 // 엔진과 활성 게임의 씬 파일(하위 폴더 포함)이 모두 지금 형식으로 읽힌다 — 시나리오가 여는 씬은 시나리오를 돌려야 깨진 줄 알았다(옛 <WorldSettings> 가 남은 씬 다섯).
@@ -40,3 +42,5 @@ SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
     }
     SW_EXPECT_TRUE( sceneCount > 0 );
 }
+
+SW_TEST_FILE_END()

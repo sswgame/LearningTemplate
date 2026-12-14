@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSplashImage )
+
 // 스플래시 이미지 스케일러 — 창을 만들지 않으므로 GPU·디스플레이가 필요 없다(`nogpu`).
 //
 // 스플래시 이미지(`splash.dds`)와 창은 크기가 다르다. Win32 는 `StretchDIBits` 로 창에 맞춰 늘리지만
@@ -115,6 +117,8 @@ SW_TEST_CASE( SplashImageTest, EmptyInputIsLeftAlone )
 
     SW_EXPECT_TRUE_MSG( listDestination == listExpected, "빈 입력인데 목적지를 건드렸습니다" );
 }
+
+SW_TEST_FILE_END()
 
 // 실제 에셋으로 재 보는 케이스는 두지 않는다 — 이 버그를 구분하지 못한다. 좌상단만 그리는 변이에도
 // (1) 전체 평균색, (2) 네 분면 평균색 비교가 둘 다 통과한다(지금 아트의 좌상단이 그림 전체와 색 분포가

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestActionCombatGameMode )
+
 using namespace sw;
 
 /** @brief [ActionCombatGameModeTest] 플레이를 시작하기 전(판이 열리기 전)의 입력 명령은 거절한다 — 클라이언트가 먼저 돌아도 판을 바꾸지 않는다 */
@@ -36,3 +38,5 @@ SW_TEST_CASE( ActionCombatGameModeTest, InputAfterTheRunOpensIsAccepted )
     SW_EXPECT_EQUAL( 0.0f, pGameMode->getPlayerX() );
     manager.endPlay();
 }
+
+SW_TEST_FILE_END()

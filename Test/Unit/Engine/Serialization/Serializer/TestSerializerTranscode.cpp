@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
 
+SW_TEST_FILE_BEGIN( TestSerializerTranscode )
+
 using namespace sw;
 
 namespace
@@ -103,3 +105,5 @@ SW_TEST_CASE( SerializerTranscodeTest, ArchiveCarriesTheConvertedObject )
     SW_EXPECT_FALSE( refused.convertToBinary( "", SerializeFormat::JSON, type ) );
     SW_EXPECT_TRUE( refused.isError() );
 }
+
+SW_TEST_FILE_END()

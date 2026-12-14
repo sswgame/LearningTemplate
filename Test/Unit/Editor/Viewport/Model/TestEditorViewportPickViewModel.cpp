@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorViewportPickViewModel )
+
 namespace
 {
     sw::editor::EditorVisualizerScreenBillboard makeBillboard( uint64 objectID, float x, float y )
@@ -38,3 +40,5 @@ SW_TEST_CASE( EditorViewportPickViewModelTest, NoBillboardFindsNothing )
     const sw::vector<sw::editor::EditorVisualizerScreenBillboard> listBillboard;
     SW_EXPECT_EQUAL( sw::constant::invalid_index::kUint32, sw::editor::EditorViewportPickViewModel::findBillboardAt( listBillboard, sw::float2{ 0.0f, 0.0f } ) );
 }
+
+SW_TEST_FILE_END()

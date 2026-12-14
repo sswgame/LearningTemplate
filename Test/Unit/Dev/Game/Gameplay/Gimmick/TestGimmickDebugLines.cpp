@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestGimmickDebugLines )
+
 using namespace sw;
 
 namespace
@@ -57,3 +59,5 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
     GimmickDebugLines::write( capped, circuit, 1 );
     SW_EXPECT_EQUAL( uint32( 2 ), capped.getLineCount() ); // 머리 줄은 상한에 들지 않는다
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestInputTriggerRules )
+
 using namespace sw;
 using sw::test::InputTestUtil;
 
@@ -326,3 +328,5 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutTriggerOrVirtualCursorFi
         SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
     }
 }
+
+SW_TEST_FILE_END()

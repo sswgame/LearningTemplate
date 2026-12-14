@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAudioSpatializer )
+
 namespace
 {
     struct AudioSpatialTestInternal
@@ -172,3 +174,5 @@ SW_TEST_CASE( AudioSpatialTest, CombineListenersByPower )
 
     SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializer::combineListeners( arrResult, 0, sw::AudioListenerMixMode::PowerSum )._direction._right, 1e-6f );
 }
+
+SW_TEST_FILE_END()

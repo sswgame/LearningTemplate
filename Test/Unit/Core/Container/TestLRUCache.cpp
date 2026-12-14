@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLRUCache )
+
 using namespace sw;
 
 namespace
@@ -194,3 +196,5 @@ SW_TEST_CASE( LRUMapTest, MovedFromMapIsEmptyAndReusable )
     SW_EXPECT_EQUAL( 2, source.begin()->_key );
     SW_EXPECT_EQUAL( 3, target.begin()->_key );
 }
+
+SW_TEST_FILE_END()

@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestMeleeSweepHistory )
+
 using namespace sw;
 
 namespace
@@ -172,3 +174,5 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimWireFormatRoundTrips )
     BitReader empty( writer.getBytes().data(), 0 );
     SW_EXPECT_FALSE( MeleeHitClaim::read( empty, received ) );
 }
+
+SW_TEST_FILE_END()

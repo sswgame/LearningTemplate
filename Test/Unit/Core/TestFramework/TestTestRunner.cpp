@@ -9,6 +9,8 @@
 #include "Framework/TestRunner.h"
 #include "Framework/TestStepContext.h"
 
+SW_TEST_FILE_BEGIN( TestTestRunner )
+
 using namespace sw;
 using sw::test::TestRunner;
 
@@ -252,3 +254,5 @@ SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, .
     // 끝 줄 — 실행기가 마지막으로 찍는 줄이다.
     SW_EXPECT_TRUE_MSG( test::TestResultLine::findLast( child._output ) == "TEST_RESULT=FAILED run=1 failed=1 skipped=0", child.getOutputTail() );
 }
+
+SW_TEST_FILE_END()

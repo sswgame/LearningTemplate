@@ -24,6 +24,8 @@
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
+SW_TEST_FILE_BEGIN( TestSceneAssembly )
+
 using namespace sw;
 
 namespace
@@ -868,3 +870,5 @@ SW_TEST_CASE( SceneAssemblyTest, CellKeyKeepsLayerSetsApart )
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "cellkey.scene.xml" ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, doc._listStreamingCell.size() );
 }
+
+SW_TEST_FILE_END()

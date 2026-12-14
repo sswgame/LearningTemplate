@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAndroidInputConnectionState )
+
 using namespace sw;
 
 namespace
@@ -111,3 +113,5 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, DeleteSurroundingEmitsKeys )
     state.deleteSurroundingText( 1000000, 0, listAction );
     SW_EXPECT_EQUAL( size_t{ AndroidInputConnectionState::kMaxDeleteKeys }, listAction.size() );
 }
+
+SW_TEST_FILE_END()

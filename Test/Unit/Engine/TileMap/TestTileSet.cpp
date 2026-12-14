@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestTileSet )
+
 namespace
 {
     /**
@@ -286,3 +288,5 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
     sw::TileSetAsset rejected;
     SW_EXPECT_FALSE( rejected.loadFromDetachedText( content.saveToString(), "<bad>" ) );
 }
+
+SW_TEST_FILE_END()

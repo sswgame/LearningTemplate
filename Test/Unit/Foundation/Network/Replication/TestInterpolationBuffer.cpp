@@ -3,6 +3,8 @@
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInterpolationBuffer )
+
 // 보간 표본 줄: 틱 순 끼우기(같은 틱은 바꾸기 인자로), 상한, 구간 넷(빔 · 첫 것 앞 · 사이 · 끝 뒤, 내다보지 않는다), 다 쓴 표본 버리기, 비율 식.
 
 using namespace sw;
@@ -120,3 +122,5 @@ SW_TEST_CASE( InterpolationBufferTest, ConsumedSamplesKeepOneBehindTheRenderTick
     buffer.clear();
     SW_EXPECT_TRUE( buffer.isEmpty() );
 }
+
+SW_TEST_FILE_END()

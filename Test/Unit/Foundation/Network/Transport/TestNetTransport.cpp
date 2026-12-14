@@ -12,6 +12,8 @@
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestNetTransport )
+
 // 전송 — 실제 UDP 소켓(포트 0 · 시한 있는 대기), 주소 풀기, 루프백 망의 배달 순서.
 
 using namespace sw;
@@ -318,3 +320,5 @@ SW_TEST_CASE( NetTransportTest, WaitMillisecondsAreClampedIntoPollRange )
     SW_REQUIRE_EQUAL( std::numeric_limits<int32>::max(), PlatformSocketUtil::toWaitMilliseconds( std::numeric_limits<int64>::max() ) );
     SW_REQUIRE_TRUE( PlatformSocketUtil::toWaitMilliseconds( Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 50 ) ).getRemaining().toMilliseconds() ) <= 50 );
 }
+
+SW_TEST_FILE_END()

@@ -16,6 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+SW_TEST_FILE_BEGIN( TestTutorialHintVolume )
+
 // TutorialHintVolumeTest — 볼륨 바탕(`TriggerComponent`)의 거리 판정이 트리거 계약(docs/agents/Gameplay.md "트리거 · 물리")의 경계를 따르는지
 // 들어올 때마다 진입 동작 `tutorial.hint` 를 부르는 볼륨으로 센다: 안에서 생겨남 = 진입, 꺼진 볼륨 · 꺼진 활성자 = 이탈, 한 활성자는 한 길로만 들어온다(nogpu, 물리 없음).
 
@@ -184,3 +186,5 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
     SW_EXPECT_EQUAL( string( "[action=Interact] opens the door" ), rig._sink._lastText );
     SW_EXPECT_TRUE( rig._sink._lastKind == PlayerNotificationKind::Hint );
 }
+
+SW_TEST_FILE_END()

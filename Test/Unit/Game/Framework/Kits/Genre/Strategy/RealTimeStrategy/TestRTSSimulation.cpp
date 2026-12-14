@@ -15,6 +15,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestRTSSimulation )
+
 // RTSSimulationTest — RTS 월드: 짜인 한 판(채취 · 생산 · 건설 · 무리 공격 이동 · 안개)의 동작 요약이 고정값과 같고,
 // 중간에 상태를 쓰고 읽은 월드가 끊김 없이 돈 월드와 같은 요약을 낸다. 월드 안의 상태 묶음(시야 · 버킷 · 흐름장)을 옮길 때 동작이 그대로인지 묶는다. 키트 Game_RealTimeStrategy(nogpu).
 
@@ -819,3 +821,5 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
 }
+
+SW_TEST_FILE_END()

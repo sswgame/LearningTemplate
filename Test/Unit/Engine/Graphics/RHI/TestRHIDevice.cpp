@@ -29,6 +29,8 @@
 #include <thread>
 #include <type_traits>
 
+SW_TEST_FILE_BEGIN( TestRHIDevice )
+
 using namespace sw;
 
 namespace
@@ -793,3 +795,5 @@ SW_TEST_CASE( RHIDeviceFrameNumberTest, CountsOpenedFramesOnly )
     device.endFrame();
     SW_EXPECT_EQUAL( first + 2, device.getFrameNumber() );
 }
+
+SW_TEST_FILE_END()

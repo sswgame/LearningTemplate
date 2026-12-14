@@ -9,22 +9,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSpatial )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 질의 결과에 이 핸들이 있는지. */
+    bool containsHandle( const vector<SlotHandle>& listHandle, SlotHandle handle )
     {
-        /** @brief 질의 결과에 이 핸들이 있는지. */
-        bool containsHandle( const vector<SlotHandle>& listHandle, SlotHandle handle )
+        for ( const SlotHandle candidate : listHandle )
         {
-            for ( const SlotHandle candidate : listHandle )
-            {
-                if ( candidate == handle )
-                    return true;
-            }
-            return false;
+            if ( candidate == handle )
+                return true;
         }
-    } // namespace
-} // namespace sw
+        return false;
+    }
+} // namespace
 
 // Engine_Spatial — 해시 그리드 · BVH 의 삽입/갱신/질의.
 
@@ -140,8 +140,8 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayBeyondTheStepLimitStillHits )
     grid.queryRay( 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, listRay );
 
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRay.size() ) );
-    SW_EXPECT_TRUE_MSG( sw::containsHandle( listRay, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
-    SW_EXPECT_TRUE( sw::containsHandle( listRay, eNear ) );
+    SW_EXPECT_TRUE_MSG( containsHandle( listRay, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
+    SW_EXPECT_TRUE( containsHandle( listRay, eNear ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -318,21 +318,21 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedBoundsStayQueryable )
     // 셀에 없어도 세 질의 모두가 큰 핸들을 본다.
     sw::vector<sw::SlotHandle> listHandle;
     grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eHuge ) );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eSmall ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eSmall ) );
 
     grid.queryCircle( 10.5f, 10.5f, 1.0f, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
 
     grid.queryRay( 10.0f, 10.0f, 1.0f, 0.0f, 4.0f, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eHuge ) );
 
     // 제거도 같은 계산을 써야 한다 — 어긋나면 큰 핸들이 목록에 영영 남는다.
     grid.remove( eHuge );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
     grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, listHandle );
-    SW_EXPECT_FALSE( sw::containsHandle( listHandle, eHuge ) );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eSmall ) );
+    SW_EXPECT_FALSE( containsHandle( listHandle, eHuge ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eSmall ) );
 }
 
 /**
@@ -354,15 +354,15 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInfiniteBoundsTerminate )
 
     sw::vector<sw::SlotHandle> listHandle;
     grid.queryAABB( 0.0f, 0.0f, 1.0f, 1.0f, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eInfinite ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
 
     // 질의 쪽 범위가 무한대여도 마찬가지다 — 셀을 도는 대신 등록된 핸들 전부를 훑는다.
     grid.queryAABB( infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eInfinite ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
 
     // 사거리가 아주 긴 광선도 걸음 수 상한에 걸려 끝난다.
     grid.queryRay( 0.0f, 0.0f, 1.0f, 0.0f, sw::MathUtil::kMaxFloat, listHandle );
-    SW_EXPECT_TRUE( sw::containsHandle( listHandle, eInfinite ) );
+    SW_EXPECT_TRUE( containsHandle( listHandle, eInfinite ) );
 
     grid.remove( eInfinite );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
@@ -481,16 +481,16 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
     sw::vector<sw::SlotHandle> listFound{ eFar }; // 지난 답이 남지 않는지도 본다
     grid.queryCircle( 5.0f, 5.0f, 12.0f, listFound );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFound.size() ) ); // eNear · eSide · eNeg(11.3)
-    SW_EXPECT_FALSE( sw::containsHandle( listFound, eFar ) );
+    SW_EXPECT_FALSE( containsHandle( listFound, eFar ) );
 
     // 같은 셀 (0, 0) 안에서 반경 밖 자리로 — 셀 목록은 그대로, 판정은 새 자리로 한다.
     grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
-    SW_EXPECT_TRUE( sw::containsHandle( listFound, eNear ) ); // (5, 5) 는 7.07
+    SW_EXPECT_TRUE( containsHandle( listFound, eNear ) ); // (5, 5) 는 7.07
     grid.update( eNear, 9.0f, 9.0f, 9.0f, 9.0f );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getActiveBucketCount() ) );
     grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
-    SW_EXPECT_FALSE( sw::containsHandle( listFound, eNear ) ); // (9, 9) 는 12.7
-    SW_EXPECT_TRUE( sw::containsHandle( listFound, eNeg ) );   // (-3, -3) 은 4.24
+    SW_EXPECT_FALSE( containsHandle( listFound, eNear ) ); // (9, 9) 는 12.7
+    SW_EXPECT_TRUE( containsHandle( listFound, eNeg ) );   // (-3, -3) 은 4.24
 
     // 셀을 넘는 update — 옛 셀 (1, 0) 에서 빠지고 새 셀 (9, 9) 에서 찾힌다.
     grid.update( eSide, 90.0f, 95.0f, 90.0f, 95.0f );
@@ -511,3 +511,5 @@ SW_TEST_CASE( SpatialTest, SpatialHashGridKeepsACellSizeAtOrBelowOne )
     const sw::SpatialHashGrid2D unitGrid{ 1.0f };
     SW_EXPECT_EQUAL( 1.0f, unitGrid.getCellSize() );
 }
+
+SW_TEST_FILE_END()

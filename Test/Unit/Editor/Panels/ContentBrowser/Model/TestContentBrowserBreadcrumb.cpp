@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestContentBrowserBreadcrumb )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -240,3 +242,5 @@ SW_TEST_CASE( ContentBrowserHistoryTest, OldestVisitsFallOffTheEnd )
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_EXPECT_TRUE( pEntry->_folderPathAbs == Util::makePath( "f10" ) );
 }
+
+SW_TEST_FILE_END()

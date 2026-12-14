@@ -9,6 +9,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+SW_TEST_FILE_BEGIN( TestCanvasGlyphAtlasTexture )
+
 /** @brief [CanvasGlyphAtlasTextureTest] 한 페이지의 구간 업로드가 한도를 넘으면 경계 상자 하나로 합치고, 한도 안이면 그대로 둔다(업로드 비용은 호출 수가 지배한다) */
 SW_TEST_CASE( CanvasGlyphAtlasTextureTest, ManySmallUploadsMergeToBoundingRect )
 {
@@ -111,3 +113,5 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, PageWithoutFinishedUploadIsPending )
     SW_REQUIRE_EQUAL( 1u, texture.getPageCount() );
     SW_EXPECT_TRUE( texture.isPagePending( 0 ) ); // 미러에만 있다 — 첫 업로드가 끝나야 SRV 가 선다
 }
+
+SW_TEST_FILE_END()

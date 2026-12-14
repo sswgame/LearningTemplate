@@ -11,6 +11,9 @@
 
 #include <thread>
 
+SW_TEST_FILE_BEGIN( TestMemoryBench )
+using namespace sw;
+
 /**
  * @file TestMemoryBench.cpp
  * @brief 힙 백엔드(`MemoryBackend::allocate` · `free`) 한 번과 `Memory::secureZero` 의 비용(ns)입니다. 시간 문턱은 두지 않고 값을 로그(`MemoryBenchTest.AllocateFreeCost` · `MemoryBenchTest.WipeCost`)로 남긴다.
@@ -19,111 +22,108 @@
  *          워커 할당이 프레임당 1000 번 이상이면 ② 로 간다.
  *          `Memory` 입구가 아니라 백엔드를 바로 부른다 — 배포본이 아닌 구성의 할당 헤더 · 기록기 확인을 빼고 할당기 자체를 견준다(`SW_MEMORY_BACKEND` 선택의 근거).
  */
-namespace sw
+namespace
 {
-    namespace
+    /** @brief 해제 모양입니다. */
+    enum class FreeShape : uint8
     {
-        /** @brief 해제 모양입니다. */
-        enum class FreeShape : uint8
-        {
-            SameThread,  ///< 잡은 스레드가 곧 푼다
-            OtherThread, ///< 다른 스레드가 푼다(작업 큐 · 메시지가 넘어가는 자리)
-            LiveRandom,  ///< 1000 개를 살려 두고 무작위 하나를 풀고 다시 잡는다(조각난 힙)
-        };
+        SameThread,  ///< 잡은 스레드가 곧 푼다
+        OtherThread, ///< 다른 스레드가 푼다(작업 큐 · 메시지가 넘어가는 자리)
+        LiveRandom,  ///< 1000 개를 살려 두고 무작위 하나를 풀고 다시 잡는다(조각난 힙)
+    };
 
-        struct MemoryBenchInternal
-        {
-            static constexpr uint32 kOpsPerThread = 100000;
-            static constexpr uint32 kLiveCount    = 1000;
+    struct MemoryBenchInternal
+    {
+        static constexpr uint32 kOpsPerThread = 100000;
+        static constexpr uint32 kLiveCount    = 1000;
 
-            static uint64 nextRandom( uint64& inoutState )
+        static uint64 nextRandom( uint64& inoutState )
+        {
+            inoutState ^= inoutState << 13;
+            inoutState ^= inoutState >> 7;
+            inoutState ^= inoutState << 17;
+            return inoutState;
+        }
+
+        /** @brief 스레드 하나의 몫을 돕니다. @p listBlock 은 다른 스레드에 넘길 블록(OtherThread)을 받는 칸입니다. */
+        static void runShare( FreeShape shape, size_t size, uint64 seed, vector<void*>& listBlock )
+        {
+            if ( shape == FreeShape::SameThread )
             {
-                inoutState ^= inoutState << 13;
-                inoutState ^= inoutState >> 7;
-                inoutState ^= inoutState << 17;
-                return inoutState;
+                for ( uint32 op = 0; op < kOpsPerThread; ++op )
+                {
+                    MemoryBackend::free( MemoryBackend::allocate( size ) );
+                }
+                return;
             }
-
-            /** @brief 스레드 하나의 몫을 돕니다. @p listBlock 은 다른 스레드에 넘길 블록(OtherThread)을 받는 칸입니다. */
-            static void runShare( FreeShape shape, size_t size, uint64 seed, vector<void*>& listBlock )
+            if ( shape == FreeShape::OtherThread )
             {
-                if ( shape == FreeShape::SameThread )
-                {
-                    for ( uint32 op = 0; op < kOpsPerThread; ++op )
-                    {
-                        MemoryBackend::free( MemoryBackend::allocate( size ) );
-                    }
-                    return;
-                }
-                if ( shape == FreeShape::OtherThread )
-                {
-                    listBlock.resize( kOpsPerThread );
-                    for ( void*& pBlock : listBlock )
-                    {
-                        pBlock = MemoryBackend::allocate( size );
-                    }
-                    return;
-                }
-                vector<void*> listLive( kLiveCount );
-                for ( void*& pBlock : listLive )
+                listBlock.resize( kOpsPerThread );
+                for ( void*& pBlock : listBlock )
                 {
                     pBlock = MemoryBackend::allocate( size );
                 }
-                uint64 state = seed;
-                for ( uint32 op = 0; op < kOpsPerThread; ++op )
-                {
-                    void*& pSlot = listLive[nextRandom( state ) % kLiveCount];
-                    MemoryBackend::free( pSlot );
-                    pSlot = MemoryBackend::allocate( size );
-                }
-                for ( void* pBlock : listLive )
-                {
-                    MemoryBackend::free( pBlock );
-                }
+                return;
             }
-
-            /** @brief @p threadCount 스레드로 한 번 재고 할당 · 해제 한 쌍의 평균 ns 를 돌려줍니다. */
-            static int64 measure( uint32 threadCount, size_t size, FreeShape shape )
+            vector<void*> listLive( kLiveCount );
+            for ( void*& pBlock : listLive )
             {
-                vector<vector<void*>> listShare( threadCount );
-                const Stopwatch       watch;
-                {
-                    vector<std::thread> listThread;
-                    for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
-                    {
-                        listThread.emplace_back( [shape, size, threadIndex, &listShare]
-                        { runShare( shape, size, 0x9E3779B97F4A7C15ull + threadIndex, listShare[threadIndex] ); } );
-                    }
-                    for ( std::thread& worker : listThread )
-                    {
-                        worker.join();
-                    }
-                }
-                if ( shape == FreeShape::OtherThread )
-                {
-                    // 스레드 i 가 잡은 블록을 스레드 i + 1 이 푼다(스레드 하나면 새 스레드 하나가 푼다).
-                    vector<std::thread> listThread;
-                    for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
-                    {
-                        vector<void*>& listBlock = listShare[( threadIndex + 1 ) % threadCount];
-                        listThread.emplace_back( [&listBlock]
-                        {
-                            for ( void* pBlock : listBlock )
-                            {
-                                MemoryBackend::free( pBlock );
-                            } } );
-                    }
-                    for ( std::thread& worker : listThread )
-                    {
-                        worker.join();
-                    }
-                }
-                // 스레드를 세우는 시간이 들어가지만 몫(10 만 쌍)에 비해 작다.
-                return watch.getElapsed().toNanoseconds() / static_cast<int64>( kOpsPerThread );
+                pBlock = MemoryBackend::allocate( size );
             }
-        };
-    } // namespace
-} // namespace sw
+            uint64 state = seed;
+            for ( uint32 op = 0; op < kOpsPerThread; ++op )
+            {
+                void*& pSlot = listLive[nextRandom( state ) % kLiveCount];
+                MemoryBackend::free( pSlot );
+                pSlot = MemoryBackend::allocate( size );
+            }
+            for ( void* pBlock : listLive )
+            {
+                MemoryBackend::free( pBlock );
+            }
+        }
+
+        /** @brief @p threadCount 스레드로 한 번 재고 할당 · 해제 한 쌍의 평균 ns 를 돌려줍니다. */
+        static int64 measure( uint32 threadCount, size_t size, FreeShape shape )
+        {
+            vector<vector<void*>> listShare( threadCount );
+            const Stopwatch       watch;
+            {
+                vector<std::thread> listThread;
+                for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
+                {
+                    listThread.emplace_back( [shape, size, threadIndex, &listShare]
+                    { runShare( shape, size, 0x9E3779B97F4A7C15ull + threadIndex, listShare[threadIndex] ); } );
+                }
+                for ( std::thread& worker : listThread )
+                {
+                    worker.join();
+                }
+            }
+            if ( shape == FreeShape::OtherThread )
+            {
+                // 스레드 i 가 잡은 블록을 스레드 i + 1 이 푼다(스레드 하나면 새 스레드 하나가 푼다).
+                vector<std::thread> listThread;
+                for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
+                {
+                    vector<void*>& listBlock = listShare[( threadIndex + 1 ) % threadCount];
+                    listThread.emplace_back( [&listBlock]
+                    {
+                        for ( void* pBlock : listBlock )
+                        {
+                            MemoryBackend::free( pBlock );
+                        } } );
+                }
+                for ( std::thread& worker : listThread )
+                {
+                    worker.join();
+                }
+            }
+            // 스레드를 세우는 시간이 들어가지만 몫(10 만 쌍)에 비해 작다.
+            return watch.getElapsed().toNanoseconds() / static_cast<int64>( kOpsPerThread );
+        }
+    };
+} // namespace
 
 using namespace sw;
 
@@ -172,3 +172,5 @@ SW_TEST_CASE( MemoryBenchTest, WipeCost, ._tags = "bench", ._disabledReason = "b
     SW_LOG_INFO_ID( "MemoryBenchTest.SecureZeroCost", "secureZero %# B: %# ns per 1000", kPacketSize, nanosPer1000 );
     SW_EXPECT_TRUE( nanosPer1000 >= 0 );
 }
+
+SW_TEST_FILE_END()

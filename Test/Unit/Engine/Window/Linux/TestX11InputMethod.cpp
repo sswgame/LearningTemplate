@@ -9,6 +9,8 @@
 
 #include <clocale>
 
+SW_TEST_FILE_BEGIN( TestX11InputMethod )
+
 using namespace sw;
 
 namespace
@@ -52,3 +54,5 @@ SW_TEST_CASE( X11InputMethodTest, PreeditTextIsDecodedWithTheLocale )
                                                        broken ) );
     SW_EXPECT_EQUAL( string( "a" ), broken );
 }
+
+SW_TEST_FILE_END()

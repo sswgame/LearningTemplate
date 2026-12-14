@@ -6,16 +6,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    // 도 값과 라디안 값은 이름 있는 팩토리로만 들어온다 — float32 에서 암시로 만들지도, float32 로 암시로 풀리지도 않는다.
-    static_assert( std::is_constructible_v<Radians, float32> == false, "Radians 는 float32 에서 암시로 만들지 않는다" );
-    static_assert( std::is_convertible_v<Radians, float32> == false, "Radians 는 float32 로 암시로 풀리지 않는다" );
-    static_assert( kIsPackedValue<Radians> && PackedValueTraits<Radians>::kComponentCount == 1, "Radians 의 바깥 표현은 성분 하나(도)다" );
-    static_assert( std::is_constructible_v<EulerAngles, float3> == false && std::is_convertible_v<EulerAngles, float3> == false, "EulerAngles 는 float3 에서 암시로 만들지도 풀리지도 않는다" );
-    static_assert( kIsPackedValue<EulerAngles> && PackedValueTraits<EulerAngles>::kComponentCount == 3, "EulerAngles 의 바깥 표현은 도 셋이다" );
-    static_assert( Radians::fromDegrees( 180.0f ).radians() == static_cast<float32>( MathUtil::kPi64 ), "180 도는 float32 π 다" );
-} // namespace sw
+SW_TEST_FILE_BEGIN( TestRadians )
+using namespace sw;
+
+// 도 값과 라디안 값은 이름 있는 팩토리로만 들어온다 — float32 에서 암시로 만들지도, float32 로 암시로 풀리지도 않는다.
+static_assert( std::is_constructible_v<Radians, float32> == false, "Radians 는 float32 에서 암시로 만들지 않는다" );
+static_assert( std::is_convertible_v<Radians, float32> == false, "Radians 는 float32 로 암시로 풀리지 않는다" );
+static_assert( kIsPackedValue<Radians> && PackedValueTraits<Radians>::kComponentCount == 1, "Radians 의 바깥 표현은 성분 하나(도)다" );
+static_assert( std::is_constructible_v<EulerAngles, float3> == false && std::is_convertible_v<EulerAngles, float3> == false, "EulerAngles 는 float3 에서 암시로 만들지도 풀리지도 않는다" );
+static_assert( kIsPackedValue<EulerAngles> && PackedValueTraits<EulerAngles>::kComponentCount == 3, "EulerAngles 의 바깥 표현은 도 셋이다" );
+static_assert( Radians::fromDegrees( 180.0f ).radians() == static_cast<float32>( MathUtil::kPi64 ), "180 도는 float32 π 다" );
 
 /**
  * @brief [RadiansTest] 도 · 라디안 팩토리와 산술 · 비교가 라디안 값 하나로 계산된다
@@ -96,3 +96,5 @@ SW_TEST_CASE( RadiansTest, EulerAnglesAreThreeDegreeComponents )
     SW_EXPECT_NEAR( 0.125f, sum.radians()._y, 1e-6f );
     SW_EXPECT_TRUE( sum != angles && angles == Traits::fromFloats( Traits::toFloats( angles ) ) );
 }
+
+SW_TEST_FILE_END()

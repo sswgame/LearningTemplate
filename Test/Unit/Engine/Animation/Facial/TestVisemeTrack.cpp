@@ -10,6 +10,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestVisemeTrack )
+
 using namespace sw;
 
 namespace
@@ -378,3 +380,5 @@ SW_TEST_CASE( LipSyncTest, AnalyzeWeightsSumToOneAndFollowOpenness )
     }
     SW_EXPECT_NEAR( LipSyncTestUtil::readWeight( track, 2, LipSyncTestUtil::kSilence ), 0.5f, 0.05f );
 }
+
+SW_TEST_FILE_END()

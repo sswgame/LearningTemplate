@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceMergeHold )
+
 using namespace sw;
 
 namespace
@@ -75,3 +77,5 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
     SW_EXPECT_TRUE( pBody->getAppearance() > 0.0f ); // 플레이 전 씬은 바로 다 보인다
     registration.reset();
 }
+
+SW_TEST_FILE_END()

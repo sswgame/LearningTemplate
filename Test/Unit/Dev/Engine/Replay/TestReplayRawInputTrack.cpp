@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestReplayRawInputTrack )
+
 using namespace sw;
 
 namespace
@@ -279,3 +281,5 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
     SW_EXPECT_EQUAL( 2u, track.getStartFrameIndex() );
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

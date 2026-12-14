@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestAppearanceSelection )
+
 using namespace sw;
 
 namespace
@@ -512,3 +514,5 @@ SW_TEST_CASE( AppearanceSelectionTest, ValueBeforeDressingIsRefused )
     SW_REQUIRE_NOT_NULL( pAppearance );
     SW_EXPECT_FALSE( pAppearance->applySliderValue( "Height", 1.0f ) );
 }
+
+SW_TEST_FILE_END()

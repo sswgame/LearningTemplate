@@ -14,6 +14,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPhysicsNameSource )
+
 using namespace sw;
 
 /** @brief [PropertyNameSourceTest] PhysicsMaterial 은 물리 재질 이름, CollisionProfile 은 배포 설정의 프로필(첫째 Default), CollisionChannel 은 채널(트레이스 채널 Camera 포함)을 내고, 강체의 프로필 칸은 그 출처를 런타임 메타로 든다 */
@@ -77,3 +79,5 @@ SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
     SW_REQUIRE_TRUE( context.getIssues().size() == 1u );
     SW_EXPECT_FALSE( context.getIssues().front()._fix.isValid() );
 }
+
+SW_TEST_FILE_END()

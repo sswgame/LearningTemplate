@@ -20,6 +20,8 @@
 #include <memory>
 #include <new>
 
+SW_TEST_FILE_BEGIN( TestCookReflectionDigest )
+
 // CookReflectionDigestTest — 쿠킹 키의 직렬화 형식 스냅숏: 저작 칸의 배치(역할 · 형식 · 기반), 쿠킹 결과를 정하는 메타데이터, 쿠킹본 형식 판이 바뀌면 다르고 쿠킹본이 싣지 않는 역할(SaveGame)은 같다(nogpu).
 
 using namespace sw;
@@ -180,3 +182,5 @@ SW_TEST_CASE( CookReflectionDigestTest, FormatVersionChangesTheCookKey )
     { return CookJob::computeKey( CookJobDesc::make( CookerID::Scene, settingsHash ), {} ); };
     SW_EXPECT_TRUE( computeSceneKey( plain ) != computeSceneKey( raised ) );
 }
+
+SW_TEST_FILE_END()

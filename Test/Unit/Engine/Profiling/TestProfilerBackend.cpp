@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestProfilerBackend )
+
 using namespace sw;
 
 /**
@@ -50,4 +52,6 @@ SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
     }
     SW_EXPECT_TRUE( zone._pContext == nullptr );
 }
+
 #endif
+SW_TEST_FILE_END()

@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestUserSettingsFileEntry )
+
 namespace
 {
     /** @brief 엔진 판 @p engineXML 위에 게임 판 @p gameXML 을 덧붙인 스키마입니다. */
@@ -145,3 +147,5 @@ SW_TEST_CASE( UserSettingsFileEntryTest, DuplicateOwnerIsRejected )
     SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"game\" version=\"1\"><Setting id=\"b.x\" type=\"Bool\" default=\"false\"/></UserSettingsSchema>", "b" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, schema.getOwners().size() );
 }
+
+SW_TEST_FILE_END()

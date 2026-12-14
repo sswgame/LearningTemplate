@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
+SW_TEST_FILE_BEGIN( TestPackSceneChunkPlan )
+
 using namespace sw;
 
 namespace
@@ -347,3 +349,5 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     SW_EXPECT_EQUAL( string( "game_b.scene_b_two.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
+
+SW_TEST_FILE_END()

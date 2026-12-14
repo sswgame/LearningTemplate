@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPlatformGamepadLayout )
+
 using namespace sw;
 
 /** @brief [PlatformGamepadLayoutTest] W3C standard 배치의 얼굴 · 어깨 · D패드 · 가운데 버튼이 엔진 버튼으로 가고, 방아쇠 · 홈 · 범위 밖은 버튼이 없다 */
@@ -51,3 +53,5 @@ SW_TEST_CASE( PlatformGamepadLayoutTest, StickYFlipsAndHatSplits )
     SW_EXPECT_FALSE( bNegative );
     SW_EXPECT_TRUE( bPositive );
 }
+
+SW_TEST_FILE_END()

@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialLateColorSpace )
+
 // 부모 머티리얼이 렌더 타깃을 색 공간 알림보다 먼저 빌렸을 때의 늦은 알림 길(nogpu, 가짜 bindless 장치).
 
 using namespace sw;
@@ -154,3 +156,5 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         SW_EXPECT_EQUAL( taggedIndex, Util::readPacked( after, pAlbedo->_offset ) );
     }
 }
+
+SW_TEST_FILE_END()

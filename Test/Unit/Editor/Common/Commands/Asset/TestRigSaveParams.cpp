@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestRigSaveParams )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -53,3 +55,5 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     SW_EXPECT_NEAR( 0.75f, asset.getNodes()[1]->getWeight(), 1e-6f );
     SW_EXPECT_TRUE( asset.findTargetIndex( hashed_string( "Grip" ) ) == 0u );
 }
+
+SW_TEST_FILE_END()

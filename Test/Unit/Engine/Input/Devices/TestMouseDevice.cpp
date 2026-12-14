@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
 
+SW_TEST_FILE_BEGIN( TestMouseDevice )
+
 // MouseDeviceTest - 이동량의 원천 규칙(nogpu): 원시 원천은 값이 아니라 출처(플랫폼 등록 뒤 온 원시 보고 · 그 프레임의 원시 이벤트)로 정한다(감사 P-1).
 
 using namespace sw;
@@ -97,3 +99,5 @@ SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
     input.endFrame();
     input.shutdown();
 }
+
+SW_TEST_FILE_END()

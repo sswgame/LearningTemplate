@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCharacterWetness )
+
 using namespace sw;
 
 // CharacterWetnessTest — 표면 노출의 프레임 일이 시스템 한 곳에서 도는지(nogpu, 물리 없음).
@@ -25,3 +27,5 @@ SW_TEST_CASE( CharacterWetnessTest, SystemRunsRegisteredExposureComponents )
     SW_EXPECT_EQUAL( 0.0f, pExposure->getSubmersion() );
     SW_EXPECT_EQUAL( 0.0f, pExposure->getRainExposure() );
 }
+
+SW_TEST_FILE_END()

@@ -8,6 +8,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderDebugRegistrySubsystem )
+
 using namespace sw;
 
 /**
@@ -158,3 +160,5 @@ SW_TEST_CASE( RenderDebugRegistryTest, StepMovesAcrossPassesAndClamps )
     SW_REQUIRE_TRUE( RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ).has_value() );
     SW_EXPECT_EQUAL( 1u, *RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ) );
 }
+
+SW_TEST_FILE_END()

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCraftingElementCatalogs )
+
 using namespace sw;
 
 /** @brief [CraftingElementCatalogsTest] 레시피 — 칸 이름(`level` · `known`), 물건 줄의 `count` 기본 1. 0 개 줄이 있는 레시피는 오류이고 파일째 읽지 않는다 */
@@ -56,3 +58,5 @@ SW_TEST_CASE( CraftingElementCatalogsTest, ElementChartReadsRulesAndStatus )
     </ElementChart>)",
                                                  "elements" ) );
 }
+
+SW_TEST_FILE_END()

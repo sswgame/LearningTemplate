@@ -10,6 +10,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/ServiceRecordTestRecord.h"
 
+SW_TEST_FILE_BEGIN( TestServiceRecordCodec )
+
 using namespace sw;
 
 namespace
@@ -94,3 +96,5 @@ SW_TEST_CASE( ServiceRecordCodecTest, LinkRefusesZeroAndBrokenBytes )
     SW_EXPECT_TRUE( kLinkTable.read( database, "broken", untouched ) == ServiceStoreResult::Corrupt );
     SW_EXPECT_EQUAL( uint64( 7 ), untouched );
 }
+
+SW_TEST_FILE_END()

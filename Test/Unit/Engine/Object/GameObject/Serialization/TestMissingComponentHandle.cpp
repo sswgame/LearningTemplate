@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
+SW_TEST_FILE_BEGIN( TestMissingComponentHandle )
+
 using namespace sw;
 
 namespace
@@ -182,3 +184,5 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     SW_EXPECT_TRUE( manager.resolveComponent( pHolder->_target ) == listTarget[1] ); // 끼운 것이 아니라 원래 대상
     SW_EXPECT_TRUE( ComponentStableKey::getLocalID( listTarget[0] ) != ComponentStableKey::getLocalID( listTarget[1] ) );
 }
+
+SW_TEST_FILE_END()

@@ -9,6 +9,8 @@
 
 #include <cstring>
 
+SW_TEST_FILE_BEGIN( TestNetReplayWindow )
+
 // 재전송 방지 창 — 처음 보는 번호 · 창 안의 뒤바뀐 순서는 받고, 본 번호 · 창보다 옛 번호는 거절. 창을 넘어 뛰면 옛 칸이 비워진다.
 // 세션 키 유도 — HKDF 에 넘기는 소금 · 정보의 바이트 배치와 출력 나누기, nonce = IV XOR 패킷 번호. 암호 구현(OpenSSL)은 GameFramework 라 HKDF 는 입력을 적는 가짜 제공자(`FakeNetSecurityProvider`)로 본다.
 
@@ -181,3 +183,5 @@ SW_TEST_CASE( NetSessionKeysTest, ConnectProofIsPRFOverTheTranscript )
     arrTag[0] ^= 0xFF;
     SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::ChaCha20Poly1305, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
 }
+
+SW_TEST_FILE_END()

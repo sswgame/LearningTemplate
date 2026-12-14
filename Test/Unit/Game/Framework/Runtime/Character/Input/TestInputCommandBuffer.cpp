@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInputCommandBuffer )
+
 // InputCommandBufferTest — 커맨드 입력(격투 · 콤보): 철권 표기 읽기(줄임 낱말 · 누른 채 · 버튼 조합 · 모르는 낱말), 버퍼가 이번 틱에 끝난 커맨드를 찾는 규칙
 // (바라보는 쪽 뒤집기, 같은 방향 두 번은 사이에 떼기, 단계 사이 최대 틱, 여럿이 끝나면 단계 · 구체성이 이긴다), 비우기가 칸까지 되돌리는지. 결정적 계산이다. nogpu.
 
@@ -193,3 +195,5 @@ SW_TEST_CASE( InputCommandBufferTest, ClearAndRingCapacity )
     SW_EXPECT_EQUAL( uint8{ 5 }, buffer.getFrame( 0 )._direction );
     SW_EXPECT_FALSE( buffer.isCompleted( Util::parse( "1" ), 1 ) );
 }
+
+SW_TEST_FILE_END()

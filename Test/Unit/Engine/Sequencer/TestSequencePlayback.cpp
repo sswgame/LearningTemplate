@@ -23,6 +23,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestSequencePlayback )
+
 using namespace sw;
 
 namespace
@@ -1119,3 +1121,5 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocall
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
 }
+
+SW_TEST_FILE_END()

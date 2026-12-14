@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrefabRequiredParams )
+
 using namespace sw;
 
 namespace
@@ -93,3 +95,5 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, BeginPlayReportsEmptyRequiredNames )
     *pCurve->getValuePointer<hashed_string>( static_cast<void*>( pWarping ) ) = hashed_string( "Speed" );
     SW_EXPECT_EQUAL( 0u, ObjectValidation::reportEmptyRequired( *pWarping ) );
 }
+
+SW_TEST_FILE_END()

@@ -12,6 +12,8 @@
 
 #include <winioctl.h>
 
+SW_TEST_FILE_BEGIN( TestFileWindows )
+
 // Windows 전용 파일 케이스 — 플랫폼 폴더(`Windows/`)라 Windows 에서만 짓는다(파일 안 `#if` 를 두지 않는다).
 
 namespace
@@ -314,3 +316,5 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
     SW_REQUIRE_TRUE( canonicalPath.has_value() );
     SW_EXPECT_TRUE( canonicalPath->str().size() >= 4300 );
 }
+
+SW_TEST_FILE_END()

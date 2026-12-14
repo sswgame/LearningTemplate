@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestRenderTargetImageFile )
+
 using namespace sw;
 
 /**
@@ -52,3 +54,5 @@ SW_TEST_CASE( RenderTargetImageFileTest, ShortBytesAreRejected )
     layout._rowBytes = 4; // 한 행 픽셀(8 바이트)보다 좁다
     SW_EXPECT_FALSE( RenderTargetImageFile::unpackRGBA8( fullBytes, layout, RHIFormat::R8G8B8A8_UNORM, rgba ) );
 }
+
+SW_TEST_FILE_END()

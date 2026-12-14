@@ -115,6 +115,8 @@ namespace sw
     };
 } // namespace sw
 
+SW_TEST_FILE_BEGIN( TestFixedStepGroup )
+
 using namespace sw;
 
 namespace
@@ -285,5 +287,7 @@ SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
     rig._manager.processDeferredDestruction();
     SW_EXPECT_EQUAL( 0u, list.getMemberCount() );
 }
+
+SW_TEST_FILE_END()
 
 #include "TestFixedStepGroup.cpp.gen.inl"

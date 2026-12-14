@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDecoratorSlot )
+
 namespace
 {
     /** @brief 감쌀 인터페이스입니다. */
@@ -85,3 +87,5 @@ SW_TEST_CASE( DecoratorSlotTest, ReleaseTearsTheChainDownAtOnce )
     }
     SW_EXPECT_EQUAL( 0, OffsetTestValue::s_liveCount ); // 칸이 사라지면 사슬도 사라지고, 남은 구독은 무효가 된다
 }
+
+SW_TEST_FILE_END()

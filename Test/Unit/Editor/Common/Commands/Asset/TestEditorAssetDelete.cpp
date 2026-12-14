@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEditorAssetDelete )
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -47,3 +49,5 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     hotReload.shutdown(); // 기다리던 원본을 비운다
     SW_EXPECT_FALSE( hotReload.isImportBusy() );
 }
+
+SW_TEST_FILE_END()

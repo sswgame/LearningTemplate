@@ -13,6 +13,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 
+SW_TEST_FILE_BEGIN( TestSceneObjectReference )
+
 using namespace sw;
 
 /** @brief [SceneObjectReferenceTest] 씬을 옮겨도 앞서 만든 참조 · 저장한 글이 같은 오브젝트를 찾는다 — 경로로 견주면 옮긴 씬의 참조가 모두 끊긴다 */
@@ -104,3 +106,5 @@ SW_TEST_CASE( SceneObjectReferenceTest, PathTargetMatchesSceneIgnoringCase )
     SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, reference, resolvedID ) == SceneObjectResolveResult::Resolved );
     SW_EXPECT_EQUAL( objectID, resolvedID );
 }
+
+SW_TEST_FILE_END()

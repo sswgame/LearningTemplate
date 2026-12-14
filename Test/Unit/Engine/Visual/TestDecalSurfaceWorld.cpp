@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDecalSurfaceWorld )
+
 using namespace sw;
 
 namespace
@@ -39,3 +41,5 @@ SW_TEST_CASE( DecalSurfaceWorldTest, BoxStandsOnTheSurfaceNormal )
     expectBoxOnSurface( float3{ -4.0f, 1.5f, 6.0f }, float3{ 1.0f, 0.0f, 1.0f }, 1.3f, 0.3f, 0.2f ); // 45 도 벽(법선은 단위가 아니어도 된다)
     expectBoxOnSurface( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kTwoPi * 0.25f, 0.5f, 0.1f );
 }
+
+SW_TEST_FILE_END()

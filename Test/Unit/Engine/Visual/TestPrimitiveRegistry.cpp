@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestPrimitiveRegistry )
+
 using namespace sw;
 
 // PrimitiveRegistryTest — 프리미티브 레지스트리의 인스턴스 배치 등록 · 해제, 고정 칸 · 프리리스트, 더티 칸만으로 따라간 사본이 전체 다시 읽기와 같은지(GPUScene 부분 수집의 전제).
@@ -414,3 +416,5 @@ SW_TEST_CASE( PrimitiveRegistryTest, NewRegistryNeverRepeatsAnOldGeneration )
     SW_EXPECT_TRUE( newRegistry.collectMeshSetChanges( newRegistry.getSetGeneration(), listSlot ) );
     SW_EXPECT_TRUE( listSlot.empty() );
 }
+
+SW_TEST_FILE_END()

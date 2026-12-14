@@ -7,6 +7,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Window/FakeWindow.h"
 
+SW_TEST_FILE_BEGIN( TestWindowLifecycle )
+
 // 수명 상태는 `GenericWindow` 의 몫이라 플랫폼 없는 창(`FakeWindow`)으로 그것만 본다.
 
 using namespace sw;
@@ -135,3 +137,5 @@ SW_TEST_CASE( WindowLifecycleTest, ModalLoopUpdateDoesNotReenter )
     window.simulateModalLoopTimer();
     SW_EXPECT_EQUAL( 2u, tickCount );
 }
+
+SW_TEST_FILE_END()

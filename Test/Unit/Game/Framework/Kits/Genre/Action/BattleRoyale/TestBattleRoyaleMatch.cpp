@@ -15,6 +15,8 @@
 #include <cstring>
 #include <limits>
 
+SW_TEST_FILE_BEGIN( TestBattleRoyaleMatch )
+
 // BattleRoyaleMatchTest — 한 판: 피해 거절, 방어구, 기절 · 출혈 · 처치 귀속, 부활 진행과 끊김, 팀 전멸과 순위, 자기장 피해, 보급 상자, 상태 왕복.
 // 결함: 없는 공격자 번호가 `_downedBy` 에 남아 세이브를 못 읽었다 · NaN 피해를 받았다 · 자기를 기절시켜도 기절 수에 셌다 · 판이 끝난 틱에 이긴 사람까지 깎았다 · 깨진 위치 · 보급 상자 값을 읽었다. 키트 Game_BattleRoyale(nogpu).
 
@@ -676,3 +678,5 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsNeedTheirLootTable )
     SW_EXPECT_FALSE( bench._match.initialize( bench._catalog, bench._items, &empty, 5, bench._terrain ) );
     SW_EXPECT_TRUE( bench._match.initialize( bench._catalog, bench._items, &bench._loot, 5, bench._terrain ) );
 }
+
+SW_TEST_FILE_END()

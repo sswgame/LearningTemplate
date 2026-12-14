@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestCollectFilesToCook )
+
 using namespace sw;
 
 SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
@@ -62,3 +64,5 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
     SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/active/", "maps\\a.scene.xml" ), listSource[0].getAssetID() );
     SW_EXPECT_EQUAL( string( "game/active/maps/a.scene.xml" ), listSource[0].getAssetID() );
 }
+
+SW_TEST_FILE_END()

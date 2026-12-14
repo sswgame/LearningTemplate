@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+SW_TEST_FILE_BEGIN( TestGPUFrameClock )
+
 // GPU 프레임 시계 — 표본은 끝 - 시작, 기록되지 않은 슬롯은 표본이 없고, 타임스탬프 없는 디바이스는 Unsupported, 순번은 읽을 때마다 하나씩. GPU 없이 돈다.
 
 using namespace sw;
@@ -130,3 +132,5 @@ SW_TEST_CASE( RenderFrameClockTest, WallClockFirstFrameIsZero )
     clock.advance( 0.0f );
     SW_EXPECT_TRUE( clock.getElapsedSeconds() >= 0.0 );
 }
+
+SW_TEST_FILE_END()

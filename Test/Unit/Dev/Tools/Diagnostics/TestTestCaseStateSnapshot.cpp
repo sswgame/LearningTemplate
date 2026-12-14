@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestTestCaseStateSnapshot )
+
 using namespace sw;
 
 /** @brief [TestCaseStateSnapshotTest] 되돌리지 않은 전역 변수는 그 이름으로 한 번 나오고, 되돌린 것 · 이미 알린 것은 나오지 않는다 */
@@ -79,3 +81,5 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistra
     SW_EXPECT_EQUAL( size_t{ 1 }, listLeak.size() );
     SW_EXPECT_TRUE( listLeak.empty() == false && StringUtil::contains( listLeak[0], "gv_standardInputCommands" ) );
 }
+
+SW_TEST_FILE_END()

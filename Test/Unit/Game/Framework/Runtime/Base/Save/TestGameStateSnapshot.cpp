@@ -21,6 +21,8 @@
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestGameStateSnapshot )
+
 namespace
 {
     /** @brief 봉투에 싣는 미니게임 바이트입니다 — 칸 바이트를 흉내 낸 셋 뒤에 넘기지 못한 결과 수 0(`MinigameStack::writeSaveState` 의 꼬리). */
@@ -107,6 +109,8 @@ namespace
     }
 } // namespace
 
+SW_TEST_FILE_END()
+
 namespace sw
 {
     /** @brief 바이너리 · 열거 · 구조체 · 글 코덱이 하나도 없는 값 형식입니다. */
@@ -125,6 +129,8 @@ namespace sw
         SnapshotNoCodecValue _value;
     };
 } // namespace sw
+
+SW_TEST_FILE_BEGIN( TestGameStateSnapshot )
 
 using namespace sw;
 
@@ -418,5 +424,7 @@ SW_TEST_CASE( GameStateSnapshotTest, SceneObjectWithoutCodecFailsTheEnvelope )
     SW_EXPECT_FALSE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, makeMinigameBytes(), bytes ) );
     SW_EXPECT_TRUE( ( bytes == vector<uint8>{ 1, 2, 3 } ) ); // 반쯤 쓴 봉투를 내주지 않는다
 }
+
+SW_TEST_FILE_END()
 
 #include "TestGameStateSnapshot.cpp.gen.inl"

@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
+SW_TEST_FILE_BEGIN( TestMaterialRenderState )
+
 using namespace sw;
 
 namespace
@@ -466,3 +468,5 @@ SW_TEST_CASE( MaterialRenderStateTest, SurfaceModelCombinationsAreLoadErrors )
     SW_EXPECT_TRUE( RenderStateTestUtil::loadRoot( *Material::create(), "surfaceModel=\"Lit\"", kForwardOnlyDefine ) );   // 겹친 엽의 포워드 전용
     SW_EXPECT_TRUE( RenderStateTestUtil::loadRoot( *Material::create(), "surfaceModel=\"Emissive\"", kForwardOnlyDefine ) );
 }
+
+SW_TEST_FILE_END()

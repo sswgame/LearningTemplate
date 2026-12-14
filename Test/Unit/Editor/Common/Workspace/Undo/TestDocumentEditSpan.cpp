@@ -5,6 +5,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestDocumentEditSpan )
+
 using sw::string;
 using sw::editor::DocumentEdit;
 using sw::editor::DocumentEditSpan;
@@ -57,3 +59,5 @@ SW_TEST_CASE( DocumentEditSpanTest, ResetBaselineDropsTheHeldSpan )
     SW_EXPECT_FALSE( span.finish( "c" ).has_value() );
     SW_EXPECT_EQUAL( string( "loaded" ), span.getBaseline() );
 }
+
+SW_TEST_FILE_END()

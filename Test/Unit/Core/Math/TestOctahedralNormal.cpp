@@ -9,53 +9,53 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestOctahedralNormal )
+using namespace sw;
+
+namespace
 {
-    namespace
+    /** @brief 옥타헤드럴 법선 테스트의 도우미입니다. */
+    struct OctahedralNormalTestInternal
     {
-        /** @brief 옥타헤드럴 법선 테스트의 도우미입니다. */
-        struct OctahedralNormalTestInternal
+        static constexpr uint32 kSampleCount = 20000;
+        static constexpr uint32 kSeed        = 0x7F4A7C15u;
+        /** @brief 방향 오차 상한(라디안 ≈ 단위 벡터 사이의 거리)입니다. 좌표 한 칸이 2/65535 라 실제 최대는 이보다 한참 작습니다. */
+        static constexpr float32 kMaxAngleError = 1.0e-4f;
+
+        /** @brief 인코딩했다 푼 방향이 원래 방향에서 벗어난 정도(두 단위 벡터 사이의 거리 ≈ 작은 각도)입니다. */
+        static float32 measureError( const float3& direction )
         {
-            static constexpr uint32 kSampleCount = 20000;
-            static constexpr uint32 kSeed        = 0x7F4A7C15u;
-            /** @brief 방향 오차 상한(라디안 ≈ 단위 벡터 사이의 거리)입니다. 좌표 한 칸이 2/65535 라 실제 최대는 이보다 한참 작습니다. */
-            static constexpr float32 kMaxAngleError = 1.0e-4f;
+            const float3 unit    = direction.normalize();
+            const float3 decoded = OctahedralNormal::fromNormal( unit ).toNormal();
+            return ( decoded - unit ).getLength();
+        }
 
-            /** @brief 인코딩했다 푼 방향이 원래 방향에서 벗어난 정도(두 단위 벡터 사이의 거리 ≈ 작은 각도)입니다. */
-            static float32 measureError( const float3& direction )
+        /**
+         * @brief `binding.hlsli` 의 `VertexAnimation::unpackNormal` 본문을 한 줄씩 옮긴 기준 식입니다. 아래 HLSL 과 어긋나면 이 함수를 같이 고칩니다.
+         * @code
+         *     float3       normal = float3( octant, 1.0f - abs( octant.x ) - abs( octant.y ) );
+         *     const float2 signs  = float2( normal.x >= 0.0f ? 1.0f : -1.0f, normal.y >= 0.0f ? 1.0f : -1.0f );
+         *     const float2 folded = ( 1.0f - abs( normal.yx ) ) * signs;
+         *     normal.xy           = ( normal.z < 0.0f ) ? folded : normal.xy;
+         *     return normalize( normal );
+         * @endcode
+         */
+        static float3 decodeLikeShader( const float32 octantX, const float32 octantY )
+        {
+            float3        normal{ octantX, octantY, 1.0f - MathUtil::abs( octantX ) - MathUtil::abs( octantY ) };
+            const float32 signX   = normal._x >= 0.0f ? 1.0f : -1.0f;
+            const float32 signY   = normal._y >= 0.0f ? 1.0f : -1.0f;
+            const float32 foldedX = ( 1.0f - MathUtil::abs( normal._y ) ) * signX;
+            const float32 foldedY = ( 1.0f - MathUtil::abs( normal._x ) ) * signY;
+            if ( normal._z < 0.0f )
             {
-                const float3 unit    = direction.normalize();
-                const float3 decoded = OctahedralNormal::fromNormal( unit ).toNormal();
-                return ( decoded - unit ).getLength();
+                normal._x = foldedX;
+                normal._y = foldedY;
             }
-
-            /**
-             * @brief `binding.hlsli` 의 `VertexAnimation::unpackNormal` 본문을 한 줄씩 옮긴 기준 식입니다. 아래 HLSL 과 어긋나면 이 함수를 같이 고칩니다.
-             * @code
-             *     float3       normal = float3( octant, 1.0f - abs( octant.x ) - abs( octant.y ) );
-             *     const float2 signs  = float2( normal.x >= 0.0f ? 1.0f : -1.0f, normal.y >= 0.0f ? 1.0f : -1.0f );
-             *     const float2 folded = ( 1.0f - abs( normal.yx ) ) * signs;
-             *     normal.xy           = ( normal.z < 0.0f ) ? folded : normal.xy;
-             *     return normalize( normal );
-             * @endcode
-             */
-            static float3 decodeLikeShader( const float32 octantX, const float32 octantY )
-            {
-                float3        normal{ octantX, octantY, 1.0f - MathUtil::abs( octantX ) - MathUtil::abs( octantY ) };
-                const float32 signX   = normal._x >= 0.0f ? 1.0f : -1.0f;
-                const float32 signY   = normal._y >= 0.0f ? 1.0f : -1.0f;
-                const float32 foldedX = ( 1.0f - MathUtil::abs( normal._y ) ) * signX;
-                const float32 foldedY = ( 1.0f - MathUtil::abs( normal._x ) ) * signY;
-                if ( normal._z < 0.0f )
-                {
-                    normal._x = foldedX;
-                    normal._y = foldedY;
-                }
-                return normal.normalize();
-            }
-        };
-    } // namespace
-} // namespace sw
+            return normal.normalize();
+        }
+    };
+} // namespace
 
 /**
  * @brief [OctahedralNormalTest] 축 방향 여섯 개 — 극점 · 축은 오차 없이 풀리고 좌표가 정해진 정수다(+z = (0,0), -z = (최대,최대))
@@ -63,7 +63,6 @@ namespace sw
 SW_TEST_CASE( OctahedralNormalTest, AxisDirectionsAreExact )
 {
     using sw::OctahedralNormal;
-    using sw::OctahedralNormalTestInternal;
     const sw::float3 arrAxis[6]{
         sw::float3{ 1.0f,  0.0f,  0.0f},
         sw::float3{-1.0f,  0.0f,  0.0f},
@@ -93,7 +92,6 @@ SW_TEST_CASE( OctahedralNormalTest, AxisDirectionsAreExact )
  */
 SW_TEST_CASE( OctahedralNormalTest, EveryOctantRoundTripsWithinTheErrorLimit )
 {
-    using sw::OctahedralNormalTestInternal;
     const float32 arrMagnitude[]{ 0.0f, 0.001f, 0.02f, 0.3f, 0.6f, 1.0f };
     float32       worstError     = 0.0f;
     uint32        directionCount = 0;
@@ -129,7 +127,6 @@ SW_TEST_CASE( OctahedralNormalTest, EveryOctantRoundTripsWithinTheErrorLimit )
  */
 SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
 {
-    using sw::OctahedralNormalTestInternal;
     uint32  state       = OctahedralNormalTestInternal::kSeed;
     float32 worstError  = 0.0f;
     float32 worstLength = 0.0f;
@@ -154,7 +151,6 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
  */
 SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
 {
-    using sw::OctahedralNormalTestInternal;
     float32 worstDifference = 0.0f;
     for ( int32 rawU = -32767; rawU <= 32767; rawU += 509 )
     {
@@ -219,3 +215,5 @@ SW_TEST_CASE( OctahedralNormalTest, MemoryLayoutIsTwoSnorm16 )
     SW_EXPECT_EQUAL( 1234, arrWord[0] );
     SW_EXPECT_EQUAL( -4321, arrWord[1] );
 }
+
+SW_TEST_FILE_END()

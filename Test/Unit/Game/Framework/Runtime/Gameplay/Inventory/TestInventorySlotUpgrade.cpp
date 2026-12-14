@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestInventorySlotUpgrade )
+
 using namespace sw;
 
 namespace
@@ -95,3 +97,5 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getSlot( 0 ).getCustomization().getSchemaVersion() == uint32{ 2 } );
 }
+
+SW_TEST_FILE_END()

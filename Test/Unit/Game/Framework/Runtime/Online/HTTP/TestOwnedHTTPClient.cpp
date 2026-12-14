@@ -7,6 +7,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestOwnedHTTPClient )
+
 using namespace sw;
 
 /** @brief [OwnedHTTPClientTest] 빈 주소는 건너뛰고, 개발 빌드의 평문 루프백은 TLS 없이 받는다(ALPN 이 없어 HTTP/1.1 로 간다) */
@@ -37,3 +39,5 @@ SW_TEST_CASE( OwnedHTTPClientTest, RequireHTTP2RefusesPlainURLs )
     const SecureURL plainURL = SecureURL::parseFromConfig( "http://127.0.0.1:1112/push" ).value();
     SW_EXPECT_FALSE( client.registerHostTLS( plainURL, "trust.pem", "pushTrustFile" ).has_value() );
 }
+
+SW_TEST_FILE_END()

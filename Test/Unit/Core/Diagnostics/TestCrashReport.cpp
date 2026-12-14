@@ -14,6 +14,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+SW_TEST_FILE_BEGIN( TestCrashReport )
+
 using namespace sw;
 
 namespace
@@ -272,3 +274,5 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     SW_REQUIRE_TRUE( readReportFile( "breadcrumbs.txt", fileText ) );
     SW_EXPECT_TRUE( fileText == text );
 }
+
+SW_TEST_FILE_END()

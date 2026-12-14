@@ -18,6 +18,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+SW_TEST_FILE_BEGIN( TestDialogueRunner )
+
 using namespace sw;
 
 namespace
@@ -494,3 +496,5 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     manager.endPlay();
     restoredManager.endPlay();
 }
+
+SW_TEST_FILE_END()

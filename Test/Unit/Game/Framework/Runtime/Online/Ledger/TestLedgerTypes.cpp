@@ -12,6 +12,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestLedgerTypes )
+
 using namespace sw;
 
 namespace
@@ -325,3 +327,5 @@ SW_TEST_CASE( LedgerTypesTest, TokenJournalKeyIsAlwaysAValidJournalKey )
     SW_EXPECT_FALSE( LedgerJournalKey::makeFromToken( Util::repeat( LedgerConstant::kMaxJournalScopeSize + 1, 's' ), "ab", key ) );
     SW_EXPECT_TRUE( key.empty() );
 }
+
+SW_TEST_FILE_END()

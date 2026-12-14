@@ -10,38 +10,38 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/ServiceRecordTestRecord.h"
 
+SW_TEST_FILE_BEGIN( TestServiceRecordUtil )
+using namespace sw;
+
 // ServiceRecordUtilTest: 레코드 판은 타입(`REFLECT( Version )`)에 있고, 옛 판 영속 레코드는 그 타입의 패치 사슬로 올라 읽힌다(감사 11 — 이관 계층이 없어
 // 판을 올리면 옛 레코드 전부가 읽기 실패였다). 새 판 · 단계가 빠진 판은 손상이다.
 
-namespace sw
+namespace
 {
-    namespace
+    struct ServiceRecordUtilTestPatches
     {
-        struct ServiceRecordUtilTestPatches
+        /** @brief 판 0 → 1: 정수 체력을 실수 체력으로 옮긴다. */
+        static bool convertShape0( const ServiceRecordTestShape0& oldRecord, ServiceRecordTestRecord& outRecord )
         {
-            /** @brief 판 0 → 1: 정수 체력을 실수 체력으로 옮긴다. */
-            static bool convertShape0( const ServiceRecordTestShape0& oldRecord, ServiceRecordTestRecord& outRecord )
-            {
-                outRecord._health = static_cast<float32>( oldRecord._hp );
-                return true;
-            }
-        };
-
-        /** @brief 판 @p version 머리를 붙인 옛 모양 레코드 바이트입니다. */
-        vector<uint8> makeShape0Bytes( uint32 version, int32 hp )
-        {
-            ServiceRecordTestShape0 shape;
-            shape._hp = hp;
-            vector<uint8> bytes;
-            if ( BinarySerializer::serialize( &shape, *ServiceRecordTestShape0::StaticType(), bytes, SerializeWriteParams::versioned( version ) ) == false )
-                bytes.clear(); // 쓰지 못하면 빈 바이트 — 읽는 단언이 진다
-            return bytes;
+            outRecord._health = static_cast<float32>( oldRecord._hp );
+            return true;
         }
-    } // namespace
+    };
 
-    SW_TYPE_VERSION_PATCH( serviceRecordTest0To1, "sw::ServiceRecordTestRecord", 0, 1,
-                           (&ServiceRecordUtil::upgradeRecordBody<ServiceRecordTestShape0, ServiceRecordTestRecord, &ServiceRecordUtilTestPatches::convertShape0>));
-} // namespace sw
+    /** @brief 판 @p version 머리를 붙인 옛 모양 레코드 바이트입니다. */
+    vector<uint8> makeShape0Bytes( uint32 version, int32 hp )
+    {
+        ServiceRecordTestShape0 shape;
+        shape._hp = hp;
+        vector<uint8> bytes;
+        if ( BinarySerializer::serialize( &shape, *ServiceRecordTestShape0::StaticType(), bytes, SerializeWriteParams::versioned( version ) ) == false )
+            bytes.clear(); // 쓰지 못하면 빈 바이트 — 읽는 단언이 진다
+        return bytes;
+    }
+} // namespace
+
+SW_TYPE_VERSION_PATCH( serviceRecordTest0To1, "sw::ServiceRecordTestRecord", 0, 1,
+                       (&ServiceRecordUtil::upgradeRecordBody<ServiceRecordTestShape0, ServiceRecordTestRecord, &ServiceRecordUtilTestPatches::convertShape0>));
 
 /**
  * @brief [ServiceRecordUtilTest] 판은 레코드 타입의 `REFLECT( Version )` 이고, 쓴 레코드는 그 판으로 다시 읽힌다
@@ -66,14 +66,14 @@ SW_TEST_CASE( ServiceRecordUtilTest, VersionComesFromTheRecordType )
 SW_TEST_CASE( ServiceRecordUtilTest, OldVersionIsPatchedNewerIsRefused )
 {
     sw::ServiceRecordTestRecord upgraded;
-    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/old", sw::makeShape0Bytes( 0, 7 ), upgraded ) );
+    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/old", makeShape0Bytes( 0, 7 ), upgraded ) );
     SW_EXPECT_NEAR( 7.0f, upgraded._health, 1.0e-6f );
 
     sw::ServiceRecordTestRecord untouched;
     untouched._health = 2.0f;
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
-    SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/newer", sw::makeShape0Bytes( 2, 9 ), untouched ) );
+    SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/newer", makeShape0Bytes( 2, 9 ), untouched ) );
     SW_EXPECT_NEAR( 2.0f, untouched._health, 1.0e-6f );
 }
 
@@ -122,3 +122,5 @@ SW_TEST_CASE( ServiceRecordUtilTest, SecretWriteRefusesObjectOverLimit )
     SW_EXPECT_FALSE( sw::BinarySerializer::serializeSecret( &record, *sw::ServiceRecordTestRecord::StaticType(), plain.size() - 1, refused ) );
     SW_EXPECT_TRUE( refused.empty() );
 }
+
+SW_TEST_FILE_END()

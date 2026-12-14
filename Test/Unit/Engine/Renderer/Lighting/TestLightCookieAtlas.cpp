@@ -10,6 +10,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
+SW_TEST_FILE_BEGIN( TestLightCookieAtlas )
+
 using namespace sw;
 using sw::test::FakeBindlessFactory;
 
@@ -36,3 +38,5 @@ SW_TEST_CASE( LightCookieAtlasTest, FailedAtlasIsNotRecreatedEveryFrame )
     SW_EXPECT_TRUE( atlas.findAtlas() == nullptr );
     atlas.release( &device );
 }
+
+SW_TEST_FILE_END()
