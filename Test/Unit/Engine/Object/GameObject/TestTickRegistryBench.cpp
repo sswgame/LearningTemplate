@@ -181,8 +181,9 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        for ( const uint32 editCount : arrEditCount )
+        for ( const uint32 requestedCount : arrEditCount )
         {
+            const uint32 editCount = requestedCount < followerCount ? requestedCount : followerCount; // 같은 팔로워를 두 번 표시하면 한 번만 든다
             // 라운드마다 다른 팔로워를 고른다(앞 라운드가 끼운 자리를 다시 쓰지 않게).
             const int64 nanos = scene.measureRefresh( [&scene, &registry, followerCount, editCount]( uint32 round )
             {
