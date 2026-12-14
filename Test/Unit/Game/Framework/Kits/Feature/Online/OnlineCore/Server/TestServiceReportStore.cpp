@@ -140,6 +140,41 @@ SW_TEST_CASE( ServiceReportStoreTest, RetentionCountsFromResolutionNotCreation )
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
 }
 
+/** @brief [ServiceReportStoreTest] 처리 시각 색인 전에 닫힌 신고(만든 시각 색인 줄만 있다)는 백필 판 1 이 처리 시각 줄을 넣어, 처리한 뒤 기간이 지나야 지운다 */
+SW_TEST_CASE( ServiceReportStoreTest, LegacyCreationTimeIndexIsBackfilledWithTheResolutionTime )
+{
+    // 틀리면: 백필 판을 올리지 않으면 쓸기가 옛 줄만 지우고 새 줄이 없어 신고가 끝내 남아 마지막 지운 수 단언이 진다.
+    constexpr Duration    kDay = Duration::fromSeconds( 86400 );
+    MemoryServiceDatabase database;
+    ServiceTTLRule        legacyRule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
+    legacyRule._backfillVersion      = 0;
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, legacyRule, Util::kNow, 100, 100, report ) == ServiceStoreResult::Ok ); // 옛 빌드가 빈 표에서 판 0 을 끝냈다
+
+    // 옛 빌드가 처리한 신고다: 색인 줄이 만든 시각이다
+    const string           openKey    = Util::open( database, Util::kNow, 1 );
+    const UnixMilliseconds resolvedAt = Util::kNow + 50 * kDay;
+    ServiceTransaction     transaction;
+    ServiceReport          resolved;
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "", resolvedAt, transaction, resolved ) ==
+                     ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+    ServiceTransaction legacyIndex;
+    legacyIndex.erase( ServiceReportStore::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( resolvedAt, resolved._reportKey ), ServiceRecord::kAnyVersion );
+    legacyIndex.put( ServiceReportStore::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( Util::kNow, resolved._reportKey ), ServiceRecord::kAnyVersion );
+    SW_REQUIRE_TRUE( database.commit( legacyIndex ) == ServiceStoreResult::Ok );
+
+    ServiceTTLRule rule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, Util::kNow + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._backfilledCount );
+    SW_EXPECT_EQUAL( 0, report._deletedCount ); // 옛 줄은 기간이 지났지만 처리한 지 41 일이다
+    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStore::getTable() ) );
+
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._deletedCount );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
+}
+
 /** @brief [ServiceReportStoreTest] 처리는 열린 키를 지우고 닫힌 키에 처리 결과를 쓰며, 같은 판을 읽은 두 번째 GM 의 처리는 Conflict 다 */
 SW_TEST_CASE( ServiceReportStoreTest, ResolveMovesTheReportOnceEvenWithTwoGMs )
 {

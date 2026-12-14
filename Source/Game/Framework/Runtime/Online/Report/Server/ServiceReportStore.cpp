@@ -67,7 +67,9 @@ namespace sw
         rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readClosedTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readClosedTimeMs>();
-        rule._backfillVersion = 1; // 1: 색인 시각을 만든 시각에서 처리한 시각으로 바꿨다. 옛 줄만 있는 닫힌 신고에 새 줄을 넣는다
+        // 1: 색인 시각을 만든 시각에서 처리한 시각으로 바꿨다. 옛 줄만 있는 닫힌 신고에 새 줄을 넣는다.
+        // 색인은 레코드에서 다시 짓는 파생 데이터라 저장 형식 판(배포 전 0)이 아니라 캐시 무효화 키처럼 줄 모양이 바뀔 때 올린다
+        rule._backfillVersion = 1;
         return rule;
     }
 
