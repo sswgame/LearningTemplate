@@ -32,6 +32,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Serialization/Format/AssetXMLFormat.h"
@@ -541,9 +542,9 @@ namespace sw::editor
         root.setAttribute( "name", fileStem );
         // 견본에 없는 프로퍼티는 조용히 건너뛰지 않는다 — 견본과 이 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
         bool bMissingProperty = false;
-        auto setAttribute     = [&]( string_view name, const utf8* pAttribute, const string& value )
+        auto setAttribute     = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
         {
-            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, name );
+            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, MaterialStandardPropertyInfo::getName( property ) );
             if ( item.isValid() == false )
             {
                 bMissingProperty = true;
@@ -552,12 +553,12 @@ namespace sw::editor
             if ( value.empty() == false )
                 item.setAttribute( pAttribute, string_view( value ) );
         };
-        setAttribute( "_color", "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
-        setAttribute( "_roughness", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
-        setAttribute( "_metallic", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
-        setAttribute( "_normalScale", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
-        setAttribute( "_occlusionStrength", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
-        setAttribute( "_alphaCutoff", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
+        setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
+        setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
+        setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
+        setAttribute( MaterialStandardProperty::NormalScale, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
+        setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
+        setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
         root.setAttribute( "alphaMode", pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque" );
         if ( pbr._bTwoSided == SW_TRUE )
@@ -565,9 +566,9 @@ namespace sw::editor
             root.setAttribute( "cullMode", "None" );
             root.setAttribute( "twoSidedLighting", "true" );
         }
-        setAttribute( "_albedoMap", "assetPath", albedoPath );
-        setAttribute( "_normalMap", "assetPath", normalPath );
-        setAttribute( "_ormMap", "assetPath", ormPath );
+        setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
+        setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
+        setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
         if ( bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );

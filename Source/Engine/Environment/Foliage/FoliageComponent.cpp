@@ -19,6 +19,7 @@
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -165,8 +166,8 @@ namespace sw
                 pMaterial->setVector( hashed_string( "_tint" ), layer._tint.toLinear() );
                 pMaterial->setVector( hashed_string( "_impostorSphere" ), float4{ impostor._center._x, impostor._center._y, impostor._center._z, impostor._radius } );
                 pMaterial->setVector( hashed_string( "_impostorGrid" ), float4{ static_cast<float32>( impostor._framesPerAxis ), MathUtil::log2( static_cast<float32>( impostor._frameResolution ) ), 0.0f, 0.0f } );
-                pMaterial->setTexture( hashed_string( "_albedoMap" ), MeshImpostor::makeAlbedoPath( meshPath ) );
-                pMaterial->setTexture( hashed_string( "_normalMap" ), MeshImpostor::makeNormalDepthPath( meshPath ) );
+                pMaterial->setTexture( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), MeshImpostor::makeAlbedoPath( meshPath ) );
+                pMaterial->setTexture( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::NormalMap ), MeshImpostor::makeNormalDepthPath( meshPath ) );
                 return pMaterial;
             }
 

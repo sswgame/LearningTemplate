@@ -11,6 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -171,11 +172,12 @@ namespace sw
             return;
         }
         const Material*         pParent   = instance.getParent();
-        const MaterialProperty* pBaseProp = pParent != nullptr ? pParent->findProperty( hashed_string( kAlbedoParameter ) ) : nullptr;
+        const MaterialProperty* pBaseProp = pParent != nullptr ? pParent->findProperty( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ) ) : nullptr;
         const bool              bNoBase   = pBaseProp == nullptr || pBaseProp->_assetPath.empty();
         if ( bNoBase || resolution == 0 )
         {
-            SW_LOG_ERROR_ONCE_ID( "SkinLayerBake.NoBase", "The body material has no '%#' texture (or the bake resolution is 0) - skin layers have nothing to bake onto", kAlbedoParameter );
+            SW_LOG_ERROR_ONCE_ID( "SkinLayerBake.NoBase", "The body material has no '%#' texture (or the bake resolution is 0) - skin layers have nothing to bake onto",
+                                  MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlbedoMap ) );
             return;
         }
         // 매 틱 부른다(`CharacterAppearanceComponent::applySkinLayers`) — 경로는 머티리얼의 것을 빌리고 번짐 번호 목록은 칸을 다시 써 틱마다 할당하지 않는다.
@@ -192,7 +194,7 @@ namespace sw
         const bool bPendingSubmitted = _pending._key != 0 && _pending._bSubmitted == SW_TRUE;
         if ( bPendingSubmitted && pCache->wasLayerBakedAfter( _pending._albedoPath, _pending._submitSerial ) )
         {
-            instance.setTextureParameter( hashed_string( kAlbedoParameter ), _pending._albedoPath );
+            instance.setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), _pending._albedoPath );
             instance.setTextureParameter( hashed_string( kSurfaceParameter ), _pending._surfacePath );
             _applied = std::move( _pending ); // 옛 결과의 핸들은 여기서 놓인다(다른 캐릭터가 쥐지 않았으면 해제)
             _pending = BakeSet{};
@@ -257,7 +259,7 @@ namespace sw
     {
         if ( pInstance != nullptr && _applied._key != 0 )
         {
-            pInstance->setTextureParameter( hashed_string( kAlbedoParameter ), string_view{} ); // 빈 경로 = 덮어쓰기를 지운다(부모의 알베도로 돌아간다)
+            pInstance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), string_view{} ); // 빈 경로 = 덮어쓰기를 지운다(부모의 알베도로 돌아간다)
             pInstance->setTextureParameter( hashed_string( kSurfaceParameter ), string_view{} );
         }
         _applied             = BakeSet{};

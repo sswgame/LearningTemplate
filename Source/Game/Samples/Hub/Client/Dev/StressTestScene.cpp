@@ -26,6 +26,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
@@ -67,8 +68,6 @@ namespace sw
         constexpr size_t kChurnInstanceCap = 512;
         /** @brief 래그돌 군중이 쓰러진 수를 로그로 남기는 프레임 간격입니다. 소수로 정했으므로 `-gv_stressTestRagdollPeriod` 의 배수와 겹치지 않아, 같은 상태만 기록되는 일이 없습니다. */
         constexpr uint32 kRagdollLogInterval = 97;
-        /** @brief `-gv_stressTestMaterialTextures=1` 이 바꾸는 텍스처 파라미터입니다(씬 기본 머티리얼의 알베도 맵). */
-        constexpr const utf8* kBenchAlbedoParameter = "_albedoMap";
         /**
          * @brief 벤치가 섞어 쓸 도형입니다. `PrimitiveMeshBuilder::createPrimitive` 가 아는 이름입니다.
          * @note 큐브가 첫 번째여야 합니다. `-gv_stressTestMeshShapes=1`(기본값)일 때 큐브만 그려야
@@ -637,7 +636,7 @@ namespace sw
             const SRGBColor              tint     = makeBenchColor( slot * 977u + 13u );
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
-            instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
             _listChurnInstance.push_back( instance );
             outList[slot] = std::move( instance );
         }
@@ -697,9 +696,9 @@ namespace sw
                 shared_ptr<MaterialInstance>       instance    = MaterialInstance::create( pCubeMaterial );
                 const vector<AssetRef<Texture2D>>& listTexture = _settings._listBenchTexture;
                 if ( gv_stressTestMaterialTextures != 0 && listTexture.empty() == false )
-                    instance->setTextureParameter( hashed_string( kBenchAlbedoParameter ), listTexture[index % listTexture.size()].path() );
+                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), listTexture[index % listTexture.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
                 else
-                    instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), makeBenchColor( index ).toLinear() );
+                    instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), makeBenchColor( index ).toLinear() );
                 _listChurnInstance.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }
@@ -1732,12 +1731,12 @@ namespace sw
             const SRGBColor tint   = makeBenchColor( _churnRandom.nextUint() );
             const bool      bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
             const float32   alpha  = bGlass ? ( 0.25f + 0.35f * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / 255.0f ) : 1.0f;
-            pInstance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
+            pInstance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
         }
         else
         {
             const float32 roughness = unorm16::fromRaw( static_cast<uint16>( _churnRandom.nextUint() & 0xFFFFu ) ).toFloat();
-            pInstance->setScalarParameter( hashed_string( "_roughness" ), roughness );
+            pInstance->setScalarParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Roughness ), roughness );
         }
     }
 

@@ -14,6 +14,7 @@
 #include "Editor/Common/Asset/ModelImport/VrmMtoon1Params.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -511,16 +512,17 @@ namespace sw::editor
             if ( bCanAssignTexture )
                 item.setAttribute( "assetPath", string_view( listTexturePath[*textureIndex] ) );
         };
-        setValue( "_baseColor", ModelImportUtil::formatMaterialColor( desc._baseColor ) );
+        // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
+        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
         setValue( "_shadeColor", ModelImportUtil::formatMaterialColor( desc._shadeColor ) );
-        setValue( "_emissiveColor", ModelImportUtil::formatMaterialColor( desc._emissiveColor ) );
+        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveColor ), ModelImportUtil::formatMaterialColor( desc._emissiveColor ) );
         setValue( "_rimColor", ModelImportUtil::formatMaterialColor( desc._rimColor ) );
         setValue( "_matcapColor", ModelImportUtil::formatMaterialColor( desc._matcapColor ) );
         setValue( "_outlineColor", ModelImportUtil::formatMaterialColor( desc._outlineColor ) );
         setValue( "_shadingShift", ModelImportUtil::formatMaterialNumber( desc._shadingShift ) );
         setValue( "_shadingToony", ModelImportUtil::formatMaterialNumber( desc._shadingToony ) );
         setValue( "_shadowReceive", ModelImportUtil::formatMaterialNumber( desc._shadowReceive ) );
-        setValue( "_emissiveStrength", ModelImportUtil::formatMaterialNumber( desc._emissiveStrength ) );
+        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveStrength ), ModelImportUtil::formatMaterialNumber( desc._emissiveStrength ) );
         setValue( "_rimFresnelPower", ModelImportUtil::formatMaterialNumber( desc._rimFresnelPower ) );
         setValue( "_rimLift", ModelImportUtil::formatMaterialNumber( desc._rimLift ) );
         setValue( "_rimLightingMix", ModelImportUtil::formatMaterialNumber( desc._rimLightingMix ) );
@@ -528,8 +530,8 @@ namespace sw::editor
         setValue( "_outlineWidthMode", desc._outlineMode == ToonOutlineMode::Screen ? "1" : "0" );
         setValue( "_outlineLightingMix", ModelImportUtil::formatMaterialNumber( desc._outlineLightingMix ) );
         setValue( "_outlineMaxDistance", ModelImportUtil::formatMaterialNumber( desc._outlineMaxDistance ) );
-        setValue( "_alphaCutoff", ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
-        setValue( "_normalScale", ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
+        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ), ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
+        setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalScale ), ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
         setValue( "_shadingShiftTextureScale", ModelImportUtil::formatMaterialNumber( desc._shadingShiftTextureScale ) );
         setValue( "_uvAnimationScrollSpeedX", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollXSpeed ) );
         setValue( "_uvAnimationScrollSpeedY", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollYSpeed ) );
@@ -538,7 +540,7 @@ namespace sw::editor
         setTexture( "_shadeMap", desc._shadeTexture );
         setTexture( "_emissiveMap", desc._emissiveTexture );
         setTexture( "_matcapMap", desc._matcapTexture );
-        setTexture( "_normalMap", desc._normalTexture );
+        setTexture( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), desc._normalTexture );
         setTexture( "_shadingShiftMap", desc._shadingShiftTexture );
         setTexture( "_rimMultiplyMap", desc._rimMultiplyTexture );
         setTexture( "_outlineWidthMap", desc._outlineWidthTexture );

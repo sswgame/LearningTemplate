@@ -4,7 +4,7 @@
  * @details 굽기는 층 목록이 바뀔 때만이다 — 열쇠(`computeStackKey`)는 층 값(전송 정밀도) · 층 종류 칸 · 밑 텍스처 · 해상도 · 번짐 번호의 해시다. 열쇠가 같으면 다시 굽지 않는다.
  *          결과 경로는 열쇠에서 나온다(`rendertarget/skinlayer/<열쇠>_…`) — 같은 프리셋의 NPC 들은 한 장을 나눠 쥔다(번짐이 있으면 주인 번호가 열쇠에 들어 따로다).
  *          머티리얼은 굽기가 기록된 뒤에 새 경로로 바꾼다(`TextureCache::wasLayerBakedAfter`) — 그 사이에는 옛 결과를 그린다(빈 타깃이 한 프레임 비치지 않게).
- *          - 알베도: 머티리얼의 `_albedoMap` 을 덮는다(밑 텍스처는 부모 머티리얼의 같은 칸) — 어느 몸 머티리얼이든 따로 선언 없이 읽힌다.
+ *          - 알베도: 머티리얼의 표준 칸 AlbedoMap 을 덮는다(밑 텍스처는 부모 머티리얼의 같은 칸) — 어느 몸 머티리얼이든 따로 선언 없이 읽힌다.
  *          - 표면 덮어쓰기 `_skinLayerSurfaceMap`: r 거칠기 값 · g 거칠기 무게 · b 금속 값 · a 금속 무게(프리멀티플라이 — 원래 × (1 − 무게) + 값). 머티리얼이 선언해야 읽힌다(표면 마스크와 같은 규칙).
  *          - 번짐: 층마다 CPU 텍스처(`cpu/skinsmear/…`, `SkinLayerSmearState::makeTexturePixels`)로 올리고 굽기가 그 층을 옮겨 · 묽혀 읽는다(마스카라 번짐).
  *          언리얼 MetaHuman 은 굽지 않고 머티리얼 층으로, 검은사막 · 유니티 런타임 데칼은 렌더 타깃에 굽는다 — 층이 열 개를 넘는 화장은 굽는 쪽이 픽셀마다 싸다.
@@ -30,9 +30,7 @@ namespace sw
     class SW_GAME_API SkinLayerBakeBinding
     {
     public:
-        /** @brief 알베도 텍스처 파라미터 이름입니다(덮는 칸이자 밑 텍스처를 읽는 칸). */
-        static constexpr const utf8* kAlbedoParameter = "_albedoMap";
-        /** @brief 표면 덮어쓰기 텍스처 파라미터 이름입니다. */
+        /** @brief 표면 덮어쓰기 텍스처 파라미터 이름입니다. 알베도(덮는 칸이자 밑 텍스처를 읽는 칸)는 표준 칸 `MaterialStandardProperty::AlbedoMap` 이다. */
         static constexpr const utf8* kSurfaceParameter = "_skinLayerSurfaceMap";
 
         SkinLayerBakeBinding() = default;

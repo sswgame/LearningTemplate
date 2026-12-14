@@ -11,6 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -606,7 +607,7 @@ namespace sw
         if ( pMesh->getMaterial() != nullptr )
         {
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( pMesh->getMaterial() );
-            instance->setTextureParameter( hashed_string( "_albedoMap" ), getRenderTargetPath() );
+            instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), getRenderTargetPath() );
             (void)instance->setParameter( hashed_string( "_premultipliedTexture" ), "1" ); // 셰이더 값 칸이다(키워드 아님) — sprite2d.material 이 선언한다
             pMesh->setMaterialInstance( std::move( instance ) );
         }

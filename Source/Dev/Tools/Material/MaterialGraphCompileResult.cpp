@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -608,7 +609,7 @@ namespace sw
                 {
                     const string localName       = readSettingText( kind, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == "_alphaCutoff" );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         string message{ "parameter name '" };
@@ -1461,7 +1462,7 @@ namespace sw
         MaterialGraphCompilerInternal::Session session;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
         MaterialGraphField cutoff;
-        cutoff._name         = "_alphaCutoff";
+        cutoff._name         = string( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
         cutoff._hlslType     = "float";
         cutoff._propertyType = MaterialPropertyKind::Range;
         cutoff._defaultValue = "0.5";
