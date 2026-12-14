@@ -150,20 +150,18 @@ namespace sw
         return true;
     }
 
-    bool AppearanceSocketRig::findSocketWorldTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, vector_reference<const float4x4> listUnitWorld,
-                                                        float4x4& outWorldTransform ) const
+    bool AppearanceSocketRig::findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
         const SocketID target = _table.resolveTarget( _table.findSocket( fullName ) );
         if ( target == kInvalidSocketID )
             return false;
-        const uint32 unitIndex = _table.getSocketUnit( target );
-        if ( unitIndex >= listUnitWorld.size() )
-            return false;
+        const uint32              unitIndex = _table.getSocketUnit( target );
         const CharacterBoneArray& unitBones = unitIndex == kBodyUnit ? bodyBones : _rigidBones;
         float4x4                  socketInUnit;
         if ( _table.computeUnitTransform( target, unitBones, socketInUnit ) == false )
             return false;
-        outWorldTransform = socketInUnit * listUnitWorld[unitIndex];
+        outInUnit    = socketInUnit;
+        outUnitIndex = unitIndex;
         return true;
     }
 

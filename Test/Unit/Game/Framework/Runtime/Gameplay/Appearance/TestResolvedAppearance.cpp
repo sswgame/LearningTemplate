@@ -800,3 +800,32 @@ SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
     SW_EXPECT_TRUE( rig.rebuild( resolved, bones, source, knownIssues ) );
     SW_EXPECT_EQUAL( knownIssues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
 }
+
+// 이름으로 찾은 소켓은 그 유닛 번호와 유닛 공간 변환을 낸다. 월드 목록 없이 부르는 쪽이 그 유닛 하나의 월드만 곱한다.
+SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
+{
+    CharacterBoneArray bones;
+    SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
+    ResolvedAppearance resolved;
+    resolved._listPart.push_back( ResolvedPart{} ); // 몸
+    AppearanceSocketOverride socketOverride;
+    socketOverride._name              = hashed_string( "Grip" );
+    socketOverride._placement._offset = float3( 0.0f, 1.0f, 0.0f );
+    socketOverride._placement._listSocket.push_back( hashed_string( "root" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
+
+    NoSocketSource      source;
+    AppearanceSocketRig rig;
+    ValidationContext   issues;
+    SW_REQUIRE_TRUE( rig.rebuild( resolved, bones, source, issues ) );
+
+    float4x4 inUnit;
+    uint32   unitIndex = AppearanceSocketRig::kNoUnit;
+    SW_REQUIRE_TRUE( rig.findSocketUnitTransform( hashed_string( "Grip" ), bones, inUnit, unitIndex ) );
+    SW_EXPECT_EQUAL( unitIndex, AppearanceSocketRig::kBodyUnit );
+    SW_EXPECT_NEAR( inUnit.getTranslation().y, 1.0f, MathUtil::kEpsilon );
+
+    uint32 missingUnit = AppearanceSocketRig::kNoUnit;
+    SW_EXPECT_FALSE( rig.findSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
+    SW_EXPECT_EQUAL( missingUnit, AppearanceSocketRig::kNoUnit ); // 못 찾으면 출력 칸을 건드리지 않는다
+}
