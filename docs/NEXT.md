@@ -4,14 +4,12 @@
 
 ## 00. 진행 중인 물결(2026-12-06)
 
-- w-integ(w-namespace · w-notes 병합 끝)를 메인 폴더에서 처음 검증한다: CMake 다시 구성, 옛 DevFeature DLL 지우기, `MatchState` · `CoasterTrain` 상태 바이트 단위 테스트를 먼저 돌린다. w-notes 의 이어 돌기 설계(`verify_record`)는 실제 preflight 로 한 번도 돌리지 않았다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
   - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
   - 팩 목록: 전체 다시 임포트 뒤 AssetReferenceFields.json 의 TextureImportConfig `_bMayMatchNothing` 을 false 로 바꾼다.
 - Content 배치 재설계 남은 것(게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다.
 - 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
-- 결함 물결 5D · 6D(폴더를 하나씩 읽어 결함을 뽑고 고친다). 5D: `Runtime`(Base 의 Condition · Event · Flow · GameData · GameFeature · GameMode · Grid · Presentation, Character 의 Camera · Combat · Control · Movement · Navigation · Replay, Gameplay 의 Ability · Appearance · Dialogue · Dismemberment · GameState · Progression · Quest · Respawn · Tutorial · Vehicle · Weather · Zone, Online 의 HTTP · Identity · Platform · RateLimit · Sanction · Server · Service · Store). 6D: `Runtime`(Online 의 Audit · Report 쓸기 규칙 · Store 핵심(ServiceBackfillRecord · ServiceCommitRunner) · Bus · Platform · HTTP · Config · Identity).
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
 
