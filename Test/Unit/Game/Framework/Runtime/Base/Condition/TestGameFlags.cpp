@@ -148,6 +148,16 @@ SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver() ).has_value() );
 }
 
+/** @brief [GameFlagsTest] `chance( … )` 는 0 ~ 1 만 받는다 — 백분율로 적은 `chance(50)` 이 늘 참인 조건, `chance(-1)` 이 늘 거짓인 조건으로 컴파일되지 않는다 */
+SW_TEST_CASE( GameFlagsTest, ChanceOutsideUnitRangeFailsToCompile )
+{
+    ConditionExpr expr;
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "chance(0)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "chance(1)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "chance(50)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "chance(-1)", expr, ConditionNameResolver::none() ).has_value() );
+}
+
 /** @brief [GameFlagsTest] 쓰는 동작(`flag.set` · `flag.add`)도 읽는 조건식처럼 선언된 플래그만 받는다(칸이 `FlagName`). 오타를 쓰면 아무 조건도 읽지 않는 플래그가 켜진다 */
 SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
 {

@@ -161,8 +161,7 @@ namespace sw
 
     void GameSceneSubsystem::updateTitleSaveBlock( const string& scenePath )
     {
-        const bool bTitle = _settings._titleScene.isSet() && PathText::isSameAssetID( _settings._titleScene.get(), scenePath ); // 씬 경로는 에셋 id 다
-        if ( bTitle == false )
+        if ( isTitleScene( scenePath ) == false )
             _titleSaveBlock.reset();
         else if ( _titleSaveBlock.isActive() == false )
             _titleSaveBlock = _saveLock.block( "scene.title" );
@@ -175,7 +174,8 @@ namespace sw
 
     bool GameSceneSubsystem::isTitleScene( const string& scenePath ) const
     {
-        return _settings._titleScene.isSet() && _settings._titleScene.get() == scenePath;
+        // 씬 경로는 에셋 id 다 — 요청한 쪽(시나리오 · 콘솔 · 게임 코드)마다 대소문자 · 구분자 철자가 다를 수 있다.
+        return _settings._titleScene.isSet() && PathText::isSameAssetID( _settings._titleScene.get(), scenePath );
     }
 
     void GameSceneSubsystem::holdSessionCommand( Subscription registration )

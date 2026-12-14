@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -64,10 +65,11 @@ namespace sw
     {
         // 칸 이름의 원본은 리플렉션 칸 표 하나다. 경로 칸은 `DataPath` 처리기만 값을 넣을 수 있어 이 텍스트 읽기를 거친다.
         // 손 읽기: 원소 이름이 리플렉션 칸 표에서 나오고 다른 읽는 쪽(엔진 설정 · 입력 맵)의 원소를 건너뛴다 — 고정 원소 표로 적을 수 없다.
-        const XMLNode&          rootNode     = root.getRawNode();
-        const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const auto&             listProperty = StaticType()->getPropertiesWithBase();
-        bool                    bOk          = true;
+        const XMLNode&              rootNode     = root.getRawNode();
+        const SerializeContext&     context      = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const auto&                 listProperty = StaticType()->getPropertiesWithBase();
+        vector<const PropertyInfo*> listWritten; // 같은 칸을 두 번 적으면 뒤의 것이 앞의 것을 말없이 덮는다(목록 칸은 앞 목록을 비운다) — 겹침은 오류다
+        bool                        bOk = true;
         for ( XMLNode child = rootNode.findChild(); child.isValid() == true; child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
@@ -107,6 +109,12 @@ namespace sw
             if ( pFound == nullptr )
             {
                 issues.addError( "GameSettings.GameSettingsUnknownElementGame", "unknown element <%#> - game data goes in the game's own catalogs (there is no free-form key-value section)", pName );
+                bOk = false;
+                continue;
+            }
+            if ( VectorUtil::addUnique( listWritten, pFound ) == false )
+            {
+                issues.addError( "GameSettings.GameSettingsElementRepeated", "<%#> appears twice - write each field once", pName );
                 bOk = false;
                 continue;
             }

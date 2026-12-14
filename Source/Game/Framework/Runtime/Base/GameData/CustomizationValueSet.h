@@ -38,6 +38,8 @@ namespace sw
 
 namespace sw
 {
+    class ValidationContext;
+
     /**
      * @class CustomizationValueSet
      * @brief 넣은 순서를 지키는 작은 이름 → 꾸미기 값 목록입니다(보통 수십 개 안이라 선형 조회).
@@ -46,12 +48,12 @@ namespace sw
      *          판을 차례로 올린다(이름 바꾸기 · 채널 나누기 · 팔레트 번호 → 색). 판이 없으면(nullopt) 아직 찍지 않은 값 — 이 실행이 읽은 스키마(콘텐츠 · 코드)로 만든 값이라 지금 판으로 읽는다. 첫 판은 0 이다.
      *          스키마를 아는 자리(`applyValue` · `normalize` · `migrate` · 공유 코드 읽기)가 판을 찍는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API CustomizationValueSet
     {
+    public:
         REFLECT_BODY();
 
-    public:
         void setValue( const CustomizationValue& value );
         void setNumber( const hashed_string& parameter, float32 value );
         void setColor( const hashed_string& parameter, const float4& color );
@@ -75,6 +77,8 @@ namespace sw
         const vector<CustomizationValue>& getValues() const { return _listValue; }
         bool                              isEmpty() const { return _listValue.empty(); }
         size_t                            getCount() const { return _listValue.size(); }
+        /** @brief 읽기 검사입니다(이름이 빈 값 · 겹친 이름). 세이브 · 데이터에서 읽은 집합도 `setValue` 가 지키는 "이름마다 값 하나" 를 지켜야 한다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         CustomizationValue* findMutableValue( const hashed_string& parameter );

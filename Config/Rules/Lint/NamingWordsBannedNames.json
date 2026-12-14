@@ -6648,7 +6648,7 @@
     "pEffectiveMsg": "pEffectiveMessage — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
     "RespType": "ResponseType — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
     "ConditionNameArg": "ConditionNameArgument — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
-    "ConditionNumberArg": "ConditionNumberArgument — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
+    "ConditionNumberArg": "ConditionChanceArgument — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
     "ConditionTagArg": "ConditionTagArgument — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
     "DrawMethodArgFn": "DrawMethodArgumentFn — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
     "GPUMessageArg": "GPUMessageArgument — 줄임말은 풀어 쓴다(NamingCpp: 뜻 있는 낱말로, 낱말 통일 줄임말)(2026-12-02)",
@@ -8041,6 +8041,7 @@
     "PassConstantNamesAreDeclaredInPassBuffer": "EngineConstantNamesAreDeclaredInTheirBuffer — 칸마다 제 버퍼 선언을 검사한다",
     "_passCbRing": "_engineCbRing — 세 엔진 상수 버퍼의 슬롯 링",
     "resetPassCbRing": "resetEngineCbRing — 세 엔진 상수 버퍼의 슬롯 링",
+    "ConditionNumberArgument": "ConditionChanceArgument — chance 하나만 쓰는 칸이고 범위(0~1)를 가진다 — 일반 수 칸 이름으로 두면 다른 조건이 그 범위를 물려받는다(2026-12-13)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     CustomizationValue* CustomizationValueSet::findMutableValue( const hashed_string& parameter )
@@ -87,5 +89,14 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    void CustomizationValueSet::validateRead( ValidationContext& context ) const
+    {
+        // 조회 · 바꾸기는 이름마다 첫 값만 본다 — 겹친 이름의 뒤 값은 `setValue` 가 닿지 않은 채 남고 `isEquivalent` 가 방향마다 다른 답을 낸다.
+        if ( VectorUtil::containsBy<&CustomizationValue::_parameter>( _listValue, hashed_string{} ) )
+            context.addError( "CustomizationValueSet.EmptyParameter", "customization value set holds a value without a parameter name" );
+        if ( const CustomizationValue* const pRepeated = VectorUtil::findDuplicateBy<&CustomizationValue::_parameter>( _listValue ) )
+            context.addError( "CustomizationValueSet.RepeatedParameter", "customization value set holds the parameter '%#' twice", pRepeated->_parameter.c_str() );
     }
 } // namespace sw

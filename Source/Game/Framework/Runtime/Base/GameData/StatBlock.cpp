@@ -130,6 +130,9 @@ namespace sw
             if ( value._name.empty() )
                 context.addError( "stat block holds a value without a name" );
         }
+        // 조회 · 더하기는 이름마다 첫 값 하나만 본다 — 겹친 이름이면 비용 { gold:5, gold:5 } 가 하나씩 `canAfford` 를 지나고 `trySpend` 가 10 을 뺀다.
+        if ( const StatValue* const pRepeated = VectorUtil::findDuplicateBy<&StatValue::_name>( _listValue ) )
+            context.addError( "StatBlock.RepeatedName", "stat block holds the name '%#' twice", pRepeated->_name.c_str() );
     }
 
 } // namespace sw

@@ -104,3 +104,26 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
     SW_EXPECT_EQUAL( 0, bare._onlineLeaderboardTopCount );
 }
 
+/**
+ * @brief [GameSettingsTest] 같은 칸을 두 번 적으면 읽기 실패다 — 뒤 값이 앞 값을 덮거나(시작 맵) 앞 목록을 비우지(게임 기능) 않는다
+ */
+SW_TEST_CASE( GameSettingsTest, RepeatedElementIsRefused )
+{
+    sw::GameSettings settings;
+    SW_EXPECT_LOG( "GameSettings.GameSettingsElementRepeated" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings>"
+                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
+                                                    "<startMap>game/probe/maps/other.scene.xml</startMap>"
+                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
+                                                    "</GameSettings>",
+                                                    "probe" ) );
+    SW_EXPECT_LOG( "GameSettings.GameSettingsElementRepeated" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings>"
+                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
+                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
+                                                    "<gameFeatures><item>Alpha</item></gameFeatures>"
+                                                    "<gameFeatures><item>Beta</item></gameFeatures>"
+                                                    "</GameSettings>",
+                                                    "probe" ) );
+}
+
