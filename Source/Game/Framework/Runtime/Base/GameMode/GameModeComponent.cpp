@@ -277,8 +277,14 @@ namespace sw
             SW_LOG_WARNING_ID( "GameMode.GameDirectorTickAfterDoesNot", "GameMode: _tickAfter does not point at another game mode - the rules stay on the main tick" );
             return;
         }
-        (void)registerSubTick( TickGroup::PrePhysics, kRuleSubTick );                                                // 핸들은 쓰지 않는다 — id 로 다룬다
-        (void)addSubTickPrerequisite( kRuleSubTick, pBefore->getRuleTickHandle(), TickPrerequisiteKind::OrderOnly ); // 앞 디렉터의 규칙 뒤에만 돌면 된다 — 그 자리를 읽지 않는다
+        (void)registerSubTick( TickGroup::PrePhysics, kRuleSubTick ); // 핸들은 쓰지 않는다 — id 로 다룬다
+        // 앞 디렉터의 규칙 뒤에만 돌면 된다 — 그 자리를 읽지 않는다
+        if ( addSubTickPrerequisite( kRuleSubTick, pBefore->getRuleTickHandle(), TickPrerequisiteKind::OrderOnly ) == false )
+        {
+            (void)unregisterSubTick( kRuleSubTick ); // 순서 없는 서브틱은 주 틱보다 나을 것이 없다
+            SW_LOG_ERROR_ID( "GameMode.RuleTickPrerequisiteRejected", "GameMode: _tickAfter 디렉터의 규칙 틱에 선행 조건을 걸지 못했다 - 규칙은 주 틱에 남는다" );
+            return;
+        }
         _bRuleOnSubTick = SW_TRUE;
     }
 

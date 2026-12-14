@@ -45,7 +45,7 @@ namespace sw
                     if ( pComp->canEverTick() )
                     {
                         TickContext context{ *pComp->getOwner(), turn };
-                        pComp->onTick( context );
+                        ReflectAccess<ComponentTickAccessTag>::tick( *pComp, context );
                     }
                 }
                 else
@@ -53,7 +53,7 @@ namespace sw
                     if ( pComp->isSubTickActive( item._subTickID ) )
                     {
                         TickContext context{ *pComp->getOwner(), turn };
-                        pComp->onSubTick( item._subTickID, context );
+                        ReflectAccess<ComponentTickAccessTag>::subTick( *pComp, item._subTickID, context );
                     }
                 }
             }

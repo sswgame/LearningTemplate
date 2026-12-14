@@ -336,15 +336,19 @@ namespace sw
     class SW_API Component
     {
         friend class GameObject;
-        friend class GameObjectRegistry; ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
-        friend class ComponentPoolTable; ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
-        friend class ComponentStableKey; ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
+        friend class GameObjectRegistry;      ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
+        friend class ComponentPoolTable;      ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
+        friend class ComponentStableKey;      ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
+        friend class GameObjectManager;       ///< 등록 · 로드 뒤 처리(`dispatchRegister` · `markPostLoadPending` · `dispatchPostLoad`)와 월드 원점 이동을 알린다
+        friend class ComponentBeginPlayQueue; ///< 미뤄 둔 시작(`dispatchBeginPlay`)을 보낸다
+        friend class ObjectStateBatch;        ///< 상태 묶음을 다 읽은 뒤 `dispatchPostLoad` 를 부른다
+        friend class ComponentRegistry;       ///< 목록 칸(`getRegistryChannel`)과 인터페이스 포트(`findInterfacePort`)를 읽는다
+        friend class TickRegistry;            ///< 틱 항목을 지을 때 서브틱 · 선행 조건 · 셀 표시를 읽는다
+        friend struct ComponentTestAccess;    ///< 테스트만 틱 장부를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
     public:
         REFLECT_BODY();
 
-        /** @brief 버킷 위치(`_poolEntrySlot`)의 "버킷에 없음" 값입니다. */
-        static constexpr uint32 kNotInPoolEntry = 0xFFFFFFFFu;
         /**
          * @brief 병렬 틱 중 남의 오브젝트가 읽어도 되는 형식이면 true 입니다 — 틱 중에 바뀌지 않는(틱 뒤에만 쓰는) 상태만 내는 파생 형식이 덮습니다.
          * @details 남 읽기의 길(`GameObject::getTickSafeComponent` · `TickContext::readOther`)이 컴파일 시간에 본다. 유니티 잡의 `[ReadOnly]` 접근 선언,
@@ -400,57 +404,11 @@ namespace sw
         /** @brief 가상 소멸자입니다. 해체는 GameObjectManager::destroyComponentInstance 가 맡으며, 해제 콜백 호출, 소멸, 풀 반납 순서로 진행합니다. */
         virtual ~Component() = default;
 
-        /**
-         * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
-         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
-         *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
-         *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
-         *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 직접 부르지 말고 `dispatchBeginPlay` 를 쓴다.
-         *          스폰 전용 초기화(시작 자리 · 시작 각도 · 체력 가득)는 초기화 뒤 코덱 상태를 열고(`DeferredStateRestore::open`) 결과가 `Fresh` 일 때만 한다.
-         *          스냅숏 · 리플레이 키 · 셀 다시 짓기는 코덱 상태를 시작 전에 넣으므로, 받은 인스턴스는 연 값이 곧 그 값이다(언리얼 리플레이가 BeginPlay 뒤 스트림 상태를 넣는 차례).
-         */
-        virtual void onBeginPlay();
-        /** @brief 게임플레이가 끝날 때(플레이 종료, 컴포넌트 해체) 불리는 정리 콜백입니다. `onBeginPlay` 가 불린 인스턴스에만 한 번 불립니다. */
-        virtual void onEndPlay();
-        /**
-         * @brief 아직 시작하지 않았으면 `onBeginPlay` 를 부르고 "시작됨"으로 기록합니다. 삭제 대기 중이면 부르지 않습니다.
-         * @details 게임 스레드에서, 병렬 틱 밖에서만 부른다. "시작됨" 비트가 틱 워커가 읽는 비트(`_bCanEverTick`)와 같은 바이트에 있기 때문이다.
-         */
-        void dispatchBeginPlay();
-        /** @brief 시작했으면 `onEndPlay` 를 부르고 "시작됨"을 지웁니다. 시작한 적이 없으면 아무것도 하지 않습니다. */
-        void dispatchEndPlay();
         /** @brief `onBeginPlay` 가 불렸고 아직 `onEndPlay` 가 불리지 않았으면 true 입니다. */
         bool hasBegunPlay() const { return _bHasBegunPlay == SW_TRUE; }
-        /**
-         * @brief 프레임마다 불리는 주 업데이트 콜백입니다. @p context 가 시간 · 읽기 전용 씬(`getManager`) · 자기 오브젝트(`getSelf`) · 틱 뒤 큐(`deferPostTick`)를 엽니다.
-         * @details 남의 오브젝트 쓰기 · 구조 변경은 `context.deferPostTick` 로 보낸다(`TickContext.h`, `docs/agents/Gameplay.md`).
-         */
-        virtual void onTick( TickContext& context );
-        /** @brief 프레임마다 서브틱별로 불리는 보조 업데이트 콜백입니다. */
-        virtual void onSubTick( uint32 subTickID, TickContext& context );
         // 겹침 · 접촉 · 맞음 · 애니메이션 알림은 가상 함수가 아니다 — 듣는 컴포넌트만 `onRegister` 에서 `GameObjectEvents::listen` 으로 구독한다(`GameObjectEvents.h`).
         // 모든 컴포넌트에 빈 가상 호출을 훑던 유니티식 메시지 대신 언리얼 액터 델리게이트 자리를 골랐다(듣지 않는 컴포넌트에는 비용이 없다).
-        /**
-         * @brief 소유 GameObject 에 붙은 직후 불립니다. 형식이 표시한 씬 레지스트리 목록(`SW_REGISTERED_COMPONENT`)과 내보낸 인터페이스 칸에는 이미 올라 있다.
-         * @details 컴포넌트가 어느 레지스트리에 들어가야 하는지는 컴포넌트 자신이 안다. GameObject 가 `castTo` 로
-         *          타입을 골라 대신 등록해 주면, 레지스트리가 하나 늘 때마다 GameObject 를 고쳐야 하고
-         *          GameObject 가 MeshComponent 같은 하위 타입을 알게 된다.
-         * @param manager 자기가 속한 매니저. 필요한 것(레지스트리, 물리 월드 등)을 여기서 꺼내 보관한다.
-         *        쓸 때마다 소유자를 거슬러 올라가 찾지 않는다. 소유자와의 연결이 이미 끊긴
-         *        파괴 시점에는 그 조회가 엉뚱한 씬을 가리키기 때문이다.
-         */
-        virtual void onRegister( GameObjectManager& manager ) { (void)manager; }
-        /** @brief 씬 레지스트리 목록 안의 칸입니다(`ComponentRegistry::getAll<T>( 칸 )`). 등록된 동안 바뀌지 않아야 한다 — 한 목록을 종류로 나누는 형식(빛)만 재정의한다. */
-        virtual uint32 getRegistryChannel() const { return 0; }
-        /**
-         * @brief 아직 등록하지 않았으면 `onRegister` 를 부르고 "등록됨" 으로 기록합니다(게임 스레드). 직접 부르지 말고 매니저(`GameObjectManager::registerComponent`)를 거친다.
-         * @details 씬을 짓는 배치(`Scene::instantiate`) 안에서는 매니저가 배치 끝까지 미룬다 — 비동기 로드는 씬을 받는 게임 스레드까지(언리얼: 로딩 스레드는
-         *          직렬화만, `OnRegister` · `PostLoad` 는 게임 스레드). 훅은 늘 게임 스레드에서 돈다.
-         */
-        void dispatchRegister( GameObjectManager& manager );
-        /** @brief 등록했으면 씬 레지스트리 목록에서 내린 뒤 `onUnregister` 를 부르고 "등록됨" 을 지웁니다. 등록하기 전에 해체되면(미룬 등록을 받기 전에 씬을 버림) 아무것도 하지 않습니다. */
-        void dispatchUnregister( GameObjectManager& manager );
-        /** @brief `onRegister` 가 불렸고 `onUnregister` 는 아직 불리지 않았으면 true 입니다. */
+        /** @brief `onRegister` 가 불렸고 `onUnregister` 는 아직 불리지 않았으면 true 입니다. 게임 코드가 묻는 수명 상태라 `hasBegunPlay` 와 함께 공개로 둔다. */
         bool isRegistered() const { return _bRegistered == SW_TRUE; }
         /**
          * @brief 실행 중에 다른 쪽이 붙인 파생 컴포넌트로 표시합니다(`GameObject::setTransient` 의 컴포넌트 판 — 언리얼 `RF_Transient` 컴포넌트 · 유니티 `HideFlags.DontSave`). 저장되지 않는 실행 상태입니다.
@@ -461,37 +419,10 @@ namespace sw
         /** @brief 실행 중에 붙은 파생 컴포넌트면 true 입니다(`setTransient`). */
         bool isTransient() const { return _bTransient == SW_TRUE; }
         /**
-         * @brief 저장된 상태를 읽었고 `onPostLoad` 가 같은 배치 끝에 올 것이라 기록합니다. 매니저(`GameObjectManager::postLoadComponent`)만 부른다.
-         * @details 씬을 짓는 배치는 등록을 모두 마친 뒤 로드 뒤 처리를 부른다. 그 사이의 `onRegister` 는 이 표시를 보고 무거운 리소스 빌드를 `onPostLoad` 에 맡긴다
-         *          (언리얼은 `PostLoad` 가 `OnRegister` 보다 먼저라 렌더 상태를 한 번 짓는다 — 여기는 `onPostLoad` 가 같은 배치의 등록을 봐야 해서 순서가 반대다).
-         */
-        void markPostLoadPending() { _bPostLoadPending = SW_TRUE; }
-        /** @brief 로드 뒤 표시를 지우고 `onPostLoad` 를 부릅니다(게임 스레드). 직접 부르지 말고 매니저나 직렬화기를 거친다. */
-        void dispatchPostLoad();
-        /** @brief 이 컴포넌트의 `onPostLoad` 가 아직 오지 않았고 곧 온다면 true 입니다. `onRegister` 가 같은 빌드를 두 번 하지 않게 본다. */
-        bool isPostLoadPending() const { return _bPostLoadPending == SW_TRUE; }
-        /**
          * @brief 상태 코덱(`ComponentStateCodec`)이 준 바이트를 읽은 뒤 불립니다. 늦게 적용하는 컴포넌트(`DeferredStateRestore`)는 적용한 때입니다. @p bRestored 가 false 면 읽기를 거절해 지금 상태 그대로입니다.
          * @details 실린 값은 이미 읽혔다. 여기서는 상태에서 따라 나오는 것(핸들 · 모습 · 캐시)만 다시 세운다. 언리얼 `PostLoad`, 유니티 `OnAfterDeserialize` 자리다.
          */
         virtual void onStateApplied( bool bRestored ) { (void)bRestored; }
-        /**
-         * @brief 소유 GameObject 에서 떨어지기 직전에 불립니다. 등록(`onRegister`) 한 번마다 정확히 한 번 불립니다.
-         * @details 해체는 `GameObjectManager::destroyComponentInstance` 하나를 거치므로 구현이 멱등일 필요는 없다.
-         */
-        virtual void onUnregister( GameObjectManager& manager ) { (void)manager; }
-        /**
-         * @brief 소유 GameObject 의 계층 활성(`isActiveInHierarchy`)이 바뀐 직후 불립니다. 값이 그대로면 불리지 않습니다.
-         * @details 계층 활성에 따라 무언가를 켜고 끄는 컴포넌트가 쓴다. 예를 들어 렌더 프리미티브는 자기 슬롯을 더티로 표시한다.
-         */
-        virtual void onOwnerActiveInHierarchyChanged() {}
-        /**
-         * @brief 월드 원점이 옮겨졌습니다 — 오브젝트 트랜스폼 밖에 든 로컬 월드 자리(지난 프레임 자리 · 날아가는 탄 · 카메라 포즈)를 @p delta 만큼 옮깁니다(게임 스레드 · 틱 밖, `Scene::shiftWorldOrigin`).
-         * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
-         */
-        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
-        /** @brief 컴포넌트가 파괴될 때 불리는 콜백입니다. */
-        virtual void onDestroy();
         /** @brief 프로퍼티가 바뀌었을 때 불리는 콜백입니다. */
         virtual void onPropertyChanged( hashed_string propertyName );
         /**
@@ -529,21 +460,7 @@ namespace sw
          */
         void notifyStateWritten();
 
-        /**
-         * @brief 서브틱을 등록합니다(TickGroup, Phase, Priority 를 지정).
-         * @param interval 주기(초)입니다. 0 이면 매 프레임, 음수나 NaN 이면 오류를 남기고 등록하지 않습니다. 차례의 셈은 주 틱의 주기(`kTickInterval`)와 같습니다.
-         * @details 우선순위는 한 단계 안에서의 순서(0..`kMaxTickPriority`)이고, 넘으면 상한으로 제한한다(경고). 그룹이 유효하지 않으면 등록하지 않고 빈 핸들을 반환한다.
-         *
-         *          서브틱 목록(`_listSubTick`)을 바꾸는 네 함수(등록, 해제, 선행 조건, 활성)는 틱 중이면 변경을 틱 직후로 미룬다(구조 변경 큐이며,
-         *          부른 순서대로 처리하므로 이어서 부른 선행 조건 추가도 등록 뒤에 실행된다). 목록은 이 컴포넌트를 틱하는 워커가 읽는데(64 번부터의 활성 여부,
-         *          자기 틱 안의 등록과 해제), 다른 오브젝트의 틱이 목록을 늘리면 벡터가 다시 할당되어 그 워커가 해제된 메모리를 읽는다. 두 워커가 같은 컴포넌트에
-         *          등록하면 `push_back` 이 겹친다(형제 함수인 `setCanEverTick` 도 같은 이유로 미룬다). 미루더라도 핸들은 바로 반환한다.
-         *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickInfo::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
-         *          내려서, 이번 틱의 남은 항목이 곧바로 건너뛴다.
-         */
-        SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero() );
-        /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
-        bool unregisterSubTick( uint32 subTickID );
+        // 선행 조건 걸기는 공개다 — 무엇이 무엇 뒤에 도는지는 게임 코드가 정한다(언리얼 `AddTickPrerequisiteComponent` 도 공개). 실패는 버리지 않는다(`[[nodiscard]]`).
         /**
          * @brief 서브틱에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
          * @param kind 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
@@ -552,7 +469,7 @@ namespace sw
          *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 서브틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
          *          소유자 없이 만든 핸들(`_objectID` 0)은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        bool addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
+        [[nodiscard]] bool addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
         {
             return subTickID != 0 && addPrerequisite( subTickID, prerequisiteHandle, kind );
         }
@@ -566,14 +483,9 @@ namespace sw
          * @details 선행이 뒤쪽 그룹에 있으면 주 틱이 그 그룹으로 옮겨 가서 돌고, 선행 조건을 가진 주 틱은 일괄 파도 대신 스테이지에서 돈다.
          *          선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
          */
-        bool addTickPrerequisite( const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( 0, prerequisiteHandle, kind ); }
+        [[nodiscard]] bool addTickPrerequisite( const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( 0, prerequisiteHandle, kind ); }
         /** @brief 주 틱의 선행 조건 하나를 제거합니다. 반환 규칙은 `removeSubTickPrerequisite` 와 같습니다. */
         [[nodiscard]] bool removeTickPrerequisite( const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( 0, prerequisiteHandle ); }
-        /**
-         * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
-         * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
-         */
-        const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
         /**
          * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite` · `addSubTickPrerequisite`)으로 등록할 때 씁니다.
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
@@ -590,18 +502,7 @@ namespace sw
                 return ( _subTickActiveMask.load( std::memory_order_relaxed ) & ( 1ULL << subTickID ) ) != 0;
             return isSubTickActiveSlow( subTickID );
         }
-        /** @brief 등록된 서브틱마다 @p func( const SubTickInfo& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
-        template <typename TFunc>
-        void forEachSubTick( TFunc&& func ) const
-        {
-            for ( size_t index = getMainTickSlotCount(); index < _listSubTick.size(); ++index )
-            {
-                func( _listSubTick[index] );
-            }
-        }
 
-        /** @brief 소유자 GameObject 를 설정합니다. */
-        void setOwner( GameObject* pOwner ) { _pOwner = pOwner; }
         /** @brief 컴포넌트를 켜거나 끕니다. */
         void setActive( bool bActive );
         /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
@@ -640,12 +541,6 @@ namespace sw
          *          인라인이다 — 살아 있음은 `TypeInfo` 의 머리(`TypeCastHeader`)라 `TypeInfo.h` 없이 읽는다.
          */
         const TypeInfo* findCachedTypeInfo() const { return _pTypeInfo != nullptr && TypeCastHeader::of( _pTypeInfo ).isAlive() ? _pTypeInfo : getTypeInfo(); }
-        /**
-         * @brief 이 컴포넌트가 (형식 사슬로) 내보내는 리플렉션 인터페이스 @p pInterface 의 포트 주소입니다(`REFLECT_INTERFACE`). 내보내지 않으면 nullptr 입니다.
-         * @details 형식의 합친 인터페이스 표(`TypeInfo::getInterfacesWithBase`)에서 오프셋 하나를 찾는다 — 사슬 걷기가 없다. 형식이 있는 찾기는
-         *          `GameObject::findInterface<I>()` · `ComponentRegistry::getAllInterfaces<I>()` 다(이 함수는 그 둘의 바탕이라 형식을 지운 `void*`).
-         */
-        void* findInterfacePort( const TypeInfo* pInterface ) const;
         /** @brief 소유자 GameObject 를 반환합니다. */
         GameObject* getOwner() const { return _pOwner; }
         /**
@@ -670,8 +565,6 @@ namespace sw
         Duration getTickInterval() const { return _tickInterval; }
         /** @brief 주 틱에 참여하면 true 입니다. */
         bool canEverTick() const { return _bCanEverTick == SW_TRUE; }
-        /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
-        bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
         /**
          * @brief 씬 컴포넌트(트랜스폼을 가진 것)인지 리플렉션 없이 답합니다.
          * @details `castTo<SceneComponent>` 는 가상 호출 하나, 캐시 조회 둘, 조상 테이블 비교로 이루어져 약 8 ns 가 든다. 워커 14개가
@@ -683,32 +576,152 @@ namespace sw
         /** @brief 컴포넌트 고유 ID 를 반환합니다. 붙을 때(`GameObject::attachCreatedComponent`) 매니저의 번호 공간(`ObjectIDAllocatorSubsystem`, 엔진 범위)이 준다. 붙기 전에는 0 입니다. */
         uint64 getComponentID() const { return _componentID; }
 
+        /** @brief 삭제 예정인지 확인합니다. */
+        bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
+        /** @brief 컴포넌트 이름(해시)을 반환합니다. */
+        hashed_string getComponentName() const { return _componentName; }
+        /** @brief 저장된 고정 지역 id 입니다. 0 이면 아직 굳히지 않았다 — 키 · 세이브가 쓰는 값은 `ComponentStableKey::getLocalID` 다. 에디터 붙여넣기 · HLOD 쿠커가 원값을 읽어 공개로 둔다. */
+        uint64 getStoredLocalID() const { return _localID; }
+
+    protected:
+        // 엔진이 부르는 훅은 파생이 재정의만 하고 밖에서는 부르지 않는다(언리얼 `UActorComponent::OnRegister` 는 protected, 유니티 `Update` 는 엔진만 부른다).
+        // 형식을 모르는 디스패치(틱 스케줄러 · 가상 일괄 함수)는 `ReflectAccess<ComponentTickAccessTag>` 를 지난다. 재정의가 public 인 파생은 그 형식으로는 밖에서도 불린다.
+        /**
+         * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
+         * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
+         *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
+         *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
+         *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 부르는 길은 `dispatchBeginPlay` 하나다.
+         *          스폰 전용 초기화(시작 자리 · 시작 각도 · 체력 가득)는 초기화 뒤 코덱 상태를 열고(`DeferredStateRestore::open`) 결과가 `Fresh` 일 때만 한다.
+         *          스냅숏 · 리플레이 키 · 셀 다시 짓기는 코덱 상태를 시작 전에 넣으므로, 받은 인스턴스는 연 값이 곧 그 값이다(언리얼 리플레이가 BeginPlay 뒤 스트림 상태를 넣는 차례).
+         */
+        virtual void onBeginPlay();
+        /** @brief 게임플레이가 끝날 때(플레이 종료, 컴포넌트 해체) 불리는 정리 콜백입니다. `onBeginPlay` 가 불린 인스턴스에만 한 번 불립니다. */
+        virtual void onEndPlay();
+        /**
+         * @brief 프레임마다 불리는 주 업데이트 콜백입니다. @p context 가 시간 · 읽기 전용 씬(`getManager`) · 자기 오브젝트(`getSelf`) · 틱 뒤 큐(`deferPostTick`)를 엽니다.
+         * @details 남의 오브젝트 쓰기 · 구조 변경은 `context.deferPostTick` 로 보낸다(`TickContext.h`, `docs/agents/Gameplay.md`).
+         */
+        virtual void onTick( TickContext& context );
+        /** @brief 프레임마다 서브틱별로 불리는 보조 업데이트 콜백입니다. */
+        virtual void onSubTick( uint32 subTickID, TickContext& context );
+        /**
+         * @brief 소유 GameObject 에 붙은 직후 불립니다. 형식이 표시한 씬 레지스트리 목록(`SW_REGISTERED_COMPONENT`)과 내보낸 인터페이스 칸에는 이미 올라 있다.
+         * @details 컴포넌트가 어느 레지스트리에 들어가야 하는지는 컴포넌트 자신이 안다. GameObject 가 `castTo` 로
+         *          타입을 골라 대신 등록해 주면, 레지스트리가 하나 늘 때마다 GameObject 를 고쳐야 하고
+         *          GameObject 가 MeshComponent 같은 하위 타입을 알게 된다.
+         * @param manager 자기가 속한 매니저. 필요한 것(레지스트리, 물리 월드 등)을 여기서 꺼내 보관한다.
+         *        쓸 때마다 소유자를 거슬러 올라가 찾지 않는다. 소유자와의 연결이 이미 끊긴
+         *        파괴 시점에는 그 조회가 엉뚱한 씬을 가리키기 때문이다.
+         */
+        virtual void onRegister( GameObjectManager& manager ) { (void)manager; }
+        /**
+         * @brief 소유 GameObject 에서 떨어지기 직전에 불립니다. 등록(`onRegister`) 한 번마다 정확히 한 번 불립니다.
+         * @details 해체는 `GameObjectManager::destroyComponentInstance` 하나를 거치므로 구현이 멱등일 필요는 없다.
+         */
+        virtual void onUnregister( GameObjectManager& manager ) { (void)manager; }
+        /** @brief 씬 레지스트리 목록 안의 칸입니다(`ComponentRegistry::getAll<T>( 칸 )`). 등록된 동안 바뀌지 않아야 한다 — 한 목록을 종류로 나누는 형식(빛)만 재정의한다. */
+        virtual uint32 getRegistryChannel() const { return 0; }
+        /**
+         * @brief 소유 GameObject 의 계층 활성(`isActiveInHierarchy`)이 바뀐 직후 불립니다. 값이 그대로면 불리지 않습니다.
+         * @details 계층 활성에 따라 무언가를 켜고 끄는 컴포넌트가 쓴다. 예를 들어 렌더 프리미티브는 자기 슬롯을 더티로 표시한다.
+         */
+        virtual void onOwnerActiveInHierarchyChanged() {}
+        /**
+         * @brief 월드 원점이 옮겨졌습니다 — 오브젝트 트랜스폼 밖에 든 로컬 월드 자리(지난 프레임 자리 · 날아가는 탄 · 카메라 포즈)를 @p delta 만큼 옮깁니다(게임 스레드 · 틱 밖, `Scene::shiftWorldOrigin`).
+         * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
+         */
+        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
+        /** @brief 컴포넌트가 파괴될 때 불리는 콜백입니다. */
+        virtual void onDestroy();
+        /** @brief 이 컴포넌트의 `onPostLoad` 가 아직 오지 않았고 곧 온다면 true 입니다. `onRegister` 가 같은 빌드를 두 번 하지 않게 본다. */
+        bool isPostLoadPending() const { return _bPostLoadPending == SW_TRUE; }
+        // 서브틱은 자기 틱의 갈래다 — 등록 · 해제는 그 컴포넌트 안에서만 한다(언리얼 `FTickFunction` 을 컴포넌트가 제 멤버로 들고 등록하는 자리).
+        /**
+         * @brief 서브틱을 등록합니다(TickGroup, Phase, Priority 를 지정).
+         * @param interval 주기(초)입니다. 0 이면 매 프레임, 음수나 NaN 이면 오류를 남기고 등록하지 않습니다. 차례의 셈은 주 틱의 주기(`kTickInterval`)와 같습니다.
+         * @details 우선순위는 한 단계 안에서의 순서(0..`kMaxTickPriority`)이고, 넘으면 상한으로 제한한다(경고). 그룹이 유효하지 않으면 등록하지 않고 빈 핸들을 반환한다.
+         *
+         *          서브틱 목록(`_listSubTick`)을 바꾸는 네 함수(등록, 해제, 선행 조건, 활성)는 틱 중이면 변경을 틱 직후로 미룬다(구조 변경 큐이며,
+         *          부른 순서대로 처리하므로 이어서 부른 선행 조건 추가도 등록 뒤에 실행된다). 목록은 이 컴포넌트를 틱하는 워커가 읽는데(64 번부터의 활성 여부,
+         *          자기 틱 안의 등록과 해제), 다른 오브젝트의 틱이 목록을 늘리면 벡터가 다시 할당되어 그 워커가 해제된 메모리를 읽는다. 두 워커가 같은 컴포넌트에
+         *          등록하면 `push_back` 이 겹친다(형제 함수인 `setCanEverTick` 도 같은 이유로 미룬다). 미루더라도 핸들은 바로 반환한다.
+         *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickInfo::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
+         *          내려서, 이번 틱의 남은 항목이 곧바로 건너뛴다.
+         */
+        SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero() );
+        /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
+        bool unregisterSubTick( uint32 subTickID );
+
+    private:
+        // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 고치는 장부다. 밖에서 고치면 짝이 어긋난다(표시만 하고 파괴 목록에 넣지 않으면 컴포넌트가 사라지지 않는다).
+        // 언리얼 `UActorComponent` 도 `RegisterComponent` 의 안쪽(`ExecuteRegisterEvents`)과 소유자 연결은 private 이다.
+        /** @brief 버킷 위치(`_poolEntrySlot`)의 "버킷에 없음" 값입니다. */
+        static constexpr uint32 kNotInPoolEntry = 0xFFFFFFFFu;
+
+        /**
+         * @brief 아직 시작하지 않았으면 `onBeginPlay` 를 부르고 "시작됨"으로 기록합니다. 삭제 대기 중이면 부르지 않습니다.
+         * @details 게임 스레드에서, 병렬 틱 밖에서만 부른다. "시작됨" 비트가 틱 워커가 읽는 비트(`_bCanEverTick`)와 같은 바이트에 있기 때문이다.
+         */
+        void dispatchBeginPlay();
+        /** @brief 시작했으면 `onEndPlay` 를 부르고 "시작됨"을 지웁니다. 시작한 적이 없으면 아무것도 하지 않습니다. */
+        void dispatchEndPlay();
+        /**
+         * @brief 아직 등록하지 않았으면 `onRegister` 를 부르고 "등록됨" 으로 기록합니다(게임 스레드). 매니저(`GameObjectManager::registerComponent`)가 부른다.
+         * @details 씬을 짓는 배치(`Scene::instantiate`) 안에서는 매니저가 배치 끝까지 미룬다 — 비동기 로드는 씬을 받는 게임 스레드까지(언리얼: 로딩 스레드는
+         *          직렬화만, `OnRegister` · `PostLoad` 는 게임 스레드). 훅은 늘 게임 스레드에서 돈다.
+         */
+        void dispatchRegister( GameObjectManager& manager );
+        /** @brief 등록했으면 씬 레지스트리 목록에서 내린 뒤 `onUnregister` 를 부르고 "등록됨" 을 지웁니다. 등록하기 전에 해체되면(미룬 등록을 받기 전에 씬을 버림) 아무것도 하지 않습니다. */
+        void dispatchUnregister( GameObjectManager& manager );
+        /**
+         * @brief 저장된 상태를 읽었고 `onPostLoad` 가 같은 배치 끝에 올 것이라 기록합니다. 매니저(`GameObjectManager::postLoadComponent`)만 부른다.
+         * @details 씬을 짓는 배치는 등록을 모두 마친 뒤 로드 뒤 처리를 부른다. 그 사이의 `onRegister` 는 이 표시를 보고 무거운 리소스 빌드를 `onPostLoad` 에 맡긴다
+         *          (언리얼은 `PostLoad` 가 `OnRegister` 보다 먼저라 렌더 상태를 한 번 짓는다 — 여기는 `onPostLoad` 가 같은 배치의 등록을 봐야 해서 순서가 반대다).
+         */
+        void markPostLoadPending() { _bPostLoadPending = SW_TRUE; }
+        /** @brief 로드 뒤 표시를 지우고 `onPostLoad` 를 부릅니다(게임 스레드). 매니저와 상태 묶음(`ObjectStateBatch`)이 부른다. */
+        void dispatchPostLoad();
+        /** @brief 소유자 GameObject 를 설정합니다. 붙이기 · 떼기(`GameObject` · `GameObjectRegistry`)만 바꾼다. */
+        void setOwner( GameObject* pOwner ) { _pOwner = pOwner; }
+        /**
+         * @brief 이 컴포넌트가 (형식 사슬로) 내보내는 리플렉션 인터페이스 @p pInterface 의 포트 주소입니다(`REFLECT_INTERFACE`). 내보내지 않으면 nullptr 입니다.
+         * @details 형식의 합친 인터페이스 표(`TypeInfo::getInterfacesWithBase`)에서 오프셋 하나를 찾는다 — 사슬 걷기가 없다. 형식이 있는 찾기는
+         *          `GameObject::findInterface<I>()` · `ComponentRegistry::getAllInterfaces<I>()` 다(이 함수는 그 둘의 바탕이라 형식을 지운 `void*`).
+         */
+        void* findInterfacePort( const TypeInfo* pInterface ) const;
         /** @brief 삭제 예정(묘비) 표시를 합니다. */
         void markPendingDestroy() { (void)tryMarkPendingDestroy(); } // 이미 표시돼 있어도 된다
-
         /**
          * @brief 삭제 예정 표시를 이 호출이 처음으로 했는지 반환합니다.
          * @details `isPendingDestroy()` 로 확인한 뒤 `markPendingDestroy()` 를 부르는 두 단계는 원자적이지
          *          않다. 두 스레드가 그 사이를 동시에 통과하면 파괴 목록에 같은 포인터가 두 번
          *          들어가고, 풀이 같은 블록을 두 번 반납한다. `onTick` 은 병렬로 실행되므로
          *          (총알 둘이 같은 적을 같은 프레임에 맞히는 경우처럼) 흔히 일어난다. 없애는 쪽은 반드시
-         *          이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다.
+         *          이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다. 파괴(`GameObjectRegistry::destroyComponent`)가 부른다.
          */
         [[nodiscard]] bool tryMarkPendingDestroy() { return _bIsPendingDestroy.exchange( true, std::memory_order_acq_rel ) == false; }
-
-        /** @brief 삭제 예정인지 확인합니다. */
-        bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
         /**
          * @brief 여러 프레임에 나눠 짓는 스트리밍 셀에 들어 아직 드러나지 않았으면 true 입니다(`GameObjectRegistry::stageGameObjects` 만 바꾼다).
          * @details 틱 항목 · 시작(onBeginPlay) · 타입별 순회가 건너뛴다. 등록(onRegister)은 셀을 지은 쪽이 다 지은 뒤에 부른다 — 언리얼 레벨의 AddToWorld 가 끝나 보이게 되기 전과 같다.
          */
         bool isStaged() const { return _bStaged == SW_TRUE; }
-        /** @brief 컴포넌트 이름(해시)을 반환합니다. */
-        hashed_string getComponentName() const { return _componentName; }
-        /** @brief 저장된 고정 지역 id 입니다. 0 이면 아직 굳히지 않았다 — 키 · 세이브가 쓰는 값은 `ComponentStableKey::getLocalID` 다. */
-        uint64 getStoredLocalID() const { return _localID; }
-
-    private:
+        /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
+        bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
+        /**
+         * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
+         * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
+         */
+        const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
+        /** @brief 등록된 서브틱마다 @p func( const SubTickInfo& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
+        template <typename TFunc>
+        void forEachSubTick( TFunc&& func ) const
+        {
+            for ( size_t index = getMainTickSlotCount(); index < _listSubTick.size(); ++index )
+            {
+                func( _listSubTick[index] );
+            }
+        }
         bool isSubTickActiveSlow( uint32 subTickID ) const;
         /** @brief `_listSubTick` 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
         size_t getMainTickSlotCount() const { return ( _listSubTick.empty() == false && _listSubTick.front()._subTickID == 0 ) ? 1 : 0; }
@@ -796,13 +809,21 @@ namespace sw
     struct ComponentTickAccessTag;
 
     /**
-     * @brief 틱 재정의 판정의 통로 — `REFLECT_BODY()` 가 친구로 여는 자리라 protected · private 재정의도 본다.
+     * @brief 틱 재정의 판정과 틱 디스패치의 통로 — `REFLECT_BODY()` 가 친구로 여는 자리라 protected · private 멤버도 본다.
      * @details 예전 트레이트는 바깥(친구가 아닌) 부분 특수화에서 `&T::onTick` 을 물어 protected · private 재정의에서 하드 오류였다(SFINAE 가 아니라 기반 절에서 터졌다).
      *          멤버 포인터의 클래스 형식이 `Component` 면 아무도 재정의하지 않은 것이다. 중간 기반의 private 재정의처럼 이름이 닿지 않으면 재정의한 것으로 친다(생성자의 값을 그대로 둔다).
+     *          틱 스케줄러 · 레지스트리의 TU 지역 도우미(익명 이름공간)는 친구로 적을 수 없어서 protected 훅 · private 장부를 이 통로로 부른다.
      */
     template <>
     struct ReflectAccess<ComponentTickAccessTag>
     {
+        /** @brief 형식을 모르는 컴포넌트의 주 틱을 가상 호출로 부릅니다(틱 스케줄러 · 가상 일괄 함수). */
+        static void tick( Component& comp, TickContext& context ) { comp.onTick( context ); }
+        /** @brief 형식을 모르는 컴포넌트의 서브틱 @p subTickID 를 가상 호출로 부릅니다. */
+        static void subTick( Component& comp, uint32 subTickID, TickContext& context ) { comp.onSubTick( subTickID, context ); }
+        /** @brief 틱 하나의 선행 조건 목록입니다(`Component::findTickPrerequisites`). 틱 레지스트리가 스테이지를 지을 때 읽는다. */
+        static const vector<SubTickPrerequisite>* findTickPrerequisites( const Component& comp, uint32 subTickID ) { return comp.findTickPrerequisites( subTickID ); }
+
         template <typename T>
         static constexpr bool hasOnTickOverride() noexcept
         {

@@ -15,6 +15,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
@@ -674,8 +675,8 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     MainTickLeaderRig           rig{ services, TickPrerequisiteKind::OrderOnly };
     TickModeMainChainTestComponent* pFollower = rig._pFollower;
     SW_EXPECT_FALSE( pFollower->addTickPrerequisite( pFollower->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
-    SW_EXPECT_FALSE( pFollower->unregisterSubTick( 0 ) );
-    const vector<SubTickPrerequisite>* pListPrerequisite = pFollower->findTickPrerequisites( 0 );
+    SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
+    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
@@ -735,14 +736,14 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     pProbe->_onFirstTick              = Delegate<void( Component& )>( [&]( Component& self )
     {
         bAccepted       = self.addTickPrerequisite( leaderHandle, TickPrerequisiteKind::OrderOnly );
-        bListDuringTick = self.findTickPrerequisites( 0 ) != nullptr;
+        bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
     } );
     manager.beginPlay();
     manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( pProbe->_bRanFrozen );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
-    const vector<SubTickPrerequisite>* pListPrerequisite = pProbe->findTickPrerequisites( 0 );
+    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pProbe, 0 );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 

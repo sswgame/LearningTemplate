@@ -84,9 +84,9 @@ namespace sw
                 continue;
             TickContext context{ *element._pObject, turn };
             if ( call._subTickID == 0 )
-                pComp->onTick( context );
+                ReflectAccess<ComponentTickAccessTag>::tick( *pComp, context );
             else
-                pComp->onSubTick( call._subTickID, context );
+                ReflectAccess<ComponentTickAccessTag>::subTick( *pComp, call._subTickID, context );
             ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );
