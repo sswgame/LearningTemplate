@@ -677,8 +677,8 @@ namespace sw
                 }
             }
 
-            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderBatchCooker::cookShadersForPack`). */
-            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, RHIBackend targetFormat, unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin )
+            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderBatchCooker::cookShadersForPack`). */
+            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, RHIBackend targetFormat, PackShaderBinaryMap& outMapBinaryOrigin )
             {
                 outMapBinaryOrigin.clear();
                 for ( const ShaderCookRequest& request : listRequest )
@@ -688,8 +688,9 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    vector<ShaderCookRequest::OriginAssets>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
-                    listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
+                    PackShaderBinary& binary = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
+                    binary._sourceID         = PathText::normalizePath( request._shaderPath ).str();
+                    binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
         };
@@ -738,7 +739,7 @@ namespace sw
     }
 
     bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
-                                                unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem )
+                                                PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem )
     {
         using Internal = ShaderBatchCookerInternal;
         vector<ShaderCookRequest> listRequest;
@@ -824,16 +825,15 @@ namespace sw
 
     void ShaderBatchCooker::collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain )
     {
-        static constexpr string_view kShadersSuffix = "/shaders";
         outListDomain.clear();
         unordered_set<string> uniqueDomain; // 목록은 처음 나온 순서를 지키고, 있는지는 집합으로 본다(요청 수 × 도메인 수를 훑지 않는다)
         for ( const ShaderCookRequest& request : listRequest )
         {
-            const ShaderSourceID        source{ request._shaderPath }; // 폴더 값은 이 객체의 글을 가리킨다
-            const optional<string_view> shadersFolder = source.getShadersFolder();
-            if ( shadersFolder.has_value() == false || StringUtil::endsWith( *shadersFolder, kShadersSuffix ) == false )
+            const ShaderSourceID        source{ request._shaderPath }; // 도메인 값은 이 객체의 글을 가리킨다
+            const optional<string_view> sourceDomain = source.getDomain();
+            if ( sourceDomain.has_value() == false )
                 continue;
-            string domain{ shadersFolder->substr( 0, shadersFolder->size() - kShadersSuffix.size() ) };
+            string domain{ *sourceDomain };
             if ( uniqueDomain.insert( domain ).second )
                 outListDomain.push_back( std::move( domain ) );
         }

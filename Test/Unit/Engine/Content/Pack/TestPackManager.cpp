@@ -175,21 +175,43 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
     SW_EXPECT_TRUE( packs.getPacksFolder().empty() );
 }
 
-SW_TEST_CASE( PackManagerTest, PackOutsideTheSearchPriorityNeedsAnExplicitPriority )
+/**
+ * @brief [PackManagerTest] 기본 우선순위는 팩 헤더 칸(매니페스트 `mountPriority`)이다 — 파일 이름 · 도메인 이름과 상관없고, 밝힌 우선순위가 칸을 이긴다. 패치 팩은 밝혀야 붙는다
+ * @details 변이: 이름 판정(도메인을 검색 우선순위 토큰과 `_` · `/` 접두로 맞추기, `patch_<토큰>` 파일 이름 +500)으로 돌아가면 우선순위 단언과 패치 FALSE 단언이 진다.
+ */
+SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
 {
-    // 우선순위 목록(game · common · engine · editor)에 없는 도메인은 기본 우선순위를 정할 수 없다 — 말없이 가장 낮게 붙이지 않는다.
-    using Internal          = TestPackManagerInternal;
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
-    const AbsolutePath dlc  = root.join( "seasonal.pack" );
+    const AbsolutePath root     = test::makeScratchPath( "Packs" );
+    const AbsolutePath extra    = root.join( "patch_engine.pack" ); // 이름은 패치처럼 보여도 도메인 팩이다
+    const AbsolutePath patch    = root.join( "patch_game.pack" );
+    PackWriterDesc     extraDesc = PackTestUtil::makeDesc( "engine_extra" );
+    extraDesc._mountPriority     = 2500;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
-    SW_REQUIRE_TRUE( Internal::writePack( dlc, "dlc/winter", {
-                                                                 { "maps/snow.txt", "snow" }
-    } ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( extra, extraDesc, { { "a.txt", vector<uint8>{ 'a' } } } ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( patch, {}, { { "game/hub/b.txt", "b" } } ) );
 
-    SW_EXPECT_LOG( "Pack.NoPriority" );
     PackManager packs;
-    SW_EXPECT_FALSE( packs.mountPack( dlc ) );
-    SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) ); // 밝힌 우선순위로는 붙는다
+    SW_REQUIRE_TRUE( packs.mountPack( extra ) );
+    SW_EXPECT_EQUAL( int32{ 2500 }, packs.getTopPriority() );
+    SW_REQUIRE_TRUE( packs.mountPack( extra, 7 ) ); // 같은 팩을 밝힌 우선순위로 다시 붙이면 바꿔 끼운다
+    SW_EXPECT_EQUAL( int32{ 7 }, packs.getTopPriority() );
+    SW_EXPECT_LOG( "Pack.PatchNoPriority" );
+    SW_EXPECT_FALSE( packs.mountPatchPack( patch, 0, {} ) );
+}
+
+/** @brief [PackManagerTest] 도메인 팩 쓰기는 마운트 우선순위가 없으면 지고, 패치 팩 쓰기는 우선순위가 있으면 진다 — 차례 없는 도메인 팩 · 차례를 스스로 정하는 패치 팩이 생기지 않는다 */
+SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsKind )
+{
+    const AbsolutePath root        = test::makeScratchPath( "Packs" );
+    PackWriterDesc     domainDesc  = PackTestUtil::makeDesc( "dlc/winter" );
+    domainDesc._mountPriority      = 0;
+    PackWriterDesc     patchDesc   = PackTestUtil::makeDesc( "" );
+    patchDesc._mountPriority       = 1;
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    PackStreamWriter domainWriter;
+    SW_EXPECT_FALSE( domainWriter.open( root.join( "seasonal.pack" ), domainDesc ).has_value() );
+    PackStreamWriter patchWriter;
+    SW_EXPECT_FALSE( patchWriter.open( root.join( "fix.pack" ), patchDesc ).has_value() );
 }
 
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.

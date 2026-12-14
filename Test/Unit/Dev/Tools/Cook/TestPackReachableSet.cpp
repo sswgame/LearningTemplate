@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
@@ -18,6 +19,7 @@
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 
@@ -697,12 +699,15 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFileHashIDNamesOneEntry )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
 }
 
-/** @brief [PackReachabilityTest] 스테이징 산출물은 원본이 쓰일 때만 담는다 — 같은 줄기의 원본, 셰이더는 가장 긴 줄기. 원본을 가릴 수 없는 것(스탬프 · 원본 없는 산출물)은 담는다 */
+/**
+ * @brief [PackReachabilityTest] 스테이징 산출물은 원본이 쓰일 때만 담는다 — 같은 줄기의 원본, 셰이더 바이너리는 요청 표가 적은 원본. 원본을 가릴 수 없는 것(스탬프 · 원본 없는 산출물)은 담는다
+ * @details 변이: 바이너리 이름을 `_` 로 잘라 가장 긴 줄기를 원본으로 보면, 쓰는 `post.hlsl` 의 `bloom_downsample` 진입점 바이너리가 쓰지 않는 `post_bloom.hlsl` 의 것으로 잡혀 빠진다.
+ */
 SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
 {
     PackReachableSet reach;
     reach._setIncluded.insert( "game/x/maps/used.scene.xml" );
-    reach._setReferencedExcluded.insert( "engine/shaders/post_bloom.hlsl" );
+    reach._setReferencedExcluded.insert( "engine/shaders/post.hlsl" );
 
     vector<PackDomainSources> listSources;
     PackDomainSources&        gameSources = listSources.emplace_back();
@@ -713,20 +718,25 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     engineSources._domain            = "engine";
     engineSources._listExistingID.push_back( "engine/shaders/post.hlsl" );
     engineSources._listExistingID.push_back( "engine/shaders/post_bloom.hlsl" );
-    engineSources._listExistingID.push_back( "engine/shaders/matgraph/fog.hlsl" );
+
+    // 앞이 같은 두 바이너리: `post.hlsl` 의 `bloom_downsample` 진입점(`post_bloom_downsample`)과 `post_bloom.hlsl` 의 기본 진입점.
+    const string        usedBinary   = ShaderCooker::computeBinaryFileName( "post", ShaderStage::Pixel, "bloom_downsample", 0, ".dxil" );
+    const string        unusedBinary = ShaderCooker::computeBinaryFileName( "post_bloom", ShaderStage::Pixel, "", 0, ".dxil" );
+    const string        usedPath     = PathText::joinPath( "shaders/bin/dx12", usedBinary );
+    const string        unusedPath   = PathText::joinPath( "shaders/bin/dx12", unusedBinary );
+    PackShaderBinaryMap mapBinary;
+    mapBinary[PathText::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
+    mapBinary[PathText::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post_bloom.hlsl";
 
     PackStagedSelection staged;
-    staged.build( listSources, reach );
+    staged.build( listSources, reach, mapBinary );
     SW_EXPECT_TRUE( staged.isSelected( "game/x", "maps/used.scene.bin" ) );
     SW_EXPECT_TRUE( staged.isSelected( "game/x", "maps/used.preload.json" ) );
     SW_EXPECT_FALSE( staged.isSelected( "game/x", "maps/unused.scene.bin" ) );
     SW_EXPECT_TRUE( staged.isSelected( "game/x", "registry/generated.bin" ) ); // 원본이 없다
-    SW_EXPECT_TRUE( staged.isSelected( "engine", "shaders/bin/dx12/post_bloom_ps.dxil" ) );
-    SW_EXPECT_TRUE( staged.isSelected( "engine", "shaders/bin/dx12/post_bloom_ps_0076c9bf.dxil" ) );
-    SW_EXPECT_FALSE( staged.isSelected( "engine", "shaders/bin/dx12/post_vs.dxil" ) );
-    SW_EXPECT_FALSE( staged.isSelected( "engine", "shaders/bin/dx12/fog_ps.dxil" ) );
-    SW_EXPECT_TRUE( staged.isSelected( "engine", "shaders/bin/dx12/reflection.manifest" ) );
-    SW_EXPECT_TRUE( staged.isSelected( "engine", "shaders/bin/dx12/reflection.manifest" ) );
+    SW_EXPECT_TRUE( staged.isSelected( "engine", usedPath ) );
+    SW_EXPECT_FALSE( staged.isSelected( "engine", unusedPath ) );
+    SW_EXPECT_TRUE( staged.isSelected( "engine", "shaders/bin/dx12/reflection.manifest" ) ); // 요청 밖
 }
 
 /**

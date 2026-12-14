@@ -30,4 +30,18 @@ SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
     SW_EXPECT_TRUE( listDomain.empty() );
 }
 
+/**
+ * @brief [ShaderCookDomainsTest] `shaders` 칸을 대문자로 적어도 그 도메인이 나온다 — 칸 판정(`ShaderSourceID::getShadersFolder`)과 같은 규칙이다
+ * @details 변이: `"/shaders"` 접미를 대소문자 구분으로 떼면 `game/hub/Shaders/…` 의 도메인이 빠져 그 도메인 쿠킹본 판정이 조용히 건너뛰어진다.
+ */
+SW_TEST_CASE( ShaderCookDomainsTest, ShadersFolderCaseDoesNotDropTheDomain )
+{
+    vector<ShaderCookRequest> listRequest( 1 );
+    listRequest[0]._shaderPath = "game/hub/Shaders/demo.hlsl";
+    vector<string> listDomain;
+    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
+    const vector<string> listExpected{ "game/hub" };
+    SW_EXPECT_TRUE( listDomain == listExpected );
+}
+
 SW_TEST_FILE_END()

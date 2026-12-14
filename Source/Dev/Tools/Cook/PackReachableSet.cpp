@@ -21,7 +21,6 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Object/Component/DeclarationTableSubsystem.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
@@ -68,11 +67,11 @@ namespace sw
                 return string( builder.view() );
             }
 
-            /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 셰이더 표의 도메인 · 줄기, 불린 항목의 이름 공간 · id)입니다. */
-            static string makeTabKey( string_view domain, string_view stem )
+            /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
+            static string makeTabKey( string_view first, string_view second )
             {
                 StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "%#\t%#", domain, stem );
+                builder.appendFormat( "%#\t%#", first, second );
                 return string( builder.view() );
             }
 
@@ -920,24 +919,24 @@ namespace sw
         return traversal._bFailed == SW_FALSE;
     }
 
-    void PackStagedSelection::build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach )
+    void PackStagedSelection::build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary )
     {
+        const auto isUsed = [&reach]( const string& assetID )
+        { return ContainerUtil::contains( reach._setIncluded, assetID ) || ContainerUtil::contains( reach._setReferencedExcluded, assetID ); };
         _mapSourceStem.clear();
-        _mapShaderStem.clear();
+        _setUnusedShaderBinary.clear();
         for ( const PackDomainSources& sources : listSources )
         {
-            const string domain = PathText::normalizePath( sources._domain ).str();
             for ( const string& assetID : sources._listExistingID )
             {
-                const bool bUsed     = ContainerUtil::contains( reach._setIncluded, assetID ) || ContainerUtil::contains( reach._setReferencedExcluded, assetID );
-                bool&      bStemUsed = _mapSourceStem.try_emplace( PackReachabilityInternal::makeSourceStemKey( assetID ), false ).first->second;
-                bStemUsed            = bStemUsed || bUsed;
-                if ( ShaderSourceAsset::kAssetType.findSuffix( assetID ) == nullptr )
-                    continue; // 바이너리는 원본(`ShaderSourceAsset`)마다 나온다 — include 조각(`ShaderIncludeAsset`)은 쿠킹 입력일 뿐이다
-                const string_view fileName    = PackReachabilityInternal::getFileName( assetID );
-                bool&             bShaderUsed = _mapShaderStem.try_emplace( PackReachabilityInternal::makeTabKey( domain, PackReachabilityInternal::getFirstStem( fileName ) ), false ).first->second;
-                bShaderUsed                   = bShaderUsed || bUsed;
+                bool& bStemUsed = _mapSourceStem.try_emplace( PackReachabilityInternal::makeSourceStemKey( assetID ), false ).first->second;
+                bStemUsed       = bStemUsed || isUsed( assetID );
             }
+        }
+        for ( const auto& [binaryID, binary] : mapShaderBinary )
+        {
+            if ( isUsed( binary._sourceID ) == false )
+                _setUnusedShaderBinary.insert( binaryID );
         }
     }
 
@@ -945,18 +944,7 @@ namespace sw
     {
         const string assetID = AssetPaths::makeAssetID( domain, relativePath );
         if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
-        {
-            const string      normalizedDomain = PathText::normalizePath( domain ).str();
-            const string_view fileName         = PackReachabilityInternal::getFileName( assetID );
-            // 가장 긴 줄기부터 - `post_bloom_ps` 는 `post` 가 아니라 `post_bloom` 의 것이다.
-            for ( size_t underscore = fileName.rfind( '_' ); underscore != string_view::npos && underscore > 0; underscore = fileName.rfind( '_', underscore - 1 ) )
-            {
-                const auto itStem = _mapShaderStem.find( PackReachabilityInternal::makeTabKey( normalizedDomain, fileName.substr( 0, underscore ) ) );
-                if ( itStem != _mapShaderStem.end() )
-                    return itStem->second;
-            }
-            return true; // 스탬프 · 반사 목록 같은 폴더 공용 파일
-        }
+            return ContainerUtil::contains( _setUnusedShaderBinary, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
         const auto itSource = _mapSourceStem.find( PackReachabilityInternal::makeSourceStemKey( assetID ) );
         return itSource == _mapSourceStem.end() || itSource->second;
     }

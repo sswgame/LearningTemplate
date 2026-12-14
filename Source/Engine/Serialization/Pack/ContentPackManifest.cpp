@@ -70,9 +70,12 @@ namespace sw
 
         auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
         if ( bHeadRead == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\"", sourceName } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and mountPriority=\"<number>\"", sourceName } );
+        if ( head._mountPriority < 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the mountPriority of the pack manifest is negative", sourceName } );
         ContentPackManifest manifest;
         manifest._bAutomationOnly = head._bAutomationOnly;
+        manifest._mountPriority   = head._mountPriority;
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( child.isElement() == false )

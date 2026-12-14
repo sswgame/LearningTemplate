@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="0b1410af563032bcc86c4e5efdb2f16c"?>
 <!-- 게임 팩 shooter3d 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack>
+<ContentPack mountPriority="4000">
   <Data kind="minigame" owner="shooter3d" asset="9628cfd433854b41afc5177d6a7e4457"/>
   <Data kind="minigame" owner="shooter3d_floormatch" asset="fe94a59815d14de1bd3e305bbc017a94"/>
   <Data kind="minigame" owner="shooter3d_footplacement" asset="0db17e55920a4917961e6f513b1334b5"/>

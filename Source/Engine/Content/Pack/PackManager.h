@@ -76,7 +76,7 @@ namespace sw
         /**
          * @brief .pack 파일을 VFS 에 마운트합니다.
          * @param packFilePath .pack 파일의 실제 경로
-         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩의 마운트 도메인과 검색 우선순위(`AssetPaths::getSearchPriority`)로 정합니다
+         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 적은 팩 매니페스트 `mountPriority`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
         [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
@@ -84,6 +84,7 @@ namespace sw
          * @brief 패치 팩(팩 단위 차분 배포)을 마운트합니다. 팩이 담은 바뀐 파일이 아래 팩을 덮고, @p listRemovedPath 의 경로는 아래 팩에 있어도 없는 것으로 봅니다.
          * @details 지움 목록은 패치 목록 파일(`PackPatchManifest::_listRemovedPath`)에서 온다. 지운 경로는 전체 가상 경로이며 도메인 팩의 도메인을 뗀 항목도 가린다.
          *          낱개 파일(`setContentSource`)은 가리지 않는다 — 패치는 배포 구성(팩만 읽음)의 일이다.
+         * @param priority 우선순위 가중치(덮을 팩들보다 높게). 패치 팩은 도메인이 없어 기본값을 정할 수 없으므로 0 이하면 오류로 붙이지 않는다(`Pack.PatchNoPriority`)
          * @param pTrust 서명 채널이면 서명을 확인한 목록의 색인 요약(`PackPatchManifest::verify`). 있으면 리더가 색인 · 블록 요약을 견준다(`PackReader::open`)
          * @return 마운트에 성공하면 true 입니다(`mountPack` 과 같은 실패 규칙).
          */
