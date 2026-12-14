@@ -102,6 +102,13 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::addImpulse( const float3& worldVelocity )
     {
+        // 개발 명령(Exec) · 맞음이 넘긴 값이다. NaN · 무한이 한 번 들면 지글 입자 속도가 다시 돌아오지 않는다.
+        const bool bFinite = MathUtil::isFinite( worldVelocity._x ) && MathUtil::isFinite( worldVelocity._y ) && MathUtil::isFinite( worldVelocity._z );
+        if ( bFinite == false )
+        {
+            SW_LOG_ERROR_ID( "BodyDynamics.ImpulseNotFinite", "'%#': 유한하지 않은 지글 충격을 버린다", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            return;
+        }
         _pendingImpulse += worldVelocity;
     }
 
@@ -142,7 +149,9 @@ namespace sw
         const SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             strength = MathUtil::max( strength, pAnimator->getCurveValue( trigger ) );
-        return strength;
+        // 세기는 0..1 이다(데이터의 비율은 "방아쇠 1 에서 초당 줄기 수"). 자르지 않으면 개발 명령 `triggerFluid` 의 큰 값 · 무한이 줄기 쌓기를
+        // 수억 번 돌리거나 `RateAccumulator::add` 에서 멈추고, NaN 은 동공 크기로 번진다. 겹친 커브의 합도 같은 길이다.
+        return MathUtil::saturate( strength );
     }
 
     void CharacterBodyDynamicsComponent::applyProfile( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef* pProfile, uint64 resolvedHash )
