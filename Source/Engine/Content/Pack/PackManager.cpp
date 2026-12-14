@@ -31,77 +31,22 @@ namespace sw
     {
         struct PackManagerInternal
         {
-            static constexpr int32 kPriorityStep       = 1000; ///< 우선순위 토큰 한 칸
-            static constexpr int32 kPatchPriorityBonus = 500;  ///< patch_ 팩은 대상 모듈보다 반 칸 위
+            static constexpr int32 kPriorityStep = 1000; ///< 우선순위 토큰 한 칸
 
             /**
-             * @brief 팩 파일 이름이 우선순위 토큰과 맞는지 대소문자를 무시하고 판별합니다(할당 없음).
-             * @param stem 마운트 도메인(예: "engine", "game/hub", "dlc/winter") 또는 패치 팩 파일 이름(확장자 제외. 예: "patch_game")
-             * @param token 검색 우선순위 토큰(예: "game", "dlc", "engine")
+             * @brief 도메인 팩의 기본 마운트 우선순위입니다. 팩이 적은 마운트 도메인 @p mountDomain 이 검색 우선순위(@p listPriority, 앞이 높다)의 토큰과 같거나
+             *        그 아래(구간 경계, `game/hub` 는 `game`)면 그 토큰의 칸입니다.
+             * @return 맞는 토큰이 없으면 0 이고 부르는 쪽이 오류로 붙이지 않는다(언리얼 DLC pak 도 우선순위를 밝혀 붙인다). 파일 이름은 보지 않는다.
              */
-            static bool matchesTokenCaseInsensitive( string_view stem, string_view token )
+            static int32 computeDomainPriority( string_view mountDomain, const vector<string>& listPriority )
             {
-                if ( stem.empty() || token.empty() )
-                    return false;
-
-                if ( StringUtil::equals( stem, token, TextCase::IgnoreCase ) )
-                    return true;
-
-                // token + '_' 또는 token + '.' 접두사와 맞춰 본다
-                if ( stem.size() > token.size() && StringUtil::startsWith( stem, token, TextCase::IgnoreCase ) )
-                {
-                    const utf8 delimiter  = stem[token.size()];
-                    const bool bTokenEnds = delimiter == '_' || delimiter == '.' || delimiter == '/';
-                    if ( bTokenEnds )
-                        return true;
-                }
-
-                return false;
-            }
-
-            /**
-             * @brief EngineConfig 의 에셋 우선순위 목록(listPriority)으로 팩의 기본 마운트 우선순위를 계산합니다(할당 없음).
-             * @return 우선순위입니다. 목록이 비었거나 도메인이 목록의 어느 토큰과도 맞지 않으면 0 - 부르는 쪽이 오류로 붙이지 않는다.
-             *         예전에는 맞지 않는 팩(목록에 없는 `dlc/<이름>`)이 말없이 가장 낮은 우선순위로 붙어 무엇도 덮지 못했다(언리얼 DLC pak 도 우선순위를 밝혀 붙인다).
-             */
-            static int32 computePackDefaultPriority( string_view packFileName, string_view mountDomain, const vector<string>& listPriority )
-            {
-                // 도메인 팩은 마운트 도메인으로, 패치 팩(도메인 없음)은 파일 이름(`patch_<대상>`)으로 정한다.
-                string_view stem = mountDomain;
-                if ( stem.empty() )
-                {
-                    const string_view fileName = PathText::getFileNamePart( packFileName );
-                    stem                       = PathText::removeExtension( fileName );
-                }
-                if ( stem.empty() )
-                    return 0;
-
-                const vector<string>& listPriorityEffective = listPriority;
-                const size_t          priorityCount         = listPriorityEffective.size();
-
-                // 1. listPriorityEffective 순서대로 맞는 토큰을 찾는다(앞쪽 인덱스일수록 우선순위가 높다)
+                const size_t priorityCount = listPriority.size();
                 for ( size_t index = 0; index < priorityCount; ++index )
                 {
-                    const string_view token{ listPriorityEffective[index] };
-                    if ( matchesTokenCaseInsensitive( stem, token ) )
+                    const string_view token{ listPriority[index] };
+                    if ( StringUtil::equals( mountDomain, token, TextCase::IgnoreCase ) || AssetPaths::isUnderDomain( mountDomain, token ) )
                         return static_cast<int32>( priorityCount - index ) * kPriorityStep;
                 }
-
-                // 2. 패치 접두사(patch_)가 붙으면 대상 모듈 우선순위에 500 을 더한다
-                if ( stem.size() >= 6 && StringUtil::startsWith( stem, "patch_", TextCase::IgnoreCase ) )
-                {
-                    const string_view subStem = stem.substr( 6 );
-                    for ( size_t index = 0; index < priorityCount; ++index )
-                    {
-                        const string_view token{ listPriorityEffective[index] };
-                        if ( matchesTokenCaseInsensitive( subStem, token ) )
-                            return static_cast<int32>( priorityCount - index ) * kPriorityStep + kPatchPriorityBonus;
-                    }
-                    // 대상 모듈이 없는 단독 핫픽스 팩(가장 높은 우선순위)
-                    return static_cast<int32>( priorityCount + 1 ) * kPriorityStep;
-                }
-
-                // 3. 맞는 우선순위 토큰이 없다 - 우선순위를 정할 수 없다
                 return 0;
             }
 
@@ -364,9 +309,15 @@ namespace sw
             return false;
         }
 
+        // 패치 팩은 도메인이 없어 덮을 차례를 스스로 말하지 못한다 — 패치 사슬 · 모드 순서를 아는 쪽이 밝힌다(`mountPatchChain` · `ModSession`).
+        if ( bPatch && priority <= 0 )
+        {
+            SW_LOG_ERROR_ID( "Pack.PatchNoPriority", "Patch pack %# needs an explicit priority above the packs it covers (its file name does not set one) - not mounted", packFilePath.str() );
+            return false;
+        }
         int32 effectivePriority = priority;
         if ( effectivePriority <= 0 )
-            effectivePriority = PackManagerInternal::computePackDefaultPriority( packFilePath.str(), mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
+            effectivePriority = PackManagerInternal::computeDomainPriority( mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
         if ( effectivePriority <= 0 )
         {
             SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') matches no token of the asset search priority - add it to EngineConfig._listAssetSearchPriority or mount it with a priority",

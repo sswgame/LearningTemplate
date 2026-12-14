@@ -192,6 +192,36 @@ SW_TEST_CASE( PackManagerTest, PackOutsideTheSearchPriorityNeedsAnExplicitPriori
     SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) ); // 밝힌 우선순위로는 붙는다
 }
 
+/**
+ * @brief [PackManagerTest] 기본 우선순위는 마운트 도메인의 구간으로만 정한다 — 토큰 뒤에 `_` 가 붙은 도메인이나 `patch_<토큰>` 파일 이름은 우선순위를 주지 않는다
+ * @details 변이: 이름 판정(토큰 + `_` · `.` 접두, `patch_` 접두 +500)으로 돌아가면 두 FALSE 단언이 진다.
+ */
+SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromTheMountDomainOnly )
+{
+    using Internal          = TestPackManagerInternal;
+    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath near = root.join( "engine_extra.pack" );
+    const AbsolutePath hub  = root.join( "hub.pack" );
+    const AbsolutePath fix  = root.join( "patch_engine.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( near, "engine_extra", {
+                                                                    { "a.txt", "a" }
+    } ) );
+    SW_REQUIRE_TRUE( Internal::writePack( hub, "game/hub", {
+                                                               { "b.txt", "b" }
+    } ) );
+    SW_REQUIRE_TRUE( Internal::writePack( fix, {
+    },
+                                          { { "engine/a.txt", "c" } } ) );
+
+    PackManager packs;
+    SW_EXPECT_TRUE( packs.mountPack( hub ) ); // `game` 토큰 아래 도메인
+    SW_EXPECT_LOG( "Pack.NoPriority" );
+    SW_EXPECT_FALSE( packs.mountPack( near ) );
+    SW_EXPECT_LOG( "Pack.PatchNoPriority" );
+    SW_EXPECT_FALSE( packs.mountPatchPack( fix, 0, {} ) );
+}
+
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.
 SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
 {
