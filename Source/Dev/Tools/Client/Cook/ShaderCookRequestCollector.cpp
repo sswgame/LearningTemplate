@@ -599,6 +599,12 @@ namespace sw
                 const vector<string> listLayoutDefine = material.getShaderLayoutDefines();
                 appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listLayoutDefine, variant._listOrigin );
                 appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listLayoutDefine, variant._listOrigin );
+                // 후처리 머티리얼은 define 없는 풀스크린 PSO 로 그린다(`FramePostProcessMaterials` 의 확장 프로그램 PSO). 메시 패스와 곱하지 않으므로 그 VS · PS 는 여기서 굽는다.
+                if ( material.getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
+                {
+                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, {}, variant._listOrigin );
+                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, {}, variant._listOrigin );
+                }
             }
 
             /**
@@ -687,7 +693,7 @@ namespace sw
                         // 패스가 그리지 않는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼)은 런타임도 변형을 만들지 않는다.
                         if ( passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
                             continue;
-                        // 후처리 머티리얼은 메시에 붙지 않는다 — 풀스크린 VS · PS(정의 없는 변형, 4 단계)만 쓴다(`FramePostProcessMaterials` 의 확장 프로그램 PSO).
+                        // 후처리 머티리얼은 메시에 붙지 않는다 — 풀스크린 VS · PS(define 없는 후처리 변형, 4 단계)만 쓴다(`FramePostProcessMaterials` 의 확장 프로그램 PSO).
                         if ( VectorUtil::contains( variant._listDefine, string( kMaterialDomainPostProcessDefine ) ) )
                             continue;
                         // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
