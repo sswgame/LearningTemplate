@@ -416,7 +416,8 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
 
     ZoneProfile nav;
     nav._listModule.push_back( ZoneFixture::makeModule( "mud", "NavArea", {
-                                                                              { "cost", "zoneAttribute(Target, FireResist)" }
+                                                                              { "area",                               "Mud"},
+                                                                              { "cost", "zoneAttribute(Target, FireResist)"}
     } ) );
     SW_EXPECT_LOG( "Zone.NavAreaReadsTarget" );
     SW_EXPECT_FALSE( compiled.compile( nav, "test", &fixture._catalog ) );
@@ -776,6 +777,7 @@ SW_TEST_CASE( ZoneTest, VolumeWithEmptyShapeDoesNotRun )
     ZoneVolumeComponent* pVolume = pSwamp->addComponent<ZoneVolumeComponent>();
     pVolume->configure( "", ZoneVolumeShape::Box, float3{ 0.0f, 1.0f, 1.0f } );
     SW_EXPECT_LOG( "Zone.VolumeShapeEmpty" );
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 프로필 없이 코드로 만든 볼륨이다
     manager.beginPlay();
     SW_EXPECT_FALSE( pVolume->isReady() );
     manager.endPlay();
