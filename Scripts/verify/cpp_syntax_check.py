@@ -99,7 +99,8 @@ from common.verify_config import MemoryAdmission
 from generators.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generators.generator_output import GeneratorError, find_generators, write_generated_file
 from generators.module_layer_guards import collect_all_module_layer_guards
-from generators.target_guards import CLIENT_GUARD_NAME, DEV_ALLOW_FOLDER_NAME, GUARD_FOLDER_NAME, MODULE_KINDS, RULE_FILE as TARGET_RULE_FILE, SERVER_GUARD_NAME, get_guard_name, write_guard_set, write_target_guard_folders
+from generators.target_guards import (CLIENT_GUARD_NAME, DEV_ALLOW_FOLDER_NAME, GUARD_FOLDER_NAME, MODULE_KINDS, RULE_FILE as TARGET_RULE_FILE, SERVER_GUARD_NAME, get_guard_name,
+                                      read_guard_units, write_guard_set, write_target_guard_folders)
 from common.config_file import require_config, require_value
 from common.cpp_text import is_reflection_input
 from common.module_manifest import read_module_manifests
@@ -118,7 +119,7 @@ OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
 #: 본 트리 빌드 폴더 안의 가드 자리(`<빌드>/generated/sw/<X>Guards` 층 가드, `<빌드>/guards` 타깃 가드). 워크트리는 자기 표로 다시 만든 폴더로 바꾼다.
 LAYER_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=generated[/\\]sw[/\\]\w*Guards\b)"
 TARGET_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + r"[/\\])"
-#: 타깃 가드는 7 만여 장이라 처음 쓰는 데 9 분쯤 걸린다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초). 입력 표가 main 과 같으면 본 트리 것을 읽는다.
+#: 타깃 가드(단위 폴더 1 만 3 천여 장)를 처음 쓰는 값을 아끼려고 입력 표가 main 과 같으면 본 트리 것을 읽는다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초).
 #: shortcut: 이 트리에만 있는 새 헤더의 타깃 가드는 없다 — 새 헤더를 다른 타깃이 include 하는 위반은 통합 빌드가 본다.
 TARGET_RULE_BASE = "main"
 TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", "Config/Rules/Build/TargetFolders.json", ":(glob)Source/**/*.module.json")
@@ -137,10 +138,10 @@ ERROR_PATTERN = re.compile(r"(?::| )(?:fatal )?error: ")
 MAX_ERRORS_PER_UNIT = 5
 #: 모듈 안 층 가드(`generated/sw/CoreLayerGuards/layer3` 류). 빌린 TU 의 층이 헤더의 층과 다를 수 있어 헤더 모드에서 뺀다. 층 검사는 TU 모드가 한다.
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
-#: 층 표 모듈의 층 가드 자리(`…/generated/sw/EngineLayerGuards/layer3`). DB 명령의 층은 본 트리를 지을 때의 표라
+#: 층 표 모듈의 층 가드 include 한 개(`-I…/generated/sw/EngineLayerGuards/layer3`, 층 3 헤더의 가드). DB 명령의 층은 본 트리를 지을 때의 표라
 #: 옮긴 파일 · 키를 바꾼 파일은 이 트리의 표와 다르다. TU 를 고를 때 파일마다 이 트리의 표로 다시 고른다(`retarget_layer_guard`).
-MODULE_LAYER_GUARD_PATTERN = re.compile(r"(?<=[/\\]generated[/\\]sw[/\\])(Core|Engine|GameFramework|Editor)LayerGuards([/\\])layer\d+")
-#: 타깃 가드 include 한 개(`-I<빌드>/guards/kit` · `…/guards/module/Game_X`). 첫째 묶음은 `guards` 까지의 앞머리, 둘째는 가드 이름이다.
+MODULE_LAYER_GUARD_PATTERN = re.compile(r"\s-I(?P<prefix>\S*?[/\\]generated[/\\]sw[/\\])(?P<module>Core|Engine|GameFramework|Editor)LayerGuards[/\\]layer\d+(?=\s|$)")
+#: 타깃 가드 단위 include 한 개(`-I<빌드>/guards/path/Editor` · `…/guards/module/3-1a2b3c4d`). 첫째 묶음은 `guards` 까지의 앞머리, 둘째는 단위 이름이다.
 TARGET_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I(\S*?[/\\]" + GUARD_FOLDER_NAME + r"[/\\])(\S+)")
 #: 개발 전용 .cpp(CMake `sw_allow_dev_headers` 의 `/Dev/.*\.cpp$` 와 같다).
 DEV_SOURCE_PATTERN = re.compile(r"/Dev/.*\.cpp$")
@@ -166,7 +167,7 @@ COMPILER_TOKEN_PATTERN = re.compile(r'^\s*("[^"]*"|\S+)')
 WINDOWS_TIME_EPOCH_OFFSET = 116444736000000000
 #: configure 생성 헤더를 다시 쓰는 폴더(워크트리 가드 폴더 아래). 그 아래 `sw/config` 가 본 트리 `<빌드>/generated/sw/config` 자리다.
 CONFIG_HEADER_FOLDER_NAME = "config"
-#: configure 생성기 가운데 가드를 쓰는 것 — `write_tree_guards` 가 이미 쓴다(타깃 가드는 처음 9 분쯤 걸려 표가 같으면 건너뛴다).
+#: configure 생성기 가운데 가드를 쓰는 것 — `write_tree_guards` 가 이미 쓴다(타깃 가드는 표가 같으면 건너뛴다).
 GUARD_GENERATOR_MODULES = {"generators.module_layer_guards", "generators.editor_layer_guards", "generators.target_guards"}
 #: configure 가 `configure_file` 로 채우는 상수 헤더의 틀과 결과 이름(`GenerateConfigConstants.cmake` 4). `@SW_<상수>@` 자리는 project_constants.py 의 같은 이름 상수다.
 CONFIG_CONSTANTS_TEMPLATE = "cmake/Templates/ConfigConstants.h.in"
@@ -231,6 +232,22 @@ def rewrite_guard_paths(command: str, main_root: Path, tree_guard_dir: Path, reb
         guard_text = str(tree_guard_dir).replace("\\", "/").replace("/", separator) + separator
         command = re.sub(re.escape(main_text) + tail, lambda _: guard_text, command, flags=re.IGNORECASE)
     return command
+
+
+def find_stale_guard_layout(build_dir: Path) -> str | None:
+    """본 트리 빌드(@p build_dir)의 가드가 이 트리의 생성기보다 옛 꼴이면 그 까닭, 아니면 None. 옛 꼴은 타깃 가드가 가드마다 폴더 하나, 층 가드가 층 K 부분마다 위 층 전부다.
+    옛 꼴 명령을 이 트리 꼴로 읽으면 넣을 타깃 단위 폴더가 없고, 층 K 부분이 자기 층 헤더에 걸리거나 바로 위 층 헤더를 놓친다."""
+    config_dir = build_dir / "generated" / "sw" / "config"
+    target_file = config_dir / "TargetLayers.cmake"
+    if target_file.is_file() and "SW_TARGET_LAYER_GUARD_UNITS_" not in target_file.read_text(encoding="utf-8"):
+        return f"{target_file} 에 타깃 가드 단위 목록(SW_TARGET_LAYER_GUARD_UNITS_)이 없다"
+    for module in MODULE_ROOT_FOLDER:
+        layer_file = config_dir / f"{module}Layers.cmake"
+        match = re.search(rf'^set\(SW_{module.upper()}_LAYER_LIST "([^"]+)"\)', layer_file.read_text(encoding="utf-8"), re.MULTILINE) if layer_file.is_file() else None
+        lowest = None if match is None else build_dir / "generated" / "sw" / f"{module}LayerGuards" / f"layer{min(int(value) for value in match.group(1).split(';'))}"
+        if lowest is not None and lowest.is_dir():
+            return f"맨 아래 층 가드 폴더 {lowest} 가 있다(층마다 그 층 헤더만 담는 꼴은 이 폴더를 쓰지 않는다)"
+    return None
 
 
 def has_target_rule_change(tree_root: Path) -> bool:
@@ -500,23 +517,39 @@ def read_dev_allow_guards() -> frozenset[str]:
     return frozenset(require_value(require_config(TARGET_RULE_FILE), "devAllow", dict, TARGET_RULE_FILE))
 
 
+@functools.cache
+def read_tree_guard_units() -> dict[str, list[str]]:
+    """이 트리 표 · 매니페스트의 가드 → 단위 이름. configure 가 `SW_TARGET_LAYER_GUARD_UNITS_<가드>` 를 쓰는 함수와 같다."""
+    return read_guard_units(get_project_root() / "Source")
+
+
 def retarget_target_guard(arguments: str, relative: str, borrowed: str) -> str:
     """빌린 명령(@p borrowed 의 것)의 타깃 가드를 @p relative 를 가진 모듈의 가드로 바꾼다. 둘이 같은 모듈이거나 @p relative 가 모듈 밖이면 그대로다.
     configure 전의 새 모듈(개발 기능 DLL 등) 파일이 이웃 타깃(DevTools)의 명령을 빌려 그 가드로 보이면 의존 키트 헤더가 거짓 위반이 된다. 구성 가드(서버 · 클라이언트)는 남긴다.
-    개발 전용 .cpp · 테스트는 그 모듈 종류가 `[devAllow]` 에 있으면 `devallow/<종류>` 를 앞에 둔다(CMake `sw_allow_dev_headers` 와 같은 판정)."""
+    개발 전용 .cpp · 테스트는 그 모듈 종류가 `[devAllow]` 에 있으면 `devallow/<종류>` 를 앞에 둔다(CMake `sw_allow_dev_headers` 와 같은 판정).
+    넣을 단위 폴더가 없으면 RuntimeError 다. 없는 include 자리는 컴파일러가 말없이 건너뛰어 그 가드가 풀린 채 통과한다."""
     owner = find_module_guards(relative)
     if owner is None or owner == find_module_guards(borrowed):
         return arguments
-    list_match = [match for match in TARGET_GUARD_INCLUDE_PATTERN.finditer(arguments) if match.group(2) not in (SERVER_GUARD_NAME, CLIENT_GUARD_NAME)]
+    list_match = list(TARGET_GUARD_INCLUDE_PATTERN.finditer(arguments))
     if not list_match:
         return arguments
     prefix = list_match[0].group(1)
     separator = prefix[-1]
+    map_guard_unit = read_tree_guard_units()
+    set_present = {match.group(2).replace("\\", "/") for match in list_match}
+    # 구성 가드의 단위는 다른 가드와 나눠 쓸 수 있어 이름 하나로 가리지 않고, 그 가드의 단위가 모두 명령에 있는지로 가린다
+    list_config = [guard for guard in (SERVER_GUARD_NAME, CLIENT_GUARD_NAME) if map_guard_unit[guard] and set(map_guard_unit[guard]) <= set_present]
     kind_guard = owner[1][0]
     is_dev_source = DEV_SOURCE_PATTERN.search(relative) is not None or is_test_path(relative)
-    list_name = ([f"{DEV_ALLOW_FOLDER_NAME}/{kind_guard}"] if is_dev_source and kind_guard in read_dev_allow_guards() else []) + list(owner[1])
+    list_name = [f"{DEV_ALLOW_FOLDER_NAME}/{kind_guard}"] if is_dev_source and kind_guard in read_dev_allow_guards() else []
+    for guard in (*owner[1], *list_config):
+        list_name += [unit for unit in map_guard_unit[guard] if unit not in list_name]
+    list_missing = [name for name in list_name if not Path(prefix + name.replace("/", separator)).is_dir()]
+    if list_missing:
+        raise RuntimeError(f"타깃 가드 단위 폴더가 없다: {prefix}{list_missing[0]} 등 {len(list_missing)} 개 — 그 가드 폴더를 쓴 configure 가 이 트리의 가드 꼴보다 낡았다. 본 트리를 다시 configure 한다")
     flags = "".join(f" -I{prefix}{name.replace('/', separator)}" for name in list_name)
-    kept = TARGET_GUARD_INCLUDE_PATTERN.sub(lambda match: match.group(0) if match.group(2) in (SERVER_GUARD_NAME, CLIENT_GUARD_NAME) else "", arguments)
+    kept = TARGET_GUARD_INCLUDE_PATTERN.sub("", arguments)
     position = list_match[0].start()
     return kept[:position] + flags + kept[position:]
 
@@ -545,13 +578,23 @@ def find_tree_layer(module: str, relative: str) -> int | None:
 
 
 def retarget_layer_guard(arguments: str, relative: str) -> str:
-    """@p arguments 의 층 가드 자리를 이 트리의 표가 @p relative 에 매긴 층으로 바꾼다(`find_tree_layer`). 표가 그 파일을 덮지 않으면 그대로다.
-    빌린 명령(새 폴더로 옮긴 .cpp)과 표에서 키만 바꾼 .cpp 가 본 트리 층의 가드로 보여 거짓 위반이 나지 않게 한다."""
-    def replace_layer(match: re.Match[str]) -> str:
-        layer = find_tree_layer(match.group(1), relative)
-        return match.group(0) if layer is None else f"{match.group(1)}LayerGuards{match.group(2)}layer{layer}"
-
-    return MODULE_LAYER_GUARD_PATTERN.sub(replace_layer, arguments)
+    """@p arguments 의 층 가드 자리를 이 트리의 표가 @p relative 에 매긴 층의 것(그보다 위 층마다 폴더 하나, CMake `sw_add_layer_guards`)으로 바꾼다(`find_tree_layer`).
+    표가 그 파일을 덮지 않으면 그대로다. 빌린 명령(새 폴더로 옮긴 .cpp)과 표에서 키만 바꾼 .cpp 가 본 트리 층의 가드로 보여 거짓 위반이 나지 않게 한다."""
+    list_match = list(MODULE_LAYER_GUARD_PATTERN.finditer(arguments))
+    # 파일을 덮는 표의 모듈 것만 바꾸고 다른 모듈의 층 가드는 그대로 둔다
+    covered = next(((module, layer) for module in dict.fromkeys(match.group("module") for match in list_match)
+                    if (layer := find_tree_layer(module, relative)) is not None), None)
+    if covered is None:
+        return arguments
+    module, layer = covered
+    list_own = [match for match in list_match if match.group("module") == module]
+    prefix = list_own[0].group("prefix")
+    separator = prefix[-1]
+    list_upper = sorted(upper for upper in set(read_tree_layer_maps()[module].values()) if upper > layer)
+    flags = "".join(f" -I{prefix}{module}LayerGuards{separator}layer{upper}" for upper in list_upper)
+    kept = MODULE_LAYER_GUARD_PATTERN.sub(lambda match: "" if match.group("module") == module else match.group(0), arguments)
+    position = list_own[0].start()   # 그 앞의 글은 지우지 않아 자리가 그대로다
+    return kept[:position] + flags + kept[position:]
 
 
 def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False,
@@ -1098,6 +1141,8 @@ class SyntaxCommand(Command):
 
         def load_units(preset: str) -> tuple[dict[str, SyntaxUnit], dict[str, SyntaxUnit]]:
             """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_unity_units`)."""
+            if (stale := find_stale_guard_layout(main_root / "build" / preset)) is not None:
+                raise RuntimeError(f"본 트리 빌드({preset})의 가드가 이 트리보다 옛 꼴이다: {stale} — 본 트리를 다시 configure 한다")
             database = read_database(main_root, preset)
             units = make_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, preset)

@@ -2,6 +2,7 @@
 TargetGuards 생성기 회귀 검사 — 디버그 그리기 헤더는 GameFramework · 키트 · 게임 가드가 막고, 게임의 개발 전용 `Dev/` 소스에만 열린다(`[devAllow]`). 낡은 `[devAllow]` 줄은 멈춘다.
 개발 칸(`Source/Dev/`)과 게임 `Dev/` 헤더는 런타임 타깃(Engine · GameFramework · 키트) 가드가 막고 어느 소스에도 다시 열지 않는다.
 없는 폴더를 가리키는 `[guard]` 줄, 없는 헤더를 연 `[allow]` 줄, 헤더가 없는 `[guardFolder]` 이름도 configure 를 멈춘다(옮긴 파일의 줄이 남는 꼴).
+가드마다 단위 폴더의 합이 가드가 막는 헤더와 같고, 모듈을 더해도 다른 가드의 단위 이름이 그대로다(include 자리 글이 바뀌면 Ninja 가 그 TU 를 다시 짓는다).
 
 실행: python -X utf8 Scripts/generators/tests/test_target_guards.py (CTest `Scripts.TargetGuards`). 저장소의 실제 표를 읽고 파일은 쓰지 않는다.
 """
@@ -12,6 +13,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -19,7 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
-from generators.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files, write_guard_set  # noqa: E402
+from common.module_manifest import read_module_manifests  # noqa: E402
+from generators.target_guards import (CLIENT_GUARD_NAME, GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, SERVER_GUARD_NAME, collect_dev_allow_headers,  # noqa: E402
+                                      collect_guard_units, collect_guards, generate_target_guards, plan_guard_units, read_guard_rules, write_guard_files, write_guard_set)
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 DEV_HEADER = "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
@@ -53,7 +57,7 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         map_rule = read_guard_rules(table)
         map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
         for guard_name in ("gameframework", "kit", "game"):
-            self.assertIn(DEBUG_DRAW_HEADER, map_guard[guard_name][0])
+            self.assertIn(DEBUG_DRAW_HEADER, map_guard[guard_name])
         map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], map_guard)
         self.assertIn(DEBUG_DRAW_HEADER, map_allow_dev["game"])
         self.assertNotIn("kit", map_allow_dev)
@@ -66,24 +70,26 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], map_guard)
         for guard_name in ("engine", "gameframework", "kit"):
             for header in (DEV_HEADER, DEV_FEATURE_HEADER, ENGINE_DEV_HEADER, DEV_TOOLS_HEADER):
-                self.assertIn(header, map_guard[guard_name][0])
+                self.assertIn(header, map_guard[guard_name])
             self.assertNotIn(guard_name, map_allow_dev)
         # 게임의 `Dev/` 는 EngineDev(개발 명령 · HUD 레지스트리)를 보고 DevTools 는 보지 않는다. 개발 기능 DLL 은 EngineDev 를 본다.
         self.assertIn(ENGINE_DEV_HEADER, map_allow_dev["game"])
         self.assertNotIn(DEV_TOOLS_HEADER, map_allow_dev["game"])
-        self.assertNotIn(ENGINE_DEV_HEADER, map_guard["devfeature"][0])
+        self.assertNotIn(ENGINE_DEV_HEADER, map_guard["devfeature"])
         for guard_name in ("devtools", "editor", "gameframeworkdev"):
             self.assertNotIn("Dev", table["guardFolder"].get(guard_name, []))
 
     def test_gameplay_targets_deny_os_clock_header(self) -> None:
         # 헤더 한 장짜리 줄은 그 파일만 막는다 — 게임 층은 IClock 으로 시각을 읽고, 엔진은 OS 시계를 그대로 본다.
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
-        map_guard = collect_guards(get_project_root() / "Source", read_guard_rules(table), table["allow"], table["guardFolder"])
+        map_unit, map_guard_unit, map_guard = collect_guard_units(get_project_root() / "Source", read_guard_rules(table), table["allow"], table["guardFolder"])
         for guard_name in ("gameframework", "gameframeworkdev", "kit", "game"):
-            self.assertIn(MONOTONIC_CLOCK_HEADER, map_guard[guard_name][0])
-            self.assertNotIn("Core/Time/IClock.h", map_guard[guard_name][0])
-            self.assertIn("IClock", map_guard[guard_name][1])
-        self.assertNotIn(MONOTONIC_CLOCK_HEADER, map_guard["engine"][0])
+            self.assertIn(MONOTONIC_CLOCK_HEADER, map_guard[guard_name])
+            self.assertNotIn("Core/Time/IClock.h", map_guard[guard_name])
+            list_message = [map_unit[unit][1] for unit in map_guard_unit[guard_name] if MONOTONIC_CLOCK_HEADER in map_unit[unit][0]]
+            self.assertEqual(1, len(list_message))
+            self.assertIn("IClock", list_message[0])
+        self.assertNotIn(MONOTONIC_CLOCK_HEADER, map_guard["engine"])
 
     def test_stale_rule_allow_and_folder_rows_stop(self) -> None:
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
@@ -101,12 +107,41 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
 
     def test_stale_dev_open_prefix_stops(self) -> None:
         with self.assertRaises(GeneratorError):
-            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Graphics/DebugDraw"]}, {"game": ([], "")})
+            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Graphics/DebugDraw"]}, {"game": []})
 
     def test_guard_content_names_its_header(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             write_guard_files(Path(folder), "game", ["A/B.h"], f"#include \"S/{HEADER_TOKEN}\"\n")
             self.assertEqual('#include "S/A/B.h"\n', (Path(folder) / "game" / "A" / "B.h").read_text(encoding="utf-8"))
+
+
+class GuardUnitTest(unittest.TestCase):
+    """가드는 단위 폴더 목록이다. 가드마다 단위의 합이 가드가 막는 헤더와 같고, 모듈을 더해도 다른 가드의 단위 이름(= include 자리 글)이 그대로다."""
+
+    def test_unit_union_equals_each_guard(self) -> None:
+        table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
+        map_rule = read_guard_rules(table)
+        map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
+        map_unit, map_guard_unit, _ = collect_guard_units(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
+        self.assertEqual(sorted(map_guard), sorted(map_guard_unit))
+        for guard_name, list_denied in map_guard.items():
+            with self.subTest(guard=guard_name):
+                self.assertEqual(set(list_denied), {header for unit in map_guard_unit[guard_name] for header in map_unit[unit][0]})
+        # 서버 · 클라이언트 구성 가드는 제 이름의 단위 하나다(다른 가드와 나눠 쓰는 줄이 없다)
+        self.assertEqual([SERVER_GUARD_NAME], map_guard_unit[SERVER_GUARD_NAME])
+        self.assertEqual([CLIENT_GUARD_NAME], map_guard_unit[CLIENT_GUARD_NAME])
+        self.assertLess(sum(len(list_header) for list_header, _ in map_unit.values()), sum(len(list_denied) for list_denied in map_guard.values()) // 4)
+        self.assertTrue(all(HEADER_TOKEN in message for unit, (_, message) in map_unit.items() if unit.startswith("module/")))
+
+    def test_added_module_keeps_other_guard_units(self) -> None:
+        table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
+        map_rule = read_guard_rules(table)
+        list_module = read_module_manifests(get_project_root() / "Source")
+        map_before = plan_guard_units(map_rule, table["allow"], table["guardFolder"], list_module)[0]
+        kit = next(module for module in list_module if module.kind == "Kit")
+        added = replace(kit, name="Game_AddedKit", folder="Game/Framework/Kits/Genre/Action/AddedKit", list_dependency=(), list_dependency_min_version=())
+        map_after = plan_guard_units(map_rule, table["allow"], table["guardFolder"], [*list_module, added])[0]
+        self.assertEqual(map_before, {guard_name: list_unit for guard_name, list_unit in map_after.items() if guard_name != "module/Game_AddedKit"})
 
 
 class GuardStaleFileTest(unittest.TestCase):

@@ -421,11 +421,23 @@ function(sw_apply_layer_guards PART GUARD_ROOT)
 	target_include_directories(${PART} BEFORE PRIVATE "${GUARD_ROOT}")
 endfunction()
 
-# sw_add_layer_guards: 부분 PART(층 LAYER)의 include 자리 맨 앞에 모듈 MODULE(Engine · GameFramework · Core)의 층 가드 폴더를 둔다.
-#   가드 파일(LAYER 보다 위 층의 헤더마다 `#error`)은 configure 생성기(`Scripts/generators/module_layer_guards.py`)가 표(`Config/Rules/Layers/<MODULE>Layers.toml`)로 쓴다.
-#   판정이 파이썬 한 곳이라 `py -3 -m Scripts cpp-syntax-check` 가 워크트리의 표로 같은 가드를 다시 만든다.
+# sw_add_layer_guards: 부분 PART(층 LAYER)의 include 자리 맨 앞에 모듈 MODULE(Engine · GameFramework · Core · Editor)의 LAYER 보다 위 층 가드 폴더를 모두 둔다.
+#   폴더 `layer<N>` 는 층 N 의 헤더마다 `#error` 를 담는다. configure 생성기(`Scripts/generators/module_layer_guards.py` · `editor_layer_guards.py`)가 표(`Config/Rules/Layers/<MODULE>Layers.toml`)로 쓰고,
+#   층 목록은 같은 생성기가 쓴 `SW_<MODULE>_LAYER_LIST` 다. 판정이 파이썬 한 곳이라 `py -3 -m Scripts cpp-syntax-check` 가 워크트리의 표로 같은 가드를 다시 만든다.
 function(sw_add_layer_guards PART LAYER MODULE)
-	target_include_directories(${PART} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${LAYER}")
+	string(TOUPPER "${MODULE}" module_upper)
+	if(NOT DEFINED SW_${module_upper}_LAYER_LIST)
+		message(FATAL_ERROR "sw_add_layer_guards(${PART}): SW_${module_upper}_LAYER_LIST is not set - include ${MODULE}Layers.cmake first")
+	endif()
+	set(list_guard_dir "")
+	foreach(upper_layer IN LISTS SW_${module_upper}_LAYER_LIST)
+		if(upper_layer GREATER LAYER)
+			list(APPEND list_guard_dir "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${upper_layer}")
+		endif()
+	endforeach()
+	if(list_guard_dir)
+		target_include_directories(${PART} BEFORE PRIVATE ${list_guard_dir})
+	endif()
 endfunction()
 
 # sw_add_folder_guards: 층 표의 `[folderGuard]` 줄(`<VAR_PREFIX>_FOLDER_GUARD_<번호>_DIR` · `_SOURCES`, 모듈 폴더 ROOT_DIR 기준)마다 그 폴더의 .cpp 에만 가드 폴더를 둔다.
@@ -446,7 +458,8 @@ endfunction()
 # 타깃 경계 가드 — 위 층 가드와 같은 틀을 타깃 단위로 넓힌다. `Source/` 가 모든 타깃의 include 루트라 층 표 밖(Core → Engine, Engine → GameFramework, 키트 → 매니페스트 밖 키트)은
 # 헤더만 쓰면 컴파일 · 링크가 되었다. 가드는 configure 의 `Scripts/generators/target_guards.py` 가 표(`Config/Rules/Layers/TargetLayers.toml`)와 매니페스트로 쓴다.
 #
-# sw_apply_target_layer_guard: 타깃의 include 자리 맨 앞에 가드 폴더들을 둔다. 부분(`sw_add_module_part`)은 디렉터리 끝에 소유 타깃의 include 자리를 받는다(DEFER).
+# sw_apply_target_layer_guard: 타깃의 include 자리 맨 앞에 가드들의 단위 폴더를 둔다. 부분(`sw_add_module_part`)은 디렉터리 끝에 소유 타깃의 include 자리를 받는다(DEFER).
+#   가드 하나는 단위 폴더 목록이다(`SW_TARGET_LAYER_GUARD_UNITS_<가드>`). 단위는 모든 타깃이 나눠 쓰고 `#error` 만 담아 순서가 막는 헤더를 바꾸지 않는다.
 # sw_apply_module_layer_guard: 모듈 종류의 공통 가드와 모듈별 가드(`module/<이름>` — 매니페스트 전이 폐쇄 밖 모듈의 헤더)를 건다.
 # ------------------------------------------------------------------------------
 include("${CMAKE_BINARY_DIR}/generated/sw/config/TargetLayers.cmake")
@@ -459,12 +472,19 @@ function(sw_apply_target_layer_guard TARGET_NAME)
 	elseif(SW_TARGET_TYPE STREQUAL "Client")
 		list(APPEND list_guard clientbuild) # 클라이언트 구성은 `Server/` 헤더를 읽지 않는다
 	endif()
+	set(list_unit_dir "")
 	foreach(guard IN LISTS list_guard)
 		if(NOT guard IN_LIST SW_TARGET_LAYER_GUARDS)
 			message(FATAL_ERROR "sw_apply_target_layer_guard(${TARGET_NAME}): unknown guard '${guard}' (Config/Rules/Layers/TargetLayers.toml, or a module without a manifest)")
 		endif()
-		target_include_directories(${TARGET_NAME} BEFORE PRIVATE "${SW_TARGET_LAYER_GUARD_DIR}/${guard}")
+		foreach(unit IN LISTS SW_TARGET_LAYER_GUARD_UNITS_${guard})
+			list(APPEND list_unit_dir "${SW_TARGET_LAYER_GUARD_DIR}/${unit}")
+		endforeach()
 	endforeach()
+	list(REMOVE_DUPLICATES list_unit_dir)
+	if(list_unit_dir)
+		target_include_directories(${TARGET_NAME} BEFORE PRIVATE ${list_unit_dir})
+	endif()
 endfunction()
 
 # ------------------------------------------------------------------------------

@@ -309,7 +309,7 @@ def _list_layer_headers(editor_dir: Path, layer: str) -> list[str]:
 def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tuple[list[str], str]]:
     """에디터 가드 폴더(`<빌드>/generated/sw` 기준 이름) → (막는 헤더(Source 기준), `#error` 글). CMake 는 폴더를 부분의 include 앞에 두기만 한다.
 
-    - `EditorLayerGuards/layer<N>`: N 보다 위 층의 헤더([prelude] 뺌).
+    - `EditorLayerGuards/layer<N>`: 층 N 의 헤더([prelude] 뺌). 층 K 부분은 K 보다 위 층의 폴더를 모두 받는다(층마다 위 층 전부를 복사하지 않는다). 맨 아래 층은 받을 부분이 없어 쓰지 않는다.
     - `EditorModelViewGuards`: 가드 층의 `Model` 밖 헤더([modelViewAllowed] · View 쪽 prelude 뺌). 모든 `EditorLayer<N>Model` 과 확장 Model 부분이 받는다.
     - `EditorPanelViewGuards`: `[panelViewGuard]` 의 patterns, 또는 defaultGuard 안이면서 `[panelViewAllowedFolders]` 밖인 헤더([panelViewAllowed] 뺌).
     """
@@ -318,9 +318,9 @@ def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tupl
     map_layer_header = {layer: [EDITOR_PREFIX + header for header in _list_layer_headers(editor_dir, layer)] for layer in rules.list_actual}
     set_prelude = set(rules.data["prelude"])
     map_guard: dict[str, tuple[list[str], str]] = {}
-    for number in sorted(set(map_layer.values())):
-        list_header = sorted(header for layer in rules.list_actual if map_layer[layer] > number for header in map_layer_header[layer] if header not in set_prelude)
-        map_guard[f"{EDITOR_LAYER_GUARD_FOLDER}/layer{number}"] = (list_header, f"#error \"Editor header @HEADER@ (an upper layer) cannot be included from layer {number} code (Config/Rules/Layers/EditorLayers.toml). "
+    for number in sorted(set(map_layer.values()))[1:]:
+        list_header = sorted(header for layer in rules.list_actual if map_layer[layer] == number for header in map_layer_header[layer] if header not in set_prelude)
+        map_guard[f"{EDITOR_LAYER_GUARD_FOLDER}/layer{number}"] = (list_header, f"#error \"Editor layer {number} header @HEADER@ cannot be included from code in a lower layer (Config/Rules/Layers/EditorLayers.toml). "
                                                                                "A lower layer must not see an upper layer: move what you need down, or invert the dependency.\"\n")
     set_model_view_allowed = set(rules.list_model_view_allowed)
     list_model_view = sorted(header for layer in rules.list_model_view_layer for header in map_layer_header[layer]
