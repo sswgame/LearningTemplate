@@ -25,8 +25,6 @@ namespace sw
         struct PlayerStatsInternal
         {
             static constexpr FormatDesc kStateFormat{ "STAT" };
-            /** @brief 정수로 바꾸는 통계 값의 절댓값 상한입니다. int64 끝(2^63)은 float64 로 정확히 적히지 않아 그 아래 값으로 자른다. */
-            static constexpr float64 kCountLimit = 9.0e18;
         };
     } // namespace
 } // namespace sw
@@ -178,7 +176,8 @@ namespace sw
 
     int64 PlayerStats::toCount( float64 value )
     {
-        return static_cast<int64>( MathUtil::clamp( value, -PlayerStatsInternal::kCountLimit, PlayerStatsInternal::kCountLimit ) );
+        // 0 쪽으로 버린다(2.7 초는 2). 버린 값은 정수라 반올림이 바꾸지 않고, int64 밖은 끝값이다.
+        return MathUtil::roundToIntSaturated<int64>( value >= 0.0 ? MathUtil::floor( value ) : MathUtil::ceil( value ) );
     }
 
     bool PlayerStats::hasValue( const hashed_string& id ) const

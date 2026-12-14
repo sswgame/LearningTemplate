@@ -150,11 +150,9 @@ namespace sw
         {
             for ( const ReputationLink& link : pFaction->_listLink )
             {
-                // 비율에는 상한이 없다 — int32 로 바로 바꾸면 넘친다. 반올림한 뒤 int32 범위로 자른다(연결 세력의 범위가 다시 자른다).
-                const float64 linked  = static_cast<float64>( changed ) * static_cast<float64>( link._ratio );
-                const float64 rounded = linked < 0.0 ? linked - 0.5 : linked + 0.5;
-                const float64 limit   = static_cast<float64>( MathUtil::kMaxInt32 );
-                (void)applyDelta( link._factionID, static_cast<int64>( MathUtil::clamp( rounded, -limit, limit ) ) ); // 연결 세력의 바뀐 양은 쓰지 않는다
+                // 비율에는 상한이 없어 int32 로 바로 바꾸면 넘친다. 반올림해 int32 범위로 자른다(연결 세력의 범위가 다시 자른다).
+                const float64 linked = static_cast<float64>( changed ) * static_cast<float64>( link._ratio );
+                (void)applyDelta( link._factionID, MathUtil::roundToIntSaturated<int32>( linked ) ); // 연결 세력의 바뀐 양은 쓰지 않는다
             }
         }
         return static_cast<int32>( MathUtil::clamp<int64>( changed, -MathUtil::kMaxInt32, MathUtil::kMaxInt32 ) );
