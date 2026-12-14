@@ -292,7 +292,7 @@ namespace sw
                 if ( stage._bApplyBefore == SW_TRUE )
                     applyStageTransforms();
                 // 순서만 간선이 있으면 항목마다 태스크(간선 = runAfter), 없으면 파도와 같은 잡이다 — 이웃한 같은 (타입 함수, 서브틱 id) 항목은 함수 한 번에 넘어간다
-                // (`TickRegistry::refreshStageBatches`).
+                // (`TickStageGraph::refreshStageBatches`).
                 SW_PROFILE_COUNT( "GT.Scene.tick.stageLists", static_cast<uint32>( stage._listBatch.size() ) ); // 스테이지의 함수 호출 단위 수 — 항목 수보다 작을수록 잘 묶였다
                 if ( stage._listEdge.empty() == false )
                     dispatchStageGraph( stage );
@@ -419,7 +419,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.stageGraph" );
         const uint32 itemCount = static_cast<uint32>( stage._listBatch.size() );
-        SW_ASSERT( itemCount == stage._listItem.size() ); // 간선 있는 스테이지는 항목마다 목록 하나다(`TickRegistry::refreshStageBatches`)
+        SW_ASSERT( itemCount == stage._listItem.size() ); // 간선 있는 스테이지는 항목마다 목록 하나다(`TickStageGraph::refreshStageBatches`)
 
         // 위상 순서(Kahn). 간선은 레지스트리가 DAG 에서 지었고 편집은 빼거나 번호만 민다 — 순환이 생길 수 없다.
         // 임시 배열은 멤버를 다시 채운다(간선 있는 스테이지마다 프레임마다 할당 0 번). `DependencyGraph` 는 정렬마다 간선 있는 노드 수에 비례해 할당하므로 프레임 길에 쓰지 않는다.

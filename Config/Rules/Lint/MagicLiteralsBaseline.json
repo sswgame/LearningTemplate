@@ -384,7 +384,6 @@
     "Source/Engine/Object/GameObject/Serialization/ObjectStateSerializer.cpp": {"integer": 2},
     "Source/Engine/Object/GameObject/Tick/SceneFrameAccess.h": {"integer": 1},
     "Source/Engine/Object/GameObject/Tick/StructuralChangeBuffer.cpp": {"integer": 1},
-    "Source/Engine/Object/GameObject/Tick/TickRegistry.cpp": {"integer": 1},
     "Source/Engine/Object/Prefab/PrefabAsset.cpp": {"minus-one": 1, "integer": 1},
     "Source/Engine/Observability/MetricRegistry.cpp": {"float": 11},
     "Source/Engine/Physics/Asset/PhysicsRagdoll.cpp": {"minus-one": 2},
