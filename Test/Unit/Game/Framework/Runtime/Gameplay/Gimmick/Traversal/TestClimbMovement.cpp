@@ -3,6 +3,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
@@ -227,4 +228,17 @@ SW_TEST_CASE( ClimbMovementTest, LadderIn2DHoldsAndReleasesSideways )
     SW_EXPECT_FALSE( world._pMovement->isClimbing() );
     SW_EXPECT_TRUE( world._pController->isGrounded() );
     SW_EXPECT_TRUE( world._pController->getSimulatedPosition()._x > 0.8f );
+}
+
+/** @brief [ClimbMovementTest] 운동을 지우는 순간이동(리스폰)은 2D 이동기의 걷는 속도도 지운다 — 남기면 다음 틱에 옛 속도로 미끄러져 나간다(3D 이동기와 같다) */
+SW_TEST_CASE( ClimbMovementTest, ResetTeleportClearsThe2DWalkSpeed )
+{
+    TestClimbMovement2DWorld world;
+    world.build();
+    world.drive( float2{ 1.0f, 0.0f }, 30 );
+    SW_REQUIRE_TRUE( world._pMovement->getVelocity() > 1.0f );
+
+    world._pController->teleportTo( float3{ 10.0f, 0.05f, 0.0f }, TeleportType::ResetPhysics );
+    world.drive( float2{}, 1 );
+    SW_EXPECT_EQUAL( 0.0f, world._pMovement->getVelocity() );
 }

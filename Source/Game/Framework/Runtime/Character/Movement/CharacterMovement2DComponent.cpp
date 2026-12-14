@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
@@ -18,6 +19,7 @@ namespace sw
 {
     CharacterMovement2DComponent::CharacterMovement2DComponent()
         : _bClimbing{ SW_FALSE }
+        , _teleport{}
         , _jumpIndex{}
     {
         setCanEverTick( true );
@@ -46,6 +48,13 @@ namespace sw
         CharacterController2DComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterController2DComponent>() : nullptr;
         if ( pPawn == nullptr || pController == nullptr )
             return;
+        // 운동을 지우는 순간이동(리스폰 · 문)은 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 다음 틱에 옛 속도를 컨트롤러에 다시 넣어 미끄러져 나간다(3D 이동기와 같다).
+        if ( _teleport.consume( *pController ) == TeleportType::ResetPhysics )
+        {
+            _velocity         = 0.0f;
+            _climbReleaseLeft = 0.0f;
+            _bClimbing        = false;
+        }
         const ControlIntent& intent = pPawn->getIntent();
         // 이펙트의 이동 제약 — 3D 이동기와 같은 계약(`MovementConstraint`).
         const MovementConstraint constraint = MovementConstraint::read( *pOwner );

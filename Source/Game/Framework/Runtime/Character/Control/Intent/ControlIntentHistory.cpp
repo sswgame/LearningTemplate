@@ -93,7 +93,7 @@ namespace sw
     void ControlIntentHistory::appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent )
     {
         ControlIntentTrack& track       = _listTrack[static_cast<size_t>( trackIndex )];
-        const bool          bContinuing = track._ring.getCount() > 0 && tick == track._lastTick + 1;
+        const bool          bContinuing = track._ring.getCount() > 0 && uint64{ tick } == uint64{ track._lastTick } + 1; // 마지막 틱 다음에서 0 으로 감아 잇지 않는다
         if ( bContinuing == false )
         {
             // 처음이거나 틱이 건너뛰었다 — 이어 붙일 수 없으니 그 틱부터 다시 쌓는다.
@@ -114,6 +114,9 @@ namespace sw
         {
             if ( chunk._track != ReplayTrack::Intent )
                 continue;
+            // 마지막 틱 값은 고리의 빈 칸 표시라 그 틱의 의도는 담기지 않는다(`KeyedRingBuffer::kEmpty`). 파일 값이라 읽는 자리에서 거절한다.
+            if ( chunk._tick == constant::invalid_index::kUint32 )
+                return Internal::refuse( label, "intent chunk stands at the reserved last tick", chunk._tick );
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();
             if ( reader.hasFailed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
@@ -134,7 +137,7 @@ namespace sw
                 if ( reader.hasFailed() || trackIndex >= listLoading.size() )
                     return Internal::refuse( label, "intent chunk names an unknown pawn", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
-                if ( loading._listIntent.empty() || chunk._tick != loading._firstTick + static_cast<uint32>( loading._listIntent.size() ) )
+                if ( loading._listIntent.empty() || uint64{ chunk._tick } != uint64{ loading._firstTick } + loading._listIntent.size() )
                 {
                     // 처음이거나 틱이 건너뛰었다(`record` 와 같은 규칙).
                     loading._listIntent.clear();
@@ -205,9 +208,10 @@ namespace sw
         const uint32 oldestTick = computeOldestTick( track );
         const uint32 tickSpan   = track._lastTick - oldestTick;
         outListIntent.reserve( static_cast<size_t>( tickSpan ) + 1 );
-        for ( uint32 tick = oldestTick; tick <= track._lastTick; ++tick )
+        // 64 비트로 센다 — 마지막 틱이 uint32 끝이면 32 비트 `<=` 반복은 0 으로 감겨 끝나지 않는다.
+        for ( uint64 tick = oldestTick; tick <= track._lastTick; ++tick )
         {
-            const ControlIntent* pIntent = track._ring.find( tick );
+            const ControlIntent* pIntent = track._ring.find( static_cast<uint32>( tick ) );
             if ( pIntent == nullptr )
             {
                 outListIntent.clear();

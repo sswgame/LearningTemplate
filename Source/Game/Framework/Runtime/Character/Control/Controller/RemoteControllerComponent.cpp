@@ -78,8 +78,10 @@ namespace sw
             ControlIntent merged{};
             ControlIntent triggers{}; // 사건은 자기 시선 · 시각을 들고 다녀 모아도 섞이지 않는다
             bool          bRead = false;
-            for ( uint32 tick = firstTick; tick <= newestTick; ++tick )
+            // 64 비트로 센다 — 받은 틱이 uint32 끝이면 32 비트 `<=` 반복은 0 으로 감겨 끝나지 않는다.
+            for ( uint64 wideTick = firstTick; wideTick <= newestTick; ++wideTick )
             {
+                const uint32         tick      = static_cast<uint32>( wideTick );
                 const ControlIntent* pReceived = _received.find( tick );
                 if ( pReceived == nullptr )
                 {

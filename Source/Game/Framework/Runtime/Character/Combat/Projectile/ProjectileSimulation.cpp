@@ -327,6 +327,8 @@ namespace sw
             _listProjectile.clear();
             _listProjectile.resize( projectileCount );
         }
+        // 탄은 `spawn` 이 오르는 id 로 뒤에 붙이고 `removeDead` 가 차례를 지켜 빼므로 목록의 id 는 늘 오름차순이다 — 겹치거나 거꾸로인 id 는 깨진 바이트다(id 로 찾는 쪽이 다른 탄을 집는다).
+        uint32 previousID = 0;
         for ( ProjectileState& projectile : _listProjectile )
         {
             if ( io.isWriting() && projectile._bAlive == SW_FALSE )
@@ -366,11 +368,12 @@ namespace sw
                                 ( projectile._range <= 0.0f || projectile._travelled <= projectile._range ) && 0.0f <= projectile._drag && 0.0f <= projectile._turnRate &&
                                 0.0f <= projectile._radius && 0.0f <= projectile._blastRadius && 0.0f <= projectile._restitution && projectile._restitution <= 1.0f;
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.
-            const bool bCounts = 0 < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
+            const bool bCounts = previousID < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
                                  Internal::hasNoDuplicate( projectile._listHitTarget ) &&
                                  ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected );
             if ( io.check( bRange && bCounts ) == false )
                 return;
+            previousID                   = projectile._id;
             projectile._previousPosition = projectile._position;
             projectile._bAlive           = ( flags & Internal::kFlagAlive ) != 0u ? SW_TRUE : SW_FALSE;
             projectile._bReflected       = ( flags & Internal::kFlagReflected ) != 0u ? SW_TRUE : SW_FALSE;

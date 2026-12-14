@@ -19,8 +19,9 @@ namespace sw
             /** @brief 값을 0 중심 정수 칸으로 바꿉니다(가까운 칸, ±@p maxStep 에서 자름). `write` 와 `quantize` 가 같은 칸을 쓴다. */
             static int32 computeStep( float32 value, float32 stepsPerUnit, int32 maxStep )
             {
-                const int32 step = MathUtil::roundToInt<int32>( value * stepsPerUnit );
-                return MathUtil::clamp( step, -maxStep, maxStep );
+                // 실수에서 먼저 자른다 — 감도가 키운 축 · 감지 않고 쌓인 각을 반올림부터 하면 int32 밖 변환이라 정의되지 않은 동작이다.
+                SW_ASSERT( MathUtil::isFinite( value ) );
+                return MathUtil::roundToIntClamped<int32>( value * stepsPerUnit, -maxStep, maxStep );
             }
 
             static float32 computeValue( int32 step, float32 stepsPerUnit ) { return static_cast<float32>( step ) / stepsPerUnit; }

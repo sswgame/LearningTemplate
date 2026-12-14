@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -21,6 +22,7 @@ namespace sw
             static constexpr float32 kSlopeSin       = 0.70710678f; ///< 45° 경사의 사인
             static constexpr float32 kSlopeStepSlack = 0.02f;       ///< 경사 끝에서 넘는 높이(몸 반폭)에 더하는 여유(칸 비율) — 빗변에 붙인 발 높이의 부동소수 오차
             static constexpr float32 kSlopeSnapTile  = 0.5f;        ///< 경사 빗변에 붙이는 범위(칸 비율) — 한 걸음(칸의 0.45 이하)보다 넓다
+            static constexpr int32   kMaxMoveSteps   = 4096;        ///< 한 축 이동을 나누는 걸음 수의 끝(1800 칸 남짓) — 넘는 속도는 걸음이 길어져 얇은 벽을 건너뛸 수 있다
 
             /** @brief 경사 칸 안 가로 위치 @p localX(0..1)의 빗변 높이(0..1)입니다. 오르막은 오른쪽이 높다. */
             static float32 computeSlopeHeight( PlatformTile tile, float32 localX )
@@ -42,7 +44,8 @@ namespace sw
     bool PlatformTileMap::initialize( int32 width, int32 height, float32 tileSize, const float2& origin )
     {
         // 타일 크기가 0 이하이거나 크기가 음수이면 맞추지 않고 거절한다(예전에는 `max( 1.0e-3f, tileSize )` 로 조용히 맞췄다).
-        const bool bInvalid = tileSize <= 0.0f || width < 0 || height < 0;
+        // NaN 크기는 `<= 0` 을 지나고, 셀 수가 int32 를 넘으면 `getCellCount` 가 음수라 배열 크기가 터지므로 함께 거절한다.
+        const bool bInvalid = MathUtil::isFinite( tileSize ) == false || tileSize <= 0.0f || GridTopology::isValidSize( width, height ) == false || origin.isFinite() == false;
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "PlatformerMotor2D.PlatformTileMapRefusedXTiles", "PlatformTileMap: refused %# x %# tiles of size %# - the size must be positive and the counts must not be negative", width, height, tileSize );
@@ -123,12 +126,12 @@ namespace sw
 
     int32 PlatformTileMap::computeTileX( float32 worldX ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldX - _origin._x ) / _tileSize ) );
+        return GridTopology::floorToCoordinate( ( worldX - _origin._x ) / _tileSize );
     }
 
     int32 PlatformTileMap::computeTileY( float32 worldY ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldY - _origin._y ) / _tileSize ) );
+        return GridTopology::floorToCoordinate( ( worldY - _origin._y ) / _tileSize );
     }
 
     // ------------------------------------------------------------------------------
@@ -251,11 +254,13 @@ namespace sw
 
     void PlatformerMotor2D::moveAxis( const PlatformTileMap& map, float32 delta, bool bVertical )
     {
+        SW_ASSERT( MathUtil::isFinite( delta ) );
         if ( delta == 0.0f )
             return;
-        // 칸 반보다 작은 걸음으로 나눠 얇은 벽을 건너뛰지 않게.
+        // 칸 반보다 작은 걸음으로 나눠 얇은 벽을 건너뛰지 않게. 걸음 수는 실수로 견줘 끝을 둔다 — 터무니없는 속도(넉백)의 int32 변환이 정의되지 않은 동작 · 수십억 걸음이 되지 않게.
         const float32 maxStep   = map.getTileSize() * 0.45f;
-        const int32   stepCount = MathUtil::max( 1, static_cast<int32>( MathUtil::abs( delta ) / maxStep ) + 1 );
+        const float32 stepUnits = MathUtil::abs( delta ) / maxStep;
+        const int32   stepCount = stepUnits < static_cast<float32>( PlatformerMotor2DInternal::kMaxMoveSteps ) ? static_cast<int32>( stepUnits ) + 1 : PlatformerMotor2DInternal::kMaxMoveSteps;
         const float32 step      = delta / static_cast<float32>( stepCount );
         for ( int32 index = 0; index < stepCount; ++index )
         {
@@ -542,6 +547,12 @@ namespace sw
     void PlatformerMotor2D::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 깃발의 0 · 1 은 칸의 `PROPERTY( Min · Max )` 가 지킨다. `Countdown` 칸은 값 형식의 상태 코덱으로 늦음까지 실린다
+    }
+
+    void PlatformerMotor2D::validateRead( ValidationContext& context ) const
+    {
+        if ( _facing == 0 ) // 범위(-1..1)는 칸이 보고, 칸 하나로 못 막는 0 만 여기서 거절한다
+            context.addError( "platformer facing must be -1 or 1" );
     }
 
     SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &PlatformerMotor2DInternal::finishRead );

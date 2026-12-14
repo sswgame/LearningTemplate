@@ -18,7 +18,8 @@ namespace sw
     bool NavGrid::initialize( int32 width, int32 height, float32 cellSize, const float3& origin )
     {
         // 칸 수가 1 미만이거나 칸 크기가 0 이하이면 맞추지 않고 거절한다(예전에는 `max( 1, … )` · 크기 1.0 으로 조용히 바꿨다).
-        const bool bInvalid = width < 1 || height < 1 || cellSize <= 0.0f;
+        // NaN 크기는 `<= 0` 을 지나고, 셀 수가 int32 를 넘으면 `getCellCount` 가 음수라 배열 크기가 터지므로 함께 거절한다.
+        const bool bInvalid = width < 1 || height < 1 || GridTopology::isValidSize( width, height ) == false || MathUtil::isFinite( cellSize ) == false || cellSize <= 0.0f || origin.isFinite() == false;
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "NavGrid.NavGridRefusedXCells", "NavGrid: refused %# x %# cells of size %# - both counts must be at least 1 and the size must be positive", width, height, cellSize );
@@ -37,10 +38,12 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return;
-        uint8& slot = _listCost[*cellIndex];
-        if ( slot == cost )
+        // 0 은 휴리스틱을 깨뜨린다(공짜 칸). 바꾼 값으로 견줘야 같은 0 을 다시 넣을 때 리비전이 오르지 않는다(흐름장 · 경로 캐시를 버리지 않는다).
+        const uint8 safeCost = cost == 0 ? 1 : cost;
+        uint8&      slot     = _listCost[*cellIndex];
+        if ( slot == safeCost )
             return;
-        slot = cost == 0 ? 1 : cost; // 0 은 휴리스틱을 깨뜨린다(공짜 칸)
+        slot = safeCost;
         ++_revision;
     }
 
@@ -63,8 +66,7 @@ namespace sw
 
     int2 NavGrid::computeCell( const float3& worldPosition ) const
     {
-        return int2{ static_cast<int32>( MathUtil::floor( ( worldPosition._x - _origin._x ) / _cellSize ) ),
-                     static_cast<int32>( MathUtil::floor( ( worldPosition._z - _origin._z ) / _cellSize ) ) };
+        return int2{ GridTopology::floorToCoordinate( ( worldPosition._x - _origin._x ) / _cellSize ), GridTopology::floorToCoordinate( ( worldPosition._z - _origin._z ) / _cellSize ) };
     }
 
     float3 NavGrid::computeCellCenter( const int2& cell ) const

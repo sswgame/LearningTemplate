@@ -368,6 +368,8 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
         PROPERTY( Transient )
+        vector<hashed_string> _listActiveContext; ///< 켠 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
+        PROPERTY( Transient )
         GameObjectHandle _teleportTarget; ///< `_targetTeleport` 이 마지막에 본 대상
         PROPERTY( Transient )
         SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동했는지 읽는 자리

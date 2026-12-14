@@ -1,6 +1,7 @@
 // ReplayRecorder — 의도 덩이(폰 이름은 처음 보인 틱에 한 번) · 스칼라 트랙 덩이를 쓰고, ControlIntentHistory::readChunks 가 같은 기록으로 읽는지.
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
@@ -131,6 +132,36 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
+}
+
+/**
+ * @brief [ReplayRecorderTest] uint32 끝 틱의 기록을 써도 쓰기가 끝나고(32 비트 `<=` 반복이 0 으로 감기지 않는다), 끝 틱(고리의 빈 칸 표시)에 선 의도 덩이는 읽기가 거절한다.
+ * @details 고치기 전에는 `appendIntentHistory` 가 끝 틱 다음 0 으로 감겨 끝나지 않았고, 끝 틱 덩이는 고리에 담기지 않은 채 읽혔다.
+ */
+SW_TEST_CASE( ReplayRecorderTest, LastTickDoesNotWrapAndIsRefusedInFiles )
+{
+    using Util            = ReplayRecorderTestUtil;
+    constexpr uint32 kEnd = constant::invalid_index::kUint32;
+    GameObjectManager                     manager;
+    const TComponentHandle<PawnComponent> hero( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
+    ControlIntentHistory                  history;
+    history.record( kEnd - 1u, hero, hashed_string( "Hero" ), Util::makeMove( 0.5f ) );
+    history.record( kEnd, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
+
+    ReplayFile file{ kBuildID };
+    SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, file.getChunks().size() ); // 끝 틱의 의도는 고리에 담기지 않아 덩이가 없다
+    SW_EXPECT_EQUAL( kEnd - 1u, file.getChunks().front()._tick );
+    ControlIntentHistory loaded;
+    SW_REQUIRE_TRUE( Util::reload( file, loaded ).has_value() );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
+
+    ReplayFile atEnd{ kBuildID };
+    atEnd.addChunk( ReplayTrack::Intent, kEnd, vector<uint8>( file.getChunks().front()._bytes ) );
+    ControlIntentHistory refused;
+    SW_EXPECT_FALSE( Util::reload( atEnd, refused ).has_value() );
 }
 
 /**

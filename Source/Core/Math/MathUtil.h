@@ -351,6 +351,22 @@ namespace sw
             return static_cast<TInt>( round( x ) );
         }
 
+        /**
+         * @brief 반올림한 값을 [@p minValue, @p maxValue] 로 자른 정수입니다. 자르기를 실수에서 먼저 해 범위 밖 실수의 정수 변환(정의되지 않은 동작)을 하지 않는다.
+         * @details 바깥에서 온 실수(데이터 배수 · 입력 축 · 각)를 정수 칸으로 바꾸는 자리가 쓴다(`roundToInt` 뒤의 `clamp` 는 이미 늦다). NaN 은 두 비교가 거짓이라 @p minValue 다.
+         */
+        template <typename TInt, typename TFloat>
+        [[nodiscard]] static SW_INLINE TInt roundToIntClamped( const TFloat x, const TInt minValue, const TInt maxValue ) noexcept
+        {
+            static_assert( std::is_integral_v<TInt>, "TInt should be integral" );
+            static_assert( std::is_floating_point_v<TFloat>, "TFloat should be floating point" );
+            if ( ( x > static_cast<TFloat>( minValue ) ) == false )
+                return minValue;
+            if ( x >= static_cast<TFloat>( maxValue ) )
+                return maxValue;
+            return static_cast<TInt>( round( x ) );
+        }
+
         /** @brief 내림(floor)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 floor( const float32 x ) noexcept { return ::floorf( x ); }
         [[nodiscard]] static SW_INLINE float64 floor( const float64 x ) noexcept { return ::floor( x ); }

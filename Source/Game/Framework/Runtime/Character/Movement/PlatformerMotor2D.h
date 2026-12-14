@@ -24,6 +24,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /** @brief 타일 종류입니다. */
     enum class PlatformTile : uint8
@@ -41,7 +42,7 @@ namespace sw
     class SW_GAME_API PlatformTileMap
     {
     public:
-        /** @brief 타일 크기가 0 이하이거나 칸 수가 음수이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
         void               setTile( int32 x, int32 y, PlatformTile tile );
         void               fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
@@ -180,7 +181,7 @@ namespace sw
      * @class PlatformerMotor2D
      * @brief 고정 틱(권장 1/60)으로 부릅니다. 겹침은 축마다 따로 해소해(X 다음 Y) 모서리에 걸리지 않게 하고, 한 틱 이동이 타일 반보다 크면 나눠 움직입니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API PlatformerMotor2D
     {
     public:
@@ -218,6 +219,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
         /** @brief 이번 스텝의 사건 비트를 비웁니다. 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부르므로 모터를 칸으로 든 형식의 읽기도 비운다. */
         void clearEvents() { _events = 0; }
+        /** @brief 읽기 검사입니다(바라보는 쪽은 -1 · 1 둘뿐 — 0 이면 입력 없는 대시 방향이 영 벡터라 정규화가 NaN 을 낸다). 모터를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         bool isBlocked( const PlatformTileMap& map, const float2& center, bool bFromAbove, float32 previousBottom ) const;
@@ -255,14 +258,14 @@ namespace sw
         Countdown _dashCooldown{};
         PROPERTY( RuntimeState )
         Countdown _dropThrough{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _extraJumpsLeft{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _airDashesLeft{ 0 };
-        PROPERTY( RuntimeState )
-        int32 _wallSide{ 0 };
-        PROPERTY( RuntimeState )
-        int32 _facing{ 1 };
+        PROPERTY( RuntimeState, Min = -1, Max = 1 )
+        int32 _wallSide{ 0 }; ///< -1 왼쪽 · 0 없음 · 1 오른쪽(벽 점프 가로 속도에 곱한다)
+        PROPERTY( RuntimeState, Min = -1, Max = 1 )
+        int32 _facing{ 1 }; ///< -1 · 1(0 은 `validateRead` 가 거절한다)
         PROPERTY( Transient )
         uint32 _events;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

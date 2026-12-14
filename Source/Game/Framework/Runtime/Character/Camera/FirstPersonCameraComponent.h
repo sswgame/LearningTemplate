@@ -107,7 +107,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 받은 상태는 `onBeginPlay` 가 열고, 연 결과로 시작 시점 · 눈 자리를 새 판에서만 둔다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         void onTick( TickContext& context ) override;

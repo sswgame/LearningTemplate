@@ -55,7 +55,7 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 고른 도구를 씁니다(`ComponentStateCodec::captureObject`). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
 
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
         /** @brief 커서가 땅 위에 있으면 true 를 반환하고, @p outTile 과 @p outSize 에 타일과 고른 것의 크기(타일 수)를 채웁니다. */

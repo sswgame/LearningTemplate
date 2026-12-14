@@ -199,6 +199,14 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
     const ResolvedShot shot = ResolvedShot::resolve( round, {}, { pierce, negative } );
     SW_EXPECT_EQUAL( 2, shot._pierceCount );
     SW_EXPECT_NEAR( 0.0f, shot._damage, kProjectileTolerance );
+
+    // 겹겹이 곱한 정수 칸은 int32 끝에서 멈춘다 — 범위 밖 실수를 정수로 바꾸지 않는다.
+    ShotModifierDef huge;
+    huge._field             = ShotField::Bounce;
+    huge._op                = ShotModifierOp::Add;
+    huge._value             = 1.0e12f;
+    const ResolvedShot many = ResolvedShot::resolve( round, {}, { huge } );
+    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, many._bounceCount );
 }
 
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */
@@ -465,6 +473,23 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     ProjectileSimulation refused;
     Archive              readingFixture( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( refused.readState( readingFixture ) );
+    SW_EXPECT_TRUE( refused.getProjectiles().empty() );
+}
+
+/** @brief [ProjectileTest] 같은 id 가 둘인 상태 바이트는 거절한다 — 받으면 id 로 탄을 찾는 쪽(복제 · 맞힘 처리)이 다른 탄을 집는다 */
+SW_TEST_CASE( ProjectileTest, StateWithDuplicateIDIsRefused )
+{
+    ProjectileSimulation original;
+    const uint32         firstID = original.spawn( Util::makeBullet( 5.0f ) );
+    (void)original.spawn( Util::makeBullet( 6.0f ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, original.getProjectiles().size() );
+    original.accessProjectiles()[1]._id = firstID; // 쓰기는 고친 값을 그대로 싣는다
+
+    Archive written;
+    original.writeState( written );
+    ProjectileSimulation refused;
+    Archive              reading( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( refused.readState( reading ) );
     SW_EXPECT_TRUE( refused.getProjectiles().empty() );
 }
 

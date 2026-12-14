@@ -6,6 +6,8 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 /**
@@ -86,3 +88,16 @@ SW_TEST_CASE( GridTopologyTest, AssertsWhenCellCountOverflowsInt32 )
     SW_EXPECT_EQUAL( 65536, huge._width );
 }
 #endif
+
+/**
+ * @brief [GridTopologyTest] 셀 단위 위치를 내림하고, int32 로 담기지 않는 값 · 무한대는 ±2^30 에서 멈추며 NaN 은 아래 끝이다(범위 밖 float → int 변환은 정의되지 않은 동작)
+ */
+SW_TEST_CASE( GridTopologyTest, FloorToCoordinateSaturates )
+{
+    SW_EXPECT_EQUAL( 2, GridTopology::floorToCoordinate( 2.75f ) );
+    SW_EXPECT_EQUAL( -3, GridTopology::floorToCoordinate( -2.25f ) );
+    SW_EXPECT_EQUAL( GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( 1.0e20f ) );
+    SW_EXPECT_EQUAL( -GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( -1.0e20f ) );
+    SW_EXPECT_EQUAL( GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_EQUAL( -GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( std::numeric_limits<float32>::quiet_NaN() ) );
+}

@@ -66,13 +66,13 @@ namespace sw
                     if ( foundNext.has_value() == false )
                         continue;
                     const int32 step = stepCost( cell, next );
-                    if ( step < 0 )
+                    if ( step < 0 || step > movePoints - entry._cost ) // 남은 이동력보다 비싸면 더하기 전에 거른다 — 큰 비용(막힘을 최대 정수로 적은 지형)을 더하면 int32 가 넘쳐 음수 비용으로 받아들였다
                         continue;
                     const int32 newCost      = entry._cost + step;
                     const int32 nextIndex    = *foundNext;
                     const int32 oldCost      = _listCost[static_cast<size_t>( nextIndex )];
                     const bool  bNoLowerCost = oldCost != kUnreached && oldCost <= newCost;
-                    if ( newCost > movePoints || bNoLowerCost )
+                    if ( bNoLowerCost )
                         continue;
                     _listCost[static_cast<size_t>( nextIndex )]      = newCost;
                     _listParent[static_cast<size_t>( nextIndex )]    = entry._index;

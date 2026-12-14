@@ -37,6 +37,7 @@ namespace sw
         , _shakeSubscription{}
         , _pendingDeltaTime{ 0.0f }
         , _bResolvePending{ SW_FALSE }
+        , _bPendingLODViewSet{ SW_FALSE }
     {
         setCanEverTick( true );
     }
@@ -69,6 +70,7 @@ namespace sw
     void CameraManagerComponent::onEndPlay()
     {
         _shakeSubscription.reset();
+        clearPendingLODView(); // 사라진 매니저의 대기 뷰가 LOD 에 남아 그 시점을 계속 미리 보지 않게
         Component::onEndPlay();
     }
 
@@ -279,15 +281,27 @@ namespace sw
         const float32          drawnAspect = pOwnCamera != nullptr ? pOwnCamera->getDrawnAspect() : 0.0f;
         if ( pPendingCamera == nullptr || drawnAspect <= 0.0f )
         {
-            if ( animation.hasPendingLODView() )
-                animation.clearPendingLODView();
-            if ( meshLOD.hasPendingView() )
-                meshLOD.clearPendingView();
+            clearPendingLODView();
             return;
         }
         const LODView pendingView = LODView::make( pPendingCamera->getViewProjectionMatrix( drawnAspect ), pPendingCamera->getCameraPosition() );
         animation.setPendingLODView( pendingView );
         // 메시 LOD 도 그 시점의 단계로 미리 둔다 — 컷 첫 프레임에 단계가 바뀌어 보이지 않게.
         meshLOD.setPendingView( pendingView );
+        _bPendingLODViewSet = SW_TRUE;
+    }
+
+    void CameraManagerComponent::clearPendingLODView()
+    {
+        // 대기 뷰 칸은 씬에 하나다. 이 매니저가 넣은 것만 지운다 — 대기 뷰 없는 다른 플레이어(분할 화면)의 매니저가 남의 컷 프리롤을 프레임마다 지우지 않게.
+        if ( _bPendingLODViewSet == SW_FALSE )
+            return;
+        _bPendingLODViewSet         = SW_FALSE;
+        GameObject*        pOwner   = getOwner();
+        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( pManager == nullptr )
+            return;
+        pManager->getSubsystem<AnimationSubsystem>().clearPendingLODView();
+        pManager->getSubsystem<MeshLODSubsystem>().clearPendingView();
     }
 } // namespace sw

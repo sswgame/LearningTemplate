@@ -124,6 +124,8 @@ namespace sw
         void resolveCamera();
         /** @brief 대기 뷰의 카메라를 애니메이션 LOD · 메시 LOD 의 대기 뷰로 넣거나(있을 때) 지웁니다(틱 뒤 게임 스레드, `resolveCamera` 끝). */
         void updatePendingLODView();
+        /** @brief 이 매니저가 넣은 애니메이션 · 메시 LOD 대기 뷰를 지웁니다. 넣지 않았으면 아무것도 하지 않습니다. */
+        void clearPendingLODView();
         /** @brief 대기 뷰 @p id 의 구독이 풀렸습니다. 지금 것이면 지우고 알립니다. */
         void releasePendingView( uint64 id );
         /** @brief 핸들의 오브젝트에 있는 카메라입니다. 없거나 자기 오브젝트면 nullptr 입니다. */
@@ -160,5 +162,7 @@ namespace sw
         float32 _pendingDeltaTime;
         PROPERTY( Transient )
         uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        PROPERTY( Transient )
+        uint8 _bPendingLODViewSet : 1; ///< 애니메이션 · 메시 LOD 의 대기 뷰를 이 매니저가 넣었다(지울 때 남이 넣은 것을 건드리지 않는다)
     };
 } // namespace sw

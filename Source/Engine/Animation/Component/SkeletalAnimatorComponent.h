@@ -219,7 +219,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 받은 상태는 `onBeginPlay` 가 그래프를 읽기 전에 연다. 시작 뒤에 받은 상태(풀에서 다시 쓰는 파생 몸)는 `onStateApplied` 가 그 자리에서 되돌린다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 받은 재생 상태로 플레이어 · 레이어를 되돌립니다. 클립을 읽는 중이면 읽힌 뒤에 한다. 시작 안에서 연 상태는 시작이 그래프를 지은 뒤 되돌린다. */

@@ -35,6 +35,17 @@ SW_TEST_CASE( MathTest, WrapAngleEndsForHugeAndNonFiniteValues )
     SW_EXPECT_TRUE( MathUtil::isNan( MathUtil::wrapAngle( std::numeric_limits<float32>::quiet_NaN() ) ) );
 }
 
+/** @brief [MathTest] roundToIntClamped 는 범위 안은 반올림, 범위 밖 · 무한대는 끝, NaN 은 아래 끝이다 — 범위 밖 실수를 정수로 바꾸지 않는다 */
+SW_TEST_CASE( MathTest, RoundToIntClampedSaturatesBeforeConverting )
+{
+    SW_EXPECT_EQUAL( 3, MathUtil::roundToIntClamped<int32>( 2.6f, -10, 10 ) );
+    SW_EXPECT_EQUAL( -3, MathUtil::roundToIntClamped<int32>( -2.6f, -10, 10 ) );
+    SW_EXPECT_EQUAL( 127, MathUtil::roundToIntClamped<int32>( 1.0e20f, -127, 127 ) );
+    SW_EXPECT_EQUAL( -127, MathUtil::roundToIntClamped<int32>( -1.0e20f, -127, 127 ) );
+    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, MathUtil::roundToIntClamped<int32>( std::numeric_limits<float32>::infinity(), 0, MathUtil::kMaxInt32 ) );
+    SW_EXPECT_EQUAL( 0, MathUtil::roundToIntClamped<int32>( std::numeric_limits<float32>::quiet_NaN(), 0, MathUtil::kMaxInt32 ) );
+}
+
 /** @brief [MathTest] normalizeOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
 SW_TEST_CASE( MathTest, NormalizeOrFallsBackForShortOrNonFiniteVectors )
 {
