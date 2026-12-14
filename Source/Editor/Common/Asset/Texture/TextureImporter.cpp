@@ -2,9 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
@@ -315,28 +313,17 @@ namespace sw::editor
         }
 
         /**
-         * @brief 노멀 분산 거칠기가 읽을 노멀 맵 경로입니다. 규칙의 이름 짝(`_listNormalRoughnessSuffix`) 가운데 원본 이름에 앞 조각이 든 첫 짝으로 이름을 바꾼다.
-         * @return 든 짝이 없으면 빈 경로이고 거칠기를 고치지 않는다(공유 원본은 내용 키 이름이라 짝을 이름으로 찾지 못한다). 짝 수가 홀수인 규칙은 @p outbMalformed 가 참이다.
+         * @brief 노멀 분산 거칠기가 읽을 노멀 맵 경로입니다(규칙의 `_normalRoughnessSource`, 원본과 같은 폴더).
+         * @return 칸이 비면 빈 경로이고 거칠기를 고치지 않는다. 폴더를 건너는 이름이면 @p outbMalformed 가 참이다.
          */
-        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const vector<string>& listSuffix, bool& outbMalformed )
+        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, bool& outbMalformed )
         {
-            outbMalformed = listSuffix.size() % 2 != 0;
-            if ( outbMalformed )
+            outbMalformed = false;
+            if ( rule._normalRoughnessSource.empty() )
                 return AbsolutePath{};
-            const string_view fileName = PathText::getFileNamePart( sourcePath.str() );
-            for ( size_t index = 0; index < listSuffix.size(); index += 2 )
-            {
-                const string& from = listSuffix[index];
-                const size_t  at   = from.empty() ? string_view::npos : fileName.rfind( from );
-                if ( at == string_view::npos )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> nameBuilder;
-                nameBuilder.appendFormat( "%#%#%#", fileName.substr( 0, at ), listSuffix[index + 1], fileName.substr( at + from.size() ) );
-                const AbsolutePath normalPath = channelSourcePathInternal( sourcePath, nameBuilder.view() );
-                outbMalformed                 = normalPath.empty();
-                return normalPath;
-            }
-            return AbsolutePath{};
+            const AbsolutePath normalPath = channelSourcePathInternal( sourcePath, rule._normalRoughnessSource );
+            outbMalformed                 = normalPath.empty();
+            return normalPath;
         }
 
         /** @brief GGX 거칠기 @p roughness(α = r²)에 노멀 분산 @p variance 를 더한 거칠기입니다. α² ← (B - α²) / (B - 1), B = 2σ²(α² - 1) 이라 [α², 1] 안에 머문다(언리얼 Composite Texture 의 노멀 거칠기와 같은 식). */
@@ -359,13 +346,13 @@ namespace sw::editor
         {
             if ( DirectX::IsSRGB( inoutMipChain.GetMetadata().format ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessNeedsLinear", "normalRoughnessSuffix needs a linear roughness texture (sRGB false): %#", sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessNeedsLinear", "normalRoughnessSource needs a linear roughness texture (sRGB false): %#", sourcePath.str() );
                 return false;
             }
             RawImageData normalImage;
             if ( RawImageData::loadImage( normalPath, normalImage ) == false || normalImage.isValid() == false )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSourceUnusable", "normalRoughnessSuffix names %# which is not a readable image next to %#", normalPath.str(), sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSourceUnusable", "normalRoughnessSource names %# which is not a readable image next to %#", normalPath.str(), sourcePath.str() );
                 return false;
             }
             const size_t      normalWidth  = static_cast<size_t>( normalImage._width );
@@ -478,10 +465,10 @@ namespace sw::editor
             if ( bPreserveCoverage && preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain ) == false )
                 return false;
             bool               bMalformed = false;
-            const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourceFile, rule._listNormalRoughnessSuffix, bMalformed );
+            const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourceFile, rule, bMalformed );
             if ( bMalformed )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSuffixMalformed", "normalRoughnessSuffix must be pairs of file name parts in the same folder: %#", sourcePath );
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSourceMalformed", "normalRoughnessSource 는 원본과 같은 폴더의 파일 이름이어야 합니다: %#", sourcePath );
                 return false;
             }
             return normalPath.empty() || applyNormalRoughnessInternal( normalPath, rule._normalRoughnessChannel, sourceFile, outMipChain );
@@ -652,7 +639,7 @@ namespace sw::editor
             {
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
-                    return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
+                    return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
@@ -671,8 +658,8 @@ namespace sw::editor
             TaskSubsystem* getTaskManager() const { return _pTaskManager; }
 
             /**
-             * @brief 콘텐츠 루트 기준 경로에 맞는 규칙에 원본 @p sourcePath 곁 서술의 임포트 예외를 얹어 @p outRule 에 담습니다. 맞는 규칙이 없으면 기본 규칙이 바탕입니다.
-             * @return 규칙이 겹치거나 서술 · 예외를 읽지 못하면 오류를 남기고 false 입니다.
+             * @brief 원본 @p sourcePath 곁 서술이 선언한 쓰임의 설정에 그 서술의 임포트 예외를 얹어 @p outRule 에 담습니다.
+             * @return 서술에 쓰임이 없거나 서술 · 예외를 읽지 못하면 오류를 남기고 false 입니다(서술이 없는 원본도 쓰임이 없어 오류다).
              */
             [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, TextureImportRule& outRule ) const
             {
@@ -1046,29 +1033,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        AssetImportSummary summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
-        // 공유 원본이 쓰는 규칙은 패턴에 맞는 파일이 없어도(모델 옆 자리로 골랐다) 살아 있다.
-        const vector<string>& listSourcePath = summary._listSourcePath;
-        // 원본마다 공유 규칙 이름을 한 번만 구한다 — 규칙마다 원본 전체를 훑으면 규칙 수 × 원본 수다.
-        unordered_set<string> uniqueSharedRuleName;
-        for ( const string& path : listSourcePath )
-        {
-            uniqueSharedRuleName.insert( TextureImportConfig::findSharedRuleName( path ) );
-        }
-        vector<TextureImportRule> listCheckedRule;
-        for ( const TextureImportRule& rule : config.getRules() )
-        {
-            const bool bShared = ContainerUtil::contains( uniqueSharedRuleName, StringUtil::toLower( rule._name.c_str() ) );
-            if ( bShared == false )
-                listCheckedRule.push_back( rule );
-        }
-        for ( const string& rule : AssetImportPathFilter::findRulesMatchingNothing( listCheckedRule, listSourcePath ) )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "TextureImportConfig: rule %# matches no texture source - its patterns are dead (a moved folder?)", rule );
-            summary._listProblem.push_back( string( problemBuilder.view() ) );
-        }
-        return summary;
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
     }
 
     string TextureImporter::resolveTextureAsset( string_view path )
@@ -1112,7 +1077,7 @@ namespace sw::editor
             inputHasher.add( channelHash );
         }
         bool               bMalformed = false;
-        const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourcePath, rule._listNormalRoughnessSuffix, bMalformed );
+        const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourcePath, rule, bMalformed );
         if ( normalPath.empty() == false )
         {
             outListInput.push_back( normalPath ); // 노멀 맵만 바뀌어도 거칠기를 다시 굽는다

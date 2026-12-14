@@ -19,7 +19,7 @@ namespace
         static constexpr const utf8* kValidText = R"(<OutfitAtlas group="Outfit" size="512" padding="2">
   <Part name="Torso" mesh="game/x/models/torso.mesh"/>
   <Part name="Legs" mesh="game/x/models/legs.mesh"/>
-  <Map name="BaseColor" rule="Albedo">
+  <Map name="BaseColor" kind="PixelArt">
     <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
     <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
   </Map>
@@ -47,7 +47,7 @@ SW_TEST_CASE( OutfitAtlasDefTest, ParsesPartsMapsAndNumbers )
     SW_REQUIRE_EQUAL( size_t{ 2 }, def._listPart.size() );
     SW_EXPECT_TRUE( def._listPart[1]._name == hashed_string( "Legs" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, def._listMap.size() );
-    SW_EXPECT_EQUAL( string( "Albedo" ), def._listMap[0]._rule );
+    SW_EXPECT_TRUE( def._listMap[0]._kind == TextureKind::PixelArt );
     SW_REQUIRE_EQUAL( size_t{ 2 }, def._listMap[0]._listSource.size() );
     SW_EXPECT_TRUE( def._listMap[0]._listSource[0]._part == hashed_string( "Torso" ) );
 }

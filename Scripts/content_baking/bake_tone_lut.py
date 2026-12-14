@@ -4,7 +4,7 @@
 입력 e = 번호 / (N - 1) 을 장면 값 x = e / (1 - e) 로 풀어 곡선에 넣은 출력이다. 곡선 식은 display_encode.hlsli 의 DisplayEncode::applyACESFit · applyAgx 와 같다.
 배치는 post_grade.hlsli CameraGrade::computeLUTUV 와 같다(가로 = 파랑 조각 × N + 빨강, 세로 = 초록).
 
-텍셀은 sRGB 로 부호화한 8 비트이고, 파일 이름 `lut_tone_*` 이 텍스처 가져오기 규칙 Tone_Curve_Luts 로 sRGB 텍스처가 된다. GPU 가 선형으로 풀고 나서 보간하고
+텍셀은 sRGB 로 부호화한 8 비트이고, 원본 .meta 가 쓰임 LUT 에 sRGB 예외를 선언해(`kind` = "LUT", `sRGB` = true) sRGB 텍스처가 된다. GPU 가 선형으로 풀고 나서 보간하고
 셰이더가 LUT 뒤에 다시 부호화한다(DisplayEncode::finishToneCurve). Tony McMapface 원본은 선형 출력을 선형으로 보간한다. 부호화한 값을 그대로 보간하면
 어두운 쪽에서 원본과 최대 7.8/255 갈라지고, sRGB 텍스처로 읽으면 8 비트 반올림(0.5/255)만 남는다.
 `--dds` 는 남의 LUT(Tony McMapface 의 48³ RGB9E5 3D DDS)를 같은 띠로 옮긴다. 그 결과물의 라이선스 고지는 Content/common/credits.md 에 있다.
@@ -141,11 +141,11 @@ class BakeToneLutCommand(Command):
         source.add_argument("--curve", choices=sorted(_CURVES), help="구울 공개 식 곡선")
         source.add_argument("--dds", type=Path, help="옮길 RGB9E5 3D DDS(Tony McMapface). 데이터로만 읽는다")
         parser.add_argument("--size", type=int, default=32, help="--curve 의 LUT 한 변 N(띠는 N² × N). 언리얼 CombineLUTs 와 같은 32 가 기본")
-        parser.add_argument("--out", type=Path, required=True, help="쓸 PNG. 이름이 lut_tone_*.png 여야 sRGB 텍스처로 쿠킹된다(TextureImportConfig.json 의 Tone_Curve_Luts)")
+        parser.add_argument("--out", type=Path, required=True, help="쓸 PNG. 원본 .meta 에 kind \"LUT\" 와 sRGB true 를 선언해야 sRGB 텍스처로 쿠킹된다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if args.out.name.startswith("lut_tone_") is False or args.out.suffix != ".png":
-            self.parser.error("--out 은 lut_tone_*.png 여야 한다(Config/Editor/TextureImportConfig.json 의 Tone_Curve_Luts 규칙)")
+        if args.out.suffix != ".png":
+            self.parser.error("--out 은 .png 여야 한다")
         if args.dds is not None:
             try:
                 size, list_texel = read_rgb9e5_volume(args.dds.read_bytes())

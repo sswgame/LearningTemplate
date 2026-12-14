@@ -1,4 +1,7 @@
 <AssetMeta _guid="97cbaedc8035fe9dad9fded05b93cf28" _source="gauntlet_point.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""UI""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="98d6b77ebbbecdffdc138aa4cd4b916d" />
 	</_listOutput>

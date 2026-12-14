@@ -36,7 +36,6 @@ namespace sw::editor
     struct ModelImportRule;
 
     class ModelImportConfig;
-    class TextureImportConfig;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -44,15 +43,15 @@ namespace sw::editor
     /** @brief 원본 해시에 섞는 실행 공통 재료입니다(`ModelImporter::computeSourceHash`). 기본 에셋 표와 견본은 한 실행에 한 번 읽습니다. */
     struct ModelImportHashInput
     {
-        string _imageRuleText;    ///< 꺼낼 이미지의 텍스처 규칙을 고르는 글(`TextureImportConfig::makeSelectionText`) - 이미지를 꺼내는 모델에만 섞는다
         string _toonTemplateText; ///< VRM 머티리얼의 견본 글
         string _pbrTemplateText;  ///< 그 밖의 머티리얼 견본 글
 
         /**
          * @brief 재료를 모읍니다. 기본 에셋 표나 견본을 못 읽으면 그 까닭이 오류입니다.
          * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다(D4-09).
+         *          꺼낸 이미지의 자리 · 쓰임은 glTF 머티리얼 칸이 정해(`ModelImportMaterial::writeEmbeddedImage`) 설정 글을 섞지 않는다.
          */
-        [[nodiscard]] static expected<ModelImportHashInput> collect( const TextureImportConfig& textureConfig );
+        [[nodiscard]] static expected<ModelImportHashInput> collect();
     };
 } // namespace sw::editor
 
@@ -202,7 +201,7 @@ namespace sw::editor
      *          클립의 반복, 알림, 커브는 원본 옆의 부가 데이터 `<y>.clips.json` 이 정하며 원본 해시에 섞인다. 옆 폴더는 임포트할 때마다 지우고 다시 쓴다.
      *
      *          VRM 은 머티리얼에 MToon 값이 있다(0.x 는 `extensions.VRM`, 1.0 은 `VRMC_materials_mtoon`). 본 메시는 (머티리얼, 1인칭 가시성)마다 구간(`SECT`)을 갖고,
-     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/_store/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/_shared/<규칙>/` 로 꺼낸다(`ModelImportMaterial`).
+     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/_store/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/_shared/<묶음>/` 로 꺼낸다(`ModelImportMaterial`).
      *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀어 옆 폴더의 `<y>.avatar.xml` 에 쓰고, 표정 · 스프링 본은 얼굴 리그 · 후처리 리그로도 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *

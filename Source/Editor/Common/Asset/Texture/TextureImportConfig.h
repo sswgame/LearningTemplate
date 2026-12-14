@@ -3,7 +3,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -17,8 +16,6 @@
 
 namespace sw
 {
-    class JSONValue;
-
     struct AssetImportOverride;
 } // namespace sw
 
@@ -38,8 +35,28 @@ namespace sw::editor
     };
 
     /**
+     * @enum TextureKind
+     * @brief 텍스처의 쓰임입니다. 원본 `.meta` 의 임포트 예외 `kind` 가 선언하고, 설정 파일(`TextureImportConfig.json` 의 `kinds`)이 쓰임마다 압축 · 색 공간을 정합니다.
+     * @details 파일 · 폴더 이름으로 쓰임을 짐작하지 않는다. 이름 꼬리를 안 따른 노멀 맵이 sRGB 색으로 조용히 구워지기 때문이다. 선언이 없는 원본은 임포트 오류다.
+     *          유니티 TextureImporter 의 Texture Type, 언리얼 Compression Settings 자리다. 같은 쓰임 안의 차이(빠른 압축 · 밉 끄기)는 그 원본 `.meta` 의 예외로 적는다.
+     */
+    ENUM()
+    enum class TextureKind : uint8
+    {
+        Color = 0, ///< 색(알베도 · 발광 · 입자 · 팔레트). sRGB
+        Normal,    ///< 탄젠트 공간 노멀 맵. 선형
+        ORM,       ///< 가림 · 거칠기 · 금속도를 채널에 묶은 맵(glTF 배치). 선형
+        Roughness, ///< 회색 거칠기 맵. 선형
+        HDR,       ///< 높은 범위 환경 맵(`.hdr`)
+        UI,        ///< UI · 커서 · 입력 아이콘. 밉 없음
+        LUT,       ///< 색 보정 · 톤 곡선 룩업 띠. 밉 없음
+        PixelArt,  ///< 픽셀 아트 스프라이트 · 타일. 비압축, 밉 없음
+        Data,      ///< 압축하지 않는 선형 데이터(지형 디테일)
+    };
+
+    /**
      * @enum TextureRoughnessChannel
-     * @brief 노멀 분산 거칠기(`TextureImportRule::_listNormalRoughnessSuffix`)가 고치는 거칠기 채널입니다. 언리얼 Composite Texture Mode(Add Normal Roughness To Green 류) 자리다.
+     * @brief 노멀 분산 거칠기(`TextureImportRule::_normalRoughnessSource`)가 고치는 거칠기 채널입니다. 언리얼 Composite Texture Mode(Add Normal Roughness To Green 류) 자리다.
      */
     ENUM()
     enum class TextureRoughnessChannel : uint8
@@ -105,7 +122,7 @@ namespace sw::editor
      * @struct TextureImportRule
      * @brief 텍스처 임포트와 압축 규칙입니다.
      * @details 형식은 이름이 아니라 `TextureImportFormat` 으로 든다 — 이름은 설정을 읽을 때 한 번 풀고 모르는 이름은 그때 거절한다. 쓰는 쪽에 "못 푸는 형식" 이 없다.
-     *          키는 `PROPERTY` 이고(`JSONFields`), 적지 않은 칸은 `inherits` 의 값, 그것도 없으면 기본값이다.
+     *          키는 `PROPERTY` 이고(`JSONFields`), 적지 않은 칸은 쓰임(`kind`)의 설정 값, 그것도 없으면 기본값이다.
      *          커버리지 보존 밉 · 색 팽창 · 채널 팩은 언리얼 텍스처 설정의 Mip Gen · Composite Texture, 유니티의 Mip Maps Preserve Coverage · Alpha Is Transparency 자리다. 셋 다 기본이 꺼짐이라 기존 결과는 그대로다.
      */
     REFLECT()
@@ -113,12 +130,8 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        string _name{}; ///< 규칙 이름(로그 · 경고에 나온다). 프리셋은 키가 이름이다
-        PROPERTY()
-        string _inherits{}; ///< 값을 물려받을 프리셋 이름 — 위에 정의되지 않은 이름은 로드 오류
-        PROPERTY()
-        AssetImportPathFilter _filter{};
+        PROPERTY( Name = "kind" )
+        TextureKind _kind{ TextureKind::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
         PROPERTY()
         TextureImportFormat _format{ TextureImportFormat::BC7 };
         PROPERTY()
@@ -141,12 +154,11 @@ namespace sw::editor
         PROPERTY( Name = "channelSources" )
         vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
         /**
-         * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)의 이름 짝 목록이다. 글 둘씩 [이 원본 이름의 조각, 노멀 맵 이름의 조각]이고, 원본 파일 이름에서
-         * 앞 조각(마지막 자리)을 뒤 조각으로 바꾼 같은 폴더 파일이 노멀 맵이다. 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
-         * 앞 조각이 이름에 없는 원본(공유 원본의 내용 키 이름)은 고치지 않는다. 비면 끈다
+         * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)가 읽을 노멀 맵의 파일 이름이다(원본과 같은 폴더). 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
+         * 원본 하나의 짝이라 그 원본 `.meta` 에 적는다(설정의 쓰임 값에 두면 로드 오류). 비면 끈다
          */
-        PROPERTY( Name = "normalRoughnessSuffix" )
-        vector<string> _listNormalRoughnessSuffix{};
+        PROPERTY( Name = "normalRoughnessSource" )
+        string _normalRoughnessSource{};
         PROPERTY()
         TextureRoughnessChannel _normalRoughnessChannel{ TextureRoughnessChannel::Green }; ///< 노멀 분산 거칠기가 고치는 채널
 
@@ -165,12 +177,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 텍스처 규칙 선택의 결과입니다(`TextureImportConfig::findMatchingRule`). */
+    /** @brief 텍스처 규칙 해석의 결과입니다(`TextureImportConfig::resolveRule`). 오류가 없으면 `_bMatched` 가 참이다. */
     using TextureImportRuleMatch = AssetImportRuleMatch<TextureImportRule>;
 
     /**
      * @class TextureImportConfig
-     * @brief TextureImportConfig.json 을 읽고 프리셋 상속과 패턴 매칭을 담당합니다. 한 원본에는 조건 있는 규칙이 하나만 맞아야 합니다.
+     * @brief TextureImportConfig.json 의 쓰임(`TextureKind`)마다의 압축 설정을 읽고, 원본 `.meta` 가 선언한 쓰임과 예외로 규칙을 풉니다.
+     * @details 설정은 모든 쓰임을 한 번씩 적어야 한다(빠진 쓰임 · 모르는 이름은 로드 오류). 경로 · 파일 이름은 보지 않는다.
      */
     class TextureImportConfig
     {
@@ -178,66 +191,40 @@ namespace sw::editor
         TextureImportConfig();
         ~TextureImportConfig() = default;
 
-        /** @brief 파일에서 설정을 로드하고 프리셋 상속 트리를 해석합니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(기본 규칙으로 임포트하면 결과가 말없이 바뀐다). */
+        /** @brief 파일에서 설정을 로드합니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(기본 규칙으로 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
         /** @brief 글에서 설정을 파싱합니다. 지금 읽는 형식은 JSON 뿐이라 다른 @p format 은 오류입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
         [[nodiscard]] bool load( string_view text, SerializeFormat format );
 
         /**
-         * @brief 원본 id(예: "raw/editor/textures/splash.png")에 맞는 규칙을 찾습니다.
-         * @details 조건 있는 규칙은 하나만 맞아야 하고 둘 이상 맞으면 `_error` 를 채웁니다(순서로 고르지 않는다). 조건 있는 규칙이 하나도 맞지 않으면
-         *          조건 없는 규칙(나머지 규칙)이 받고, 그것도 없으면 `_bMatched` 가 거짓이며 기본 규칙입니다.
-         */
-        [[nodiscard]] TextureImportRuleMatch findMatchingRule( string_view relativePath ) const;
-
-        /**
-         * @brief `findMatchingRule` 로 고른 규칙에 그 에셋 서술의 임포트 예외 @p listOverride 를 마지막 층으로 읽습니다 — 우선순위는 프리셋 < 규칙 < 서술.
-         * @details 규칙 파일과 같은 파서(`JSONFields`)다. 모르는 키 · 틀린 값 · 규칙을 고르는 칸(`name` · `filter` · `inherits`)은 `_error` 다(임포트 오류).
+         * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`kind`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
+         * @details 규칙 파일과 같은 파서(`JSONFields`)다. `kind` 가 없거나 모르는 쓰임이면 고를 수 있는 쓰임을 적은 `_error` 다(이름으로 짐작해 제안하지 않는다).
+         *          모르는 키 · 틀린 값 · 짝 없는 sRGB 도 `_error` 다(임포트 오류). @p relativePath 는 오류 글에만 쓴다.
          */
         [[nodiscard]] TextureImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const;
 
-        /** @brief 등록된 프리셋 맵을 반환합니다. */
-        const map<string, TextureImportRule>& getPresets() const { return _mapPreset; }
+        /** @brief 서술 예외에서 쓰임을 선언하는 키입니다(`TextureImportRule::_kind` 의 칸 이름과 같다). */
+        static constexpr string_view kKindKey = "kind";
 
-        /** @brief 등록된 규칙 목록을 반환합니다. */
-        const vector<TextureImportRule>& getRules() const { return _listRule; }
-        /** @brief 이름(대소문자 무시)의 규칙입니다. 없으면 nullptr 입니다 — 경로가 아니라 이름으로 규칙을 고르는 쪽(공유 원본 폴더 · 옷차림 아틀라스 맵)이 쓴다. */
-        [[nodiscard]] const TextureImportRule* findRuleByName( string_view ruleName ) const;
-        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/_shared/<규칙>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
+        /** @brief 쓰임 @p kind 의 설정입니다. 읽은 설정은 모든 쓰임을 든다(로드가 확인한다). */
+        [[nodiscard]] const TextureImportRule& getKindRule( TextureKind kind ) const;
+
+        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/_shared/<묶음>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
         static constexpr string_view kSharedFolderName = "_shared";
-        /** @brief 규칙이 없을 때(설정 파일 없음)의 공유 원본 폴더 이름입니다. */
-        static constexpr string_view kSharedDefaultRuleName = "default";
-        /** @brief 규칙 @p ruleName 으로 임포트할 공유 원본의 경로입니다(원본 쪽 도메인 폴더 `Content_Raw/<x>` → `Content_Raw/<x>/textures/_shared/<소문자 규칙>/<키><확장자>`). */
-        static AbsolutePath makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view ruleName, string_view key, string_view extension );
         /**
-         * @brief 경로로 규칙을 고르는 칸(이름 · 조건)만 적은 글입니다. 규칙의 압축 설정은 들지 않는다.
-         * @details 모델이 꺼낸 내장 이미지는 고른 규칙의 이름이 원본 폴더다 — 이 글이 바뀌면 그 자리가 바뀔 수 있어 모델의 원본 해시에 섞는다(`ModelImportUtil::mixExternalFiles`). 설정만 바뀐 규칙은 텍스처 임포트가 따라간다.
+         * @brief 묶음 @p group 의 공유 원본 경로입니다(원본 쪽 도메인 폴더 `Content_Raw/<x>` → `Content_Raw/<x>/textures/_shared/<소문자 묶음>/<키><확장자>`).
+         * @details 묶음은 같은 바이트를 다른 쓰임으로 꺼낼 때 파일을 가르는 폴더일 뿐이고 임포트는 보지 않는다(쓰임은 그 원본 `.meta` 가 선언한다).
          */
-        string makeSelectionText() const;
-        /** @brief @p relativePath 가 공유 원본이면 폴더에 적힌 규칙 이름(소문자)을, 아니면 빈 글을 돌려줍니다. */
-        static string findSharedRuleName( string_view relativePath );
-
-        /**
-         * @brief 맨 끝이 아닌 자리에 있는 조건 없는 규칙의 인덱스입니다. 없으면 비어 있습니다.
-         *
-         * @details 조건 없는 규칙은 나머지를 받는 규칙(`Fallback_Default`)이라 맨 끝에 하나만 둡니다. 맨 끝의 캐치올은 정상이고 흔한 쓰임이라
-         *          "비어 있다" 만 보지 않고 "비어 있는데 뒤에 규칙이 더 있다" 를 봅니다. 로드는 이 자리가 있으면 오류로 멈춥니다.
-         */
-        [[nodiscard]] optional<uint32> findShadowingRuleIndex() const;
+        static AbsolutePath makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension );
+        /** @brief @p relativePath 가 공유 원본 폴더(`…/textures/_shared/<묶음>/…`) 아래면 true 입니다. 자리만 보고 쓰임은 보지 않는다. */
+        static bool isSharedSource( string_view relativePath );
 
     private:
-        /**
-         * @brief `inherits` 가 가리키는 프리셋을 @p inoutRule 의 바탕으로 적용합니다. `inherits` 가 없으면 아무것도 하지 않고 true 입니다.
-         * @details 찾기는 그 시점까지 파싱된 프리셋만 본다. 오타이거나 부모를 아래쪽에 적었으면 오류를 남기고 false 를 반환한다.
-         *          상속이 통째로 사라진 채 기본값으로 임포트되면 아무도 알 수 없기 때문이다.
-         */
-        [[nodiscard]] bool applyInheritance( const sw::JSONValue& jsonValue, TextureImportRule& inoutRule ) const;
         /** @brief 빈 설정에 @p jsonString 을 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
         [[nodiscard]] bool readJSONString( string_view jsonString );
 
     private:
-        map<string, TextureImportRule> _mapPreset;
-        vector<TextureImportRule>      _listRule;
+        vector<TextureImportRule> _listKindRule; ///< 쓰임 값(`TextureKind`)마다 한 줄
     };
 } // namespace sw::editor

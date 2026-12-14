@@ -1,4 +1,8 @@
 <AssetMeta _guid="52d136033134ad27491f646a8c3ffbfa" _source="propane_tank_arm_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""propane_tank_nor_gl_2k.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="6f8467753ce58910e8be6c87b27a5e25" />
 	</_listOutput>

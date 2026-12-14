@@ -1,4 +1,8 @@
 <AssetMeta _guid="7f483157d992d1ab719aa5cb6e739fee" _source="flowers.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="quickCompress" _value="true" />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="25b2e3da9ccf1b8038cfbc46c757db46" />
 	</_listOutput>

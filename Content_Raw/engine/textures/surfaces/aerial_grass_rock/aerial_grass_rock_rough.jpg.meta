@@ -1,4 +1,8 @@
 <AssetMeta _guid="89465f090da1ac8758773353e4e50223" _source="aerial_grass_rock_rough.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Roughness""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""aerial_grass_rock_normal.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="c8c7270ad10fd05694c6c3443d403fbb" />
 	</_listOutput>

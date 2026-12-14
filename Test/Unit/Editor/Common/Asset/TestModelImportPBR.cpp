@@ -148,33 +148,14 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
     const vector<uint8>  bytes( json.begin(), json.end() );
     const AbsolutePath   sourcePath = root.join( "Content_Raw/models/side.gltf" );
     vector<AbsolutePath> listInput;
-    const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput );
+    const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
     SW_EXPECT_TRUE( PathText::getFileNamePart( listInput[0].str() ) == "side tex.png" );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/shared.png" ), "two" ).has_value() );
-    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
+    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/models/side tex.png" ), "two" ).has_value() );
-    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
-}
-
-/**
- * @brief [ModelImportPBRTest] 이미지를 꺼내는 모델의 원본 해시는 텍스처 규칙을 고르는 글을 따르고, 꺼내지 않는 모델(텍스처 원본 폴더를 가리킴 · 이미지 없음)은 따르지 않는다
- */
-SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsImageRules )
-{
-    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportPbrRules" ).join( "Content_Raw/models/a.gltf" );
-    const auto         mix        = [&sourcePath]( string_view json, string_view ruleText )
-    {
-        vector<AbsolutePath> listInput;
-        return ModelImportUtil::mixExternalFiles( sourcePath, vector<uint8>( json.begin(), json.end() ), ruleText, 1, listInput );
-    };
-    constexpr string_view kEmbedded = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "data:image/png;base64,AA==" } ] })";
-    constexpr string_view kRawOnly  = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "../textures/shared.png" } ] })";
-    constexpr string_view kNoImage  = R"({ "asset": { "version": "2.0" } })";
-    SW_EXPECT_TRUE( mix( kEmbedded, "a" ) != mix( kEmbedded, "b" ) );
-    SW_EXPECT_EQUAL( mix( kRawOnly, "a" ), mix( kRawOnly, "b" ) );
-    SW_EXPECT_EQUAL( mix( kNoImage, "a" ), mix( kNoImage, "b" ) );
+    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
 }
 
 /**

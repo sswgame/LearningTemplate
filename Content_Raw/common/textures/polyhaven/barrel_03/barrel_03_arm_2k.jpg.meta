@@ -1,4 +1,8 @@
 <AssetMeta _guid="5c79af46836fb4ba47ac10e206349c9e" _source="barrel_03_arm_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""barrel_03_nor_gl_2k.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="30af1ba0b32f35f81f505c94b68ba8e7" />
 	</_listOutput>

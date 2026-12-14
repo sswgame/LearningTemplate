@@ -9,7 +9,7 @@
  *          <OutfitAtlas group="Outfit" size="1024" padding="4">
  *            <Part name="Torso" mesh="game/x/models/torso.mesh"/>
  *            <Part name="Legs" mesh="game/x/models/legs.mesh"/>
- *            <Map name="BaseColor" rule="Albedo">
+ *            <Map name="BaseColor" kind="Color">
  *              <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
  *              <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
  *            </Map>
@@ -28,6 +28,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/BakeStageList.h"
@@ -47,8 +48,6 @@ namespace sw
 namespace sw::editor
 {
     struct OutfitAtlasBakeResult;
-
-    class TextureImportConfig;
 
     /** @brief 정의의 부품 하나입니다(이름과 메시 경로). */
     REFLECT()
@@ -89,9 +88,9 @@ namespace sw::editor
 
         PROPERTY( Required )
         hashed_string _name{};
-        /** @brief 아틀라스를 DDS 로 구울 텍스처 임포트 규칙 이름(`TextureImportConfig.json`)입니다. 비면 기본 규칙이다. 결과가 원본 폴더 밖이라 경로 패턴으로 고르지 않는다. */
+        /** @brief 아틀라스를 DDS 로 구울 텍스처 쓰임입니다. 압축 설정은 `TextureImportConfig.json` 의 그 쓰임 값이다. */
         PROPERTY()
-        string                       _rule{};
+        TextureKind                  _kind{ TextureKind::Color };
         vector<OutfitAtlasSourceDef> _listSource{};
     };
 } // namespace sw::editor

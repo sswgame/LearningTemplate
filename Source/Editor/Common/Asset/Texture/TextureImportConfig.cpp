@@ -3,7 +3,6 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Core/Base/ReadResult.h"
-#include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -19,6 +18,9 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -66,11 +68,21 @@ namespace sw::editor
             return kArrTextureImportFormatEntry[0];
         }
 
+        /** @brief 고를 수 있는 쓰임 이름을 쉼표로 이은 글입니다(오류 글에 싣는다). */
+        [[nodiscard]] string makeKindListInternal()
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            const EnumInfo* const                    pKindInfo = findEnumInfo<TextureKind>();
+            for ( size_t index = 0; pKindInfo != nullptr && index < pKindInfo->_listEnumerator.size(); ++index )
+            {
+                text.appendFormat( "%#%#", index == 0 ? "" : ", ", pKindInfo->_listEnumerator[index]._name );
+            }
+            return string( text.view() );
+        }
     } // namespace
 
     TextureImportConfig::TextureImportConfig()
-        : _mapPreset{}
-        , _listRule{}
+        : _listKindRule{}
     {
     }
 
@@ -112,90 +124,67 @@ namespace sw::editor
             return false;
         }
 
-        if ( JSONFields::hasOnlyKnownKeys( root, { "presets", "rules" }, "TextureImportConfig" ) == false )
+        if ( JSONFields::hasOnlyKnownKeys( root, { "kinds" }, "TextureImportConfig" ) == false )
             return false;
-
-        // 1) 프리셋 파싱
-        const JSONValue presetsValue = root.get( "presets" );
-        if ( presetsValue.isObject() )
+        const JSONValue kindsValue = root.get( "kinds" );
+        if ( kindsValue.isObject() == false )
         {
-            const vector<string> listName = presetsValue.getMemberNames();
-            for ( const auto& name : listName )
+            SW_LOG_ERROR_ID( "TextureImportConfig.KindsMissing", "TextureImportConfig: \"kinds\" 객체(쓰임마다 압축 설정)가 없습니다." );
+            return false;
+        }
+        const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+        if ( pKindInfo == nullptr )
+        {
+            SW_LOG_ERROR_ID( "TextureImportConfig.KindEnumMissing", "TextureImportConfig: TextureKind 열거가 등록되지 않았습니다(리플렉션 등록 결함)." );
+            return false;
+        }
+
+        // 쓰임마다 한 번씩 읽는다. 모르는 이름 · 빠진 쓰임은 로드 오류다(빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다).
+        const size_t  kindCount = pKindInfo->_listEnumerator.size();
+        vector<uint8> listRead( kindCount, uint8{ 0 } );
+        _listKindRule.assign( kindCount, TextureImportRule{} );
+        for ( const string& name : kindsValue.getMemberNames() )
+        {
+            const optional<TextureKind> kind  = tryParseEnum<TextureKind>( name );
+            const size_t                index = kind.has_value() ? static_cast<size_t>( *kind ) : kindCount;
+            if ( index >= kindCount )
             {
-                const JSONValue   presetObject = presetsValue.get( name );
-                TextureImportRule rule;
-                rule._name = name;
-                if ( applyInheritance( presetObject, rule ) == false )
-                    return false;
-                rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
-                fixed_string<constant::buffer::kMax256> presetLabel;
-                presetLabel.assignFormatTruncated( "TextureImportConfig preset '%#'", name );
-                if ( JSONFields::overlayProperties( presetObject, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
-                    return false;
-                _mapPreset[name] = rule;
+                SW_LOG_ERROR_ID( "TextureImportConfig.UnknownKind", "TextureImportConfig: '%#' 는 텍스처 쓰임(TextureKind)이 아닙니다. 고를 수 있는 쓰임: %#", name, makeKindListInternal() );
+                return false;
+            }
+            TextureImportRule& rule = _listKindRule[index];
+            rule._kind              = *kind;
+            StringBuilder<constant::buffer::kMax128> label;
+            label.appendFormat( "TextureImportConfig kind '%#'", name );
+            if ( JSONFields::overlayProperties( kindsValue.get( name ), rule, label.view() ) == false )
+                return false;
+            if ( rule._kind != *kind )
+            {
+                SW_LOG_ERROR_ID( "TextureImportConfig.KindEntryNamesOtherKind", "%#: 쓰임 항목 안에 다른 kind 를 적었습니다.", label.view() );
+                return false;
+            }
+            // 곁 파일 이름은 원본 하나의 짝이다. 쓰임 값에 두면 그 쓰임의 모든 원본이 같은 파일을 읽는다.
+            if ( rule._normalRoughnessSource.empty() == false || rule._listChannelSource.empty() == false )
+            {
+                SW_LOG_ERROR_ID( "TextureImportConfig.FileSettingInKind", "%#: normalRoughnessSource · channelSources 는 원본 곁 파일을 적는 칸이라 그 원본 .meta 에 둡니다.", label.view() );
+                return false;
+            }
+            if ( isSRGBWithoutPairInternal( rule ) )
+            {
+                SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label.view(), TextureImportFormatTable::getName( rule._format ) );
+                return false;
+            }
+            listRead[index] = 1;
+        }
+        for ( size_t index = 0; index < kindCount; ++index )
+        {
+            if ( listRead[index] == 0 )
+            {
+                SW_LOG_ERROR_ID( "TextureImportConfig.KindMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( static_cast<TextureKind>( index ) ) );
+                return false;
             }
         }
-
-        // 2) 규칙 파싱 — 객체 아닌 원소 · 모르는 키 · 모르는 swizzle · 없는 inherits 는 로드 오류다(객체 아닌 원소를 규칙으로 받으면
-        //    무엇에나 맞는 규칙이 되어 뒤 규칙을 모두 가린다).
-        const JSONValue rulesValue = root.get( "rules" );
-        if ( rulesValue.isArray() )
-        {
-            const size_t count = rulesValue.size();
-            for ( size_t index = 0; index < count; ++index )
-            {
-                const JSONValue                        ruleObject = rulesValue.at( index );
-                TextureImportRule                      rule;
-                fixed_string<constant::buffer::kMax64> sourceName;
-                sourceName.assignFormat( "TextureImportConfig rule %#", index );
-                if ( applyInheritance( ruleObject, rule ) == false || JSONFields::overlayProperties( ruleObject, rule, sourceName.view() ) == false )
-                    return false;
-                if ( isSRGBWithoutPairInternal( rule ) )
-                {
-                    SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%# ('%#'): sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", sourceName.view(), rule._name,
-                                     TextureImportFormatTable::getName( rule._format ) );
-                    return false;
-                }
-                _listRule.push_back( rule );
-            }
-        }
-
-        // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
-        if ( AssetImportPathFilter::rejectSingleFilePatterns( _listRule, "TextureImportConfig" ) == false )
-            return false;
-
-        SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigPresetsRules", "Loaded TextureImportConfig: %# presets, %# rules.", _mapPreset.size(), _listRule.size() );
-
-        // 조건 없는 규칙은 나머지를 받는 규칙이라 맨 끝에 하나만 둔다. 중간에 있으면 순서가 뜻을 갖는 설정으로 읽히므로 오류로 멈춘다 — 그 위치를 이름으로 짚어 준다.
-        const optional<uint32> misplacedIndex = findShadowingRuleIndex();
-        if ( misplacedIndex.has_value() )
-        {
-            const TextureImportRule& misplacedRule = _listRule[*misplacedIndex];
-            SW_LOG_ERROR_ID( "TextureImportConfig.TextureImportConfigRuleNoCondition", "TextureImportConfig: rule #%# ('%#') has no condition, so it takes every path no other rule matches. "
-                                                                                       "Put the unconditional rule at the very end of the list, once.",
-                             *misplacedIndex, misplacedRule._name.empty() ? "(unnamed)" : misplacedRule._name.c_str() );
-            return false;
-        }
-
-        return true;
-    }
-
-    bool TextureImportConfig::applyInheritance( const sw::JSONValue& jsonValue, TextureImportRule& inoutRule ) const
-    {
-        if ( jsonValue.isObject() == false || jsonValue.has( "inherits" ) == false )
-            return true;
-
-        const string inheritName = jsonValue.get( "inherits" ).asString();
-        const auto   itParent    = _mapPreset.find( inheritName );
-        if ( itParent == _mapPreset.end() )
-        {
-            // 찾기는 그 시점까지 파싱된 프리셋만 본다 — 부모를 아래쪽에 적어도 여기로 온다.
-            SW_LOG_ERROR_ID( "Texture.ImportPresetInheritsUnknown", "TextureImportConfig: inherits '%#' is not a preset defined above (typo, or the parent is written below)", inheritName.c_str() );
-            return false;
-        }
-
-        inoutRule           = itParent->second;
-        inoutRule._inherits = inheritName;
+        SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigKinds", "TextureImportConfig 를 읽었습니다: 쓰임 %# 개.", kindCount );
         return true;
     }
 
@@ -239,49 +228,16 @@ namespace sw::editor
         return TextureFormatUsage::Raw;
     }
 
-    optional<uint32> TextureImportConfig::findShadowingRuleIndex() const
+    const TextureImportRule& TextureImportConfig::getKindRule( TextureKind kind ) const
     {
-        // 마지막 규칙은 캐치올이어도 정상이다. 그래서 하나 앞까지만 본다.
-        return AssetImportPathFilter::findMisplacedCatchAllIndex( _listRule );
-    }
-
-    const TextureImportRule* TextureImportConfig::findRuleByName( string_view ruleName ) const
-    {
-        const string lowered = StringUtil::toLower( ruleName );
-        for ( const TextureImportRule& rule : _listRule )
-        {
-            if ( StringUtil::toLower( rule._name.c_str() ) == lowered )
-                return &rule;
-        }
-        return nullptr;
-    }
-
-    TextureImportRuleMatch TextureImportConfig::findMatchingRule( string_view relativePath ) const
-    {
-        // 공유 원본은 폴더에 적힌 규칙으로 임포트한다 — 패턴은 모델 옆 자리로 이미 골랐다. 폴더의 규칙이 설정에서 사라졌으면 다른 규칙으로 읽지 않고 오류다.
-        const string sharedRule = findSharedRuleName( relativePath );
-        if ( sharedRule.empty() )
-            return AssetImportPathFilter::select( _listRule, relativePath, "TextureImportConfig" );
-        TextureImportRuleMatch match{};
-        if ( sharedRule == kSharedDefaultRuleName )
-            return match;
-        if ( const TextureImportRule* pRule = findRuleByName( sharedRule ) )
-        {
-            match._rule     = *pRule;
-            match._bMatched = true;
-            return match;
-        }
-        StringBuilder<constant::buffer::kMax512> errorBuilder;
-        errorBuilder.appendFormat( "TextureImportConfig: shared source '%#' names rule '%#' which is not in the config. Import its model again.", relativePath, sharedRule );
-        match._error = string( errorBuilder.view() );
-        return match;
+        const size_t index = static_cast<size_t>( kind );
+        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readJSONString`)
+        return _listKindRule[index];
     }
 
     TextureImportRuleMatch TextureImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const
     {
-        TextureImportRuleMatch match = findMatchingRule( relativePath );
-        if ( match.hasError() || listOverride.empty() )
-            return match;
+        TextureImportRuleMatch                   match{};
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "TextureImportConfig override of '%#'", relativePath );
         const string_view    label = labelBuilder.view();
@@ -292,6 +248,17 @@ namespace sw::editor
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;
         }
+        // 쓰임은 서술이 선언한다. 없거나 모르는 이름이면 파일 이름으로 짐작하지 않고 고를 쓰임을 적어 멈춘다.
+        const JSONValue             kindValue = doc.getRoot().get( kKindKey );
+        const optional<TextureKind> kind      = kindValue.isString() ? tryParseEnum<TextureKind>( kindValue.asString() ) : nullopt;
+        if ( kind.has_value() == false || static_cast<size_t>( *kind ) >= _listKindRule.size() )
+        {
+            StringBuilder<constant::buffer::kMax512> errorBuilder;
+            errorBuilder.appendFormat( "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kKindKey, makeKindListInternal() );
+            match._error = string( errorBuilder.view() );
+            return match;
+        }
+        match._rule = getKindRule( *kind );
         if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
@@ -304,51 +271,22 @@ namespace sw::editor
             errorBuilder.appendFormat( "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label, TextureImportFormatTable::getName( match._rule._format ) );
             match._error = string( errorBuilder.view() );
         }
+        match._bMatched = match.hasError() == false;
         return match;
     }
 
-    AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view ruleName, string_view key, string_view extension )
+    AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension )
     {
-        const string rule = ruleName.empty() ? string( kSharedDefaultRuleName ) : StringUtil::toLower( ruleName );
         // 공유 원본은 커밋하는 원본이라 원본 트리의 도메인 폴더(`Content_Raw/<x>/textures/_shared/…`)에 둔다(`AssetImportDigestUtil::SourceSite::makeSourceDomainFolder`).
-        return sourceDomainFolder.join( TextureImporter::kImportFolder ).join( kSharedFolderName ).join( rule ).join( key ).appendSuffix( extension );
+        return sourceDomainFolder.join( TextureImporter::kImportFolder ).join( kSharedFolderName ).join( StringUtil::toLower( group ) ).join( key ).appendSuffix( extension );
     }
 
-    string TextureImportConfig::makeSelectionText() const
-    {
-        StringBuilder<constant::buffer::kMax4096> text;
-        for ( const TextureImportRule& rule : _listRule )
-        {
-            text.appendFormat( "rule=%#\n", rule._name );
-            const pair<const utf8*, const vector<string>*> arrList[] = {
-                {"includePattern", &rule._filter._listIncludePattern},
-                {"excludePattern", &rule._filter._listExcludePattern},
-                {   "includePath",    &rule._filter._listIncludePath},
-                {   "excludePath",    &rule._filter._listExcludePath}
-            };
-            for ( const pair<const utf8*, const vector<string>*>& list : arrList )
-            {
-                for ( const string& value : *list.second )
-                {
-                    text.appendFormat( "%#=%#\n", list.first, value );
-                }
-            }
-        }
-        return string( text.view() );
-    }
-
-    string TextureImportConfig::findSharedRuleName( string_view relativePath )
+    bool TextureImportConfig::isSharedSource( string_view relativePath )
     {
         StringBuilder<constant::buffer::kMax256> normalizedBuilder;
         normalizedBuilder.appendFormat( "/%#", PathText::normalizeSeparators( relativePath ) );
-        const string_view                       normalized = normalizedBuilder.view();
         StringBuilder<constant::buffer::kMax64> marker;
         marker.appendFormat( "/%#/%#/", TextureImporter::kImportFolder, kSharedFolderName );
-        const size_t at = normalized.find( marker.view() );
-        if ( at == string::npos )
-            return {};
-        const size_t begin = at + marker.size();
-        const size_t end   = normalized.find( '/', begin );
-        return end == string::npos ? string{} : string( normalized.substr( begin, end - begin ) );
+        return normalizedBuilder.view().find( marker.view() ) != string_view::npos;
     }
 } // namespace sw::editor

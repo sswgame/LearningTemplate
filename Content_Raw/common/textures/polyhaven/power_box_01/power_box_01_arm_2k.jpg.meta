@@ -1,4 +1,8 @@
 <AssetMeta _guid="934e2959c3be3b59fa4603a05cb584bd" _source="power_box_01_arm_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""power_box_01_nor_gl_2k.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="38e0f8b618ba02c9ffd854dea5b383b0" />
 	</_listOutput>

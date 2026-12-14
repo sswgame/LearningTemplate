@@ -266,30 +266,6 @@ namespace sw::editor
                 return true;
             }
 
-            /**
-             * @brief 맵 @p map 의 텍스처 규칙을 @p outRule 에 담습니다. 이름이 비면 기본 규칙입니다.
-             * @return 이름의 규칙이 설정에 없거나 채널 팩 규칙이면(곁 파일을 읽는데 아틀라스에는 곁이 없다) 오류를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool findMapRule( const TextureImportConfig& textureConfig, const OutfitAtlasMapDef& map, TextureImportRule& outRule )
-            {
-                outRule = TextureImportRule{};
-                if ( map._rule.empty() )
-                    return true;
-                const TextureImportRule* pRule = textureConfig.findRuleByName( map._rule );
-                if ( pRule == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapRuleUnknown", "Outfit atlas map '%#' names texture rule '%#' which is not in TextureImportConfig", map._name.c_str(), map._rule.c_str() );
-                    return false;
-                }
-                if ( pRule->_listChannelSource.empty() == false )
-                {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapRuleChannelPack", "Outfit atlas map '%#': texture rule '%#' packs channels from side files - an atlas has none", map._name.c_str(), map._rule.c_str() );
-                    return false;
-                }
-                outRule = *pRule;
-                return true;
-            }
-
             /** @brief 병합 메시의 옆 폴더 파일(맵 아틀라스)을 이름 순서로 모읍니다. */
             static void collectSideFiles( const AbsolutePath& meshFile, vector<AbsolutePath>& outListPath )
             {
@@ -320,11 +296,9 @@ namespace sw::editor
                 AssetWriter writer;
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
-                    const OutfitAtlasMapDef& map = def._listMap[mapIndex];
-                    TextureImportRule        rule;
-                    if ( findMapRule( textureConfig, map, rule ) == false )
-                        return false;
-                    RawImageData image;
+                    const OutfitAtlasMapDef& map  = def._listMap[mapIndex];
+                    const TextureImportRule& rule = textureConfig.getKindRule( map._kind ); // 쓰임 값에는 곁 파일 칸이 없다(설정 로드가 거절한다) — 아틀라스에는 곁 파일이 없다
+                    RawImageData             image;
                     image._bytes              = std::move( listAtlas[mapIndex] );
                     image._width              = static_cast<int32>( atlasSize );
                     image._height             = static_cast<int32>( atlasSize );
@@ -427,11 +401,8 @@ namespace sw::editor
                     }
                     for ( const OutfitAtlasMapDef& map : def._listMap )
                     {
-                        // 규칙은 이름이 아니라 내용으로 섞는다 — 설정에서 규칙의 형식만 바꿔도 다시 굽는다.
-                        TextureImportRule rule;
-                        if ( findMapRule( _textureConfig, map, rule ) == false )
-                            return 0;
-                        hasher.add( TextureImporter::makeRuleText( rule ), TextCase::Exact );
+                        // 규칙은 쓰임 이름이 아니라 내용으로 섞는다 — 설정에서 그 쓰임의 형식만 바꿔도 다시 굽는다.
+                        hasher.add( TextureImporter::makeRuleText( _textureConfig.getKindRule( map._kind ) ), TextCase::Exact );
                         for ( const OutfitAtlasSourceDef& source : map._listSource )
                         {
                             const optional<DiskPath>     textureFile = source._texture.isSet() ? _assetPaths.toDiskPath( source._texture.get() ) : nullopt;

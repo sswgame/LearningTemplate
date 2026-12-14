@@ -5,7 +5,7 @@
     "변환은 없다 — sha256 은 받은 바이트이자 저장소 파일의 해시다. download_sha256 은 묶음(zip)의 해시다. folder 는 원본 에셋 id(raw/…, 디스크 Content_Raw/…)다.",
     "raw/engine/textures/sky: Poly Haven HDRI 2K — 맑은 낮 · 흐림 · 석양 · 야간",
     "raw/engine/textures/ui/kenney_*: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
-    "raw/engine/textures/pixel/kenney_roguelike: 픽셀 아트 16 px 세트(탑다운 RPG) — 필터 · 밉 없이 R8G8B8A8 로 굽는다(TextureImportConfig 의 Pixel_Art 규칙).",
+    "raw/engine/textures/pixel/kenney_roguelike: 픽셀 아트 16 px 세트(탑다운 RPG) — 필터 · 밉 없이 R8G8B8A8 로 굽는다(.meta 의 쓰임 PixelArt).",
     "raw/engine/textures/pixel/kenney_roguelike: 아틀라스가 2 의 거듭제곱이 아니어도 된다: texture-limits 는 밉이 있는 텍스처에만 2 의 거듭제곱을 요구한다.",
     "raw/engine/textures/pixel/kenney_roguelike: Kenney Roguelike/RPG Pack 1.0 — 지형 · 집 · 소품 타일(16 px, 칸 사이 1 px). magenta 판 · 샘플 맵은 넣지 않는다.",
     "raw/engine/textures/pixel/kenney_roguelike_characters: Kenney Roguelike Characters 2.0 — 몸 · 옷 · 머리 · 무기 조각(16 px, 칸 사이 1 px). Modern City 팩은 RPG 에 맞지 않아 넣지 않는다.",

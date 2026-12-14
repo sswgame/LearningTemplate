@@ -1,4 +1,8 @@
 <AssetMeta _guid="270e0675718985f47769ac64035088e7" _source="t_trim_props_orm.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""t_trim_props_normal.png""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="1ba57968996b4f4065ca6c2cae4e8b92" />
 	</_listOutput>

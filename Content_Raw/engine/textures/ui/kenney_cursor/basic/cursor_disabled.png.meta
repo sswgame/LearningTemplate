@@ -1,4 +1,7 @@
 <AssetMeta _guid="a9518f863538e591609cb649307ae4de" _source="cursor_disabled.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""UI""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="44870339ac0537086b1ee3fd7b9c4e15" />
 	</_listOutput>

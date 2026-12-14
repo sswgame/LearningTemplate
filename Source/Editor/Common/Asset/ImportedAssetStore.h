@@ -15,6 +15,8 @@
 namespace sw
 {
     class AssetPaths;
+
+    struct AssetImportOverride;
 } // namespace sw
 
 namespace sw::editor
@@ -62,9 +64,11 @@ namespace sw::editor
         /**
          * @brief 원본 폴더의 내용 주소 파일(`Content_Raw/<x>/textures/_shared/…`, 커밋한다)을 쓰고 곁의 `.meta` 가 없으면 함께 씁니다(`writeIfAbsent` 와 같은 쓰기 규칙).
          * @details 정체성은 에셋 id 의 이름 GUID(`AssetGUID::fromName`)다 — 경로가 곧 내용이라 두 사람이 같은 모델을 따로 임포트해도 같은 `.meta` 가 생긴다(무작위면 더하기 · 더하기 충돌).
+         *          새 `.meta` 에는 임포트 예외 @p listOverride 를 적는다(꺼낸 이미지의 쓰임 `kind` — 텍스처 임포트는 선언 없는 원본을 거절한다).
          *          있던 `.meta` 는 그대로 둔다. 콘텐츠 트리 밖(테스트 폴더)은 정체성이 없다.
          */
-        [[nodiscard]] static bool writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount );
+        [[nodiscard]] static bool writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount,
+                                                       const vector<AssetImportOverride>& listOverride );
 
         /** @brief 글 @p text 에서 저장소를 가리키는 에셋 id(따옴표 안의 글 가운데 `isStoreID` 인 것)를 모두 찾아 @p outListPath 에 더합니다. */
         static void collectReferences( string_view text, vector<string>& outListPath );

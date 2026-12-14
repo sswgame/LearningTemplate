@@ -12,6 +12,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Common/Asset/ModelImport/VrmAvatarDef.h"
+#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include <cgltf.h>
 
@@ -91,7 +92,7 @@ namespace sw::editor
         [[nodiscard]] static const cgltf_material* findTexturedPBRMaterial( const cgltf_data& data );
         /**
          * @brief 읽은 PBR 머티리얼의 내장 텍스처 원본(`writeEmbeddedImage`)과 머티리얼(`writeSharedMaterial`)을 씁니다.
-         * @details 텍스처 이름 꼬리가 텍스처 임포트 규칙을 고른다(`_normal` → BC5 선형, `_orm` → 선형). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
+         * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
          */
         [[nodiscard]] static bool writePBRMaterial( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
         /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 · 텍스처 파일 이름의 바탕이다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
@@ -127,12 +128,17 @@ namespace sw::editor
         [[nodiscard]] static bool writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
         /** @brief 슬롯 파일이 가리키는 공유 머티리얼의 에셋 경로입니다(임포트가 쓰는 프리팹은 공유 파일을 바로 가리킨다). 읽지 못하면 빈 글입니다. */
         [[nodiscard]] static string findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem );
+        /** @brief 툰 머티리얼 이미지의 공유 원본 묶음 폴더입니다. 커밋한 VRM 이미지(`game/testbed/textures/_shared/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
+        static constexpr string_view kToonImageGroup = "vrm_character_textures";
+
         /**
-         * @brief 내장 이미지를 공유 원본(`Content_Raw/<x>/textures/_shared/<규칙>/<키>.<확장자>`)으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
-         * @details 모델마다 꺼내면 같은 아틀라스를 쓰는 모델 수만큼 DDS 가 생긴다(KayKit Dungeon 19 벌). 규칙은 폴더 이름에 남아 설정이 다르면 다른 원본이다. 바이트가 같으면 건드리지 않는다.
-         * @return 임포트 설정이 깨졌거나 규칙이 겹치거나 쓰지 못하면 오류를 남기고 false 입니다.
+         * @brief 내장 이미지를 공유 원본(`Content_Raw/<x>/textures/_shared/<묶음 @p group>/<키>.<확장자>`)으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
+         * @details 모델마다 꺼내면 같은 아틀라스를 쓰는 모델 수만큼 DDS 가 생긴다(KayKit Dungeon 19 벌). 바이트가 같으면 건드리지 않는다.
+         *          쓰임 @p kind 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 새 원본의 `.meta` 에 선언한다. 이미지 이름은 보지 않는다.
+         * @return 쓰지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, const AbsolutePath& rawTextureFolder, string& outAssetPath );
+        [[nodiscard]] static bool writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
+                                                      string& outAssetPath );
 
         /**
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content_Raw/<x>/models/<y>.vrm` → `Content_Raw/<x>/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.

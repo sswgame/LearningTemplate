@@ -1,4 +1,8 @@
 <AssetMeta _guid="be932410cd984ef1beb3c5d19e4077f6" _source="lut_tone_tonymcmapface.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""LUT""' />
+		<AssetImportOverride _key="sRGB" _value="true" />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="cd358cc79a6749fca80bd8009f6ca1e5" />
 	</_listOutput>

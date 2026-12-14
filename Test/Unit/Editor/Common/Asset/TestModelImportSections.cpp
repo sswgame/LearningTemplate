@@ -9,7 +9,6 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
@@ -183,7 +182,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     ModelImportRule rule{};
     rule._bodySurface = test::EditorScratchDomain::makeID( "body.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
-    const expected<ModelImportHashInput> collected = ModelImportHashInput::collect( TextureImportConfig{} );
+    const expected<ModelImportHashInput> collected = ModelImportHashInput::collect();
     SW_REQUIRE_TRUE( collected.has_value() );
     const ModelImportHashInput& input = *collected;
     AssetImportInputList       recorded;
