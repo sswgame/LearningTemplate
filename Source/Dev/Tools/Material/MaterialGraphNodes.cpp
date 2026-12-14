@@ -141,13 +141,13 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( TangentToWorld,   "Surface Function", "In:float3!", "Out:float3=transformTangentNormal( $In, context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) )", "" );
     SW_MATERIAL_GRAPH_NODE( Scanlines,       "Surface Function", "Density:float=40|Speed:float=1", "Out:float=SurfaceFunction::computeScanlines( context._worldPosition, $Density, $Speed, g_SwMaterialTime )", "" );
 
-    // 화면 입력 — PostProcessOutput 그래프만 읽는다(다른 그래프는 컴파일러가 DomainMismatch 로 거절한다). post_process_material.hlsli 의 PostProcessInput, 걸린 역할만 값이 있다.
-    SW_MATERIAL_GRAPH_NODE( SceneColor,       "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleSceneColor( $UV )", "" );
-    SW_MATERIAL_GRAPH_NODE( SceneDepth,       "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::computeLinearDepth( $UV )", "" );
-    SW_MATERIAL_GRAPH_NODE( GBufferAlbedo,    "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferAlbedo( $UV )", "" );
-    SW_MATERIAL_GRAPH_NODE( GBufferNormal,    "Post Process", "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferNormal( $UV )", "" );
-    SW_MATERIAL_GRAPH_NODE( GBufferRoughness, "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferRoughness( $UV )", "" );
-    SW_MATERIAL_GRAPH_NODE( GBufferMetallic,  "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )", "" );
+    // 화면 입력 — 후처리 그래프만 읽는다(등록의 영역 `MaterialGraphNodeDomain::PostProcess`, 다른 그래프는 컴파일러가 DomainMismatch 로 거절한다). post_process_material.hlsli 의 PostProcessInput, 걸린 역할만 값이 있다.
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( SceneColor,       "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleSceneColor( $UV )" );
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( SceneDepth,       "UV:float2=context._uv", "Out:float=PostProcessInput::computeLinearDepth( $UV )" );
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferAlbedo,    "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferAlbedo( $UV )" );
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferNormal,    "UV:float2=context._uv", "Out:float3=PostProcessInput::sampleGbufferNormal( $UV )" );
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferRoughness, "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferRoughness( $UV )" );
+    SW_MATERIAL_GRAPH_POST_PROCESS_NODE( GBufferMetallic,  "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )" );
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
     // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).
@@ -159,7 +159,8 @@ namespace sw
         "|IrisNormal:float3=context._normal|IrisMask:float=0",
         "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
     // 후처리 출력 — 화면 색(Color)과 덮임(Opacity, 블렌더블 무게에 곱한다). 핀 이름은 post_process_material_graph.hlsli 의 PostProcessGraphOutput 칸과 같다(언리얼 Post Process 영역의 Emissive Color).
-    static const MaterialGraphNodeKind sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output };
+    // 영역이 PostProcess 인 출력 노드가 그래프를 후처리 머티리얼로 만든다(`MaterialGraphCompileResult::isPostProcessGraph`).
+    static const MaterialGraphNodeKind sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
     static const MaterialGraphNodeKind sw_materialGraphNode_Subgraph{ "Subgraph", "Subgraph", "", "", "", "", MaterialGraphNodeRole::Subgraph };
     static const MaterialGraphNodeKind sw_materialGraphNode_GraphInput{ "GraphInput", "Subgraph", "", "Out:any=", "Name:string=In|Type:string=float", "", MaterialGraphNodeRole::GraphInput };
     static const MaterialGraphNodeKind sw_materialGraphNode_GraphOutput{ "GraphOutput", "Subgraph", "Value:any!", "", "Name:string=Out", "", MaterialGraphNodeRole::GraphOutput };

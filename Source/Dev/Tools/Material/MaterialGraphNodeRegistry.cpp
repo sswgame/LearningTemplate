@@ -42,7 +42,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( MaterialGraphNodeKind::getEntries, const MaterialGraphNodeKind, "MaterialGraphNodeKinds", RegistrationOrder::Insertion, true )
 
     MaterialGraphNodeKind::MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
-                                                  const utf8* pInclude, const utf8* pSource )
+                                                  const utf8* pInclude, const utf8* pSource, MaterialGraphNodeDomain domain )
         : _pName{ pName }
         , _pCategory{ pCategory }
         , _pProblem{ nullptr }
@@ -57,6 +57,7 @@ namespace sw
         , _outputCount{ 0 }
         , _settingCount{ 0 }
         , _role{ role }
+        , _domain{ domain }
     {
         using Internal = MaterialGraphNodeRegistryInternal;
         string_view text{ pInputs };
