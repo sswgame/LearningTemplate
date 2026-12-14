@@ -181,7 +181,7 @@ namespace sw
         if ( _recorder.isRecording() == false )
             return;
         ScenarioRecordParams settings;
-        settings._name                    = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _recordPath ) ) ); // a.scenario.xml → a
+        settings._name                    = getAutomationScenarioStem( _recordPath );
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
         settings._bIncludeSynthetic       = true;

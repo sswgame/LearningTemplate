@@ -203,6 +203,9 @@ namespace sw
     class SW_DEV_ENGINE_API AutomationScenario
     {
     public:
+        /** @brief 시나리오 파일의 접미입니다(녹화 출력 경로 · 녹화 메뉴가 짓는 이름). */
+        static constexpr const utf8* kExtension = ".scenario.xml";
+
         AutomationScenario();
 
         /** @brief 에셋 경로 또는 절대 경로에서 읽습니다. 못 읽거나 형식이 틀리면 그 이유(문장 머리 `[read]` · `[xml]` 이 막힌 단계)입니다. */

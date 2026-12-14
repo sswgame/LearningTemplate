@@ -31,10 +31,8 @@ namespace sw
     {
         struct ScenarioRecorderInternal
         {
-            static constexpr string_view kOutputFolder   = kAutomationOutputFolder; // 뒤에 '/' 를 붙여 비교한다
-            static constexpr string_view kScenarioSuffix = ".scenario.xml";
-            static constexpr uint32      kTailFrameCount = 10; ///< 마지막 입력 뒤 `Pass` 까지의 프레임입니다.
-            static constexpr uint32      kTimeoutMargin  = 60;
+            static constexpr uint32 kTailFrameCount = 10; ///< 마지막 입력 뒤 `Pass` 까지의 프레임입니다.
+            static constexpr uint32 kTimeoutMargin  = 60;
 
             /** @brief 단계 값의 소수 자리입니다. */
             static constexpr int32 kValueDecimals = 4;
@@ -220,8 +218,8 @@ namespace sw
                 return fraction < 0.0f ? 0.0f : ( fraction > 1.0f ? 1.0f : fraction );
             }
 
-            /** @brief 슬롯 하나의 누름 · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
-            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, const utf8* pKind, const InputSlot& slot )
+            /** @brief 슬롯 하나의 누름(@p bPressed) · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
+            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, bool bPressed, const InputSlot& slot )
             {
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
@@ -229,7 +227,7 @@ namespace sw
                 const utf8*          pDeviceName = toDeviceName( slot._deviceKind );
                 if ( pAction != nullptr && pDeviceName != nullptr )
                 {
-                    writer.beginElement( string_view{ pKind } == "Press" ? "ActionPress" : "ActionRelease" );
+                    writer.beginElement( bPressed ? "ActionPress" : "ActionRelease" );
                     writer.attribute( "name", pAction->view() );
                     writer.attribute( "device", pDeviceName );
                     writer.endElement();
@@ -241,7 +239,7 @@ namespace sw
                     ++outResult._skippedEventCount;
                     return;
                 }
-                writer.beginElement( pKind );
+                writer.beginElement( bPressed ? "Press" : "Release" );
                 writer.attribute( "slot", slotText );
                 writer.endElement();
                 ++outResult._writtenStepCount;
@@ -331,33 +329,33 @@ namespace sw
                         case RawInputEventKind::KeyDown:
                         {
                             if ( event._bRepeat == SW_FALSE )
-                                writeSlotStep( writer, settings, outResult, "Press", InputSlot::fromKey( event._payload._keyData._key ) );
+                                writeSlotStep( writer, settings, outResult, true, InputSlot::fromKey( event._payload._keyData._key ) );
                             break;
                         }
                         case RawInputEventKind::KeyUp:
                         {
-                            writeSlotStep( writer, settings, outResult, "Release", InputSlot::fromKey( event._payload._keyData._key ) );
+                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromKey( event._payload._keyData._key ) );
                             break;
                         }
                         case RawInputEventKind::MouseButtonDown:
                         case RawInputEventKind::MouseDoubleClick:
                         {
-                            writeSlotStep( writer, settings, outResult, "Press", InputSlot::fromMouseButton( event._payload._mouseData._button ) );
+                            writeSlotStep( writer, settings, outResult, true, InputSlot::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
                         case RawInputEventKind::MouseButtonUp:
                         {
-                            writeSlotStep( writer, settings, outResult, "Release", InputSlot::fromMouseButton( event._payload._mouseData._button ) );
+                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
                         case RawInputEventKind::GamepadButtonDown:
                         {
-                            writeSlotStep( writer, settings, outResult, "Press", InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
+                            writeSlotStep( writer, settings, outResult, true, InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
                         case RawInputEventKind::GamepadButtonUp:
                         {
-                            writeSlotStep( writer, settings, outResult, "Release", InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
+                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
                         case RawInputEventKind::MouseMove:
@@ -595,13 +593,14 @@ namespace sw
 
     bool ScenarioRecorder::isAllowedOutputPath( string_view path )
     {
-        using Internal          = ScenarioRecorderInternal;
-        const size_t folderSize = Internal::kOutputFolder.size() + 1; // 뒤의 '/' 까지
-        if ( path.size() <= folderSize + Internal::kScenarioSuffix.size() )
+        const string_view folder    = kAutomationOutputFolder;
+        const string_view extension = AutomationScenario::kExtension;
+        // 폴더 뒤 '/' 와 접미 사이에 이름이 한 글자 이상 있어야 한다.
+        if ( path.size() <= folder.size() + 1 + extension.size() )
             return false;
-        if ( path.substr( 0, folderSize - 1 ) != Internal::kOutputFolder || path[folderSize - 1] != '/' )
+        if ( StringUtil::startsWith( path, folder ) == false || path[folder.size()] != '/' )
             return false;
-        if ( path.substr( path.size() - Internal::kScenarioSuffix.size() ) != Internal::kScenarioSuffix )
+        if ( StringUtil::endsWith( path, extension ) == false )
             return false;
         const bool bUnsafeScenarioPath = path.find( ".." ) != string_view::npos || path.find( '\\' ) != string_view::npos || path.find( ':' ) != string_view::npos;
         if ( bUnsafeScenarioPath )

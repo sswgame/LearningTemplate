@@ -126,8 +126,8 @@ namespace sw::editor
         if ( _pRecorder->isRecording() == false )
             return sw::unexpected( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
         ScenarioRecordParams params;
-        params._name                        = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _outputPath ) ) ); // a.scenario.xml → a
-        const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>();                                                       // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
+        params._name                        = getAutomationScenarioStem( _outputPath );
+        const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
         const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->getWindow() : nullptr;
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
         params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
@@ -161,7 +161,7 @@ namespace sw::editor
         for ( uint32 number = 0; number < EditorScenarioRecordCommandsInternal::kDefaultOutputNumberCount; ++number )
         {
             StringBuilder<constant::buffer::kMax256> pathBuilder;
-            pathBuilder.appendFormat( "%#/Recorded/recorded-%#.scenario.xml", kAutomationOutputFolder, number );
+            pathBuilder.appendFormat( "%#/Recorded/recorded-%#%#", kAutomationOutputFolder, number, AutomationScenario::kExtension );
             if ( FileUtil::exists( ScenarioRecorder::makeOutputDiskPath( pathBuilder.view() ) ) == false )
                 return string( pathBuilder.view() );
         }
