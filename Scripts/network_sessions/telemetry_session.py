@@ -127,6 +127,8 @@ def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe:
             return client.log
     if consent:
         try:
+            # 크래시 보고 동의의 기본은 local 이라, 주지 않으면 다음 기동이 보낼 줄의 묶음을 도로 거둔다(`applyConsentToExisting`).
+            client.send("settings.apply telemetry.crashReports=send")
             client.send("settings.apply telemetry.enabled=true")
         except OSError:
             print(f"[telemetry-session] FAIL: run {index} exited before it took the commands (log: {client.log})")
