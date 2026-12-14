@@ -39,9 +39,17 @@ namespace sw
 
     bool ServiceReportStore::readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
-        AccountID reporterID = kInvalidAccountID;
-        uint64    uniqueID   = 0;
-        return ClosedKey::tryParse( record._key, outTime, reporterID, uniqueID );
+        // 보존은 처리한 때부터 센다(닫힌 거래 기록과 같다). 키의 만든 시각으로 재면 기간보다 오래 열려 있던 신고는 처리한 다음 쓸기에 지워진다
+        UnixMilliseconds created{};
+        AccountID        reporterID = kInvalidAccountID;
+        uint64           uniqueID   = 0;
+        ServiceReport    report;
+        if ( ClosedKey::tryParse( record._key, created, reporterID, uniqueID ) == false || getTable().decode( record, report ) == false )
+            return false;
+        if ( report._status == ServiceReportStatus::Open )
+            return false;
+        outTime = report._resolved;
+        return true;
     }
 
     const ServiceIndexTable& ServiceReportStore::getExpiryTable()
@@ -59,7 +67,7 @@ namespace sw
         rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readClosedTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readClosedTimeMs>();
-        rule._backfillVersion = 0;
+        rule._backfillVersion = 1; // 1: 색인 시각을 만든 시각에서 처리한 시각으로 바꿨다. 옛 줄만 있는 닫힌 신고에 새 줄을 넣는다
         return rule;
     }
 
@@ -133,17 +141,13 @@ namespace sw
         report._resolved       = now;
         report._resolutionMemo = string( memo );
         inoutTransaction.erase( getTable(), reportKey, record._version ); // 그사이 다른 GM 이 처리했으면 Conflict
-        ServiceRecord closedRecord;
-        closedRecord._key = closedKey;
-        UnixMilliseconds closedTime{};
-        if ( readClosedTimeMs( closedRecord, closedTime ) == false )
-            return ServiceStoreResult::Invalid; // 열린 키 모양이 틀렸다 - 색인에 넣지 못하는 닫힌 신고는 만들지 않는다
         if ( inoutTransaction.tryPut( getTable(), closedKey, report, ServiceRecord::kAbsentVersion ) == false )
         {
             inoutTransaction.markMalformed(); // 지우기만 커밋되면 신고가 사라진다
             return ServiceStoreResult::Invalid;
         }
-        inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( closedTime, closedKey ), ServiceRecord::kAnyVersion );
+        // 색인 시각은 `readClosedTimeMs` 가 읽는 처리한 시각이다. 닫힌 키는 `makeClosedKey` 가 열린 키를 읽어 지었으므로 모양이 맞다
+        inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( now, closedKey ), ServiceRecord::kAnyVersion );
         outReport = std::move( report );
         return ServiceStoreResult::Ok;
     }

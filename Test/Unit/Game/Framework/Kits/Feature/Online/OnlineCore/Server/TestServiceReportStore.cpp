@@ -1,9 +1,10 @@
-// ServiceReportStoreTest — 신고 레코드: 코드 · 신고 규칙의 경계, 키 순서와 닫힌 키의 시각 읽기, 열기 → 처리(열린 키를 지우고 닫힌 키로 옮김)와
+// ServiceReportStoreTest — 신고 레코드: 코드 · 신고 규칙의 경계, 키 순서와 닫힌 신고의 처리 시각 읽기 · 처리한 때부터 세는 보존 쓸기, 열기 → 처리(열린 키를 지우고 닫힌 키로 옮김)와
 // 두 GM 의 동시 처리, 잘못된 처리 요청 · 깨진 레코드 거절(건너뛰지 않는다)(nogpu). 채팅 신고 길은 ChatLogic 테스트가 본다.
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -83,10 +84,10 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( Util::makeReport( UnixMilliseconds{ -1 } ) ) );
 }
 
-/** @brief [ServiceReportStoreTest] 열린 키는 시각 순으로 정렬되고, 보존 쓸기는 닫힌 키에서만 시각을 읽는다(열린 · 깨진 키는 거절) */
+/** @brief [ServiceReportStoreTest] 열린 키는 시각 순으로 정렬되고, 보존 쓸기는 닫힌 신고에서만 처리한 시각을 읽는다(열린 · 깨진 키는 거절) */
 SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryARetentionTime )
 {
-    // 틀리면: 시각을 고정폭 16 진으로 쓰지 않으면 순서 단언이, 접두 검사를 빼면 열린 키 단언이, 16 진 검사를 빼면 깨진 키 단언이 진다.
+    // 틀리면: 시각을 고정폭 16 진으로 쓰지 않으면 순서 단언이, 키의 만든 시각을 읽으면 처리한 시각 단언이, 접두 검사를 빼면 열린 키 단언이, 16 진 검사를 빼면 깨진 키 단언이 진다.
     const string earlierKey = ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str();
     const string laterKey   = ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x100 }, Util::kReporter, uint64( 0 ) }.str();
     SW_EXPECT_TRUE( earlierKey < laterKey );
@@ -98,18 +99,45 @@ SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryAReten
     ServiceReport         resolved;
     SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM, "", Util::kNow, transaction, resolved ) ==
                      ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
 
     ServiceRecord    record;
     UnixMilliseconds time{};
-    record._key = resolved._reportKey;
+    SW_REQUIRE_TRUE( database.readRecord( ServiceReportStore::getTable(), resolved._reportKey, record ) == ServiceStoreResult::Ok );
+    record._key = resolved._reportKey; // 읽기는 키를 채우지 않는다(쓸기도 이렇게 채운다)
     SW_REQUIRE_TRUE( ServiceReportStore::readClosedTimeMs( record, time ) );
-    SW_EXPECT_EQUAL( int64( 0x1234 ), time.count() );
+    SW_EXPECT_EQUAL( Util::kNow.count(), time.count() ); // 만든 시각 0x1234 가 아니다
     record._key = openKey;
     SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
     record._key = "closed/not-a-time-at-all/0";
     SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
     record._key = "closed/12";
     SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
+}
+
+/** @brief [ServiceReportStoreTest] 닫힌 신고의 보존 기간은 처리한 때부터 센다. 기간보다 오래 열려 있던 신고도 처리 뒤 기간 동안 남는다 */
+SW_TEST_CASE( ServiceReportStoreTest, RetentionCountsFromResolutionNotCreation )
+{
+    // 틀리면: 색인 줄이나 시각 읽기가 만든 시각을 쓰면 처리 하루 뒤 쓸기가 신고를 지워 첫 지운 수 단언이 진다. 처리 시각도 안 지나면 둘째 단언이 진다.
+    constexpr Duration    kDay = Duration::fromSeconds( 86400 );
+    MemoryServiceDatabase database;
+    const string          openKey    = Util::open( database, Util::kNow, 1 );
+    const UnixMilliseconds resolvedAt = Util::kNow + 100 * kDay; // 보존 기간(90 일)보다 오래 열려 있었다
+    ServiceTransaction    transaction;
+    ServiceReport         resolved;
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "muted", resolvedAt, transaction, resolved ) ==
+                     ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    ServiceTTLRule        rule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + kDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, report._deletedCount );
+    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStore::getTable() ) );
+
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._deletedCount );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
 }
 
 /** @brief [ServiceReportStoreTest] 처리는 열린 키를 지우고 닫힌 키에 처리 결과를 쓰며, 같은 판을 읽은 두 번째 GM 의 처리는 Conflict 다 */

@@ -28,9 +28,9 @@ namespace sw
     struct SW_GAME_API ServiceReportStore
     {
         static const ServiceRecordTable<ServiceReport>& getTable(); ///< "service_report"
-        /** @brief 닫힌 신고(`closed/<만든 시각 16 진>/…`)의 만든 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 열린 신고와 틀린 키는 false 입니다. */
+        /** @brief 닫힌 신고(`closed/…` 키)를 처리한 시각(`_resolved`)을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 열린 신고, 틀린 키, 읽지 못하는 값은 false 입니다. */
         [[nodiscard]] static bool       readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
-        static const ServiceIndexTable& getExpiryTable(); ///< "service_report_expiry" — 닫힌 신고의 TTL 색인(`<만든 시각>/<닫힌 키>`)
+        static const ServiceIndexTable& getExpiryTable(); ///< "service_report_expiry" — 닫힌 신고의 TTL 색인(`<처리한 시각>/<닫힌 키>`)
         /** @brief 닫힌 신고의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 닫힌 신고의 백필, 백필은 `closed/` 아래만). 열린 신고는 지우지 않는다. */
         static ServiceTTLRule makeClosedTTLRule( Duration expireAfter );
         /**
