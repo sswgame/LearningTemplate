@@ -73,6 +73,9 @@ Checks: >
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -cppcoreguidelines-pro-bounds-pointer-arithmetic,
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -portability-avoid-pragma-once,
+  -readability-use-concise-preprocessor-directives,
   -cppcoreguidelines-pro-type-reinterpret-cast,
   -cppcoreguidelines-pro-type-union-access,
   -cppcoreguidelines-pro-type-vararg,
@@ -140,7 +143,11 @@ Checks: >
 # -cppcoreguidelines-pro-bounds-*        496+323+317  (취향) GSL(span · at) 전제 규칙이다. 엔진 저수준(직렬화 · RHI · 컨테이너)은 포인터 산술이 본질이다.
 # -cppcoreguidelines-pro-type-reinterpret-cast/union-access/vararg/static-cast-downcast/const-cast  87+67+34+26+13
 #                                                       (취향) 같은 GSL 묶음이다. 바이트 직렬화 · 수학 공용체 · formatString · 형식 검사 뒤 내림 변환.
-# -cppcoreguidelines-owning-memory                   5  (취향) gsl::owner<> 를 쓰지 않는다.
+# -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access  99(TU 9 개)
+#                                                       (취향) 위 pro-bounds 묶음이다. 색인마다 at() 을 요구한다.
+# -portability-avoid-pragma-once                   265(TU 9 개)  (규약) 헤더 가드는 `#pragma once` 다. 모든 플랫폼이 Clang 이다.
+# -readability-use-concise-preprocessor-directives  91(TU 9 개)  (규약) `#if defined( … )` 꼴로 통일한다.
+# -cppcoreguidelines-owning-memory                   5 (취향) gsl::owner<> 를 쓰지 않는다.
 # -misc-const-correctness                          386  (취향) 지역 변수마다 const 를 붙이라 한다. 가장 느린 검사 축이기도 하다.
 # -readability-math-missing-parentheses            359  (취향) 연산자 우선순위를 괄호로 다시 적으라 한다.
 # -modernize-use-auto                              311  (규약) auto 는 반복자 · 구조적 바인딩에만(CppStyle).
