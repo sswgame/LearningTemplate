@@ -303,9 +303,11 @@ namespace sw
         uint32 _secretArgumentMask;
         /// 사용법 글이 받는 인자 개수입니다. 생성자가 `_pUsage` 에서 구한다 — 개수를 따로 적는 칸을 두면 사용법 글과 어긋난다.
         DevCommandArgumentCounts _argumentCounts;
+        /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`SW_DEV_RENDER_STABLE_COMMAND`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
+        uint8 _bRenderStableOrder : 1;
 
         constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunc pFunc, DevSceneCommandFunc pSceneFunc = nullptr,
-                                          DevBoundCommandFunc pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0 )
+                                          DevBoundCommandFunc pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
             : _pName{ pName }
             , _pUsage{ pUsage }
             , _pHelp{ pHelp }
@@ -315,6 +317,7 @@ namespace sw
             , _pContext{ pContext }
             , _secretArgumentMask{ secretArgumentMask }
             , _argumentCounts{ DevCommandArgumentCounts::parse( pName, pUsage ) }
+            , _bRenderStableOrder{ bRenderStableOrder ? SW_TRUE : SW_FALSE }
         {
         }
     };
@@ -447,6 +450,13 @@ namespace sw
 #define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask )                                       \
     static_assert( ( secretArgumentMask ) != 0, "dev command " pName ": a secret command names at least one secret argument" ); \
     SW_DEV_COMMAND_INTERNAL( "SW_DEV_SECRET_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, ( secretArgumentMask ) )
+
+/**
+ * @brief 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 개발 명령을 등록합니다(`camera.cut`). 인자는 `SW_DEV_COMMAND` 와 같습니다.
+ * @details 시나리오 시작 검사가 두 사진의 렌더 정착 차례를 견줄 때 이 명령을 정착 단계로 센다(`DevCommandRegistration::_bRenderStableOrder`).
+ */
+#define SW_DEV_RENDER_STABLE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) \
+    SW_DEV_COMMAND_INTERNAL( "SW_DEV_RENDER_STABLE_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, 0, true )
 
 /**
  * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `DevCommandResult( SceneIterationKey, const vector<string>& )` 입니다.

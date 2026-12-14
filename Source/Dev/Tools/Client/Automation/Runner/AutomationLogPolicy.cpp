@@ -3,11 +3,13 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {
@@ -23,15 +25,11 @@ namespace sw
         vector<string> listExpectedID;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            if ( step._kind != "ExpectLog" )
-                continue;
-            const expected<AutomationExpectLogParams> params  = step.readProperties<AutomationExpectLogParams>();
-            const bool                                bAbsent = params.has_value() && params->_count.has_value() && *params->_count == 0;
-            if ( bAbsent )
-                continue;                                   // count="0" 은 단언이지 선언이 아니다
-            const string& id = *step.findAttribute( "id" ); // 검사 함수가 id 를 요구했다
-            if ( id.empty() == false )
-                listExpectedID.push_back( id );
+            // 나올 로그를 선언하는 단계(`_pDeclaredLog`)가 그 id 를 준다.
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const string*                     pID           = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : nullptr;
+            if ( pID != nullptr )
+                listExpectedID.push_back( *pID );
         }
         ScopedLock<mutex> lock{ _mutex };
         _listExpectedID = std::move( listExpectedID );

@@ -42,6 +42,18 @@ namespace sw
     };
     /** @brief 씬 틱 뒤 단계 차례에 지금 돌릴지 묻습니다(조건 기다리기 · 스크린샷 기다리기). */
     using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
+    /** @brief 이 단계가 렌더 정착(TAA 기록 · 노출 적응)을 기다리면 true 입니다. 속성을 읽지 못하면 false 다(시작 검사가 따로 거절한다). */
+    using AutomationStepRenderStableFunction = bool ( * )( const AutomationStep& step );
+    /** @brief 이 단계가 나올 것이라 선언한 로그 id 입니다(로그 게이트가 그 줄을 오류로 세지 않는다). 선언하지 않으면 nullptr 입니다. */
+    using AutomationStepLogFunction = const string* (*)( const AutomationStep& step );
+
+    /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
+    enum class AutomationStepReference : uint8
+    {
+        None,           ///< 가리키는 표가 없다
+        GlobalVariable, ///< `name` 속성이 전역 변수 이름이다
+        DevCommandLine, ///< `line` 속성의 첫 낱말이 개발 명령 이름이다(배포 구성에는 개발 명령이 없다)
+    };
 
     /**
      * @struct AutomationStepDesc
@@ -49,11 +61,19 @@ namespace sw
      */
     struct AutomationStepDesc
     {
-        AutomationStepPrepareFunction _pPrepare{ nullptr };
-        AutomationStepHoldFunction    _pHold{ nullptr };
-        Duration                      _wallBudget{};
-        bool                          _bBeforeInput{ false };
-        bool                          _bUsesDesktop{ false };
+        AutomationStepPrepareFunction      _pPrepare{ nullptr };
+        AutomationStepHoldFunction         _pHold{ nullptr };
+        AutomationStepRenderStableFunction _pNeedsRenderStable{ nullptr };
+        AutomationStepLogFunction          _pDeclaredLog{ nullptr };
+        Duration                           _wallBudget{};
+        AutomationStepReference            _reference{ AutomationStepReference::None };
+        bool                               _bBeforeInput{ false };
+        bool                               _bUsesDesktop{ false };
+        bool                               _bPressDuration{ false };
+        bool                               _bEndsWithPass{ false };
+        bool                               _bReadsFrameHistory{ false };
+        bool                               _bWritesImage{ false };
+        bool                               _bImageComparison{ false };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const
@@ -90,6 +110,62 @@ namespace sw
             params._wallBudget        = wallBudget;
             return params;
         }
+        /** @brief 렌더 정착을 기다리는지 묻는 함수입니다(`AutomationStepRegistration::_pNeedsRenderStable`). */
+        [[nodiscard]] constexpr AutomationStepDesc withRenderStableWait( AutomationStepRenderStableFunction pNeedsRenderStable ) const
+        {
+            AutomationStepDesc params  = *this;
+            params._pNeedsRenderStable = pNeedsRenderStable;
+            return params;
+        }
+        /** @brief 나올 로그 id 를 선언합니다(`AutomationStepRegistration::_pDeclaredLog`). */
+        [[nodiscard]] constexpr AutomationStepDesc withLogDeclaration( AutomationStepLogFunction pDeclaredLog ) const
+        {
+            AutomationStepDesc params = *this;
+            params._pDeclaredLog      = pDeclaredLog;
+            return params;
+        }
+        /** @brief 속성 하나가 다른 등록 표의 이름입니다(`AutomationStepRegistration::_reference`). */
+        [[nodiscard]] constexpr AutomationStepDesc withReference( AutomationStepReference reference ) const
+        {
+            AutomationStepDesc params = *this;
+            params._reference         = reference;
+            return params;
+        }
+        /** @brief `hold` 속성이 누르고 있는 프레임 수입니다(`AutomationStepRegistration::_bPressDuration`). */
+        [[nodiscard]] constexpr AutomationStepDesc withPressDuration() const
+        {
+            AutomationStepDesc params = *this;
+            params._bPressDuration    = true;
+            return params;
+        }
+        /** @brief 시나리오를 통과로 끝냅니다(`AutomationStepRegistration::_bEndsWithPass`). */
+        [[nodiscard]] constexpr AutomationStepDesc withPassEnd() const
+        {
+            AutomationStepDesc params = *this;
+            params._bEndsWithPass     = true;
+            return params;
+        }
+        /** @brief 앞 프레임들의 값을 읽습니다(`AutomationStepRegistration::_bReadsFrameHistory`). */
+        [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const
+        {
+            AutomationStepDesc params  = *this;
+            params._bReadsFrameHistory = true;
+            return params;
+        }
+        /** @brief `file` 속성에 사진을 씁니다(`AutomationStepRegistration::_bWritesImage`). */
+        [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const
+        {
+            AutomationStepDesc params = *this;
+            params._bWritesImage      = true;
+            return params;
+        }
+        /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
+        [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const
+        {
+            AutomationStepDesc params = *this;
+            params._bImageComparison  = true;
+            return params;
+        }
     };
 
     /**
@@ -120,13 +196,41 @@ namespace sw
          * @details 앞의 `<WaitUntil>` 은 그리지 않는 프레임으로 기다리지 않는다(`AutomationRunner::canWaitWithoutDrawing`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
          */
         AutomationReadSource _source;
+        // 실행기 · 시작 검사가 단계마다 다르게 다루는 자리는 이름이 아니라 아래 속성으로 가린다 — 같은 일을 하는 단계를 더해도 규칙이 따라온다.
+        /// 렌더 정착을 기다리는지(nullptr 이면 기다리지 않는다). 정착 몫의 벽시계 상한을 더하고(`AutomationRunner::computeWallLimit`), 앞의 대기가 그리지 않고 흘릴 수 있는 경계다
+        AutomationStepRenderStableFunction _pNeedsRenderStable{ nullptr };
+        /// 나올 것이라 선언한 로그 id(nullptr 이면 선언하지 않는다, `AutomationLogPolicy::prepare`)
+        AutomationStepLogFunction _pDeclaredLog{ nullptr };
+        /// 속성 하나가 가리키는 다른 등록 표(시작 검사 · 배포 구성에서 돌 수 없는 단계 찾기)
+        AutomationStepReference _reference{ AutomationStepReference::None };
+        /// `hold` 속성이 누르고 있는 프레임 수다 — 읽기가 뒤 단계를 떼는 프레임 뒤로 넘긴다(`AutomationScenario::parseChildren`)
+        bool _bPressDuration{ false };
+        /// 시나리오를 통과로 끝낸다 — 측정 창이 끝내는 부하 시나리오(`<Load>`)에는 둘 수 없다
+        bool _bEndsWithPass{ false };
+        /// 앞 프레임들의 값(측정 구간 · 감시 값 이력)을 읽는다 — `watch` 가 있으면 실행기가 그 값을 프레임마다 모으고, 렌더를 읽으면 앞의 대기가 그리기를 건너뛰지 못한다
+        bool _bReadsFrameHistory{ false };
+        /// `file` 속성에 사진을 쓴다 — 두 단계가 같은 파일을 쓰면 시작 검사가 거절한다
+        bool _bWritesImage{ false };
+        /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
+        bool _bImageComparison{ false };
 
         /** @brief `SW_AUTOMATION_STEP` 의 몸통입니다. */
         [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepDesc& params,
                                                               AutomationReadSource source )
         {
-            return AutomationStepRegistration{ pKind, pRun, pValidate, params._pPrepare, params._pHold, params._bBeforeInput, params._bUsesDesktop, params._wallBudget, source };
+            AutomationStepRegistration registration{ pKind, pRun, pValidate, params._pPrepare, params._pHold, params._bBeforeInput, params._bUsesDesktop, params._wallBudget, source };
+            registration._pNeedsRenderStable = params._pNeedsRenderStable;
+            registration._pDeclaredLog       = params._pDeclaredLog;
+            registration._reference          = params._reference;
+            registration._bPressDuration     = params._bPressDuration;
+            registration._bEndsWithPass      = params._bEndsWithPass;
+            registration._bReadsFrameHistory = params._bReadsFrameHistory;
+            registration._bWritesImage       = params._bWritesImage;
+            registration._bImageComparison   = params._bImageComparison;
+            return registration;
         }
+        /** @brief @p step 이 렌더 정착을 기다리면 true 입니다(`_pNeedsRenderStable`). */
+        [[nodiscard]] bool needsRenderStable( const AutomationStep& step ) const { return _pNeedsRenderStable != nullptr && _pNeedsRenderStable( step ); }
 
         /**
          * @brief 실행 없이 시계만 붙잡는 단계(`WaitUntil` · `EditorWaitStable`)면 true 입니다.
@@ -237,7 +341,7 @@ namespace sw
  * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
  * @code
  *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepDesc{}, Simulation );
- *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepDesc{}.withPrepare( &prepareSlotStep ), Simulation );
+ *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validatePressOrRelease, AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
  * @endcode
  *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.

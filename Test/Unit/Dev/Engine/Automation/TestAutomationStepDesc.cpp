@@ -18,6 +18,8 @@ namespace
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
         static AutomationStepHold hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepHold::Run; }
+        static bool               needsStable( const AutomationStep& step ) { return step._frameIndex == 0; }
+        static const string*      declaredLog( const AutomationStep& step ) { return step.findAttribute( "id" ); }
     };
 } // namespace
 
@@ -35,6 +37,16 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     SW_EXPECT_FALSE( plain._bUsesDesktop );
     SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
     SW_EXPECT_TRUE( plain._source == AutomationReadSource::Simulation );
+    SW_EXPECT_TRUE( plain._pNeedsRenderStable == nullptr );
+    SW_EXPECT_TRUE( plain._pDeclaredLog == nullptr );
+    SW_EXPECT_TRUE( plain._reference == AutomationStepReference::None );
+    SW_EXPECT_FALSE( plain._bPressDuration );
+    SW_EXPECT_FALSE( plain._bEndsWithPass );
+    SW_EXPECT_FALSE( plain._bReadsFrameHistory );
+    SW_EXPECT_FALSE( plain._bWritesImage );
+    SW_EXPECT_FALSE( plain._bImageComparison );
+    AutomationStep step;
+    SW_EXPECT_FALSE( plain.needsRenderStable( step ) ); // 묻는 함수가 없으면 정착을 기다리지 않는다
 
     const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
                                                                               AutomationReadSource::Render );
@@ -48,6 +60,40 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepDesc{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
+}
+
+/**
+ * @brief [AutomationStepParamsTest] 실행기 · 시작 검사가 단계마다 다르게 다루는 속성이 이름이 아니라 등록 칸으로 가고, 다른 칸을 건드리지 않는지 검증
+ */
+SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
+{
+    using Util = AutomationStepDescTestUtil;
+
+    const AutomationStepDesc desc = AutomationStepDesc{}
+                                        .withRenderStableWait( &Util::needsStable )
+                                        .withLogDeclaration( &Util::declaredLog )
+                                        .withReference( AutomationStepReference::DevCommandLine )
+                                        .withPressDuration()
+                                        .withPassEnd()
+                                        .withFrameHistory()
+                                        .withImageOutput()
+                                        .withImageComparison();
+    const AutomationStepRegistration traits = AutomationStepRegistration::make( "Traits", &Util::run, nullptr, desc, AutomationReadSource::Simulation );
+    SW_EXPECT_TRUE( traits._pNeedsRenderStable == &Util::needsStable );
+    SW_EXPECT_TRUE( traits._pDeclaredLog == &Util::declaredLog );
+    SW_EXPECT_TRUE( traits._reference == AutomationStepReference::DevCommandLine );
+    SW_EXPECT_TRUE( traits._bPressDuration );
+    SW_EXPECT_TRUE( traits._bEndsWithPass );
+    SW_EXPECT_TRUE( traits._bReadsFrameHistory );
+    SW_EXPECT_TRUE( traits._bWritesImage );
+    SW_EXPECT_TRUE( traits._bImageComparison );
+    SW_EXPECT_TRUE( traits._pPrepare == nullptr );
+    SW_EXPECT_FALSE( traits._bBeforeInput );
+
+    AutomationStep step;
+    SW_EXPECT_TRUE( traits.needsRenderStable( step ) ); // 묻는 함수가 단계마다 답한다
+    step._frameIndex = 1;
+    SW_EXPECT_FALSE( traits.needsRenderStable( step ) );
 }
 
 /**

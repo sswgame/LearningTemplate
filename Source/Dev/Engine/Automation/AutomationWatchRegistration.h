@@ -75,6 +75,8 @@ namespace sw
         AutomationReadSource         _source;
         AutomationBoundWatchFunction _pBoundFunction{ nullptr }; ///< 항목 자신을 받는 감시 값(실행 중에 지은 항목)
         const void*                  _pContext{ nullptr };       ///< `_pBoundFunction` 이 읽는 문맥(지은 쪽이 소유한다)
+        /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 센다
+        bool _bRenderStableOrder{ false };
 
         static constexpr const utf8* kEntryKind = "Automation watch";
         /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
@@ -100,6 +102,14 @@ namespace sw
             AutomationWatchRegistration registration = makeWatch( pName, pTooltip, pFunction, source );
             registration._bWallClock                 = true;
             registration._pActivityFunction          = pActivity;
+            return registration;
+        }
+        /** @brief 사진 앞 렌더 정착을 이루는 바깥 일 감시 값 항목입니다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`). */
+        static constexpr AutomationWatchRegistration makeRenderStableWallWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationWatchActivityFunction pActivity,
+                                                                                AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration = makeWallWatch( pName, pTooltip, pFunction, pActivity, source );
+            registration._bRenderStableOrder         = true;
             return registration;
         }
         /** @brief 씬을 도는 감시 값 항목입니다(`SW_AUTOMATION_SCENE_WATCH`). */
@@ -172,6 +182,15 @@ namespace sw
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WALL_WATCH" );                                                   \
     SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
                             ::sw::AutomationWatchRegistration::makeWallWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readManagerWatch<pFunction>, pActivity, ::sw::AutomationReadSource::source ) )
+
+/**
+ * @brief 사진 앞 렌더 정착을 이루는 바깥 일 감시 값을 등록합니다(`Assets.Pending`). 인자는 `SW_AUTOMATION_WALL_WATCH` 와 같습니다.
+ * @details 시나리오 시작 검사가 두 사진의 렌더 정착 차례를 견줄 때 이 값을 기다리는 대기 단계를 정착 단계로 센다(`AutomationWatchRegistration::_bRenderStableOrder`).
+ */
+#define SW_AUTOMATION_RENDER_STABLE_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity, source )                 \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_RENDER_STABLE_WALL_WATCH" );                                     \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeRenderStableWallWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readManagerWatch<pFunction>, pActivity, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 질의 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 단계의 `target`(오브젝트 이름 · NPC id) · `key`(블랙보드 키 · 장소 id)를 받고 수나 글을 냅니다.

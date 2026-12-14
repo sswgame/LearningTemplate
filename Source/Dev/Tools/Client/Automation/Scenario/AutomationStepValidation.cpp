@@ -12,7 +12,6 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 
@@ -34,19 +33,58 @@ namespace sw
                 uint32 _frameDelta{ 0 };
             };
 
-            /** @brief 사진 앞에서 TAA 상태를 바꾸는 단계의 이름(보고에 적는다)입니다. 정착 차례에 들지 않는 단계는 nullptr 입니다. */
-            static const utf8* findStabilityStepName( const AutomationStep& step )
+            /** @brief 사진을 쓰는 단계(`_bWritesImage`)의 `file` 속성입니다. 다른 단계이거나 속성이 없으면 nullptr 입니다. */
+            static const string* findImageFile( const AutomationStep& step )
             {
-                if ( step._kind == "WaitRenderStable" )
-                    return "WaitRenderStable";
-                const string* pWatch = step._kind == "WaitUntil" ? step.findAttribute( "watch" ) : nullptr;
-                if ( pWatch != nullptr && *pWatch == "Assets.Pending" )
-                    return "WaitUntil(Assets.Pending)";
-                const string* pLine = step._kind == AutomationEnvironmentSteps::kDevCommandKind ? step.findAttribute( "line" ) : nullptr;
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                return pRegistration != nullptr && pRegistration->_bWritesImage ? step.findAttribute( "file" ) : nullptr;
+            }
+
+            /** @brief 정착 차례에서 단계 하나의 자리입니다. */
+            enum class StableStep : uint8
+            {
+                None,    ///< 정착 차례에 들지 않는다(사이에 있으면 견줄 차례가 없다)
+                Wait,    ///< 렌더 정착을 기다리는 대기 단계 — 차례의 맨 앞이다(`WaitRenderStable`)
+                Between, ///< 정착 뒤 사진 앞에서 TAA 상태를 다시 세우는 단계(정착 감시 값 대기 · 정착 개발 명령)
+            };
+
+            /**
+             * @brief 사진 앞에서 TAA 상태를 바꾸는 단계의 자리와 보고에 적을 이름입니다. 이름이 아니라 등록의 속성으로 가린다 —
+             *        정착 대기(`_pNeedsRenderStable` 인 대기 단계), 정착 감시 값(`_bRenderStableOrder`)을 기다리는 대기 단계, 정착 개발 명령(`_bRenderStableOrder`) 한 줄.
+             */
+            static StableStep classifyStableStep( const AutomationStep& step, string& outName )
+            {
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                if ( pRegistration == nullptr )
+                    return StableStep::None;
+                if ( pRegistration->isWaitOnly() && pRegistration->needsRenderStable( step ) )
+                {
+                    outName = step._kind;
+                    return StableStep::Wait;
+                }
+                const string*                      pWatch      = pRegistration->isWaitOnly() ? step.findAttribute( "watch" ) : nullptr;
+                const AutomationWatchRegistration* pWatchEntry = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                if ( pWatchEntry != nullptr && pWatchEntry->_bRenderStableOrder )
+                {
+                    StringBuilder<constant::buffer::kMax128> name;
+                    name.appendFormat( "%#(%#)", step._kind, *pWatch );
+                    outName = string( name.view() );
+                    return StableStep::Between;
+                }
+                const string* pLine = pRegistration->_reference == AutomationStepReference::DevCommandLine ? step.findAttribute( "line" ) : nullptr;
                 if ( pLine == nullptr )
-                    return nullptr;
-                const vector<string> listToken = StringUtil::splitQuotedTokens( *pLine );
-                return listToken.size() == 1 && listToken[0] == "camera.cut" ? "camera.cut" : nullptr;
+                    return StableStep::None;
+#if !defined( SW_SHIPPING )
+                const vector<string>                     listToken = StringUtil::splitQuotedTokens( *pLine );
+                const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
+                const DevCommandRegistration*            pCommand  = listToken.size() == 1 && pCommands != nullptr ? pCommands->findCommand( listToken[0] ) : nullptr;
+                if ( pCommand == nullptr || pCommand->_bRenderStableOrder == SW_FALSE )
+                    return StableStep::None;
+                outName = listToken[0];
+                return StableStep::Between;
+#else
+                return StableStep::None;
+#endif
             }
 
             /**
@@ -73,11 +111,12 @@ namespace sw
                 for ( size_t index = shotIndex; index > 0; --index )
                 {
                     const AutomationStep& earlier = listStep[index - 1];
-                    const utf8*           pName   = findStabilityStepName( earlier );
-                    if ( pName == nullptr )
+                    string                earlierName;
+                    const StableStep      place = classifyStableStep( earlier, earlierName );
+                    if ( place == StableStep::None )
                         return false; // 정착 대기가 없거나 정착과 사진 사이에 다른 단계가 있다
                     listEntry.push_back( StableOrderEntry{ laterName, listStep[index]._frameIndex - earlier._frameIndex } );
-                    if ( string_view{ pName } == "WaitRenderStable" )
+                    if ( place == StableStep::Wait )
                     {
                         StringBuilder<constant::buffer::kMax256> order;
                         for ( size_t at = listEntry.size(); at > 0; --at )
@@ -87,7 +126,7 @@ namespace sw
                         outOrder = string( order.view() );
                         return true;
                     }
-                    laterName = pName;
+                    laterName = std::move( earlierName );
                 }
                 return false;
             }
@@ -105,9 +144,9 @@ namespace sw
 
     AutomationStepDependency AutomationStepValidation::findUnresolvedDependency( const AutomationStep& step, string& outName )
     {
-        outName                                  = step._kind;
-        AutomationStepValidateFunction pValidate = nullptr;
-        if ( findValidator( step._kind, pValidate ) == AutomationValidatorResult::Unknown )
+        outName                                         = step._kind;
+        const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+        if ( pRegistration == nullptr )
             return AutomationStepDependency::StepKind;
 
         const string* pWatch = step.findAttribute( "watch" );
@@ -117,8 +156,8 @@ namespace sw
             return AutomationStepDependency::Watch;
         }
 
-        // `Variable` 의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
-        const bool    bNeedsVariable = step._kind == "Variable";
+        // 전역 변수를 가리키는 단계(`Variable`)의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
+        const bool    bNeedsVariable = pRegistration->_reference == AutomationStepReference::GlobalVariable;
         const string* pVariable      = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
         const bool    bUnknownVariable =
             pVariable != nullptr && ( engine::isEveryEngineSubsystemBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
@@ -136,7 +175,7 @@ namespace sw
             return AutomationStepDependency::InputSlot;
         }
 
-        if ( step._kind == AutomationEnvironmentSteps::kDevCommandKind )
+        if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
         {
             const string* pLine = step.findAttribute( "line" );
 #if !defined( SW_SHIPPING )
@@ -185,7 +224,7 @@ namespace sw
         vector<string_view> listFile;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            const string* pFile = step._kind == "Screenshot" ? step.findAttribute( "file" ) : nullptr;
+            const string* pFile = AutomationStepValidationInternal::findImageFile( step );
             if ( pFile == nullptr )
                 continue;
             if ( std::find( listFile.begin(), listFile.end(), string_view{ *pFile } ) != listFile.end() )
@@ -236,7 +275,7 @@ namespace sw
         {
             for ( size_t index = 0; pFile != nullptr && index < listStep.size(); ++index )
             {
-                const string* pShotFile = listStep[index]._kind == "Screenshot" ? listStep[index].findAttribute( "file" ) : nullptr;
+                const string* pShotFile = AutomationStepValidationInternal::findImageFile( listStep[index] );
                 if ( pShotFile != nullptr && *pShotFile == *pFile )
                     return index;
             }
@@ -244,7 +283,8 @@ namespace sw
         };
         for ( const AutomationStep& step : listStep )
         {
-            if ( step._kind != "ExpectImagesDiffer" )
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            if ( pRegistration == nullptr || pRegistration->_bImageComparison == false )
                 continue;
             const size_t firstIndex  = findShot( step.findAttribute( "first" ) );
             const size_t secondIndex = findShot( step.findAttribute( "second" ) );

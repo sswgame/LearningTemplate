@@ -110,7 +110,11 @@ namespace sw
         /** @brief `<ExpectVisited>` 가 보는 감시 값마다 이번 프레임 값을 읽어 바뀌었으면 적습니다(씬 틱 뒤, 단계 전). */
         void sampleWatches( IAutomationStepContext& context );
 
-        /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 비교를 봅니다. 감시 값에 값이 없으면 false 이고 @p outMessage 에 이유를 씁니다(값이 있으면 `<감시 값> <규칙>, got <값>`). */
+        /**
+         * @brief 감시 값 단계(`Expect`, `WaitUntil`)의 비교를 봅니다. 감시 값에 값이 없으면 false 이고 @p outMessage 에 이유를 씁니다(값이 있으면 `<감시 값> <규칙>, got <값>`).
+         * @tparam TParams 그 단계의 스키마(`AutomationExpectParams` · `AutomationWaitUntilParams`)입니다. 경로 칸 `isAsset` 을 이것으로 읽는다 — 부르는 단계가 제 스키마를 안다.
+         */
+        template <typename TParams>
         [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
 
         void runExpect( IAutomationStepContext& context, const AutomationStep& step ) const;
