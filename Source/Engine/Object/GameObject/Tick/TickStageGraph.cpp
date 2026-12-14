@@ -387,19 +387,37 @@ namespace sw
                         }
                     }
 
-                    // 레벨마다 칸 스테이지. 레벨 수는 쓰기 간선 사슬의 깊이라 작다 — 레벨마다 위상 순서를 한 번 훑어 모은다.
-                    vector<uint32> listLevel;
-                    for ( uint32 level = 0; level <= maxLevel && listOrder.empty() == false; ++level )
+                    // 레벨마다 칸 스테이지. 레벨 수는 쓰기 간선 사슬의 깊이라 후보 수까지 닿는다. 레벨마다 위상 순서를 다시 훑으면 O(레벨 · 후보)라,
+                    // 레벨로 한 번 세어 나눈다(안정 — 레벨 안은 위상 순서 그대로다).
+                    if ( listOrder.empty() == false )
                     {
-                        listLevel.clear();
+                        vector<uint32> listLevelOffset( static_cast<size_t>( maxLevel ) + 2, 0 );
                         for ( const uint32 member : listOrder )
                         {
-                            if ( _listLevel[member] == level )
-                                listLevel.push_back( member );
+                            ++listLevelOffset[_listLevel[member] + 1];
                         }
-                        if ( listLevel.empty() )
-                            continue;
-                        appendLevelStages( listCandidate, listLevel, graph, group, level, level > 0 || isWaitingOnObjectPath( listCandidate, listLevel ), outListStage );
+                        for ( uint32 level = 0; level <= maxLevel; ++level )
+                        {
+                            listLevelOffset[level + 1] += listLevelOffset[level];
+                        }
+                        vector<uint32> listByLevel( listOrder.size(), 0 );
+                        vector<uint32> listCursor( listLevelOffset.begin(), listLevelOffset.end() - 1 );
+                        for ( const uint32 member : listOrder )
+                        {
+                            listByLevel[listCursor[_listLevel[member]]++] = member;
+                        }
+                        vector<uint32> listLevel;
+                        for ( uint32 level = 0; level <= maxLevel; ++level )
+                        {
+                            if ( listLevelOffset[level] == listLevelOffset[level + 1] )
+                                continue;
+                            listLevel.clear();
+                            for ( uint32 position = listLevelOffset[level]; position < listLevelOffset[level + 1]; ++position )
+                            {
+                                listLevel.push_back( listByLevel[position] );
+                            }
+                            appendLevelStages( listCandidate, listLevel, graph, group, level, level > 0 || isWaitingOnObjectPath( listCandidate, listLevel ), outListStage );
+                        }
                     }
 
                     // 순환 방어: 닿지 못한 것은 순서 키 순으로 마지막에 붙인다. 틱이 조용히 빠지는 것보다 낫다. 순환은 선행 조건을 잘못 건 데이터 결함이므로
