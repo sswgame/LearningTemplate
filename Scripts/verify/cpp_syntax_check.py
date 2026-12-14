@@ -82,7 +82,7 @@ from pathlib import Path
 from common import project_constants
 from common.script_command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, PCH_HEADER_NAME, QUOTED_INCLUDE,
+from common.compile_database import (expand_entry, BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, PCH_HEADER_NAME, QUOTED_INCLUDE,
                                      SOURCE_EXTENSIONS, IncludeIndex,
                                      added_files, changed_files, find_change_base, validate_skipped, lower_priority, read_database, read_other_platform_folders,
                                      require_current_build, rewrite_command, unquote_argument)
@@ -215,15 +215,6 @@ class SyntaxUnit:
     file: Path
     directory: str
     arguments: str
-
-
-def expand_entry(entry: dict) -> list[str]:
-    """컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신."""
-    file_path = entry["file"].replace("\\", "/")
-    if "/unity/" not in file_path.lower():
-        return [file_path]
-    text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
-    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
 
 
 def strip_arguments(command: str) -> str:

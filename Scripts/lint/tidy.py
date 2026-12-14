@@ -40,7 +40,7 @@ from collections import Counter
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.compile_database import (DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
+from common.compile_database import (split_unity_entry, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
@@ -78,7 +78,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     """본 트리 컴파일 DB 의 Source TU 를 이 트리 경로로 바꿔 돌려준다(빌드가 만든 생성 소스는 뺀다)."""
     source_root = (main_root / "Source").as_posix().lower() + "/"
     list_entry = []
-    for entry in read_database(main_root, preset):
+    for entry in (split for unity in read_database(main_root, preset) for split in split_unity_entry(unity)):
         file_path = entry["file"].replace("\\", "/")
         if not file_path.lower().startswith(source_root):
             continue

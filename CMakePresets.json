@@ -28,6 +28,9 @@
         "value": "x64",
         "strategy": "external"
       },
+      "cacheVariables": {
+        "SW_ENABLE_UNITY_BUILD": "ON"
+      },
       "environment": {
         "CC": "clang-cl",
         "CXX": "clang-cl"
@@ -144,11 +147,10 @@
     {
       "name": "Ninja-Release-ASan",
       "displayName": "Windows Ninja Release + AddressSanitizer (Clang-cl)",
-      "description": "묶음 검증의 CPU 단위 테스트(`ctest -L nogpu`)와 clang-tidy 컴파일 DB 구성 — Release 최적화에 단언 · 검사(SW_DO_CHECKS)와 clang-cl ASan(/MD, 런타임 DLL 은 Bin 으로 — cmake/Toolchain/Instrumentation/Sanitizer.cmake). 언리얼 `-EnableASan`(Windows MSVC ASan, Development 구성) 자리, 유니티는 엔진 소스 ASan 구성이 없다. 게임 · 키트 범위는 Ninja-Debug 와 같고(쓰지 않는 키트는 Ninja-Release 가 짓고 돈다), 유니티 빌드를 끈다(묶음 TU 는 컴파일 DB 에 원본 파일이 없어 tidy 가 고를 수 없다)",
+      "description": "묶음 검증의 CPU 단위 테스트(`ctest -L nogpu`)와 clang-tidy 컴파일 DB 구성 — Release 최적화에 단언 · 검사(SW_DO_CHECKS)와 clang-cl ASan(/MD, 런타임 DLL 은 Bin 으로 — cmake/Toolchain/Instrumentation/Sanitizer.cmake). 언리얼 `-EnableASan`(Windows MSVC ASan, Development 구성) 자리, 유니티는 엔진 소스 ASan 구성이 없다. 게임 · 키트 범위는 Ninja-Debug 와 같다(쓰지 않는 키트는 Ninja-Release 가 짓고 돈다). 유니티 묶음은 tidy 가 컴파일 DB 를 읽을 때 원본 TU 로 펼친다",
       "inherits": "Ninja-Release",
       "cacheVariables": {
         "SW_BUILD_UNUSED_KITS": "OFF",
-        "SW_ENABLE_UNITY_BUILD": "OFF",
         "SW_ENABLE_SANITIZER": "ON",
         "SW_SANITIZER_KIND": "address"
       }

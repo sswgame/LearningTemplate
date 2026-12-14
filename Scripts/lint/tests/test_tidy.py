@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.compile_database import validate_skipped, read_database  # noqa: E402
+from common.compile_database import split_unity_entry, validate_skipped, read_database  # noqa: E402
 from common.result_cache import ResultCache  # noqa: E402
 from common.include_closure import IncludeClosure  # noqa: E402
 from lint.tidy import SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
@@ -58,6 +58,18 @@ class ValidateSkippedTest(unittest.TestCase):
         lines, failed = validate_skipped("t", ["Source/Core/Old.h"], ["Source/Core/Old.h"], 0, set(), other)
         self.assertTrue(failed)    # 볼 파일이 있는데 TU 0 개
         self.assertEqual(validate_skipped("t", [], [], 0, set(), other), ([], False))   # 바뀐 파일이 없으면 0 개가 맞다
+
+    def test_unity_entry_to_source_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            unity = Path(temporary) / "Unity" / "unity_0_cxx.cxx"
+            unity.parent.mkdir()
+            unity.write_text('#include "D:/a/Source/A.cpp"\n#include "D:/a/Source/B.cpp"\n', encoding="utf-8")
+            windows_path = unity.as_posix().replace("/", "\\")
+            entry = {"directory": temporary, "file": unity.as_posix(), "command": f"cl /Fox.obj -c -- {windows_path}"}
+            self.assertEqual([(part["file"], part["command"]) for part in split_unity_entry(entry)],
+                             [("D:/a/Source/A.cpp", "cl /Fox.obj -c -- D:\\a\\Source\\A.cpp"), ("D:/a/Source/B.cpp", "cl /Fox.obj -c -- D:\\a\\Source\\B.cpp")])
+            plain = {"directory": temporary, "file": "D:/a/Source/A.cpp", "command": "cl -c -- A.cpp"}
+            self.assertEqual(split_unity_entry(plain), [plain])
 
     def test_missing_database_stops(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -110,6 +110,30 @@ def read_database(main_root: Path, preset: str) -> list[dict]:
     return read_json(database_path)
 
 
+def expand_entry(entry: dict) -> list[str]:
+    """컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신."""
+    file_path = entry["file"].replace("\\", "/")
+    if "/unity/" not in file_path.lower():
+        return [file_path]
+    text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
+    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
+
+
+def split_unity_entry(entry: dict) -> list[dict]:
+    """유니티 묶음 항목을 원본 하나씩의 항목으로 바꾼다(명령은 그대로, 원본 자리만). 묶음이 아니면 그대로다."""
+    unity = entry["file"].replace("\\", "/")
+    list_included = expand_entry(entry)
+    if list_included == [unity]:
+        return [entry]
+    list_entry = []
+    for included in list_included:
+        command = entry["command"]
+        for separator in ("/", "\\"):
+            command = command.replace(unity.replace("/", separator), included.replace("/", separator))
+        list_entry.append({**entry, "file": included, "command": command})
+    return list_entry
+
+
 def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:
     """워크트리에서 고쳐 쓴 명령의 강제 포함이 이 트리에 없는 헤더를 끌어오면 RuntimeError(`describe_stale_build`). 본 트리면 보지 않는다."""
     if main_root.resolve() == tree_root.resolve():

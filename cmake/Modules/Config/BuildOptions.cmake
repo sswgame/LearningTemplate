@@ -61,9 +61,9 @@ set_property(CACHE SW_SANITIZER_KIND PROPERTY STRINGS address thread)
 # (Windows 의 clang_rt.fuzzer 는 정적 CRT 뿐이라 엔진과 링크되지 않는다).
 option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계측(libFuzzer)" OFF)
 
-# 유니티 빌드는 Release 프리셋만 켠다(사용자 2026-11-08) — 묶은 TU 는 앞 소스의 include 를 빌려 빠진 include · 헤더 의존 결함을 가린다.
-# Debug(묶음 끝 검증의 첫 단계)는 TU 하나씩 지어 그 결함을 잡는다. 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
-option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Release 프리셋이 켠다" OFF)
+# Windows 프리셋은 모두 유니티 빌드를 켠다(사용자 2026-12-15, 빌드 시간). 묶은 TU 는 앞 소스의 include 를 빌려 빠진 include 를 가리므로, 그 결함은
+# TU 하나씩 컴파일하는 cpp-syntax-check 와 tidy 가 본다(둘 다 push 를 막지 않는다). 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
+option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
 
 # 2-2) 도구 및 vcpkg 부트스트랩 옵션
