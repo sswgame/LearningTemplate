@@ -120,8 +120,8 @@ namespace sw
         static float4x4 makePlacementTransform( const AppearancePlacement& placement );
 
     private:
-        /** @brief 몸 소켓 에셋에 외형의 소켓 덮어쓰기를 적용합니다. 부모 후보 중 몸에 있는 본(또는 이미 있는 소켓의 부모)을 고릅니다. */
-        static void applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets );
+        /** @brief 몸 소켓 에셋에 외형의 소켓 덮어쓰기를 적용합니다. 부모 후보 중 몸에 있는 본(또는 이미 있는 소켓의 부모)을 고릅니다. 후보가 하나도 없는 덮어쓰기는 @p outIssues 에 오류로 남기고 false 입니다. */
+        [[nodiscard]] static bool applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues );
 
     private:
         ResolvedSocketTable      _table;
