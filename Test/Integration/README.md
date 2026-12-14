@@ -17,6 +17,8 @@ GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](.
 #include "Core/Encoding/Base64Util.h"
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestBase64Util )
+
 using namespace sw;
 
 SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
@@ -27,10 +29,12 @@ SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
     SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Alphabet::URLSafe ) ); // 실패하면 이 케이스를 여기서 끝낸다
     SW_EXPECT_EQUAL( sizeof( arrByte ), listDecoded.size() );
 }
+
+SW_TEST_FILE_END()
 ```
 
 - 파일은 FolderLayout 3 절의 자리에 두고 개발 구성에서 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 `Test/` 를 훑지 않는다.
-- 테스트 `.cpp`(`Test/`)는 유니티 묶음에 들지 않는다(익명 이름공간의 짧은 이름이 묶음 경계에 따라 겹친다).
+- 테스트 `.cpp` 도 유니티 묶음에 든다. `#include` 뒤 본문을 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싼다(케이스 선언은 감싸개 밖에서 컴파일되지 않는다). `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화 · 헤더 형식의 줄 밖 정의)만 감싸개 밖에 둔다.
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
 - 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
 - 엔진 서비스(`engine::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.

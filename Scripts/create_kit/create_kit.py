@@ -375,6 +375,8 @@ namespace sw
 
 #include "{include}/{name}Catalog.h"
 
+SW_TEST_FILE_BEGIN( Test{name}Catalog )
+
 /**
  * @brief [{name}CatalogTest] 항목을 읽어 키로 찾고, 겹친 id 가 있는 파일은 거절한다
  */
@@ -390,6 +392,8 @@ SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
     sw::{name}Catalog duplicated;
     SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<{name}Catalog><Entry id="first" name="A"/><Entry id="first" name="B"/></{name}Catalog>)", "{name}CatalogTest" ) );
 }}
+
+SW_TEST_FILE_END()
 '''
     files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
                                                                         ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])

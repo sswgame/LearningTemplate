@@ -327,6 +327,8 @@ namespace sw
 #include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
+SW_TEST_FILE_BEGIN( Test{name}Service )
+
 /**
  * @brief [{name}ProtocolTest] 메서드 번호가 키트 영역 안에 있다
  */
@@ -334,6 +336,8 @@ SW_TEST_CASE( {name}ProtocolTest, EchoIsInsideTheKitRange )
 {{
     SW_EXPECT_TRUE( sw::OnlineMethodRange::isInRange( sw::{name}Method::Echo::kID, sw::OnlineMethodRange::k{name} ) );
 }}
+
+SW_TEST_FILE_END()
 '''
     return files
 
