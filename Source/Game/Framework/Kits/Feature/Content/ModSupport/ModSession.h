@@ -47,7 +47,7 @@ namespace sw
     class SW_KIT_API ModSession final : public IContentConfiguration
     {
     public:
-        /** @brief 모드 팩을 기본 팩 위에 올릴 때 모드 하나의 우선순위 칸입니다(`PackManager` 의 토큰 한 칸과 같은 폭). */
+        /** @brief 모드 팩을 기본 팩 위에 올릴 때 모드 하나의 우선순위 칸입니다(팩 매니페스트 `mountPriority` 의 도메인 칸과 같은 폭). */
         static constexpr int32 kPriorityStep = 1000;
 
         explicit ModSession( AssetManager& assets );

@@ -1341,6 +1341,30 @@ namespace sw
             }
 
             /**
+             * @brief 도메인 @p domain 의 팩 매니페스트가 적은 마운트 우선순위(`mountPriority`)입니다. 작업 범위 안에서 읽어 그 작업의 입력이 된다(고치면 다시 굽는다).
+             * @return 매니페스트를 못 읽었거나 틀렸거나 우선순위를 적지 않았으면 오류를 남기고 0 입니다 — 차례 없는 팩을 굽지 않는다.
+             */
+            [[nodiscard]] static int32 readMountPriority( const PackCookParams& params, const string& domain )
+            {
+                const AbsolutePath manifestPath = params._contentRoot.join( ContentPackManifest::makeAssetID( domain ) );
+                string             text;
+                if ( AssetIO::readTextFile( manifestPath, text ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestUnreadable", "Pack cook: the pack manifest %# could not be read - the %# pack has no mount priority", manifestPath.str(), domain );
+                    return 0;
+                }
+                const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
+                if ( manifest.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
+                    return 0;
+                }
+                if ( manifest->getMountPriority() <= 0 )
+                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
+                return manifest->getMountPriority() > 0 ? manifest->getMountPriority() : 0;
+            }
+
+            /**
              * @brief 도메인의 팩 몫 하나(@p part)를 @p outputPath 에 씁니다. 작업 범위 안에서 부른다. 단계별 시간은 @p ioTiming 에 더한다.
              * @details 목록(@p listing)은 나누기가 한 번 고른 것을 받아 이 몫의 경로 해시만 담는다 — 목록이 바뀌면 몫의 경로 해시가 설정 해시에 들어 있어 다시 굽는다.
              *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인을 함께 담는다.
@@ -1361,6 +1385,9 @@ namespace sw
                 writerDesc._blockSize        = config._compression._blockSize;
                 writerDesc._writeWindowBytes = config._compression._writeWindowBytes;
                 writerDesc._pDigestProvider  = pBlockDigestProvider;
+                writerDesc._mountPriority    = readMountPriority( params, domain );
+                if ( writerDesc._mountPriority <= 0 )
+                    return kFailed;
 
                 // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(에셋 읽기). 못 읽으면 검사 없이 굽지 않는다.
                 DataCatalogReferenceRules references;

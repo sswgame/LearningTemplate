@@ -12,8 +12,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-#: `PackHeader` — 매직 · 판 · DLC · 압축 · 암호화 · 섹터 · 플래그 · 파일 수 · 색인 자리와 크기 · 경로 목록 자리와 크기 · 페이로드 · 블록 표 · 블록 해시 · 블록 수 · 블록 크기 · 예약.
-HEADER = struct.Struct("<4sIIBBHHIQQQQQQQII10s")
+#: `PackHeader` — 매직 · 판 · DLC · 압축 · 암호화 · 섹터 · 플래그 · 파일 수 · 색인 자리와 크기 · 경로 목록 자리와 크기 · 페이로드 · 블록 표 · 블록 해시 · 블록 수 · 블록 크기 · 마운트 우선순위 · 예약.
+HEADER = struct.Struct("<4sIIBBHHIQQQQQQQIIi6s")
 MAGIC = b"SWPK"
 FLAG_HAS_STRING_POOL = 1 << 0   # PackFlag::HasStringPool
 FLAG_ENCRYPTED = 1 << 2         # PackFlag::Encrypted

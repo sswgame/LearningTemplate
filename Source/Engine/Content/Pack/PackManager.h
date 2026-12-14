@@ -76,7 +76,7 @@ namespace sw
         /**
          * @brief .pack 파일을 VFS 에 마운트합니다.
          * @param packFilePath .pack 파일의 실제 경로
-         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩의 마운트 도메인과 검색 우선순위(`AssetPaths::getSearchPriority`)로 정합니다(파일 이름은 보지 않는다)
+         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 적은 팩 매니페스트 `mountPriority`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
         [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );

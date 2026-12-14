@@ -7,6 +7,7 @@
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
  *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
+ *          - 머리 `mountPriority`: 구운 도메인 팩의 마운트 우선순위다(`ContentPackParams::_mountPriority`). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,7 +22,7 @@
 
 namespace sw
 {
-    /** @brief 매니페스트 머리(`<ContentPack automationOnly/>`)입니다. */
+    /** @brief 매니페스트 머리(`<ContentPack automationOnly mountPriority/>`)입니다. */
     REFLECT()
     struct SW_API ContentPackParams
     {
@@ -29,6 +30,13 @@ namespace sw
 
         PROPERTY()
         bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 · 편집기 전용 팩이다(배포본에 싣지 않는다)
+        /**
+         * @brief 도메인 팩을 마운트할 때의 우선순위(높을수록 먼저 찾는다)입니다. 쿠커가 팩 헤더에 적고 `PackManager` 가 읽는다.
+         * @details 쿠킹하는 도메인 팩은 0 보다 커야 한다(`PackCooker` 가 오류로 멈춘다). 패치 · 모드 팩은 붙이는 쪽이 차례를 정하므로 적지 않는다.
+         *          값은 검색 우선순위(`EngineConfig._listAssetSearchPriority`) 차례와 맞춘다(game 4000 · common 3000 · engine 2000 · editor 1000).
+         */
+        PROPERTY()
+        int32 _mountPriority{ 0 };
     };
 
     /** @brief 매니페스트의 데이터 한 줄(`<Data kind owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
@@ -115,6 +123,8 @@ namespace sw
         [[nodiscard]] bool hasDependency( string_view packRoot ) const;
         /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
         [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
+        /** @brief 머리의 `mountPriority` 입니다. 적지 않았으면 0 입니다. */
+        [[nodiscard]] int32 getMountPriority() const { return _mountPriority; }
 
         const vector<ContentPackEntry>&      getEntries() const { return _listEntry; }
         const vector<ContentPackDependency>& getDependencies() const { return _listDependency; }
@@ -122,6 +132,7 @@ namespace sw
     private:
         vector<ContentPackDependency> _listDependency;
         vector<ContentPackEntry>      _listEntry;
+        int32                         _mountPriority{ 0 };
         bool                          _bAutomationOnly{ SW_FALSE };
     };
 

@@ -20,7 +20,7 @@ from packaging.pack_index import FLAG_ENCRYPTED, FLAG_HAS_STRING_POOL, HEADER, M
 def write_pack(path: Path, list_path: list[str], flags: int = FLAG_HAS_STRING_POOL) -> None:
     """페이로드 8 바이트 뒤에 경로 목록과 헤더만 있는 팩."""
     pool = b"".join(name.encode("utf-8") + b"\0" for name in list_path)
-    header = HEADER.pack(MAGIC, 3, 0, 0, 0, 2048, flags, len(list_path), 0, 0, 8, len(pool), 8, 0, 0, 0, 65536, b"")
+    header = HEADER.pack(MAGIC, 3, 0, 0, 0, 2048, flags, len(list_path), 0, 0, 8, len(pool), 8, 0, 0, 0, 65536, 2000, b"")
     path.write_bytes(b"\0" * 8 + pool + header)
 
 

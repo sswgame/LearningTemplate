@@ -299,7 +299,7 @@
     "Source/Engine/Character/Socket/SocketBindingComponent.cpp": {"integer": 1},
     "Source/Engine/Cloth/ClothComponent.cpp": {"integer": 1},
     "Source/Engine/Content/AssetPaths.cpp": {"integer": 1},
-    "Source/Engine/Content/Pack/PackHeader.h": {"integer": 17},
+    "Source/Engine/Content/Pack/PackHeader.h": {"integer": 16},
     "Source/Engine/Content/Pack/PackPatchManifest.cpp": {"integer": 1},
     "Source/Engine/Curve/BlendCurve.cpp": {"float": 5},
     "Source/Engine/Destruction/DestructionRandom.h": {"hex": 1},

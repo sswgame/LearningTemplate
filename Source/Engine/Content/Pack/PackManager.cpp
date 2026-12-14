@@ -31,24 +31,7 @@ namespace sw
     {
         struct PackManagerInternal
         {
-            static constexpr int32 kPriorityStep = 1000; ///< 우선순위 토큰 한 칸
-
-            /**
-             * @brief 도메인 팩의 기본 마운트 우선순위입니다. 팩이 적은 마운트 도메인 @p mountDomain 이 검색 우선순위(@p listPriority, 앞이 높다)의 토큰과 같거나
-             *        그 아래(구간 경계, `game/hub` 는 `game`)면 그 토큰의 칸입니다.
-             * @return 맞는 토큰이 없으면 0 이고 부르는 쪽이 오류로 붙이지 않는다(언리얼 DLC pak 도 우선순위를 밝혀 붙인다). 파일 이름은 보지 않는다.
-             */
-            static int32 computeDomainPriority( string_view mountDomain, const vector<string>& listPriority )
-            {
-                const size_t priorityCount = listPriority.size();
-                for ( size_t index = 0; index < priorityCount; ++index )
-                {
-                    const string_view token{ listPriority[index] };
-                    if ( StringUtil::equals( mountDomain, token, TextCase::IgnoreCase ) || AssetPaths::isUnderDomain( mountDomain, token ) )
-                        return static_cast<int32>( priorityCount - index ) * kPriorityStep;
-                }
-                return 0;
-            }
+            static constexpr int32 kPriorityStep = 1000; ///< 패치 하나가 올라서는 칸(팩 매니페스트 `mountPriority` 의 도메인 칸과 같은 폭)
 
             /**
              * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
@@ -315,12 +298,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Pack.PatchNoPriority", "Patch pack %# needs an explicit priority above the packs it covers (its file name does not set one) - not mounted", packFilePath.str() );
             return false;
         }
-        int32 effectivePriority = priority;
-        if ( effectivePriority <= 0 )
-            effectivePriority = PackManagerInternal::computeDomainPriority( mountDomain, engine::getSubsystem<AssetPaths>().getSearchPriority() );
+        // 도메인 팩의 기본 차례는 팩 헤더 칸이다(쿠커가 팩 매니페스트 `mountPriority` 를 적는다). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
+        const int32 effectivePriority = priority > 0 ? priority : pReader->getHeader()._mountPriority;
         if ( effectivePriority <= 0 )
         {
-            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') matches no token of the asset search priority - add it to EngineConfig._listAssetSearchPriority or mount it with a priority",
+            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') has no mount priority - set mountPriority in its pack manifest and cook it again, or mount it with a priority",
                              packFilePath.str(), mountDomain );
             return false;
         }
