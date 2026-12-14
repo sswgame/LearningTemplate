@@ -179,6 +179,20 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	set_target_properties(${OWNER_NAME} PROPERTIES FOLDER "Build/PCH" EXCLUDE_FROM_ALL ON POSITION_INDEPENDENT_CODE ${owner_pic})
 	sw_enable_undefined_template_error(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)과 같은 옵션으로 PCH 를 굽는다
 	target_precompile_headers(${OWNER_NAME} PRIVATE "${HEADER_PATH}")
+
+	# 쓰는 쪽이 PCH 를 기다리고, PCH 가 바뀌면 다시 컴파일하게 하는 표지 헤더다(`sw_use_shared_pch` 가 강제 포함한다). 소스의 `OBJECT_DEPENDS` 는
+	# 유니티 묶음 파일에 옮겨 가지 않아, 정적 구성에서 키트가 PCH 보다 먼저 컴파일됐다. 강제 포함한 헤더는 depfile 에 남는다.
+	set(pch_stamp "${CMAKE_CURRENT_BINARY_DIR}/${OWNER_NAME}_built.h")
+	if(NOT EXISTS "${pch_stamp}")
+		file(WRITE "${pch_stamp}" "")
+	endif()
+	add_custom_command(OUTPUT "${pch_stamp}"
+		COMMAND ${CMAKE_COMMAND} -E touch "${pch_stamp}"
+		DEPENDS "$<TARGET_OBJECTS:${OWNER_NAME}>"
+		VERBATIM)
+	add_custom_target(${OWNER_NAME}_Built DEPENDS "${pch_stamp}")
+	set_target_properties(${OWNER_NAME}_Built PROPERTIES FOLDER "Build/PCH")
+	set_target_properties(${OWNER_NAME} PROPERTIES SW_PCH_STAMP "${pch_stamp}")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -191,8 +205,8 @@ endfunction()
 #   GNU 드라이버(Linux · Android)는 `-include-pch <소유자>/cmake_pch.hxx.pch`(CMake Compiler/Clang.cmake 의 USE_PCH 와 같은 파일)다 — clang 은 이 PCH 를
 #     어떤 `-include` 보다 먼저 싣는다. 명령줄에서 소스 하나만 뺄 수 없으므로 `SKIP_PRECOMPILE_HEADERS` 소스(ABI 다이제스트 · 서버 전용 표시 TU)도
 #     PCH 를 싣는다 — 같은 정의 · 옵션이라 결과는 같고 의존만 하나 는다. 소스별 옵션은 유니티 묶음에서 그 소스를 빼므로 쓰지 않는다.
-#   PCH 안 헤더는 `/showIncludes` · depfile 에 나오지 않으므로 소유자의 PCH 산출물을 C++ 소스의 `OBJECT_DEPENDS` 로 건다 —
-#   소스가 다 붙은 뒤(리플렉션 단계 뒤) 부른다. clang-cl 의 `SKIP_PRECOMPILE_HEADERS` 소스는 `/Y-` 로 PCH 를 끈다.
+#   PCH 안 헤더는 `/showIncludes` · depfile 에 나오지 않으므로 소유자의 표지 헤더(`SW_PCH_STAMP`)를 강제 포함해 순서와 재컴파일을 건다.
+#   clang-cl 의 `SKIP_PRECOMPILE_HEADERS` 소스는 `/Y-` 로 PCH 를 끄므로, 소스가 다 붙은 뒤(리플렉션 단계 뒤) 부른다.
 # ------------------------------------------------------------------------------
 function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	if(NOT SW_ENABLE_PCH OR NOT TARGET ${OWNER_NAME})
@@ -202,7 +216,6 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	set(pch_dir "${owner_binary_dir}/CMakeFiles/${OWNER_NAME}.dir")
 	if(MSVC)
 		set(pch_header "${pch_dir}/cmake_pch.hxx")
-		set(pch_output "${pch_dir}/cmake_pch.cxx.obj")
 		target_compile_options(${TARGET_NAME} BEFORE PRIVATE "/Yu${pch_header}" "/Fp${pch_dir}/cmake_pch.cxx.pch" "/FI${pch_header}")
 	elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 		set(pch_output "${pch_dir}/cmake_pch.hxx.pch")
@@ -211,7 +224,13 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	else()
 		message(FATAL_ERROR "sw_use_shared_pch(${TARGET_NAME}): shared PCH needs clang (clang-cl or the GNU driver), got ${CMAKE_CXX_COMPILER_ID}")
 	endif()
-	add_dependencies(${TARGET_NAME} ${OWNER_NAME})
+	get_target_property(pch_stamp ${OWNER_NAME} SW_PCH_STAMP)
+	if(MSVC)
+		target_compile_options(${TARGET_NAME} PRIVATE "/FI${pch_stamp}") # PCH 뒤에 읽힌다
+	else()
+		target_compile_options(${TARGET_NAME} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${pch_stamp}>")
+	endif()
+	add_dependencies(${TARGET_NAME} ${OWNER_NAME}_Built)
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	foreach(src IN LISTS list_source)
 		if(NOT src MATCHES "\\.(cpp|cxx|cc)$")
@@ -220,8 +239,6 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 		get_source_file_property(skip_pch "${src}" TARGET_DIRECTORY ${TARGET_NAME} SKIP_PRECOMPILE_HEADERS)
 		if(skip_pch AND MSVC)
 			set_property(SOURCE "${src}" TARGET_DIRECTORY ${TARGET_NAME} APPEND PROPERTY COMPILE_OPTIONS "/Y-")
-		else()
-			set_property(SOURCE "${src}" TARGET_DIRECTORY ${TARGET_NAME} APPEND PROPERTY OBJECT_DEPENDS "${pch_output}")
 		endif()
 	endforeach()
 endfunction()
