@@ -4,6 +4,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+// 특수화는 `sw` 를 감싸는 이름공간에서만 할 수 있어 형식과 함께 감싸개 밖에 둔다.
+enum class EnumArrayNoCount : uint8
+{
+    First,
+    Second,
+};
+
+template <>
+struct sw::EnumCount<EnumArrayNoCount>
+{
+    static constexpr size_t kValue = 2;
+};
+
 SW_TEST_FILE_BEGIN( TestEnumArray )
 
 namespace
@@ -16,21 +29,6 @@ namespace
         Count
     };
 
-    enum class EnumArrayNoCount : uint8
-    {
-        First,
-        Second,
-    };
-} // namespace
-
-template <>
-struct sw::EnumCount<EnumArrayNoCount>
-{
-    static constexpr size_t kValue = 2;
-};
-
-namespace
-{
     constexpr auto kArrColorName = sw::makeKeyedEnumTable<EnumArrayColor, const utf8*>( {
         {  EnumArrayColor::Red,   "Red"},
         {EnumArrayColor::Green, "Green"},

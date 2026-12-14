@@ -112,6 +112,10 @@ class VerifyHistoryTest(unittest.TestCase):
         assert f"-log-file={Path('O') / 'UnitTests.log'}" in unit_command and "-log-file=L/UnitTests.log" not in unit_command
         assert replace_value(["Bot.exe", "-test", "-test-source=A/"], "test-source", "B/", read_dash(["Bot.exe", "-test"], "test"))[-1] == "-test-source=B/", "봇은 대시 하나"
 
+        map_many = {f"Source/Engine/Many/TestCase{index:04}.cpp": list_changed[:1] for index in range(1500)}
+        list_whole = make_unit_runs(list_item, map_many, Path("O"))
+        assert [run.item for run in list_whole] == ["UnitTests"] and read_value(list_whole[0].command, "test-source") is None, "명령줄 한도를 넘으면 좁히지 않는다"
+
         list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if "old.view" not in key},
                                                                      Path("B"), Path("O"), lambda path: "w-x", map_manual={"engine/automation/rhiswap/x.scenario.xml": "까닭"})
         _, _, list_lost_row = make_scenario_runs(list_item, {"engine/automation/rhiswap/x.scenario.xml": map_scenario["engine/automation/rhiswap/x.scenario.xml"]},

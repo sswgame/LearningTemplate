@@ -61,6 +61,8 @@ CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증�
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
+# Windows 명령줄 한도(32767 자)에서 다른 인자 몫을 뺀 값. 넘는 `--test-source` 는 좁히지 않고 그 항목을 통째로 돈다.
+TEST_SOURCE_LIMIT = 30000
 PAIR_SUFFIX = re.compile(r"\.[12]\.scenario\.xml$")   # 두 번 기동 쌍(`sequence/` · `statedir/`)은 ctest 가 cmake -P 로 돈다(`-DPAIR=<앞머리>`)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
@@ -304,13 +306,19 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
             continue
         name = "UnitTests" if read_value(item.command, "test-shard") is not None else item.name
         dash = read_dash(item.command, "test")
-        command = without(replace_value(item.command, "test-source", ",".join(list_folder), dash), "test-shard")
+        source = ",".join(list_folder)
+        timeout = item.timeout_seconds
+        if len(source) > TEST_SOURCE_LIMIT:
+            command = without(item.command, "test-shard")
+            timeout *= int((read_value(item.command, "test-shard") or "0/1").split("/")[1])   # 몫 전부를 한 프로세스가 돈다
+        else:
+            command = without(replace_value(item.command, "test-source", source, dash), "test-shard")
         command = replace_value(command, "test-report", output / f"{name}.json", dash)
         command = replace_value(command, "log-file", output / f"{name}.log")
         if record_missing:
             command.append(flag("record-missing-snapshots", dash))
         list_changed = [changed for folder in list_folder for changed in map_folder[folder]]
-        list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", item.timeout_seconds))
+        list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", timeout))
     return list_run
 
 
