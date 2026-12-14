@@ -191,22 +191,31 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertIn("EditorLayerGuards/layer4", retarget_layer_guard("cl -IC:/T/generated/sw/EditorLayerGuards/layer1", "Source/Editor/Panels/Scene/View.cpp"))
 
     def test_new_module_file_uses_its_module_target_guards(self) -> None:
-        """configure 전의 새 모듈 파일이 이웃 타깃(DevTools)의 명령을 빌리면 타깃 가드를 자기 모듈 것(종류 + module/)으로 바꾼다. 구성 가드(serverbuild)는 남는다."""
+        """configure 전의 새 모듈 파일이 이웃 타깃(DevTools)의 명령을 빌리면 타깃 가드를 자기 모듈 것(종류 + module/ 의 단위 폴더)으로 바꾼다. 구성 가드(serverbuild)의 단위는 남는다."""
         guards = (("Dev/Features/Tactics/Client", ("devfeature", "module/DevFeature_Client_Tactics")), ("Dev/Features/Tactics", ("devfeature", "module/DevFeature_Tactics")))
-        command = r"cl -DX -IC:\B\guards\devtools -IC:\B\guards\serverbuild -IC:\Src"
-        with mock.patch("verify.cpp_syntax_check.read_tree_module_guards", return_value=guards):
+        units = {"devtools": ["path/Editor", "devtools"], "devfeature": ["path/Editor", "path/Programs"], "serverbuild": ["serverbuild"], "clientbuild": ["clientbuild"],
+                 "module/DevFeature_Client_Tactics": ["module/1", "module/2-aa"], "module/DevFeature_Tactics": ["module/1", "module/2-bb"],
+                 "game": ["path/Editor", "game"], "module/SWGame_Hub": ["module/3"]}
+        command = r"cl -DX -IC:\B\guards\path\Editor -IC:\B\guards\devtools -IC:\B\guards\serverbuild -IC:\Src"
+        with mock.patch("verify.cpp_syntax_check.read_tree_module_guards", return_value=guards), mock.patch("verify.cpp_syntax_check.read_tree_guard_units", return_value=units), \
+                mock.patch.object(Path, "is_dir", return_value=True):
             self.assertEqual(retarget_target_guard(command, "Source/Dev/Features/Tactics/Client/A.cpp", "source/dev/tools/b.cpp"),
-                             r"cl -DX -IC:\B\guards\devfeature -IC:\B\guards\module\DevFeature_Client_Tactics -IC:\B\guards\serverbuild -IC:\Src")
-            self.assertIn(r"guards\module\DevFeature_Client_Tactics", retarget_target_guard(command, "Test/Unit/Dev/Features/Tactics/Client/TestA.cpp", "source/dev/tools/b.cpp"))
-            moved = r"cl -IC:\B\guards\devfeature -IC:\B\guards\module\DevFeature_Tactics"
+                             r"cl -DX -IC:\B\guards\path\Editor -IC:\B\guards\path\Programs -IC:\B\guards\module\1 -IC:\B\guards\module\2-aa -IC:\B\guards\serverbuild -IC:\Src")
+            self.assertIn(r"guards\module\2-aa", retarget_target_guard(command, "Test/Unit/Dev/Features/Tactics/Client/TestA.cpp", "source/dev/tools/b.cpp"))
+            moved = r"cl -IC:\B\guards\path\Editor -IC:\B\guards\module\2-bb"
             self.assertEqual(retarget_target_guard(moved, "Source/Dev/Features/Tactics/New.cpp", "source/dev/features/tactics/old.cpp"), moved)   # 같은 모듈이면 그대로
             self.assertEqual(retarget_target_guard(command, "Source/Dev/Tools/New.cpp", "source/dev/tools/b.cpp"), command)   # 모듈 밖이면 그대로
+        # 넣을 단위 폴더가 없으면(단위 꼴 전에 configure 한 본 트리) 가드가 말없이 풀리지 않게 멈춘다
+        with mock.patch("verify.cpp_syntax_check.read_tree_module_guards", return_value=guards), mock.patch("verify.cpp_syntax_check.read_tree_guard_units", return_value=units), \
+                mock.patch.object(Path, "is_dir", return_value=False), self.assertRaises(RuntimeError):
+            retarget_target_guard(command, "Source/Dev/Features/Tactics/Client/A.cpp", "source/dev/tools/b.cpp")
         game = (("Game/Samples/Hub", ("game", "module/SWGame_Hub")),)
-        borrowed = r"cl -IC:\B\guards\devallow\game -IC:\B\guards\module\SWGame_Old -IC:\B\guards\game"
-        with mock.patch("verify.cpp_syntax_check.read_tree_module_guards", return_value=game), mock.patch("verify.cpp_syntax_check.read_dev_allow_guards", return_value=frozenset({"game"})):
+        borrowed = r"cl -IC:\B\guards\devallow\game -IC:\B\guards\module\9 -IC:\B\guards\path\Editor -IC:\B\guards\game"
+        with mock.patch("verify.cpp_syntax_check.read_tree_module_guards", return_value=game), mock.patch("verify.cpp_syntax_check.read_dev_allow_guards", return_value=frozenset({"game"})), \
+                mock.patch("verify.cpp_syntax_check.read_tree_guard_units", return_value=units), mock.patch.object(Path, "is_dir", return_value=True):
             # 게임의 개발 전용 .cpp 는 `[devAllow]` 잇는 폴더를 앞에 둔 채 자기 모듈 가드로 바뀐다(CMake sw_allow_dev_headers).
             self.assertEqual(retarget_target_guard(borrowed, "Source/Game/Samples/Hub/Dev/A.cpp", "source/game/samples/old/b.cpp"),
-                             r"cl -IC:\B\guards\devallow\game -IC:\B\guards\game -IC:\B\guards\module\SWGame_Hub")
+                             r"cl -IC:\B\guards\devallow\game -IC:\B\guards\path\Editor -IC:\B\guards\game -IC:\B\guards\module\3")
             self.assertNotIn("devallow", retarget_target_guard(borrowed, "Source/Game/Samples/Hub/A.cpp", "source/game/samples/old/b.cpp"))
 
     def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:

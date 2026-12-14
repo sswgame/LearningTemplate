@@ -429,7 +429,8 @@ endfunction()
 # 타깃 경계 가드 — 위 층 가드와 같은 틀을 타깃 단위로 넓힌다. `Source/` 가 모든 타깃의 include 루트라 층 표 밖(Core → Engine, Engine → GameFramework, 키트 → 매니페스트 밖 키트)은
 # 헤더만 쓰면 컴파일 · 링크가 되었다. 가드는 configure 의 `Scripts/generators/target_guards.py` 가 표(`Config/Rules/Layers/TargetLayers.toml`)와 매니페스트로 쓴다.
 #
-# sw_apply_target_layer_guard: 타깃의 include 자리 맨 앞에 가드 폴더들을 둔다. 부분(`sw_add_module_part`)은 디렉터리 끝에 소유 타깃의 include 자리를 받는다(DEFER).
+# sw_apply_target_layer_guard: 타깃의 include 자리 맨 앞에 가드들의 단위 폴더를 둔다. 부분(`sw_add_module_part`)은 디렉터리 끝에 소유 타깃의 include 자리를 받는다(DEFER).
+#   가드 하나는 단위 폴더 목록이다(`SW_TARGET_LAYER_GUARD_UNITS_<가드>`). 단위는 모든 타깃이 나눠 쓰고 `#error` 만 담아 순서가 막는 헤더를 바꾸지 않는다.
 # sw_apply_module_layer_guard: 모듈 종류의 공통 가드와 모듈별 가드(`module/<이름>` — 매니페스트 전이 폐쇄 밖 모듈의 헤더)를 건다.
 # ------------------------------------------------------------------------------
 include("${CMAKE_BINARY_DIR}/generated/sw/config/TargetLayers.cmake")
@@ -442,12 +443,19 @@ function(sw_apply_target_layer_guard TARGET_NAME)
 	elseif(SW_TARGET_TYPE STREQUAL "Client")
 		list(APPEND list_guard clientbuild) # 클라이언트 구성은 `Server/` 헤더를 읽지 않는다
 	endif()
+	set(list_unit_dir "")
 	foreach(guard IN LISTS list_guard)
 		if(NOT guard IN_LIST SW_TARGET_LAYER_GUARDS)
 			message(FATAL_ERROR "sw_apply_target_layer_guard(${TARGET_NAME}): unknown guard '${guard}' (Config/Rules/Layers/TargetLayers.toml, or a module without a manifest)")
 		endif()
-		target_include_directories(${TARGET_NAME} BEFORE PRIVATE "${SW_TARGET_LAYER_GUARD_DIR}/${guard}")
+		foreach(unit IN LISTS SW_TARGET_LAYER_GUARD_UNITS_${guard})
+			list(APPEND list_unit_dir "${SW_TARGET_LAYER_GUARD_DIR}/${unit}")
+		endforeach()
 	endforeach()
+	list(REMOVE_DUPLICATES list_unit_dir)
+	if(list_unit_dir)
+		target_include_directories(${TARGET_NAME} BEFORE PRIVATE ${list_unit_dir})
+	endif()
 endfunction()
 
 # ------------------------------------------------------------------------------
