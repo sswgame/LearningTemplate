@@ -5,6 +5,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -764,4 +765,38 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_REQUIRE_NOT_NULL( pLips );
     SW_REQUIRE_EQUAL( pLips->_listSwatch.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
     SW_EXPECT_NEAR( pLips->_listSwatch[0]._x, 0.8f, MathUtil::kEpsilon );
+}
+
+namespace
+{
+    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
+    class NoSocketSource final : public IAppearanceSocketSource
+    {
+    public:
+        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
+    };
+} // namespace
+
+// 소켓 덮어쓰기의 부모 후보가 몸의 본 · 소켓에 하나도 없으면 몸 원점에 말없이 붙지 않고 소켓 표 오류다.
+SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
+{
+    CharacterBoneArray bones;
+    SW_REQUIRE_TRUE( bones.addBone( hashed_string( "root" ), -1, float4x4::Identity ).has_value() );
+    ResolvedAppearance resolved;
+    resolved._listPart.push_back( ResolvedPart{} ); // 주인 없는 휘는 스킨드 = 몸, 소켓 에셋 없음
+    AppearanceSocketOverride socketOverride;
+    socketOverride._name = hashed_string( "Grip" );
+    socketOverride._placement._listSocket.push_back( hashed_string( "Nope" ) );
+    resolved._listSocketOverride.push_back( socketOverride );
+
+    NoSocketSource      source;
+    AppearanceSocketRig rig;
+    ValidationContext   issues;
+    SW_EXPECT_FALSE( rig.rebuild( resolved, bones, source, issues ) );
+    SW_EXPECT_EQUAL( issues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
+
+    resolved._listSocketOverride[0]._placement._listSocket[0] = hashed_string( "root" );
+    ValidationContext knownIssues;
+    SW_EXPECT_TRUE( rig.rebuild( resolved, bones, source, knownIssues ) );
+    SW_EXPECT_EQUAL( knownIssues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
 }
