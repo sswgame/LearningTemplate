@@ -8061,17 +8061,17 @@
     "unregisterEntry": "subscribeEntry — NamedEntryRegistry::subscribeEntry — 등록은 구독이 소유하고 구독이 풀리면 빠진다. registerEntry 가 이미 오른 줄을 true 로 돌려 둘째 등록자가 첫째의 줄을 빼던 짝을 지웠다(2026-12-15)",
     "UnregisterFunction": "SubscribeFunction — StaticRegistrar::SubscribeFunction — 정적 등록자는 구독 함수 하나만 받는다. 올리기 · 내리기 함수 쌍과 _bAttached 깃발을 지웠다(2026-12-15)",
     "HasSubscribeEntry": "subscribeEntry — ModuleEntryRegistrar 는 subscribeEntry 하나만 부른다. 옛 registerEntry · unregisterEntry 갈래를 고르던 형식 특성을 지웠다(2026-12-15)",
-    "registerStateSample": "subscribeStateSample — subscribeStateSample — 상태 견본 등록은 구독이 소유한다(2026-12-15)",
-    "unregisterStateSample": "subscribeStateSample — subscribeStateSample — 상태 견본 등록은 구독이 소유하고 구독이 풀리면 빠진다(2026-12-15)",
-    "registerTestCase": "subscribeTestCase — subscribeTestCase — 테스트 케이스 등록은 구독이 소유한다. 겹친 이름은 정적 등록자 자리로 알린다(2026-12-15)",
-    "unregisterTestCase": "subscribeTestCase — subscribeTestCase — 테스트 케이스 등록은 구독이 소유하고 구독이 풀리면 빠진다(2026-12-15)",
+    "registerStateSample": "subscribeStateSample —상태 견본 등록은 구독이 소유한다(2026-12-15)",
+    "unregisterStateSample": "subscribeStateSample —상태 견본 등록은 구독이 소유하고 구독이 풀리면 빠진다(2026-12-15)",
+    "registerTestCase": "subscribeTestCase —테스트 케이스 등록은 구독이 소유한다. 겹친 이름은 정적 등록자 자리로 알린다(2026-12-15)",
+    "unregisterTestCase": "subscribeTestCase —테스트 케이스 등록은 구독이 소유하고 구독이 풀리면 빠진다(2026-12-15)",
     "registerExtension": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension — 렌더 확장 등록은 구독이 소유하고 풀릴 때 flush 한 뒤 빠진다(2026-12-15)",
     "unregisterExtension": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension — 구독이 풀리면 flush 한 뒤 빠진다. 손 해제와 _bRegistered 장부를 지웠다(2026-12-15)",
     "RenderExtensionRegistration": "subscribeExtension — RenderExtensionRegistrySubsystem::subscribeExtension 이 돌려준 Subscription 을 멤버로 든다. 구독만 감싸던 형식을 지웠다(2026-12-15)",
     "attachType": "subscribeType — AssetTypeRegistrar::subscribeType — 에셋 종류 등록은 구독이 소유한다(막힌 등록도 거절 목록에 들어 구독이 산다)(2026-12-15)",
     "detachType": "subscribeType — AssetTypeRegistrar::subscribeType — 구독이 풀리면 내리고 막혔던 등록을 다시 올린다(2026-12-15)",
     "unregisterType": "subscribeType — AssetTypeRegistrar::subscribeType — 에셋 종류는 등록자의 구독이 풀릴 때 내려간다(2026-12-15)",
-    "reportDuplicateRegistration": "reportRegistrationRejected — reportRegistrationRejected — 겹친 정적 등록은 등록자가 올리는 중의 자리(StaticRegistrarSite)로 두 자리를 찍는다. 자리를 손으로 넘기던 함수를 지웠다(2026-12-15)",
+    "reportDuplicateRegistration": "reportRegistrationRejected —겹친 정적 등록은 등록자가 올리는 중의 자리(StaticRegistrarSite)로 두 자리를 찍는다. 자리를 손으로 넘기던 함수를 지웠다(2026-12-15)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

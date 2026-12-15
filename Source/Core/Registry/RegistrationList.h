@@ -935,11 +935,18 @@ namespace sw
         /**
          * @brief 잠금을 잡고 @p add( 본 목록, 거절 목록 ) 으로 @p pItem 을 두 목록 가운데 하나에 넣은 뒤, 그 등록을 소유하는 구독을 돌려줍니다.
          * @details 거절 목록에 든 항목도 구독을 받는다. 막은 쪽이 내려가면 다시 올라가므로, 풀릴 때 두 목록 어디서든 빼야 한다.
+         *          null 이거나 이미 두 목록 가운데 하나에 있으면 @p add 를 부르지 않고 빈 구독이다. 먼저 받은 구독이 쥐어, 둘째가 놓아도 그 등록이 남는다.
          */
         template <typename TFunction>
         [[nodiscard]] Subscription addSubscribed( T* pItem, TFunction&& add )
         {
-            withLock( std::forward<TFunction>( add ) );
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                const bool        bAlreadyHeld = pItem == nullptr || _list.contains( pItem ) || _listRejected.contains( pItem );
+                if ( bAlreadyHeld )
+                    return {};
+                add( _list, _listRejected );
+            }
             return _subscriptions.issue( pItem ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
         }
 
