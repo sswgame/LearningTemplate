@@ -30,6 +30,9 @@ namespace sw
 
     bool ParsedLogLine::tryParse( string_view line, ParsedLogLine& outLine )
     {
+        // 머리 줄만 칸 0 에서 시작한다. 본문의 이어지는 줄과 소스 위치 줄(` -> 파일:줄`)은 공백으로 시작한다 — 본문에 든 `[…] [Error] - ` 를 머리로 읽지 않는다.
+        if ( line.empty() || line.front() == ' ' )
+            return false;
         // 머리의 수준 칸 `[수준] ` 은 줄에서 가장 앞에 나오는 것이다(본문에도 같은 글이 있을 수 있다).
         size_t levelEnd = string_view::npos;
         for ( const LogLevel level : EnumRange<LogLevel>{} )

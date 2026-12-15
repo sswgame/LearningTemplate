@@ -127,7 +127,7 @@ namespace sw
 
     void FileLogOutput::reportOpenFailure( const string& failedPath )
     {
-        // `_mutex` 밖에서 남긴다. 이 줄은 이 장치로 되돌아오고, 재시도 시각 전이라 다시 열지 않고 버려진다.
+        // `_mutex` 밖에서 남긴다. 백엔드의 장치 쓰기 안에서 불리므로 이 줄은 장치로 되돌아오지 않고 stderr 로만 간다(`AsyncLogBackend::writeEvent` 의 재진입 깊이).
         if ( failedPath.empty() == false )
             SW_LOG_ERROR_ID( "FileLogOutput.OpenFailed", "Could not open the log file '%#' - retrying every few seconds, lines are dropped until then", failedPath );
     }
