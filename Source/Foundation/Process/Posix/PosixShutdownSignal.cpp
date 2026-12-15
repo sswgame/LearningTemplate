@@ -43,6 +43,8 @@ namespace sw
     {
         if ( PosixShutdownSignalInternal::s_bInstalled.exchange( true ) ) // 첫 호출 하나만 설치한다
             return true;
+        // 인터럽트 수는 설치 한 번마다 센다. 앞 설치에서 받은 SIGINT 가 남으면 다시 건 뒤의 첫 SIGINT 가 둘째로 세어져 `_exit(130)` 한다.
+        PosixShutdownSignalInternal::s_interruptCount.store( 0, std::memory_order_relaxed );
         struct sigaction action{};
         action.sa_handler = &PosixShutdownSignalInternal::onSignal;
         sigemptyset( &action.sa_mask );
