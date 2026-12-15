@@ -26,14 +26,34 @@ namespace sw
                 outListCycle.push_back( node );
             }
 
-            /** @brief 후보(@p listCandidateMask)만 따라 깊이 우선으로 내려가며 경로 위의 노드를 다시 만나면 순환을 담고 true 입니다. */
-            static bool visitForCycle( uint32 node, const vector<vector<uint32>>& listDependency, const vector<uint8>& listCandidateMask, vector<DepthFirstMark>& listState,
-                                       vector<uint32>& listPath, vector<uint32>& outListCycle )
+            /** @brief @p node 를 경로에 올립니다. @p listNextEdge 는 경로와 짝인 "다음에 볼 간선 번호" 스택입니다. */
+            static void pushPath( uint32 node, vector<DepthFirstMark>& listState, vector<uint32>& listPath, vector<uint32>& listNextEdge )
             {
                 listState[node] = DepthFirstMark::OnPath;
                 listPath.push_back( node );
-                for ( const uint32 dependency : listDependency[node] )
+                listNextEdge.push_back( 0 );
+            }
+
+            /**
+             * @brief 후보(@p listCandidateMask)만 따라 깊이 우선으로 내려가며 경로 위의 노드를 다시 만나면 순환을 담고 true 입니다.
+             * @details 재귀 대신 명시적 스택으로 돈다. 사슬 길이만큼 호출 스택이 깊어지면 긴 데이터 사슬에서 스택이 넘친다.
+             */
+            static bool visitForCycle( uint32 root, const vector<vector<uint32>>& listDependency, const vector<uint8>& listCandidateMask, vector<DepthFirstMark>& listState,
+                                       vector<uint32>& listPath, vector<uint32>& listNextEdge, vector<uint32>& outListCycle )
+            {
+                pushPath( root, listState, listPath, listNextEdge );
+                while ( listPath.empty() == false )
                 {
+                    const uint32          node         = listPath.back();
+                    const vector<uint32>& listOutgoing = listDependency[node];
+                    if ( listNextEdge.back() == listOutgoing.size() )
+                    {
+                        listPath.pop_back();
+                        listNextEdge.pop_back();
+                        listState[node] = DepthFirstMark::Done;
+                        continue;
+                    }
+                    const uint32 dependency = listOutgoing[listNextEdge.back()++];
                     if ( listCandidateMask[dependency] == SW_FALSE )
                         continue;
                     if ( listState[dependency] == DepthFirstMark::OnPath )
@@ -41,34 +61,41 @@ namespace sw
                         takeCycle( listPath, dependency, outListCycle );
                         return true;
                     }
-                    if ( listState[dependency] == DepthFirstMark::Unvisited && visitForCycle( dependency, listDependency, listCandidateMask, listState, listPath, outListCycle ) )
-                        return true;
+                    if ( listState[dependency] == DepthFirstMark::Unvisited )
+                        pushPath( dependency, listState, listPath, listNextEdge );
                 }
-                listPath.pop_back();
-                listState[node] = DepthFirstMark::Done;
                 return false;
             }
 
-            /** @brief 후위 정렬의 방문입니다. 의존을 먼저 담고 자기를 담는다. 순환이면 경로를 담고 false 입니다. */
-            static bool visitForOrder( uint32 node, const vector<vector<uint32>>& listDependency, vector<DepthFirstMark>& listState, vector<uint32>& listPath, DependencyOrder& outOrder )
+            /** @brief 후위 정렬의 방문입니다. 의존을 간선을 더한 차례로 먼저 담고 자기를 담는다. 순환이면 경로를 담고 false 입니다(명시적 스택, `visitForCycle` 과 같다). */
+            static bool visitForOrder( uint32 root, const vector<vector<uint32>>& listDependency, vector<DepthFirstMark>& listState, vector<uint32>& listPath, vector<uint32>& listNextEdge,
+                                       DependencyOrder& outOrder )
             {
-                if ( listState[node] == DepthFirstMark::Done )
+                if ( listState[root] == DepthFirstMark::Done )
                     return true;
-                if ( listState[node] == DepthFirstMark::OnPath )
+                pushPath( root, listState, listPath, listNextEdge );
+                while ( listPath.empty() == false )
                 {
-                    takeCycle( listPath, node, outOrder._listCycle );
-                    return false;
-                }
-                listState[node] = DepthFirstMark::OnPath;
-                listPath.push_back( node );
-                for ( const uint32 dependency : listDependency[node] )
-                {
-                    if ( visitForOrder( dependency, listDependency, listState, listPath, outOrder ) == false )
+                    const uint32          node         = listPath.back();
+                    const vector<uint32>& listOutgoing = listDependency[node];
+                    if ( listNextEdge.back() == listOutgoing.size() )
+                    {
+                        listPath.pop_back();
+                        listNextEdge.pop_back();
+                        listState[node] = DepthFirstMark::Done;
+                        outOrder._listOrder.push_back( node );
+                        continue;
+                    }
+                    const uint32 dependency = listOutgoing[listNextEdge.back()++];
+                    if ( listState[dependency] == DepthFirstMark::Done )
+                        continue;
+                    if ( listState[dependency] == DepthFirstMark::OnPath )
+                    {
+                        takeCycle( listPath, dependency, outOrder._listCycle );
                         return false;
+                    }
+                    pushPath( dependency, listState, listPath, listNextEdge );
                 }
-                listPath.pop_back();
-                listState[node] = DepthFirstMark::Done;
-                outOrder._listOrder.push_back( node );
                 return true;
             }
         };
@@ -132,10 +159,11 @@ namespace sw
         DependencyOrder        order;
         vector<DepthFirstMark> listState( _listDependency.size(), DepthFirstMark::Unvisited );
         vector<uint32>         listPath;
+        vector<uint32>         listNextEdge;
         for ( const uint32 root : listRoot )
         {
             SW_ASSERT( root < _listDependency.size() && "DependencyGraph::sortDepthFirst: root out of range" );
-            if ( DependencyGraphInternal::visitForOrder( root, _listDependency, listState, listPath, order ) == false )
+            if ( DependencyGraphInternal::visitForOrder( root, _listDependency, listState, listPath, listNextEdge, order ) == false )
             {
                 order._listOrder.clear();
                 return order;
@@ -155,10 +183,11 @@ namespace sw
         }
         vector<DepthFirstMark> listState( _listDependency.size(), DepthFirstMark::Unvisited );
         vector<uint32>         listPath;
+        vector<uint32>         listNextEdge;
         for ( const uint32 node : listCandidate )
         {
             const bool bCycleFoundFromNode = listState[node] == DepthFirstMark::Unvisited &&
-                                             DependencyGraphInternal::visitForCycle( node, _listDependency, listCandidateMask, listState, listPath, listCycle );
+                                             DependencyGraphInternal::visitForCycle( node, _listDependency, listCandidateMask, listState, listPath, listNextEdge, listCycle );
             if ( bCycleFoundFromNode )
                 break;
         }

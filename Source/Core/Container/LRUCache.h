@@ -96,25 +96,49 @@ namespace sw
             const_iterator( const LRUCache* pMap, uint32 index )
                 : _pMap{ pMap }
                 , _index{ index }
+#if defined( SW_DO_CHECKS )
+                , _generation{ pMap->getIteratorGeneration() }
+#endif
             {
             }
 
             const_iterator& operator++()
             {
+                assertGeneration();
                 _index = _pMap->_listDenseData[_index]._newer;
                 return *this;
             }
 
-            reference operator*() const { return _pMap->_listDenseData[_index]; }
-            pointer   operator->() const { return &_pMap->_listDenseData[_index]; }
-            bool      operator==( const const_iterator& other ) const { return _index == other._index; }
-            bool      operator!=( const const_iterator& other ) const { return _index != other._index; }
+            reference operator*() const
+            {
+                assertGeneration();
+                return _pMap->_listDenseData[_index];
+            }
+            pointer operator->() const
+            {
+                assertGeneration();
+                return &_pMap->_listDenseData[_index];
+            }
+            bool operator==( const const_iterator& other ) const { return _index == other._index; }
+            bool operator!=( const const_iterator& other ) const { return _index != other._index; }
 
         private:
             friend LRUCache;
 
+            /** @brief 만든 뒤 넣기 · 지우기 · 비우기가 엔트리 자리를 옮겼으면 단언합니다(`unordered_map` 이터레이터와 같은 세대 검사). */
+            void assertGeneration() const noexcept
+            {
+#if defined( SW_DO_CHECKS )
+                _pMap->assertIteratorGeneration( _generation );
+#endif
+            }
+
+        private:
             const LRUCache* _pMap;
             uint32          _index; ///< 엔트리 번호. 끝이면 `kNoEntry`
+#if defined( SW_DO_CHECKS )
+            uint32 _generation; ///< 만들 때의 표 세대
+#endif
         };
 
     public:
@@ -148,12 +172,21 @@ namespace sw
         using Base::size;
 
         /** @brief 쓴 순서의 처음(가장 오래 안 쓴 것)입니다. */
-        const_iterator begin() const { return const_iterator( this, _oldest ); }
-        const_iterator end() const { return const_iterator( this, kNoEntry ); }
+        const_iterator begin() const
+        {
+            SW_SCOPED_RACE_READ();
+            return const_iterator( this, _oldest );
+        }
+        const_iterator end() const
+        {
+            SW_SCOPED_RACE_READ();
+            return const_iterator( this, kNoEntry );
+        }
 
         /** @brief 키의 값을 찾습니다(순서는 그대로). 없으면 nullptr 입니다. */
         T* find( const Key& key )
         {
+            SW_SCOPED_RACE_READ();
             const uint32 index = findIndex( key );
             return index != kNoEntry ? &this->_listDenseData[index]._value : nullptr;
         }
@@ -161,13 +194,15 @@ namespace sw
         /** @brief 키의 값을 찾습니다(순서는 그대로). 없으면 nullptr 입니다. */
         const T* find( const Key& key ) const
         {
+            SW_SCOPED_RACE_READ();
             const uint32 index = findIndex( key );
             return index != kNoEntry ? &this->_listDenseData[index]._value : nullptr;
         }
 
-        /** @brief 키의 값을 찾아 가장 최근에 쓴 것으로 옮깁니다. 없으면 nullptr 입니다. */
+        /** @brief 키의 값을 찾아 가장 최근에 쓴 것으로 옮깁니다. 없으면 nullptr 입니다. 순서를 고치므로 쓰기다. */
         T* touch( const Key& key )
         {
+            SW_SCOPED_RACE_WRITE();
             const uint32 index = findIndex( key );
             if ( index == kNoEntry )
                 return nullptr;
@@ -178,6 +213,7 @@ namespace sw
         /** @brief 키가 없으면 @p value 를 넣고, 있으면 값을 바꿉니다. 어느 쪽이든 가장 최근에 쓴 것이 됩니다. */
         T& insertOrAssign( const Key& key, T value )
         {
+            SW_SCOPED_RACE_WRITE();
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key, &value]( uint32 next, uint32 tag )
             { return Entry( key, std::move( value ), next, tag ); } );
             if ( slot.second )
@@ -193,6 +229,7 @@ namespace sw
         /** @brief 키의 엔트리를 지웁니다. 있었으면 true 입니다. */
         bool erase( const Key& key )
         {
+            SW_SCOPED_RACE_WRITE();
             const uint32 index = findIndex( key );
             if ( index == kNoEntry )
                 return false;
@@ -201,11 +238,18 @@ namespace sw
         }
 
         /** @brief 반복자가 가리키는 값입니다. 걸으며 고치거나, 지우기 전에 꺼내 잠금 밖에서 놓을 때 씁니다(순서는 그대로). */
-        T& valueAt( const_iterator it ) { return this->_listDenseData[it._index]._value; }
+        T& valueAt( const_iterator it )
+        {
+            SW_SCOPED_RACE_READ(); // 원소 하나를 고치는 접근이라 `vector::operator[]` 처럼 읽기 가드다
+            it.assertGeneration();
+            return this->_listDenseData[it._index]._value;
+        }
 
         /** @brief 반복자가 가리키는 엔트리를 지우고 쓴 순서의 다음을 돌려줍니다. */
         const_iterator erase( const_iterator it )
         {
+            SW_SCOPED_RACE_WRITE();
+            it.assertGeneration();
             const uint32 index     = it._index;
             const uint32 lastIndex = static_cast<uint32>( this->_listDenseData.size() - 1 );
             uint32       newer     = this->_listDenseData[index]._newer;
@@ -218,6 +262,7 @@ namespace sw
         /** @brief 모두 지웁니다. 용량은 남깁니다. */
         void clear()
         {
+            SW_SCOPED_RACE_WRITE();
             Base::clear();
             _oldest = kNoEntry;
             _newest = kNoEntry;

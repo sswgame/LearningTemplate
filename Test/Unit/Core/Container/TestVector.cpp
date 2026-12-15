@@ -613,6 +613,23 @@ SW_TEST_CASE( VectorTest, ResizeFromOwnElementAndRangeInsertIterator )
     SW_EXPECT_EQUAL( 1, static_cast<int32>( it - listNumber.begin() ) );
     SW_EXPECT_EQUAL( 7, *it );
     SW_EXPECT_EQUAL( 11u, static_cast<uint32>( listNumber.size() ) );
+
+    // `assign( n, v[0] )` 는 원소를 소멸시키고 버퍼를 늘리기 전에 값을 떠야 한다(용량 안 · 넘침 둘 다).
+    if constexpr ( sw::kUsesStdContainers )
+        return; // std::vector 에서는 자기 원소로 assign 하는 것이 선행 조건 위반이다
+    sw::vector<sw::string> listAssign;
+    listAssign.push_back( "assigned-element-long-enough-to-live-on-the-heap" );
+    listAssign.push_back( "second" );
+    listAssign.assign( 2, listAssign[0] );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listAssign.size() ) );
+    SW_EXPECT_TRUE( listAssign[1] == "assigned-element-long-enough-to-live-on-the-heap" );
+    listAssign.shrink_to_fit();
+    listAssign.assign( 64, listAssign[1] );
+    SW_REQUIRE_EQUAL( 64u, static_cast<uint32>( listAssign.size() ) );
+    for ( const sw::string& text : listAssign )
+    {
+        SW_EXPECT_TRUE( text == "assigned-element-long-enough-to-live-on-the-heap" );
+    }
 }
 
 /**

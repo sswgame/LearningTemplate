@@ -62,10 +62,16 @@ namespace sw
         constexpr array( Args&&... args )
             : _elems{ static_cast<T>( std::forward<Args>( args ) )... } {}
 
+        /**
+         * @brief 중괄호 목록(`array<float3, 2>{ { 1, 2, 3 }, { 4, 5, 6 } }` 처럼 원소마다 중괄호를 쓴 꼴)으로 만듭니다. 모자란 칸은 값 초기화(0)입니다.
+         * @details 항목이 N 을 넘으면 어느 구성에서나 멈춘다. std::array(집합체)에서는 컴파일 오류인 꼴이고, 넘친 항목을 버리면 표가 조용히 잘린다.
+         *          목록 길이는 C++17 에서 상수식이 아니라 실행 때 막는다.
+         */
         array( std::initializer_list<T> list )
         {
+            if ( list.size() > N )
+                SW_LOW_LEVEL_FATAL( "sw::array of %zu elements got %zu initializers", static_cast<size_t>( N ), list.size() );
             size_t index{ 0 };
-            SW_CHECK_INDEX_OR_END( list.size(), N ); // 넘치는 항목은 조용히 버려졌다 — 개발 구성에서 알린다
             for ( const auto& item : list )
             {
                 if ( index < N )

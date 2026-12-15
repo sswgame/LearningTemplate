@@ -227,12 +227,16 @@ namespace sw
          */
         void clear()
         {
+            vector<T>         listDiscarded; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(erase 와 같다)
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
                 Slot* pSlot = _listSlot.find( slotIndex );
-                if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
-                    freeSlot( slotIndex, *pSlot );
+                if ( pSlot == nullptr || pSlot->isOccupied( std::memory_order_relaxed ) == false )
+                    continue;
+                if constexpr ( kKeepsValueWhileHeld == false )
+                    listDiscarded.push_back( std::move( pSlot->_value ) );
+                freeSlot( slotIndex, *pSlot );
             }
         }
 

@@ -186,6 +186,15 @@ namespace sw
             return { iterator( this, slot.first ), slot.second };
         }
 
+        /** @brief 키가 없을 때만 @p value 를 옮겨 넣습니다. 키가 있으면 인자를 건드리지 않습니다(std::unordered_set 과 같은 꼴). */
+        pair<iterator, bool> insert( value_type&& value )
+        {
+            SW_SCOPED_RACE_WRITE();
+            const pair<uint32, bool> slot = this->getOrCreateNode( value, [&value]( uint32 next, uint32 tag )
+            { return Node{ std::move( value ), next, tag }; } );
+            return { iterator( this, slot.first ), slot.second };
+        }
+
         template <typename... Args>
         pair<iterator, bool> emplace( Args&&... args )
         {

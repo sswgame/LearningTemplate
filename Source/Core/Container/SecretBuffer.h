@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -43,18 +44,33 @@ namespace sw
             return *this;
         }
 
-        /** @brief 뒤에 덧붙입니다. 용량이 모자라면 새 블록으로 옮기고 옛 블록을 지운 뒤 놓습니다. */
+        /**
+         * @brief 뒤에 덧붙입니다. 용량이 모자라면 새 블록으로 옮기고 옛 블록을 지운 뒤 놓습니다.
+         * @details @p pData 가 담긴 바이트 안이면(`b.append( b.data(), n )`) 늘린 뒤 새 블록의 같은 자리에서 읽는다. 옛 블록은 늘리기가 지우고 놓았다.
+         */
         void append( const void* pData, size_t size )
         {
             if ( size == 0 )
                 return;
-            Memory::copy( appendForWrite( size ), pData, size );
+            const optional<size_t> inside = findOffsetInside( pData, size );
+            uint8* const           pWrite = appendForWrite( size );
+            Memory::copy( pWrite, inside.has_value() ? _bytes.data() + *inside : pData, size );
         }
         void append( string_view text ) { append( text.data(), text.size() ); }
         void appendByte( uint8 value ) { append( &value, 1 ); }
-        /** @brief 담긴 바이트를 지우고 @p pData 로 바꿉니다. */
+        /**
+         * @brief 담긴 바이트를 지우고 @p pData 로 바꿉니다.
+         * @details @p pData 가 담긴 바이트 안이면 그 구간만 앞으로 당겨 남긴다. 먼저 지우면 원본이 지워진 뒤 읽게 된다.
+         */
         void assign( const void* pData, size_t size )
         {
+            const optional<size_t> inside = findOffsetInside( pData, size );
+            if ( size > 0 && inside.has_value() )
+            {
+                consumeFront( *inside );
+                truncate( size );
+                return;
+            }
             secureZero();
             append( pData, size );
         }
@@ -162,6 +178,21 @@ namespace sw
         }
 
     private:
+        /**
+         * @brief [@p pData, @p pData + @p size) 가 담긴 바이트 안이면 그 시작 오프셋입니다. 밖이면 비었습니다.
+         * @details 블록 안이지만 크기 밖을 걸친 원본은 부르는 쪽 결함이라 단언한다(크기 밖 용량은 지운 바이트뿐이다).
+         */
+        optional<size_t> findOffsetInside( const void* pData, size_t size ) const
+        {
+            const uintptr_t address = reinterpret_cast<uintptr_t>( pData );
+            const uintptr_t begin   = reinterpret_cast<uintptr_t>( _bytes.data() );
+            if ( address < begin || begin + _bytes.capacity() <= address )
+                return nullopt;
+            const size_t offset = static_cast<size_t>( address - begin );
+            SW_ASSERT( offset <= _bytes.size() && size <= _bytes.size() - offset );
+            return offset;
+        }
+
         /** @brief 용량 @p capacity 의 새 블록에 @p bytes 를 옮기고, 옛 블록을 지운 뒤 놓습니다. 늘리는 길은 모두 여기를 지난다. */
         static void regrow( vector<uint8>& bytes, size_t capacity )
         {

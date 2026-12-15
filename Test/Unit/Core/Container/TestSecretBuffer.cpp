@@ -149,4 +149,29 @@ SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
     SW_EXPECT_EQUAL( string( "frame-b" ), string( inbox.view() ) );
 }
 
+/**
+ * @brief [SecretBufferTest] 자기 바이트를 원본으로 준 덧붙이기 · 바꾸기도 값이 맞다. 늘리기 · 지우기가 원본을 먼저 지우기 전에 자리를 다시 잡는다
+ * @details 늘리기는 옛 블록을 지우고 놓으므로 옛 주소를 그대로 읽으면 해제된 메모리다(ASan 이 멈춘다). 바꾸기는 먼저 지우면 지운 바이트를 읽는다.
+ */
+SW_TEST_CASE( SecretBufferTest, SelfSourceAppendAndAssignKeepValues )
+{
+    SecretBuffer buffer;
+    buffer.append( "abcd" );
+    const size_t capacityBefore = buffer.capacity();
+    while ( buffer.size() <= capacityBefore ) // 늘리기를 반드시 지나게 한다
+    {
+        buffer.append( buffer.data(), 4 );
+    }
+    SW_REQUIRE_TRUE( buffer.capacity() > capacityBefore );
+    for ( size_t offset = 0; offset < buffer.size(); offset += 4 )
+    {
+        SW_EXPECT_EQUAL( string( "abcd" ), string( buffer.view().substr( offset, 4 ) ) );
+    }
+
+    buffer.assign( buffer.data() + 1, 2 );
+    SW_EXPECT_EQUAL( string( "bc" ), string( buffer.view() ) );
+    buffer.assign( "xyz", 3 );
+    SW_EXPECT_EQUAL( string( "xyz" ), string( buffer.view() ) );
+}
+
 SW_TEST_FILE_END()

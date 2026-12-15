@@ -105,4 +105,25 @@ SW_TEST_CASE( DependencyGraphTest, FindCycleStaysInsideCandidates )
     SW_EXPECT_EQUAL( size_t{ 4 }, graph.findCycle( { 3, 0, 1, 2 } ).size() );
 }
 
+/** @brief [DependencyGraphTest] 긴 사슬도 호출 스택 깊이와 무관하게 정렬하고 순환을 찾는다(재귀였을 때 사슬 길이만큼 스택이 깊었다) */
+SW_TEST_CASE( DependencyGraphTest, LongChainDoesNotDependOnCallStackDepth )
+{
+    constexpr uint32 kChainLength = 200000; // 프레임 하나가 수십 바이트여도 1 MB 기본 스택을 넘는 깊이
+    DependencyGraph  graph{ kChainLength };
+    for ( uint32 node = 0; node + 1 < kChainLength; ++node )
+    {
+        graph.addDependency( node, node + 1 );
+    }
+    const DependencyOrder order = graph.sortDepthFirst( { 0 } );
+    SW_REQUIRE_TRUE( order.isSorted() );
+    SW_REQUIRE_EQUAL( size_t{ kChainLength }, order._listOrder.size() );
+    SW_EXPECT_EQUAL( kChainLength - 1, order._listOrder.front() );
+    SW_EXPECT_EQUAL( 0u, order._listOrder.back() );
+
+    graph.addDependency( kChainLength - 1, 0 ); // 끝을 처음에 이어 사슬 전체가 순환이다
+    const DependencyOrder cyclic = graph.sortInDataOrder();
+    SW_EXPECT_FALSE( cyclic.isSorted() );
+    SW_EXPECT_EQUAL( size_t{ kChainLength + 1 }, cyclic._listCycle.size() );
+}
+
 SW_TEST_FILE_END()

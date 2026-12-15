@@ -85,7 +85,7 @@ namespace sw
         {
             const size_t requiredCapacity = static_cast<size_t>( _length ) + additionalSize + 1;
             if ( requiredCapacity > _capacity )
-                growCapacity( requiredCapacity );
+                (void)growCapacity( requiredCapacity ); // 옛 힙 버퍼는 여기서 풀린다
         }
 
         /** @brief string_view 문자열을 뒤에 이어 붙입니다. */
@@ -219,8 +219,9 @@ namespace sw
                 return *this;
             }
 
-            ensureCapacity( result.getRequiredLength() );
-            const FormatResult retried = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
+            // 글 인자가 자기 `view()` 일 수 있다. 옛 힙 버퍼는 다시 쓴 뒤에 놓는다(`append( string_view )` 의 다시 가리키기와 같은 까닭).
+            const MemoryBlock  previousBuffer = growCapacity( static_cast<size_t>( _length ) + result.getRequiredLength() + 1 );
+            const FormatResult retried        = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
             _length += retried.getLength();
             return *this;
         }
@@ -248,9 +249,9 @@ namespace sw
         /**
          * @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다).
          * @details 길이가 `uint32` 라 4 GiB 를 넘거나 할당이 실패하면 멈춘다. 멈춤 보고는 stderr 에 먼저 쓰므로, 로거가 이 클래스를 다시 써서
-         *          또 실패해도 첫 줄은 남는다.
+         *          또 실패해도 첫 줄은 남는다. 옛 힙 버퍼(스택 버퍼였으면 빈 블록)를 돌려주므로 부르는 쪽이 놓을 때를 정한다.
          */
-        SW_NOINLINE void growCapacity( size_t requiredCapacity )
+        [[nodiscard]] SW_NOINLINE MemoryBlock growCapacity( size_t requiredCapacity )
         {
             constexpr size_t kMaxCapacity = std::numeric_limits<uint32>::max();
             if ( requiredCapacity > kMaxCapacity )
@@ -266,9 +267,11 @@ namespace sw
             MemoryBlock newBuffer = MemoryBlock::allocate( newCapacity * sizeof( utf8 ) );
             Memory::copy( newBuffer.get(), _pBuffer, _length + 1 );
 
-            _dynamicBuffer = std::move( newBuffer ); // 옛 힙 버퍼는 여기서 풀린다
-            _pBuffer       = _dynamicBuffer.getAs<utf8>();
-            _capacity      = static_cast<uint32>( newCapacity );
+            MemoryBlock previousBuffer = std::move( _dynamicBuffer );
+            _dynamicBuffer             = std::move( newBuffer );
+            _pBuffer                   = _dynamicBuffer.getAs<utf8>();
+            _capacity                  = static_cast<uint32>( newCapacity );
+            return previousBuffer;
         }
 
         /**
