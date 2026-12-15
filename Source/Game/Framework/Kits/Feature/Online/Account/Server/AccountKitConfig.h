@@ -40,7 +40,15 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
         PROPERTY( Required, Min = 1 )
-        int32 _maxFailedCount{ 0 }; ///< (이름, 주소) 쌍마다 창 하나에 받는 비밀번호 로그인 수다. 계정은 잠그지 않는다(이름만 아는 남이 본인을 막지 못하게)
+        int32 _maxFailedCount{ 0 }; ///< (이름, 주소) 쌍마다 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _accountLockout{}; ///< 계정(이름) 시도 창의 길이다. 주소와 무관하게 이름 하나로 센다(여러 주소로 나눈 추측, OWASP 인증 치트시트의 계정 단위 제한)
+        PROPERTY( Required, Min = 1 )
+        int32 _maxAccountFailedCount{ 0 }; ///< 계정 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다. 이름만 아는 남이 본인을 창 끝까지 막을 수 있어 쌍 상한보다 크게 둔다
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _addressLockout{}; ///< 주소의 비밀번호 로그인 창 길이다. 이름을 바꿔 가며 훑는 크리덴셜 스터핑을 긴 창으로 묶는다
+        PROPERTY( Required, Min = 1 )
+        int32 _maxAddressAttemptCount{ 0 }; ///< 주소 창 하나에 받는 비밀번호 로그인 수다(성공도 센다 — 지우면 제 계정 로그인을 섞어 셈을 비운다). 이동통신 NAT 를 생각해 넉넉히 둔다
     };
 
     /** @brief 접속 상태 기록의 운영 값입니다. 코드 기본값이 없다. */

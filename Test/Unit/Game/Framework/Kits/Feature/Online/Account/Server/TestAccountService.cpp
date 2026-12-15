@@ -115,6 +115,10 @@ namespace
         settings._revocationScan              = Duration::fromMilliseconds( 60000 );
         settings._revocationBatchSize         = 16;
         settings._maxFailedCount              = 5;
+        settings._accountLockout              = Duration::fromMilliseconds( 900000 );
+        settings._maxAccountFailedCount       = 20;
+        settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
+        settings._maxAddressAttemptCount      = 300;
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._attemptBurst                = 20; // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
@@ -172,7 +176,7 @@ namespace
         /** @brief 서버 · 클라이언트를 돌립니다. 해시는 작업 풀에서 돌므로 사이사이 해시를 기다린다(끝난 해시는 다음 update 가 잇는다). */
         void poll()
         {
-            for ( int32 round = 0; round < 4; ++round )
+            for ( int32 round = 0; round < 6; ++round ) // 비밀번호 로그인의 시도 창 다섯이 캐시를 한 번씩 오간다
             {
                 test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
                 (void)_loginLogic.waitForPasswordHashes( kHashWait );
