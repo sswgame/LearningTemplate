@@ -35,16 +35,15 @@ namespace
         struct ScopedCheck
         {
             EditorMapCheckRegistration _registration;
+            Subscription               _subscription; ///< 줄 다음에 선언한다 — 먼저 풀려 줄이 목록에서 빠진다
 
             ScopedCheck()
-                : _registration{
-                      { kCheckID, 1000000 },
-                      &EditorMapCheckTestInternal::collectTestIssues
-            }
+                : _registration{ { kCheckID, 1000000 }, &EditorMapCheckTestInternal::collectTestIssues }
+                , _subscription{}
             {
-                SW_EXPECT_TRUE( NamedEntryRegistry<EditorMapCheckRegistration>::registerEntry( &_registration ) );
+                _subscription = NamedEntryRegistry<EditorMapCheckRegistration>::subscribeEntry( &_registration );
+                SW_EXPECT_TRUE( _subscription.isActive() );
             }
-            ~ScopedCheck() { NamedEntryRegistry<EditorMapCheckRegistration>::unregisterEntry( &_registration ); }
             ScopedCheck( const ScopedCheck& )            = delete;
             ScopedCheck& operator=( const ScopedCheck& ) = delete;
         };

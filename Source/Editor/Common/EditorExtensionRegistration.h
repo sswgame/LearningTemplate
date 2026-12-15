@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
@@ -84,15 +85,9 @@ namespace sw::editor
     public:
         explicit EditorExtensionRegistrar( const TRegistration& registration )
             : _registration{ registration }
-            , _bRegistered{ SW_FALSE }
+            , _subscription{}
         {
             (void)TRegistration::getEntries(); // 목록을 먼저 세운다 — 같은 이미지의 목록이 이 등록자보다 먼저 사라지지 않게(정적 소멸은 역순)
-        }
-        /** @brief 모듈 경로 밖에서 붙은 채 사라지면(프로세스 끝) 뺍니다. */
-        ~EditorExtensionRegistrar()
-        {
-            if ( _bRegistered )
-                NamedEntryRegistry<TRegistration>::unregisterEntry( &_registration );
         }
 
         EditorExtensionRegistrar( const EditorExtensionRegistrar& )            = delete;
@@ -100,27 +95,27 @@ namespace sw::editor
 
         void attach( const ISubsystemLocator& /*scope*/ ) override
         {
-            _bRegistered = NamedEntryRegistry<TRegistration>::registerEntry( &_registration );
-            if ( _bRegistered )
+            _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 줄이라 빈 구독을 받는다
+            _subscription = NamedEntryRegistry<TRegistration>::subscribeEntry( &_registration );
+            if ( _subscription.isActive() )
                 TRegistration::onAttached( _registration );
         }
         void detach( const ISubsystemLocator& /*scope*/ ) override
         {
-            if ( _bRegistered == false )
+            if ( _subscription.isActive() == false )
                 return;
-            TRegistration::onDetaching( _registration );
-            _bRegistered = SW_FALSE;
-            NamedEntryRegistry<TRegistration>::unregisterEntry( &_registration );
+            TRegistration::onDetaching( _registration ); // 줄이 목록에 있을 때 부른다(환경설정은 여기서 파일에 쓴다)
+            _subscription.reset();                       // 그 자리에서 빠지고 세대가 오른다. 이 떼기 차례의 ObjectsDetached 알림이 빠진 목록을 본다
         }
         uint32 getDetachPass() const override { return TRegistration::kDetachPass; }
 
         const TRegistration& getRegistration() const { return _registration; }
         /** @brief 등록이 받아들여져 올라 있으면 true 입니다. 같은 id 가 먼저 있었거나 아직 붙지 않았으면 false 입니다. */
-        bool isRegistered() const { return _bRegistered; }
+        bool isRegistered() const { return _subscription.isActive(); }
 
     private:
         TRegistration _registration;
-        uint8         _bRegistered : 1;
+        Subscription  _subscription; ///< 줄 다음에 선언한다. 소멸은 역순이라 붙은 채 사라져도(프로세스 끝) 구독이 먼저 풀려 줄이 목록에서 빠진다
     };
 } // namespace sw::editor
 
