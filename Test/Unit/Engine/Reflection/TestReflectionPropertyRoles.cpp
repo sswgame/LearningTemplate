@@ -427,4 +427,24 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleListProp, saveContext ) );
 }
 
+/**
+ * @brief [ReflectionPropertyRoleTest] 손 읽기 칸(`PROPERTY( HandRead )`)은 어느 목적의 직렬화에도 실리지 않고 보통 칸은 그대로 실린다
+ * @details 결함이면 이름만 선언한 칸이 저장 · 와이어 · 스냅숏에 실려 스키마 해시와 파일이 달라진다.
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, HandReadPropertiesAreNeverSerialized )
+{
+    const sw::TypeInfo* pOwner = sw::HandReadSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pOwner );
+    const sw::SerializeContext saveContext = makeSaveContext();
+    uint32                     handReadCount{ 0 };
+    uint32                     plainCount{ 0 };
+    for ( const sw::PropertyInfo& prop : pOwner->getPropertiesWithBase() )
+    {
+        const bool bHandRead = prop._metadata->_bHandRead == SW_TRUE;
+        SW_EXPECT_EQUAL( bHandRead == false, sw::PropertySerializer::shouldSerializeProperty( *pOwner, prop, saveContext ) );
+        ( bHandRead ? handReadCount : plainCount ) += 1;
+    }
+    SW_EXPECT_TRUE( handReadCount > 0 && plainCount > 0 ); // 두 갈래 모두 본 표본이어야 한다
+}
+
 SW_TEST_FILE_END()

@@ -136,7 +136,7 @@ namespace sw
          */
         static bool shouldSerializeProperty( const TypeInfo& owner, const PropertyInfo& prop, const SerializeContext& context )
         {
-            if ( prop._metadata->_bTransient == SW_TRUE )
+            if ( prop._metadata->_bTransient == SW_TRUE || prop._metadata->_bHandRead == SW_TRUE ) // 손 읽기 칸은 이름만 선언하고 값이 없다(로더가 읽는다) — 어느 목적의 직렬화에도 싣지 않는다
                 return false;
             const bool bStateBytesOnly = prop._metadata->_bRuntimeState == SW_TRUE && owner._metadata->_bStateBytesRoot == SW_TRUE;
             switch ( context.getPurpose() )
