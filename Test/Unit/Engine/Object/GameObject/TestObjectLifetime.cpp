@@ -365,8 +365,11 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
  */
 SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesOfEveryManagerShareOnePoolBudget )
 {
-    GameObjectManager managerA;
-    GameObjectManager managerB;
+    // 번호 공간 칸을 비우면 매니저가 제 것을 갖는다(엔진이 여럿인 프로세스와 같은 꼴)
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pObjectIDAllocator   = nullptr;
+    GameObjectManager managerA{ services };
+    GameObjectManager managerB{ services };
     SW_EXPECT_TRUE( &managerA.getObjectIDAllocator() != &managerB.getObjectIDAllocator() );
     // 같은 실행에서 앞서 넣은 번호 이름은 다시 세지 않는다
     const uint32 expectedNew = ( hashed_string::findInterned( "BudgetShareA_2" ).empty() ? 1u : 0u ) + ( hashed_string::findInterned( "BudgetShareB_2" ).empty() ? 1u : 0u );
