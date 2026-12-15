@@ -183,7 +183,7 @@ namespace sw
     {
         for ( const Entry& entry : _listEntry )
         {
-            queueRequest( connectionID, entry._netID );
+            queueRequest( connectionID, entry._netID, SW_FALSE );
         }
     }
 
@@ -222,19 +222,41 @@ namespace sw
     {
         const NetObjectID netID = body._netID;
         if ( findEntry( netID ) != nullptr )
-            queueRequest( context._connectionID, netID );
+            queueRequest( context._connectionID, netID, SW_TRUE );
+        else
+            (void)sendUnavailable( context._connectionID, netID, 0 ); // 모르는 오브젝트는 줄에 넣지 않고(줄 길이가 상대가 고른 번호로 늘지 않게) 바로 답한다. 창이 찼으면 클라이언트가 다시 묻는다
         return NetHandleResult::Handled;
     }
 
-    void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID )
+    void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID, uint8 bAnswer )
     {
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
-        for ( const Request& request : _listRequest )
+        for ( Request& request : _listRequest )
         {
             if ( request._connectionID == connectionID && request._netID == netID )
+            {
+                request._bAnswer = static_cast<uint8>( request._bAnswer | bAnswer );
                 return;
+            }
         }
-        _listRequest.push_back( Request{ connectionID, netID } );
+        _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
+    }
+
+    bool DestructionReplicationServer::sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount )
+    {
+        if ( _pHost == nullptr )
+            return false;
+        DestructionSnapshotBody body;
+        body._netID      = netID;
+        body._eventCount = eventCount;
+        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( body ) == false ||
+             _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
+        {
+            ++_stats._sendRejectedCount;
+            return false;
+        }
+        _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() );
+        return true;
     }
 
     int32 DestructionReplicationServer::broadcastMessage()
@@ -276,10 +298,16 @@ namespace sw
             const bool             bBlocked   = VectorUtil::containsIf( _listRequest, [&request]( const Request& waiting )
                           { return waiting._connectionID == request._connectionID; } ); // 이 연결은 이번 틱에 이미 막혔다 — 스냅숏을 헛되이 만들지 않는다
             if ( pComponent == nullptr )
+            {
+                // 오브젝트가 사라졌다. 묻고 기다리는 클라이언트에는 "없음" 으로 답한다(창이 찼으면 다음 틱).
+                const bool bKeepWaiting = request._bAnswer == SW_TRUE && ( bBlocked || sendUnavailable( request._connectionID, request._netID, 0 ) == false );
+                if ( bKeepWaiting )
+                    _listRequest.push_back( request );
                 continue;
+            }
             // 간격 안이거나 신뢰 창이 찼으면 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
             const bool bHeldBack = bBlocked || isSnapshotCoolingDown( request, serverTick );
-            if ( bHeldBack || sendSnapshot( *pEntry, *pComponent, request._connectionID ) == false )
+            if ( bHeldBack || sendSnapshot( *pEntry, *pComponent, request ) == false )
                 _listRequest.push_back( request );
             else
                 recordSnapshotSent( request, serverTick );
@@ -335,11 +363,15 @@ namespace sw
         entry._sentEventCount = eventCount;
     }
 
-    bool DestructionReplicationServer::sendSnapshot( Entry& entry, FractureBaseComponent& component, int32 connectionID )
+    bool DestructionReplicationServer::sendSnapshot( Entry& entry, FractureBaseComponent& component, const Request& request )
     {
-        const uint32 eventCount = component.getState().getEventCount();
-        if ( component.isStateReady() == false || eventCount == 0 )
-            return true; // 처음 상태 그대로이므로 이벤트는 0번부터 보낸다
+        const int32  connectionID = request._connectionID;
+        const bool   bAnswer      = request._bAnswer == SW_TRUE;
+        const uint32 eventCount   = component.getState().getEventCount();
+        if ( component.isStateReady() == false )
+            return bAnswer == false; // 묻는 클라이언트는 상태가 설 때까지 줄에서 기다린다
+        if ( eventCount == 0 && bAnswer == false )
+            return true; // 늦은 참가 — 처음 상태 그대로이므로 이벤트는 0번부터 보낸다. 물은 쪽(앞 월드의 파편이 남았다)은 처음 상태를 받는다
         DestructionSnapshotBody body;
         body._netID      = entry._netID;
         body._eventCount = eventCount;
@@ -353,7 +385,7 @@ namespace sw
             SW_LOG_ERROR_ID( "DestructionReplication.DestructionReplicationSnapshotObjectBytes", "DestructionReplication: the snapshot of object %# is %# bytes, over the reliable message limit %# - it cannot be sent",
                              entry._netID, body._bytes.size(), NetConnection::kMaxReliableMessageSize );
             ++_stats._sendRejectedCount;
-            return true;
+            return bAnswer == false || sendUnavailable( connectionID, entry._netID, eventCount ); // 물은 쪽은 기다림을 풀고 그 번호부터 잇게 한다
         }
         // 늦은 참가는 부서진 오브젝트마다 하나씩 받는다 — 창이 차면 닫지 않고 다음 틱에 잇는다.
         if ( _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
@@ -619,8 +651,6 @@ namespace sw
     NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Snapshot, const NetMessageContext& context, const DestructionSnapshotBody& body )
     {
         (void)context;
-        if ( body._bytes.empty() )
-            return NetHandleResult::Malformed; // 서버는 이벤트가 없으면 스냅숏을 보내지 않는다
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry != nullptr ) // 이 클라이언트에 없는 오브젝트이면 메시지를 소비하고 버린다
             handleSnapshot( *pEntry, body );
@@ -720,13 +750,19 @@ namespace sw
 
     void DestructionReplicationClient::handleSnapshot( Entry& entry, const DestructionSnapshotBody& body )
     {
-        const uint32 eventCount = body._eventCount;
+        const bool   bUnavailable = body._bytes.empty();
+        const uint32 eventCount   = bUnavailable ? MathUtil::max( entry._nextEventIndex, body._eventCount ) : body._eventCount;
 
         FractureBaseComponent* pComponent = resolve( entry );
-        if ( pComponent != nullptr )
-            pComponent->applyNetworkSnapshot( body._bytes.data(), body._bytes.size() );
-        ++_stats._snapshotAppliedCount;
+        if ( bUnavailable == false )
+        {
+            if ( pComponent != nullptr )
+                pComponent->applyNetworkSnapshot( body._bytes.data(), body._bytes.size() );
+            ++_stats._snapshotAppliedCount;
+        }
+        // 바이트 없는 답(모르는 · 사라진 오브젝트, 상한을 넘는 스냅숏)도 기다림을 푼다. 풀지 않으면 사건이 쌓이기만 하고 다시 묻지도 않는다.
         entry._bAwaitingSnapshot = SW_FALSE;
+        entry._bRequestPending   = SW_FALSE;
         entry._nextEventIndex    = eventCount;
         entry._skipCount         = 0;
         entry._listHashCheck.clear();
@@ -813,6 +849,7 @@ namespace sw
             entry._listHashCheck.clear();
             entry._nextEventIndex    = 0;
             entry._bAwaitingSnapshot = SW_FALSE;
+            entry._bRequestPending   = SW_FALSE;
             if ( bTouched )
                 requestSnapshot( entry ); // 이쪽에는 앞 월드의 파편이 남아 있다
         }
@@ -827,6 +864,8 @@ namespace sw
             _renderClock.follow( *_pWorldClock );
         for ( Entry& entry : _listEntry )
         {
+            if ( entry._bRequestPending == SW_TRUE )
+                entry._bRequestPending = sendSnapshotRequest( entry ) ? SW_FALSE : SW_TRUE;
             FractureBaseComponent* pComponent = resolve( entry );
             if ( pComponent == nullptr )
                 continue;
@@ -881,13 +920,20 @@ namespace sw
         ++_stats._hashMismatchCount;
         entry._bAwaitingSnapshot = SW_TRUE;
         entry._listHashCheck.clear();
+        // 보내지 못한 요청은 답이 오지 않는다 — 기다리기만 하지 않고 다음 `update` 에서 다시 보낸다.
+        entry._bRequestPending = sendSnapshotRequest( entry ) ? SW_FALSE : SW_TRUE;
+    }
+
+    bool DestructionReplicationClient::sendSnapshotRequest( const Entry& entry )
+    {
         if ( _pHost == nullptr )
-            return;
+            return true;
         DestructionSnapshotRequestBody body;
-        body._netID = entry._netID;
-        if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( body ) &&
-             _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) )
+        body._netID      = entry._netID;
+        const bool bSent = _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) > 0;
+        if ( bSent )
             _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() );
+        return bSent;
     }
 
     void DestructionReplicationClient::driveChunks( Entry& entry, FractureBaseComponent& component )

@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureComponent.h"
@@ -115,7 +116,36 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
 }
 
 /**
- * @brief [DestructionReplicationTest] 스키마 결합형 본문 — 잘린 해시 · 남는 바이트 · 빈 스냅숏은 깨진 메시지이고, 등록하지 않은 오브젝트의 온전한 해시는 소비하고 버린다
+ * @brief [DestructionNetSessionComponentTest] 플레이 중에 지워진 파괴 오브젝트는 세션의 해시 · 로그에서 빠진다(놓인 컴포넌트를 읽지 않는다)
+ * @details 음성 대조: 세션이 컴포넌트를 맨 포인터로 들면 지운 뒤의 해시가 놓인 메모리를 읽는다(ASan 이 잡는다). 핸들이면 풀리지 않아 빈 목록의 해시다.
+ */
+SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesTheSession )
+{
+    test::FakeNetPeers peers{ NetPeerRole::Server };
+    NetMessageRouter   router;
+    GameObjectManager  manager;
+    NetLinkValue       link;
+    link._pPeers  = &peers;
+    link._pRouter = &router;
+    link._role    = NetPeerRole::Server;
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+    GameObject* const pWall = manager.createGameObject( hashed_string( "Wall" ) );
+    SW_REQUIRE_NOT_NULL( pWall->addComponent<FractureComponent>() );
+    DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
+    manager.beginPlay();
+    SW_REQUIRE_EQUAL( uint32{ 1 }, pComponent->getSession().getObjectCount() );
+
+    const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
+    manager.update( deltaTime );
+    manager.destroyGameObject( pWall );
+    manager.update( deltaTime ); // 지연 파괴가 오브젝트를 놓는다
+    manager.update( deltaTime ); // 놓인 뒤의 복제 · 해시 기록
+    SW_EXPECT_EQUAL( Hasher{}.finish(), pComponent->getSession().computeStateHash() );
+    manager.endPlay();
+}
+
+/**
+ * @brief [DestructionReplicationTest] 스키마 결합형 본문 — 잘린 해시 · 남는 바이트는 깨진 메시지이고, 등록하지 않은 오브젝트의 온전한 해시 · 빈 스냅숏(상태 없음 답)은 소비하고 버린다
  */
 SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailingBytes )
 {
@@ -135,10 +165,10 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     listTrailing.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTrailing ) );
 
-    DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버는 이벤트가 없으면 보내지 않는다
+    DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     snapshot._netID = 42;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( snapshot ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, writer.getBytes() ) );
 
     // 클라이언트는 스냅숏 요청(클라이언트 → 서버)을 맡지 않는다.
     DestructionSnapshotRequestBody request;
@@ -289,6 +319,59 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     step( firstTick + intervalTicks + 2 );
     SW_EXPECT_EQUAL( uint64{ 2 }, server.getStats()._snapshotCount ); // 한 요청에 한 번만 간다
     manager.endPlay();
+}
+
+/**
+ * @brief [DestructionReplicationTest] 결함: 서버가 보낼 상태가 없는 스냅숏 요청을 답 없이 삼켜 클라이언트가 영영 기다렸다 — 서버는 "없음" 으로 답하고 클라이언트는 기다림을 푼다
+ * @details 클라이언트는 앞선 사건이 넘쳐 스냅숏을 묻는다. 서버는 그 오브젝트를 모른다. 답을 받은 클라이언트는 다음 넘침에서 다시 묻는다(기다리는 동안은 다시 묻지 않는다).
+ *          음성 대조: 서버가 모르는 번호의 요청을 소비만 하면 보낸 메시지가 없어 첫 단언이 지고, 클라이언트가 빈 스냅숏을 깨진 메시지로 버리면 두 번째 요청 수가 1 에 머문다.
+ */
+SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
+{
+    GameObjectManager            manager;
+    FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
+    DestructionReplicationClient client;
+    client.registerObject( 42, *pFracture );
+    const DestructionEventNetState eventState;
+    const auto                     overflow = [&client, &eventState]()
+    {
+        // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.
+        for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+        {
+            BitWriter event;
+            event.writeBits( NetDestructionMessage::kEvent, 8 );
+            event.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
+            event.writeVarUint( 42u );
+            event.writeVarUint( 3u ); // 틱
+            event.writeVarUint( index );
+            SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( eventState, event ) );
+            event.writeBool( false ); // 덩어리 자세 없음
+            SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, event.getBytes() ) );
+        }
+    };
+    overflow();
+    SW_REQUIRE_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount );
+    overflow();
+    SW_REQUIRE_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 답을 기다리는 동안은 다시 묻지 않는다
+
+    constexpr int32    kConnectionID = 7;
+    test::FakeNetPeers peers{ NetPeerRole::Server };
+    peers.connectInWorld( kConnectionID );
+    GameObjectManager            serverManager;
+    DestructionReplicationServer server;
+    server.initialize( &peers, &serverManager, DestructionReplicationDesc{} );
+    DestructionSnapshotRequestBody request;
+    request._netID = 42; // 서버에 등록하지 않은 오브젝트
+    NetMessageWriter writer;
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, writer.getBytes() ) );
+    const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSent.size() );
+    SW_EXPECT_EQUAL( kConnectionID, listSent[0]._connectionID );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, listSent[0]._bytes ) );
+
+    overflow();
+    SW_EXPECT_EQUAL( uint32{ 2 }, client.getStats()._hashMismatchCount ); // 기다림이 풀려 다시 묻는다
 }
 
 SW_TEST_FILE_END()

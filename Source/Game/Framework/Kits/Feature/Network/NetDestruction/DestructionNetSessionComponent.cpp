@@ -173,9 +173,9 @@ namespace sw
                 continue;
             _mapEntryIndex.emplace( netID, static_cast<uint32>( _listEntry.size() ) );
             Entry entry{};
-            entry._pFracture = pFracture;
-            entry._name      = string{ pObject->getName().c_str() };
-            entry._netID     = netID;
+            entry._fracture = TComponentHandle<FractureComponent>{ pFracture };
+            entry._name     = string{ pObject->getName().c_str() };
+            entry._netID    = netID;
             _listEntry.push_back( entry );
             if ( _side == NetPeerRole::Server )
                 _server.registerObject( netID, *pFracture );
@@ -243,7 +243,10 @@ namespace sw
         listEntryHash.reserve( _listEntry.size() );
         for ( const Entry& entry : _listEntry )
         {
-            listEntryHash.push_back( DestructionHashRecord{ entry._pFracture->getState().computeStateHash(), entry._netID, 0 } );
+            const FractureComponent* const pFracture = _pManager->resolveComponent( entry._fracture );
+            if ( pFracture == nullptr )
+                continue; // 지워진 오브젝트 — 두 쪽 모두 같은 지움을 복제받으므로 빼도 같은 값이다
+            listEntryHash.push_back( DestructionHashRecord{ pFracture->getState().computeStateHash(), entry._netID, 0 } );
         }
         VectorUtil::sort( listEntryHash, []( const DestructionHashRecord& left, const DestructionHashRecord& right )
         { return left._netID < right._netID; } );
@@ -285,7 +288,10 @@ namespace sw
     {
         for ( Entry& entry : _listEntry )
         {
-            const DestructionState& state      = entry._pFracture->getState();
+            const FractureComponent* const pFracture = _pManager->resolveComponent( entry._fracture );
+            if ( pFracture == nullptr )
+                continue;
+            const DestructionState& state      = pFracture->getState();
             const uint32            eventCount = state.getEventCount();
             if ( eventCount == entry._loggedCount )
                 continue;
