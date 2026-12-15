@@ -512,4 +512,35 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
     SW_EXPECT_TRUE( replayLog._listBody[0] == ( vector<uint8>{ 5 } ) );
 }
 
+/**
+ * @brief [NetRequestTest] 프레임 상한을 넘는 요청 · 응답은 TooLarge 로 끝나고 연결은 그대로다
+ * @details 고치기 전에는 큰 요청이 QueueFull 로 돌아와 ConnectionLost 로 끝났고, 큰 응답은 서버가 버려 클라이언트가 시한까지 기다렸다(`bigResponseLog` 가 빈다).
+ */
+SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepTheConnection )
+{
+    RequestFixture               rig;
+    ResponseLog&                 bigRequestLog  = rig.makeLog();
+    ResponseLog&                 bigResponseLog = rig.makeLog();
+    ResponseLog&                 afterLog       = rig.makeLog();
+    const StreamConnectionHandle handle         = rig._pair._clientHandle;
+    const vector<uint8>          oversized( static_cast<size_t>( StreamFrameConstant::kDefaultMaxFrameSize ) + 1, 0x5A );
+    SW_EXPECT_LOG( "Stream.FrameTooLarge" );
+    SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( handle, 1, oversized, NetRequestParams{}, bigRequestLog ) ); // 보내지 못했다 — 콜백은 이미 불렸다
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigRequestLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( bigRequestLog._listStatus[0] == NetRequestStatus::TooLarge );
+
+    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, NetRequestParams{}, bigResponseLog ) != 0 );
+    rig._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
+    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, oversized.data(), static_cast<int32>( oversized.size() ) ) );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigResponseLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( bigResponseLog._listStatus[0] == NetRequestStatus::TooLarge );
+
+    SW_EXPECT_TRUE( rig.send( handle, 1, vector<uint8>{ 7 }, NetRequestParams{}, afterLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( afterLog._listStatus[0] == NetRequestStatus::Ok ); // 연결은 살아 있다
+}
+
 SW_TEST_FILE_END()

@@ -151,12 +151,14 @@ namespace sw
                     _writer.writeBytes( pBody, bodySize );
                 // 줄에 먼저 넣는다 — 같은 연결의 응답이 다른 스레드의 poll 로 보내기보다 먼저 올 수 있다.
                 _mapPending.emplace( requestID, std::move( pending ) );
-                const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameKind::Request, _writer.getBytes().data(), _writer.getByteCount() );
-                if ( result == StreamSendResult::Closed || result == StreamSendResult::QueueFull )
+                const StreamSendResult result  = _pEndpoint->sendFrame( handle, StreamFrameKind::Request, _writer.getBytes().data(), _writer.getByteCount() );
+                const bool             bTooBig = result == StreamSendResult::TooLarge;
+                const bool             bLost   = result == StreamSendResult::Closed || result == StreamSendResult::QueueFull;
+                if ( bTooBig || bLost )
                 {
                     failed = std::move( _mapPending[requestID] );
                     _mapPending.erase( requestID );
-                    failure = NetRequestStatus::ConnectionLost;
+                    failure = bTooBig ? NetRequestStatus::TooLarge : NetRequestStatus::ConnectionLost; // 큰 요청은 연결을 잃은 것이 아니다 — 재접속 · 재시도로 낫지 않는다
                 }
             }
         }
@@ -382,6 +384,14 @@ namespace sw
         _writer.alignToByte();
         if ( bodySize > 0 )
             _writer.writeBytes( pBody, bodySize );
+        const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
+        if ( result != StreamSendResult::TooLarge )
+            return; // 닫혔으면 클라이언트도 닫힘으로 끝낸다
+        // 응답이 프레임 상한을 넘었다 — 버리면 클라이언트는 시한까지 기다린다. 본문 없는 TooLarge 로 바로 끝낸다(gRPC RESOURCE_EXHAUSTED 자리).
+        _writer.clear();
+        _writer.writeVarUint( requestID );
+        _writer.writeBits( static_cast<uint32>( NetRequestStatus::TooLarge ), 8 );
+        _writer.alignToByte();
         (void)_pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
     }
 

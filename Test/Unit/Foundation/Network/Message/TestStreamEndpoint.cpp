@@ -115,6 +115,35 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
     SW_EXPECT_EQUAL( 40, static_cast<int32>( serverRecord._listMessage.size() ) );
 }
 
+/**
+ * @brief [StreamEndpointTest] 빈 프레임도 받은 줄 상한에 든다 — 몸이 0 인 프레임만 몰아 보내도 읽기가 멈춘다
+ * @details 고치기 전에는 셈이 본문 바이트뿐이라 빈 프레임 4000 개(24000 바이트)를 받는 동안 셈이 0 이었고, 서버가 바이트를 모두 받았다(아래 `_receivedBytes` 가 진다).
+ */
+SW_TEST_CASE( StreamEndpointTest, EmptyFramesCountTowardThePendingReceiveCap )
+{
+    constexpr int32    kFrameCount = 4000;
+    StreamEndpointDesc settings;
+    settings._maxPendingReceiveBytes = 4096;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{ 0, 2048 } ); // 한 pollIO 가 2 KB 씩
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    for ( int32 index = 0; index < kFrameCount; ++index )
+    {
+        (void)pair._client.sendMessage( pair._clientHandle, nullptr, 0 );
+    }
+    for ( int32 index = 0; index < 20; ++index ) // 서버는 poll 하지 않고 전송만 돈다 — 20 x 2 KB 면 멈추지 않을 때 다 받는다
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._clientTransport->pollIO( 0 );
+    }
+    const uint64 wireBytes = static_cast<uint64>( kFrameCount ) * static_cast<uint64>( StreamFrameConstant::kHeaderSize );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < wireBytes );
+    pair.step( 400 );
+    SW_EXPECT_EQUAL( kFrameCount, static_cast<int32>( serverRecord._listMessage.size() ) );
+}
+
 SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillCloses )
 {
     StreamEndpointDesc settings;
