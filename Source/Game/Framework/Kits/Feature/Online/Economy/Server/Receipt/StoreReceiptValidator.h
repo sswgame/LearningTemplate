@@ -38,9 +38,9 @@ namespace sw
     /** @brief 스토어 응답의 분류입니다. */
     enum class ReceiptResponseKind : uint8
     {
-        Unreachable = 0,    ///< 전송 실패 · 429 · 5xx — 나중에 다시 묻는다
+        Unreachable = 0,    ///< 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다
         CredentialRejected, ///< 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
-        Refused,            ///< 그 밖의 2xx 아닌 답 — 스토어가 모른다고 했다
+        Refused,            ///< 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
         Answered            ///< 2xx — 본문을 읽어 판단한다
     };
 } // namespace sw

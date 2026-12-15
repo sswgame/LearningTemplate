@@ -347,13 +347,13 @@ namespace
     };
 } // namespace
 
-/** @brief [StoreReceiptValidatorTest] 응답 분류: 전송 실패 · 429 · 5xx 는 닿지 못함, 401 · 403 은 자격 거절, 그 밖의 4xx 는 거절, 2xx 는 답이다 */
+/** @brief [StoreReceiptValidatorTest] 응답 분류: 전송 실패 · 3xx · 408 · 425 · 429 · 5xx 는 닿지 못함(영수증을 버리지 않는다), 401 · 403 은 자격 거절, 그 밖의 4xx 만 거절, 2xx 는 답이다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, ClassifyResponse )
 {
     HTTPClientResponse response;
     response.setTransportFailed( "down" );
     SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Unreachable );
-    for ( int32 status : { 429, 500, 503 } )
+    for ( int32 status : { 301, 302, 307, 408, 425, 429, 500, 503 } )
     {
         response.setStatusCode( status );
         SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Unreachable );
@@ -624,14 +624,14 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     SW_EXPECT_FALSE( rig.validate()._deliveryKey.empty() );
 }
 
-/** @brief [GoogleReceiptValidatorTest] 구매 확인의 답: 5xx · 429 · 자격 거절은 Retry(토큰을 버린다), 그 밖의 4xx 는 Refused 다. 읽을 수 없는 키는 묻지 않고 Refused 다 */
+/** @brief [GoogleReceiptValidatorTest] 구매 확인의 답: 5xx · 429 · 408 · 3xx · 자격 거절은 Retry(자격 거절은 토큰을 버린다), 그 밖의 4xx 는 Refused 다. 읽을 수 없는 키는 묻지 않고 Refused 다 */
 SW_TEST_CASE( GoogleReceiptValidatorTest, ConfirmDeliveryStatusDecidesRetry )
 {
     SW_EXPECT_LOG( "GoogleReceiptValidator.GoogleRejectedAccessToken" );
     SW_EXPECT_LOG( "StoreReceiptValidator.DeliveryRefused" );
     SW_EXPECT_LOG( "StoreReceiptValidator.DeliveryKeyUnreadable" );
     GoogleFixture rig;
-    for ( int32 status : { 500, 503, 429 } )
+    for ( int32 status : { 500, 503, 429, 408, 302 } )
     {
         rig._acknowledgeStatus = status;
         SW_EXPECT_TRUE( rig.confirmDelivery() == ReceiptDeliveryStatus::Retry );
@@ -702,13 +702,13 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, StateAndEchoDecideTheResult )
     SW_EXPECT_EQUAL( 0, rig._acknowledgeCount ); // 확인 상태를 말하지 않은 답은 확인하지 않는다
 }
 
-/** @brief [GoogleReceiptValidatorTest] 상태 코드: 5xx · 429 Retry, 400 · 404 · 410 Invalid, 401 · 403 은 토큰을 버리고 Retry 이며 다음 요청이 새 토큰을 받는다 */
+/** @brief [GoogleReceiptValidatorTest] 상태 코드: 5xx · 429 · 408 · 425 · 3xx Retry, 400 · 404 · 410 Invalid, 401 · 403 은 토큰을 버리고 Retry 이며 다음 요청이 새 토큰을 받는다 */
 SW_TEST_CASE( GoogleReceiptValidatorTest, StatusSplitsRetryFromInvalidAndDropsTheToken )
 {
     SW_EXPECT_LOG( "GoogleReceiptValidator.GoogleRejectedAccessToken" );
     GoogleFixture rig;
     rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";
-    for ( int32 status : { 500, 429 } )
+    for ( int32 status : { 500, 429, 408, 425, 302, 307 } ) // 3xx · 408 · 425 를 Invalid 로 읽으면 결제한 영수증을 영영 버린다
     {
         rig._productStatus = status;
         SW_EXPECT_TRUE( rig.validate()._status == ReceiptStatus::Retry );

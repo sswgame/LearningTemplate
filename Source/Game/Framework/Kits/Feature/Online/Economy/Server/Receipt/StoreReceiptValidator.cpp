@@ -146,7 +146,8 @@ namespace sw
 
     ReceiptResponseKind StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )
     {
-        if ( response.isTransientFailure() )
+        // 리다이렉트는 스토어 주소나 앞단 장비의 상태라 영수증을 버리지 않고 다시 묻는다. 스토어의 영수증 판단은 2xx 본문이나 4xx 로만 온다.
+        if ( response.isTransientFailure() || response.getKind() == HTTPResponseKind::Unexpected )
             return ReceiptResponseKind::Unreachable;
         if ( response.getKind() == HTTPResponseKind::Denied )
             return ReceiptResponseKind::CredentialRejected;
