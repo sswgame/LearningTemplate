@@ -255,6 +255,8 @@ namespace sw
          * @details `isBusThread` 가 배포본에서도 묻습니다 — 다른 스레드가 읽으므로 원자값입니다.
          */
         atomic<std::thread::id> _busThreadID;
+        /// `processEvents` 가 꺼낸 채널마다의 사슬(버스 스레드만 만진다). 프레임마다 새로 할당하지 않게 칸을 남겨 둔다
+        vector<pair<hashed_string, EventBase*>> _listDispatchChannel;
 
         LinearAllocator     _arrFrameAllocator[2] SW_GUARDED_BY( _queueSpinLock );
         vector<MemoryBlock> _arrListOverflowAllocation[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다

@@ -1035,4 +1035,26 @@ SW_TEST_CASE( DelegateTest, DelegateSlotRebindKeepsTheLaterOwner )
     SW_EXPECT_FALSE( subscription.isActive() );
 }
 
+/**
+ * @brief 칸을 옮기면 원본은 빈 칸이 되고 구독은 새 칸을 푼다 — 창구 포인터 칸도 원본에 값이 남지 않는다
+ */
+SW_TEST_CASE( DelegateTest, MovedDelegateSlotLeavesTheSourceEmpty )
+{
+    int32                    value = 7;
+    sw::DelegateSlot<int32*> source;
+    sw::Subscription         subscription = source.bind( &value );
+    sw::DelegateSlot<int32*> moved( std::move( source ) );
+    SW_EXPECT_FALSE( source.isBound() ); // NOLINT(bugprone-use-after-move): 옮긴 뒤의 원본 상태가 이 테스트가 보려는 것이다
+    SW_REQUIRE_TRUE( moved.isBound() );
+    SW_EXPECT_EQUAL( 7, *moved.get() );
+
+    sw::DelegateSlot<int32*> assigned;
+    assigned = std::move( moved );
+    SW_EXPECT_FALSE( moved.isBound() ); // NOLINT(bugprone-use-after-move): 위와 같다
+    SW_REQUIRE_TRUE( assigned.isBound() );
+
+    subscription.reset();
+    SW_EXPECT_FALSE( assigned.isBound() );
+}
+
 SW_TEST_FILE_END()

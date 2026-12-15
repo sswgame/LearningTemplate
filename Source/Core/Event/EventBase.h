@@ -8,6 +8,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
+#include <type_traits>
+
 namespace sw
 {
     // `SW_REGISTER_EVENT_ID` 가 `friend class sw::EventDispatcherSubsystem` 를 적는다. 한정된 이름의 friend 선언은 첫 선언이 될 수
@@ -15,29 +17,18 @@ namespace sw
     class EventDispatcherSubsystem;
 
     // ------------------------------------------------------------------------------
-    // 1) EventTypeID — 엔진 예약은 1..255, 게임플레이는 문자열 해시(256 이상)
+    // 1) EventTypeID — 엔진 예약은 1..255, 게임플레이는 형식 키(256 이상)
     // ------------------------------------------------------------------------------
-    /** @brief EventDispatcherSubsystem 의 키로 쓰는 이벤트 타입 식별자입니다. */
-    using EventTypeID = uint32;
+    /**
+     * @brief EventDispatcherSubsystem 의 키로 쓰는 이벤트 타입 식별자입니다. 프로세스 안에서만 쓴다(저장 · 전송하지 않는다).
+     * @details 게임플레이 이벤트는 형식 키(`Hash::computeTypeKey`, 네임스페이스까지 든 형식 이름의 64 비트 해시)다. 타입 이름 글의 32 비트 해시였을 때는
+     *          네임스페이스만 다른 같은 이름이 같은 ID 가 되어, 디스패처가 한 형식의 구독자에게 다른 형식의 이벤트를 넘겼다(`static_cast` 가 다른 형식으로 읽는다).
+     */
+    using EventTypeID = uint64;
 
     // 엔진 예약 구간(1..255, 0 은 무효)에는 지금 이벤트가 없다. 창 이벤트 셋은 발행하는 곳이 없어 지웠다 — 창의 최소화 · 포커스는
     // `GenericWindow` 가 들고, 크기는 `GenericWindow::registerResizeCallback` 이 알린다. 고정 ID 가 필요해지면 번호가 겹치지 않게 이 자리에 상수를 두고
     // `SW_REGISTER_EVENT_ID` 로 등록한다.
-
-    /** @brief 컴파일 타임 FNV-1a 32비트 해시로 게임플레이 이벤트 ID 를 만듭니다. StringUtil 과 같은 상수 · 알고리즘입니다. */
-    constexpr EventTypeID eventTypeIDFromString( const utf8* pStr ) noexcept
-    {
-        size_t length{ 0 };
-        for ( const utf8* pCurrent = pStr; pCurrent != nullptr && *pCurrent != '\0'; ++pCurrent )
-        {
-            ++length;
-        }
-        uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( pStr, length, TextCase::Exact );
-        // 엔진 예약 ID 구간(0..255)과 겹치지 않게 한다.
-        if ( hash < 256u )
-            hash += 256u;
-        return hash;
-    }
 
 /**
  * @brief 고정된 EventTypeID 로 EventBase 를 등록합니다.
@@ -56,8 +47,20 @@ private:                                                      \
     static constexpr sw::EventTypeID kType = ( eventTypeID ); \
     friend class sw::EventDispatcherSubsystem
 
-/** @brief 타입 이름 문자열의 해시로 게임플레이 이벤트를 등록합니다. */
-#define SW_DECLARE_GAMEPLAY_EVENT( TypeName ) SW_REGISTER_EVENT_ID( sw::eventTypeIDFromString( #TypeName ) )
+/**
+ * @brief 형식 키(`EventBase::makeGameplayTypeID`)로 게임플레이 이벤트를 등록합니다. @p TypeName 은 이 매크로를 적은 형식 자신이어야 한다(컴파일이 본다).
+ * @warning `SW_REGISTER_EVENT_ID` 처럼 이 매크로 뒤는 `private:` 입니다.
+ */
+#define SW_DECLARE_GAMEPLAY_EVENT( TypeName )                                                                                                              \
+    sw::EventTypeID getEventType() const override                                                                                                          \
+    {                                                                                                                                                      \
+        static_assert( std::is_same_v<std::decay_t<decltype( *this )>, TypeName>, "SW_DECLARE_GAMEPLAY_EVENT must name the event type it is written in" ); \
+        return kType;                                                                                                                                      \
+    }                                                                                                                                                      \
+                                                                                                                                                           \
+private:                                                                                                                                                   \
+    static constexpr sw::EventTypeID kType = sw::EventBase::makeGameplayTypeID<TypeName>();                                                                \
+    friend class sw::EventDispatcherSubsystem
 
     // ------------------------------------------------------------------------------
     // 2) EventBase — 큐 노드. 파생 타입은 SW_REGISTER_* 로 kType 을 심는다
@@ -65,8 +68,21 @@ private:                                                      \
     /** @brief 디스패처 큐에 올라가는 이벤트 베이스입니다. */
     struct SW_API EventBase
     {
+        /** @brief 게임플레이 이벤트 ID 의 첫 값입니다. 그 아래는 엔진 예약 구간이다. */
+        static constexpr EventTypeID kFirstGameplayTypeID = 256;
 
         mutable atomic<EventBase*> _next;
+
+        /**
+         * @brief 게임플레이 이벤트 형식 @p TEvent 의 ID 입니다(`SW_DECLARE_GAMEPLAY_EVENT`). 형식 키라 형식마다 다르고, 엔진 예약 구간과 겹치지 않게 민다.
+         * @details 형식 키는 형식 이름 글만 읽어 @p TEvent 가 아직 덜 정의된 자리(그 형식의 몸 안)에서도 상수식이다.
+         */
+        template <typename TEvent>
+        static constexpr EventTypeID makeGameplayTypeID() noexcept
+        {
+            const EventTypeID key = Hash::computeTypeKey<TEvent>();
+            return key < kFirstGameplayTypeID ? key + kFirstGameplayTypeID : key;
+        }
         /** @brief 다음 포인터만 비운 상태로 만듭니다. */
         EventBase();
         /** @brief 큐 링크는 복사하지 않습니다 — 사본은 어느 큐에도 매달리지 않은 상태로 시작합니다. */

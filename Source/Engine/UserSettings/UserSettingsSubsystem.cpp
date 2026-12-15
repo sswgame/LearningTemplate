@@ -80,7 +80,7 @@ namespace sw
         _schema.clear();
         _listState.clear();
         _carriedFile = {};
-        _onEvent.clear();
+        _onEvent.removeAll();
         _userFilePath = {};
         _confirm.clear();
         _bUserFileLoaded = SW_FALSE;

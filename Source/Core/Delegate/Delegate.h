@@ -527,9 +527,6 @@ namespace sw
             replaceEntries( {} );
         }
 
-        /** @brief 등록된 델리게이트를 모두 해제합니다(removeAll 의 별칭). */
-        void clear() { removeAll(); }
-
     private:
         /** @brief `broadcastUntil` · `broadcastUntilReverse` 의 몸통입니다. 순회 중 더한 항목은 이번 차례에 부르지 않습니다(시작할 때의 수만 본다). */
         template <typename ResultVisitor>
