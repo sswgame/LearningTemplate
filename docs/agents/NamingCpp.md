@@ -19,7 +19,7 @@
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
-  - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정.
+  - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
   - `SW_TEST_GLOBAL_VARIABLE`: 벤치 · 자동화 · 진단 스위치. Shipping 에서 상수로 접히고 개발 전용 자리에서만 선언한다(매크로의 `static_assert` 가 `__FILE__` 을 본다).
   - `SW_GLOBAL_VARIABLE_RANGE( type, name, default, desc, min, max )`(`SW_TEST_GLOBAL_VARIABLE_RANGE`): 받는 값의 범위가 있는 int32 · float32 변수. 범위 밖 값은 입구가 거절하므로 읽는 쪽은 자르지 않는다. 형식은 `GlobalRangedValue<type>` 이라 대입 대신 `trySet` 으로 쓴다.
   - `SW_EXTERN_GLOBAL_VARIABLE( type, name )`(`SW_EXTERN_TEST_GLOBAL_VARIABLE`): `extern` 선언. 범위 변수는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE`(`SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE`).

@@ -797,7 +797,7 @@ namespace sw
 // ------------------------------------------------------------------------------
 // 4) 정의와 참조 매크로. 첫 인자가 타입이고, 종류는 매크로 이름이 정한다.
 // ------------------------------------------------------------------------------
-// `SW_GLOBAL_VARIABLE`              일반: 에디터 목록 · 프리셋 · 실행 인자 모두에 나온다. 런타임에 바꿔 볼 설정(`gv_viewMode` …).
+// `SW_GLOBAL_VARIABLE`              일반: 에디터 목록 · 프리셋 · 실행 인자 모두에 나온다. 런타임에 바꿔 볼 설정(`gv_viewMode` …). `Dev/` 소스에서는 컴파일 오류다.
 // `SW_TEST_GLOBAL_VARIABLE`         테스트용: 벤치 · 자동화 · 진단 스위치. 에디터 목록 · 프리셋에서 빠지고(`_bTestOnly`), **Shipping 에서는
 //                                   등록되지 않아** 기본값으로만 읽힌다(실행 인자로도 에디터로도 못 바꾼다).
 // `SW_EXTERN_GLOBAL_VARIABLE`       다른 TU 에서 참조한다. 종류와 상관없이 같다. 타입이 정의와 어긋나면 안 된다.
@@ -831,8 +831,14 @@ namespace sw
     ::sw::GlobalVariableStorage<type>        name = ( defaultValue );            \
     static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_REGISTRAR_MODULE, bTestOnly )
 
-/** @brief 전역 변수를 정의하고 등록 리스트에 매답니다: `( type, name, defaultValue, desc )`. */
-#define SW_GLOBAL_VARIABLE( type, name, defaultValue, desc ) SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, false )
+// 일반 정의는 `Dev/` 소스(`isDevFolderSourcePath`)에 두지 않는다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
+#define SW_GLOBAL_VARIABLE_PATH_CHECK( pMacroName ) \
+    static_assert( ::sw::isDevFolderSourcePath( __FILE__ ) == false, pMacroName " 를 Dev/ 소스에 쓸 수 없다 - 개발 도구의 스위치는 SW_TEST_GLOBAL_VARIABLE 로 정의한다" )
+
+/** @brief 전역 변수를 정의하고 등록 리스트에 매답니다: `( type, name, defaultValue, desc )`. `Dev/` 소스에서는 컴파일되지 않는다(`SW_TEST_GLOBAL_VARIABLE` 을 쓴다). */
+#define SW_GLOBAL_VARIABLE( type, name, defaultValue, desc ) \
+    SW_GLOBAL_VARIABLE_PATH_CHECK( "SW_GLOBAL_VARIABLE" );   \
+    SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, false )
 
 // 범위 정의의 컴파일 검사다. 기본값이 범위 안이어야 Shipping 의 테스트용 상수도 범위 안이다.
 #define SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue )                                                                     \
@@ -851,7 +857,9 @@ namespace sw
  *          변수 형식은 `GlobalRangedValue<type>` 이라 코드는 대입하지 못하고 `trySet` 으로 쓴다. 다른 TU 는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` 로 참조한다.
  *          앞 네 인자의 차례는 `SW_GLOBAL_VARIABLE` 과 같다(실행 인자 도구 `Tools/launch-args` 가 같은 자리에서 읽는다).
  */
-#define SW_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, false )
+#define SW_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) \
+    SW_GLOBAL_VARIABLE_PATH_CHECK( "SW_GLOBAL_VARIABLE_RANGE" );                       \
+    SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, false )
 
 /**
  * @brief 테스트용 전역 변수입니다. 개발 구성(Debug · Release)에서 등록되고, Shipping 에서는 상수입니다(등록도 없고 바꿀 길도 없다): `( type, name, defaultValue, desc )`.

@@ -90,7 +90,7 @@ namespace sw
             return root;
         }
 
-        /** @brief 접두어가 `Dev/` 폴더 하나를 가리키면(`…/Dev/`) true 입니다. */
+        /** @brief 접두어가 `Dev/` 폴더 하나를 가리키면(`Dev/` · `…/Dev/`) true 입니다. */
         constexpr bool isSingleDevFolder( const char* pPrefix )
         {
             const char* pEnd = pPrefix;
@@ -98,6 +98,8 @@ namespace sw
             {
                 ++pEnd;
             }
+            if ( pEnd - pPrefix == 4 )
+                return matchPrefix( pPrefix, "Dev/" ) == pEnd;
             return pEnd - pPrefix >= 5 && matchPrefix( pEnd - 5, "/Dev/" ) == pEnd;
         }
     } // namespace internal
@@ -125,6 +127,27 @@ namespace sw
     }
 
     /**
+     * @brief @p pPath(`__FILE__`)가 표의 자리 아래 `Dev/` 폴더 안(`Source/Dev/` · 게임의 `Dev/`)이면 true 입니다. 에디터 · 테스트 소스는 넣지 않는다.
+     * @details 일반 전역 변수 정의(`SW_GLOBAL_VARIABLE`)가 이 자리를 거절한다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용 변수다(에디터 전역 변수 창 · 프리셋에 싣지 않는다).
+     */
+    constexpr bool isDevFolderSourcePath( const char* pPath )
+    {
+        using namespace internal;
+        const SourceRoot root = findSourceRoot( pPath );
+        if ( root._pRelative == nullptr || root._bTest )
+            return false;
+        for ( const char* pPrefix : kArrDevFolderPrefix )
+        {
+            const char* pRest = matchPrefix( root._pRelative, pPrefix );
+            if ( pRest == nullptr )
+                continue;
+            if ( isSingleDevFolder( pPrefix ) || hasFolder( pRest, "Dev" ) )
+                return true;
+        }
+        return false;
+    }
+
+    /**
      * @brief @p pPath(`__FILE__`)가 개발 전용 소스면 true 입니다. 테스트 소스(`isTestSourcePath`), 마지막 `Source` 폴더 아래에서 모듈 뿌리(DevTools · Editor …) 아래,
      *        표의 자리 아래 `Dev/` 안, 또는 표의 자리 아래 `Editor/` 안이다. 구분자는 `/` · `\` 둘 다 받는다. 소스 뿌리가 경로에 없으면 폴백 없이 false 다.
      * @details 상수식이고 경로를 표의 줄 수만큼 앞에서 훑는다(매크로 하나에 수백 글자 비교).
@@ -143,14 +166,8 @@ namespace sw
             if ( matchPrefix( pRelative, pRoot ) != nullptr )
                 return true;
         }
-        for ( const char* pPrefix : kArrDevFolderPrefix )
-        {
-            const char* pRest = matchPrefix( pRelative, pPrefix );
-            if ( pRest == nullptr )
-                continue;
-            if ( isSingleDevFolder( pPrefix ) || hasFolder( pRest, "Dev" ) )
-                return true;
-        }
+        if ( isDevFolderSourcePath( pPath ) )
+            return true;
         for ( const char* pPrefix : kArrEditorFolderPrefix )
         {
             const char* pRest = matchPrefix( pRelative, pPrefix );
@@ -177,6 +194,14 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/Config/TestGlobalVariableMacro.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Test\\Framework\\TestRunner.cpp" ) );
+
+    static_assert( isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
+    static_assert( isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\Console\\X.cpp" ) );
+    static_assert( isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubAutoplay.cpp" ) );
+    static_assert( isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
+    static_assert( isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                  // 테스트는 일반 매크로 자체를 시험한다
+    static_assert( isDevFolderSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
+    static_assert( isDevFolderSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
 
     static_assert( isTestSourcePath( "D:/Repo/Test/Unit/Engine/Audio/TestMixer.cpp" ) );
     static_assert( isTestSourcePath( "/home/u/Repo/Test/Integration/Fuzz/FuzzEngineScope.cpp" ) );
