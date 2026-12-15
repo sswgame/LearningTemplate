@@ -8,6 +8,7 @@
 #include "Core/Module/ModuleBuildID.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
@@ -19,10 +20,14 @@ namespace sw
         constexpr uint32 kBuildIDHexDigits = sizeof( uint64 ) * 2;                              ///< 빌드 id 글의 16진 자리 수
     } // namespace
 
+    // 엔진이 공용 범위에 손으로 세운다(`Engine::initialize`). 칸만 등록해 게임 · 에디터 모듈 범위에도 건다.
+    SW_ENGINE_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, GameVisible );
+
     ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )
         : _pProcessScope{ &processScope }
         , _pEngineScope{ &engineScope }
         , _hostMask{ hostMask }
+        , _arrPhaseSubscriber{}
         , _mapHead{}
         , _mapAttachedObject{}
         , _mountedLocator{ *this, ModuleLocatorKind::GameModules }
@@ -61,6 +66,16 @@ namespace sw
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#", Fmt( *buildID, Format().hex().width( kBuildIDHexDigits ).zeroPad() ) );
         return string{ text.c_str() };
+    }
+
+    Subscription ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase phase, const ModulePhaseDelegate& delegate )
+    {
+        return _arrPhaseSubscriber[static_cast<uint32>( phase )].add( delegate );
+    }
+
+    void ModuleRegistrationHostSubsystem::publishModulePhase( const ModulePhasePublishKey& /*key*/, ModulePhase phase, string_view moduleName )
+    {
+        _arrPhaseSubscriber[static_cast<uint32>( phase )].broadcast( moduleName );
     }
 
     SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( uint8 scope ) const

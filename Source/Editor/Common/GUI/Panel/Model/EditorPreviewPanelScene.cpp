@@ -18,6 +18,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -27,7 +28,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {
@@ -228,7 +228,8 @@ namespace sw::editor
         if ( pScene == nullptr )
             return;
         _pSelection->linkPreviewScope( *pScene, getDocumentCommandStack() );
-        _moduleUnloadingSubscription = editor::getSubsystem<TypeRegistry>().subscribeModuleUnloading( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &EditorPreviewPanel::onModuleUnloading, this ) );
+        _moduleUnloadingSubscription = editor::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+            ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &EditorPreviewPanel::onModuleUnloading, this ) );
         populatePreviewScene( *pScene );
         framePreviewSubject(); // 처음 카메라 = 맞춤(F) — 창마다 따로 두던 frameSphere 를 한 곳으로
     }

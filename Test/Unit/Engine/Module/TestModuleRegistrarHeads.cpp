@@ -84,6 +84,51 @@ namespace
         {
             return host.getMountedLocator().findInScope( Hash::computeTypeKey<ProbeSubsystem>() ) != nullptr;
         }
+
+        /** @brief 테스트 모듈의 단계 알림을 받은 차례대로 적습니다. 단계마다 구독 하나를 든다. */
+        class PhaseRecorder
+        {
+        public:
+            vector<ModulePhase> _listPhase{};
+            Subscription        _arrSubscription[static_cast<uint32>( ModulePhase::Count )]{};
+
+            void subscribeAll( ModuleRegistrationHostSubsystem& host )
+            {
+                using PhaseDelegate = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
+                _arrSubscription[static_cast<uint32>( ModulePhase::TypesRegistered )] =
+                    host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onTypesRegistered, this ) );
+                _arrSubscription[static_cast<uint32>( ModulePhase::Unloading )] = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onUnloading, this ) );
+                _arrSubscription[static_cast<uint32>( ModulePhase::ObjectsDetached )] =
+                    host.subscribeModulePhase( ModulePhase::ObjectsDetached, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onObjectsDetached, this ) );
+                _arrSubscription[static_cast<uint32>( ModulePhase::ImagesChanged )] =
+                    host.subscribeModulePhase( ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onImagesChanged, this ) );
+            }
+
+            /** @brief 적은 차례가 @p arrExpected 와 같으면 true 입니다. */
+            template <size_t kCount>
+            bool matches( const ModulePhase ( &arrExpected )[kCount] ) const
+            {
+                if ( _listPhase.size() != kCount )
+                    return false;
+                for ( size_t index = 0; index < kCount; ++index )
+                {
+                    if ( _listPhase[index] != arrExpected[index] )
+                        return false;
+                }
+                return true;
+            }
+
+        private:
+            void record( ModulePhase phase, string_view moduleName )
+            {
+                if ( moduleName == string_view{ kModuleName } )
+                    _listPhase.push_back( phase );
+            }
+            void onTypesRegistered( string_view moduleName ) { record( ModulePhase::TypesRegistered, moduleName ); }
+            void onUnloading( string_view moduleName ) { record( ModulePhase::Unloading, moduleName ); }
+            void onObjectsDetached( string_view moduleName ) { record( ModulePhase::ObjectsDetached, moduleName ); }
+            void onImagesChanged( string_view moduleName ) { record( ModulePhase::ImagesChanged, moduleName ); }
+        };
     };
 } // namespace
 
@@ -146,6 +191,38 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, FailedSubsystemMountRollsBackTheModule )
     SW_EXPECT_FALSE( engine::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 0, objectRegistrar._attachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
+}
+
+/**
+ * @brief [ModuleRegistrarHeadsTest] 올리기는 타입 오름 → 이미지 바뀜, 내리기는 내림 → 등록 줄 떼기(차례 하나) → 이미지 바뀜 차례로 단계를 알리고, 놓은 구독은 더 받지 않는다
+ * @details 음성 대조: 내림 알림을 줄 떼기 뒤로 옮기거나 한 단계를 다른 단계로 보내면 차례가 어긋난다.
+ */
+SW_TEST_CASE( ModuleRegistrarHeadsTest, PhasesArePublishedInOrderAndStopAfterReset )
+{
+    using Util                                   = ModuleRegistrarHeadsTestUtil;
+    ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    SW_REQUIRE_TRUE( pHost != nullptr );
+    SW_REQUIRE_TRUE( engine::findSubsystem<SceneSubsystem>() != nullptr );
+
+    Util::HeadGuard               guard;
+    Util::CountingObjectRegistrar objectRegistrar; // 붙는 차례 AfterSubsystems · 떼는 차례 0 — 내릴 때 줄 떼기 알림이 한 번이다
+    Util::PhaseRecorder           recorder;
+    recorder.subscribeAll( *pHost );
+
+    engine::ModuleRegistrarHeads heads;
+    heads._pObject = &objectRegistrar;
+
+    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    engine::unregisterModuleTypes( Util::kModuleName );
+    const ModulePhase kArrFullCycle[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::Unloading, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
+    SW_EXPECT_TRUE( recorder.matches( kArrFullCycle ) );
+
+    recorder._listPhase.clear();
+    recorder._arrSubscription[static_cast<uint32>( ModulePhase::Unloading )].reset();
+    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    engine::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
+    const ModulePhase kArrWithoutUnloading[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
+    SW_EXPECT_TRUE( recorder.matches( kArrWithoutUnloading ) );
 }
 
 SW_TEST_FILE_END()

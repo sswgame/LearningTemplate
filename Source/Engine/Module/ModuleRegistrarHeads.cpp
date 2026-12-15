@@ -43,11 +43,14 @@ namespace sw
          */
         ModuleRegistrationHostSubsystem& getRegistrationHost()
         {
-            ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
-            if ( pHost == nullptr )
-                ::sw::internal::reportContractViolation( "ModuleRegistrationHostSubsystem" );
-            return *pHost;
+            return engine::getSubsystem<ModuleRegistrationHostSubsystem>();
         }
+
+        /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModulePhasePublishKey` 를 여기서만 낸다). */
+        struct ModulePhasePublisher : private KeyIssuer<ModulePhasePublishKey>
+        {
+            static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( issueKey(), phase, moduleName ); }
+        };
 
         unordered_map<string, ModuleHeadRecord>& getModuleHeadCache()
         {
@@ -104,7 +107,7 @@ namespace sw
                     if ( listAttached[index - 1]->getDetachPass() == pass )
                         listAttached[index - 1]->detach( *engine::getEngineSubsystems() );
                 }
-                engine::getSubsystem<TypeRegistry>().publishModuleObjectsDetached( moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
+                ModulePhasePublisher::publish( ModulePhase::ObjectsDetached, moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
             }
         }
 
@@ -257,14 +260,14 @@ namespace sw
             // 엔진 밖 레지스트리(편집기 확장 · 키트)의 등록자도 새로 뗀 것만 붙인다. 모듈을 내리기 전에 같은 이름으로 뗀다. 모듈 서브시스템이 선 뒤다 — 그 레지스트리가 모듈 서브시스템일 수 있다(내릴 때는 떼고 나서 서브시스템을 내린다).
             if ( heads._pObject != nullptr )
                 attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::AfterSubsystems );
-            // 타입 · 서브시스템 · 등록 줄이 다 올랐다 — 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다. 내릴 때의 `publishModuleUnloading` 과 짝이다.
-            getSubsystem<TypeRegistry>().publishModuleTypesRegistered( moduleName );
+            // 타입 · 서브시스템 · 등록 줄이 다 올랐다. 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다. 내릴 때의 `ModulePhase::Unloading` 과 짝이다.
+            ModulePhasePublisher::publish( ModulePhase::TypesRegistered, moduleName );
             // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 크래시 처리기는 코어 범위(기동 단계 바깥)라
             // 바로 부르고, 기동 단계의 받는 쪽은 구독한다 — 이 길은 Reflection 초기화 안에서도 돌아 같은 범위를 찾으면 선언하지 않은 의존이다.
             CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
             if ( pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
-            getRegistrationHost().notifyModuleImagesChanged();
+            ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
 
             if ( sceneSync == SceneSync::None )
                 return true;
@@ -300,7 +303,7 @@ namespace sw
         {
             getModuleHeadCache().erase( string{ moduleName } );
             // 모듈 타입의 인스턴스를 든 쪽(UI 화면 · 어빌리티 · 편집기)이 타입의 모듈 이름으로 자기 것을 놓는다 — 타입과 코드가 아직 있을 때다.
-            getSubsystem<TypeRegistry>().publishModuleUnloading( moduleName );
+            ModulePhasePublisher::publish( ModulePhase::Unloading, moduleName );
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
             detachModuleObjects( moduleName, ModuleObjectAttachStage::AfterSubsystems );
             getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
@@ -313,7 +316,7 @@ namespace sw
             {
                 if ( pScene->getObjectManager() == nullptr )
                     continue;
-                // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`publishModuleUnloading`)에서 이미 놓았다 — 이제 그 모듈 타입의 컴포넌트를 지운다.
+                // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`ModulePhase::Unloading`)에서 이미 놓았다. 이제 그 모듈 타입의 컴포넌트를 지운다.
                 pScene->getObjectManager()->destroyComponentsOfModule( moduleName );
             }
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
@@ -329,7 +332,7 @@ namespace sw
             CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
             if ( pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
-            getRegistrationHost().notifyModuleImagesChanged();
+            ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
         }
     } // namespace engine
 } // namespace sw

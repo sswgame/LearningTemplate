@@ -263,9 +263,8 @@ namespace sw
         context._platform    = build::kPlatformName;
         context._game        = PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
         refreshBuildID(); // 뒤에 오르는 모듈은 등록 호스트의 알림으로 다시 적는다
-        ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
-        if ( pRegistrationHost != nullptr )
-            _moduleImagesSubscription = pRegistrationHost->onModuleImagesChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &TelemetrySubsystem::refreshBuildID, this ) );
+        _moduleImagesSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+            ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &TelemetrySubsystem::onModuleBuildChanged, this ) );
         // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 

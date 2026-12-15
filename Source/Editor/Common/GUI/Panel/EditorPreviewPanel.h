@@ -149,7 +149,7 @@ namespace sw::editor
         /** @brief 초점과 선택 바인딩을 풀고 창 스택을 비운 뒤 씬과 렌더 타깃을 놓습니다. 닫기와 종료가 같이 쓰며 여러 번 불러도 됩니다. */
         void releasePreview();
         /**
-         * @brief 모듈을 내리기 전에(`TypeRegistry::subscribeModuleUnloading`) 그 모듈의 컴포넌트를 가진 미리보기 오브젝트의 상태를 맡아 둡니다.
+         * @brief 모듈을 내리기 전에(`ModulePhase::Unloading`) 그 모듈의 컴포넌트를 가진 미리보기 오브젝트의 상태를 맡아 둡니다.
          * @details 엔진이 그 컴포넌트를 지운다(코드가 사라진다). 메인 씬은 게임 상태 봉투가 되돌리지만 미리보기 씬은 창의 것이다 — 되돌리지 않으면 열린 프리팹의 다음 저장이 그 컴포넌트를 잃는다.
          */
         void onModuleUnloading( string_view moduleName );

@@ -11,6 +11,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/Component/Component.h"
@@ -365,9 +366,11 @@ namespace sw
 
     SubsystemInitResult ReflectedDevEntrySubsystem::initializeSubsystem()
     {
-        TypeRegistry& registry = TypeRegistry::getBound();
-        _typesRegistered       = registry.subscribeModuleTypesRegistered( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &ReflectedDevEntrySubsystem::addModule, this ) );
-        _moduleUnloading       = registry.subscribeModuleUnloading( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
+        using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
+        ModuleRegistrationHostSubsystem& host = game::getSubsystem<ModuleRegistrationHostSubsystem>();
+        _typesRegistered                      = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::addModule, this ) );
+        _moduleUnloading                      = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
+        TypeRegistry& registry                = TypeRegistry::getBound();
         // 이 모듈보다 먼저 오른 모듈(엔진 · GameFramework · 키트)의 형식은 알림이 지나갔다 — 지금 있는 모듈을 모두 훑는다.
         vector<hashed_string> listModule;
         registry.forEachType( [&listModule]( const TypeInfo& type )

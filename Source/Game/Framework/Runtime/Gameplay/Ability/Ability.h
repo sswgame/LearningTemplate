@@ -85,7 +85,7 @@ namespace sw
      *          (`serializeActivation`)을 입힌다. 그동안 커밋 · 이펙트 적용은 상태에 이미 들어 있어 건너뛴다. 프레임워크 밖의 일(탄 쏘기 · 오브젝트 생성)은 구현이
      *          `isRestoringActivation` 을 보고 건너뛴다. 언리얼 GAS 가 서버의 발동을 클라이언트에서 `ActivateAbility` 로 다시 돌리고 이미 받은 이펙트는 예측 키로 거르는 것과 같은 꼴이다.
      *
-     *          핫 리로드: 모듈을 내리기 전에 컴포넌트가 그 모듈 타입(`getTypeInfo` 의 모듈 이름)의 어빌리티를 정리한다(`TypeRegistry::subscribeModuleUnloading`). 모듈을 다시 로드하면
+     *          핫 리로드: 모듈을 내리기 전에 컴포넌트가 그 모듈 타입(`getTypeInfo` 의 모듈 이름)의 어빌리티를 정리한다(`ModulePhase::Unloading`). 모듈을 다시 로드하면
      *          컴포넌트의 `_abilitySetID` 가 어빌리티를 다시 부여한다. 코드로 준 어빌리티는 게임이 다시 줘야 한다.
      */
     REFLECT( Abstract )
