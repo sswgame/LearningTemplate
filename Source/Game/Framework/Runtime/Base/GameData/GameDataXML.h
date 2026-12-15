@@ -90,21 +90,20 @@ namespace sw
 
         /**
          * @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다.
-         * @param listHandRead 칸 하나로 담지 않아 부르는 쪽이 따로 읽는 속성(이름 목록 · 배치)입니다. 스키마 읽기가 모르는 속성으로 알리지 않는다. 스스로 읽는 정의는 받지 않는다.
+         * @details 부르는 쪽이 따로 읽는 속성(이름 목록 · 배치)은 그 칸의 `PROPERTY( HandRead )` 로 선언한다.
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context )
         {
             if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
             {
-                SW_ASSERT( listHandRead.size() == 0 && "GameDataXML::readDef: 스스로 읽는 정의는 손 읽기 속성 목록을 받지 않는다" );
                 PropertyReadResult<TDef> result{};
                 result._bValid = result._value.load( node, context );
                 return result;
             }
             else
             {
-                return XMLFields::readProperties<TDef>( node, context, listHandRead );
+                return XMLFields::readProperties<TDef>( node, context );
             }
         }
         /**
@@ -120,22 +119,22 @@ namespace sw
         }
         /** @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
         {
             PropertyReadResult<TDef> result{};
             (void)relayIssues( source, node, context, [&]( ValidationContext& issues )
             {
-                result = readDef<TDef>( node, issues, listHandRead );
+                result = readDef<TDef>( node, issues );
                 return result._bValid;
             } ); // 성공 여부는 result 에 있다
             return result;
         }
         /** @brief `XMLFields::overlayProperties`(적지 않은 칸은 @p inoutDef 의 지금 값을 둔다)의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
-        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context )
         {
             return relayIssues( source, node, context, [&]( ValidationContext& issues )
-            { return XMLFields::overlayProperties( node, inoutDef, issues, listHandRead ); } );
+            { return XMLFields::overlayProperties( node, inoutDef, issues ); } );
         }
 
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */

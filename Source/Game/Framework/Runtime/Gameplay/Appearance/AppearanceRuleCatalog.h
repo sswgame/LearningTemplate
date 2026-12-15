@@ -131,6 +131,11 @@ namespace sw
     {
         REFLECT_BODY();
 
+        // 몸 이름 목록은 `AppearanceXMLUtil::readNameList` 가 손으로 푼다.
+        PROPERTY( HandRead )
+        string _bodyShape{};
+        PROPERTY( HandRead )
+        string _bodyType{};
         PROPERTY( Name = "not" )
         bool _bNot{ false };
         PROPERTY()
@@ -226,6 +231,13 @@ namespace sw
 
         PROPERTY()
         hashed_string _name{};
+        // 배치 글은 `AppearanceXMLUtil` 이 단위 · 각도 규칙으로 푼다.
+        PROPERTY( HandRead )
+        string _parent{};
+        PROPERTY( HandRead )
+        string _offset{};
+        PROPERTY( HandRead )
+        string _rotation{};
     };
 
     /** @brief `<MaterialValue>` 의 칸입니다. 값(`value`, 스칼라 · 벡터 네 모양)은 손으로 푼다. */
@@ -234,6 +246,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( HandRead )
+        string _value{}; ///< 스칼라 · 벡터 네 모양 글이라 손으로 푼다
         PROPERTY()
         hashed_string _target{};
         PROPERTY()

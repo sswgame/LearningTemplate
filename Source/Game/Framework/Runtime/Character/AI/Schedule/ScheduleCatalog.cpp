@@ -226,7 +226,7 @@ namespace sw
     {
         using Internal = ScheduleCatalogInternal;
         // 시각(H:MM)과 조건 속성은 손으로 읽는다.
-        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, { "start", "end" }, &ScheduleCondition::isConditionAttribute );
+        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &ScheduleCondition::isConditionAttribute );
         appointment._startMinute   = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
         appointment._endMinute     = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
         bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
@@ -321,7 +321,7 @@ namespace sw
 
     bool ScheduleCatalog::loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
     {
-        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
+        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, &ScheduleCondition::isConditionAttribute );
         bValid               = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid == false )
         {
@@ -335,7 +335,7 @@ namespace sw
 
     PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const
     {
-        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
+        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, &ScheduleCondition::isConditionAttribute );
         ScheduleRoutineDef&                    routine = read._value;
         if ( routine._id.empty() )
         {
@@ -373,7 +373,7 @@ namespace sw
         using Internal   = ScheduleCatalogInternal;
         outTailEndMinute = -1;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
-        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
+        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &ScheduleCondition::isConditionAttribute );
         outBlock                          = std::move( blockDef );
         bPropertiesValid                  = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
         const utf8* const pOnStart        = node.findAttribute( "onStart" );

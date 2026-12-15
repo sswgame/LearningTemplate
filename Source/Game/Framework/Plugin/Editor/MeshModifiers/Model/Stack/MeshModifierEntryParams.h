@@ -19,6 +19,14 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
+        // 모디파이어 종류와 종류마다 다른 매개변수 · 덧붙임 객체는 스택이 종류를 고른 뒤 손으로 읽는다.
+        PROPERTY( HandRead )
+        string _type{};
+        PROPERTY( HandRead )
+        string _params{};
+        PROPERTY( HandRead )
+        string _extra{};
+
         PROPERTY()
         string _name{};
         PROPERTY()

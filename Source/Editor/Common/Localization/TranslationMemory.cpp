@@ -11,6 +11,7 @@
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -53,7 +54,8 @@ namespace sw
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
         const XMLNode     entries    = root.findChild( "entries" );
-        const bool        bValidRoot = XMLReadUtil::hasOnlyKnownNames( root, { "culture" }, { "entries" }, context ) && entries.isValid() && root.findAttribute( "culture" ) != nullptr;
+        const bool        bRootRead  = XMLFields::readProperties<TranslationMemoryFileShape>( root, context )._bValid;
+        const bool        bValidRoot = bRootRead && XMLFields::hasOnlyFieldChildren<TranslationMemoryFileShape>( root, context ) && entries.isValid();
         if ( bValidRoot == false )
         {
             (void)context.report();
@@ -64,8 +66,8 @@ namespace sw
         size_t              index{ 0 };
         for ( XMLNode entry = entries.findChild(); entry.isValid(); entry = entry.findNextSibling(), ++index )
         {
-            const bool bMalformedEntry = entry.isNamed( "entry" ) == false || XMLReadUtil::hasOnlyKnownNames( entry, { "source", "text" }, {}, context ) == false ||
-                                         entry.findAttribute( "source" ) == nullptr || entry.findAttribute( "text" ) == nullptr;
+            const bool bEntryShape     = entry.isNamed( "entry" ) && XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context )._bValid;
+            const bool bMalformedEntry = bEntryShape == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
             if ( bMalformedEntry )
             {
                 (void)context.report();

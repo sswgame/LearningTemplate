@@ -33,7 +33,7 @@ namespace sw
         template <typename TLeg>
         PropertyReadResult<TLeg> readOfferLeg( const XMLNode& node, const utf8* pAssetAttribute, LedgerAssetID TLeg::* pAssetID, ValidationContext& context )
         {
-            PropertyReadResult<TLeg>      read    = XMLFields::readProperties<TLeg>( node, context, { string_view( pAssetAttribute ) } );
+            PropertyReadResult<TLeg>      read    = XMLFields::readProperties<TLeg>( node, context );
             const utf8* const             pText   = node.findAttribute( pAssetAttribute );
             const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
             if ( assetID.has_value() == false )

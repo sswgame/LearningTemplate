@@ -631,7 +631,7 @@ namespace sw
         // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
         ValidationContext          context( sourceName );
         vector<PrefabInstanceNode> listNode;
-        auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context, { "formatVersion", DataInheritance::kBaseAttribute } );
+        auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context );
         const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
                                 PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();

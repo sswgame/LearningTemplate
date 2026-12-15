@@ -104,6 +104,8 @@ namespace sw
         float3 _scale{ 1.0f, 1.0f, 1.0f };
         PROPERTY()
         string _preview{};
+        PROPERTY( HandRead, Name = "fallback" )
+        vector<hashed_string> _listFallback{}; ///< 적었는지를 층 덮어쓰기 표시로 써서 `SocketSet` 이 손으로 읽는다
         PROPERTY()
         SocketAnchor _anchor{ SocketAnchor::Bone };
     };

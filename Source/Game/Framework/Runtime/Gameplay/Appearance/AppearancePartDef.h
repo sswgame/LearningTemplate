@@ -67,7 +67,8 @@ namespace sw
          * @details 임포트가 붙인 날 이름(`_name`)은 원본 파일마다 다르다 — 염색 · 화장 · 머티리얼 덮어쓰기는 별칭으로 짚어 같은 스키마를 여러 메시에 쓴다.
          */
         PROPERTY()
-        hashed_string         _alias{};
+        hashed_string _alias{};
+        PROPERTY( HandRead, Name = "groups" )
         vector<hashed_string> _listGroup{}; ///< 별칭 묶음(`groups="cloth,metal"` — 손으로 읽는다)
         /** @brief 염색(`DyeChannel` 드라이브)이 이 구간을 건너뛰는지입니다(`dyeable="false"` — 버클 · 금속 장식). */
         PROPERTY( Name = "dyeable" )
@@ -83,7 +84,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        float4 _value{};
+        PROPERTY( HandRead )
+        float4 _value{}; ///< 스칼라 · 벡터 네 모양 글이라 외형 카탈로그가 손으로 푼다
         PROPERTY()
         hashed_string _part{}; ///< 피해 단계의 대상 부품(비어 있으면 아이템의 모든 부품)
         PROPERTY()
@@ -165,6 +167,14 @@ namespace sw
     {
         REFLECT_BODY();
 
+        // 배치 · 변형 · 부서짐 글은 외형 카탈로그(`ItemVisualCatalog`)가 단위 · 목록 규칙으로 손으로 푼다.
+        PROPERTY( HandRead )
+        string _socket{};
+        PROPERTY( HandRead )
+        string _offset{};
+        PROPERTY( HandRead )
+        string _rotation{};
+
         vector<AppearancePartVariantDef> _listVariant{};         ///< 메시 변형(기본, 짧은 소매, 모자 밑 머리, 망토 구멍)
         vector<AppearancePartVariantDef> _listMaterialVariant{}; ///< 머티리얼 변형(위장, 사막)
         /**
@@ -179,7 +189,8 @@ namespace sw
         vector<AppearanceChannelMaterialDef> _listChannelMaterial{}; ///< 몸 채널이 이 부품 머티리얼에 거는 스칼라(`<ChannelMaterial>` — 머리카락 길이)
         vector<hashed_string>                _listHiddenRegion{};    ///< 몸 수정: 숨길 몸 영역
         AppearancePlacement                  _placement{};           ///< 소켓 부착과 스프라이트의 기본 배치
-        float3                               _breakImpulse{};        ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
+        PROPERTY( HandRead, Name = "impulse" )
+        float3 _breakImpulse{}; ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
         PROPERTY( Required )
         hashed_string _name{};
         /** @brief 부품 종류가 고르는 에셋 칸입니다. `Skinned` 는 `mesh`, `SocketPrefab` 은 `prefab`, `Sprite` 는 `sprite` 하나만 적는다. 읽기가 그중 하나를 `_asset` 으로 고른다. 메시 · 프리팹은 GUID 참조로 쓴다(`AssetRef<T>` — 같은 이름의 다른 칸과 저장 꼴이 같아야 GUID 이전 도구가 칸 이름으로 가른다). */
@@ -214,8 +225,10 @@ namespace sw
         uint32 _lodDropLevel{ 0 }; ///< 병합하는 스킨드 부품: 이 LOD 단계(1 부터)부터 그리지 않는다(눈썹 · 장식). 0 이면 빼지 않는다
         PROPERTY( Required )
         AppearancePartKind _kind{ AppearancePartKind::Skinned };
-        uint8              _bDeforms{ SW_TRUE };    ///< 스킨드로 휘는지 여부. 스킨드만 휘며, `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수)
-        uint8              _bBreakable{ SW_FALSE }; ///< 떨어져 나갈 수 있는지 여부(맞아서, 또는 피해 단계로)
+        PROPERTY( HandRead )
+        uint8 _bDeforms{ SW_TRUE }; ///< 스킨드로 휘는지 여부. 스킨드만 휘며, `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수)
+        PROPERTY( HandRead )
+        uint8 _bBreakable{ SW_FALSE }; ///< 떨어져 나갈 수 있는지 여부(맞아서, 또는 피해 단계로)
 
         const AppearancePartVariantDef* findVariant( const hashed_string& name ) const;
         const AppearancePartVariantDef* findMaterialVariant( const hashed_string& name ) const;

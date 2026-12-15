@@ -41,6 +41,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( HandRead, Name = "slots" )
         vector<hashed_string> _listSlot{}; ///< `slots="a,b"` — 이름 목록은 손으로 푼다
         PROPERTY( Required )
         hashed_string _id{};

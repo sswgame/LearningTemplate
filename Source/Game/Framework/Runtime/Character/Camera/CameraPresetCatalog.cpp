@@ -23,12 +23,12 @@ namespace sw
 
             /**
              * @brief 블렌드 속성(스키마 `BlendCurveDef`)과 `<Key>` 자식을 읽습니다. 적지 않은 칸은 @p inoutBlend 의 것이 남습니다(카탈로그 `<DefaultBlend>`).
-             * @details 키는 시간 순이어야 한다 — 순서가 틀린 데이터를 고쳐 쓰지 않고 오류다. @p listHandRead 는 블렌드 표 줄의 `from` · `to` 다.
+             * @details 키는 시간 순이어야 한다 — 순서가 틀린 데이터를 고쳐 쓰지 않고 오류다. 블렌드 표 줄은 두 끝 이름이 더 있는 `CameraBlendRuleParams` 로 읽는다.
              */
-            [[nodiscard]] static bool readBlend( const XMLNode& node, BlendCurveDef& inoutBlend, ValidationContext& context,
-                                                 std::initializer_list<string_view> listHandRead = {} )
+            template <typename TBlend>
+            [[nodiscard]] static bool readBlend( const XMLNode& node, TBlend& inoutBlend, ValidationContext& context )
             {
-                bool    bValid  = XMLFields::overlayProperties( node, inoutBlend, context, listHandRead );
+                bool    bValid  = XMLFields::overlayProperties( node, inoutBlend, context );
                 XMLNode keyNode = node.findChild( "Key" );
                 if ( keyNode.isValid() )
                     inoutBlend._listCustomKey.clear();
@@ -392,11 +392,14 @@ namespace sw
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
+        CameraBlendRuleParams row;
+        static_cast<BlendCurveDef&>( row ) = _defaultBlend;
+        const bool      bRowRead           = CameraPresetInternal::readBlend( node, row, context );
         CameraBlendRule rule;
-        rule._from  = hashed_string( pFrom );
-        rule._to    = hashed_string( pTo );
-        rule._blend = _defaultBlend;
-        if ( CameraPresetInternal::readBlend( node, rule._blend, context, { "from", "to" } ) == false )
+        rule._from  = row._from;
+        rule._to    = row._to;
+        rule._blend = row;
+        if ( bRowRead == false )
         {
             context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", pFrom, pTo );
             return false;

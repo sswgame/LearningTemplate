@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -22,6 +23,20 @@ namespace sw
         {
             static constexpr const utf8* kArrStatName[kJRPGStatCount]   = { "hp", "mp", "str", "agi", "vit", "intellect", "luck" };
             static constexpr const utf8* kArrGrowthName[kJRPGStatCount] = { "growHP", "growMP", "growStr", "growAgi", "growVit", "growIntellect", "growLuck" };
+
+            /** @brief 능력치 속성(`kArrStatName`)이면 true 입니다. 칸 읽기가 이 이름을 `readStats` 몫으로 넘긴다. */
+            static bool isStatName( const utf8* pName )
+            {
+                return VectorUtil::containsIf( kArrStatName, [pName]( const utf8* pStat )
+                { return XMLNode::isSameName( pName, pStat ); } );
+            }
+
+            /** @brief 능력치 · 성장치 속성(`kArrStatName` · `kArrGrowthName`)이면 true 입니다. */
+            static bool isStatOrGrowthName( const utf8* pName )
+            {
+                return isStatName( pName ) || VectorUtil::containsIf( kArrGrowthName, [pName]( const utf8* pStat )
+                { return XMLNode::isSameName( pName, pStat ); } );
+            }
 
             /** @brief 능력치 일곱 칸을 이름(@p arrName)으로 읽습니다. 적지 않은 칸은 Def 의 초기값이고, 깨졌거나 0 보다 작으면 오류입니다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* const ( &arrName )[kJRPGStatCount], ValidationContext& context,
@@ -90,7 +105,7 @@ namespace sw
     bool JRPGCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
         using Internal     = JRPGCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<JRPGClassDef>( node, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck", "growHP", "growMP", "growStr", "growAgi", "growVit", "growIntellect", "growLuck" } );
+        auto [def, bValid] = XMLFields::readProperties<JRPGClassDef>( node, context, &Internal::isStatOrGrowthName );
         // 능력치 판정은 문맥에 적고 배울 기술 읽기 앞에서 낸다.
         bValid = Internal::readStats( node, Internal::kArrStatName, context, def._arrBase ) && bValid;
         bValid = Internal::readStats( node, Internal::kArrGrowthName, context, def._arrGrowth ) && bValid;
@@ -122,7 +137,7 @@ namespace sw
     bool JRPGCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
         using Internal     = JRPGCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck" } );
+        auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, &Internal::isStatName );
         bValid             = Internal::readStats( node, Internal::kArrStatName, context, def._arrStat ) && bValid;
         bValid             = Internal::validateMaxHP( def._arrStat, node, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );

@@ -212,7 +212,7 @@ namespace sw
     void SocketSet::readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
         // 칸은 스키마로 읽고, 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
-        SocketParams params = reader.readProperties<SocketParams>( node, { "fallback" } )._value;
+        SocketParams params = reader.readProperties<SocketParams>( node )._value;
         SocketDef    socket;
         socket._fieldMask = 0;
         socket._name      = params._name;

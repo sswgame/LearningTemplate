@@ -65,14 +65,13 @@ namespace sw
             [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outListNote )
             {
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
-                optional<float32> endBeat;
-                auto [noteDef, bProperties] = XMLFields::readProperties<RhythmNoteDef>( node, context, { "endBeat", "lane" } );
-                const bool bEnd             = node.readAttribute( "endBeat", Requirement::Optional, endBeat, context );
-                const bool bLane            = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
-                const bool bOrder           = endBeat.has_value() == false || *endBeat >= noteDef._beat;
+                auto [noteDef, bProperties]     = XMLFields::readProperties<RhythmNoteDef>( node, context );
+                const optional<float32> endBeat = noteDef._endBeat;
+                const bool              bLane   = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
+                const bool              bOrder  = endBeat.has_value() == false || *endBeat >= noteDef._beat;
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
-                const bool bNote = bProperties && bEnd && bLane && bOrder;
+                const bool bNote = bProperties && bLane && bOrder;
                 if ( bNote == false )
                     return false;
                 RhythmNote note;
@@ -190,7 +189,7 @@ namespace sw
     bool RhythmChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 차트를 읽지 못한 것으로 본다(반쪽 차트를 치게 하지 않는다).
-        auto [rootDef, bValid] = root.readProperties<RhythmChartRootDef>( context, { "baseBpm" } );
+        auto [rootDef, bValid] = root.readProperties<RhythmChartRootDef>( context );
         _title                 = rootDef._title;
         _artist                = rootDef._artist;
         _level                 = rootDef._level;

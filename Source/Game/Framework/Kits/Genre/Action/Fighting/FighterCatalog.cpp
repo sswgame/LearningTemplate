@@ -49,7 +49,7 @@ namespace sw
                 const utf8* pMoveID = XMLReadUtil::findRequiredID( node, context );
                 if ( pMoveID == nullptr )
                     return false;
-                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context, { "id", "frames", "command", "priority", "maxGap", "breakButtons" } );
+                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context );
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
@@ -199,7 +199,7 @@ namespace sw
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
-                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context, { "sidestep", "sidestepDown", "jump" } );
+                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
                 bValid                 = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
                 bValid                 = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
                 bValid                 = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;

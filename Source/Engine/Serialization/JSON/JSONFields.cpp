@@ -98,20 +98,19 @@ namespace sw
         };
     } // namespace
 
-    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                     std::initializer_list<string_view> listHandRead )
+    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
     {
         SW_ASSERT( pDefaults != nullptr && "JSONFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, listHandRead );
+        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, {} );
     }
 
-    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead )
+    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
     {
-        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, listHandRead );
+        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
     }
 
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey )
+                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnHandRead )
     {
         if ( object.isObject() == false )
         {
@@ -133,7 +132,8 @@ namespace sw
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
+            const bool bOtherReader = pfnHandRead != nullptr && pfnHandRead( key.c_str() );
+            if ( bOtherReader || VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
             { return object.matchesKey( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
@@ -148,6 +148,8 @@ namespace sw
                 pOutListIgnoredKey->push_back( string( ignoredBuilder.view() ) );
                 continue;
             }
+            if ( propIndex >= listProperty.size() && XMLFields::isCommonHeaderName( key ) )
+                continue;
             if ( propIndex >= listProperty.size() )
             {
                 SW_LOG_ERROR_ID( "JSONFields.UnknownField", "%#: '%#' is not a field of %#", sourceName, key, typeInfo._name.c_str() );

@@ -19,6 +19,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Skeleton;
@@ -36,6 +38,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 본 마스크 프리셋 파일 루트의 모양입니다. 받는 자식 원소(`roots` · `bones`)를 칸으로 선언한다 — 본마다 가중치를 보며 `AnimationBoneMaskDef::parseObject` 가 손으로 읽는다. */
+    REFLECT()
+    struct SW_API AnimationBoneMaskFileShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        vector<string> _roots{};
+        PROPERTY( HandRead )
+        vector<string> _bones{};
+    };
+
     /**
      * @struct AnimationBoneMaskDef
      * @brief 이름 붙은 본 마스크 하나입니다. 파일 머리말의 형식을 읽고, 스켈레톤에 맞춰 본마다의 가중치를 구합니다.

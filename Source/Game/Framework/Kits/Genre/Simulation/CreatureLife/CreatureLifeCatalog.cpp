@@ -232,8 +232,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, { "weathers", "phases" } );
-        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid; // 적은 `weathers` · `phases` 만 절이 된다
+        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, &ScheduleCondition::isConditionAttribute ); // 방문 조건 속성은 아래 조건 읽기 몫이다
+        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid;   // 적은 `weathers` · `phases` 만 절이 된다
         if ( species._listHabitat.empty() )
         {
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );

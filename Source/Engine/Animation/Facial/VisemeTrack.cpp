@@ -20,6 +20,7 @@
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -335,7 +336,8 @@ namespace sw
             context.addError( "LipSync.VisemeTrackMalformedXML", "malformed XML (expected a <VisemeTrack> root)" );
             return false;
         }
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, context ) == false )
+        const bool bShapeRead = XMLFields::readProperties<VisemeTrackFileShape>( root, context )._bValid;
+        if ( XMLFields::hasOnlyFieldChildren<VisemeTrackFileShape>( root, context ) == false || bShapeRead == false )
             return false;
         const XMLNode     visemes = root.findChild( "_listViseme" );
         const XMLNode     frames  = root.findChild( "_listFrame" );

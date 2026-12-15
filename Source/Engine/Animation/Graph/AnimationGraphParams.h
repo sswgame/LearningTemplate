@@ -18,6 +18,30 @@
 
 namespace sw
 {
+    /**
+     * @brief 그래프 파일 루트(`<AnimationGraphAsset>`)입니다. 진입 노드는 칸으로 읽고, 받는 자식 원소는 칸으로 선언한다 — 목록마다 `AnimationGraphAsset` 이 손으로 읽는다.
+     */
+    REFLECT()
+    struct SW_API AnimationGraphRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _entry{};
+        PROPERTY( HandRead )
+        vector<string> _parameters{};
+        PROPERTY( HandRead )
+        vector<string> _nodes{};
+        PROPERTY( HandRead )
+        vector<string> _links{};
+        PROPERTY( HandRead, Name = "bone_masks" )
+        vector<string> _boneMasks{};
+        PROPERTY( HandRead )
+        vector<string> _layers{};
+        PROPERTY( HandRead )
+        vector<string> _comments{};
+    };
+
     /** @brief `<parameters><parameter>` 입니다(`AnimationParameterEntry`). `value` 는 기본값이고 불 · 트리거는 0 · 1 이다. */
     REFLECT()
     struct SW_API AnimationGraphParameterParams

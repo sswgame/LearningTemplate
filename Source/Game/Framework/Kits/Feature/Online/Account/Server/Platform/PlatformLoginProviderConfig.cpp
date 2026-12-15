@@ -209,7 +209,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> sourceBuilder;
                 sourceBuilder.appendFormat( "login provider '%#'", providerName );
-                const auto [read, bValid] = JSONFields::readProperties<TEntry>( entry, sourceBuilder.view(), { "kind" } );
+                const auto [read, bValid] = JSONFields::readProperties<TEntry>( entry, sourceBuilder.view() );
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting", providerName } );
                 outSettings._name            = read._name;

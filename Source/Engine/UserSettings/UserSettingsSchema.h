@@ -81,11 +81,17 @@ namespace sw
 namespace sw
 {
     /** @brief `enabledWhen` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. */
+    REFLECT()
     struct UserSettingCondition
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _settingID{};
-        string        _value{};
-        uint8         _bNotEqual{ SW_FALSE }; ///< `id!=value` 입니다. 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
+        PROPERTY()
+        string _value{};
+        PROPERTY()
+        uint8 _bNotEqual{ SW_FALSE }; ///< `id!=value` 입니다. 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
     };
 } // namespace sw
 
@@ -130,10 +136,12 @@ namespace sw
         vector<UserSettingOption> _listOption{};   ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
-        hashed_string _targetName{};     ///< 대상 이름(전역 변수 이름 또는 핸들러 이름)
+        PROPERTY( HandRead, Name = "target" )
+        hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). `gv:` · `handler:` 접두 글이라 손으로 푼다
         PROPERTY( Name = "param" )
-        string                       _targetParam{};          ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
-        vector<UserSettingCondition> _listEnabledCondition{}; ///< 모두 참일 때만 켜집니다(`enabledWhen`)
+        string _targetParam{}; ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
+        PROPERTY( HandRead, Name = "enabledWhen" )
+        vector<UserSettingCondition> _listEnabledCondition{}; ///< 모두 참일 때만 켜집니다(`id==value;…` 글이라 손으로 푼다)
         PROPERTY()
         hashed_string _action{}; ///< 키 바인딩의 입력 맵 액션입니다.
         PROPERTY()
@@ -154,7 +162,8 @@ namespace sw
         PROPERTY( Name = "apply" )
         UserSettingApplyTiming _applyTiming{ UserSettingApplyTiming::OnConfirm };
         UserSettingTargetKind  _targetKind{ UserSettingTargetKind::None };
-        uint8                  _platformMask{ 0xFF }; ///< `UserSettingsPlatform` 비트입니다. 그 플랫폼에서만 보이고 적용됩니다.
+        PROPERTY( HandRead, Name = "platforms" )
+        uint8 _platformMask{ 0xFF }; ///< `UserSettingsPlatform` 비트입니다. 그 플랫폼에서만 보이고 적용됩니다(이름 목록 글이라 손으로 푼다).
     };
 } // namespace sw
 

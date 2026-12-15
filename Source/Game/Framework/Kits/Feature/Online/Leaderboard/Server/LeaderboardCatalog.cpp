@@ -21,7 +21,7 @@ namespace sw
         template <typename TDef>
         PropertyReadResult<TDef> readDefWithAsset( const XMLNode& node, const utf8* pAssetAttribute, bool bRequired, LedgerAssetID TDef::* pAssetID, ValidationContext& context )
         {
-            PropertyReadResult<TDef> read  = XMLFields::readProperties<TDef>( node, context, { string_view( pAssetAttribute ) } );
+            PropertyReadResult<TDef> read  = XMLFields::readProperties<TDef>( node, context );
             const utf8* const        pText = node.findAttribute( pAssetAttribute );
             if ( pText == nullptr )
             {

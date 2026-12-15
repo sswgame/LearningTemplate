@@ -60,7 +60,8 @@ namespace sw
         PROPERTY()
         SRGBColor _color{ 0.3f, 0.7f, 0.3f, 1.0f }; ///< 다 자란 작물의 색(`color="r,g,b,a"`). 적지 않으면 초록이다
 
-        vector<hashed_string> _listSeason{}; ///< 자라는 계절이다(`seasons`, 필수). 시계의 계절 이름이며 `WorldClockRules::_listSeason` 과 같다
+        PROPERTY( HandRead, Name = "seasons" )
+        vector<hashed_string> _listSeason{}; ///< 자라는 계절이다(`seasons`, 필수). 시계의 계절 이름이며 `WorldClockRules::_listSeason` 과 같다(알려진 계절인지 보며 손으로 읽는다)
 
         /** @brief @p season 에 자라면 true 를 반환합니다. */
         bool canGrowIn( const hashed_string& season ) const { return VectorUtil::contains( _listSeason, season ); }

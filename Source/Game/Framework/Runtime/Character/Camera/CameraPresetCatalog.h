@@ -516,6 +516,18 @@ namespace sw
         hashed_string _to{};
         BlendCurveDef _blend{};
     };
+
+    /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraBlendRule` 로 옮긴다). */
+    REFLECT()
+    struct CameraBlendRuleParams : public BlendCurveDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _from{};
+        PROPERTY( Required )
+        hashed_string _to{};
+    };
 } // namespace sw
 
 namespace sw

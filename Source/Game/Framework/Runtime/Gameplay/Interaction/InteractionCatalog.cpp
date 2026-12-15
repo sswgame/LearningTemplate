@@ -25,18 +25,8 @@ namespace sw
         {
             // <Interaction> 은 상호작용 칸(InteractionDef)과 첫 단계 칸(InteractionStepDef)을 함께 적는다 — 두 스키마가 서로의 칸을 손 읽기로 넘긴다.
             // 넘길 이름은 상대 스키마의 PROPERTY 에서 얻는다. 손으로 적은 표는 칸 이름이 바뀔 때 따라오지 않았다.
-            static bool isFieldOf( const TypeInfo& typeInfo, const utf8* pName )
-            {
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-                {
-                    if ( XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ) )
-                        return true;
-                }
-                return false;
-            }
-
-            static bool isStepField( const utf8* pName ) { return isFieldOf( *InteractionStepDef::StaticType(), pName ); }
-            static bool isInteractionField( const utf8* pName ) { return isFieldOf( *InteractionDef::StaticType(), pName ); }
+            static bool isStepField( const utf8* pName ) { return XMLFields::isFieldName<InteractionStepDef>( pName ); }
+            static bool isInteractionField( const utf8* pName ) { return XMLFields::isFieldName<InteractionDef>( pName ); }
 
             /** @brief 쉼표로 나뉜 태그를 더합니다. 선언되지 않은 태그는 오류(`Interaction.TagUndeclared`)이고 false 입니다. */
             [[nodiscard]] static bool readTags( string_view text, TagContainer& outTags, ValidationContext& context )
@@ -60,7 +50,7 @@ namespace sw
             [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
             {
                 // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로). 페어드 애니메이션 경로 목록만 손으로 푼다.
-                const bool  bValid           = XMLFields::overlayProperties( node, inoutStep, context, {}, pfnOtherField );
+                const bool  bValid           = XMLFields::overlayProperties( node, inoutStep, context, pfnOtherField );
                 const utf8* pPairedAnimation = node.findAttribute( "pairedAnimation" );
                 if ( pPairedAnimation != nullptr )
                 {
@@ -152,7 +142,7 @@ namespace sw
     {
         using Internal = InteractionCatalogInternal;
         // 적지 않은 칸은 InteractionDef 의 초기값이다. 각은 도로 적는다(`Radians`). 범위 밖 값은 자르지 않고 오류다(PROPERTY 가 본다).
-        PropertyReadResult<InteractionDef> read = XMLFields::readProperties<InteractionDef>( node, context, {}, &Internal::isStepField );
+        PropertyReadResult<InteractionDef> read = XMLFields::readProperties<InteractionDef>( node, context, &Internal::isStepField );
         InteractionDef&                    def  = read._value;
         read._bValid                            = Internal::readTags( node.getAttributeText( "requiredTags" ), def._requiredTags, context ) && read._bValid;
         read._bValid                            = Internal::readTags( node.getAttributeText( "forbiddenTags" ), def._forbiddenTags, context ) && read._bValid;

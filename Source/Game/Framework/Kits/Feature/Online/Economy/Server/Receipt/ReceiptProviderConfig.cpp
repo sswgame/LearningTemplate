@@ -200,7 +200,7 @@ namespace sw
             /** @brief 스팀 항목을 읽고 검사합니다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다. */
             [[nodiscard]] static expected<void> readSteamEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                const auto [steam, bRead] = JSONFields::readProperties<SteamReceiptEntry>( entry, "receipt provider steam", { "kind" } );
+                const auto [steam, bRead] = JSONFields::readProperties<SteamReceiptEntry>( entry, "receipt provider steam" );
                 const bool bAppGiven      = bRead && SteamReceiptValidator::isOrderID( steam._appID );
                 if ( bAppGiven == false || steam._keySecretEnvironment.empty() )
                     return unexpected( makeEntryError( "steam needs a numeric appId and keySecretEnvironment" ) );
@@ -215,7 +215,7 @@ namespace sw
             /** @brief 애플 항목을 읽고 검사합니다. */
             [[nodiscard]] static expected<void> readAppleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                const auto [apple, bRead] = JSONFields::readProperties<AppleReceiptEntry>( entry, "receipt provider apple", { "kind" } );
+                const auto [apple, bRead] = JSONFields::readProperties<AppleReceiptEntry>( entry, "receipt provider apple" );
                 const bool bIdentityGiven = apple._issuerID.empty() == false && apple._keyID.empty() == false && apple._bundleID.empty() == false;
                 const bool bFilesGiven    = apple._signingKeySecretEnvironment.empty() == false && apple._rootCertificateFile.empty() == false;
                 const bool bComplete      = bRead && bIdentityGiven && bFilesGiven;
@@ -235,7 +235,7 @@ namespace sw
             /** @brief 구글 항목을 읽고 검사합니다. */
             [[nodiscard]] static expected<void> readGoogleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                const auto [google, bRead] = JSONFields::readProperties<GoogleReceiptEntry>( entry, "receipt provider google", { "kind" } );
+                const auto [google, bRead] = JSONFields::readProperties<GoogleReceiptEntry>( entry, "receipt provider google" );
                 const bool bNamesGiven     = google._packageName.empty() == false && google._serviceAccountEnvironment.empty() == false;
                 if ( bRead == false || bNamesGiven == false )
                     return unexpected( makeEntryError( "google needs packageName and serviceAccountEnvironment" ) );

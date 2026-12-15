@@ -72,9 +72,9 @@ namespace sw
         _issues.addElementError( pID, node.isValid() ? node.getName() : "", message );
     }
 
-    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
+    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
-        return XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues, listHandRead );
+        return XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues );
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )

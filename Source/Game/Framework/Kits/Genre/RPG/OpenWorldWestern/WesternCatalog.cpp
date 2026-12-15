@@ -193,8 +193,8 @@ namespace sw
         for ( XMLNode child = node.findChild( "Tier" ); child; child = child.findNextSibling( "Tier" ) )
         {
             // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
-            auto [bound, bBound]   = XMLFields::readProperties<WesternHonorTierBoundDef>( child, context, { "name", "flag", "discount" } );
-            auto [effect, bEffect] = XMLFields::readProperties<WesternHonorTierDef>( child, context, { "min" } );
+            auto [bound, bBound]   = XMLFields::readProperties<WesternHonorTierBoundDef>( child, context, &XMLFields::isFieldName<WesternHonorTierDef> );
+            auto [effect, bEffect] = XMLFields::readProperties<WesternHonorTierDef>( child, context, &XMLFields::isFieldName<WesternHonorTierBoundDef> );
             if ( bBound == false || bEffect == false )
             {
                 bValid = false;

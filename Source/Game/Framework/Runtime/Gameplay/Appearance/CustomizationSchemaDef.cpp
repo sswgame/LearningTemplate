@@ -55,7 +55,7 @@ namespace sw
                 // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
                 const auto read = [&]( auto& params )
                 {
-                    params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, XMLSourceText{ sourceName, {} }, context, { "default" } )._value; // 오류는 보고서에 쌓인다
+                    params             = GameDataXML::readDef<std::decay_t<decltype( params )>>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                     outParam._name     = params._name;
                     outParam._category = params._category;
                     outParam._symmetry = params._symmetry;
@@ -99,7 +99,7 @@ namespace sw
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
-                if ( GameDataXML::overlayProperties( node, drive, XMLSourceText{ sourceName, {} }, context, { "include", "exclude" } ) == false )
+                if ( GameDataXML::overlayProperties( node, drive, XMLSourceText{ sourceName, {} }, context ) == false )
                     return;
                 AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
                 AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
@@ -154,7 +154,7 @@ namespace sw
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName )
             {
                 CustomizationConditionDef    condition;
-                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, XMLSourceText{ sourceName, {} }, context, { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
+                CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, XMLSourceText{ sourceName, {} }, context )._value; // 구간은 대상을 안 뒤에 다시 읽는다
                 condition._parameter                = params._parameter;
                 AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.

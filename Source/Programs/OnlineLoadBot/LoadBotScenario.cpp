@@ -261,6 +261,28 @@ namespace sw
         optional<int32> _arrivalRatePerSecond{};
         PROPERTY( ExternalKey = "_gracefulStop", Units = ms )
         optional<Duration> _gracefulStop{};
+        PROPERTY( HandRead, ExternalKey = "_listStep" )
+        string _listStep{}; ///< 단계 목록은 `readStep` 이 단계마다 손으로 읽는다
+    };
+
+    /** @brief 단계 객체가 동작의 칸 구조체 밖에 늘 적을 수 있는 머리 키입니다. 단계 읽기(`readStep`)가 손으로 읽고, 칸 읽기는 이 형식의 칸 이름을 넘긴다. */
+    REFLECT()
+    struct LoadBotStepHead
+    {
+        REFLECT_BODY();
+        PROPERTY( HandRead, ExternalKey = "_action" )
+        string _action{};
+        PROPERTY( HandRead, ExternalKey = "_weight" )
+        int32 _weight{ 0 };
+    };
+
+    /** @brief 자식 단계를 가진 동작(반복 · 고르기)의 머리 키입니다. 자식 목록은 부모 동작만 받는다. */
+    REFLECT()
+    struct LoadBotParentStepHead : public LoadBotStepHead
+    {
+        REFLECT_BODY();
+        PROPERTY( HandRead, ExternalKey = "_listStep" )
+        string _listStep{};
     };
 } // namespace sw
 
@@ -272,8 +294,8 @@ namespace sw
         template <typename TParams, bool bParent = false>
         [[nodiscard]] bool readStepParams( const JSONValue& value, string_view actionName, LoadBotStep& outStep )
         {
-            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, { "_action", "_weight", "_listStep" } )
-                                                             : JSONFields::readProperties<TParams>( value, actionName, { "_action", "_weight" } );
+            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotParentStepHead> )
+                                                             : JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotStepHead> );
             if ( read._bValid )
                 read._value.applyTo( outStep );
             return read._bValid;
@@ -414,9 +436,9 @@ namespace sw
         if ( row._pReadParams != nullptr )
             bParamsRead = row._pReadParams( value, actionName, outStep );
         else if ( bPick )
-            bParamsRead = JSONFields::hasOnlyKnownKeys( value, { "_action", "_weight", "_listStep" }, actionName );
+            bParamsRead = JSONFields::readProperties<LoadBotParentStepHead>( value, actionName )._bValid; // 칸 없는 동작은 머리 키만 받는다
         else
-            bParamsRead = JSONFields::hasOnlyKnownKeys( value, { "_action", "_weight" }, actionName );
+            bParamsRead = JSONFields::readProperties<LoadBotStepHead>( value, actionName )._bValid;
         if ( bParamsRead == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
         const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration;
@@ -477,7 +499,7 @@ namespace sw
         if ( root.isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root must be an object" } );
         // 모르는 키 · 읽지 못한 값은 JSONFields 가 키 이름과 함께 로그에 남긴다. 적지 않은 칸은 구조체의 초기값이다.
-        const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readProperties<LoadBotScenarioRoot>( root, "scenario", { "_listStep" } );
+        const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readProperties<LoadBotScenarioRoot>( root, "scenario" );
         if ( rootRead._bValid == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root has an unknown or unreadable key (the log names it)" } );
         const LoadBotScenarioRoot& head = rootRead._value;

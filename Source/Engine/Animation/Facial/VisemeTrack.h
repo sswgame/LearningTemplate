@@ -134,6 +134,20 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 비즘 트랙 파일 루트의 모양입니다. 받는 속성 · 자식 원소를 칸으로 선언한다 — 값은 `VisemeTrack::parse` 가 손으로 읽는다(프레임 줄은 가중치 목록 글이다). */
+    REFLECT()
+    struct SW_API VisemeTrackFileShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, ExternalKey = "_frameRate" )
+        float32 _frameRate{ 0.0f };
+        PROPERTY( HandRead, ExternalKey = "_listViseme" )
+        vector<hashed_string> _listViseme{};
+        PROPERTY( HandRead, ExternalKey = "_listFrame" )
+        vector<string> _listFrame{};
+    };
+
     /**
      * @struct VisemeTrack
      * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, 음성 곁 `<…>/voice/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).

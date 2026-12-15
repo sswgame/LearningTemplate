@@ -968,10 +968,6 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
     SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
     SW_EXPECT_TRUE( overlay._delay == sw::Duration::fromSeconds( 9 ) );
     SW_EXPECT_EQUAL( 7, overlay._after );
-
-    sw::OptionalFieldSubject handRead = makeDirty();
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &handRead, &defaults, typeInfo, context, { "after" } ) );
-    SW_EXPECT_EQUAL( 7, handRead._after );
 }
 
 /**
@@ -984,6 +980,7 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
     const sw::XMLNode root = document.appendRoot( "Row" );
     root.appendAttribute( "layout", "grid 3x2" );
     root.appendAttribute( "count", "3" );
+    root.appendAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::kArrCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
 
     const sw::HandReadSubject defaults{};
     const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
@@ -1010,7 +1007,29 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
 }
 
 /**
- * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기와 손 읽기 키만 지금 값을 둔다
+ * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 형식의 칸 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @details 결함이면 철자가 틀린 자식 원소가 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    (void)root.appendChild( "layout" );
+    (void)root.appendChild( "count" );
+    sw::ValidationContext context( "Row" );
+    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, context ) );
+    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layout" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layuot" ) );
+
+    (void)root.appendChild( "layuot" );
+    sw::ValidationContext typoContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, typoContext ) );
+    (void)typoContext.report();
+}
+
+/**
+ * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )
 {
@@ -1045,10 +1064,6 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
     SW_EXPECT_TRUE( overlay._delay == sw::Duration::fromSeconds( 9 ) );
     SW_EXPECT_EQUAL( 7, overlay._after );
-
-    sw::OptionalFieldSubject handRead = makeDirty();
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &handRead, &defaults, typeInfo, "Row", { "after" } ) );
-    SW_EXPECT_EQUAL( 7, handRead._after );
 }
 
 /**

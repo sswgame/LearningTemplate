@@ -98,14 +98,14 @@ namespace sw
         /**
          * @brief 속성을 새 스키마 구조체 `TParams{}` 에 읽어 돌려줍니다(`XMLFields::readProperties` 와 같은 규칙 — 모르는 이름 · 필수 · 범위가 `PROPERTY` 에서 나온다). 틀리면 그 글이 대상인 오류입니다.
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다(`XMLFields::readProperties<TDef>` 와 같은 계약).
-         * @param listHandRead 적었는지가 뜻인 속성(스키마 기본값으로 담지 못한다) — 부르는 쪽이 `findAttribute` 로 읽는다.
+         *          적었는지가 뜻인 속성은 `optional<T>` 칸, 글 그대로 읽는 속성은 `PROPERTY( HandRead )` 칸이다.
          */
         template <typename TParams>
-        [[nodiscard]] expected<TParams> readProperties( std::initializer_list<string_view> listHandRead = {} ) const
+        [[nodiscard]] expected<TParams> readProperties() const
         {
             TParams        params{};
             const TParams  defaults{};
-            expected<void> read = readPropertiesOf( &params, &defaults, *TParams::StaticType(), listHandRead );
+            expected<void> read = readPropertiesOf( &params, &defaults, *TParams::StaticType() );
             if ( read.has_value() == false )
                 return unexpected( std::move( read ).error() );
             return params;
@@ -118,14 +118,14 @@ namespace sw
         }
         /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 단언합니다. */
         template <typename TParams>
-        [[nodiscard]] TParams readValidatedProperties( std::initializer_list<string_view> listHandRead = {} ) const
+        [[nodiscard]] TParams readValidatedProperties() const
         {
-            expected<TParams> read = readProperties<TParams>( listHandRead );
+            expected<TParams> read = readProperties<TParams>();
             SW_LOG_ASSERT( read.has_value(), "%#", read.has_value() ? string{} : describeError( read.error() ) );
             return read.has_value() ? std::move( *read ) : TParams{};
         }
         /** @brief `readProperties` 의 몸통입니다. */
-        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead ) const;
+        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const;
         /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
         [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
     };
