@@ -1190,9 +1190,14 @@ namespace sw
         AssetReadOrigin origin;
         if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
         {
+            // 읽기는 bool 하나라 없는 것과 못 읽은 것을 가르지 못한다. 진 경우에만 같은 찾기 규칙(`hasAsset`)으로 다시 묻는다.
+            const bool                               bNotFound = AssetIO::hasAsset( assetID ) == false;
             StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
-            _lastError = LastError{ string( error.view() ), true };
+            if ( bNotFound )
+                error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
+            else
+                error.appendFormat( "%#: cannot read (the asset exists but its bytes could not be read)", relativePath );
+            _lastError = LastError{ string( error.view() ), bNotFound };
             return false;
         }
         if ( pOutOrigin != nullptr )

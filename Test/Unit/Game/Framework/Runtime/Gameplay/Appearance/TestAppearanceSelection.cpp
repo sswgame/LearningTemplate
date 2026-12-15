@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Encoding/Base64Util.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -14,6 +15,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSelection )
 
@@ -129,6 +131,33 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
                                                            "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( &catalog ) );
     (void)database.getLoadIssues().report();
+}
+
+/**
+ * @brief [AppearanceSelectionTest] 폴더 읽기는 없어도 되는 파일이 없을 때만 건너뛴다. 필수 파일이 없거나, 있는 선택 파일이 깨졌으면 `Appearance.DataUnreadable` 이다
+ * @details 판정은 문서의 "없음" 여부(`XMLDocument::isLastErrorNotFound`)다. 있는데 바이트를 못 읽은 파일은 이 케이스로 만들 수 없어 `XMLDocument::loadAsset` 이 `AssetIO::hasAsset` 으로 가르는 쪽을 믿는다.
+ */
+SW_TEST_CASE( AppearanceSelectionTest, FolderLoadSkipsOnlyMissingOptionalFiles )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "appearance" );
+    const string folder = test::ScopedScratchDomain::makeID( "appearance" ).str();
+    ItemCatalog  catalog;
+
+    AppearanceDatabase missingRequired;
+    SW_EXPECT_FALSE( missingRequired.loadFromFolder( folder, &catalog ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, missingRequired.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
+    AppearanceDatabase onlyRequired;
+    SW_EXPECT_TRUE( onlyRequired.loadFromFolder( folder, &catalog ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, onlyRequired.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
+
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/sets.xml" ), string_view( "<EquipmentSetCatalog><Set" ) ).has_value() );
+    AppearanceDatabase brokenOptional;
+    SW_EXPECT_FALSE( brokenOptional.loadFromFolder( folder, &catalog ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, brokenOptional.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

@@ -415,10 +415,13 @@ namespace sw
         /**
          * @brief 마지막 parse 나 load 가 실패한 이유입니다. 성공했으면 빈 문자열입니다.
          * @details 구문 오류는 `경로:줄:열: 이유` 형태다. IDE 터미널에서 눌러 그 위치로 이동할 수 있다. 파일이 없으면 `not found`, 읽지 못하면 `cannot read` 다.
-         *          부르는 쪽(씬, 프리팹)은 이것으로 구문 오류와 없는 파일을 구분한다.
+         *          이 글은 보여 주기 위한 것이다. 없는 파일과 다른 실패는 `isLastErrorNotFound` 로 가른다.
          */
         const string& getLastError() const { return _lastError._message; }
-        /** @brief 마지막 `loadAsset` 가 실패한 이유가 "파일이 없다" 인가(구문 오류 · 읽기 실패가 아니라). 글(`getLastError`)을 뒤지지 않고 가르는 길이다. */
+        /**
+         * @brief 마지막 `loadAsset` 가 실패한 이유가 "파일이 없다" 인가(구문 오류 · 읽기 실패가 아니라). 글(`getLastError`)을 뒤지지 않고 가르는 길이다.
+         * @details 읽기가 지면 `AssetIO::hasAsset` 으로 다시 물어 가른다. 있는데 못 읽은 파일(낱개 파일 읽기 오류 · 팩 항목 CRC)은 "없음" 이 아니다.
+         */
         bool isLastErrorNotFound() const { return _lastError._bNotFound; }
         /** @brief 원문 @p text 의 바이트 위치 @p offset 이 몇 번째 줄(1 부터)인지 셉니다. 위치를 모르면(`XMLNode::getSourceOffset` 이 없음) 0 — 오류 글의 "줄 모름" 이다. */
         static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
