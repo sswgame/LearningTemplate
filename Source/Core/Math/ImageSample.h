@@ -23,8 +23,8 @@ namespace sw
             SW_ASSERT( width > 0u && height > 0u );
             const float32 clampedX = MathUtil::clamp( pixelX, 0.0f, static_cast<float32>( width - 1u ) );
             const float32 clampedY = MathUtil::clamp( pixelY, 0.0f, static_cast<float32>( height - 1u ) );
-            const uint32  x0       = static_cast<uint32>( MathUtil::floor( clampedX ) );
-            const uint32  y0       = static_cast<uint32>( MathUtil::floor( clampedY ) );
+            const uint32  x0       = MathUtil::floorToIntClamped<uint32>( clampedX, 0u, width - 1u ); // NaN 은 clamp 를 지나온다. 정수 변환 전에 끝 칸으로 접는다
+            const uint32  y0       = MathUtil::floorToIntClamped<uint32>( clampedY, 0u, height - 1u );
             const uint32  x1       = MathUtil::min( x0 + 1u, width - 1u );
             const uint32  y1       = MathUtil::min( y0 + 1u, height - 1u );
             const float32 blendX   = clampedX - static_cast<float32>( x0 );

@@ -64,8 +64,8 @@ namespace sw
             {
                 const float32 sector = MathUtil::repeat( hue, 1.0f ) * kHueSectorCount;
                 const float32 second = span * ( 1.0f - MathUtil::abs( MathUtil::fmod( sector, 2.0f ) - 1.0f ) );
-                // repeat 가 1 에 아주 가까운 값을 내면 sector 가 6 이 될 수 있어 마지막 구간으로 접는다
-                const HueSectorChannel& row       = kArrHueSectorChannel[MathUtil::min( static_cast<size_t>( sector ), SW_COUNT_OF( kArrHueSectorChannel ) - 1 )];
+                // repeat 가 1 에 아주 가까운 값을 내면 sector 가 6 이 될 수 있어 마지막 구간으로 접는다. NaN 색상은 첫 구간이다(정수 변환 전에 접는다)
+                const HueSectorChannel& row       = kArrHueSectorChannel[MathUtil::floorToIntClamped<size_t>( sector, 0, SW_COUNT_OF( kArrHueSectorChannel ) - 1 )];
                 float32                 arrRGB[3] = {};
                 arrRGB[row._spanChannel]          = span;
                 arrRGB[row._secondChannel]        = second;

@@ -31,6 +31,14 @@ namespace sw
         /** @brief lowbias32(`mix32`)의 두 곱수입니다(Wellons 의 hash-prospector 결과). */
         static constexpr uint32 kLowBiasMultiplier0 = 0x7feb352du;
         static constexpr uint32 kLowBiasMultiplier1 = 0x846ca68bu;
+        /** @brief MurmurHash3 마무리 섞기(`finalMix32`, 원전 이름 fmix32)의 두 곱수입니다. */
+        static constexpr uint32 kFinalMixMultiplier0 = 0x85ebca6bu;
+        static constexpr uint32 kFinalMixMultiplier1 = 0xc2b2ae35u;
+        /** @brief 3 차원 값 노이즈 격자 해시(`ValueNoise::sampleValue3D`)의 z 축 곱수입니다(xxHash32 의 넷째 소수). x · y 축과 씨앗은 좌표 섞기 곱수와 MurmurHash3 곱수를 쓴다. */
+        static constexpr uint32 kLatticeMultiplierZ = 0x27d4eb2fu;
+        /** @brief 1 차원 펄린 기울기 해시(`ValueNoise::samplePerlin1D`)의 격자 · 씨앗 곱수입니다. */
+        static constexpr uint32 kGradientLatticeMultiplier = 0x27d4eb2du;
+        static constexpr uint32 kGradientSeedMultiplier    = 0x165667b1u;
         /** @brief 단위 실수(`toUnitFloat`)가 보는 아래 24 비트입니다(float32 가수에 손실 없이 든다). */
         static constexpr uint32 kUnitFloatMask = 0xffffffu;
 
@@ -47,6 +55,16 @@ namespace sw
         {
             value = ( value ^ ( value >> 16 ) ) * kLowBiasMultiplier0;
             value = ( value ^ ( value >> 15 ) ) * kLowBiasMultiplier1;
+            return value ^ ( value >> 16 );
+        }
+
+        /** @brief MurmurHash3 의 32 비트 마무리 섞기입니다. 3 차원 값 노이즈의 격자 해시가 쓴다(값을 바꾸면 노이즈 지형이 갈라진다). */
+        [[nodiscard]] static constexpr uint32 finalMix32( uint32 value ) noexcept
+        {
+            value ^= value >> 16;
+            value *= kFinalMixMultiplier0;
+            value ^= value >> 13;
+            value *= kFinalMixMultiplier1;
             return value ^ ( value >> 16 );
         }
 

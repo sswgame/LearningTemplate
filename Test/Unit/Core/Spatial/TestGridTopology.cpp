@@ -40,6 +40,9 @@ SW_TEST_CASE( GridTopologyTest, RejectsOutsideCellsAndNegativeSize )
     SW_EXPECT_FALSE( grid.isInside( 0, -1 ) );
     SW_EXPECT_TRUE( grid.isRectInside( int2{ 2, 1 }, int2{ 2, 2 } ) );
     SW_EXPECT_FALSE( grid.isRectInside( int2{ 3, 1 }, int2{ 2, 1 } ) );
+    // 원점 + 크기가 int32 를 넘어 음수로 감기는 발자국도 밖이다
+    SW_EXPECT_FALSE( grid.isRectInside( int2{ 2, 1 }, int2{ std::numeric_limits<int32>::max(), 1 } ) );
+    SW_EXPECT_FALSE( grid.isRectInside( int2{ std::numeric_limits<int32>::max(), 0 }, int2{ 1, 1 } ) );
 
     const GridTopology empty( -2, 5 );
     SW_EXPECT_EQUAL( 0, empty.getCellCount() );

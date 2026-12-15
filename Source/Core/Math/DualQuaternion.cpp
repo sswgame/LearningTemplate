@@ -94,10 +94,7 @@ namespace sw
 
     float3 DualQuaternion::transformDirection( const float3& direction ) const
     {
-        // v + 2 q.xyz × (q.xyz × v + w v) — `float4x4::makeFromQuaternion` 을 행벡터로 곱한 것과 같다.
-        const float3 axis{ _real._x, _real._y, _real._z };
-        const float3 inner = axis.cross( direction ) + direction * _real._w;
-        return direction + axis.cross( inner ) * 2.0f;
+        return _real.rotateVector( direction );
     }
 
     float3 DualQuaternion::transformPoint( const float3& point ) const

@@ -38,6 +38,15 @@ namespace sw
                     float2{MathUtil::max( minX, maxX ), MathUtil::max( minY, maxY )}
                 };
             }
+
+            /** @brief 칸 목록 @p listEntry 에서 @p handle 의 원소를 순서 없이 뺍니다. 없으면 뺄 것이 없다. */
+            template <typename TEntryList>
+            static void removeEntry( TEntryList& listEntry, SlotHandle handle )
+            {
+                const optional<size_t> index = VectorUtil::findIndexBy<&TEntryList::value_type::_handle>( listEntry, handle );
+                if ( index.has_value() )
+                    VectorUtil::removeAtSwap( listEntry, *index );
+            }
         };
 
         /**
@@ -141,19 +150,40 @@ namespace sw
         if ( _mapHandleBound.find( handle ) != _mapHandleBound.end() )
             remove( handle );
 
-        _mapHandleBound[handle] = SpatialHashGrid2DInternal::makeBounds( minX, minY, maxX, maxY );
+        const AABB2D bounds     = SpatialHashGrid2DInternal::makeBounds( minX, minY, maxX, maxY );
+        _mapHandleBound[handle] = bounds;
 
         const CellRange range = CellRange::fromBounds( minX, minY, maxX, maxY, _cellSize );
         if ( range.getCellCount() > kMaxHandleCellCount )
         {
             // 흩뿌리지 않는다. 이유는 `kMaxHandleCellCount` 참고. 질의가 이 목록을 함께 본다.
-            _listOversizedHandle.push_back( handle );
+            _listOversizedHandle.push_back( CellEntry{ handle, bounds } );
             return;
         }
 
-        range.forEachCell( [this, handle]( int32 cellX, int32 cellY )
+        range.forEachCell( [this, handle, &bounds]( int32 cellX, int32 cellY )
         {
-            _mapBucket[getCellKey( cellX, cellY )].push_back( handle );
+            _mapBucket[getCellKey( cellX, cellY )].push_back( CellEntry{ handle, bounds } );
+        } );
+    }
+
+    void SpatialHashGrid2D::refreshCellCopies( SlotHandle handle, const CellRange& range, const AABB2D& bounds )
+    {
+        if ( range.getCellCount() > kMaxHandleCellCount )
+        {
+            CellEntry* const pEntry = VectorUtil::findBy<&CellEntry::_handle>( _listOversizedHandle, handle );
+            if ( pEntry != nullptr )
+                pEntry->_bounds = bounds;
+            return;
+        }
+        range.forEachCell( [this, handle, &bounds]( int32 cellX, int32 cellY )
+        {
+            const auto bucketIt = _mapBucket.find( getCellKey( cellX, cellY ) );
+            if ( bucketIt == _mapBucket.end() )
+                return;
+            CellEntry* const pEntry = VectorUtil::findBy<&CellEntry::_handle>( bucketIt->second, handle );
+            if ( pEntry != nullptr )
+                pEntry->_bounds = bounds;
         } );
     }
 
@@ -169,7 +199,9 @@ namespace sw
             const CellRange newRange  = CellRange::fromBounds( minX, minY, maxX, maxY, _cellSize );
             if ( oldRange == newRange )
             {
+                // 칸이 든 경계 사본도 고친다. 질의는 사본으로 좁히므로 빼먹으면 옛 경계로 걸러진다.
                 boundIt->second = SpatialHashGrid2DInternal::makeBounds( minX, minY, maxX, maxY );
+                refreshCellCopies( handle, newRange, boundIt->second );
                 return;
             }
         }
@@ -189,7 +221,7 @@ namespace sw
         const CellRange range = CellRange::fromBounds( bounds._min._x, bounds._min._y, bounds._max._x, bounds._max._y, _cellSize );
         if ( range.getCellCount() > kMaxHandleCellCount )
         {
-            (void)VectorUtil::removeSingleSwap( _listOversizedHandle, handle ); // 없으면 뺄 것이 없다
+            SpatialHashGrid2DInternal::removeEntry( _listOversizedHandle, handle );
             return;
         }
 
@@ -199,9 +231,9 @@ namespace sw
             if ( bucketIt == _mapBucket.end() )
                 return;
 
-            auto& listHandle = bucketIt->second;
-            (void)VectorUtil::removeSingleSwap( listHandle, handle ); // 없으면 뺄 것이 없다
-            if ( listHandle.empty() )
+            auto& listEntry = bucketIt->second;
+            SpatialHashGrid2DInternal::removeEntry( listEntry, handle );
+            if ( listEntry.empty() )
                 _mapBucket.erase( bucketIt );
         } );
     }
@@ -231,14 +263,9 @@ namespace sw
         const float2  center{ centerX, centerY };
 
         const CellRange range = CellRange::fromBounds( centerX - radius, centerY - radius, centerX + radius, centerY + radius, _cellSize );
-        forEachCandidateHandle( range, [&]( SlotHandle handle )
+        forEachCandidateHandle( range, [&]( SlotHandle handle, const AABB2D& bounds )
         {
-            const auto boundIt = _mapHandleBound.find( handle );
-            if ( boundIt == _mapHandleBound.end() )
-                return;
-
-            const AABB2D& bounds     = boundIt->second;
-            const float2  closePoint = center.clamped( float2{ bounds._min._x, bounds._min._y }, float2{ bounds._max._x, bounds._max._y } );
+            const float2 closePoint = center.clamped( float2{ bounds._min._x, bounds._min._y }, float2{ bounds._max._x, bounds._max._y } );
             if ( float2::getDistanceSquared( center, closePoint ) <= radiusSq )
                 outListHandle.push_back( handle );
         } );
@@ -260,11 +287,10 @@ namespace sw
 
         // 그리드에 흩뿌리기에는 너무 큰 핸들은 어느 셀에도 없다. 다른 질의들처럼 항상 함께 본다.
         // 형제들이 그렇듯 여기도 좁힘을 거친다. 크다는 이유로 무조건 맞았다고 하지 않는다.
-        for ( const SlotHandle handle : _listOversizedHandle )
+        for ( const CellEntry& entry : _listOversizedHandle )
         {
-            const auto boundIt = _mapHandleBound.find( handle );
-            if ( boundIt != _mapHandleBound.end() && doesRayHitBounds( startX, startY, directionX, directionY, maxDist, boundIt->second ) )
-                outListHandle.push_back( handle );
+            if ( doesRayHitBounds( startX, startY, directionX, directionY, maxDist, entry._bounds ) )
+                outListHandle.push_back( entry._handle );
         }
 
         const CellRange startCell = CellRange::fromBounds( startX, startY, startX, startY, _cellSize );
@@ -310,14 +336,12 @@ namespace sw
 
             if ( bucketIt != _mapBucket.end() )
             {
-                for ( const SlotHandle handle : bucketIt->second )
+                for ( const CellEntry& entry : bucketIt->second )
                 {
                     // 좁힌다 — 지나간 셀의 핸들을 모두 담으면 광선이 스치지도 않은 것이 결과에 들어간다.
                     // 형제 둘(`queryAABB` · `queryCircle`)도 각자의 판정을 거친다.
-                    const auto boundIt = _mapHandleBound.find( handle );
-                    if ( boundIt != _mapHandleBound.end() &&
-                         doesRayHitBounds( startX, startY, directionX, directionY, maxDist, boundIt->second ) )
-                        outListHandle.push_back( handle );
+                    if ( doesRayHitBounds( startX, startY, directionX, directionY, maxDist, entry._bounds ) )
+                        outListHandle.push_back( entry._handle );
                 }
             }
 
