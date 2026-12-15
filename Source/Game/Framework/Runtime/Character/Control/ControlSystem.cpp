@@ -351,7 +351,7 @@ namespace sw
             return;
         ControlIntent commands{};
         commands._listCommandByte.swap( _listPendingCommandByte );
-        _history.record( _tick, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
+        _history.record( _tick, ControlIntentTrackKind::Command, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
     }
 
     bool ControlSystem::recordCommand( GameObject& target, const BitWriter& command )
@@ -419,14 +419,14 @@ namespace sw
     void ControlSystem::recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent )
     {
         if ( _bRecording == SW_TRUE )
-            _history.record( _tick, trackName, intent );
+            _history.record( _tick, ControlIntentTrackKind::GameModeInput, trackName, intent );
     }
 
     const ControlIntent* ControlSystem::findPlaybackIntent( const hashed_string& trackName ) const
     {
         if ( _pPlaybackHistory == nullptr )
             return nullptr;
-        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( trackName );
+        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( ControlIntentTrackKind::GameModeInput, trackName );
         return trackIndex.has_value() ? _pPlaybackHistory->findIntent( *trackIndex, _tick ) : nullptr;
     }
 

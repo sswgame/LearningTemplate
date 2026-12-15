@@ -250,8 +250,9 @@ SW_TEST_CASE( ControlIntentHistoryTest, TicksAccumulatePerPawn )
     history.record( 10, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
     history.record( 11, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
     SW_REQUIRE_EQUAL( 1, history.getTrackCount() );
-    SW_EXPECT_TRUE( history.findTrack( hashed_string( "Hero" ) ) == 0 );
-    SW_EXPECT_FALSE( history.findTrack( hashed_string( "Other" ) ).has_value() );
+    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Hero" ) ) == 0 );
+    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Other" ) ).has_value() );
+    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackKind::GameModeInput, hashed_string( "Hero" ) ).has_value() ); // 이름이 같아도 종류가 다르면 다른 트랙이다
 
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
@@ -614,7 +615,7 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     rig.update();
     system.setRecording( false );
     rig.update();
-    const optional<int32> track = system.getHistory().findTrack( hashed_string( "Hero" ) );
+    const optional<int32> track = system.getHistory().findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Hero" ) );
     SW_REQUIRE_TRUE( track.has_value() );
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( system.getHistory().copyTrack( *track, listIntent ) );

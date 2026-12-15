@@ -84,7 +84,7 @@ namespace sw
     bool IntentTrackControllerComponent::loadTrack( const ControlIntentHistory& history, const hashed_string& pawnName )
     {
         vector<ControlIntent> listIntent;
-        const optional<int32> trackIndex = history.findTrack( pawnName );
+        const optional<int32> trackIndex = history.findTrack( ControlIntentTrackKind::Pawn, pawnName );
         const bool            bLoaded    = trackIndex.has_value() && history.copyTrack( *trackIndex, listIntent );
         setTrack( listIntent );
         return bLoaded;

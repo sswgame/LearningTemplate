@@ -101,12 +101,14 @@ namespace sw
             const bool bHasIntent = history.findIntent( trackIndex, tick ) != nullptr;
             if ( bHasIntent == false && trackIndex >= nameThroughTrackCount )
                 continue;
-            const hashed_string& name      = history.getTrack( trackIndex )._pawnName;
-            const auto           found     = std::find_if( inoutListTrack.begin(), inoutListTrack.end(), [&name, tick]( const NamedTrack& track )
-                          { return track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
-            const size_t         fileIndex = static_cast<size_t>( found - inoutListTrack.begin() );
+            const ControlIntentTrack&    source    = history.getTrack( trackIndex );
+            const hashed_string&         name      = source._pawnName;
+            const ControlIntentTrackKind kind      = source._kind;
+            const auto                   found     = std::find_if( inoutListTrack.begin(), inoutListTrack.end(), [&name, kind, tick]( const NamedTrack& track )
+                                  { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
+            const size_t                 fileIndex = static_cast<size_t>( found - inoutListTrack.begin() );
             if ( found == inoutListTrack.end() )
-                inoutListTrack.push_back( NamedTrack{ name, 0, SW_FALSE } );
+                inoutListTrack.push_back( NamedTrack{ name, 0, kind, SW_FALSE } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
             if ( bHasIntent )
             {
@@ -130,6 +132,7 @@ namespace sw
                 return false;
             }
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
+            writer.writeVarUint( static_cast<uint64>( inoutListTrack[nameIndex]._kind ) );
         }
         writer.writeVarUint( intentCount );
         for ( int32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
