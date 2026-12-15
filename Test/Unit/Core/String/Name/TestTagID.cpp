@@ -43,6 +43,13 @@ SW_TEST_CASE( TagIDTest, SubtagFollowsParentLinks )
     SW_EXPECT_FALSE( weapons.isSubtagOf( weapon ) );
     SW_EXPECT_TRUE( TagRegistry::getParent( rifle ) == weapon );
     SW_EXPECT_FALSE( TagRegistry::getParent( TagRegistry::getParent( weapon ) ).isValid() );
+
+    // 목록 판정(잠금 한 번)은 태그마다 `isSubtagOf` 를 부른 것과 같다
+    const vector<TagID> listTag{ scoped, weapons };
+    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( listTag, weapon ) );
+    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( listTag, weapons ) );
+    SW_EXPECT_FALSE( TagRegistry::containsSelfOrDescendant( vector<TagID>{ weapons }, weapon ) );
+    SW_EXPECT_FALSE( TagRegistry::containsSelfOrDescendant( listTag, TagID{} ) );
 }
 
 /** @brief [TagIDTest] 선언 한 칸은 비지 않고 점을 담지 못한다 — 계층은 이름 글자가 아니라 선언의 나무(부모 태그)로 적는다 */
@@ -51,6 +58,20 @@ SW_TEST_CASE( TagIDTest, DeclarationNeedsPlainPart )
     SW_EXPECT_FALSE( TagRegistry::declare( TagID{}, "TagIDTestDotted.Part" ).has_value() );
     SW_EXPECT_FALSE( TagRegistry::declare( TagID{}, "" ).has_value() );
     SW_EXPECT_FALSE( TagRegistry::find( "TagIDTestDotted.Part" ).has_value() );
+}
+
+/** @brief [TagIDTest] 빈 이름의 철자 "None" 은 선언하지 못하고, 거절해도 표에 빈 철자 줄이 남지 않는다(다시 선언해도 같은 거절이다) */
+SW_TEST_CASE( TagIDTest, ReservedEmptyNameIsRejected )
+{
+    // 틀리면: 이름 풀이 돌려준 빈 철자를 표에 담아 둘째 선언이 AlreadyExists 로 진다.
+    const size_t countBefore = TagRegistry::getCount();
+    for ( const string_view reserved : { string_view( "None" ), string_view( "none" ), string_view( "None" ) } )
+    {
+        const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( TagID{}, reserved );
+        SW_REQUIRE_FALSE( declared.has_value() );
+        SW_EXPECT_TRUE( declared.error().kind() == ErrorKind::InvalidArgument );
+    }
+    SW_EXPECT_EQUAL( countBefore, TagRegistry::getCount() );
 }
 
 SW_TEST_FILE_END()
