@@ -253,9 +253,10 @@ namespace sw
         {
         }
 
-        ~RegistrationList() { unlink(); }
-
-    private:
+        /**
+         * @brief 모든 선택을 받는 빈 목록입니다(이름이 곧 id 인 칸이 자기 해제 함수를 줄 때 — `RegistrationSlot`).
+         * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다. 비었으면 목록이 그 항목을 뺀다.
+         */
         RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
             : RegistrationListBase( pListName )
             , _listItem{}
@@ -279,7 +280,8 @@ namespace sw
         {
         }
 
-    public:
+        ~RegistrationList() { unlink(); }
+
         /**
          * @brief 항목을 올립니다. 이름은 지금 복사합니다. 결과를 버릴 수 없습니다(`[[nodiscard]]`) — 거절을 로그로 남기기만 하려면 `addLogged` 를 씁니다.
          * @param name 찾기 · 중복 판정 · 정렬에 쓰는 이름입니다. 비어 있으면 이름으로 찾을 수 없고 이름 중복도 보지 않습니다.
@@ -795,12 +797,16 @@ namespace sw
     class LockedRegistrationList final : public LockedRegistrationListBase
     {
     public:
+        /** @brief `addSubscribed` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
+        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+
         /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자)입니다. */
         template <typename... TArgs>
         explicit LockedRegistrationList( TArgs&&... args )
             : LockedRegistrationListBase{}
             , _mutex{}
             , _list{ std::forward<TArgs>( args )... }
+            , _subscriptions{ SW_DELEGATE_METHOD( ReleaseFunction, &LockedRegistrationList::removeReleased, this ) }
         {
         }
 
@@ -841,6 +847,17 @@ namespace sw
             reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
+        /**
+         * @brief `addLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 잠금을 잡고 뺀다. 거절(`AlreadyPresent` 포함)이면 빈 구독입니다.
+         * @details 구독은 이 목록이 든다(안의 목록 것이 아니다). 그래서 `withLock` 으로 비운 목록(`clear`)은 이 구독을 무효로 만들지 않고, 그 뒤 풀리는 구독의 빼기는 할 일이 없다.
+         *          `withLock` 람다 안에서 이 구독을 풀지 않는다(같은 잠금을 다시 잡아 멈춘다).
+         */
+        [[nodiscard]] Subscription addSubscribed( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        {
+            if ( addLogged( pItem, pWhat, name, order ) != RegistrationResult::Added )
+                return {};
+            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
+        }
         /** @brief 잠금을 잡고 `RegistrationList::remove` 합니다. */
         [[nodiscard]] bool remove( const T* pItem )
         {
@@ -879,8 +896,14 @@ namespace sw
         bool   containsAddress( const void* pItem ) const override { return contains( static_cast<const T*>( pItem ) ); }
 
     private:
+        /** @brief `addSubscribed` 의 구독 해제입니다. 잠금을 잡고 그 항목을 뺀다. */
+        void removeReleased( T* pItem ) { (void)remove( pItem ); }
+
+    private:
         mutable mutex                         _mutex;
         RegistrationList<T, kDuplicatePolicy> _list;
+        /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+        SubscriptionList<T*> _subscriptions;
     };
 
     /**

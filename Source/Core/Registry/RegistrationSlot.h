@@ -27,7 +27,7 @@ namespace sw
     public:
         /** @param pSlotName 전역 열거 · 거절 로그에 나오는 칸 이름이고, 항목도 이 이름으로 목록에 오른다. 문자열 리터럴이어야 합니다. */
         explicit RegistrationSlot( const utf8* pSlotName )
-            : _list{ pSlotName, RegistrationOrder::Insertion, true }
+            : _list{ pSlotName, RegistrationOrder::Insertion, true, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
             , _pItem{ nullptr }
             , _generation{ 0 }
         {
@@ -50,6 +50,17 @@ namespace sw
             const RegistrationResult result = set( pItem );
             reportRegistrationRejected( result, pWhat, name );
             return result;
+        }
+
+        /**
+         * @brief 항목을 걸고 그 걸기를 소유하는 구독을 돌려줍니다. 구독이 풀리면 뗀다. 거절(`DuplicateName` · `NullItem`)이면 공용 오류 로그를 남기고 빈 구독입니다.
+         * @param pWhat 등록 대상의 영문 이름(문자열 리터럴)입니다. 같은 항목을 다시 걸면(`AlreadyPresent`) 빈 구독이다 — 먼저 받은 구독이 쥔다.
+         */
+        [[nodiscard]] Subscription bind( T* pItem, const utf8* pWhat )
+        {
+            Subscription subscription = _list.addSubscribed( pItem, pWhat, getListName() );
+            publish();
+            return subscription;
         }
 
         /** @brief 그 항목이 걸려 있으면 뗍니다. 뗐으면 true 입니다. 다른 항목은 건드리지 않습니다. */
@@ -87,6 +98,9 @@ namespace sw
             _pItem.store( _list.getCount() > 0 ? _list.getAt( 0 ) : nullptr, std::memory_order_release );
             _generation.store( _list.getGeneration(), std::memory_order_release );
         }
+
+        /** @brief `bind` 의 구독 해제입니다. 떼고 원자 사본도 고친다(목록의 기본 해제는 빼기만 해 `get` 이 뗀 항목을 남긴다). */
+        void releaseBound( T* pItem ) { (void)reset( pItem ); }
 
     private:
         RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)

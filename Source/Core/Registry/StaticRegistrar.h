@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectRegistrar.h"
 
 #include <type_traits>
@@ -185,6 +186,8 @@ namespace sw
      *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ModuleImageLoadScope`).
      *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다 — 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
      *          언리얼의 콘솔 변수 자동 등록 객체(생성자 등록 · 소멸자 해제)와 compiled-in 지연 등록(`FCompiledInDefer`)을 한 형식에 둔 자리다.
+     *          올리는 꼴은 둘이다. 올리기 · 내리기 함수 쌍(옛 꼴)이나, 등록을 소유하는 구독을 돌려주는 함수 하나(`SubscribeFunction`)다. 구독 꼴은 받은 구독을 들고
+     *          떼거나 사라질 때 놓는다. 거절이면 빈 구독이라 "거절된 등록은 내리지 않는다" 를 따로 기억하지 않는다. 사용처가 모두 구독 꼴로 옮겨지면 옛 꼴을 지운다.
      * @tparam TItem 등록 함수가 받는 항목입니다(대개 `const XRegistration*`, 함수 포인터도 된다).
      */
     template <typename TItem>
@@ -193,6 +196,8 @@ namespace sw
     public:
         using RegisterFunction   = bool ( * )( TItem item );
         using UnregisterFunction = void ( * )( TItem item );
+        /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려주는 함수입니다. 거절이면 빈 구독입니다(`NamedEntryRegistry::subscribeEntry`). */
+        using SubscribeFunction = Subscription ( * )( TItem item );
 
         /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `SourceLocation::current()` 로 받아 넘긴다 */
         StaticRegistrar( TItem item, RegisterFunction pRegister, UnregisterFunction pUnregister, SourceLocation site )
@@ -200,6 +205,22 @@ namespace sw
             , _item{ item }
             , _pRegister{ pRegister }
             , _pUnregister{ pUnregister }
+            , _pSubscribe{ nullptr }
+            , _subscription{}
+            , _bAttached{ SW_FALSE }
+        {
+            if ( isDeferred() == false )
+                attachNow();
+        }
+
+        /** @brief 구독 꼴입니다. @p pSubscribe 가 돌려준 구독을 들고, 떼거나 사라질 때 놓는다. @param site 위 생성자와 같다 */
+        StaticRegistrar( TItem item, SubscribeFunction pSubscribe, SourceLocation site )
+            : StaticRegistrarSite{ toAddress( item ), site }
+            , _item{ item }
+            , _pRegister{ nullptr }
+            , _pUnregister{ nullptr }
+            , _pSubscribe{ pSubscribe }
+            , _subscription{}
             , _bAttached{ SW_FALSE }
         {
             if ( isDeferred() == false )
@@ -227,12 +248,21 @@ namespace sw
         void attachNow()
         {
             beginRegistration();
-            _bAttached = _pRegister( _item ) ? SW_TRUE : SW_FALSE;
+            if ( _pSubscribe != nullptr )
+            {
+                _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
+                _subscription = _pSubscribe( _item );
+            }
+            else
+            {
+                _bAttached = _pRegister( _item ) ? SW_TRUE : SW_FALSE;
+            }
             endRegistration();
         }
 
         void detachNow()
         {
+            _subscription.reset();
             if ( _bAttached == SW_FALSE )
                 return;
             _bAttached = SW_FALSE;
@@ -240,10 +270,12 @@ namespace sw
         }
 
     private:
-        TItem              _item;        ///< 올릴 항목
-        RegisterFunction   _pRegister;   ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다)
-        UnregisterFunction _pUnregister; ///< 내리기 함수
-        mutable uint8      _bAttached;   ///< 올라 있는가 — 거절됐거나 뗐으면 내리지 않는다. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
+        TItem                _item;         ///< 올릴 항목
+        RegisterFunction     _pRegister;    ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다). 구독 꼴이면 nullptr
+        UnregisterFunction   _pUnregister;  ///< 내리기 함수. 구독 꼴이면 nullptr
+        SubscribeFunction    _pSubscribe;   ///< 구독 꼴의 올리기 함수. 옛 꼴이면 nullptr
+        mutable Subscription _subscription; ///< 구독 꼴의 등록. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
+        mutable uint8        _bAttached;    ///< 옛 꼴: 올라 있는가 — 거절됐거나 뗐으면 내리지 않는다. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
     };
 } // namespace sw
 
