@@ -215,6 +215,9 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getCachedShaderDefines(), expected ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( textured.get() );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), expected ) );
+    // 레이아웃 리플렉션도 같은 칸 수로 컴파일한다(웹 머티리얼 셰이더는 칸 수가 없으면 #error 다).
+    SW_EXPECT_EQUAL( size_t( 1 ), textured->getShaderLayoutDefines().size() );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), expected ) );
 
     shared_ptr<Material> plain = Material::create();
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );

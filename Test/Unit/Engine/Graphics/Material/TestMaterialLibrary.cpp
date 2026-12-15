@@ -119,7 +119,7 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
  * @brief [MaterialLibraryTest] terrain.hlsl 을 쓰는 엔진 머티리얼은 모두 정점 변형(MATERIAL_VERTEX_DEFORM)을 켠다
  * @details 셰이더 경로는 `_base` 로 물려받을 수 있어(terrain_geomorph) 글이 아니라 읽은 머티리얼로 가른다.
  *          terrain.hlsl 은 표면 변형 층으로 정점을 내린다 — 정의가 빠진 지형 머티리얼은 깊이 프리패스에 남아 내린 정점과 프리패스 깊이가 어긋난다.
- *          셰이더의 #error 로는 막지 않는다: 머티리얼 상수 레이아웃 리플렉션(`Material::reflectMaterialSchema`)이 정의 없이 컴파일해 그 컴파일이 실패하면
+ *          셰이더의 #error 로는 막지 않는다: 머티리얼 상수 레이아웃 리플렉션(`Material::reflectMaterialSchema`)은 텍스처 칸 수만 정의해 컴파일하므로(`getShaderLayoutDefines`) 그 컴파일이 실패하면
  *          머티리얼 바이트가 비워진다. 그래서 데이터(.material)에서 본다.
  */
 SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )
@@ -161,7 +161,7 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
 /**
  * @brief [MaterialLibraryTest] 환경 표면의 셰이딩 모델 선택 — 코트 값이 있으면 Clear Coat(MATERIAL_LOBE_COAT), 비등방 값이 있으면 Anisotropic(MATERIAL_LOBE_ANISOTROPY), 둘 다면 포워드 전용
  * @details 셰이더는 define 만 보고 값은 보지 못한다 — define 없이 값만 넣은 프리셋은 엽이 꺼진 채 기본 PBR 로 조용히 그려진다. 코트 + 비등방은 G버퍼 번호 하나에 들지 않아
- *          environment_surface.hlsl 의 G버퍼 #error 가 쿠킹을 멈추는데, 리플렉션 컴파일(define 없음)은 그 #error 에 닿지 않아(TerrainMaterialsDeformVertices 머리말) 데이터에서도 본다.
+ *          environment_surface.hlsl 의 G버퍼 #error 가 쿠킹을 멈추는데, 리플렉션 컴파일(텍스처 칸 수 define 만)은 그 #error 에 닿지 않아(TerrainMaterialsDeformVertices 머리말) 데이터에서도 본다.
  *          외형(appearance_lit.hlsl)은 코트를 늘 켜므로 비등방 짝만 본다.
  */
 SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
