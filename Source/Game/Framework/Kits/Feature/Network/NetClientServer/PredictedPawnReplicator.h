@@ -62,16 +62,16 @@ namespace sw
         void resetPrediction() { _prediction = ClientPrediction<TState, TInput>{}; }
 
         /**
-         * @brief 흐른 @p seconds 를 쌓아 이번 프레임에 돌 고정 틱 수를 냅니다. 상한을 넘게 밀린 시간은 버린다. 0 이하 · NaN 은 쌓지 않는다.
+         * @brief 흐른 @p seconds 를 쌓아 이번 프레임에 돌 고정 틱 수를 냅니다. 상한을 넘게 밀린 시간은 버린다. 0 이하 · NaN 은 쌓지 않고, `initialize` 전에는 늘 0 이다.
          * @details 시간은 정수 나노초로 쌓는다 — float 초를 쌓고 나누면 틱 경계 근처에서 나눗셈이 정수로 올림돼 남은 시간이 음수가 되거나, 빼기 반복과 나눗셈이 다른 틱 수를 낸다.
          *          정수 누적은 같은 프레임 시간 열에 늘 같은 틱 수를 내므로 서버 · 클라이언트 · 다시 돌리기가 같은 틱을 센다.
          */
         [[nodiscard]] int32 consumeTicks( float32 seconds )
         {
             const int64 frameNanoseconds = toNanoseconds( seconds );
-            if ( frameNanoseconds <= 0 )
-                return 0;
-            const int64 tickNanoseconds = _tickInterval.toNanoseconds();
+            const int64 tickNanoseconds  = _tickInterval.toNanoseconds();
+            if ( frameNanoseconds <= 0 || tickNanoseconds <= 0 )
+                return 0; // 간격은 `initialize` 가 받은 양수뿐이다. 받기 전(또는 거절한 뒤)에는 틱을 돌리지 않는다
             _accumulatedNanoseconds += frameNanoseconds;
             const int64 elapsedTicks = _accumulatedNanoseconds / tickNanoseconds;
             if ( elapsedTicks > kMaxTicksPerFrame )

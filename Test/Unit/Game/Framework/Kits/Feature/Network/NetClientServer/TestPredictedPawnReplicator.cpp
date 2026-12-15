@@ -41,7 +41,9 @@ namespace
 SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksCapPerFrame )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
+    SW_EXPECT_EQUAL( 0, replicator.consumeTicks( 1.0f ) ); // 간격을 받기 전에는 틱이 없다(0 간격으로 나누지 않는다)
     SW_EXPECT_FALSE( replicator.initialize( Duration::zero(), PredictionSmootherDesc{} ) );
+    SW_EXPECT_EQUAL( 0, replicator.consumeTicks( 1.0f ) ); // 거절한 간격도 쓰지 않는다
     SW_REQUIRE_TRUE( replicator.initialize( Duration::fromSeconds( 0.1f ), PredictionSmootherDesc{} ) );
     SW_EXPECT_EQUAL( 4, replicator.consumeTicks( 1.0f ) );
     SW_EXPECT_EQUAL( 0, replicator.consumeTicks( 0.05f ) );
