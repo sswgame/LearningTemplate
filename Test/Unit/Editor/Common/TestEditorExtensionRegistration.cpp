@@ -1,0 +1,111 @@
+// EditorExtensionRegistrarTest — 에디터 확장 등록자가 붙일 때 받은 구독을 들고, 떼거나 사라지면 줄을 빼며, 같은 id 로 거절된 등록자가 먼저 오른 줄을 건드리지 않는다.
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestEditorExtensionRegistration )
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
+{
+    struct EditorExtensionRegistrarTestInternal
+    {
+        static constexpr const utf8* kEntryID = "zztest.extensionregistrar";
+
+        // 종류는 그리기 함수 페이지다. 값 섹션이면 떼기 직전 훅(`onDetaching`)이 환경설정 파일에 쓰러 간다.
+        using Registrar = EditorExtensionRegistrar<EditorPreferencesRegistration>;
+        using Registry  = NamedEntryRegistry<EditorPreferencesRegistration>;
+
+        static void drawPage() {}
+
+        static EditorPreferencesRegistration makeRegistration()
+        {
+            return EditorPreferencesRegistration{ { kEntryID, 1000000 }, "ZzTest/ExtensionRegistrar", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, &EditorExtensionRegistrarTestInternal::drawPage, SW_TRUE };
+        }
+
+        /** @brief 등록자는 범위를 보지 않는다. 비어 있는 범위입니다. */
+        struct EmptyLocator final : ISubsystemLocator
+        {
+            void*                    findInScope( const uint64 /*typeHash*/ ) const override { return nullptr; }
+            const ISubsystemLocator* getParentScope() const override { return nullptr; }
+        };
+
+        /** @brief 만들 때 링크 목록에 달린 지역 등록자를 목록에서 다시 빼, 스택 객체가 목록에 남지 않게 합니다. */
+        struct HeadGuard
+        {
+            RegistrationChain<ModuleObjectRegistrar>& _chain{ ModuleObjectRegistrar::getChain() };
+            ModuleObjectRegistrar*                    _pSaved{ _chain.getHead() };
+
+            ~HeadGuard() { _chain.resetHead( _pSaved ); }
+        };
+    };
+} // namespace
+
+/** @brief [EditorExtensionRegistrar] 붙이면 목록에 오르고, 다시 붙여도 줄은 하나이며, 떼면 빠진다. 두 번 떼도 할 일이 없다. */
+SW_TEST_CASE( EditorExtensionRegistrar, AttachHoldsAndDetachReleases )
+{
+    using Internal = EditorExtensionRegistrarTestInternal;
+    Internal::HeadGuard          guard;
+    const Internal::EmptyLocator locator;
+    Internal::Registrar          registrar{ Internal::makeRegistration() };
+    SW_EXPECT_FALSE( registrar.isRegistered() );
+
+    registrar.attach( locator );
+    SW_EXPECT_TRUE( registrar.isRegistered() );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &registrar.getRegistration() );
+    registrar.attach( locator );
+    SW_EXPECT_TRUE( registrar.isRegistered() );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &registrar.getRegistration() );
+
+    const uint32 removalGeneration = Internal::Registry::getRemovalGeneration();
+    registrar.detach( locator );
+    SW_EXPECT_FALSE( registrar.isRegistered() );
+    SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
+    SW_EXPECT_TRUE( Internal::Registry::getRemovalGeneration() != removalGeneration ); // 떼기 안에서 빠져야 그 차례의 ObjectsDetached 알림이 본다
+    registrar.detach( locator );
+    SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
+}
+
+/** @brief [EditorExtensionRegistrar] 같은 id 로 거절된 둘째 등록자는 올라 있지 않고, 그것을 떼도 먼저 오른 줄은 남는다. */
+SW_TEST_CASE( EditorExtensionRegistrar, RefusedDuplicateLeavesFirstEntry )
+{
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
+    using Internal = EditorExtensionRegistrarTestInternal;
+    Internal::HeadGuard          guard;
+    const Internal::EmptyLocator locator;
+    Internal::Registrar          first{ Internal::makeRegistration() };
+    Internal::Registrar          second{ Internal::makeRegistration() };
+
+    first.attach( locator );
+    second.attach( locator ); // 겹친 id 라 거절된다
+    SW_EXPECT_TRUE( first.isRegistered() );
+    SW_EXPECT_FALSE( second.isRegistered() );
+
+    second.detach( locator );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &first.getRegistration() );
+    first.detach( locator );
+    SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
+}
+
+/** @brief [EditorExtensionRegistrar] 붙은 채 사라지면(모듈 경로 밖의 프로세스 끝) 줄이 목록에서 빠진다. */
+SW_TEST_CASE( EditorExtensionRegistrar, DestroyWhileAttachedRemovesEntry )
+{
+    using Internal = EditorExtensionRegistrarTestInternal;
+    Internal::HeadGuard          guard;
+    const Internal::EmptyLocator locator;
+    {
+        Internal::Registrar registrar{ Internal::makeRegistration() };
+        registrar.attach( locator );
+        SW_EXPECT_NOT_NULL( Internal::Registry::find( Internal::kEntryID ) );
+    }
+    SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
+}
+
+SW_TEST_FILE_END()

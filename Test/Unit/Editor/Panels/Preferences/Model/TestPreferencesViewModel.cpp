@@ -30,6 +30,8 @@ namespace
         EditorPreferencesRegistration _page;
         EditInteraction               _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
         PreferencesViewModel          _model;
+        Subscription                  _sectionSubscription; ///< 구독은 줄 다음에 선언한다 — 먼저 풀려 줄이 목록에서 빠진다
+        Subscription                  _pageSubscription;
 
         PreferencesViewModelTest()
             : _instance{
@@ -39,17 +41,15 @@ namespace
             _page{ { "zztest.page", 1000001 }, "ZzTest/Page", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, &PreferencesViewModelTest::drawPage, SW_TRUE },
             _interaction{ EditInteraction::Commit },
             _model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]()
-        { return _interaction; } ) }
+        { return _interaction; } ) },
+            _sectionSubscription{},
+            _pageSubscription{}
         {
-            s_changedCount = 0;
-            SW_EXPECT_TRUE( NamedEntryRegistry<EditorPreferencesRegistration>::registerEntry( &_section ) );
-            SW_EXPECT_TRUE( NamedEntryRegistry<EditorPreferencesRegistration>::registerEntry( &_page ) );
-        }
-
-        ~PreferencesViewModelTest()
-        {
-            NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_page );
-            NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_section );
+            s_changedCount       = 0;
+            _sectionSubscription = NamedEntryRegistry<EditorPreferencesRegistration>::subscribeEntry( &_section );
+            _pageSubscription    = NamedEntryRegistry<EditorPreferencesRegistration>::subscribeEntry( &_page );
+            SW_EXPECT_TRUE( _sectionSubscription.isActive() );
+            SW_EXPECT_TRUE( _pageSubscription.isActive() );
         }
 
         static void onChanged() { ++s_changedCount; }
@@ -121,7 +121,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, SectionRemovedByModuleUnloadIsNotHeld 
     (void)_model.refreshVisibleSections( "zztest/section" );
     SW_EXPECT_TRUE( _model.getSelected() == &_section );
 
-    NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_section );
+    _sectionSubscription.reset();
     (void)_model.refreshVisibleSections( "zztest/section" ); // 검색 글은 같고 등록 세대만 바뀌었다
 
     SW_EXPECT_NULL( _model.getSelected() );
