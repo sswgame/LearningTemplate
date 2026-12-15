@@ -57,7 +57,9 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _pushback{ 0.1f };  ///< 맞거나 막은 쪽이 밀려나는 거리
         uint16  _breakButtons{ 0 }; ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(속성 `breakButtons`)
-        uint8   _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기, 속성 `from`)
+        uint8   _postureMask{ 1 };  ///< `1 << FighterPosture` 값의 합(기본은 서기). 읽기가 `_listFrom` · `_stance` 에서 만든다
+        PROPERTY( Name = "from" )
+        vector<FighterPosture> _listFrom{}; ///< 기술을 낼 수 있는 자세 이름 목록(`from="Standing,Crouching"`). 비면 `_postureMask` 의 기본값이다
         PROPERTY()
         bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         PROPERTY()

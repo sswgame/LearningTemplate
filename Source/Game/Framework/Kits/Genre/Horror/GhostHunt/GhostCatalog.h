@@ -125,7 +125,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 가구를 뒤지는 방법입니다. */
+    /** @brief 가구를 뒤지는 방법입니다(`<Furniture search="Vacuum,Shake">` 의 이름이기도 하다). */
+    ENUM()
     enum class GhostSearchMode : uint8
     {
         Vacuum = 0, ///< 빨아들이기이다(커튼, 식탁보)
@@ -144,8 +145,10 @@ namespace sw
         hashed_string _room{};
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{};
-        bool          _bVacuum{ true };
-        bool          _bShake{ true };
+        PROPERTY( Name = "search" )
+        vector<GhostSearchMode> _listSearch{}; ///< 적었으면 그 방법만 된다(비면 둘 다). 읽기가 아래 두 깃발을 만든다
+        bool                    _bVacuum{ true };
+        bool                    _bShake{ true };
     };
 } // namespace sw
 

@@ -13,6 +13,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -396,7 +397,11 @@ namespace sw::editor
     bool ReflectedXMLDocument::commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )
     {
         using Internal = ReflectedXMLDocumentInternal;
+        // 손 읽기 칸(`PROPERTY( HandRead )`)은 글 꼴이 주인 것이라 반사 글로 고쳐 쓰면 다음 읽기가 못 읽는다.
+        const bool bHandRead = property._metadata->_bHandRead == SW_TRUE;
         if ( isEditable() == false || pItem == nullptr )
+            return false;
+        if ( bHandRead )
             return false;
         const utf8*              pName       = property._name.c_str();
         const string             itemText    = XMLSerializer::serialize( pItem, itemType );

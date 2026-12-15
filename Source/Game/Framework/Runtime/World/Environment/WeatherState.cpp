@@ -55,8 +55,8 @@ namespace sw
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<WeatherDef> weatherRead = XMLFields::readProperties<WeatherDef>( node, context, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
-        WeatherDef&                    weather     = weatherRead._value;                                                    // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        PropertyReadResult<WeatherDef> weatherRead = XMLFields::readProperties<WeatherDef>( node, context ); // 칸 · 범위는 WeatherDef 의 PROPERTY
+        WeatherDef&                    weather     = weatherRead._value;                                     // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                           bValid      = weatherRead._bValid;
         const utf8*                    pID         = weather._id.c_str();
         if ( bValid && weather._maxDuration < weather._minDuration )

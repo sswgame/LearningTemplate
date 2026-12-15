@@ -2,12 +2,11 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 
-#include "Core/String/StringUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -60,30 +59,19 @@ namespace sw
 
     bool RTSCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<RTSUnitDef> unitRead = XMLFields::readProperties<RTSUnitDef>( node, context, { "targets" } );
-        RTSUnitDef&                    def      = unitRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                           bValid   = unitRead._bValid;
-        // 공격 대상은 적었으면 그것만이다(적지 않으면 지상). 모르는 이름은 오류다.
-        const string_view targets = node.getAttributeText( "targets" );
-        if ( targets.empty() == false )
+        auto [def, bValid] = XMLFields::readProperties<RTSUnitDef>( node, context );
+        // 공격 대상은 적었으면 그것만이다(적지 않으면 지상). 모르는 이름은 목록 칸 읽기가 오류로 남긴다.
+        const bool bTargetsWritten = node.findAttribute( XMLFields::getFieldAttributeName( def, def._listTarget ).c_str() ) != nullptr;
+        const bool bTargetsEmpty   = bTargetsWritten && def._listTarget.empty(); // 구분자만 적으면 아무것도 공격하지 못한다
+        if ( bValid && bTargetsEmpty )
         {
-            def._bTargetsGround = false;
-            StringUtil::forEachToken( targets, XMLReadUtil::kListSeparators, [&]( string_view token )
-            {
-                if ( StringUtil::equals( token, string_view( "Ground" ) ) )
-                {
-                    def._bTargetsGround = true;
-                }
-                else if ( StringUtil::equals( token, string_view( "Air" ) ) )
-                {
-                    def._bTargetsAir = true;
-                }
-                else
-                {
-                    context.addError( "RTSCatalog.UnknownTargetGroundAir", "'%#' has an unknown target '%#' (Ground, Air)", def._id.c_str(), token );
-                    bValid = false;
-                }
-            } );
+            context.addError( "RTSCatalog.TargetsEmpty", "'%#' has an empty targets list (Ground, Air)", def._id.c_str() );
+            bValid = false;
+        }
+        if ( def._listTarget.empty() == false )
+        {
+            def._bTargetsGround = VectorUtil::contains( def._listTarget, RTSAttackTarget::Ground );
+            def._bTargetsAir    = VectorUtil::contains( def._listTarget, RTSAttackTarget::Air );
         }
         // 건물과 자원의 몸 반지름은 막는 셀(`footprint`)이 정한다 — 두 값이 어긋나지 않게 데이터에 따로 적지 않는다.
         if ( def._kind != RTSUnitKind::Unit )

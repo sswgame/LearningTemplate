@@ -154,9 +154,12 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            const PropertyInfo& prop  = listProperty[propIndex];
-            const JSONValue     field = object.get( key );
-            listWritten[propIndex]    = 1;
+            const PropertyInfo& prop = listProperty[propIndex];
+            // `PROPERTY( HandRead )` 칸은 키만 이 형식의 칸으로 받고 값은 주인의 손 코드가 읽는다(`XMLFields::readProperties` 와 같은 규칙).
+            if ( prop._metadata->_bHandRead == SW_TRUE )
+                continue;
+            const JSONValue field  = object.get( key );
+            listWritten[propIndex] = 1;
             // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 오류 글에 값을 실으면 로그에 비밀이 남는다.
             const optional<bool> secretRead = field.readSecretField( prop._typeName, prop.getRawPointer( pInstance ) );
             if ( secretRead.has_value() )
@@ -250,7 +253,7 @@ namespace sw
         for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
         {
             const string& keyName   = listKeyName[propIndex];
-            const bool    bHandRead = VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
+            const bool    bHandRead = listProperty[propIndex]._metadata->_bHandRead == SW_TRUE || VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
                { return hashed_string::matchesWrittenName( keyName, handRead ); } );
             if ( listWritten[propIndex] != 0 || bHandRead )
                 continue;

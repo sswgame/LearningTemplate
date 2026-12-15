@@ -81,7 +81,7 @@ namespace sw
         for ( XMLNode node = treeNode.findChild( "Skill" ); node; node = node.findNextSibling( "Skill" ) )
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
-            PropertyReadResult<SkillDef> skillRead = XMLFields::readProperties<SkillDef>( node, context, { "requires" } );
+            PropertyReadResult<SkillDef> skillRead = XMLFields::readProperties<SkillDef>( node, context );
             SkillDef&                    skill     = skillRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
             bool                         bValid    = skillRead._bValid;
             if ( skill._id.empty() )

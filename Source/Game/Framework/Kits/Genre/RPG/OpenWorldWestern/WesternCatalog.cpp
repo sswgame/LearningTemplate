@@ -3,8 +3,8 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -47,38 +47,6 @@ namespace sw
                 }
                 outListScale.assign( { scales._x, scales._y, scales._z, scales._w } );
                 return true;
-            }
-
-            /** @brief `sizes="Small,Medium"` 를 크기 비트로 읽습니다. 적지 않으면 모든 크기(스키마 초기값)이고, 모르는 이름은 오류입니다. */
-            [[nodiscard]] static bool readSizeMask( const XMLNode& node, ValidationContext& context, uint8& inoutMask )
-            {
-                const string_view sizes = node.getAttributeText( "sizes" );
-                if ( sizes.empty() )
-                    return true;
-                uint8 mask   = 0;
-                bool  bValid = true;
-                StringUtil::forEachToken( sizes, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    if ( StringUtil::equals( token, string_view( "Small" ) ) )
-                    {
-                        mask |= 1u << static_cast<uint32>( WesternAnimalSize::Small );
-                    }
-                    else if ( StringUtil::equals( token, string_view( "Medium" ) ) )
-                    {
-                        mask |= 1u << static_cast<uint32>( WesternAnimalSize::Medium );
-                    }
-                    else if ( StringUtil::equals( token, string_view( "Large" ) ) )
-                    {
-                        mask |= 1u << static_cast<uint32>( WesternAnimalSize::Large );
-                    }
-                    else
-                    {
-                        context.addError( "WesternCatalog.HuntWeaponSizesUnknownSize", "<HuntWeapon sizes> has an unknown size '%#' (Small, Medium, Large)", token );
-                        bValid = false;
-                    }
-                } );
-                inoutMask = mask;
-                return bValid;
             }
         };
     } // namespace
@@ -147,9 +115,24 @@ namespace sw
 
     bool WesternHuntWeaponFragment::load( const XMLNode& node, ValidationContext& context )
     {
-        auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context, { "sizes" } );
+        auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context );
         *this                          = std::move( fragment );
-        return bFragmentRead && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
+        const bool bSizesWritten       = node.findAttribute( XMLFields::getFieldAttributeName( *this, _listSize ).c_str() ) != nullptr;
+        const bool bSizesEmpty         = bSizesWritten && _listSize.empty(); // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
+        if ( bFragmentRead && bSizesEmpty )
+        {
+            context.addError( "WesternCatalog.HuntWeaponSizesEmpty", "<HuntWeapon sizes> is empty (Small, Medium, Large)" );
+            return false;
+        }
+        if ( _listSize.empty() == false )
+        {
+            _sizeMask = 0;
+            for ( const WesternAnimalSize size : _listSize )
+            {
+                _sizeMask = static_cast<uint8>( _sizeMask | EnumUtil::bit<uint32>( size ) );
+            }
+        }
+        return bFragmentRead;
     }
 
     XMLElementReadResult WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

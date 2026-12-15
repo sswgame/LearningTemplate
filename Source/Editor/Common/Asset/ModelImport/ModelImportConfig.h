@@ -97,8 +97,9 @@ namespace sw::editor
         FractureSettings _fracture{}; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
         PROPERTY()
         ModelImportImpostorRule _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
-        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 손으로 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
-        vector<ModelImportLODRule> _listLOD;
+        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 `ModelImportConfig::parseLODKeys` 가 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
+        PROPERTY( HandRead, Name = "lods" )
+        vector<ModelImportLODRule> _listLOD{};
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
         float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
@@ -133,8 +134,7 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved         : 2;
 
         ModelImportRule()
-            : _listLOD{}
-            , _bImportAnimations{ SW_TRUE }
+            : _bImportAnimations{ SW_TRUE }
             , _bImportAttachments{ SW_TRUE }
             , _bImportMaterials{ SW_TRUE }
             , _bPartialSkeleton{ SW_FALSE }

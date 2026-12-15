@@ -140,6 +140,17 @@ namespace sw
         string _oppositeOf{};
         PROPERTY( Tooltip = "Remembered number (Store as) that increaseBy counts from - the value must be at least that number plus increaseBy" )
         string _increaseFrom{};
+        // 수 비교 속성은 실패 글에 적힌 글 그대로 실으려고 `AutomationStepArgsUtil::parseNumberComparison` · `matchesIncrease` 가 원문으로 읽는다.
+        PROPERTY( HandRead )
+        string _equals{};
+        PROPERTY( HandRead )
+        string _near{};
+        PROPERTY( HandRead )
+        string _atLeast{};
+        PROPERTY( HandRead )
+        string _atMost{};
+        PROPERTY( HandRead )
+        string _increaseBy{};
     };
 
     /** @brief `WaitUntil` 의 시한 칸(`Expect` 칸에 더해진다)입니다. 셋 중 하나만 적습니다. */

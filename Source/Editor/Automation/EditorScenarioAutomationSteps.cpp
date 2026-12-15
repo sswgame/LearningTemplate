@@ -457,12 +457,12 @@ namespace sw::editor
              */
             static bool runHover( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                if ( step.findAttribute( "release" ) != nullptr )
+                const EditorHoverParams params = step.readValidatedProperties<EditorHoverParams>();
+                if ( params._release.has_value() )
                 {
                     EditorAutomationInput::releaseMouseHold();
                     return true;
                 }
-                const EditorHoverParams params = step.readValidatedProperties<EditorHoverParams>( { "release" } );
                 (void)reportUnreachableMark( runner, step, params._mark, params._anchor ); // 닿으면 입구가 붙잡은 채로 둔다 — 가려졌으면 덮은 창의 툴팁을 기대와 견주지 않게 실패로 적는다
                 return true;
             }

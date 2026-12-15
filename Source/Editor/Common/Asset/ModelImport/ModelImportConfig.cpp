@@ -186,7 +186,7 @@ namespace sw::editor
 
     bool ModelImportConfig::readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source )
     {
-        bool bRead = JSONFields::overlayProperties( ruleValue, inoutRule, source, { "lods" } ); // .meta 덮어쓰기가 고른 규칙 위에 얹는다
+        bool bRead = JSONFields::overlayProperties( ruleValue, inoutRule, source ); // .meta 덮어쓰기가 고른 규칙 위에 얹는다
         if ( ruleValue.has( "fracture" ) )
             inoutRule._bFracture = SW_TRUE;
         if ( ruleValue.has( "impostor" ) )

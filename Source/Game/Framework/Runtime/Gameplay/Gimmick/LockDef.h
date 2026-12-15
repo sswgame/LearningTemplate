@@ -43,7 +43,8 @@ namespace sw
         PROPERTY()
         string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `flag(hasHookshot)`, `flag(bombs)>=1`). 그냥 이름은 읽기 오류다
         ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식(빈 식은 참)
-        vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`, 손으로 읽는다)
+        PROPERTY( HandRead, Name = "code" )
+        vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`). 빈 글 · 자리 검사가 있어 `load` 가 손으로 읽는다
         PROPERTY( Name = "attempts", Min = 0 )
         int32 _maxAttempts{ 0 }; ///< 다이얼 시도 상한. 0 이면 제한이 없고, 넘으면 잠겨 버린다
         PROPERTY()

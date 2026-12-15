@@ -4,7 +4,6 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -12,6 +11,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -45,12 +45,12 @@ namespace sw
                 { return readWeapon( node, context ); } );
             }
 
-            /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>` 이고 적지 않으면 형태의 초기값입니다. */
-            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, ValidationContext& context, MechModeDef& outMode )
+            /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>`(@p speed)이고 적지 않으면 형태의 초기값입니다. */
+            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, const optional<float32>& speed, ValidationContext& context, MechModeDef& outMode )
             {
-                outMode._id       = hashed_string( "default" );
-                const bool bValid = node.readAttributeInRange( "speed", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outMode._speed, context );
-                return readWeapons( node, context, outMode ) && bValid;
+                outMode._id    = hashed_string( "default" );
+                outMode._speed = speed.value_or( outMode._speed );
+                return readWeapons( node, context, outMode );
             }
         };
     } // namespace
@@ -98,14 +98,10 @@ namespace sw
 
     bool MechCatalog::parseRangeClass( string_view text, MechRangeClass& outRangeClass )
     {
-        if ( StringUtil::equals( text, string_view( "Near" ) ) )
-            outRangeClass = MechRangeClass::Near;
-        else if ( StringUtil::equals( text, string_view( "Mid" ) ) )
-            outRangeClass = MechRangeClass::Mid;
-        else if ( StringUtil::equals( text, string_view( "Far" ) ) )
-            outRangeClass = MechRangeClass::Far;
-        else
+        const optional<MechRangeClass> rangeClass = tryParseEnum<MechRangeClass>( text );
+        if ( rangeClass.has_value() == false )
             return false;
+        outRangeClass = *rangeClass;
         return true;
     }
 
@@ -146,10 +142,10 @@ namespace sw
     bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )
     {
         using Internal     = MechCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<MechDef>( node, context, { "speed" } );
+        auto [def, bValid] = XMLFields::readProperties<MechDef>( node, context );
         if ( node.findChild( "Mode" ) )
         {
-            if ( node.findAttribute( "speed" ) != nullptr )
+            if ( def._singleModeSpeed.has_value() )
             {
                 context.addError( "MechCatalog.MechIdSpeedBelongs", "<Mech id=\"%#\" speed> belongs to each <Mode> when the mech has modes", def._id.c_str() );
                 bValid = false;
@@ -169,7 +165,7 @@ namespace sw
         else
         {
             MechModeDef mode;
-            bValid = Internal::readDefaultMode( node, context, mode ) && bValid;
+            bValid = Internal::readDefaultMode( node, def._singleModeSpeed, context, mode ) && bValid;
             def._listMode.push_back( mode );
         }
         if ( bValid == false )

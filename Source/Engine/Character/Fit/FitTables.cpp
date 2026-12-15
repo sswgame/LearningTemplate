@@ -97,10 +97,9 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Region" ) )
             {
-                BodyRegionDef region = reader.readProperties<BodyRegionDef>( child, { "bones" } )._value;
-                reader.readAttribute( child, "bones", Requirement::Optional, region._listBone ); // 이름 목록 글이라 손으로 푼다
-                const bool bHasBones = region._listBone.empty() == false;
-                const bool bHasGroup = region._group.empty() == false;
+                BodyRegionDef region    = reader.readProperties<BodyRegionDef>( child )._value;
+                const bool    bHasBones = region._listBone.empty() == false;
+                const bool    bHasGroup = region._group.empty() == false;
                 if ( bHasBones == bHasGroup )
                     reader.addError( "Character.FitRegionSourceInvalid", child, "needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)" );
                 if ( region._name.empty() )
@@ -144,7 +143,7 @@ namespace sw
         }
         for ( const XMLNode& node : listInteractionNode )
         {
-            FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node, { "args" } )._value; // 인자(`args`)는 `이름=수` 목록 글이라 손으로 푼다
+            FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node )._value; // 인자(`args`)는 HandRead 칸이라 아래에서 푼다
             FitTablesInternal::readArguments( node, reader, interaction._listArgument );
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
             {

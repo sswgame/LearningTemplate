@@ -21,7 +21,7 @@ namespace sw
 
     bool LockDef::load( const XMLNode& node, ValidationContext& context )
     {
-        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context, { "code" } );
+        auto [lock, bRead] = XMLFields::readProperties<LockDef>( node, context );
         *this              = std::move( lock );
         bool bValid        = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() ) && bRead; // 람다가 잡으므로 구조적 바인딩이 아닌 변수다(C++17)
         _listDigit.clear();

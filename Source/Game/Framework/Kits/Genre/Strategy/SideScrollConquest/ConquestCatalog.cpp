@@ -129,7 +129,7 @@ namespace sw
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
     {
-        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context, { "garrison" } );
+        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context );
         bValid              = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context, site._id ) && bValid;
         // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
         if ( site._owner == kNoTeam && site._listGarrison.empty() == false )

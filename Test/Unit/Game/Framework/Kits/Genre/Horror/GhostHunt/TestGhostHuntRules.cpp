@@ -397,7 +397,8 @@ SW_TEST_CASE( GhostHuntTest, CatalogReportsBooInUnknownFurniture )
  */
 SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownSearchMode )
 {
-    SW_EXPECT_LOG( "GhostCatalog.FurnitureUnknownSearchMode" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // `search` 는 `GhostSearchMode` 목록 칸이다
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     GhostCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" search="Kick"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findFurniture( "a" ) == nullptr );

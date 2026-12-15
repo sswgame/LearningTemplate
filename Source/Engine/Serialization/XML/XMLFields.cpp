@@ -118,8 +118,9 @@ namespace sw
             {
                 if ( hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
-                pFound                 = &listProperty[propIndex];
-                listWritten[propIndex] = 1;
+                pFound = &listProperty[propIndex];
+                // `PROPERTY( HandRead )` 칸은 이름만 이 형식의 칸으로 받는다. 값 · 기본값 되돌리기 · 범위는 주인의 손 코드가 맡는다.
+                listWritten[propIndex] = pFound->_metadata->_bHandRead == SW_TRUE ? uint8{ 0 } : uint8{ 1 };
             }
             if ( pFound == nullptr )
             {
@@ -127,6 +128,8 @@ namespace sw
                 bOk = false;
                 continue;
             }
+            if ( pFound->_metadata->_bHandRead == SW_TRUE )
+                continue;
             const utf8* const pValue = attribute.getValue() != nullptr ? attribute.getValue() : "";
             // 목록 칸은 속성 하나에 낱말을 잇는다(`days="Mon, Tue"`, `times="60, 120"`) — 데이터가 쓰는 구분자를 모두 받는다.
             const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( *pFound, serializeContext );
@@ -156,7 +159,7 @@ namespace sw
                 const string&       attributeName = listAttributeName[propIndex];
                 const bool          bHandRead     = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() ) );
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead;
+                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead || prop._metadata->_bHandRead == SW_TRUE;
                 const bool          bList         = prop._bIsContainer == SW_TRUE && bOptional == false;
                 if ( bAlreadyRead || bList )
                     continue;
@@ -229,8 +232,9 @@ namespace sw
         {
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
-            const bool bList     = prop._bIsContainer == SW_TRUE && bOptional == false;
-            if ( bList || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+            // 손 읽기 칸은 글 꼴도 주인 것이라 손 쓰기가 맡는다. 반사 글로 쓰면 손 읽기가 그 글을 못 읽는다.
+            const bool bNotAttribute = ( prop._bIsContainer == SW_TRUE && bOptional == false ) || prop._metadata->_bHandRead == SW_TRUE;
+            if ( bNotAttribute || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
                 continue;
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;

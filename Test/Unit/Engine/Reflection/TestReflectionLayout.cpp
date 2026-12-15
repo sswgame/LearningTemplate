@@ -975,6 +975,41 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 }
 
 /**
+ * @brief [ReflectionContainersTest] `PROPERTY( HandRead )` 칸은 스키마 읽기가 이름만 받고 값 · 기본값 되돌리기를 건너뛰며, 스키마 쓰기도 쓰지 않는다
+ * @details 결함이면 손 꼴 글(`layout="grid 3x2"`)이 읽지 못한 값 오류가 되거나, 손 코드가 먼저 넣은 값이 기본값으로 지워지거나, 쓰기가 손 읽기가 못 읽는 반사 글을 낸다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.appendAttribute( "layout", "grid 3x2" );
+    root.appendAttribute( "count", "3" );
+
+    const sw::HandReadSubject defaults{};
+    const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
+    sw::ValidationContext     context( "Row" );
+    sw::HandReadSubject       read{};
+    read._layout = 7;
+    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &read, &defaults, typeInfo, context ) );
+    SW_EXPECT_EQUAL( 7, read._layout );
+    SW_EXPECT_EQUAL( 3, read._count );
+
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_TRUE( writtenRoot.findAttribute( "layout" ) == nullptr );
+    SW_EXPECT_TRUE( writtenRoot.findAttribute( "count" ) != nullptr );
+
+    sw::JSONDocument json;
+    SW_REQUIRE_TRUE( json.parse( R"({ "layout": "grid 3x2", "count": 4 })" ) );
+    sw::HandReadSubject jsonRead{};
+    jsonRead._layout = 7;
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( json.getRoot(), &jsonRead, &defaults, typeInfo, "Row" ) );
+    SW_EXPECT_EQUAL( 7, jsonRead._layout );
+    SW_EXPECT_EQUAL( 4, jsonRead._count );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기와 손 읽기 키만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )

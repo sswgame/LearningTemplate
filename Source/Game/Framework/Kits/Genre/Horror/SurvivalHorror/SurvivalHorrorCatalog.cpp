@@ -137,7 +137,7 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
-        auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context, { "links" } );
+        auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context );
         bValid                   = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context, deduction._id ) && bValid;
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
