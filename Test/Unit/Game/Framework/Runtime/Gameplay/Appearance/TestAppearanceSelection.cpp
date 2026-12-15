@@ -1,6 +1,8 @@
 // AppearanceSelectionTest — 외형 선택: 담기 · 부분 선택 · 펼치기(지워진 값 · 잠긴 아이템의 되돌림), 프리셋으로 바꾸기, 비트 코덱과 공유 코드(nogpu).
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
