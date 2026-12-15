@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/ITextShaper.h"
@@ -230,10 +231,10 @@ namespace sw
             FT_BBox box{};
             FT_Outline_Get_CBox( &pSlot->outline, &box );
             const int32 spread = static_cast<int32>( params._spreadPx );
-            const int32 left   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( fromFixed26Dot6( box.xMin ) ) ) - spread;
-            const int32 right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ) ) + spread;
-            const int32 bottom = MathUtil::roundToIntClamped<int32>( MathUtil::floor( fromFixed26Dot6( box.yMin ) ) ) - spread;
-            const int32 top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ) ) + spread;
+            const int32 left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
+            const int32 right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            const int32 bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
+            const int32 top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
             MSDFParams  msdfParams{};
             msdfParams._width   = static_cast<uint32>( right - left );
             msdfParams._height  = static_cast<uint32>( top - bottom );

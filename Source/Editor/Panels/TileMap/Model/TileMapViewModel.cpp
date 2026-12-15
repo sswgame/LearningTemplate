@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
@@ -906,7 +907,7 @@ namespace sw::editor
     {
         if ( cellSize <= 0.0f )
             return int2{ -1, -1 };
-        return int2{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( localX / cellSize ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( localY / cellSize ) ) };
+        return int2{ GridTopology::floorToCoordinate( localX / cellSize ), GridTopology::floorToCoordinate( localY / cellSize ) };
     }
 
     TileCellRange TileMapViewModel::computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height )

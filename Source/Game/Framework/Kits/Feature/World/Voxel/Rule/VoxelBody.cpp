@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
@@ -78,12 +79,12 @@ namespace sw
     bool VoxelBody::isBlockedAt( const VoxelWorld& world, const float3& position ) const
     {
         const float32 skin = VoxelBodyInternal::kSkin;
-        const int32   minX = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._x - _settings._halfWidth + skin ) );
-        const int32   maxX = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._x + _settings._halfWidth - skin ) );
-        const int32   minY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._y + skin ) );
-        const int32   maxY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._y + _settings._height - skin ) );
-        const int32   minZ = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._z - _settings._halfWidth + skin ) );
-        const int32   maxZ = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._z + _settings._halfWidth - skin ) );
+        const int32   minX = GridTopology::floorToCoordinate( position._x - _settings._halfWidth + skin );
+        const int32   maxX = GridTopology::floorToCoordinate( position._x + _settings._halfWidth - skin );
+        const int32   minY = GridTopology::floorToCoordinate( position._y + skin );
+        const int32   maxY = GridTopology::floorToCoordinate( position._y + _settings._height - skin );
+        const int32   minZ = GridTopology::floorToCoordinate( position._z - _settings._halfWidth + skin );
+        const int32   maxZ = GridTopology::floorToCoordinate( position._z + _settings._halfWidth - skin );
         for ( int32 y = minY; y <= maxY; ++y )
         {
             for ( int32 z = minZ; z <= maxZ; ++z )
@@ -100,9 +101,9 @@ namespace sw
 
     void VoxelBody::integrate( const VoxelWorld& world, const float3& wishDirection, bool bJump, bool bSprint, float32 deltaTime )
     {
-        const int32 waistY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._y + _settings._height * 0.4f ) );
+        const int32 waistY = GridTopology::floorToCoordinate( _position._y + _settings._height * 0.4f );
         _bInWater          = ( _waterBlock != kVoxelAirBlock &&
-                      world.getBlock( MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._x ) ), waistY, MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._z ) ) ) == _waterBlock )
+                      world.getBlock( GridTopology::floorToCoordinate( _position._x ), waistY, GridTopology::floorToCoordinate( _position._z ) ) == _waterBlock )
                                ? SW_TRUE
                                : SW_FALSE;
 

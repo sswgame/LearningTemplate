@@ -102,10 +102,10 @@ namespace sw
         const float32      texelRadius = uvRadius * resolution;
         const float32      centerX     = uvCenter._x * resolution;
         const float32      centerY     = uvCenter._y * resolution;
-        const int32        minX        = MathUtil::max( 0, MathUtil::roundToIntClamped<int32>( MathUtil::floor( centerX - texelRadius - 1.0f ) ) );
-        const int32        maxX        = MathUtil::min( static_cast<int32>( _resolution ) - 1, MathUtil::roundToIntClamped<int32>( MathUtil::floor( centerX + texelRadius + 1.0f ) ) );
-        const int32        minY        = MathUtil::max( 0, MathUtil::roundToIntClamped<int32>( MathUtil::floor( centerY - texelRadius - 1.0f ) ) );
-        const int32        maxY        = MathUtil::min( static_cast<int32>( _resolution ) - 1, MathUtil::roundToIntClamped<int32>( MathUtil::floor( centerY + texelRadius + 1.0f ) ) );
+        const int32        minX        = MathUtil::max( 0, GridTopology::floorToCoordinate( centerX - texelRadius - 1.0f ) );
+        const int32        maxX        = MathUtil::min( static_cast<int32>( _resolution ) - 1, GridTopology::floorToCoordinate( centerX + texelRadius + 1.0f ) );
+        const int32        minY        = MathUtil::max( 0, GridTopology::floorToCoordinate( centerY - texelRadius - 1.0f ) );
+        const int32        maxY        = MathUtil::min( static_cast<int32>( _resolution ) - 1, GridTopology::floorToCoordinate( centerY + texelRadius + 1.0f ) );
         const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
         uint32             changedCount = 0;
         for ( int32 texelY = minY; texelY <= maxY; ++texelY )

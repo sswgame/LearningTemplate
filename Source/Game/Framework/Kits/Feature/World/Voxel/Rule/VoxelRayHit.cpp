@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
@@ -47,8 +48,8 @@ namespace sw
             return false;
         const float3 dir = direction * ( 1.0f / length );
 
-        VoxelCoord cell{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._y ) ),
-                         MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._z ) ) };
+        VoxelCoord cell{ GridTopology::floorToCoordinate( origin._x ), GridTopology::floorToCoordinate( origin._y ),
+                         GridTopology::floorToCoordinate( origin._z ) };
         int32      stepX  = 0;
         int32      stepY  = 0;
         int32      stepZ  = 0;

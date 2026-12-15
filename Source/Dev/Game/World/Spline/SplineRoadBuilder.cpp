@@ -425,10 +425,10 @@ namespace sw
             const float32     minZ       = MathUtil::min( from._position._z, to._position._z ) - reach;
             const float32     maxZ       = MathUtil::max( from._position._z, to._position._z ) + reach;
             const int32       lastSample = static_cast<int32>( resolution ) - 1;
-            const int32       fromX      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minX - origin._x ) / cellSize._x ) ), 0, lastSample );
-            const int32       toX        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxX - origin._x ) / cellSize._x ) ), 0, lastSample );
-            const int32       fromZ      = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( minZ - origin._z ) / cellSize._y ) ), 0, lastSample );
-            const int32       toZ        = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( maxZ - origin._z ) / cellSize._y ) ), 0, lastSample );
+            const int32       fromX      = MathUtil::floorToIntClamped<int32>( ( minX - origin._x ) / cellSize._x, 0, lastSample );
+            const int32       toX        = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maxX - origin._x ) / cellSize._x ), 0, lastSample );
+            const int32       fromZ      = MathUtil::floorToIntClamped<int32>( ( minZ - origin._z ) / cellSize._y, 0, lastSample );
+            const int32       toZ        = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maxZ - origin._z ) / cellSize._y ), 0, lastSample );
             for ( int32 sampleZ = fromZ; sampleZ <= toZ; ++sampleZ )
             {
                 for ( int32 sampleX = fromX; sampleX <= toX; ++sampleX )

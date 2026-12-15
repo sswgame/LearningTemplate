@@ -4,6 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/BakeStageList.h"
@@ -114,10 +115,10 @@ namespace sw
                     const bool    bBackFace   = ( arrVertex[1]->getPosition() - corner0 ).cross( arrVertex[2]->getPosition() - corner0 ).dot( direction ) < 0.0f;
                     const float32 inverseArea = 1.0f / area;
                     const int32   lastPixel   = static_cast<int32>( resolution ) - 1;
-                    const int32   minX        = MathUtil::max( 0, MathUtil::roundToIntClamped<int32>( MathUtil::floor( MathUtil::min( arrX[0], MathUtil::min( arrX[1], arrX[2] ) ) ) ) );
-                    const int32   maxX        = MathUtil::min( lastPixel, MathUtil::roundToIntClamped<int32>( MathUtil::floor( MathUtil::max( arrX[0], MathUtil::max( arrX[1], arrX[2] ) ) ) ) );
-                    const int32   minY        = MathUtil::max( 0, MathUtil::roundToIntClamped<int32>( MathUtil::floor( MathUtil::min( arrY[0], MathUtil::min( arrY[1], arrY[2] ) ) ) ) );
-                    const int32   maxY        = MathUtil::min( lastPixel, MathUtil::roundToIntClamped<int32>( MathUtil::floor( MathUtil::max( arrY[0], MathUtil::max( arrY[1], arrY[2] ) ) ) ) );
+                    const int32   minX        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( arrX[0], MathUtil::min( arrX[1], arrX[2] ) ) ) );
+                    const int32   maxX        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( arrX[0], MathUtil::max( arrX[1], arrX[2] ) ) ) );
+                    const int32   minY        = MathUtil::max( 0, GridTopology::floorToCoordinate( MathUtil::min( arrY[0], MathUtil::min( arrY[1], arrY[2] ) ) ) );
+                    const int32   maxY        = MathUtil::min( lastPixel, GridTopology::floorToCoordinate( MathUtil::max( arrY[0], MathUtil::max( arrY[1], arrY[2] ) ) ) );
                     for ( int32 y = minY; y <= maxY; ++y )
                     {
                         for ( int32 x = minX; x <= maxX; ++x )

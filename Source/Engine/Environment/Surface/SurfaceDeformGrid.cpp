@@ -412,6 +412,6 @@ namespace sw
 
     int32 SurfaceDeformGrid::toWorldCell( float32 world ) const
     {
-        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( world / _texelSize ) );
+        return GridTopology::floorToCoordinate( world / _texelSize );
     }
 } // namespace sw

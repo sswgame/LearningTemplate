@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -201,7 +202,7 @@ namespace sw
 
         const VoxelWorld& world         = pGameMode->getWorld();
         const float3&     bodyPosition  = _body.getPosition();
-        const bool        bChunkPending = world.isAwaitingChunk( MathUtil::roundToIntClamped<int32>( MathUtil::floor( bodyPosition._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( bodyPosition._z ) ) );
+        const bool        bChunkPending = world.isAwaitingChunk( GridTopology::floorToCoordinate( bodyPosition._x ), GridTopology::floorToCoordinate( bodyPosition._z ) );
         if ( bChunkPending == false )
         {
             const bool bWasOnGround = _body.isOnGround();

@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -175,8 +176,8 @@ namespace sw
     bool FarmGameModeComponent::findTargetTile( int32& outX, int32& outY ) const
     {
         const float3 target = _playerPosition + _facing * _reach;
-        outX                = MathUtil::roundToIntClamped<int32>( MathUtil::floor( target._x ) );
-        outY                = MathUtil::roundToIntClamped<int32>( MathUtil::floor( target._z ) );
+        outX                = GridTopology::floorToCoordinate( target._x );
+        outY                = GridTopology::floorToCoordinate( target._z );
         return _field.findTile( outX, outY ) != nullptr;
     }
 
