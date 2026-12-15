@@ -376,7 +376,6 @@ namespace sw
                 , _listFolder{}
                 , _builtDiskDomainGeneration{ 0 }
                 , _listAddedPackRoot{}
-                , _listCopy{}
                 , _mapPackList{}
                 , _packListEpoch{ 0 }
                 , _packListDiskDomainGeneration{ 0 }
@@ -436,14 +435,6 @@ namespace sw
                         return true;
                     }
                 }
-                for ( const std::pair<string, AssetKindDeclaration>& copy : _listCopy )
-                {
-                    if ( PathText::isSameAssetID( copy.first, assetID ) )
-                    {
-                        outDeclaration = copy.second;
-                        return true;
-                    }
-                }
                 for ( const std::pair<string, AssetKindDeclaration>& folder : _listFolder )
                 {
                     if ( PathText::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
@@ -497,21 +488,6 @@ namespace sw
                 { return added == packRoot; } );
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
-            }
-
-            void declareCopy( string_view copyID, const AssetKindDeclaration& declaration ) override
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                (void)VectorUtil::removeIf( _listCopy, [copyID]( const std::pair<string, AssetKindDeclaration>& copy )
-                { return PathText::isSameAssetID( copy.first, copyID ); } );
-                _listCopy.emplace_back( string( copyID ), declaration );
-            }
-
-            void removeCopies( string_view copyRoot ) override
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                (void)VectorUtil::removeIf( _listCopy, [copyRoot]( const std::pair<string, AssetKindDeclaration>& copy )
-                { return PathText::isPathUnderRoot( copyRoot, copy.first, RootInclusion::ExcludeRoot ); } );
             }
 
         private:
@@ -578,7 +554,6 @@ namespace sw
             mutable vector<std::pair<string, AssetKindDeclaration>> _listFolder           SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                             SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
-            vector<std::pair<string, AssetKindDeclaration>> _listCopy                     SW_GUARDED_BY( _mutex ); ///< 원본 선언을 잇는 사본(사본 id → 선언, `declareCopy`). 표를 다시 지어도 남는다
             mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
             mutable uint64 _packListEpoch                                                 SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
             mutable uint64 _packListDiskDomainGeneration                                  SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`

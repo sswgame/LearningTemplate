@@ -10,8 +10,9 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
@@ -79,7 +80,11 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::isDocumentPath( string_view assetPath )
     {
-        return AssetRefBase::isPathOfTarget( assetPath, AbilityCatalog::kAssetType );
+        // 문서가 스스로 밝히는 형식(루트 원소)으로 가른다. 팩 선언으로 가르면 일부러 깨 둔 테스트 카탈로그가 게임 데이터로 검사 · 쿠킹된다.
+        string      text;
+        XMLDocument document;
+        return XMLDocument::isDocumentPath( assetPath ) && AssetIO::readTextAsset( AssetID( assetPath ), text ) && document.parse( text, assetPath ) &&
+               document.getRoot( AbilityCatalog::kXMLRootName ).isValid();
     }
 
     bool AbilityCatalogEditModel::load( string_view text, DataInheritanceSource* pInheritanceSource )

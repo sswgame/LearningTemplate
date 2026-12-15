@@ -7,7 +7,6 @@
   <Data kind="minigame" owner="smoketest" asset="5a4b3be3349d402183e9caa88ca1af86"/>
   <Data kind="housingparts" asset="a1b28f5ae79867cc319e8dc9d5fc7f2d"/>
   <Data kind="charactereditor" asset="d714be6b65a0b7d586f56b69c465ea52"/>
-  <Data kind="abilities" owner="abilitycatalogtest" asset="bcc7a9a33a6ff83ec30258cac8eeb688"/>
   <Data kind="tags" asset="69d0a001a6cfd8299ee8c5664c51f3c2"/>
   <Data kind="flags" asset="7ebc76b0c5be4638e4b33987e2aa1492"/>
 </ContentPack>

@@ -73,7 +73,7 @@ namespace sw::editor
         /** @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
         explicit AbilityCatalogEditModel( CommandStack& stack );
 
-        /** @brief @p assetPath 가 팩 매니페스트가 어빌리티 카탈로그로 선언한 파일이면 true 입니다(`AbilityCatalog::kAssetType`, 시나리오 사본은 원본 선언을 잇는다 — `IAssetKindSource::declareCopy`). */
+        /** @brief @p assetPath 가 루트 원소가 `AbilityCatalog::kXMLRootName` 인 XML 문서면 true 입니다. */
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
 
         /** @brief 원문을 읽습니다(테스트). 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */

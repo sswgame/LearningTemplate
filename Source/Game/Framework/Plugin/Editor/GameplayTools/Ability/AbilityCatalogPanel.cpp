@@ -57,7 +57,7 @@ namespace sw::editor
         CatalogValidationState         getValidationState() const override { return _validation; }
 
     protected:
-        /** @brief 팩 매니페스트가 어빌리티 카탈로그로 선언한 파일만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
+        /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
         ToolAssetLoadResult loadDocument( string_view path ) override;

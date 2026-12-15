@@ -441,9 +441,11 @@ namespace sw
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }
 
+        /** @brief 루트 원소 이름입니다(`XMLCatalog`). 편집기는 문서가 어빌리티 카탈로그인지를 이 원소로 가른다. */
+        static constexpr const utf8* kXMLRootName = "AbilityCatalog";
+
     private:
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
-        static constexpr const utf8* kXMLRootName = "AbilityCatalog"; ///< 루트 원소(`XMLCatalog`)
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
         void                 registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
