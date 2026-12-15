@@ -30,7 +30,8 @@ namespace sw::editor
 namespace sw::editor
 {
     MeshPreviewViewModel::MeshPreviewViewModel()
-        : _previewMeshPath{}
+        : _subject{}
+        , _previewMeshPath{}
         , _lodChoice{ kAutoLOD }
         , _bFramed{ SW_FALSE }
     {
@@ -55,14 +56,15 @@ namespace sw::editor
         GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( MeshPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
         if ( pSubject != nullptr )
             (void)pSubject->addComponent<MeshComponent>(); // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
-        _previewMeshPath.clear();                          // 새 씬의 메시에는 아직 경로가 없다
+        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
+        _previewMeshPath.clear(); // 새 씬의 메시에는 아직 경로가 없다
         _bFramed = SW_FALSE;
     }
 
-    MeshComponent* MeshPreviewViewModel::findSubject( Scene* pScene )
+    MeshComponent* MeshPreviewViewModel::findSubject( Scene* pScene ) const
     {
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( MeshPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
+        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _subject ) : nullptr;
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 
@@ -104,7 +106,7 @@ namespace sw::editor
         pManager->getSubsystem<MeshLODSubsystem>().setForcedLOD( _lodChoice );
     }
 
-    void MeshPreviewViewModel::gatherLOD( Scene* pScene, MeshPreviewLODState& outState )
+    void MeshPreviewViewModel::gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const
     {
         outState._listLOD.clear();
         outState._lodCount                  = 0;

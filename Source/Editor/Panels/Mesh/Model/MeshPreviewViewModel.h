@@ -13,6 +13,8 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
+
 namespace sw
 {
     class MeshComponent;
@@ -69,9 +71,9 @@ namespace sw::editor
         /** @brief 고른 LOD 를 @p pScene 의 LOD 시스템에 고정합니다(Auto 면 화면 크기로 고른다). */
         void applyLODChoice( Scene* pScene ) const;
         /** @brief @p pScene 의 메시 컴포넌트입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] static MeshComponent* findSubject( Scene* pScene );
+        [[nodiscard]] MeshComponent* findSubject( Scene* pScene ) const;
         /** @brief 미리보기 씬 @p pScene 의 메시 LOD 표 값을 모읍니다(@p outState 를 비우고 채운다). */
-        static void gatherLOD( Scene* pScene, MeshPreviewLODState& outState );
+        void gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const;
 
         /** @brief 라디오 단추가 직접 고치는 고른 LOD 단계입니다(`kAutoLOD` = 화면 크기로 고른다). */
         int32& editLODChoice() { return _lodChoice; }
@@ -81,8 +83,9 @@ namespace sw::editor
         void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
 
     private:
-        string _previewMeshPath; ///< 미리보기 메시에 건 경로(비면 다음 `syncSubject` 가 다시 건다)
-        int32  _lodChoice;       ///< 고른 LOD 단계(-1 = Auto, 화면 크기로 고른다)
-        uint8  _bFramed : 1;     ///< 읽힌 메시로 카메라를 한 번 맞췄다
+        GameObjectHandle _subject;         ///< `populateScene` 이 놓은 오브젝트(이름으로 다시 찾지 않는다)
+        string           _previewMeshPath; ///< 미리보기 메시에 건 경로(비면 다음 `syncSubject` 가 다시 건다)
+        int32            _lodChoice;       ///< 고른 LOD 단계(-1 = Auto, 화면 크기로 고른다)
+        uint8            _bFramed : 1;     ///< 읽힌 메시로 카메라를 한 번 맞췄다
     };
 } // namespace sw::editor

@@ -100,11 +100,11 @@ namespace sw::editor
          */
         void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
-        [[nodiscard]] static bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats );
+        [[nodiscard]] bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const;
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */
-        static void restartSubject( Scene* pScene );
+        void restartSubject( Scene* pScene ) const;
         /** @brief @p pScene 의 효과를 멈추고 입자를 비웁니다(효과가 없으면 아무것도 하지 않는다). */
-        static void stopSubject( Scene* pScene );
+        void stopSubject( Scene* pScene ) const;
 
         /**
          * @brief 읽은 효과 파일의 내용이 그 뒤에 바뀌었으면(카탈로그 편집기의 저장 · 바깥 편집) true 를 돌려주고 새 내용 해시를 기억합니다. 패널은 true 면 다시 읽고 다시 건다(자동 갱신).
@@ -182,7 +182,7 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief @p pScene 의 효과입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] static VFXComponent* findSubject( Scene* pScene );
+        [[nodiscard]] VFXComponent* findSubject( Scene* pScene ) const;
         /** @brief 편집 중인 인스턴스에서 방출기 표를 다시 채웁니다(고칠 수 없는 효과는 공유 캐시의 표 그대로다). */
         void refreshEmitterRows();
         /** @brief 확정한 타깃 몸을 놓거나(경로가 바뀌었을 때만) 치우고, 효과 오브젝트를 몸에 붙이거나 원점으로 되돌립니다. */
@@ -198,6 +198,7 @@ namespace sw::editor
         string                           _activeTargetPath;    ///< Spawn 으로 확정한 타깃 경로(비면 타깃 없음)
         uint64                           _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
         uint64                           _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
+        GameObjectHandle                 _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
         GameObjectHandle                 _target;              ///< 놓은 타깃 몸
         float32                          _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
         int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)

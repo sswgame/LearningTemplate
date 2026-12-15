@@ -72,6 +72,7 @@ namespace sw::editor
         , _activeTargetPath{}
         , _loadedContentHash{ 0 }
         , _seenContentSerial{ 0 }
+        , _subject{}
         , _target{}
         , _orbitAngle{ 0.0f }
         , _soloEmitter{ kNoSolo }
@@ -359,21 +360,22 @@ namespace sw::editor
         GameObjectManager* pManager = scene.getObjectManager();
         GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( VFXPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
         if ( pSubject != nullptr )
-            (void)pSubject->addComponent<VFXComponent>();                  // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
+            (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
+        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewEffectPath.clear();                                        // 새 씬의 효과에는 아직 효과 파일이 없다
         _bTargetPending  = _activeTargetPath.empty() ? SW_FALSE : SW_TRUE; // 새 씬에는 타깃 몸이 없다 — 확정한 타깃이 있으면 다음 `syncPlayback` 이 다시 놓는다
         _target          = GameObjectHandle{};
         _bTargetAttached = SW_FALSE;
     }
 
-    VFXComponent* VFXPreviewViewModel::findSubject( Scene* pScene )
+    VFXComponent* VFXPreviewViewModel::findSubject( Scene* pScene ) const
     {
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( VFXPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
+        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _subject ) : nullptr;
         return pSubject != nullptr ? pSubject->getComponent<VFXComponent>() : nullptr;
     }
 
-    bool VFXPreviewViewModel::findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats )
+    bool VFXPreviewViewModel::findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const
     {
         const VFXComponent* pSubject = findSubject( pScene );
         if ( pSubject == nullptr )
@@ -389,13 +391,13 @@ namespace sw::editor
         return true;
     }
 
-    void VFXPreviewViewModel::restartSubject( Scene* pScene )
+    void VFXPreviewViewModel::restartSubject( Scene* pScene ) const
     {
         if ( VFXComponent* pSubject = findSubject( pScene ) )
             pSubject->play();
     }
 
-    void VFXPreviewViewModel::stopSubject( Scene* pScene )
+    void VFXPreviewViewModel::stopSubject( Scene* pScene ) const
     {
         if ( VFXComponent* pSubject = findSubject( pScene ) )
             pSubject->stop();

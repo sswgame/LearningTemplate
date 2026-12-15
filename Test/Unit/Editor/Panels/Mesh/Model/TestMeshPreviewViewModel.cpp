@@ -19,12 +19,12 @@ SW_TEST_CASE( MeshPreviewViewModelTest, NoSceneHasNoSubject )
     MeshPreviewViewModel model;
     float3               center{};
     float32              radius = 0.0f;
-    SW_EXPECT_NULL( MeshPreviewViewModel::findSubject( nullptr ) );
+    SW_EXPECT_NULL( model.findSubject( nullptr ) );
     SW_EXPECT_FALSE( model.syncSubject( nullptr, "common/models/a.mesh", center, radius ) );
     model.applyLODChoice( nullptr ); // 씬이 없으면 아무것도 하지 않는다
     MeshPreviewLODState state;
     state._vertexCount = 99;
-    MeshPreviewViewModel::gatherLOD( nullptr, state );
+    model.gatherLOD( nullptr, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_FALSE );
     SW_EXPECT_EQUAL( 0u, state._vertexCount );
     const int32 autoChoice = MeshPreviewViewModel::kAutoLOD;
@@ -37,9 +37,9 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     Scene                scene( "MeshPreviewTest" );
     MeshPreviewViewModel model;
     model.populateScene( scene );
-    SW_REQUIRE_NOT_NULL( MeshPreviewViewModel::findSubject( &scene ) );
+    SW_REQUIRE_NOT_NULL( model.findSubject( &scene ) );
     MeshPreviewLODState state;
-    MeshPreviewViewModel::gatherLOD( &scene, state );
+    model.gatherLOD( &scene, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_TRUE );
     SW_EXPECT_TRUE( state._bMeshRead == SW_FALSE );
     SW_EXPECT_TRUE( state._listLOD.empty() );

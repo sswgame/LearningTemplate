@@ -207,19 +207,19 @@ namespace sw::editor
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
-            VFXPreviewViewModel::restartSubject( getPreviewScene() );
+            _model.restartSubject( getPreviewScene() );
         EditorAutomationMarks::record( "vfx.restart" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
-            VFXPreviewViewModel::stopSubject( getPreviewScene() );
+            _model.stopSubject( getPreviewScene() );
         EditorAutomationMarks::record( "vfx.stop" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) );
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
         VFXPreviewSubjectStats stats;
-        (void)VFXPreviewViewModel::findSubjectStats( getPreviewScene(), stats ); // 효과가 없으면 0 으로 보인다
-        const uint32 spawnedCount = static_cast<uint32>( stats._spawnedCount );  // 표시용 — 한 재생에 40 억을 넘지 않는다
+        (void)_model.findSubjectStats( getPreviewScene(), stats );              // 효과가 없으면 0 으로 보인다
+        const uint32 spawnedCount = static_cast<uint32>( stats._spawnedCount ); // 표시용 — 한 재생에 40 억을 넘지 않는다
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedCPUAlive", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ).addInteger( "subject", static_cast<int64>( stats._cpuAliveCount ) ) ).c_str() );
 
         // 방출기 줄마다 격리(Solo) 토글 — 켜면 그 방출기만 돈다(언리얼 Niagara 의 Isolate). 저장되는 효과는 바뀌지 않는다.
@@ -289,7 +289,7 @@ namespace sw::editor
     bool VFXPreviewPanel::findPreviewSpawnedParticleCount( uint64& outCount ) const
     {
         VFXPreviewSubjectStats stats;
-        if ( VFXPreviewViewModel::findSubjectStats( getPreviewScene(), stats ) == false )
+        if ( _model.findSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._spawnedCount;
         return true;
@@ -298,7 +298,7 @@ namespace sw::editor
     bool VFXPreviewPanel::findEnabledEmitterCount( uint32& outCount ) const
     {
         VFXPreviewSubjectStats stats;
-        if ( VFXPreviewViewModel::findSubjectStats( getPreviewScene(), stats ) == false )
+        if ( _model.findSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._enabledEmitterCount;
         return true;

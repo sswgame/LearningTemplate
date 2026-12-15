@@ -122,7 +122,7 @@ namespace sw::editor
             _model.requestResync(); // 다시 임포트한 메시를 미리보기에 다시 건다
 
         syncPreviewSubject();
-        MeshPreviewViewModel::gatherLOD( getPreviewScene(), _lodState );
+        _model.gatherLOD( getPreviewScene(), _lodState );
         if ( _lodState._bHasSubject != SW_FALSE )
             drawLODTable();
         _model.applyLODChoice( getPreviewScene() );
@@ -170,7 +170,7 @@ namespace sw::editor
     bool MeshPreviewPanel::findPreviewVertexCount( uint32& outCount ) const
     {
         MeshPreviewLODState state;
-        MeshPreviewViewModel::gatherLOD( getPreviewScene(), state );
+        _model.gatherLOD( getPreviewScene(), state );
         if ( state._bMeshRead == SW_FALSE )
             return false;
         outCount = state._vertexCount;
@@ -180,7 +180,7 @@ namespace sw::editor
     bool MeshPreviewPanel::findPreviewDrawnLOD( uint32& outLOD ) const
     {
         MeshPreviewLODState state;
-        MeshPreviewViewModel::gatherLOD( getPreviewScene(), state );
+        _model.gatherLOD( getPreviewScene(), state );
         if ( state._bMeshRead == SW_FALSE )
             return false;
         outLOD = state._drawnLOD;
