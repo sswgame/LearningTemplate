@@ -85,17 +85,8 @@ namespace sw
          */
         [[nodiscard]] bool openExecErrorPipe( int32 ( &outArrFd )[2] )
         {
-        #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             if ( pipe2( outArrFd, O_CLOEXEC ) == 0 )
                 return true;
-        #else
-            if ( pipe( outArrFd ) == 0 )
-            {
-                fcntl( outArrFd[0], F_SETFD, FD_CLOEXEC );
-                fcntl( outArrFd[1], F_SETFD, FD_CLOEXEC );
-                return true;
-            }
-        #endif
             outArrFd[0] = -1;
             outArrFd[1] = -1;
             return false;
@@ -328,20 +319,11 @@ namespace sw
          */
         [[nodiscard]] bool openLaunchPipes( bool bPipeInput, const utf8* pCommand, int32 ( &outArrOutputFd )[2], int32 ( &outArrInputFd )[2] )
         {
-            outArrOutputFd[0] = -1;
-            outArrOutputFd[1] = -1;
-            outArrInputFd[0]  = -1;
-            outArrInputFd[1]  = -1;
-        #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+            outArrOutputFd[0]      = -1;
+            outArrOutputFd[1]      = -1;
+            outArrInputFd[0]       = -1;
+            outArrInputFd[1]       = -1;
             const bool bPipeOpened = pipe2( outArrOutputFd, O_CLOEXEC ) == 0;
-        #else
-            const bool bPipeOpened = pipe( outArrOutputFd ) == 0;
-            if ( bPipeOpened )
-            {
-                fcntl( outArrOutputFd[0], F_SETFD, FD_CLOEXEC );
-                fcntl( outArrOutputFd[1], F_SETFD, FD_CLOEXEC );
-            }
-        #endif
             if ( bPipeOpened == false )
             {
                 outArrOutputFd[0] = -1;
@@ -369,16 +351,12 @@ namespace sw
         [[noreturn]] void runLaunchedChild( const int32 ( &arrPipeFd )[2], const int32 ( &arrInputFd )[2], int32 errorFd, int32 descriptorMax, const utf8* pWorkingFolder,
                                             const PosixExecImage& image, pid_t endWithParentPid )
         {
-        #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             // 부모와 함께 끝낼 자식이다(감사 E-15) — 부모가 죽으면 커널이 SIGKILL 을 보낸다. fork 와 이 줄 사이에 부모가 이미 죽었으면 신호가 오지 않으니 스스로 끝낸다.
             if ( endWithParentPid > 0 )
             {
                 if ( prctl( PR_SET_PDEATHSIG, SIGKILL ) != 0 || getppid() != endWithParentPid )
                     _exit( 1 );
             }
-        #else
-            (void)endWithParentPid; // 부모 사망 신호가 없다 — 놓을 때만 끝낸다(`shutdown`)
-        #endif
             close( arrPipeFd[0] );
             // 표준 에러를 표준 출력에 합친다. `ProcessOutputDelegate` 가 약속한 대로다(빌드 로그는 두 스트림이 원래 순서대로
             // 섞여야 읽을 수 있다).
@@ -463,7 +441,6 @@ namespace sw
     {
         shutdown();
         _releaseMode = params._releaseMode;
-        #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         // PR_SET_PDEATHSIG 는 부모 프로세스가 아니라 fork 를 부른 스레드가 끝날 때 신호를 보낸다. 프로세스 내내 사는 주 스레드(tid == pid)에서만 띄운다 —
         // 짧게 사는 스레드에서 띄우면 그 스레드가 끝날 때 살아 있는 프로세스의 자식이 SIGKILL 을 받는다.
         if ( params._bEndWithParent && static_cast<pid_t>( syscall( SYS_gettid ) ) != getpid() )
@@ -472,7 +449,6 @@ namespace sw
                              command.toCommandLine() );
             return false;
         }
-        #endif
 
         // 자식에게 넘길 문자열은 fork 전에 만들어 둔다. 자식 블록(`runLaunchedChild`)에서는 할당을 하지 않는다.
         PosixExecImage image;
@@ -682,7 +658,10 @@ namespace sw
     {
         // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다 — 그 폴더를 연다. Process 는 File 보다 아래 층이라 FileUtil 을 쓰지 않는다.
         const size_t separatorIndex = filePath.find_last_of( '/' );
-        const string directory      = separatorIndex == string_view::npos ? string( "." ) : string( filePath.substr( 0, separatorIndex == 0 ? 1 : separatorIndex ) );
+        string       directory      = separatorIndex == string_view::npos ? string( "." ) : string( filePath.substr( 0, separatorIndex == 0 ? 1 : separatorIndex ) );
+        // `-` 로 시작하는 상대 경로는 xdg-open 이 옵션으로 읽는다. 절대 경로가 아니면 `./` 를 붙여 이름으로 읽게 한다.
+        if ( directory.front() != '/' )
+            directory.insert( 0, "./" );
         return launchDetached( ProcessCommand::fromSearchPath( "xdg-open", { directory } ) ).has_value();
     }
 

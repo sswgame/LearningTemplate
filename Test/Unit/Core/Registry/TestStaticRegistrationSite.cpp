@@ -32,7 +32,35 @@ namespace
     };
 
     SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::subscribe );
+
+    /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(`outer_site.cpp(1)`)인지 봅니다. */
+    Subscription subscribeWithNestedRegistrar( const DuplicateProbe* pProbe )
+    {
+        {
+            const DuplicateProbe                         inner{ "nestedInner" };
+            const StaticRegistrar<const DuplicateProbe*> innerRegistrar{ &inner, &DuplicateProbeRegistry::subscribe, SourceLocation{ "inner_site.cpp", 2 } };
+        }
+        const optional<SourceLocation> site = StaticRegistrarSite::findActiveRegistrationSite();
+        SW_EXPECT_TRUE( site.has_value() );
+        if ( site.has_value() )
+        {
+            SW_EXPECT_EQUAL( 1, site->_line );
+            SW_EXPECT_TRUE( StringUtil::contains( site->_pFile, "outer_site.cpp" ) );
+        }
+        return DuplicateProbeRegistry::subscribe( pProbe );
+    }
 } // namespace
+
+/** @brief [StaticRegistrationTest] 등록 함수 안에서 다른 정적 등록자가 오르내려도 바깥 등록의 "올리는 중" 자리가 남고, 바깥이 끝나면 비운다 */
+SW_TEST_CASE( StaticRegistrationTest, NestedRegistrationKeepsTheOuterSite )
+{
+    const DuplicateProbe outer{ "nestedOuter" };
+    {
+        const StaticRegistrar<const DuplicateProbe*> outerRegistrar{ &outer, &subscribeWithNestedRegistrar, SourceLocation{ "outer_site.cpp", 1 } };
+        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "nestedOuter" ) == &outer );
+    }
+    SW_EXPECT_FALSE( StaticRegistrarSite::findActiveRegistrationSite().has_value() );
+}
 
 /**
  * @brief 자식 역할: 같은 이름의 정적 등록자 둘을 세우고, 거절된 정적 등록 줄(시작 단계가 로드 오류로 읽는 값)을 표식과 함께 찍는다.

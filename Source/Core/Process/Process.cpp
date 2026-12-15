@@ -220,6 +220,14 @@ namespace sw
         const size_t newlinePosition = inoutBuffer.find_first_of( "\r\n" );
         if ( newlinePosition == string::npos )
         {
+            // 개행 없이 상한을 넘은 조각은 상한(글자 경계)에서 잘라 한 줄로 낸다. 기다리면 개행을 보내지 않는 쪽(자식 · 입력)이 버퍼를 끝없이 키운다.
+            if ( inoutBuffer.size() >= kMaxBufferedLineBytes )
+            {
+                const size_t cut = StringUtil::floorToUTF8Boundary( inoutBuffer, kMaxBufferedLineBytes );
+                outLine          = inoutBuffer.substr( 0, cut );
+                inoutBuffer.erase( 0, cut );
+                return true;
+            }
             if ( bEndOfStream == false || inoutBuffer.empty() )
                 return false;
             outLine = std::move( inoutBuffer );

@@ -159,15 +159,35 @@ namespace sw
         /** @brief 살아 있는 정적 등록자 사슬에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다. */
         StaticRegistrarSite( const void* pItem, SourceLocation site );
         ~StaticRegistrarSite();
+        /**
+         * @brief 범위 동안 이 스레드의 "올리는 중" 자리를 이 등록자로 두고, 끝나면 앞 자리로 되돌립니다. 파생이 등록 함수를 부르는 동안 둔다.
+         * @details 등록 함수 안에서 다른 정적 등록자가 오르면(중첩) 안쪽이 끝난 뒤에도 바깥 자리가 남아야 겹친 이름 보고가 바깥 등록의 자리를 적는다.
+         */
+        class ActiveRegistrationScope
+        {
+        public:
+            explicit ActiveRegistrationScope( const StaticRegistrarSite& site )
+                : _pPrevious{ site.beginRegistration() }
+            {
+            }
+            ~ActiveRegistrationScope() { endRegistration( _pPrevious ); }
+
+            ActiveRegistrationScope( const ActiveRegistrationScope& )            = delete;
+            ActiveRegistrationScope& operator=( const ActiveRegistrationScope& ) = delete;
+
+        private:
+            const StaticRegistrarSite* _pPrevious; ///< 이 범위 앞의 "올리는 중" 자리(없으면 nullptr)
+        };
+
         /** @brief 모듈 등록이 붙일 등록자인가입니다. 아니면 파생이 만들 때 붙는다. */
         bool isDeferred() const { return _attachTiming == ModuleObjectAttachTiming::Deferred; }
-        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다 — 파생이 등록 함수를 부르는 동안이다. */
-        void beginRegistration() const;
-        /** @brief 올리기가 끝났다 — "올리는 중" 자리를 놓습니다. */
-        void endRegistration() const;
 
     private:
         StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming );
+        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다. 앞 자리를 돌려준다(`ActiveRegistrationScope` 만 부른다). */
+        const StaticRegistrarSite* beginRegistration() const;
+        /** @brief "올리는 중" 자리를 @p pPrevious 로 되돌립니다. */
+        static void endRegistration( const StaticRegistrarSite* pPrevious );
 
     private:
         const void*                  _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
@@ -247,7 +267,7 @@ namespace sw
 
         void attachNow()
         {
-            beginRegistration();
+            const ActiveRegistrationScope registrationScope{ *this };
             if ( _pSubscribe != nullptr )
             {
                 _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
@@ -257,7 +277,6 @@ namespace sw
             {
                 _bAttached = _pRegister( _item ) ? SW_TRUE : SW_FALSE;
             }
-            endRegistration();
         }
 
         void detachNow()

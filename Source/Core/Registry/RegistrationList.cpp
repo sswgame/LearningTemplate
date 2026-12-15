@@ -152,15 +152,16 @@ namespace sw
         _pNext     = nullptr;
     }
 
-    void StaticRegistrarSite::beginRegistration() const
+    const StaticRegistrarSite* StaticRegistrarSite::beginRegistration() const
     {
-        t_pActiveRegistrar = this;
+        const StaticRegistrarSite* const pPrevious = t_pActiveRegistrar;
+        t_pActiveRegistrar                         = this;
+        return pPrevious;
     }
 
-    void StaticRegistrarSite::endRegistration() const
+    void StaticRegistrarSite::endRegistration( const StaticRegistrarSite* pPrevious )
     {
-        if ( t_pActiveRegistrar == this )
-            t_pActiveRegistrar = nullptr;
+        t_pActiveRegistrar = pPrevious;
     }
 
     optional<SourceLocation> StaticRegistrarSite::findActiveRegistrationSite()
