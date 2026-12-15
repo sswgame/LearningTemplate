@@ -8,7 +8,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -190,7 +189,7 @@ namespace sw::editor
 
     bool MeshPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, MeshAssetFormat::kExtension );
+        return MeshAssetFormat::isMeshAssetPath( assetPath );
     }
 
     ToolAssetLoadResult MeshPreviewPanel::loadDocument( string_view path )

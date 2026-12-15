@@ -25,6 +25,7 @@
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -125,7 +126,7 @@ namespace sw::editor
 
     bool AudioGraphPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, AudioGraphDef::kAssetType );
     }
 
     ToolAssetLoadResult AudioGraphPanel::loadDocument( string_view path )

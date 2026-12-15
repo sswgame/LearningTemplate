@@ -78,13 +78,10 @@ namespace sw
         // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 대조(`featureCheck`)를 여기서도 건다.
         unordered_set<string> uniqueSetWrittenKey;                                            // 중복 판정만 한다 — 출력 순서는 경로순 훑기(`cookEachSource`)가 정한다
         const CookJobDesc     desc = CookJobDesc::make( CookerID::Prefab, reflectionDigest ); // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
-        const CookPassResult  pass = cookCache.cookEachSource( CookPassDesc{
-                                                                  sourceRoot,
-                                                                  cookedDir,
-                                                                   { ".prefab.xml", ".prefab.json" }
-        },
-                                                               [&]( const CookSourceFile& source, CookPassResult& inoutPass )
-         {
+        vector<string_view>   listSourceSuffix;
+        AssetCookPath::appendSourceSuffixes( PrefabAsset::kAssetType, listSourceSuffix );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        {
             const AbsolutePath& normalized = source.getPath();
 
             // 출력은 `<cookedDir>/<소스 루트 기준 상대 경로>` 의 쿠킹본 이름이다 — 런타임 `loadPrefab` 과 같은 규칙 하나(`AssetCookPath`).
@@ -101,7 +98,7 @@ namespace sw
             CookJobDesc sourceDesc   = desc;
             sourceDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
             const CookResult result  = cookCache.cookFile( sourceDesc, outputID, outputPath, [&]()
-              {
+             {
                 // 중첩 인스턴스의 원본을 읽는 캐시는 작업마다 새로 둔다 — 앞 작업이 읽어 둔 원본을 쓰면 그 읽기가 이 작업의 입력에서 빠진다.
                 PrefabCache nestedPrefabs;
                 PrefabAsset asset;
@@ -130,7 +127,7 @@ namespace sw
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
                 const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_cooker, reflectionDigest ), sideID, sidePath, [&]()
-                   {
+                  {
                     PrefabCache nestedPrefabs;
                     PrefabAsset asset;
                     const bool  bFlattened = asset.loadFromDiskFile( normalized ) && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
@@ -150,7 +147,7 @@ namespace sw
                 inoutPass.addSideOutput( sideResult );
             }
         } );
-        outFailedCount             = pass._failedCount;
+        outFailedCount            = pass._failedCount;
         if ( pass._status == CookPassStatus::NoCookedDir || pass._status == CookPassStatus::NoSourceRoot )
             SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookNeedsSource", "Prefab cook needs a source root and an output directory (--cooked-dir)." );
         else if ( pass._status == CookPassStatus::ListFailed )

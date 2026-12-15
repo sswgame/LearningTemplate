@@ -44,7 +44,7 @@ namespace sw::editor
 </MaterialGraphDef>
 )";
 
-        constexpr EditorNewAssetTemplate kMaterialGraphTemplate{ "matgraph", "Material Graph", "new_material", ".matgraph.xml", nullptr, kNewGraphText, nullptr };
+        constexpr EditorNewAssetTemplate kMaterialGraphTemplate{ "matgraph", "Material Graph", "new_material", MaterialGraphDef::kExtension.data(), nullptr, kNewGraphText, nullptr };
 
         const EditorAssetMatchRule kArrMaterialGraphRule[] = {
             EditorAssetMatchRule::engineType( MaterialGraphDef::kAssetType, { nullptr, &MaterialGraphAssetTypeActionsInternal::importGraph, nullptr, AssetReferenceUse::ResolvedAtUse } ),

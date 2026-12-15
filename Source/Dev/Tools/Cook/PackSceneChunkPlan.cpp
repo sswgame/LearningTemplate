@@ -6,14 +6,16 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Scene/SceneDocument.h"
+
 namespace sw
 {
     namespace
     {
         struct PackSceneChunkPlanInternal
         {
-            static constexpr string_view kGamePrefix  = "game/";
-            static constexpr string_view kSceneSuffix = ".scene.xml";
             static constexpr string_view kChunkPrefix = "scene_";
             static constexpr string_view kMapsFolder  = "/maps/";
 
@@ -26,13 +28,14 @@ namespace sw
 {
     string PackSceneChunkPlan::makeSceneChunkName( string_view sceneID )
     {
-        using Internal         = PackSceneChunkPlanInternal;
-        string      normalized = StringUtil::toLower( sceneID );
-        string_view rest       = normalized;
-        if ( StringUtil::startsWith( rest, Internal::kGamePrefix ) )
-            rest.remove_prefix( Internal::kGamePrefix.size() );
-        if ( StringUtil::endsWith( rest, Internal::kSceneSuffix ) )
-            rest.remove_suffix( Internal::kSceneSuffix.size() );
+        using Internal          = PackSceneChunkPlanInternal;
+        const string normalized = StringUtil::toLower( sceneID );
+        // 게임 팩 씬은 `game/` 머리를 떼고(`game/hub/…` → `hub/…`), 저작본 접미사를 뗀다. 다른 도메인은 머리를 남겨 게임 팩 이름과 겹치지 않는다.
+        const string_view underGame = AssetPaths::findUnderDomain( normalized, constant::path::kGamePack );
+        string_view       rest      = underGame.empty() ? string_view( normalized ) : underGame;
+        const string_view stem      = SceneDocument::kAssetType.findStem( rest, { AssetSuffixRole::CookSource } );
+        if ( stem.empty() == false )
+            rest = stem;
         // `hub/maps/level2` → `hub_level2` — 맵 폴더는 모든 씬에 같아 이름에서 뺀다.
         string       body{ rest };
         const size_t maps = body.find( Internal::kMapsFolder.data(), 0, Internal::kMapsFolder.size() );

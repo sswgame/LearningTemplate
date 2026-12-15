@@ -12,6 +12,7 @@
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -22,32 +23,21 @@ namespace sw
     {
         struct ScenePreloadListInternal
         {
-            static constexpr string_view kSceneXML = ".scene.xml";
-            static constexpr string_view kSceneBin = ".scene.bin";
-
-            /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 경로가 아니다. */
+            /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 파일(저작본 · 쿠킹본)이 아니다. */
             static bool isPreloadable( string_view path )
             {
                 const string_view extension = PathText::getExtension( path );
                 if ( extension.empty() )
                     return false;
-                return StringUtil::endsWith( path, kSceneXML, TextCase::IgnoreCase ) == false && StringUtil::endsWith( path, kSceneBin, TextCase::IgnoreCase ) == false;
+                return SceneDocument::kAssetType.findSuffix( path, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked } ) == nullptr;
             }
         };
     } // namespace
 
     string ScenePreloadList::makeListPath( string_view scenePath )
     {
-        for ( const string_view suffix : { ScenePreloadListInternal::kSceneXML, ScenePreloadListInternal::kSceneBin } )
-        {
-            if ( StringUtil::endsWith( scenePath, suffix, TextCase::IgnoreCase ) )
-            {
-                StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( "%#%#", scenePath.substr( 0, scenePath.size() - suffix.size() ), kExtension );
-                return string( builder.view() );
-            }
-        }
-        return {};
+        // 저작본 · 쿠킹본만 받는다. 맨 `.scene` 은 파일이 없는 별칭이다.
+        return SceneDocument::kAssetType.makeCompanionPath( scenePath, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked }, kExtension );
     }
 
     void ScenePreloadList::collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outListPath )

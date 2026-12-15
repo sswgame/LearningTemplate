@@ -8,6 +8,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
@@ -58,20 +59,13 @@ namespace sw::editor
         return nullptr;
     }
 
-    namespace
-    {
-        struct EditorBakeSessionInternal
-        {
-            /// @brief 씬 파일 이름의 끝 — 이것을 떼고 오브젝트 이름을 붙인다.
-            static constexpr string_view kSceneSuffix = ".scene.xml";
-        };
-    } // namespace
-
     string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
     {
-        if ( ownerName.empty() || StringUtil::endsWith( sceneAssetID, EditorBakeSessionInternal::kSceneSuffix ) == false )
+        // 씬 저작본의 접미사를 떼고 오브젝트 이름을 붙인다.
+        const string_view stem = SceneDocument::kAssetType.findStem( sceneAssetID, { AssetSuffixRole::CookSource } );
+        if ( ownerName.empty() || stem.empty() )
             return {};
-        string path{ sceneAssetID.substr( 0, sceneAssetID.size() - EditorBakeSessionInternal::kSceneSuffix.size() ) };
+        string path{ stem };
         string name = StringUtil::toLower( ownerName );
         for ( utf8& character : name )
         {

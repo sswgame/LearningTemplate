@@ -7,7 +7,6 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -23,6 +22,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include <imgui.h>
 
@@ -172,7 +172,7 @@ namespace sw::editor
 
     bool AnimationClipPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, AnimationClip::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, AnimationClip::kAssetType );
     }
 
     ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument( string_view path )

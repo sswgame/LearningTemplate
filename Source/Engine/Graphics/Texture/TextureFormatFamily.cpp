@@ -49,15 +49,22 @@ namespace sw
                        resolveFormat( settings._hdr, outFamily._hdr );
             }
 
-            /** @brief 형식 변형 @p suffix 의 곁 파일 경로입니다. 변형 자신의 곁 파일은 없습니다(`a.astc.dds` 에서 다시 따라가지 않는다). */
-            static string makeCompanion( string_view assetID, string_view suffix )
+            /** @brief 쿠킹 변형 접미사입니다(표 `EngineConfig.json` 묶음의 `_suffix`). 곁 파일 등록과 "이미 변형인가" 판정이 이 목록 하나를 읽는다. */
+            static constexpr string_view kArrVariantSuffix[] = { ".astc", ".etc2" };
+
+            /** @brief 형식 변형 `kArrVariantSuffix[VariantIndex]` 의 곁 파일 경로입니다. 변형 자신의 곁 파일은 없습니다(`a.astc.dds` 에서 다시 따라가지 않는다). */
+            template <size_t VariantIndex>
+            static string makeVariantCompanion( string_view assetID )
             {
-                const string_view stem     = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
-                const bool        bVariant = StringUtil::endsWith( stem, ".astc" ) || StringUtil::endsWith( stem, ".etc2" );
-                return bVariant ? string{} : TextureFormatFamily::makeVariantPath( assetID, suffix );
+                static_assert( VariantIndex < SW_COUNT_OF( kArrVariantSuffix ), "variant index outside kArrVariantSuffix" );
+                const string_view stem = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
+                for ( const string_view variant : kArrVariantSuffix )
+                {
+                    if ( StringUtil::endsWith( stem, variant ) )
+                        return {};
+                }
+                return TextureFormatFamily::makeVariantPath( assetID, kArrVariantSuffix[VariantIndex] );
             }
-            static string makeASTCCompanion( string_view assetID ) { return makeCompanion( assetID, ".astc" ); }
-            static string makeETC2Companion( string_view assetID ) { return makeCompanion( assetID, ".etc2" ); }
         };
     } // namespace
 
@@ -211,5 +218,5 @@ namespace sw
 } // namespace sw
 
 // 쿠킹 변형은 칸이 아니라 이름 규칙으로 찾는다 — 원본 DDS 가 쓰이면 곁에 있는 변형을 함께 담는다. 접미사는 표(`EngineConfig.json`)와 같아야 한다(TextureFormatSelectionTest.CompanionsCoverEveryFamilySuffix).
-SW_ASSET_COMPANION( TextureFormatASTC, &::sw::TextureFormatSelectionInternal::makeASTCCompanion );
-SW_ASSET_COMPANION( TextureFormatETC2, &::sw::TextureFormatSelectionInternal::makeETC2Companion );
+SW_ASSET_COMPANION( TextureFormatASTC, &::sw::TextureFormatSelectionInternal::makeVariantCompanion<0> );
+SW_ASSET_COMPANION( TextureFormatETC2, &::sw::TextureFormatSelectionInternal::makeVariantCompanion<1> );

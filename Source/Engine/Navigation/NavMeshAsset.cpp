@@ -16,6 +16,7 @@
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
+#include "Engine/Scene/SceneDocument.h"
 
 namespace sw
 {
@@ -23,8 +24,6 @@ namespace sw
     {
         struct NavMeshAssetInternal
         {
-            /** @brief 씬 저작본(`.scene.xml`)과 쿠킹본(`.scene.bin`) 접미사입니다. 파일이 하나도 없던 맨 `.scene` 은 별칭이라 두지 않습니다. */
-            static constexpr string_view kArrSceneSuffix[] = { ".scene.xml", ".scene.bin" };
             /** @brief 머리의 타일 한 줄 바이트 수입니다(x · z · 내용 안 시작 · 길이). 깨진 타일 수를 할당 전에 남은 바이트로 거른다. */
             static constexpr size_t kMinTileBytes = sizeof( int32 ) * 2 + sizeof( uint64 ) * 3;
             /** @brief 고정 머리입니다(매직 · 판 · 머리 길이). 머리만 읽는 로더가 먼저 이만큼 읽는다. */
@@ -70,16 +69,9 @@ namespace sw
 
     string NavMeshAsset::makeCookedPath( string_view scenePath )
     {
-        for ( const string_view suffix : NavMeshAssetInternal::kArrSceneSuffix )
-        {
-            if ( StringUtil::endsWith( scenePath, suffix, TextCase::IgnoreCase ) )
-            {
-                string path{ scenePath.substr( 0, scenePath.size() - suffix.size() ) };
-                path.append( kExtension.data(), kExtension.size() );
-                return StringUtil::toLower( path.c_str() );
-            }
-        }
-        return string{};
+        // 저작본 · 쿠킹본만 받는다. 맨 `.scene` 은 파일이 없는 별칭이다.
+        const string path = SceneDocument::kAssetType.makeCompanionPath( scenePath, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked }, kExtension );
+        return path.empty() ? path : StringUtil::toLower( path.c_str() );
     }
 
     bool NavMeshAsset::writeBytes( vector<uint8>& outBytes ) const

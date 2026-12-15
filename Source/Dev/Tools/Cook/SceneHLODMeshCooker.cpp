@@ -28,7 +28,6 @@ namespace sw
     {
         struct SceneHLODMeshCookerInternal
         {
-            static constexpr string_view kSceneBin          = ".scene.bin";
             static constexpr string_view kMeshSuffix        = ".hlod.mesh";
             static constexpr const utf8* kInstancedTypeName = "InstancedMeshComponent";
             static constexpr const utf8* kPartsName         = "_listPart"; ///< 합친 대리만 가진 칸(`InstancedMeshComponent::isMerged`)
@@ -74,12 +73,7 @@ namespace sw
 {
     string SceneHLODMeshCooker::makeMeshPath( string_view cookedScenePath )
     {
-        using Internal = SceneHLODMeshCookerInternal;
-        if ( StringUtil::endsWith( cookedScenePath, Internal::kSceneBin, TextCase::IgnoreCase ) == false )
-            return {};
-        StringBuilder<constant::buffer::kMax512> builder;
-        builder.appendFormat( "%#%#", cookedScenePath.substr( 0, cookedScenePath.size() - Internal::kSceneBin.size() ), Internal::kMeshSuffix );
-        return string( builder.view() );
+        return SceneDocument::kAssetType.makeCompanionPath( cookedScenePath, { AssetSuffixRole::Cooked }, SceneHLODMeshCookerInternal::kMeshSuffix );
     }
 
     hashed_string SceneHLODMeshCooker::makeSectionName( uint64 proxyFileID, uint64 localID )

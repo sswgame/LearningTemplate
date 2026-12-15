@@ -491,10 +491,12 @@ namespace sw
         const CookJobDesc meshDesc    = CookJobDesc::make( CookerID::SceneHLODMesh, reflectionDigest );
 
         // 다시 구운 씬의 시간 합과 가장 느린 씬(요약 로그). 씬은 차례로 굽는다 — 에셋 캐시와 결과가 프로세스 하나의 것이라, 나눈다면 언리얼 멀티프로세스 쿡처럼 프로세스를 가른다.
-        int64                cookedNanoseconds  = 0;
-        int64                slowestNanoseconds = 0;
-        string               slowestScene;
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { ".scene.xml" } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        int64               cookedNanoseconds  = 0;
+        int64               slowestNanoseconds = 0;
+        string              slowestScene;
+        vector<string_view> listSourceSuffix;
+        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();

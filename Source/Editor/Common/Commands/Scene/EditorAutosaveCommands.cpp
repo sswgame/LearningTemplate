@@ -33,6 +33,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw::editor
@@ -42,7 +43,7 @@ namespace sw::editor
         struct EditorAutosaveCommandsInternal
         {
             static constexpr const utf8* kFolderName  = "Autosave";
-            static constexpr const utf8* kSceneSuffix = ".scene.xml";
+            static constexpr string_view kSceneSuffix = SceneDocument::kAssetType.findCanonicalSourceSuffix(); ///< 사본은 씬 저작본 이름이다(복원이 씬으로 연다)
             static constexpr const utf8* kMetaSuffix  = ".meta";
 
             /** @brief 사본 폴더를 붙이는 디스크 도메인 이름입니다(`<도메인>/<세션>/<씬 칸>/<세대>.scene.xml`). */
@@ -99,7 +100,7 @@ namespace sw::editor
                     if ( StringUtil::endsWith( name, kSceneSuffix ) == false )
                         continue;
                     int32 generation = 0;
-                    if ( StringUtil::parseInt( string_view( name ).substr( 0, name.size() - string_view( kSceneSuffix ).size() ), generation ) && generation > 0 )
+                    if ( StringUtil::parseInt( string_view( name ).substr( 0, name.size() - kSceneSuffix.size() ), generation ) && generation > 0 )
                         outListGeneration.push_back( static_cast<uint32>( generation ) );
                 }
                 VectorUtil::sort( outListGeneration );

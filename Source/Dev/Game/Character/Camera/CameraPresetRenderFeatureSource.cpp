@@ -40,6 +40,6 @@ namespace sw
         };
     } // namespace
 
-    SW_STATIC_REGISTRATION( renderFeatureSource, RenderFeatureSource, RenderFeatureSourceRegistrar, CameraPresetLens, "CameraPresetLens", ".cameras.xml",
+    SW_STATIC_REGISTRATION( renderFeatureSource, RenderFeatureSource, RenderFeatureSourceRegistrar, CameraPresetLens, "CameraPresetLens", CameraPresetCatalog::kAssetType._pathRule._suffix.data(),
                             &CameraPresetRenderFeatureSourceInternal::collect );
 } // namespace sw

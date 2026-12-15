@@ -7,7 +7,6 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
@@ -21,7 +20,9 @@
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -84,7 +85,7 @@ namespace sw::editor
 
     bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, "physicssettings.xml", TextCase::IgnoreCase );
+        return AssetRefBase::isPathOfTarget( assetPath, PhysicsSettings::kAssetType );
     }
 
     ToolAssetLoadResult CollisionResponsePanel::loadDocument( string_view path )

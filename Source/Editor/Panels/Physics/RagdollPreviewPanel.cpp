@@ -6,7 +6,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -28,6 +27,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
+#include "Engine/Physics/Asset/PhysicsAsset.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -102,8 +103,6 @@ namespace sw::editor
     {
         struct RagdollPreviewPanelInternal
         {
-            /// @brief 물리 에셋 파일의 접미사입니다(이 창이 문서로 받는 `Data` 종류의 파일).
-            static constexpr string_view kDocumentSuffix = ".physics.xml";
             /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
             static constexpr float32 kFrameCenterHeight = 1.0f;
             /// @brief 화면에 담을 반지름(미터)입니다.
@@ -480,7 +479,7 @@ namespace sw::editor
 
     bool RagdollPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, RagdollPreviewPanelInternal::kDocumentSuffix );
+        return AssetRefBase::isPathOfTarget( assetPath, PhysicsAsset::kAssetType );
     }
 
     ToolAssetLoadResult RagdollPreviewPanel::loadDocument( string_view path )

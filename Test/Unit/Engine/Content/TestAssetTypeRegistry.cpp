@@ -286,4 +286,33 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     chain.resetHead( pPreviousHead );
 }
 
+/**
+ * @brief [AssetTypeRegistryTest] 접미사 판정 · 줄기 · 곁 파일 경로가 종류의 접미사 표에서 나오고, 고른 역할의 접미사만 보는지 검증(대소문자 무시, 가장 긴 것)
+ * @details 씬처럼 저작본 · 쿠킹본 · 별칭을 가진 종류다. 음성 대조: 역할을 보지 않으면 별칭(`.companiontest`)에서도 곁 경로가 나오고, 가장 긴 것을 고르지 않으면 `a.companiontest.xml` 이 `.xml` 만 뗀다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, SuffixTableGivesStemAndCompanionPath )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        {     ".companiontest.xml", AssetSuffixRole::CookSource},
+        {     ".companiontest.bin",     AssetSuffixRole::Cooked},
+        {         ".companiontest", AssetSuffixRole::CookedAlias},
+    };
+    AssetTypeDef def{ "companiontest" };
+    def._pSuffix     = kArrSuffix;
+    def._suffixCount = static_cast<uint32>( SW_COUNT_OF( kArrSuffix ) );
+
+    SW_EXPECT_TRUE( def.findCanonicalSourceSuffix() == ".companiontest.xml" );
+    SW_EXPECT_TRUE( def.findSuffix( "a/b.companiontest", { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked } ) == nullptr );
+    SW_EXPECT_TRUE( def.findSuffix( "a/b.companiontest", { AssetSuffixRole::CookedAlias } ) == &kArrSuffix[2] );
+    SW_EXPECT_TRUE( def.findStem( "a/B.CompanionTest.XML", { AssetSuffixRole::CookSource } ) == "a/B" );
+    SW_EXPECT_TRUE( def.findStem( "a/b.companiontest.bin", { AssetSuffixRole::CookSource } ).empty() );
+    SW_EXPECT_TRUE( def.findStem( "a/b.other.xml", { AssetSuffixRole::CookSource } ).empty() );
+
+    const std::initializer_list<AssetSuffixRole> listFileRole = { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked };
+    SW_EXPECT_EQUAL( string( "a/b.navtest" ), def.makeCompanionPath( "a/b.companiontest.xml", listFileRole, ".navtest" ) );
+    SW_EXPECT_EQUAL( string( "a/b.navtest" ), def.makeCompanionPath( "a/b.companiontest.bin", listFileRole, ".navtest" ) );
+    SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.companiontest", listFileRole, ".navtest" ).empty() );
+    SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.prefab.bin", listFileRole, ".navtest" ).empty() );
+}
+
 SW_TEST_FILE_END()

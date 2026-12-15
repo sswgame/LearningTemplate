@@ -188,13 +188,8 @@ namespace sw
             /** @brief 도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로입니다. 도메인뿐이면 빈 글이다(파이썬 `_strip_domain`). */
             static string_view stripDomain( string_view assetID, const vector<string>& listPackDomain )
             {
-                const size_t firstSlash = assetID.find( '/' );
-                if ( firstSlash == string_view::npos )
-                    return {};
-                if ( VectorUtil::contains( listPackDomain, string( assetID.substr( 0, firstSlash ) ) ) == false )
-                    return assetID.substr( firstSlash + 1 );
-                const size_t secondSlash = assetID.find( '/', firstSlash + 1 );
-                return secondSlash == string_view::npos ? string_view{} : assetID.substr( secondSlash + 1 );
+                const AssetDomainParts parts = AssetPaths::parseDomain( assetID, listPackDomain );
+                return parts._kind == AssetDomainKind::None ? string_view{} : parts._relative;
             }
 
             /**
