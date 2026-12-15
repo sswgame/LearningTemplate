@@ -306,6 +306,9 @@ namespace sw
             , _filter{ std::move( filter ) }
             , _remap{ std::move( remap ) }
             , _mapTypeHoldsLeaf{}
+            , _mapActiveDepth{}
+            , _listPending{}
+            , _cycleDepth{ kNoCycleDepth }
             , _bRemapFailed{ SW_FALSE }
         {
         }
@@ -510,14 +513,29 @@ namespace sw
             return ( pElement != nullptr && typeHoldsLeaf( *pElement ) ) || ( pKey != nullptr && typeHoldsLeaf( *pKey ) );
         }
 
-        /** @brief 타입이 어느 깊이에든 잎을 품을 수 있는지(필드 거르기와 관계없이 타입 그래프로) 판정합니다. 순환은 "아니요" 로 끊습니다. */
+        /**
+         * @brief 타입이 어느 깊이에든 잎을 품을 수 있는지(필드 거르기와 관계없이 타입 그래프로) 판정합니다.
+         * @details 진행 중인 조상을 다시 만나면 그 걸음은 "아니요" 로 끊는다. 그 "아니요" 에 기대 거짓이 된 타입은 기억하지 않고 `_listPending` 에 두었다가,
+         *          조상(순환의 뿌리)이 끝날 때 그 답을 함께 받는다. 한 순환 안의 타입은 서로 닿아 답이 같다(Tarjan SCC).
+         *          끊은 "아니요" 를 바로 기억하면 A{ vector<B>, 잎 } · B{ vector<A> } 에서 A 를 먼저 물을 때 B 가 거짓으로 굳어 B 안의 잎을 옮기지 않는다.
+         */
         bool typeHoldsLeaf( const TypeInfo& type )
         {
             const auto memoIt = _mapTypeHoldsLeaf.find( &type );
             if ( memoIt != _mapTypeHoldsLeaf.end() )
                 return memoIt->second;
-            _mapTypeHoldsLeaf[&type] = false; // 계산 중 — 자기 자신을 품는 순환이 여기서 끊긴다
-            bool bHolds              = false;
+            const auto activeIt = _mapActiveDepth.find( &type );
+            if ( activeIt != _mapActiveDepth.end() )
+            {
+                _cycleDepth = activeIt->second < _cycleDepth ? activeIt->second : _cycleDepth;
+                return false;
+            }
+            const uint32 depth           = static_cast<uint32>( _mapActiveDepth.size() );
+            const uint32 outerCycleDepth = _cycleDepth;
+            const size_t pendingMark     = _listPending.size();
+            _mapActiveDepth.emplace( &type, depth );
+            _cycleDepth = kNoCycleDepth;
+            bool bHolds = false;
             for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
             {
                 if ( prop._bIsContainer == SW_TRUE )
@@ -532,17 +550,37 @@ namespace sw
                 if ( bHolds )
                     break;
             }
+            _mapActiveDepth.erase( &type );
+            const bool bWaitsForAncestor = bHolds == false && _cycleDepth < depth;
+            if ( bWaitsForAncestor )
+            {
+                _listPending.push_back( &type );
+                _cycleDepth = _cycleDepth < outerCycleDepth ? _cycleDepth : outerCycleDepth;
+                return false;
+            }
+            // 이 타입 뒤에 쌓인 대기 타입은 이 타입과 한 순환이라 같은 답을 받는다(참이면 순환 전체가 잎에 닿는다).
             _mapTypeHoldsLeaf[&type] = bHolds;
+            for ( size_t pendingIndex = pendingMark; pendingIndex < _listPending.size(); ++pendingIndex )
+            {
+                _mapTypeHoldsLeaf[_listPending[pendingIndex]] = bHolds;
+            }
+            _listPending.resize( pendingMark );
+            _cycleDepth = outerCycleDepth;
             return bHolds;
         }
 
+        static constexpr uint32 kNoCycleDepth = std::numeric_limits<uint32>::max(); ///< 진행 중인 조상을 만나지 않았다
+
     private:
-        const TypeRegistry&                  _registry;
-        hashed_string                        _leafTypeName;
-        TFieldFilter                         _filter;
-        TRemap                               _remap;
-        const PropertyInfo*                  _pLeafProperty{ nullptr }; ///< 지금 고치는 칸이다. `_remap` 이 잎과 함께 받는다(타입 핸들의 대상 타입이 칸에 있다)
-        unordered_map<const TypeInfo*, bool> _mapTypeHoldsLeaf;
-        uint8                                _bRemapFailed : 1;
+        const TypeRegistry&                    _registry;
+        hashed_string                          _leafTypeName;
+        TFieldFilter                           _filter;
+        TRemap                                 _remap;
+        const PropertyInfo*                    _pLeafProperty{ nullptr }; ///< 지금 고치는 칸이다. `_remap` 이 잎과 함께 받는다(타입 핸들의 대상 타입이 칸에 있다)
+        unordered_map<const TypeInfo*, bool>   _mapTypeHoldsLeaf;
+        unordered_map<const TypeInfo*, uint32> _mapActiveDepth; ///< 판정 중인 타입과 그 걸음 깊이
+        vector<const TypeInfo*>                _listPending;    ///< 진행 중인 조상에 기대 거짓이 된 타입. 그 조상이 끝날 때 답을 받는다
+        uint32                                 _cycleDepth;     ///< 지금 걸음이 만난 진행 중 조상의 가장 얕은 깊이(없으면 `kNoCycleDepth`)
+        uint8                                  _bRemapFailed : 1;
     };
 } // namespace sw
