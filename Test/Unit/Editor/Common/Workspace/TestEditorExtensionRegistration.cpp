@@ -27,7 +27,16 @@ namespace
 
         static EditorPreferencesRegistration makeRegistration()
         {
-            return EditorPreferencesRegistration{ { kEntryID, 1000000 }, "ZzTest/ExtensionRegistrar", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, &EditorExtensionRegistrarTestInternal::drawPage, SW_TRUE };
+            return EditorPreferencesRegistration{
+                { kEntryID, 1000000 },
+                "ZzTest/ExtensionRegistrar",
+                &EditorPreferencesPageNone::getType,
+                nullptr,
+                nullptr,
+                nullptr,
+                &EditorExtensionRegistrarTestInternal::drawPage,
+                SW_TRUE
+            };
         }
 
         /** @brief 등록자는 범위를 보지 않는다. 비어 있는 범위입니다. */
