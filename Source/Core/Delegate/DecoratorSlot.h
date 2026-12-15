@@ -36,6 +36,7 @@ namespace sw
             , _listEntry{}
             , _listBuilt{}
             , _lastID{ 0 }
+            , _builtEntryCount{ 0 }
             , _bDirty{ SW_FALSE }
         {
         }
@@ -43,7 +44,7 @@ namespace sw
         DecoratorSlotImpl& operator=( const DecoratorSlotImpl& ) = delete;
 
         /** @brief 지금 사슬의 맨 바깥입니다(데코레이터가 없으면 기본 구현). */
-        T& get() const { return _listBuilt.empty() ? *_pBase : *_listBuilt.back(); }
+        T& get() const { return _listBuilt.empty() ? *_pBase : *_listBuilt.back()._pDecorator; }
         /** @brief 지금 사슬에 든 데코레이터 수입니다. */
         size_t getBuiltCount() const { return _listBuilt.size(); }
         /** @brief 더하거나 뺀 것이 아직 사슬에 들지 않았으면 true 입니다. */
@@ -59,30 +60,32 @@ namespace sw
         }
 
         /**
-         * @brief 바뀐 것이 있으면 사슬을 다시 짓습니다. 주인이 프레임 경계(읽는 쪽이 `get` 참조를 놓은 때)에서 부른다.
-         * @return 사슬을 다시 지었으면 true 입니다.
+         * @brief 바뀐 것이 있으면 사슬의 아직 짓지 않은 바깥 몫을 짓습니다. 주인이 프레임 경계(읽는 쪽이 `get` 참조를 놓은 때)에서 부른다.
+         * @details 이미 지은 안쪽 데코레이터는 그대로 둔다 — 하나를 더할 때마다 사슬 전체를 허물면 안쪽 데코레이터가 든 상태(검증 층의 기록)가 사라진다.
+         *          빼기는 뺀 것부터 바깥을 이미 허물었다(`releaseSubscription`).
+         * @return 사슬을 지었으면 true 입니다.
          */
         bool applyAtFrameBoundary()
         {
             if ( _bDirty == SW_FALSE )
                 return false;
-            tearDown();
-            T* pInner = _pBase;
-            for ( const Entry& entry : _listEntry )
+            T* pInner = _listBuilt.empty() ? _pBase : _listBuilt.back()._pDecorator.get();
+            for ( size_t index = _builtEntryCount; index < _listEntry.size(); ++index )
             {
-                unique_ptr<T> pDecorator = entry._make( *pInner );
+                unique_ptr<T> pDecorator = _listEntry[index]._make( *pInner );
                 if ( pDecorator == nullptr )
                     continue;
                 pInner = pDecorator.get();
-                _listBuilt.push_back( std::move( pDecorator ) );
+                _listBuilt.push_back( BuiltLayer{ std::move( pDecorator ), _listEntry[index]._id } );
             }
-            _bDirty = SW_FALSE;
+            _builtEntryCount = _listEntry.size();
+            _bDirty          = SW_FALSE;
             return true;
         }
 
     protected:
         /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. 사슬은 바깥부터 지운다. */
-        ~DecoratorSlotImpl() override { tearDown(); }
+        ~DecoratorSlotImpl() override { tearDownFrom( 0 ); }
 
         void releaseSubscription( uint64 id ) override
         {
@@ -91,17 +94,20 @@ namespace sw
                 if ( _listEntry[index]._id != id )
                     continue;
                 VectorUtil::removeAt( _listEntry, index );
-                tearDown(); // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다
+                // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
+                tearDownFrom( id );
+                if ( index < _builtEntryCount )
+                    _builtEntryCount = index;
                 _bDirty = SW_TRUE;
                 return;
             }
         }
 
     private:
-        /** @brief 사슬을 바깥부터 지웁니다(안쪽을 참조하는 바깥이 먼저 사라진다). */
-        void tearDown()
+        /** @brief 구독 번호가 @p firstID 이상인 층을 바깥부터 지웁니다(번호는 더한 차례라 사슬의 바깥일수록 크다). */
+        void tearDownFrom( uint64 firstID )
         {
-            while ( _listBuilt.empty() == false )
+            while ( _listBuilt.empty() == false && _listBuilt.back()._id >= firstID )
             {
                 _listBuilt.pop_back();
             }
@@ -113,12 +119,19 @@ namespace sw
             MakeDelegate _make;
             uint64       _id;
         };
+        /** @brief 지은 층 하나와 그것을 만든 항목의 구독 번호입니다. */
+        struct BuiltLayer
+        {
+            unique_ptr<T> _pDecorator;
+            uint64        _id;
+        };
 
-        T*                    _pBase;
-        vector<Entry>         _listEntry; ///< 더한 차례(안쪽 → 바깥)
-        vector<unique_ptr<T>> _listBuilt; ///< 지은 사슬(안쪽 → 바깥)
-        uint64                _lastID;
-        uint8                 _bDirty : 1;
+        T*                 _pBase;
+        vector<Entry>      _listEntry; ///< 더한 차례(안쪽 → 바깥)
+        vector<BuiltLayer> _listBuilt; ///< 지은 사슬(안쪽 → 바깥)
+        uint64             _lastID;
+        size_t             _builtEntryCount; ///< 사슬에 든 앞쪽 항목 수(그 뒤 항목은 다음 경계에 짓는다)
+        uint8              _bDirty : 1;
     };
 
     template <typename T>

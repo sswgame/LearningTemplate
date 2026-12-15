@@ -59,8 +59,8 @@ SW_TEST_CASE_F( CrashReportTest, RegisteredContextReachesTheContextFile )
 {
     SW_REQUIRE_FALSE( useReportFolder( "reports" ).empty() );
 
-    _handler.setContextValue( "RHI", "DX12" );
-    _handler.setContextValue( "Build", "CrashReportTest" );
+    _handler.setContextValue( CrashContextKey::RHI, "DX12" );
+    _handler.setContextValue( CrashContextKey::Build, "CrashReportTest" );
 
     _handler.writeContextFile( "unit test reason", reinterpret_cast<const void*>( 0xDEADBEEFull ), 4242, 8484 );
 
@@ -92,90 +92,83 @@ SW_TEST_CASE_F( CrashReportTest, ReportFolderWithANonASCIINameReceivesTheFiles )
     SW_EXPECT_TRUE( readReportFile( "stack.txt", text ) && text.find( "non-ascii fault" ) != string::npos );
 }
 
+namespace
+{
+    /** @brief 표에 적힌 항목 수입니다(크래시 경로와 같은 `forEach` 로 센다). */
+    uint32 countEntries( const CrashContextTable& store )
+    {
+        uint32 count = 0;
+        store.forEach( [&count]( const CrashContextTable::Entry& ) { ++count; } );
+        return count;
+    }
+} // namespace
+
 /**
- * @brief 같은 키는 덮어쓰고, 자리가 차면 조용히 버리되 이미 든 값은 망가뜨리지 않는다(크래시 진단을 돕자고 넣은 것이 실패를 키우면 안 된다).
+ * @brief 같은 키는 덮어쓰고, 적지 않은 키는 문맥 파일에 나오지 않는다.
  */
-SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely )
+SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesAKey )
 {
     CrashContextTable store;
+    SW_EXPECT_EQUAL( 0u, countEntries( store ) );
 
-    const auto readFirstValue = [&store]()
+    store.set( CrashContextKey::RHI, "Vulkan" );
+    store.set( CrashContextKey::RHI, "DX11" );
+    SW_EXPECT_EQUAL( 1u, countEntries( store ) );
+    string value;
+    store.forEach( [&value]( const CrashContextTable::Entry& entry )
     {
-        string firstValue;
-        store.forEach( [&firstValue]( const CrashContextTable::Entry& entry )
-        {
-            if ( firstValue.empty() )
-                firstValue = string( entry._value.view() );
-        } );
-        return firstValue;
-    };
-
-    store.set( "RHI", "Vulkan" );
-    store.set( "RHI", "DX11" );
-    SW_EXPECT_EQUAL( 1u, store.getEntryCount() );
-    SW_EXPECT_EQUAL( string( "DX11" ), readFirstValue() );
-
-    // 정원을 넘겨 본다. 개수는 정원에서 멈추고 첫 항목은 그대로여야 한다.
-    for ( uint32 index = 0; index < CrashContextTable::kMaxEntry + 8; ++index )
-    {
-        StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "Key%#", index );
-        store.set( string( textBuilder.view() ), "value" );
-    }
-    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store.getEntryCount() );
-    SW_EXPECT_EQUAL( string( "DX11" ), readFirstValue() );
-
-    // 빈 키는 아무 일도 하지 않는다.
-    const uint32 previousCount = store.getEntryCount();
-    store.set( "", "ignored" );
-    SW_EXPECT_EQUAL( previousCount, store.getEntryCount() );
+        SW_EXPECT_TRUE( StringUtil::equals( entry._pKey, "RHI" ) );
+        value = string( entry._value.view() );
+    } );
+    SW_EXPECT_EQUAL( string( "DX11" ), value );
 }
 
 /**
  * @brief 두 스레드가 동시에 키를 넣어도 칸이 겹치거나 빠지지 않고, 그동안 읽은 항목은 늘 온전한 한 쌍이다
- * @details 엔진 · 게임은 아무 스레드에서나 문맥을 적는다(렌더 · 씬 · 어댑터 정보). 잠금 없는 개수 · 복사면 같은 칸을 둘이 덮어 키가 사라지거나 키와 값이 섞인다.
+ * @details 엔진 · 게임은 아무 스레드에서나 문맥을 적는다(렌더 · 씬 · 어댑터 정보). 칸 쓰기가 겹치면 키와 값이 섞인다.
  */
 SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
 {
     CrashContextTable store;
-    constexpr uint32  kKeysPerThread = CrashContextTable::kMaxEntry / 2;
-    constexpr uint32  kRoundCount    = 2000;
-    const auto        writeKeys      = [&store]( const utf8* pPrefix )
+    constexpr uint32  kRoundCount = 2000;
+    const auto        writeKeys   = [&store]( uint32 firstIndex )
     {
         for ( uint32 round = 0; round < kRoundCount; ++round )
         {
-            StringBuilder<constant::buffer::kMax256> key;
-            key.appendFormat( "%#%#", pPrefix, round % kKeysPerThread );
-            store.set( key.view(), key.view() ); // 값을 키와 같게 둬 섞인 쌍을 알아본다
+            // 두 스레드가 같은 키도 번갈아 적는다(앞 스레드는 짝수, 뒤 스레드는 홀수부터). 값을 키 글자와 같게 둬 섞인 쌍을 알아본다.
+            const CrashContextKey key = static_cast<CrashContextKey>( ( firstIndex + round ) % CrashContextTable::kKeyCount );
+            store.set( key, CrashContextTable::getKeyName( key ) );
         }
     };
 
     uint32 mixedPairCount = 0;
-    thread writer( ThreadTestAccess::getKey(), [&writeKeys]() { writeKeys( "A" ); } );
-    writeKeys( "B" );
+    thread writer( ThreadTestAccess::getKey(), [&writeKeys]() { writeKeys( 0 ); } );
+    writeKeys( 1 );
     writer.join();
 
     uint32 visitedCount = 0;
     store.forEach( [&]( const CrashContextTable::Entry& entry )
     {
         ++visitedCount;
-        if ( entry._key.view() != entry._value.view() )
+        if ( entry._value.view() != string_view( entry._pKey ) )
             ++mixedPairCount;
     } );
-    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store.getEntryCount() );
-    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, visitedCount );
+    SW_EXPECT_EQUAL( CrashContextTable::kKeyCount, visitedCount );
     SW_EXPECT_EQUAL( 0u, mixedPairCount );
 }
 
-// 결함: 칸이 차면 `set` 이 조용히 버려, 엔진 키가 늘면 뒤에 적는 Game · BuildID 가 소리 없이 빠졌다. 엔진 키는 모두 다르고 한 표에 다 들어간다.
-SW_TEST_CASE( CrashReportTest, EveryEngineContextKeyFitsTheTable )
+// 키 글자는 보고 묶음 · 보고 서버가 찾는 열쇠라 모두 다르고 비어 있지 않다(겹치면 한 값이 다른 값을 덮어 읽힌다).
+SW_TEST_CASE( CrashReportTest, EveryContextKeyNameIsDistinct )
 {
-    CrashContextTable store;
-    for ( const utf8* pKey : CrashContextTable::kArrEngineKey )
+    for ( const CrashContextKey key : EnumRange<CrashContextKey>{} )
     {
-        store.set( pKey, "value" );
+        SW_EXPECT_FALSE( StringUtil::isNullOrEmpty( CrashContextTable::getKeyName( key ) ) );
+        for ( const CrashContextKey other : EnumRange<CrashContextKey>{} )
+        {
+            if ( key != other )
+                SW_EXPECT_FALSE( StringUtil::equals( CrashContextTable::getKeyName( key ), CrashContextTable::getKeyName( other ) ) );
+        }
     }
-    SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( CrashContextTable::kArrEngineKey ) / sizeof( CrashContextTable::kArrEngineKey[0] ) ), store.getEntryCount() );
 }
 
 /**

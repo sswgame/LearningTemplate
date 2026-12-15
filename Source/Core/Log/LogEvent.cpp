@@ -1,6 +1,6 @@
 /**
  * @file LogEvent.cpp
- * @brief 로그 사건의 시각 · 순번 · 시계 · 스레드 · 문맥을 남기는 순간에 정합니다(`LogMetadata` · `LogEvent`, 선언은 `LogTypes.h`).
+ * @brief 로그 사건의 시각 · 순번 · 시계 · 스레드 · 문맥을 남기는 순간에 정합니다(`LogMetadata` · `LogEvent`, 선언은 `LogRecord.h`).
  */
 #include "pch.h"
 

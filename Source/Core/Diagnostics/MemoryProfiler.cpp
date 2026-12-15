@@ -74,7 +74,6 @@ namespace sw
                 (void)std::fputc( '\n', stderr );
             }
 
-            /** @brief `MemoryTag` 값 순서의 표시 이름입니다. */
             /** @brief @p counter 를 @p value 까지 올립니다(더 크면 그대로). 새 최고치가 아니면 읽기 한 번으로 끝난다. */
             static void raiseToAtLeast( atomic<uint64>& counter, uint64 value )
             {
@@ -107,19 +106,26 @@ namespace sw
                 return static_cast<uint32>( reinterpret_cast<uintptr_t>( pPointer ) >> 4 );
             }
 
-            /** @brief 스택 첫 프레임에서 거를 프레임의 표지입니다 — 할당기 · 컨테이너 안쪽 프레임은 누가 할당했는지 말해 주지 않는다. */
+            /** @brief 스택 첫 프레임에서 거를 프레임의 표지(줄 어디에 있어도 된다)입니다 — 할당기 · 컨테이너 안쪽 프레임은 누가 할당했는지 말해 주지 않는다. */
             static constexpr const utf8* kArrAllocatorFrameMarker[] = {
                 "Core/Memory/",
                 "Core\\Memory\\",
                 "Core/Container/",
                 "Core\\Container\\",
-                "sw::Memory::",
                 "MemoryInternal::",
-                // 줄 정보가 없는 기호(Linux `backtrace_symbols` 의 `함수 + 0x…`)는 경로가 없어 이름으로 거른다.
+            };
+            /**
+             * @brief 함수 이름이 이것으로 시작하면 거르는 표지입니다. 줄 정보가 없는 기호(Linux `backtrace_symbols` 의 `함수 + 0x…`)는 경로가 없어 이름으로 거른다.
+             * @details 이름의 앞만 본다. Linux 의 demangle 이름은 인자 형식을 달아(`sw::Foo::load(std::string const&)`) 줄 어디서나 찾으면 게임 함수까지 걸렀다.
+             */
+            static constexpr const utf8* kArrAllocatorNamePrefix[] = {
+                "sw::Memory::",
                 "sw::Allocator<",
                 "sw::basic_string<",
                 "std::",
             };
+            /** @brief 심볼 줄(`  [번호] 함수 …`)에서 함수 이름이 시작하는 곳의 앞 글입니다. */
+            static constexpr string_view kFrameIndexClose = "] ";
             /** @brief 모든 프레임이 거를 프레임일 때 첫 프레임 항목에 쓰는 글입니다. */
             static constexpr const utf8* kNoCallerFrameText = "[no frame outside Core/Memory and Core/Container]";
 
@@ -129,6 +135,13 @@ namespace sw
                 for ( const utf8* pMarker : kArrAllocatorFrameMarker )
                 {
                     if ( StringUtil::contains( text, pMarker ) )
+                        return true;
+                }
+                const size_t      nameStart = text.find( kFrameIndexClose );
+                const string_view name      = nameStart == string_view::npos ? StringUtil::trim( text ) : text.substr( nameStart + kFrameIndexClose.size() );
+                for ( const utf8* pPrefix : kArrAllocatorNamePrefix )
+                {
+                    if ( StringUtil::startsWith( name, pPrefix ) )
                         return true;
                 }
                 return false;
@@ -387,7 +400,8 @@ namespace sw
             // skipFrames: capture(0), recordAllocation(1), operator new(2). 위쪽 2프레임을 건너뛴다.
             CallStackCapture::capture( stack, 2 );
 
-            if ( bDetailed )
+            // 해시 0 은 "스택 없음" 표지다(해제가 표를 건너뛴다). 스택을 못 뜬 플랫폼(웹)의 블록을 0 칸에 쌓으면 빠지지 않아 가짜 누수가 된다.
+            if ( bDetailed && stack._frameCount != 0 )
             {
                 outHash = stack._hash;
 

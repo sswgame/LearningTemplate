@@ -23,6 +23,7 @@ namespace sw
         , _mapChannelDispatchTable{}
         , _mapChannelQueue{}
         , _busThreadID{}
+        , _listDispatchChannel{}
         , _arrFrameAllocator{ LinearAllocator{ constant::memory::kDefaultLinearCapacity }, LinearAllocator{ constant::memory::kDefaultLinearCapacity } }
         , _arrListOverflowAllocation{}
         , _activeAllocatorIndex{ 0 }
@@ -88,7 +89,8 @@ namespace sw
             SW_LOG_ASSERT( false, "EventDispatcherSubsystem::processEvents was re-entered from an event callback - use push to defer to the next frame." );
             return;
         }
-        vector<pair<hashed_string, EventBase*>> activeChannels;
+        vector<pair<hashed_string, EventBase*>>& activeChannels = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
+        activeChannels.clear();
         BLOCK( "Swap Event Queues" )
         {
             ScopedLock<SpinLock> lock{ _queueSpinLock };
@@ -127,14 +129,20 @@ namespace sw
                 }
                 pHead = pPrevious;
 
+                // 같은 타입이 이어지면 앞 이벤트가 찾은 멀티캐스트를 다시 쓴다(잠금 · 조회 · 참조 수 증감을 이벤트마다 하지 않는다).
+                // 찾은 칸은 나눠 주는 동안 사라지지 않는다 — 표를 지우는 `clear` 는 이 안에서 막혀 있고 구독 해제는 칸을 남긴다.
+                // 못 찾은 타입은 다시 찾는다 — 콜백이 그 타입을 새로 구독했을 수 있다.
+                shared_ptr<ChannelMulticast> pMulticast;
+                EventTypeID                  multicastType{ 0 };
                 for ( EventBase* pEvent = pHead; pEvent != nullptr; )
                 {
-                    shared_ptr<ChannelMulticast> pMulticast;
+                    const EventTypeID eventType = pEvent->getEventType();
+                    if ( pMulticast == nullptr || multicastType != eventType )
                     {
                         ScopedLock<SpinLock> lock{ _busSpinLock };
-                        auto                 iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, pEvent->getEventType() } );
-                        if ( iter != _mapChannelDispatchTable.end() )
-                            pMulticast = iter->second;
+                        auto                 iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, eventType } );
+                        pMulticast                = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
+                        multicastType             = eventType;
                     }
 
                     if ( pMulticast != nullptr )
@@ -145,6 +153,7 @@ namespace sw
                     pEvent = pNextEvent;
                 }
             }
+            activeChannels.clear();
             _bDispatching = SW_FALSE;
         }
     }

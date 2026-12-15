@@ -157,6 +157,13 @@ def run_process(command: Sequence[str | Path],
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "wb") as stream:
             try:
+                if timeout_seconds is not None:
+                    # 시한을 넘기면 자식 트리를 끝낸다 — 직계 자식만 끝내면 손자(시나리오 자식 App)가 남는다
+                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=stream, stderr=subprocess.STDOUT,
+                                       start_new_session=not is_windows_host()) as process:
+                        if wait_or_kill_tree(process, timeout_seconds):
+                            return ProcessResult(return_code=-1, timed_out=True)
+                    return ProcessResult(return_code=process.returncode)
                 if on_line is not None or cancellation is not None:
                     # POSIX 는 새 세션의 그룹 머리로 띄워 끊을 때 손자(clang-tidy 등)까지 그룹으로 끝낸다
                     with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
@@ -168,20 +175,60 @@ def run_process(command: Sequence[str | Path],
                             on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
                         process.wait()
                     return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
-                completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout_seconds, check=False,
+                completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, check=False,
                                            env=dict(environment) if environment is not None else None)
                 return ProcessResult(return_code=completed.returncode)
             except (FileNotFoundError, PermissionError) as error:
                 stream.write(f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})\n".encode("utf-8"))
                 return ProcessResult(return_code=-1, launched=False)
-            except subprocess.TimeoutExpired:
-                return ProcessResult(return_code=-1, timed_out=True)
     try:
-        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, timeout=timeout_seconds, input=input_text,
+        if timeout_seconds is not None:
+            return _run_captured_with_deadline(list_argument, cwd, environment, timeout_seconds, capture, input_text)
+        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, input=input_text,
                                    encoding="utf-8", errors="replace", check=False, env=dict(environment) if environment is not None else None)
         return ProcessResult(return_code=completed.returncode, stdout=completed.stdout or "", stderr=completed.stderr or "")
     except (FileNotFoundError, PermissionError) as error:
         return ProcessResult(return_code=-1, stderr=f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})", launched=False)
-    except subprocess.TimeoutExpired as error:
-        partial = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
-        return ProcessResult(return_code=-1, stdout=partial, stderr=f"{timeout_seconds} 초를 넘겼다", timed_out=True)
+
+
+KILL_GRACE_SECONDS = 10.0
+"""트리를 끝낸 뒤 남은 출력을 거두는 시한. 트리 밖으로 벗어난 자손(작업 개체를 깨고 나간 손자)이 파이프를 쥐었으면 그 뒤로는 기다리지 않는다."""
+
+
+def wait_or_kill_tree(process: subprocess.Popen[bytes], timeout_seconds: float) -> bool:
+    """@p timeout_seconds 안에 끝나면 거짓. 넘기면 자식 트리를 끝내고(`kill_process_tree`) 참이다. 출력을 파일로 보낸 자식에 쓴다(파이프는 `communicate` 가 비운다)."""
+    try:
+        process.wait(timeout=timeout_seconds)
+        return False
+    except subprocess.TimeoutExpired:
+        kill_process_tree(process)
+        process.wait()
+        return True
+
+
+def _decode_text(data: bytes | None) -> str:
+    """`subprocess.run( encoding="utf-8", errors="replace" )` 과 같은 글 — 줄 끝은 `\\n` 하나로 접는다(텍스트 모드의 보편 줄바꿈)."""
+    return data.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n") if data else ""
+
+
+def _run_captured_with_deadline(list_argument: list[str], cwd: Path | None, environment: Mapping[str, str] | None, timeout_seconds: float, capture: bool,
+                                input_text: str | None) -> ProcessResult:
+    """
+    시한이 있는 `run_process`(로그 파일 없이). 시한을 넘기면 자식 트리를 끝낸다.
+    `subprocess.run( timeout= )` 은 직계 자식만 끝내고 파이프를 끝까지 읽어, 출력을 물려받은 손자가 살아 있으면 시한이 지나도 돌아오지 않았다(Windows).
+    """
+    pipe = subprocess.PIPE if capture else None
+    process = spawn_process(list_argument, cwd=cwd, environment=environment, stdin=subprocess.PIPE if input_text is not None else None, stdout=pipe, stderr=pipe,
+                            start_new_session=not is_windows_host())
+    data = input_text.encode("utf-8") if input_text is not None else None
+    try:
+        out, err = process.communicate(data, timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        kill_process_tree(process)
+        try:
+            out, _ = process.communicate(timeout=KILL_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            out = b""   # 파이프는 닫지 않고 둔다 — 아직 읽는 스레드와 닫기가 파일 잠금을 다투면 여기서 멈춘다
+        process.wait()
+        return ProcessResult(return_code=-1, stdout=_decode_text(out), stderr=f"{timeout_seconds} 초를 넘겼다", timed_out=True)
+    return ProcessResult(return_code=process.returncode, stdout=_decode_text(out), stderr=_decode_text(err))

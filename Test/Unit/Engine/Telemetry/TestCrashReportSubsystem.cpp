@@ -313,7 +313,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, LogFileOutsideTheCrashFolderIsNotBundl
     const AbsolutePath outsideFile = outsideFolder.join( "secret.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideFile, "secret" ).has_value() );
     StringBuilder<constant::buffer::kMax512> context;
-    context.appendFormat( "reason : boom\n%# : %#\n", CrashContextTable::kLogFileKey, outsideFile.str() );
+    context.appendFormat( "reason : boom\n%# : %#\n", CrashContextTable::getKeyName( CrashContextKey::LogFile ), outsideFile.str() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( _crashFolder.join( "crash_old.txt" ), context.view() ).has_value() );
 
     SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );

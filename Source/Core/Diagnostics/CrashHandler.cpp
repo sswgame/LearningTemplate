@@ -37,32 +37,12 @@ namespace sw
         }
     } // namespace
 
-    void CrashContextTable::set( string_view key, string_view value )
+    void CrashContextTable::set( CrashContextKey key, string_view value )
     {
-        if ( key.empty() )
-            return;
-        Entry entry;
-        entry._key = key; // 키는 엔진 상수다(`kArrEngineKey`)
-        entry._value.assignTruncated( value );
-
-        ScopedLock<SpinLock> lock{ _writerLock };
-        const uint32         entryCount = _entryCount.load( std::memory_order_relaxed );
-        uint32               entryIndex = 0;
-        while ( entryIndex < entryCount && _arrKey[entryIndex] != entry._key )
-        {
-            ++entryIndex;
-        }
-        // 공간이 없으면 조용히 버린다. 크래시 진단을 돕자고 넣은 것이 실패를 키우면 안 된다.
-        if ( entryIndex >= kMaxEntry )
-            return;
-        // 쓰기는 잠금 안에서 하나뿐이라 칸 쓰기가 다른 쓰기와 겹칠 일이 없다.
-        const bool bWritten = _arrCell[entryIndex].tryWriteWithoutWaiting( entry );
-        SW_ASSERT( bWritten );
-        if ( entryIndex == entryCount )
-        {
-            _arrKey[entryIndex] = entry._key;
-            _entryCount.store( entryCount + 1, std::memory_order_release );
-        }
+        fixed_string<kMaxValueLength> text;
+        text.assignTruncated( value );
+        // 같은 키를 두 스레드가 적으면 나중에 칸을 잡은 쪽이 남는다(쓰기는 낱말 몇 개를 담는 동안이라 기다림이 짧다).
+        _arrCell[key].writeRetrying( text );
     }
 
     void CrashBreadcrumbRing::add( string_view text )
@@ -102,9 +82,8 @@ namespace sw
         , _breadcrumbRing{}
         , _reportDeadlineSeconds{ kDefaultReportDeadlineSeconds }
         , _reportProgress{ 0 }
-        , _pExtraTextWriter{ nullptr }
-        , _pExtraTextUser{ nullptr }
-        , _extraTextWriterID{ 0 }
+        , _extraText{}
+        , _extraTextWriterLock{}
         , _extraTextWriterIDs{}
         , _extraTextSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CrashHandler::releaseExtraTextWriter, this ) }
         , _pOuter{ nullptr }
@@ -186,7 +165,7 @@ namespace sw
         return CrashHandler::_s_reportingThreadID.load() != 0;
     }
 
-    void CrashHandler::setContextValue( string_view key, string_view value )
+    void CrashHandler::setContextValue( CrashContextKey key, string_view value )
     {
         _contextStore.set( key, value );
     }
@@ -203,22 +182,25 @@ namespace sw
 
     Subscription CrashHandler::registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )
     {
-        _pExtraTextWriter.store( nullptr ); // 인자가 바뀌는 동안 크래시 경로가 옛 함수에 새 인자를 넘기지 않게 먼저 푼다
-        _pExtraTextUser.store( pUser );
-        _pExtraTextWriter.store( pWriter );
         const uint64 id = _extraTextWriterIDs.allocate();
-        _extraTextWriterID.store( id );
+        {
+            ScopedLock<SpinLock> lock{ _extraTextWriterLock };
+            // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
+            const bool bWritten = _extraText.tryWriteWithoutWaiting( ExtraTextBinding{ pWriter, pUser, id } );
+            SW_ASSERT( bWritten );
+        }
         return _extraTextSubscriptions.issue( id );
     }
 
     void CrashHandler::releaseExtraTextWriter( uint64 id )
     {
-        uint64 expected = id;
-        if ( _extraTextWriterID.compare_exchange_strong( expected, 0 ) )
-        {
-            _pExtraTextWriter.store( nullptr );
-            _pExtraTextUser.store( nullptr );
-        }
+        ScopedLock<SpinLock> lock{ _extraTextWriterLock };
+        ExtraTextBinding     binding;
+        // 잠금 안이라 겹치는 쓰기가 없어 읽기가 진다면 쓴 적이 없을 때뿐이다.
+        if ( _extraText.tryRead( binding ) == false || binding._id != id )
+            return;
+        const bool bWritten = _extraText.tryWriteWithoutWaiting( ExtraTextBinding{} );
+        SW_ASSERT( bWritten );
     }
 
     void CrashHandler::reportHang( const utf8* pReason )
@@ -260,7 +242,8 @@ namespace sw
 
     void CrashHandler::setReportDeadline( uint32 seconds )
     {
-        _reportDeadlineSeconds.store( ( seconds != 0 ) ? seconds : kDefaultReportDeadlineSeconds );
+        const uint32 boundedSeconds = seconds < kMaxReportDeadlineSeconds ? seconds : kMaxReportDeadlineSeconds;
+        _reportDeadlineSeconds.store( ( boundedSeconds != 0 ) ? boundedSeconds : kDefaultReportDeadlineSeconds );
     }
 
     void CrashHandler::makeReportPath( utf8* pOutPath, uint32 outSize, const utf8* pExtension ) const
@@ -295,14 +278,16 @@ namespace sw
         _contextStore.forEach( [&]( const CrashContextTable::Entry& entry )
         {
             // 키 폭을 맞춘다. 위의 고정 항목과 세로줄이 맞아야 읽기 쉽다.
-            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._key.c_str(), Format().width( 9 ).leftAlign() ), entry._value.c_str() );
+            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
         } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
-        const CrashExtraTextWriter pExtraWriter = _pExtraTextWriter.load();
-        if ( pExtraWriter != nullptr && length + 1 < constant::buffer::kMax8192 )
+        // 함수와 인자를 한 번에 읽는다. 걸기 · 풀기가 쓰는 도중에 멈춘 채라 끝내 못 읽으면 덧붙이지 않는다.
+        ExtraTextBinding extraText;
+        const bool       bHasExtraWriter = _extraText.readRetrying( extraText ) && extraText._pWriter != nullptr;
+        if ( bHasExtraWriter && length + 1 < constant::buffer::kMax8192 )
         {
-            const uint32 extraLength = pExtraWriter( _pExtraTextUser.load(), arrReport + length, constant::buffer::kMax8192 - length );
+            const uint32 extraLength = extraText._pWriter( extraText._pUser, arrReport + length, constant::buffer::kMax8192 - length );
             length += extraLength < constant::buffer::kMax8192 - length ? extraLength : 0;
         }
 

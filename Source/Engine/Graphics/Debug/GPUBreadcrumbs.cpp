@@ -143,7 +143,7 @@ namespace sw
                 if ( pCrashHandler != nullptr )
                 {
                     pCrashHandler->addBreadcrumb( arrLine );
-                    pCrashHandler->setContextValue( CrashContextTable::kGPULastCompletedPassKey, arrName );
+                    pCrashHandler->setContextValue( CrashContextKey::GPULastCompletedPass, arrName );
                 }
             }
             else
@@ -167,7 +167,7 @@ namespace sw
             {
                 pCrashHandler->addBreadcrumb( arrLine );
                 if ( index == 0 )
-                    pCrashHandler->setContextValue( CrashContextTable::kGPULastPassKey, arrName );
+                    pCrashHandler->setContextValue( CrashContextKey::GPULastPass, arrName );
             }
         }
         if ( reported == 0 )
@@ -181,11 +181,11 @@ namespace sw
             if ( pCrashHandler != nullptr )
             {
                 pCrashHandler->addBreadcrumb( arrLine );
-                pCrashHandler->setContextValue( CrashContextTable::kGPULastRecordedPassKey, arrName );
+                pCrashHandler->setContextValue( CrashContextKey::GPULastRecordedPass, arrName );
             }
         }
         if ( pCrashHandler != nullptr )
-            pCrashHandler->setContextValue( CrashContextTable::kGPULostBackendKey, pBackendName );
+            pCrashHandler->setContextValue( CrashContextKey::GPULostBackend, pBackendName );
     }
 
     GPUPassScope::GPUPassScope( IRHIPassCommandList& commands, string_view passName )

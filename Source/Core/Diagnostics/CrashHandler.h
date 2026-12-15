@@ -42,6 +42,9 @@ namespace sw
     class SW_API CrashHandler
     {
     public:
+        /// @brief 진척 없이 버틸 시간의 상한(초)입니다(`setReportDeadline`). 밀리초로 바꿔도 `uint32` 에 든다.
+        static constexpr uint32 kMaxReportDeadlineSeconds = 3600;
+
         CrashHandler();
         /** @brief 설치돼 있으면 뗍니다. */
         ~CrashHandler();
@@ -59,12 +62,12 @@ namespace sw
         void uninstall();
 
         /**
-         * @brief 크래시 리포트에 함께 적을 키-값을 등록합니다(같은 키는 덮어쓴다).
+         * @brief 크래시 리포트에 함께 적을 키-값을 등록합니다(같은 키는 덮어쓴다). 키는 닫힌 집합(`CrashContextKey`)이라 칸이 모자라 빠지는 일이 없다.
          * @details 엔진 · 게임이 아는 정보를 크래시 시점에 알 수 있도록 미리 등록해 둡니다. 백엔드, GPU 어댑터와 드라이버 버전, 빌드 식별자, 활성 씬 같은 것들입니다.
          *          크래시 시점에는 할당을 하지 않습니다(힙이 이미 깨져 있을 수 있습니다). 그래서 여기서 미리 고정 버퍼에 복사해 둡니다.
          *          이 저장소는 RHI 백엔드가 넷이라 "어느 백엔드에서 났는가" 가 특히 중요합니다(범위를 좁히는 첫 질문입니다).
          */
-        void setContextValue( string_view key, string_view value );
+        void setContextValue( CrashContextKey key, string_view value );
         /**
          * @brief 크래시 보고에 붙일 최근 사건 한 줄(빵부스러기)을 넣습니다. 최근 32 줄만 남고, 크래시 때 `crash_<세션>.breadcrumbs.txt` 로 씁니다.
          * @details 텔레메트리가 사건마다 넣습니다(동의와 상관없이 — 기계 밖으로 나가는 것은 크래시 보고 동의가 정한다). 아무 스레드에서 불러도 됩니다.
@@ -123,7 +126,8 @@ namespace sw
         /** @brief 덤프 · 리포트를 쓸 폴더입니다(정하지 않았으면 빈 경로이고, 그때 크래시 경로는 작업 폴더에 쓴다). */
         AbsolutePath getReportFolder() const;
         /**
-         * @brief 크래시 보고가 진척 없이 버틸 수 있는 시간(초)입니다. 그동안 한 걸음도 나아가지 않으면 보고를 버리고 곧장 끝냅니다. 0 이면 기본값(20 초).
+         * @brief 크래시 보고가 진척 없이 버틸 수 있는 시간(초)입니다. 그동안 한 걸음도 나아가지 않으면 보고를 버리고 곧장 끝냅니다. 0 이면 기본값(20 초),
+         *        `kMaxReportDeadlineSeconds` 를 넘으면 그 값으로 자른다(Windows 폴트 스레드가 밀리초 `DWORD` 로 바꾼다).
          * @details 보고는 죽어 가는 프로세스 안에서 돈다. 크래시가 남긴 락(힙 손상으로 abort 한 malloc 의 락 · 막힌 stdio · 로더)을
          *          보고가 기다리면 영영 끝나지 않고, 크래시 난 게임이 창을 띄운 채 서 있다. 시한은 전체 길이가 아니라 진척이 멈춘 시간이라
          *          바쁜 기계에서 길어진 덤프 · 심볼 변환은 끝까지 쓰고 멈춘 보고만 끊는다(`recordProgress`).
@@ -182,9 +186,18 @@ namespace sw
         CrashBreadcrumbRing                                     _breadcrumbRing;
         atomic<uint32>                                          _reportDeadlineSeconds;
         atomic<uint32>                                          _reportProgress;
-        atomic<CrashExtraTextWriter>                            _pExtraTextWriter;
-        atomic<void*>                                           _pExtraTextUser;
-        atomic<uint64>                                          _extraTextWriterID;  ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
+        /**
+         * @brief 문맥 글 함수 · 그 인자 · 구독 번호 한 벌입니다. 크래시 경로가 잠그지 않고 읽으므로 셋이 한 seqlock 칸에 든다 — 따로 든 원자 셋이면
+         *        걸기 · 풀기와 겹친 읽기가 새 함수에 옛 인자를 넘길 수 있다. 쓰기는 `_extraTextWriterLock` 으로 한 줄로 세운다(풀기는 읽고 견준 뒤 쓴다).
+         */
+        struct ExtraTextBinding
+        {
+            CrashExtraTextWriter _pWriter{ nullptr };
+            void*                _pUser{ nullptr };
+            uint64               _id{ 0 }; ///< 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
+        };
+        SeqlockCell<ExtraTextBinding, SeqlockWriters::Multiple> _extraText;
+        SpinLock                                                _extraTextWriterLock;
         IDAllocator<uint64, IDPolicy::AtomicMonotonic>          _extraTextWriterIDs; ///< 글 쓰기 함수의 구독 번호 공간(잠금 없이 아무 스레드에서나 건다)
         SubscriptionList<>                                      _extraTextSubscriptions;
         CrashHandler*                                           _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)

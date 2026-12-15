@@ -63,7 +63,7 @@ namespace sw
         // 빌드의 게임을 적는다 — 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다.
         if ( GameSelection::select() == false )
             return SubsystemInitResult::Failed;
-        _crashHandler.getHandler().setContextValue( CrashContextTable::kGameKey, GameSelection::getName().c_str() );
+        _crashHandler.getHandler().setContextValue( CrashContextKey::Game, GameSelection::getName().c_str() );
         return SubsystemInitResult::Succeeded;
     }
 

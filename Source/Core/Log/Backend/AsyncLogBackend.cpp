@@ -2,6 +2,7 @@
 
 #include "Core/Log/Backend/AsyncLogBackend.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
@@ -62,6 +63,9 @@ namespace sw
         // 이 안의 서식은 모두 자르는 이름(`*Truncated`)이다. 넘침을 멈춤으로 알리는 길(`SW_LOW_LEVEL_FATAL`)이 다시 이 백엔드로 로그를 쓴다.
         struct AsyncLogBackendInternal
         {
+            static constexpr uint8  kDeleteByte    = 0x7F; ///< ASCII DEL — 제어 문자다
+            static constexpr size_t kEscapeReserve = 16;   ///< 바꾼 글자 몇 개 몫
+
             /** @brief 로그 줄에 찍는 시각 문자열(밀리초까지)과, 레코드가 나르는 달력 값(로그 파일 이름용)입니다. */
             struct DateText
             {
@@ -120,13 +124,64 @@ namespace sw
                 return idTag;
             }
 
-            /** @brief 로그 한 줄을 @p outBuffer 에 한 번만 포맷합니다(스택 버퍼라 힙 할당이 없다). 범주는 id 꼬리표가 담는다(따로 칸이 없다). */
-            static void formatLine( fixed_string<constant::buffer::kMax8192>& outBuffer, const DateText& dateText, LogLevel level, const utf8* pTag, const utf8* pTickTag,
+            /**
+             * @brief 로그 한 줄을 @p outBuffer 에 한 번만 포맷합니다(스택 버퍼라 힙 할당이 없다). 범주는 id 꼬리표가 담는다(따로 칸이 없다).
+             * @details 버퍼를 0 으로 채우지 않는다. 쓴 글 뒤에 널 하나만 둔다(줄마다 8 KB 를 두 번 채우던 몫).
+             */
+            static void formatLine( utf8 ( &outBuffer )[constant::buffer::kMax8192], const DateText& dateText, LogLevel level, const utf8* pTag, const utf8* pTickTag,
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                outBuffer.assignFormatTruncated( "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag, pContextTag, pIDTag,
-                                                 pMessage, pFile, line );
+                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
+                                       pContextTag, pIDTag, pMessage, pFile, line );
+            }
+
+            /** @brief 본문에 텍스트 줄의 모양을 바꾸는 글자(줄바꿈 · 탭 밖의 제어 문자)가 있으면 true 입니다. */
+            static bool needsLineEscape( string_view message )
+            {
+                for ( const utf8 ch : message )
+                {
+                    if ( isEscapedControl( ch ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief 텍스트 줄에서 바꿀 제어 문자(줄바꿈 포함, 탭 제외)면 true 입니다. */
+            static bool isEscapedControl( utf8 ch )
+            {
+                const uint8 byte = static_cast<uint8>( ch );
+                return ch != '\t' && ( byte < ' ' || byte == kDeleteByte );
+            }
+
+            /**
+             * @brief 본문이 텍스트 줄을 흉내내지 못하게 바꾼 사본입니다. 줄바꿈 뒤에는 공백 하나를 둔다(이어지는 줄은 칸 0 에서 시작하지 않는다 —
+             *        `ParsedLogLine::tryParse` 는 공백으로 시작하는 줄을 머리로 읽지 않는다). 그 밖의 제어 문자는 `\xNN` 이다(`StringUtil::escapeInvalidUTF8` 와 같은 꼴).
+             * @details 여러 줄 본문(단언 보고)은 그대로 여러 줄로 읽히고, 본문에 든 `\n[…] [Error] - [id:X]` 가 자식 출력을 읽는 쪽에 가짜 Error 줄로 보이지 않는다.
+             */
+            static string escapeLineBreaks( string_view message )
+            {
+                string escaped;
+                escaped.reserve( message.size() + kEscapeReserve );
+                for ( const utf8 ch : message )
+                {
+                    if ( ch == '\n' )
+                    {
+                        escaped.append( "\n " );
+                    }
+                    else if ( isEscapedControl( ch ) )
+                    {
+                        utf8 arrDigit[2]{};
+                        CharUtil::writeHexDigits( arrDigit, static_cast<uint8>( ch ), 2, HexCase::Upper );
+                        escaped.append( "\\x" );
+                        escaped.append( arrDigit, 2 );
+                    }
+                    else
+                    {
+                        escaped.push_back( ch );
+                    }
+                }
+                return escaped;
             }
         };
     } // namespace
@@ -156,10 +211,9 @@ namespace sw
         _listOutput.push_back( make_unique<ConsoleLogOutput>() );
         _listOutput.push_back( std::move( fileOutput ) );
 
-        // 루트 표를 등록 전에 세운다. 표를 세우는 동안(`ProcessRoots::make`) 남긴 로그 · 치명 보고는 백엔드가 없어 stderr 와 쌓인 줄로만 가고,
+        // 루트 표를 등록(`initialize`) 전에 세운다. 표를 세우는 동안(`ProcessRoots::make`) 남긴 로그 · 치명 보고는 백엔드가 없어 stderr 와 쌓인 줄로만 가고,
         // 그 줄이 장치 · 리스너를 거쳐 아직 초기화 중인 `ProcessRoots::get` 에 다시 들어갈 수 없다(함수 정적 초기화 재진입은 멈춘다).
         (void)ProcessRoots::get();
-        _globalBackendSubscription = Logger::registerGlobalBackend( this );
     }
 
     AsyncLogBackend::~AsyncLogBackend()
@@ -193,6 +247,13 @@ namespace sw
         _bIsRunning.store( true, std::memory_order_release );
         _workerThread = sw::thread( ThreadCreationKey{}, &AsyncLogBackend::workerLoop, this );
         _bInitialized = SW_TRUE;
+
+        // 장치를 연 뒤에 전역 칸에 건다. 걸 때 백엔드 앞에 쌓인 줄이 넘어오는데, 장치를 열기 전이면 파일 장치가 그 줄을 버린다.
+        // 쌓인 줄은 이미 stderr 에도 나갔지만 콘솔 장치도 다시 쓴다. stderr 줄은 백엔드가 끝내 서지 않을 때의 대비라 id 꼬리표가 없고,
+        // 자식 출력을 읽는 쪽(`ParsedLogLine::tryParse`)은 콘솔 줄만 읽는다.
+        // 칸이 이미 이 백엔드면(테스트가 먼저 건 경우 · shutdown 뒤 다시 initialize) 빈 토큰으로 쥔 토큰을 덮지 않는다.
+        if ( _globalBackendSubscription.isActive() == false )
+            _globalBackendSubscription = Logger::registerGlobalBackend( this );
     }
 
     /**
@@ -510,15 +571,22 @@ namespace sw
         (void)event._metadata._context.formatTag( arrContextTag, LogContext::kMaxTagSize );
         const fixed_string<32> tickTag = Internal::makeClockTag( event._metadata );
 
-        // 2단계: 스택의 8KB fixed_string 버퍼에 한 번만 포맷한다(힙 할당 없음)
-        fixed_string<constant::buffer::kMax8192> formattedBuffer{};
-        const fixed_string<128>                  idTag = Internal::makeIDTag( event._pID );
-        Internal::formatLine( formattedBuffer, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pEffectiveMessage, pEffectiveFile, event._line );
+        // 2단계: 스택의 8KB 버퍼에 한 번만 포맷한다(힙 할당 없음). 본문의 줄바꿈 · 제어 문자는 텍스트 줄에서만 바꾼다 — 리스너 · JSON 은 원문을 받는다.
+        string      lineSafeMessage;
+        const utf8* pLineMessage = pEffectiveMessage;
+        if ( Internal::needsLineEscape( pEffectiveMessage ) )
+        {
+            lineSafeMessage = Internal::escapeLineBreaks( pEffectiveMessage );
+            pLineMessage    = lineSafeMessage.c_str();
+        }
+        utf8                    arrFormatted[constant::buffer::kMax8192]; // 채우지 않는다 — formatLine 이 널까지 쓴다
+        const fixed_string<128> idTag = Internal::makeIDTag( event._pID );
+        Internal::formatLine( arrFormatted, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pLineMessage, pEffectiveFile, event._line );
 
         // 3단계: 64비트 SWAR 로 UTF-8 인지 빠르게 검증하고, 아니면 잘못된 바이트만 `\xNN` 으로 바꾼다. 줄 전체를 로캘 변환하면
         //        C 로캘(아무도 `setlocale` 을 부르지 않는다)이라 멀쩡한 한글까지 깨지거나(Windows) 줄이 빈다(glibc).
         string      fallbackUTF8;
-        const utf8* pFormattedBuffer = formattedBuffer.c_str();
+        const utf8* pFormattedBuffer = arrFormatted;
         if ( StringUtil::isValidUTF8( pFormattedBuffer ) == false )
         {
             fallbackUTF8     = StringUtil::escapeInvalidUTF8( string_view{ pFormattedBuffer } );

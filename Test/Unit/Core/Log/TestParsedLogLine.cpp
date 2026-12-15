@@ -6,6 +6,7 @@
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Output/ILogOutput.h"
 #include "Core/Log/ParsedLogLine.h"
+#include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -58,6 +59,45 @@ SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
     SW_EXPECT_TRUE( parsed._message == "no caller" );
     SW_EXPECT_FALSE( ParsedLogLine::tryParse( " -> D:/a.cpp:12", parsed ) ); // 소스 위치 줄
     SW_EXPECT_FALSE( ParsedLogLine::tryParse( "plain stdout text", parsed ) );
+}
+
+/** @brief 본문에 든 줄바꿈 · 제어 문자가 읽는 쪽에 가짜 머리 줄을 만들지 않는다 — 이어지는 줄은 공백으로 시작하고, 그 밖의 제어 문자는 `\xNN` 이 된다 */
+SW_TEST_CASE( LogLineFormatTest, MessageLineBreakDoesNotForgeAHeaderLine )
+{
+    AsyncLogBackend logger;
+    logger.initialize();
+    unique_ptr<LogLineCaptureOutput> output   = make_unique<LogLineCaptureOutput>();
+    LogLineCaptureOutput*            pCapture = output.get();
+    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", __FILE__, __LINE__, "Probe.Real" } );
+    logger.shutdown();
+
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
+    const string& text       = pCapture->_listFormatted[0];
+    uint32        lineCount  = 0;
+    uint32        fakeHeaderCount = 0;
+    size_t        cursor     = 0;
+    string_view   line;
+    while ( StringUtil::takeLine( text, cursor, line ) )
+    {
+        ParsedLogLine parsed;
+        const bool    bParsed = ParsedLogLine::tryParse( line, parsed );
+        if ( lineCount == 0 )
+        {
+            SW_EXPECT_TRUE( bParsed );
+            SW_EXPECT_TRUE( parsed._id == "Probe.Real" );
+            SW_EXPECT_TRUE( parsed._level == LogLevel::Info );
+        }
+        else if ( bParsed )
+        {
+            ++fakeHeaderCount;
+        }
+        ++lineCount;
+    }
+    SW_EXPECT_TRUE( lineCount >= 3u ); // 머리 · 이어지는 본문 · 소스 위치 — 여러 줄 본문은 여러 줄로 남는다
+    SW_EXPECT_EQUAL( 0u, fakeHeaderCount );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( text, "fake\\x0Dtail\\x01" ), text );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( text, "\n [2099-1-1" ), text );
 }
 
 SW_TEST_FILE_END()

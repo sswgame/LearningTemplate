@@ -31,9 +31,26 @@ namespace sw
         DelegateSlotImpl()                                     = default;
         DelegateSlotImpl( const DelegateSlotImpl& )            = delete;
         DelegateSlotImpl& operator=( const DelegateSlotImpl& ) = delete;
-        /** @brief 칸과 그 구독을 함께 옮깁니다(구독이 새 자리를 가리킨다). 칸을 담은 객체가 옮겨질 때 쓴다. */
-        DelegateSlotImpl( DelegateSlotImpl&& )            = default;
-        DelegateSlotImpl& operator=( DelegateSlotImpl&& ) = default;
+        /**
+         * @brief 칸과 그 구독을 함께 옮깁니다(구독이 새 자리를 가리킨다). 칸을 담은 객체가 옮겨질 때 쓴다. 원본은 빈 칸이 된다.
+         * @details 기본 이동이면 창구 포인터 칸은 원본에 값이 남아, 구독이 떠난 원본이 `isBound` 로 차 있다고 답하고 옛 창구를 부를 수 있었다.
+         */
+        DelegateSlotImpl( DelegateSlotImpl&& other ) noexcept
+            : SubscriptionSource( static_cast<SubscriptionSource&&>( other ) )
+            , _delegate{ std::exchange( other._delegate, delegate_type{} ) }
+            , _bindingID{ other._bindingID }
+        {
+        }
+        DelegateSlotImpl& operator=( DelegateSlotImpl&& other ) noexcept
+        {
+            if ( this != &other )
+            {
+                SubscriptionSource::operator=( static_cast<SubscriptionSource&&>( other ) );
+                _delegate  = std::exchange( other._delegate, delegate_type{} );
+                _bindingID = other._bindingID;
+            }
+            return *this;
+        }
 
         /** @brief 칸에 @p delegate 를 겁니다. 칸이 이미 차 있으면 부른 쪽의 결함이라 단언합니다(주인이 둘이다). */
         [[nodiscard]] Subscription bind( delegate_type delegate )

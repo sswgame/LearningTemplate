@@ -9,19 +9,24 @@ namespace sw
 {
     bool OnceKeySet::tryClaim( const uint64 key )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        return _uniqueClaimed.insert( key ).second;
+        {
+            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            if ( _uniqueClaimed.find( key ) != _uniqueClaimed.end() )
+                return false;
+        }
+        ScopedLock<shared_mutex> lock{ _mutex };
+        return _uniqueClaimed.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
     }
 
     void OnceKeySet::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        ScopedLock<shared_mutex> lock{ _mutex };
         _uniqueClaimed.clear();
     }
 
     size_t OnceKeySet::getCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
         return _uniqueClaimed.size();
     }
 } // namespace sw

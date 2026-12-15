@@ -98,7 +98,7 @@ namespace sw
 {
     // ------------------------------------------------------------------------------
     // 3) Logger. 매크로가 부르는 전역 진입점이며 전역 백엔드와 상세도를 가진다. 줄의 범주는 id 의 영역(`LogEntry::getCategory`)이다 — 파일마다 따로 등록하는 호출자 이름은 없다(언리얼 `UE_LOG` 의 범주 하나와 같다). 인스턴스는 없다.
-    //    기본 백엔드(비동기 큐와 출력 장치)는 `AsyncLogBackend`(Core/Log/Backend)이고, 생성되면 전역 백엔드가 비어 있을 때 자신을 등록한다.
+    //    기본 백엔드(비동기 큐와 출력 장치)는 `AsyncLogBackend`(Core/Log/Backend)이고, `initialize` 가 장치를 연 뒤 전역 백엔드가 비어 있으면 자신을 등록한다.
     // ------------------------------------------------------------------------------
     /**
      * @class Logger
@@ -118,7 +118,7 @@ namespace sw
         /** @brief 걸린 전역 백엔드를 범위 동안 떼어 두는 값입니다. */
         using GlobalBackendSuspension = ObserverSlot<ILogBackend>::Suspension;
         /**
-         * @brief 전역 백엔드가 비어 있으면 @p pBackend 를 겁니다. 백엔드가 서기 전에 쌓인 줄을 먼저 넘긴다(기본 백엔드가 만들어질 때 부릅니다).
+         * @brief 전역 백엔드가 비어 있으면 @p pBackend 를 겁니다. 백엔드가 서기 전에 쌓인 줄을 먼저 넘긴다(기본 백엔드가 장치를 연 뒤 `initialize` 에서 부릅니다 — 열기 전이면 파일 장치가 넘긴 줄을 버린다).
          * @details 이미 걸려 있으면 빈 토큰이다 — 먼저 선 백엔드가 주인이다(기본 백엔드가 둘 만들어져도 첫 것이 받는다). 예전 setter 는 앞 백엔드를 말없이 덮었다.
          */
         [[nodiscard]] static GlobalBackendSubscription registerGlobalBackend( ILogBackend* pBackend );

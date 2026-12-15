@@ -88,4 +88,30 @@ SW_TEST_CASE( DecoratorSlotTest, ReleaseTearsTheChainDownAtOnce )
     SW_EXPECT_EQUAL( 0, OffsetTestValue::s_liveCount ); // 칸이 사라지면 사슬도 사라지고, 남은 구독은 무효가 된다
 }
 
+// 바깥에 하나를 더하면 이미 지은 안쪽 층은 그대로다(그 층이 든 상태가 남는다). 가운데를 빼면 그 바깥만 다시 짓는다.
+SW_TEST_CASE( DecoratorSlotTest, RebuildKeepsTheUnchangedInnerLayers )
+{
+    BaseTestValue base;
+    {
+        sw::DecoratorSlot<ITestValue> slot{ base };
+        sw::Subscription              first = slot.add( makeOffset( 10 ) );
+        (void)slot.applyAtFrameBoundary();
+        const ITestValue* const pFirstLayer = &slot.get();
+
+        sw::Subscription second = slot.add( makeOffset( 100 ) );
+        sw::Subscription third  = slot.add( makeOffset( 1000 ) );
+        SW_EXPECT_TRUE( slot.applyAtFrameBoundary() );
+        SW_EXPECT_EQUAL( 1111, slot.get().getValue() );
+        SW_EXPECT_EQUAL( 3, OffsetTestValue::s_liveCount );
+
+        second.reset(); // 가운데를 뺀다 — 그 층과 바깥(셋째)만 허문다
+        SW_EXPECT_EQUAL( 1, OffsetTestValue::s_liveCount );
+        SW_EXPECT_TRUE( &slot.get() == pFirstLayer );
+        SW_EXPECT_TRUE( slot.applyAtFrameBoundary() );
+        SW_EXPECT_EQUAL( 1011, slot.get().getValue() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, slot.getBuiltCount() );
+    }
+    SW_EXPECT_EQUAL( 0, OffsetTestValue::s_liveCount );
+}
+
 SW_TEST_FILE_END()

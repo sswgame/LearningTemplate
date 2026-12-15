@@ -93,6 +93,26 @@ namespace
 
     int32 DestructorCountingEvent::s_liveCount = 0;
 
+    // 네임스페이스만 다른 같은 이름의 이벤트 둘 — 이름 글의 해시였던 ID 는 둘이 같아 한쪽 구독자가 다른 형식의 이벤트를 받았다.
+    namespace SameNameProbeA
+    {
+        struct SameNameEvent final : sw::EventBase
+        {
+            int32 _value{ 0 };
+
+            SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
+        };
+    } // namespace SameNameProbeA
+    namespace SameNameProbeB
+    {
+        struct SameNameEvent final : sw::EventBase
+        {
+            float32 _arrValue[4]{};
+
+            SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
+        };
+    } // namespace SameNameProbeB
+
     /** @brief `alignof` 가 64 인 이벤트 — 아레나를 넘친 블록도 정렬을 지키는지 본다. */
     struct alignas( 64 ) OverAlignedEvent final : sw::EventBase
     {
@@ -101,6 +121,28 @@ namespace
         SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
     };
 } // namespace
+
+/**
+ * @brief 네임스페이스만 다른 같은 이름의 게임플레이 이벤트는 ID 가 다르고, 한 형식의 구독자는 다른 형식의 이벤트를 받지 않는다
+ */
+SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
+{
+    const SameNameProbeA::SameNameEvent eventA;
+    const SameNameProbeB::SameNameEvent eventB;
+    SW_EXPECT_TRUE( eventA.getEventType() != eventB.getEventType() );
+    SW_EXPECT_TRUE( eventA.getEventType() >= sw::EventBase::kFirstGameplayTypeID );
+
+    sw::EventDispatcherSubsystem dispatcher;
+    uint32                       receivedCountA = 0;
+    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>(
+        SW_DELEGATE_LAMBDA( sw::Delegate<void( const SameNameProbeA::SameNameEvent& )>, [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } ) );
+    dispatcher.publish( eventB );
+    dispatcher.push( eventB );
+    dispatcher.processEvents();
+    SW_EXPECT_EQUAL( 0u, receivedCountA );
+    dispatcher.publish( eventA );
+    SW_EXPECT_EQUAL( 1u, receivedCountA );
+}
 
 /**
  * @brief 디스패처 push 와 dispatch

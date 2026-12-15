@@ -15,6 +15,7 @@
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"
 #include "Core/Log/Output/ILogOutput.h"
+#include "Core/Log/Output/JSONLinesLogOutput.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
@@ -1115,6 +1116,55 @@ SW_TEST_CASE( LogTest, LineWithoutABackendReachesStandardError, ._tags = "slow",
     const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "nobackend", kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_NOBACKEND_PROBE error line" ), child.getOutputTail() );
+}
+
+/**
+ * @brief [LogTest] 자식 역할: 전역 백엔드를 뗀 채 한 줄을 남기고(백엔드 앞에 쌓인다), 새 백엔드를 세워 그 줄이 로그 파일에 남는지 본다.
+ * @details 쌓인 줄은 백엔드가 전역 칸에 걸릴 때 넘어간다. 파일 장치를 열기 전에 넘기면 장치가 줄을 버린다. 전역 칸을 비우는 일이라 자식에서 한다.
+ */
+SW_TEST_CHILD_ROLE( LogTest, BacklogChildReachesTheLogFile )
+{
+    const sw::AbsolutePath logPath = sw::test::makeScratchPath( "backlog.log" );
+    {
+        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
+        SW_LOG_INFO_ID( "TestLog.BacklogProbe", "SW_BACKLOG_PROBE line before the backend" );
+        sw::AsyncLogBackend logger( logPath );
+        logger.initialize();
+        logger.shutdown();
+    } // 백엔드가 먼저 사라지며 전역 칸 등록을 걷고, 그 뒤 떼어 둔 백엔드가 돌아온다
+    sw::string text;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( logPath, text ).has_value() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( text, "SW_BACKLOG_PROBE line before the backend" ), text );
+}
+
+/**
+ * @brief [LogTest] 백엔드가 서기 전에 남긴 줄이 로그 파일에 남는다(쌓인 줄은 장치를 연 뒤에 넘어간다)
+ */
+SW_TEST_CASE( LogTest, LineBeforeTheBackendReachesTheLogFile, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
+{
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.BacklogChildReachesTheLogFile", {}, kLogChildTimeout );
+    SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() );
+}
+
+/**
+ * @brief [LogTest] 자식 역할: 구조화 칸이 빈 레코드(JSON 장치를 달기 전에 큐에 든 줄)를 JSON 장치로 쓴다.
+ */
+SW_TEST_CHILD_ROLE( LogTest, JSONChildWritesARecordWithoutStructuredText )
+{
+    sw::JSONLinesLogOutput output;
+    SW_REQUIRE_TRUE( output.open() );
+    output.write( makeProbeRecord( 1, sw::LogLevel::Warning, "SW_JSON_FALLBACK_PROBE line\n" ) );
+    output.close();
+}
+
+/**
+ * @brief [LogTest] JSON 장치는 구조화 칸 없이 온 줄도 버리지 않고 완성된 줄을 `msg` 로 싣는다 — 콘솔이 꺼진 뒤라 버리면 표준 출력 어디에도 남지 않는다
+ */
+SW_TEST_CASE( LogTest, JSONLinesOutputKeepsALineQueuedBeforeItWasAttached, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
+{
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.JSONChildWritesARecordWithoutStructuredText", {}, kLogChildTimeout );
+    SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "{\"level\":\"warning\",\"msg\":\"SW_JSON_FALLBACK_PROBE line\"}" ), child.getOutputTail() );
 }
 
 #if defined( SW_DO_CHECKS )
