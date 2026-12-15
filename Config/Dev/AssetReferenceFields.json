@@ -16,8 +16,6 @@
         { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._listAlwaysCook._listPattern", "_kind": "AssetID", "_withinKey": "", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_kind": "AssetID", "_withinKey": "_listPattern", "_bMayMatchNothing": false },
         { "_filePattern": "Config/Editor/ModelImportConfig.json", "_keyPath": "rules.filter.includePatterns", "_kind": "AssetID", "_withinKey": "", "_bMayMatchNothing": false },
-        { "_filePattern": "Config/Editor/TextureImportConfig.json", "_keyPath": "rules.filter.includePatterns", "_kind": "AssetID", "_withinKey": "", "_bMayMatchNothing": true },
-        { "_filePattern": "Config/Editor/ModelImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_withinKey": "includePatterns", "_bMayMatchNothing": false },
-        { "_filePattern": "Config/Editor/TextureImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_withinKey": "includePatterns", "_bMayMatchNothing": true }
+        { "_filePattern": "Config/Editor/ModelImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_withinKey": "includePatterns", "_bMayMatchNothing": false }
     ]
 }

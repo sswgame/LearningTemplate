@@ -11,6 +11,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 
 namespace sw
 {
@@ -54,9 +55,9 @@ namespace sw
             static shared_ptr<MaterialInstance> createTextureInstance( const TextureInstanceKey& key )
             {
                 shared_ptr<MaterialInstance> instance = MaterialInstance::create( key._pParent );
-                instance->setTextureParameter( hashed_string( "_albedoMap" ), key._texture.c_str() );
+                instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), key._texture.c_str() );
                 if ( key._normalMap.empty() == false )
-                    instance->setTextureParameter( hashed_string( "_normalMap" ), key._normalMap.c_str() );
+                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::NormalMap ), key._normalMap.c_str() );
                 return instance;
             }
 

@@ -362,6 +362,36 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PostProcessGraphUsesTheFullscreenSkelet
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( rejected, "DomainMismatch", "Scene" ) );
 }
 
+/**
+ * @brief [MaterialGraphCompilerTest] 후처리 그래프 · 화면 입력은 종류 등록의 영역(`MaterialGraphNodeDomain`)이 정한다 — 종류 이름 · 메뉴 묶음 글은 보지 않는다
+ * @details 음성 대조: 이름(`PostProcessOutput`)과 묶음("Post Process") 글로 가르던 판에서는 아래 셋이 모두 반대로 나왔다.
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, DomainComesFromTheKindRegistration )
+{
+    // 지역 객체라 이 케이스 동안만 등록표에 오른다(소멸자가 내린다).
+    const MaterialGraphNodeKind menuOnly{ "TestMenuPostProcess", "Post Process", "", "Out:float3=float3( 1.0f, 1.0f, 1.0f )", "", "", MaterialGraphNodeRole::Snippet };
+    const MaterialGraphNodeKind screenInput{ "TestScreenInput", "Testbed", "", "Out:float3=float3( 1.0f, 0.0f, 0.0f )", "", "", MaterialGraphNodeRole::Snippet, "", "", MaterialGraphNodeDomain::PostProcess };
+    const MaterialGraphNodeKind screenOutput{ "TestScreenOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
+    SW_REQUIRE_TRUE( menuOnly.getProblem() == nullptr && screenInput.getProblem() == nullptr && screenOutput.getProblem() == nullptr );
+
+    string menuNodes = MaterialGraphTestUtil::makeNode( "Menu", "TestMenuPostProcess" );
+    menuNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Menu.Out" ) );
+    MaterialGraphCompileResult menuResult;
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( menuNodes, menuResult ) ); // 묶음 글은 메뉴만 정한다
+
+    string inputNodes = MaterialGraphTestUtil::makeNode( "Screen", "TestScreenInput" );
+    inputNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Screen.Out" ) );
+    MaterialGraphCompileResult inputResult;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( inputNodes, inputResult ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( inputResult, "DomainMismatch", "Screen" ) );
+
+    string outputNodes = MaterialGraphTestUtil::makeNode( "Screen", "TestScreenInput" );
+    outputNodes.append( MaterialGraphTestUtil::makeNode( "Out", "TestScreenOutput", "Color=Screen.Out" ) );
+    MaterialGraphCompileResult outputResult;
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( outputNodes, outputResult ) );
+    SW_EXPECT_TRUE( outputResult._bPostProcess );
+}
+
 /** @brief [MaterialGraphCompilerTest] 자체 발광을 써도 디퍼드로 그린다 — G버퍼 패스가 장면 색에 발광을 적는다(G버퍼 명세 판 3) */
 SW_TEST_CASE( MaterialGraphCompilerTest, EmissiveStaysDeferred )
 {
@@ -693,6 +723,24 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
     float32 weight = 0.0f;
     SW_EXPECT_TRUE( material->getScalarParameter( hashed_string( "_DirtWeight" ), weight ) );
     SW_EXPECT_NEAR( 0.75f, weight, 1e-5f );
+}
+
+/** @brief [MaterialGraphCompilerTest] 층 칸 표가 정한 대로 노멀은 섞은 뒤 단위 길이로 되돌리고, 발광을 얹은 층은 머티리얼을 발광으로 만든다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, LayerNormalAndEmissiveFollowTheAttributeTable )
+{
+    const test::ScopedScratchDomain domain;
+    string                          extra = MaterialGraphTestUtil::makeNode( "Up", "Constant3", {}, "Value=0 1 0" );
+    extra.append( MaterialGraphTestUtil::makeNode( "OutNormal", "GraphOutput", "Value=Up.Out", "Name=Normal" ) );
+    extra.append( MaterialGraphTestUtil::makeNode( "Glow", "Constant3", {}, "Value=1 0 0" ) );
+    extra.append( MaterialGraphTestUtil::makeNode( "OutGlow", "GraphOutput", "Value=Glow.Out", "Name=Emissive" ) );
+    const string layerID = MaterialGraphTestUtil::writeLayer( domain, "glow.matgraph.xml", extra );
+    SW_REQUIRE_FALSE( layerID.empty() );
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Glow", "Layer" ), layerID, result ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._normal = normalize( lerp( output._normal, " ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._emissive = lerp( output._emissive, " ) );
+    SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "output._emissive = normalize(" ) );
+    SW_EXPECT_TRUE( result._bEmissive );
 }
 
 /** @brief [MaterialGraphCompilerTest] 같은 층 파일을 두 번 쓰면 칸이 층 노드 이름으로 갈리고, 마스크 핀을 이으면 채널 대신 그 값이며, 층은 노드 차례로 쌓인다 */

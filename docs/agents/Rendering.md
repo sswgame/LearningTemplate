@@ -130,7 +130,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 ### 후처리 영역
 
-- 출력 노드 `PostProcessOutput` 이면 후처리 머티리얼. 화면 입력 노드(`SceneColor` · `SceneDepth` · `GBuffer*`)는 후처리 그래프에만, `Layer` 는 받지 않는다(`DomainMismatch`).
+- 출력 노드 `PostProcessOutput` 이면 후처리 머티리얼. 화면 입력 노드(`SceneColor` · `SceneDepth` · `GBuffer*`)는 후처리 그래프에만, `Layer` 는 받지 않는다(`DomainMismatch`). 컴파일은 종류 이름 · 메뉴 묶음이 아니라 등록의 영역(`MaterialGraphNodeDomain`)을 본다. 새 화면 입력 노드는 `SW_MATERIAL_GRAPH_POST_PROCESS_NODE` 로 등록한다.
 
 ### 오류
 

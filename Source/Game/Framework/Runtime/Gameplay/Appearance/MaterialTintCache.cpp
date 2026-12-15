@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -27,7 +28,7 @@ namespace sw
         entry._instance = MaterialInstance::create( pMaterial );
         if ( entry._instance == nullptr )
             return nullptr;
-        entry._instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), linearColor );
+        entry._instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), linearColor );
         entry._linearColor = linearColor;
         _listEntry.push_back( entry );
         return entry._instance;

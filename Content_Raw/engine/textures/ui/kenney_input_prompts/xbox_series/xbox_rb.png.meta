@@ -1,4 +1,7 @@
 <AssetMeta _guid="1fe6c5b73c654d063634f2d7f34abd3f" _source="xbox_rb.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""UI""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="fef1cf324bb96fd7637c5d052bd3ba76" />
 	</_listOutput>

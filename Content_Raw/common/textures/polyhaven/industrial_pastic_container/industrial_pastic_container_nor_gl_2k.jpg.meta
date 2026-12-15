@@ -1,4 +1,7 @@
 <AssetMeta _guid="d51e139e37401ad39745173cf2aff9bb" _source="industrial_pastic_container_nor_gl_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Normal""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="4577557f932a654dd92683a0ade7b31d" />
 	</_listOutput>

@@ -1,4 +1,7 @@
 <AssetMeta _guid="0a5f825d8e3d1716d9f01b82c0ff8828" _source="tool_hoe.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""UI""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="a61e406211c1812a21d475840bb63b4e" />
 	</_listOutput>

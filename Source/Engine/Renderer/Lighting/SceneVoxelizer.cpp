@@ -12,6 +12,7 @@
 
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -49,7 +50,7 @@ namespace sw
                 const Material* pMaterial = resolveMaterial( component, pSceneDefault );
                 if ( pMaterial == nullptr )
                     return float3{};
-                const MaterialProperty* pColor = pMaterial->findProperty( hashed_string( "_emissiveColor" ) );
+                const MaterialProperty* pColor = pMaterial->findProperty( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::EmissiveColor ) );
                 if ( pColor == nullptr )
                     return float3{};
                 float32 arrColor[4]{};
@@ -59,7 +60,7 @@ namespace sw
                     return float3{};
                 }
                 float32                 strength  = 1.0f;
-                const MaterialProperty* pStrength = pMaterial->findProperty( hashed_string( "_emissiveStrength" ) );
+                const MaterialProperty* pStrength = pMaterial->findProperty( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::EmissiveStrength ) );
                 if ( pStrength != nullptr && StringUtil::parseFloat( pStrength->_value, strength ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "SceneVoxelizer.EmissiveStrengthUnreadable", "Material property _emissiveStrength '%#' is not a number - the mesh does not emit into realtime probes", pStrength->_value );

@@ -54,7 +54,7 @@ namespace sw::editor
                     bool bFound     = false;
                     for ( const AssetImportedSource& source : listSource )
                     {
-                        if ( TextureImportConfig::findSharedRuleName( source._sourceID ).empty() )
+                        if ( TextureImportConfig::isSharedSource( source._sourceID ) == false )
                             continue; // 손으로 둔 텍스처는 이 임포트의 결과가 아니다
                         bExtracted = true;
                         bFound     = bFound || FileUtil::isRegularFile( AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID ) );
@@ -69,7 +69,7 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view paramsText )
     {
-        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/_shared/<규칙>/<키>.png`)의 파일 이름이고,
+        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/_shared/<묶음>/<키>.png`)의 파일 이름이고,
         // 그 `.meta` GUID 도 이 경로에서 나온다(`writeSourceIfAbsent`). 식을 바꾸면 같은 이미지가 새 이름 · 새 GUID 로 다시 뽑혀 커밋한 파일이 고아가 된다.
         // 설정 글은 길이를 앞에 두고 잇는다(바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 갈린다).
         Hasher hasher;
@@ -127,7 +127,8 @@ namespace sw::editor
         return true;
     }
 
-    bool ImportedAssetStore::writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount )
+    bool ImportedAssetStore::writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount,
+                                                  const vector<AssetImportOverride>& listOverride )
     {
         if ( writeIfAbsent( sourcePath, pBytes, byteCount ) == false )
             return false;
@@ -135,7 +136,7 @@ namespace sw::editor
         const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
         if ( assetID.empty() || FileUtil::isRegularFile( metaPath ) )
             return true;
-        return AssetMeta::saveBeside( sourcePath, AssetGUID::fromName( assetID ) );
+        return AssetMeta::saveBeside( sourcePath, AssetGUID::fromName( assetID ), listOverride );
     }
 
     void ImportedAssetStore::collectReferences( string_view text, vector<string>& outListPath )

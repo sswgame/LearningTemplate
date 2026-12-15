@@ -1,4 +1,8 @@
 <AssetMeta _guid="0f0407a107bbb9e9f19dd5f048b81b00" _source="t_trim_furniture_basecolor.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="quickCompress" _value="true" />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f0cacd9722c8c22abc51550d95e32132" />
 	</_listOutput>

@@ -1,4 +1,7 @@
 <AssetMeta _guid="edfa93bf01daff39e6826689e6279204" _source="twirl_01.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Color""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f20eda842a25fdb699ae503abe629321" />
 	</_listOutput>

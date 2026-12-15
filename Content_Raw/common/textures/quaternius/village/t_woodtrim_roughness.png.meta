@@ -1,4 +1,9 @@
 <AssetMeta _guid="1c5b56efef289868d311430e3a67ae3a" _source="t_woodtrim_roughness.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Roughness""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""t_woodtrim_normal.png""' />
+		<AssetImportOverride _key="quickCompress" _value="true" />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f7f494658eef8eb910ea200a42578d68" />
 	</_listOutput>

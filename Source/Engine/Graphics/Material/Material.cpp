@@ -16,6 +16,7 @@
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
 #include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -1263,7 +1264,7 @@ namespace sw
         if ( _desc._alphaMode == MaterialAlphaMode::Mask )
         {
             float32 cutoff = _desc._alphaCutoff;
-            if ( getScalarParameter( hashed_string( kAlphaCutoffProperty ), cutoff ) == false )
+            if ( getScalarParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlphaCutoff ), cutoff ) == false )
                 cutoff = _desc._alphaCutoff;
             rootParams._alphaCutoff = cutoff;
         }
@@ -1400,17 +1401,18 @@ namespace sw
             // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
             if ( rootParams._alphaCutoff.has_value() )
             {
-                bool bApplied = false;
+                const string_view cutoffName = MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ); // 셰이더의 `MaterialSurface._alphaCutoff` 를 채운다
+                bool              bApplied   = false;
                 for ( MaterialProperty& prop : listProperty )
                 {
-                    if ( string_view( prop._name ) != kAlphaCutoffProperty )
+                    if ( string_view( prop._name ) != cutoffName )
                         continue;
                     prop._value = to_string( desc._alphaCutoff );
                     bApplied    = true;
                 }
                 if ( bApplied == false && desc._alphaCutoff != MaterialDef{}._alphaCutoff )
                 {
-                    SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, kAlphaCutoffProperty );
+                    SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, cutoffName );
                     return false;
                 }
             }

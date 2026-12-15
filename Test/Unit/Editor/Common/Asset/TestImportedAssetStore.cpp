@@ -375,33 +375,21 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfOwnerFoldersAreSwept )
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 공유 텍스처 원본은 폴더에 적힌 규칙으로 임포트한다 — 설정이 다르면 다른 폴더(다른 원본)이고, 패턴은 보지 않으며, 설정에서 사라진 규칙은 오류다
+ * @brief [ImportedAssetStoreTest] 공유 텍스처 원본의 자리는 묶음 폴더 아래이고, 툰 이미지 묶음은 커밋한 VRM 이미지 자리와 같다 — 묶음 이름이 바뀌면 새 이름 · 새 GUID 로 다시 꺼낸다
+ * @details 묶음은 자리만 가른다. 쓰임은 새 원본의 `.meta` 가 선언한다(`ResultsCarryNoIdentityAndContentAddressedSourcesGetOne`).
  */
-SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceUsesRuleInItsFolder )
+SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceKeepsTheCommittedGroupFolder )
 {
-    TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( R"({
-        "rules": [ { "name": "Normal_Maps", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_normal.*"] } },
-                   { "name": "Vrm_Character", "format": "BC3", "filter": { "includePatterns": ["**/textures/avatar/**"] } } ]
-    })",
-                                  SerializeFormat::JSON ) );
-    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "game/x" );
-    const string       normalPath = TextureImportConfig::makeSharedSourcePath( domain, "Normal_Maps", "aaaa", ".png" ).str();
-    const string       colorPath  = TextureImportConfig::makeSharedSourcePath( domain, "Vrm_Character", "aaaa", ".png" ).str();
-    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/game/x/textures/_shared/normal_maps/aaaa.png" ) );
+    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "game/testbed" );
+    const string       normalPath = TextureImportConfig::makeSharedSourcePath( domain, "Normal", "aaaa", ".png" ).str();
+    const string       colorPath  = TextureImportConfig::makeSharedSourcePath( domain, "Color", "aaaa", ".png" ).str();
+    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/game/testbed/textures/_shared/normal/aaaa.png" ) );
     SW_EXPECT_TRUE( normalPath != colorPath );
-    SW_EXPECT_EQUAL( string( "normal_maps" ), TextureImportConfig::findSharedRuleName( normalPath ) );
-    SW_EXPECT_TRUE( TextureImportConfig::findSharedRuleName( "raw/game/x/textures/avatar/a.png" ).empty() );
+    const string toonPath = TextureImportConfig::makeSharedSourcePath( domain, ModelImportMaterial::kToonImageGroup, "14e2857fcdbad500", ".png" ).str();
+    SW_EXPECT_TRUE( StringUtil::endsWith( toonPath, "Content_Raw/game/testbed/textures/_shared/vrm_character_textures/14e2857fcdbad500.png" ) ); // 커밋한 원본(`KeyWithoutSettingsIsTheCommittedContentName`)의 자리
 
-    const TextureImportRuleMatch normal = config.findMatchingRule( normalPath );
-    SW_EXPECT_TRUE( normal._bMatched );
-    SW_EXPECT_TRUE( normal._rule._format == TextureImportFormat::BC5 );
-    const TextureImportRuleMatch color = config.findMatchingRule( colorPath );
-    SW_EXPECT_TRUE( color._rule._format == TextureImportFormat::BC3 );
-    const TextureImportRuleMatch none = config.findMatchingRule( TextureImportConfig::makeSharedSourcePath( domain, {}, "aaaa", ".png" ).str() );
-    SW_EXPECT_FALSE( none._bMatched ); // 설정 파일이 없을 때 고른 기본 규칙
-    SW_EXPECT_FALSE( none.hasError() );
-    SW_EXPECT_TRUE( config.findMatchingRule( TextureImportConfig::makeSharedSourcePath( domain, "gone", "aaaa", ".png" ).str() ).hasError() );
+    SW_EXPECT_TRUE( TextureImportConfig::isSharedSource( "raw/game/x/textures/_shared/normal/a.png" ) );
+    SW_EXPECT_FALSE( TextureImportConfig::isSharedSource( "raw/game/x/textures/avatar/a.png" ) );
 }
 
 /**
@@ -417,19 +405,26 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
     SW_REQUIRE_TRUE( FileUtil::readTextFile( skeletonPath, text ).has_value() );
     SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
 
-    const AbsolutePath  imagePath = domain.makeDiskPath( "textures/_shared/albedo/00ff00ff00ff00ff.png" );
+    const AbsolutePath  imagePath = domain.makeDiskPath( "textures/_shared/color/00ff00ff00ff00ff.png" );
     const vector<uint8> bytes{ 1, 2, 3 };
-    SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size() ) );
+    AssetImportOverride kindOverride;
+    kindOverride._key   = string( TextureImportConfig::kKindKey );
+    kindOverride._value = R"("Color")";
+    SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size(), { kindOverride } ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     AssetMeta                 meta;
     const optional<AssetGUID> guid = meta.parseXML( text, "00ff00ff00ff00ff.png.meta" );
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == AssetGUID::fromName( assetPaths.toAssetID( imagePath ) ) );
+    // 새 서술은 쓰임을 선언한다 — 텍스처 임포트는 선언 없는 원본을 거절한다.
+    SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listImportOverride.size() );
+    SW_EXPECT_EQUAL( string( "kind" ), meta._listImportOverride[0]._key );
+    SW_EXPECT_EQUAL( string( R"("Color")" ), meta._listImportOverride[0]._value );
 
     // 이미 있는 서술은 그대로다 — 다시 임포트해도 정체성이 바뀌지 않는다.
     const string kept = AssetMeta::makeText( "00ff00ff00ff00ff.png", AssetGUID::create() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetMeta::makePath( imagePath ), kept ).has_value() );
-    SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size(), { kindOverride } ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     SW_EXPECT_EQUAL( kept, text );
 }

@@ -324,7 +324,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     constexpr size_t  kPixelByteCount = size_t{ 4 + 1 } * 4; // 2x2 · 1x1 밉
     TextureImportRule plainRule       = makeRawRule( true );
     TextureImportRule rule            = plainRule;
-    rule._listNormalRoughnessSuffix   = { "_orm.", "_normal." };
+    rule._normalRoughnessSource       = "crate_normal.tga";
     SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/plain.dds" ), plainRule ) );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
     const vector<uint8> plainMips = readImportedPixels( root.join( "Content/textures/plain.dds" ), kPixelByteCount );
@@ -347,9 +347,13 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
     SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "crate_normal.tga" ) );
     SW_EXPECT_NOT_EQUAL( hash, TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), plainRule, listInput ) );
-    rule._listNormalRoughnessSuffix = { "_orm.", "_missing." };
+    rule._normalRoughnessSource = "crate_missing.tga";
     SW_EXPECT_LOG( "RawImageData.FailedReadImageFile" );
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
+    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
+    // 짝은 선언한 이름 하나다. 폴더를 건너는 이름은 오류다(원본 이름의 조각으로 짝을 짓지 않는다)
+    rule._normalRoughnessSource = "../crate_normal.tga";
+    SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceMalformed" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );

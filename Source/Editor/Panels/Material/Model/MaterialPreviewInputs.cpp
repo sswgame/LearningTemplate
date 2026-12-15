@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Graphics/Material/MaterialDef.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 
 namespace sw::editor
 {
@@ -30,15 +31,14 @@ namespace sw::editor
                 return clamped <= 0.0031308f ? clamped * 12.92f : 1.055f * MathUtil::pow( clamped, 1.0f / 2.4f ) - 0.055f;
             }
 
-            static const MaterialProperty* findByNames( const vector<MaterialProperty>& listProperty, std::initializer_list<string_view> listName )
+            /** @brief 표준 칸 @p property 의 프로퍼티입니다. 엔진 셰이더가 선언한 이름만 보고 비슷한 이름으로 짐작하지 않는다. 없으면 nullptr 입니다. */
+            static const MaterialProperty* findStandard( const vector<MaterialProperty>& listProperty, MaterialStandardProperty property )
             {
-                for ( const string_view name : listName )
+                const string_view name = MaterialStandardPropertyInfo::getName( property );
+                for ( const MaterialProperty& prop : listProperty )
                 {
-                    for ( const MaterialProperty& prop : listProperty )
-                    {
-                        if ( StringUtil::equals( string_view{ prop._name }, name, TextCase::IgnoreCase ) )
-                            return &prop;
-                    }
+                    if ( string_view{ prop._name } == name )
+                        return &prop;
                 }
                 return nullptr;
             }
@@ -90,8 +90,12 @@ namespace sw::editor
 
     MaterialPreviewInputs MaterialPreviewInputs::readInputs( const vector<MaterialProperty>& listProperty )
     {
-        MaterialPreviewInputs   inputs{};
-        const MaterialProperty* pBase = MaterialPreviewShadingInternal::findByNames( listProperty, { "_color", "_baseColor", "_albedo", "_albedoColor" } );
+        using Internal = MaterialPreviewShadingInternal;
+        MaterialPreviewInputs inputs{};
+        // 기본색은 셰이더 계열마다 표준 칸 둘 가운데 하나다(`pbr_lit` 계열 Color, 툰 · 표면 계열 BaseColor). 둘 다 없으면 선언한 형식이 색인 첫 칸이다.
+        const MaterialProperty* pBase = Internal::findStandard( listProperty, MaterialStandardProperty::Color );
+        if ( pBase == nullptr )
+            pBase = Internal::findStandard( listProperty, MaterialStandardProperty::BaseColor );
         if ( pBase == nullptr )
         {
             for ( const MaterialProperty& prop : listProperty )
@@ -104,13 +108,16 @@ namespace sw::editor
             }
         }
         if ( pBase != nullptr )
-            MaterialPreviewShadingInternal::readColor( *pBase, inputs._baseColor );
-        if ( const MaterialProperty* pEmissive = MaterialPreviewShadingInternal::findByNames( listProperty, { "_emissive", "_emission", "_emissiveColor" } ) )
-            MaterialPreviewShadingInternal::readColor( *pEmissive, inputs._emissive );
-        if ( const MaterialProperty* pRoughness = MaterialPreviewShadingInternal::findByNames( listProperty, { "_roughness" } ) )
-            MaterialPreviewShadingInternal::readUnitScalar( *pRoughness, inputs._roughness );
-        if ( const MaterialProperty* pMetallic = MaterialPreviewShadingInternal::findByNames( listProperty, { "_metallic", "_metalness" } ) )
-            MaterialPreviewShadingInternal::readUnitScalar( *pMetallic, inputs._metallic );
+            Internal::readColor( *pBase, inputs._baseColor );
+        const MaterialProperty* pEmissive  = Internal::findStandard( listProperty, MaterialStandardProperty::EmissiveColor );
+        const MaterialProperty* pRoughness = Internal::findStandard( listProperty, MaterialStandardProperty::Roughness );
+        const MaterialProperty* pMetallic  = Internal::findStandard( listProperty, MaterialStandardProperty::Metallic );
+        if ( pEmissive != nullptr )
+            Internal::readColor( *pEmissive, inputs._emissive );
+        if ( pRoughness != nullptr )
+            Internal::readUnitScalar( *pRoughness, inputs._roughness );
+        if ( pMetallic != nullptr )
+            Internal::readUnitScalar( *pMetallic, inputs._metallic );
         return inputs;
     }
 

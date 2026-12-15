@@ -1,6 +1,7 @@
 /**
  * @file AssetImportPathFilter.h
- * @brief 임포트 규칙이 어떤 원본에 적용되는지 고르는 경로 조건(포함 · 제외 패턴과 경로)과, 한 원본에 규칙이 하나만 맞게 하는 선택기입니다. 텍스처와 모델 임포트 설정이 함께 씁니다.
+ * @brief 임포트 규칙이 어떤 원본에 적용되는지 고르는 경로 조건(포함 · 제외 패턴과 경로)과, 한 원본에 규칙이 하나만 맞게 하는 선택기입니다. 모델 임포트 설정이 쓴다.
+ *        서술(`.meta`) 예외 읽기(`readMetaOverrides` · `makeOverrideObject`)와 결과 형식(`AssetImportRuleMatch`)은 텍스처 임포트도 함께 쓴다(텍스처는 경로로 고르지 않고 서술의 `kind` 로 고른다).
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"

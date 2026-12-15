@@ -66,7 +66,7 @@ namespace sw::editor
         return FileUtil::makeCanonicalPath( *path ).value_or( *path );
     }
 
-    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash, vector<AbsolutePath>& outListInput )
+    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput )
     {
         const cgltf_options params = makeParams();
         cgltf_data*         pData  = nullptr;
@@ -92,22 +92,16 @@ namespace sw::editor
             if ( isExternalURI( pData->buffers[bufferIndex].uri ) )
                 mixFile( resolveURI( sourcePath, pData->buffers[bufferIndex].uri ) );
         }
-        bool bHasEmbeddedImage = false; // 텍스처 원본 폴더 밖의 이미지는 공유 원본으로 꺼낸다 — 어느 폴더인지는 텍스처 규칙이 정한다
+        // 텍스처 원본 폴더 밖의 이미지는 공유 원본으로 꺼낸다. 자리 · 쓰임은 머티리얼 칸이 정하므로(`ModelImportMaterial::writeEmbeddedImage`) 바이트만 섞는다.
         for ( cgltf_size imageIndex = 0; imageIndex < pData->images_count; ++imageIndex )
         {
             if ( isExternalURI( pData->images[imageIndex].uri ) == false )
-            {
-                bHasEmbeddedImage = true;
-                continue;
-            }
+                continue; // 본문 안 이미지는 원본 바이트에 이미 들었다
             const AbsolutePath imagePath = resolveURI( sourcePath, pData->images[imageIndex].uri );
             if ( TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false )
                 continue; // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정)
-            bHasEmbeddedImage = true;
             mixFile( imagePath );
         }
-        if ( bHasEmbeddedImage )
-            hasher.add( imageRuleText, TextCase::Exact );
         cgltf_free( pData );
         return hasher.finish();
     }

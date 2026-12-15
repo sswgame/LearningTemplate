@@ -25,6 +25,7 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -160,7 +161,7 @@ namespace sw::editor
         }
         const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
         _error                             = match._error;
-        _ruleName                          = match._bMatched ? match._rule._name : string{};
+        _ruleName                          = match._bMatched ? string( getEnumName( match._rule._kind ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
         appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
     }
 

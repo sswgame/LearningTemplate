@@ -39,7 +39,6 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
-#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -1283,13 +1282,10 @@ namespace sw::editor
                 listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
         // 규칙 파일이 없거나 깨졌으면 규칙 없이 임포트하지 않는다(결과가 말없이 바뀐다) — 로드가 오류를 남겼다.
-        ModelImportConfig   config{};
-        TextureImportConfig textureConfig{};
-        const bool          bReady = listEntry.empty() == false && config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) &&
-                            textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() );
-        if ( bReady == false )
+        ModelImportConfig config{};
+        if ( listEntry.empty() || config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
             return;
-        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect( textureConfig );
+        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
         if ( hashInput.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.HashInputUnreadable", "Model import skipped: %#", hashInput.error() );
@@ -1317,10 +1313,7 @@ namespace sw::editor
 
     AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode )
     {
-        TextureImportConfig textureConfig{};
-        if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
-            return AssetImportSummary::makeFailed( "ModelImporter: the texture import rules could not be read (see the log)" );
-        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect( textureConfig );
+        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
         if ( hashInput.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1469,11 +1462,10 @@ namespace sw::editor
         return sourcePath.removeExtension().appendSuffix( ModelImportUtil::kClipDataSuffix );
     }
 
-    expected<ModelImportHashInput> ModelImportHashInput::collect( const TextureImportConfig& textureConfig )
+    expected<ModelImportHashInput> ModelImportHashInput::collect()
     {
         ModelImportHashInput                  input;
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
-        input._imageRuleText                                 = textureConfig.makeSelectionText();
         if ( pDefaultAssets == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
         if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_toonMaterialTemplate.get() }, input._toonTemplateText ) == false )
@@ -1568,7 +1560,7 @@ namespace sw::editor
         hasher.add( clipDataBytes.data(), clipDataSize );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 결과의 공유 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hasher.finish(), outInput._listFile );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, hasher.finish(), outInput._listFile );
     }
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )

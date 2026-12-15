@@ -1,4 +1,8 @@
 <AssetMeta _guid="c2bedf309e1ff6079e97a80876d75f5b" _source="t_peasant_orm.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""t_peasant_normal.png""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="345e277b4b5246873568d8b49f44ef5a" />
 	</_listOutput>

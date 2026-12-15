@@ -32,12 +32,15 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -339,7 +342,8 @@ namespace sw::editor
             const ModelImportTexture& texture = result._listTexture[textureIndex];
             if ( texture._bytes.empty() || rawTextureFolder.empty() )
                 continue;
-            if ( writeEmbeddedImage( assetPaths, texture, rawTextureFolder, listTexturePath[textureIndex] ) == false )
+            // 툰 머티리얼이 읽는 이미지(기본색 · 그림자 · 발광 · 맷캡)는 모두 색이다(`collectSectionTextures`).
+            if ( writeEmbeddedImage( assetPaths, texture, TextureKind::Color, kToonImageGroup, rawTextureFolder, listTexturePath[textureIndex] ) == false )
                 return false;
         }
 
@@ -497,7 +501,7 @@ namespace sw::editor
         }
         const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 위 원본 폴더를 찾았으면 뿌리도 있다
         // 텍스처 원본을 꺼내 두고(바이트가 같으면 건드리지 않는다) 텍스처 임포트가 만들 DDS 경로를 머티리얼에 적는다.
-        auto writeSource = [&]( const ModelImportTexture& texture, string& outAssetPath )
+        auto writeSource = [&]( const ModelImportTexture& texture, TextureKind kind, string& outAssetPath )
         {
             if ( texture._bytes.empty() )
                 return true;
@@ -508,12 +512,14 @@ namespace sw::editor
                 outAssetPath = importedID;
                 return true;
             }
-            return writeEmbeddedImage( assetPaths, texture, rawTextureFolder, outAssetPath );
+            // 묶음은 쓰임 이름이다 — 같은 바이트를 색과 노멀로 함께 써도 원본이 갈린다.
+            return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath );
         };
         string     albedoPath;
         string     normalPath;
         string     ormPath;
-        const bool bSourcesWritten = writeSource( pbr._albedo, albedoPath ) && writeSource( pbr._normal, normalPath ) && writeSource( pbr._orm, ormPath );
+        const bool bSourcesWritten = writeSource( pbr._albedo, TextureKind::Color, albedoPath ) && writeSource( pbr._normal, TextureKind::Normal, normalPath ) &&
+                                     writeSource( pbr._orm, TextureKind::ORM, ormPath );
         if ( bSourcesWritten == false )
             return false;
 
@@ -536,9 +542,9 @@ namespace sw::editor
         root.setAttribute( "name", fileStem );
         // 견본에 없는 프로퍼티는 조용히 건너뛰지 않는다 — 견본과 이 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
         bool bMissingProperty = false;
-        auto setAttribute     = [&]( string_view name, const utf8* pAttribute, const string& value )
+        auto setAttribute     = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
         {
-            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, name );
+            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, MaterialStandardPropertyInfo::getName( property ) );
             if ( item.isValid() == false )
             {
                 bMissingProperty = true;
@@ -547,12 +553,12 @@ namespace sw::editor
             if ( value.empty() == false )
                 item.setAttribute( pAttribute, string_view( value ) );
         };
-        setAttribute( "_color", "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
-        setAttribute( "_roughness", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
-        setAttribute( "_metallic", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
-        setAttribute( "_normalScale", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
-        setAttribute( "_occlusionStrength", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
-        setAttribute( "_alphaCutoff", "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
+        setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
+        setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
+        setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
+        setAttribute( MaterialStandardProperty::NormalScale, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
+        setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
+        setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
         root.setAttribute( "alphaMode", pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque" );
         if ( pbr._bTwoSided == SW_TRUE )
@@ -560,9 +566,9 @@ namespace sw::editor
             root.setAttribute( "cullMode", "None" );
             root.setAttribute( "twoSidedLighting", "true" );
         }
-        setAttribute( "_albedoMap", "assetPath", albedoPath );
-        setAttribute( "_normalMap", "assetPath", normalPath );
-        setAttribute( "_ormMap", "assetPath", ormPath );
+        setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
+        setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
+        setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
         if ( bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
@@ -580,21 +586,12 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, const AbsolutePath& rawTextureFolder, string& outAssetPath )
+    bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
+                                                  string& outAssetPath )
     {
-        // 규칙은 모델 옆에 꺼냈을 경로로 고른다(이름 꼬리 `_normal` · 모델 폴더 패턴). 고른 규칙을 저장소 폴더 이름에 남겨 텍스처 임포트가 같은 규칙으로 임포트한다(`TextureImportConfig::findMatchingRule`).
-        TextureImportConfig config{};
-        if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
-            return false;                                  // 로드가 오류를 남겼다 — 없거나 깨진 설정을 기본 규칙으로 읽지 않는다
-        StringBuilder<constant::buffer::kMax256> fileName; // 모델이 준 이름이라 길이를 모른다. 잘린 이름은 다른 텍스처의 규칙을 고르므로 힙으로 늘린다
+        StringBuilder<constant::buffer::kMax256> fileName; // 모델이 준 이름이라 길이를 모른다. 자리(도메인)만 찾으므로 잘리지 않게 힙으로 늘린다
         fileName.appendFormat( "%#%#", texture._fileStem, texture._extension );
-        const AbsolutePath     logicalPath = rawTextureFolder.join( fileName.view() );
-        TextureImportRuleMatch match       = config.findMatchingRule( assetPaths.toAssetID( logicalPath ) );
-        if ( match.hasError() )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.TextureImportRuleRejected", "%#", match._error.c_str() );
-            return false;
-        }
+        const AbsolutePath                                logicalPath = rawTextureFolder.join( fileName.view() );
         const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
         const optional<AssetImportDigestUtil::SourceSite> site        = AssetImportDigestUtil::findSourceSite( contentRoot, logicalPath, TextureImporter::kImportFolder );
         if ( site.has_value() == false )
@@ -603,8 +600,14 @@ namespace sw::editor
             return false;
         }
         const string       key     = ImportedAssetStore::makeKey( texture._bytes.data(), texture._bytes.size(), string_view{} );
-        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeSourceDomainFolder(), match._rule._name, key, texture._extension );
-        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size() ) == false )
+        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeSourceDomainFolder(), group, key, texture._extension );
+        // 쓰임은 새 서술에 선언한다. 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
+        StringBuilder<constant::buffer::kMax64> kindValue;
+        kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
+        AssetImportOverride kindOverride;
+        kindOverride._key   = string( TextureImportConfig::kKindKey );
+        kindOverride._value = string( kindValue.view() );
+        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), { kindOverride } ) == false )
             return false;
         outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );
         return true;

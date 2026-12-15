@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -296,6 +297,8 @@ namespace sw
                 string_view            _pin;   ///< 층 그래프가 쓰는 이름(`Output` 노드의 핀과 같다)
                 string_view            _field; ///< `MaterialGraphOutput` 의 칸
                 MaterialGraphValueKind _type;
+                bool                   _bNormalized; ///< 섞은 뒤 단위 길이로 되돌리는 방향 칸(노멀)
+                bool                   _bEmissive;   ///< 발광 칸 — 얹으면 머티리얼이 발광한다(`MaterialGraphCompileResult::_bEmissive`)
             };
 
             /**
@@ -303,11 +306,11 @@ namespace sw
              *        언리얼 Material Layers 는 Material Attributes 를 통째로 섞는다(기억에 의존). 여기서는 층이 내지 않은 칸은 아래 값 그대로다(젖음은 거칠기 · 색만 바꾼다).
              */
             static constexpr LayerAttribute kArrLayerAttribute[] = {
-                {"BaseColor", "_baseColor", MaterialGraphValueKind::Float3},
-                { "Metallic",  "_metallic",  MaterialGraphValueKind::Float},
-                {"Roughness", "_roughness",  MaterialGraphValueKind::Float},
-                {   "Normal",    "_normal", MaterialGraphValueKind::Float3},
-                { "Emissive",  "_emissive", MaterialGraphValueKind::Float3},
+                {"BaseColor", "_baseColor", MaterialGraphValueKind::Float3, false, false},
+                { "Metallic",  "_metallic",  MaterialGraphValueKind::Float, false, false},
+                {"Roughness", "_roughness",  MaterialGraphValueKind::Float, false, false},
+                {   "Normal",    "_normal", MaterialGraphValueKind::Float3,  true, false},
+                { "Emissive",  "_emissive", MaterialGraphValueKind::Float3, false,  true},
             };
 
             /**
@@ -608,7 +611,7 @@ namespace sw
                 {
                     const string localName       = readSettingText( kind, node, "Parameter" );
                     const bool   bUnderscoreName = StringUtil::isIdentifier( localName ) && localName.front() == '_';
-                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == "_alphaCutoff" );
+                    const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
                         string message{ "parameter name '" };
@@ -1266,12 +1269,12 @@ namespace sw
                         StringBuilder<constant::buffer::kMax512> blended;
                         blended.appendFormat( "lerp( output.%#, %#, %# )", field, expression, maskName.c_str() );
                         _outputLines.append( "    output." ).append( field ).append( " = " );
-                        if ( pAttribute->_field == "_normal" )
+                        if ( pAttribute->_bNormalized )
                             _outputLines.append( "normalize( " ).append( blended.view() ).append( " )" );
                         else
                             _outputLines.append( blended.view() );
                         _outputLines.append( ";\n" );
-                        _bEmissive = _bEmissive || pAttribute->_field == "_emissive";
+                        _bEmissive = _bEmissive || pAttribute->_bEmissive;
                     }
                 }
 
@@ -1372,7 +1375,7 @@ namespace sw
                             case MaterialGraphNodeRole::Snippet:
                             {
                                 // 화면 입력(장면 색 · 깊이 · G버퍼)은 후처리 그래프만 읽는다 — 표면 셰이더에는 그 입력이 없어 컴파일이 멈춘다. 펼침은 그대로 해 등록 오타도 잡는다.
-                                if ( _bPostProcess == false && string_view( kind.getCategory() ) == "Post Process" )
+                                if ( _bPostProcess == false && kind.getDomain() == MaterialGraphNodeDomain::PostProcess )
                                     report( scope, node._name, "DomainMismatch", "a Post Process input node needs a PostProcessOutput graph" );
                                 emitSnippet( graph, listResult, node, kind, scope, listResult[nodeIndex] );
                                 break;
@@ -1461,7 +1464,7 @@ namespace sw
         MaterialGraphCompilerInternal::Session session;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
         MaterialGraphField cutoff;
-        cutoff._name         = "_alphaCutoff";
+        cutoff._name         = string( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
         cutoff._hlslType     = "float";
         cutoff._propertyType = MaterialPropertyKind::Range;
         cutoff._defaultValue = "0.5";
@@ -1551,7 +1554,10 @@ namespace sw
     {
         for ( const MaterialGraphNodeDef& node : graph._listNode )
         {
-            if ( node._kind == "PostProcessOutput" )
+            // 출력 노드의 영역이 정한다(종류 이름을 견주지 않는다). 모르는 종류는 검사(`validateNodes`)가 따로 알린다.
+            const MaterialGraphNodeKind* pKind   = MaterialGraphNodeRegistry::find( node._kind );
+            const bool                   bOutput = pKind != nullptr && pKind->getRole() == MaterialGraphNodeRole::Output;
+            if ( bOutput && pKind->getDomain() == MaterialGraphNodeDomain::PostProcess )
                 return true;
         }
         return false;

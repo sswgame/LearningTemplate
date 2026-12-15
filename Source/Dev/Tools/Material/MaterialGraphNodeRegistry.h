@@ -42,6 +42,16 @@ namespace sw
         Custom,      ///< 손으로 쓴 HLSL 함수. 입력 핀 · 출력 형식은 노드 값(`Inputs` · `Output`)이고, 본문은 `Body`(Custom) 또는 `.hlsli` 파일의 `Function`(CustomFunction)이다
     };
 
+    /**
+     * @brief 노드 종류를 둘 수 있는 그래프입니다. 등록이 선언하고 컴파일은 종류 이름 · 메뉴 묶음 글을 보지 않는다.
+     * @details 언리얼 머티리얼의 Material Domain(Surface · Post Process)과 그 영역에서만 쓰는 SceneTexture 노드 자리다.
+     */
+    enum class MaterialGraphNodeDomain : uint8
+    {
+        Any = 0,     ///< 표면 · 후처리 그래프 어디에나 둔다. 출력 노드면 표면 출력(`MaterialGraphOutput`)이다
+        PostProcess, ///< 후처리 그래프에만 둔다(화면 입력). 출력 노드면 그 그래프가 후처리 머티리얼이다(`PostProcessGraphOutput`)
+    };
+
     /** @brief 입력 핀 선언 하나입니다. `Name:type`, 필수면 `!`, 기본이 있으면 `=수치` 또는 `=HLSL 식`. */
     struct MaterialGraphPinDecl
     {
@@ -88,9 +98,10 @@ namespace sw
          * @param role 컴파일에서 맡는 역할
          * @param pInclude 식이 부르는 함수가 든 `.hlsli` 에셋 경로. 이 종류를 쓰는 머티리얼에 한 번 붙여 넣는다. 없으면 빈 글
          * @param pSource 이 종류를 선언한 팩 파일(`*.matnodes.xml`). 엔진 등록은 빈 글
+         * @param domain 둘 수 있는 그래프(`MaterialGraphNodeDomain`)
          */
         MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
-                               const utf8* pInclude = "", const utf8* pSource = "" );
+                               const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any );
         ~MaterialGraphNodeKind();
         MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
         MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
@@ -104,6 +115,7 @@ namespace sw
         [[nodiscard]] const utf8*                 getName() const { return _pName; }
         [[nodiscard]] const utf8*                 getCategory() const { return _pCategory; }
         [[nodiscard]] MaterialGraphNodeRole       getRole() const { return _role; }
+        [[nodiscard]] MaterialGraphNodeDomain     getDomain() const { return _domain; }
         [[nodiscard]] uint32                      getInputCount() const { return _inputCount; }
         [[nodiscard]] uint32                      getOutputCount() const { return _outputCount; }
         [[nodiscard]] uint32                      getSettingCount() const { return _settingCount; }
@@ -152,6 +164,7 @@ namespace sw
         uint32                   _outputCount;
         uint32                   _settingCount;
         MaterialGraphNodeRole    _role;
+        MaterialGraphNodeDomain  _domain;
     };
 
     /**
@@ -199,3 +212,10 @@ namespace sw
 
 /** @brief HLSL 조각 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). 머티리얼 칸이 없는 `SW_MATERIAL_GRAPH_PARAMETER_NODE` 다. */
 #define SW_MATERIAL_GRAPH_NODE( name, category, inputs, outputs, settings ) SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, "" )
+
+/** @brief 후처리 그래프에만 두는 화면 입력 노드 하나를 등록합니다(`MaterialGraphNodeDomain::PostProcess`, 메뉴 묶음 "Post Process"). 표면 그래프에 두면 컴파일이 거절한다. */
+#define SW_MATERIAL_GRAPH_POST_PROCESS_NODE( name, inputs, outputs )                                                                             \
+    static const ::sw::MaterialGraphNodeKind sw_materialGraphNode_##name                                                                         \
+    {                                                                                                                                            \
+        #name, "Post Process", inputs, outputs, "", "", ::sw::MaterialGraphNodeRole::Snippet, "", "", ::sw::MaterialGraphNodeDomain::PostProcess \
+    }

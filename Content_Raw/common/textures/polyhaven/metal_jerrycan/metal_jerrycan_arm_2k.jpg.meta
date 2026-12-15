@@ -1,4 +1,8 @@
 <AssetMeta _guid="86974a05f388cb4dbb4242be7358b037" _source="metal_jerrycan_arm_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""metal_jerrycan_nor_gl_2k.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="66b462f01aa88260ddbc86e590671488" />
 	</_listOutput>

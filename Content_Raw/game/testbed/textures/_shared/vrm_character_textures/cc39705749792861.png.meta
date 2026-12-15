@@ -1,4 +1,8 @@
 <AssetMeta _guid="30c3b21b61b220a2d4acadbc06f87418" _source="cc39705749792861.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="format" _value='""BC3""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="890cd76863c1db685463fe5b30e76838" />
 	</_listOutput>

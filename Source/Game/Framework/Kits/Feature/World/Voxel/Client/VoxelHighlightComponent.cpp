@@ -9,6 +9,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -113,7 +114,7 @@ namespace sw
             _arrLevelLook[level]    = MaterialInstance::create( pMesh->getMaterial() );
             const float4 levelColor = _color.toEncoded() + _colorPerLevel * step; // 적은 sRGB 끼리 더한 뒤 한 번 푼다
             if ( _arrLevelLook[level] != nullptr )
-                _arrLevelLook[level]->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
+                _arrLevelLook[level]->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
         _level = -1;
         pMesh->setVisible( false );

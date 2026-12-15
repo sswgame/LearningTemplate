@@ -1,4 +1,7 @@
 <AssetMeta _guid="663bc997bc89ae0def5d5b0935cb5e54" _source="drawing_pencil.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""UI""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="484bc7f9ecf21e057a600794fd3bcbd6" />
 	</_listOutput>

@@ -1,4 +1,8 @@
 <AssetMeta _guid="d1c5e79ec4841a5039f6d8de1393606a" _source="concrete_block_wall_arm_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value='""ORM""' />
+		<AssetImportOverride _key="normalRoughnessSource" _value='""concrete_block_wall_nor_gl_2k.jpg""' />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="14b3a83b777ab1e379f587b7a2b60723" />
 	</_listOutput>
