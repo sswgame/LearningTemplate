@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -185,7 +186,7 @@ namespace sw
         return now >= trade._updated + timeout;
     }
 
-    TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, TradeSnapshot& outSnapshot )
+    TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, const IAccountBlockList* pBlockList, TradeSnapshot& outSnapshot )
     {
         using Internal                       = TradeStoreLogicInternal;
         const bool bInvalidTradeParticipants = fromID == kInvalidAccountID || toID == kInvalidAccountID || fromID == toID;
@@ -194,6 +195,20 @@ namespace sw
         uint64 candidate = seed;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Invite", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
+            // 차단은 친구 신청과 같은 규칙이다. 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 으로 답한다(초대 알림이 상대에게 가지 않는다).
+            if ( pBlockList != nullptr )
+            {
+                AccountBlockState selfBlock  = AccountBlockState::Unknown;
+                AccountBlockState peerBlock  = AccountBlockState::Unknown;
+                const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
+                                        pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
+                if ( bBlockRead == false )
+                    return TradeServiceResult::fail( OnlineError::kUnavailable );
+                if ( selfBlock == AccountBlockState::Blocked )
+                    return TradeResult::YouBlocked;
+                if ( peerBlock == AccountBlockState::Blocked )
+                    return TradeResult::PeerOffline;
+            }
             candidate                      = Internal::mixSeed( candidate );
             const uint64       tradeID     = candidate == 0 ? 1 : candidate;
             const AccountID    arrParty[2] = { fromID, toID };

@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -628,6 +629,18 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( targetFound != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
+                // 차단은 친구 신청과 같은 규칙이다(SocialCounts::decide). 내가 막은 상대는 YouBlocked, 나를 막은 상대에게는 쓰지도 알리지도 않고 성공처럼 답한다(막음을 드러내지 않는다).
+                // 두 줄 모두 시도 연결로 읽어 커밋 조건이 된다.
+                AccountBlockState selfBlock   = AccountBlockState::Unknown;
+                AccountBlockState targetBlock = AccountBlockState::Unknown;
+                const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, _request._targetID, selfBlock ) == ServiceStoreResult::Ok &&
+                                        SocialLogic::readBlockState( connection, _request._targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
+                if ( bBlockRead == false )
+                    return ServiceStoreResult::Unavailable;
+                if ( selfBlock == AccountBlockState::Blocked )
+                    return fail( SocialResult::YouBlocked );
+                if ( targetBlock == AccountBlockState::Blocked )
+                    return ServiceStoreResult::Ok;
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
                 const ServiceStoreResult targetRead = readAccountGuild( connection, _request._targetID, targetGuildID, targetRecord );

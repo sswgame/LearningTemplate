@@ -69,6 +69,8 @@ namespace sw
          */
         void initialize( ServiceStore& store, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
         void shutdown();
+        /** @brief 신청이 볼 차단 목록(친구 키트)을 겁니다. 빌려 쓰며 저장소 스레드에서 읽는다. 친구 키트가 없는 조립은 걸지 않고 차단이 없다. */
+        void setBlockList( const IAccountBlockList* pBlockList ) { _pBlockList = pBlockList; }
         /** @brief 이 서버가 연 열린 거래를 모두 닫습니다. 기동할 때 한 번 부르며 닫힌 거래는 `pollUpdates` 로 회수합니다. 저장소 실패 · 충돌로 다 닫지 못하면 `update` 가 다시 합니다. */
         void recoverOwnedTrades( UnixMilliseconds now );
 
@@ -110,6 +112,7 @@ namespace sw
         TradeLogicDesc                          _settings;
         const ITradePolicy*                     _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
         const ILedgerPolicy*                    _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const IAccountBlockList*                _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다
         uint64                                  _serverID;
         uint64                                  _nextSeed;
         UnixMilliseconds                        _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)

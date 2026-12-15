@@ -34,8 +34,8 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 거래 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct TradeStoreRun
         {
-            static TradeCallResult runCall( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID,
-                                            const TradeLogicDesc& settings, const TradeCallInput& input )
+            static TradeCallResult runCall( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountBlockList* pBlockList,
+                                            uint64 serverID, const TradeLogicDesc& settings, const TradeCallInput& input )
             {
                 TradeCallResult  done;
                 TradeCompletion& completion = done._completion;
@@ -47,7 +47,7 @@ namespace sw
                 {
                     case TradeOperation::Invite:
                     {
-                        completion._result = logic.invite( input._fromID, input._toID, input._seed, now, completion._snapshot );
+                        completion._result = logic.invite( input._fromID, input._toID, input._seed, now, pBlockList, completion._snapshot );
                         break;
                     }
                     case TradeOperation::Expire:
@@ -94,6 +94,7 @@ namespace sw
         , _settings{}
         , _pPolicy{ nullptr }
         , _pLedgerPolicy{ nullptr }
+        , _pBlockList{ nullptr }
         , _serverID{ 0 }
         , _nextSeed{ 0 }
         , _recoverAt{}
@@ -215,12 +216,13 @@ namespace sw
 
     void TradeLogic::submitCall( TradeCallInput&& input )
     {
-        const ITradePolicy*  pPolicy       = _pPolicy;
-        const ILedgerPolicy* pLedgerPolicy = _pLedgerPolicy;
-        const uint64         serverID      = _serverID;
+        const ITradePolicy*      pPolicy       = _pPolicy;
+        const ILedgerPolicy*     pLedgerPolicy = _pLedgerPolicy;
+        const IAccountBlockList* pBlockList    = _pBlockList;
+        const uint64             serverID      = _serverID;
         SW_ASSERT( pPolicy != nullptr && pLedgerPolicy != nullptr ); // `initialize` 앞의 요청이다
-        _store.submit( [pPolicy, pLedgerPolicy, serverID, settings = _settings, input]( IServiceStoreConnection& connection )
-        { return TradeStoreRun::runCall( connection, *pPolicy, *pLedgerPolicy, serverID, settings, input ); },
+        _store.submit( [pPolicy, pLedgerPolicy, pBlockList, serverID, settings = _settings, input]( IServiceStoreConnection& connection )
+        { return TradeStoreRun::runCall( connection, *pPolicy, *pLedgerPolicy, pBlockList, serverID, settings, input ); },
                        [this, tradeID = input._tradeID, now = input._now]( TradeCallResult& done )
         {
             const bool bRetryLater = OnlineError::isRetryable( done._completion._result._errorCode ); // 저장소에 닿지 못했거나(kUnavailable) 충돌에 거듭 졌다(kBusy)

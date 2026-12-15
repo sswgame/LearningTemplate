@@ -87,6 +87,7 @@ namespace sw
         StaleOffer,  ///< 확정이 본 버전이 지금 버전과 다르다. 그사이 제시가 바뀌었다
         NotTradable, ///< 거래할 수 없는 자산이다
         TooManyLegs,
+        YouBlocked, ///< 신청한 쪽이 상대를 막았다(친구 키트의 차단). 상대가 신청한 쪽을 막았으면 막음을 드러내지 않고 PeerOffline 이다
         Count
     };
 
