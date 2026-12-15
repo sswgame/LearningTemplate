@@ -28,14 +28,9 @@ namespace sw
         return SplineRoadComponentInternal::getPreviewSlot().get();
     }
 
-    bool ISplineRoadPreview::attach( ISplineRoadPreview* pPreview )
+    Subscription ISplineRoadPreview::subscribe( ISplineRoadPreview* pPreview )
     {
-        return SplineRoadComponentInternal::getPreviewSlot().setLogged( pPreview, "Spline road preview", "SplineRoadPreview" ) == RegistrationResult::Added;
-    }
-
-    void ISplineRoadPreview::detach( ISplineRoadPreview* pPreview )
-    {
-        (void)SplineRoadComponentInternal::getPreviewSlot().reset( pPreview );
+        return SplineRoadComponentInternal::getPreviewSlot().bind( pPreview, "Spline road preview" );
     }
 
     const SplineRoadSection* SplineRoadShape::findSection( hashed_string id ) const

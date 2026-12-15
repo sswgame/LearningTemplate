@@ -21,13 +21,8 @@ namespace sw
         return GameSettingsOverrideInternal::getSlot().get();
     }
 
-    bool IGameSettingsOverride::attach( IGameSettingsOverride* pSettingsOverride )
+    Subscription IGameSettingsOverride::subscribe( IGameSettingsOverride* pSettingsOverride )
     {
-        return GameSettingsOverrideInternal::getSlot().setLogged( pSettingsOverride, "Game settings override", "GameSettingsOverride" ) == RegistrationResult::Added;
-    }
-
-    void IGameSettingsOverride::detach( IGameSettingsOverride* pSettingsOverride )
-    {
-        (void)GameSettingsOverrideInternal::getSlot().reset( pSettingsOverride );
+        return GameSettingsOverrideInternal::getSlot().bind( pSettingsOverride, "Game settings override" );
     }
 } // namespace sw

@@ -11,7 +11,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -50,16 +49,13 @@ namespace sw
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 게임 기능을 올립니다. 이름이 비었거나 이미 있으면 알리고 false 입니다. */
-        [[nodiscard]] bool registerEntry( const GameFeatureRegistration* pRegistration );
-        /** @brief 게임 기능을 뺍니다(없으면 할 일이 없다). */
-        void unregisterEntry( const GameFeatureRegistration* pRegistration );
+        /** @brief 게임 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 뺀다. 이름 · 켜기 함수가 비었거나 같은 이름이 이미 있으면 알리고 빈 구독입니다. */
+        [[nodiscard]] Subscription subscribeEntry( const GameFeatureRegistration* pRegistration );
         /** @brief 이름(대소문자 무시)으로 게임 기능을 찾습니다. 없으면 nullptr 입니다. */
         const GameFeatureRegistration* findFeature( string_view name ) const;
 
     private:
-        mutable mutex                                                 _mutex;
-        RegistrationList<const GameFeatureRegistration> _registration SW_GUARDED_BY( _mutex ); ///< 이름 필수, 대소문자 무시
+        LockedRegistrationList<const GameFeatureRegistration> _registration; ///< 이름 필수, 대소문자 무시. 거절 로그와 구독 해제의 빼기를 잠금 밖 · 안으로 가른다
     };
 
     /** @brief `SW_GAME_FEATURE` 이 두는 정적 등록자입니다. */

@@ -167,9 +167,10 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryFindsAndForgetsFactories )
     const sw::OnlineServerKitFactory noCreate{ "__test_online_kit_nocreate", nullptr };
 
     SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit" ) );
-    SW_EXPECT_TRUE( KitRegistry::registerEntry( &factory ) );
-    SW_EXPECT_FALSE( KitRegistry::registerEntry( &noCreate ) );
-    SW_EXPECT_FALSE( KitRegistry::registerEntry( nullptr ) );
+    sw::Subscription registration = KitRegistry::subscribeEntry( &factory );
+    SW_EXPECT_TRUE( registration.isActive() );
+    SW_EXPECT_FALSE( KitRegistry::subscribeEntry( &noCreate ).isActive() );
+    SW_EXPECT_FALSE( KitRegistry::subscribeEntry( nullptr ).isActive() );
     SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit" ) == &factory );
     SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit_nocreate" ) );
     SW_EXPECT_NULL( KitRegistry::find( "__test_online" ) ); // 앞부분만 같은 이름은 아니다
@@ -181,8 +182,7 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryFindsAndForgetsFactories )
     }
     SW_EXPECT_EQUAL( 1, foundCount );
 
-    KitRegistry::unregisterEntry( &factory );
-    KitRegistry::unregisterEntry( &noCreate ); // 올리지 않은 것을 내려도 된다
+    registration.reset();
     SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit" ) );
 }
 
@@ -196,13 +196,13 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryRejectsDuplicateName )
     const sw::OnlineServerKitFactory first{ "__test_online_kit_dup", &createNothing };
     const sw::OnlineServerKitFactory second{ "__test_online_kit_dup", &createNothing };
 
-    SW_EXPECT_TRUE( KitRegistry::registerEntry( &first ) );
-    SW_EXPECT_TRUE( KitRegistry::registerEntry( &first ) ); // 같은 항목을 다시 올리면 성공이고 거절 로그는 없다(목록은 그대로) — 거짓이면 등록자가 내리지 않는다
-    SW_EXPECT_FALSE( KitRegistry::registerEntry( &second ) );
+    sw::Subscription registration = KitRegistry::subscribeEntry( &first );
+    SW_EXPECT_TRUE( registration.isActive() );
+    SW_EXPECT_FALSE( KitRegistry::subscribeEntry( &first ).isActive() ); // 같은 항목을 다시 올리면 거절 로그 없이 빈 구독이고, 그 구독이 풀려도 먼저 받은 구독의 등록은 그대로다
     SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first );
-    KitRegistry::unregisterEntry( &second );
-    SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first ); // 올라 있지 않은 것을 내려도 남은 것은 그대로
-    KitRegistry::unregisterEntry( &first );
+    SW_EXPECT_FALSE( KitRegistry::subscribeEntry( &second ).isActive() );
+    SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first ); // 거절된 구독이 풀려도 남은 것은 그대로
+    registration.reset();
     SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit_dup" ) );
 }
 

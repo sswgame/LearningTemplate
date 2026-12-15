@@ -21,13 +21,8 @@ namespace sw
         return GameInstanceClientHookInternal::getSlot().get();
     }
 
-    bool IGameInstanceClientHook::attach( IGameInstanceClientHook* pHook )
+    Subscription IGameInstanceClientHook::subscribe( IGameInstanceClientHook* pHook )
     {
-        return GameInstanceClientHookInternal::getSlot().setLogged( pHook, "Game instance client hook", "GameInstanceClientHook" ) == RegistrationResult::Added;
-    }
-
-    void IGameInstanceClientHook::detach( IGameInstanceClientHook* pHook )
-    {
-        (void)GameInstanceClientHookInternal::getSlot().reset( pHook );
+        return GameInstanceClientHookInternal::getSlot().bind( pHook, "Game instance client hook" );
     }
 } // namespace sw

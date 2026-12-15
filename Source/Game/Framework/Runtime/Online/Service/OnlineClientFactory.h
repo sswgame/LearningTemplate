@@ -63,7 +63,7 @@ namespace sw
         /** @param pCreate `initialize( &client )` 하나로 묶이지 않는 클라이언트(계정 — 빌드 글을 받는다)의 만듦 함수입니다. */
         OnlineClientRegistrar( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, SourceLocation site = SourceLocation::current() )
             : _factory{ pName, pCreate, Hash::computeTypeKey<TClient>() }
-            , _registrar{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::registerEntry, &NamedEntryRegistry<OnlineClientFactory>::unregisterEntry, site }
+            , _registrar{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::subscribeEntry, site }
         {
         }
 

@@ -133,13 +133,17 @@ namespace sw
 
         /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
         [[nodiscard]] static ISplineRoadPreview* find();
-        /** @brief 창구를 겁니다(정적 등록자가 부른다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 false 입니다. */
-        [[nodiscard]] static bool attach( ISplineRoadPreview* pPreview );
-        /** @brief 걸린 창구를 뗍니다(건 이미지가 내려갈 때). */
-        static void detach( ISplineRoadPreview* pPreview );
+        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( ISplineRoadPreview* pPreview );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, ISplineRoadPreview*, &ISplineRoadPreview::attach, &ISplineRoadPreview::detach );
+        struct Registrar final : StaticRegistrar<ISplineRoadPreview*>
+        {
+            explicit Registrar( ISplineRoadPreview* pPreview, SourceLocation site = SourceLocation::current() )
+                : StaticRegistrar<ISplineRoadPreview*>{ pPreview, &ISplineRoadPreview::subscribe, site }
+            {
+            }
+        };
     };
 } // namespace sw
 

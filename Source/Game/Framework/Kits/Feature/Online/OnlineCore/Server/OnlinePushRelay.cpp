@@ -49,15 +49,17 @@ namespace sw
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
-        , _registrar{ this, &OnlinePushRelayEntry::registerOrStop, &NamedEntryRegistry<OnlinePushRelayEntry>::unregisterEntry, site }
+        , _registrar{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
 
-    bool OnlinePushRelayEntry::registerOrStop( const OnlinePushRelayEntry* pEntry )
+    Subscription OnlinePushRelayEntry::subscribeOrStop( const OnlinePushRelayEntry* pEntry )
     {
-        if ( NamedEntryRegistry<OnlinePushRelayEntry>::registerEntry( pEntry ) )
-            return true;
+        Subscription subscription = NamedEntryRegistry<OnlinePushRelayEntry>::subscribeEntry( pEntry );
+        if ( subscription.isActive() )
+            return subscription;
         // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `reportFatalError` 는 표준 오류에 먼저 쓴다).
+        // 이미 올라 있는 줄(`AlreadyPresent`)은 오지 않는다. 등록자는 항목의 멤버라 하나뿐이고, 다시 붙일 때는 앞 구독을 먼저 놓는다.
         reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
