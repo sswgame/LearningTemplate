@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -401,6 +402,51 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_EQUAL( 4, rig.run( GuildOperation::Get, kMaster )._info._memberCount );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::AlreadyInGuild );
+}
+
+namespace
+{
+    /** @brief 저장소에 @p ownerID 가 @p otherID 를 막은 관계 줄(`social_link` `<주인>/<상대>`)을 넣습니다. 친구 키트의 막기와 같은 줄이다. */
+    void putBlock( MemoryServiceDatabase& database, AccountID ownerID, AccountID otherID )
+    {
+        StringBuilder<constant::buffer::kMax64> key;
+        key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( ownerID ), ServiceKeyUtil::makeHex64( otherID ) );
+        SocialLinkStoreRecord record;
+        record._state = SocialLinkState::Blocked;
+        record._since = kNow;
+        ServiceTransaction transaction;
+        transaction.put( SocialLogic::getLinkTable(), key.view(), record );
+        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+    }
+} // namespace
+
+/**
+ * @brief [GuildLogicTest] 초대의 차단: 대상이 초대한 사람을 막았으면 쓰지도 알리지도 않고 Ok 로 답한다(막음을 드러내지 않는다). 초대한 사람이 막은 대상은 YouBlocked 다.
+ *        막지 않은 대상은 그대로 초대된다
+ * @details 변이: 차단을 보지 않던 때는 막은 사람에게도 초대와 알림이 갔다.
+ */
+SW_TEST_CASE( GuildLogicTest, InviteHonorsTheBlockList )
+{
+    GuildFixture rig;
+    (void)rig.makeGuild();
+    constexpr AccountID kBlocker = 5;
+    putBlock( rig._database, kOutside, kOfficer ); // 바깥 사람이 임원을 막았다
+    putBlock( rig._database, kOfficer, kBlocker ); // 임원이 다른 사람을 막았다
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kOutside )._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
+    vector<SocialNotification> listNotification;
+    rig._service.pollNotifications( listNotification );
+    SW_EXPECT_TRUE( listNotification.empty() );
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kBlocker )._result == SocialResult::YouBlocked );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
+
+    putBlock( rig._database, kMember, kOfficer ); // 길드에 든 사람이 막았어도 막지 않았을 때와 같은 답이다(답으로 막음을 알아내지 못한다)
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kMember )._result == SocialResult::AlreadyInGuild );
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOutside )._result == SocialResult::Ok ); // 바깥 사람이 막지 않은 길드장의 초대는 들어간다
+    SW_EXPECT_EQUAL( 1, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
 }
 
 /** @brief [GuildLogicTest] 정원: 100 명이면 초대받은 사람도 들어오지 못한다(GuildFull). 한 명이 나가면 들어온다 */

@@ -2,9 +2,12 @@
 // 계정이 떠날 때, 시한 · 저장소 실패 뒤 다시 시도, 기동 복구, 알림. 상태 기계 표는 TradeStateMachineTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Container/pair.h"
+
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -35,6 +38,30 @@ namespace
     public:
         int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
         bool  isTransferable( string_view assetID ) const override { return assetID != "cur.gem"; }
+    };
+
+    /** @brief (막은 사람, 막힌 사람) 쌍의 차단 목록입니다. `_bReadFails` 이면 저장소 읽기가 실패한다. */
+    class FakeBlockList final : public IAccountBlockList
+    {
+    public:
+        vector<pair<AccountID, AccountID>> _listBlocked{};
+        bool                               _bReadFails{ false };
+
+        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        {
+            for ( const pair<AccountID, AccountID>& blocked : _listBlocked )
+            {
+                if ( blocked.first == ownerID && blocked.second == otherID )
+                    return AccountBlockState::Blocked;
+            }
+            return AccountBlockState::NotBlocked;
+        }
+
+        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
+        {
+            outState = _bReadFails ? AccountBlockState::Unknown : queryBlock( ownerID, otherID );
+            return _bReadFails ? ServiceStoreResult::Unavailable : ServiceStoreResult::Ok;
+        }
     };
 
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
@@ -524,9 +551,33 @@ SW_TEST_CASE( TradeLogicTest, InviteUnderConflictsIsBusy )
     unreliable._conflictCount = 1000;
     TradeStoreLogic logic( unreliable, fixture._policy, fixture._ledgerPolicy, kServer, fixture._settings );
     TradeSnapshot   snapshot;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, snapshot ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, nullptr, snapshot ).hasError( OnlineError::kBusy ) );
     unreliable._conflictCount = 0;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, snapshot ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, nullptr, snapshot ) == TradeResult::Ok );
+}
+
+/**
+ * @brief [TradeLogicTest] 신청의 차단: 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 이며 거래가 열리지 않는다(상대에게 신청이 가지 않는다). 내가 막은 상대는 YouBlocked 다.
+ *        막지 않은 상대는 그대로 열리고, 차단을 읽지 못하면 막지 않은 것으로 읽지 않고 kUnavailable 이다
+ * @details 변이: 차단을 보지 않던 때는 막은 상대에게도 거래 신청이 갔다.
+ */
+SW_TEST_CASE( TradeLogicTest, InviteHonorsTheBlockList )
+{
+    TradeWorld    world;
+    TradeFixture& rig = world._rig;
+    FakeBlockList blockList;
+    blockList._listBlocked.push_back( pair<AccountID, AccountID>{ kBob, kAlice } ); // 밥이 앨리스를 막았다
+    rig._service.setBlockList( &blockList );
+
+    SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::PeerOffline );
+    SW_EXPECT_TRUE( rig.takeUpdates().empty() );
+    SW_EXPECT_EQUAL( 0, world._database.countRecords( TradeStoreLogic::getSessionTable() ) );
+    SW_EXPECT_TRUE( rig.invite( kBob, kAlice )._result == TradeResult::YouBlocked );
+
+    SW_EXPECT_TRUE( rig.invite( kAlice, kCarol )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::AlreadyTrading ); // 바쁜 앨리스는 막지 않았을 때와 같은 답이다(답으로 막음을 알아내지 못한다)
+    blockList._bReadFails = true;
+    SW_EXPECT_TRUE( rig.invite( kBob, kCarol + 1 )._result.hasError( OnlineError::kUnavailable ) ); // 캐럴은 앨리스와 거래 중이라 바쁘지 않은 상대다
 }
 
 /** @brief [TradeLogicTest] 기동 복구가 저장소 실패로 지면 재시도 간격 뒤의 update 가 다시 해 거래를 닫는다 */

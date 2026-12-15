@@ -90,6 +90,7 @@ namespace sw
         static constexpr int32    kStatusGone                   = 410;
         static constexpr int32    kStatusContentTooLarge        = 413;
         static constexpr int32    kStatusMisdirectedRequest     = 421; ///< 이 서버가 답하지 않는 출처(Host)다(RFC 9110 15.5.20)
+        static constexpr int32    kStatusTooEarly               = 425;
         static constexpr int32    kStatusHeaderTooLarge         = 431;
         static constexpr int32    kStatusServiceUnavailable     = 503;
         static constexpr int32    kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
@@ -119,8 +120,10 @@ namespace sw
         NotFound,            ///< 404
         Gone,                ///< 410
         RateLimited,         ///< 429
+        RetryLater,          ///< 408 · 425. 서버가 이번 요청을 처리하지 않았고 같은 요청을 다시 보내면 된다(RFC 9110 15.5.9, RFC 8470 5.2)
         ServerError,         ///< 5xx
-        Refused              ///< 그 밖(1xx · 3xx · 나머지 4xx) — 다시 보내도 같다
+        Unexpected,          ///< 1xx · 3xx. 요청에 대한 판단이 없다. 클라이언트가 리다이렉트를 따라가지 않으므로 주소나 중간 장비의 상태다
+        Refused              ///< 그 밖의 4xx. 요청이 거절됐고 다시 보내도 같다
     };
 
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
@@ -141,7 +144,7 @@ namespace sw
 
         HTTPResponseKind getKind() const;
         bool             isSuccess() const { return getKind() == HTTPResponseKind::Success; }
-        /** @brief 나중에 다시 보내면 될 수 있는 실패입니다 — 전송 실패 · 429 · 5xx. 공급자마다 이 셋을 손으로 적지 않는다. */
+        /** @brief 나중에 다시 보내면 될 수 있는 실패입니다 — 전송 실패 · 408 · 425 · 429 · 5xx. 공급자마다 이 목록을 손으로 적지 않는다. */
         bool isTransientFailure() const;
         /**
          * @brief 서버가 기다리라고 한 시간(`Retry-After`)입니다. 없거나 읽지 못하면 0 이고, 지난 날짜도 0 이다.

@@ -81,6 +81,10 @@ namespace
         settings._revocationScan              = Duration::fromMilliseconds( 60000 );
         settings._revocationBatchSize         = 16;
         settings._maxFailedCount              = 5;
+        settings._accountLockout              = Duration::fromMilliseconds( 900000 );
+        settings._maxAccountFailedCount       = 8; // 쌍 상한(5)보다 크다 — 한 주소의 공격은 쌍 창이 먼저 막는다
+        settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
+        settings._maxAddressAttemptCount      = 300;
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetime`) — 0 이면 nonce 를 내지 못한다
@@ -135,7 +139,7 @@ namespace
 
         void poll()
         {
-            for ( int32 round = 0; round < 6; ++round ) // 시도 창 셋(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍)이 한 번씩 돈다
+            for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 계정 창)이 한 번씩 돈다
             {
                 (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
                 (void)_service.waitForPasswordHashes( kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
@@ -222,7 +226,7 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
     SW_EXPECT_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
 }
 
-/** @brief [LoginLogicTest] 공격 주소에서 남의 이름으로 틀린 비밀번호를 쌓으면 그 (이름, 주소) 쌍만 막히고(kRateLimited), 다른 주소의 본인은 들어온다. 계정은 잠기지 않는다 */
+/** @brief [LoginLogicTest] 공격 주소에서 남의 이름으로 틀린 비밀번호를 쌓으면 그 (이름, 주소) 쌍만 막히고(kRateLimited), 다른 주소의 본인은 들어온다. 쌍 창이 끊은 시도는 계정 창에 세지 않아 계정은 잠기지 않는다 */
 SW_TEST_CASE( LoginLogicTest, PairLimitDoesNotLockTheOwnerOut )
 {
     MemoryServiceDatabase database;
@@ -270,6 +274,76 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsThePairCount )
     }
     SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
     SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
+}
+
+/**
+ * @brief [LoginLogicTest] 계정 창: 여러 주소로 나눈 추측도 이름 하나로 세어 `_maxAccountFailedCount` 를 넘으면 맞는 비밀번호도 kRateLimited(기다릴 시간 `_accountLockout`)다.
+ *        없는 이름도 같은 셈 · 같은 답이고, 다른 계정은 그대로 들어온다
+ * @details 변이: (이름, 주소) 쌍만 세던 때는 주소마다 쌍 상한 아래로 나눠 끝없이 추측했다.
+ */
+SW_TEST_CASE( LoginLogicTest, AccountLimitSpansAddresses )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
+    const LoginLogicDesc& settings          = rig._service.getSettings();
+    constexpr uint64      kFirstAttackerKey = 9301;
+    for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
+    {
+        const uint64 attackerKey = kFirstAttackerKey + static_cast<uint64>( attempt ); // 주소마다 한 번 — 쌍 창 · 주소 창은 걸리지 않는다
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    }
+    const LoginCompletion known   = rig.login( "alice" );
+    const LoginCompletion unknown = rig.login( "nobody" );
+    SW_EXPECT_TRUE( known._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( known._grant._retryAfter == settings._accountLockout );
+    SW_EXPECT_TRUE( known._result._result == unknown._result._result && known._result._errorCode == unknown._result._errorCode );
+    SW_EXPECT_TRUE( known._grant._retryAfter == unknown._grant._retryAfter );
+    SW_EXPECT_TRUE( rig.login( "bob", AccountClientInfo{}, kClientKey + 1 )._result == LoginResult::Ok );
+}
+
+/** @brief [LoginLogicTest] 맞는 비밀번호로 들어오면 계정 창의 셈도 지워진다. 여러 주소의 오타 뒤에 본인이 들어오면 처음부터 다시 센다 */
+SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsTheAccountCount )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    const int32 maxAccountFailedCount = rig._service.getSettings()._maxAccountFailedCount;
+    for ( int32 attempt = 0; attempt + 1 < maxAccountFailedCount; ++attempt )
+    {
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9401 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials );
+    }
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    for ( int32 attempt = 0; attempt + 1 < maxAccountFailedCount; ++attempt )
+    {
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9501 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
+    }
+}
+
+/**
+ * @brief [LoginLogicTest] 주소의 비밀번호 창: 한 주소가 이름을 바꿔 가며 `_maxAddressAttemptCount` 를 넘으면 kRateLimited(기다릴 시간 `_addressLockout`)다.
+ *        그 주소의 맞는 로그인도 세고 지우지 않는다(제 계정 로그인을 섞어 셈을 비우지 못한다). 다른 주소는 그대로 들어온다
+ */
+SW_TEST_CASE( LoginLogicTest, AddressPasswordLimitSpansNames )
+{
+    MemoryServiceDatabase database;
+    LoginLogicDesc        settings  = makeLoginLogicSettings();
+    settings._attemptBurst          = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
+    settings._maxAddressAttemptCount = 4;
+    LoginFixture     rig( database, settings );
+    constexpr uint64 kAttackerKey = 9601;
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kAttackerKey )._result == LoginResult::Ok );
+    for ( const utf8* pName : { "bob_1", "bob_2", "bob_3" } )
+    {
+        SW_EXPECT_TRUE_MSG( rig.login( pName, AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials, pName );
+    }
+    const LoginCompletion blocked = rig.login( "alice", AccountClientInfo{}, kAttackerKey );
+    SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( blocked._grant._retryAfter == settings._addressLockout );
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 한 주소가 이름을 바꿔 가며 훑으면 쌍마다 셈이 새로 시작해도 주소 창(서버 전체)이 막는다. 다른 주소는 그대로 들어온다 */

@@ -893,4 +893,17 @@ namespace sw
         static const ServiceIndexTable s_table{ "social_blocked_by" };
         return s_table;
     }
+
+    ServiceStoreResult SocialLogic::readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID, AccountBlockState& outState )
+    {
+        outState = AccountBlockState::Unknown;
+        ServiceRecord link;
+        if ( SocialLogicInternal::readOrAbsent( connection, getLinkTable(), SocialLinkKey{ ownerID, otherID }.view(), link ) == false )
+            return ServiceStoreResult::Unavailable;
+        SocialLinkState state = SocialLinkState::None;
+        if ( SocialLogicInternal::readLinkState( link, state ) == false )
+            return ServiceStoreResult::Corrupt;
+        outState = state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
+        return ServiceStoreResult::Ok;
+    }
 } // namespace sw

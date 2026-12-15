@@ -33,9 +33,9 @@ namespace sw
 
     bool AdminService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings, MetricRegistry& metricRegistry )
     {
-        if ( settings._sanctionLimit.isSet() == false )
+        if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role sanction limits (_supportMaxSanctionDays, _operatorMaxSanctionDays)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxGrantAmount, _superMaxGrantAmount)" );
             return false;
         }
         _store.linkStore( &store );
@@ -90,14 +90,14 @@ namespace sw
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
         AdminCommand command{ *_pLedgerPolicy };
-        command._request       = request;
-        command._pNameIndex    = _settings._pNameIndex;
-        command._sanctionLimit = _settings._sanctionLimit;
-        command._adminID       = adminID;
-        command._keyHigh       = idempotencyKey.getHigh();
-        command._keyLow        = idempotencyKey.getLow();
-        command._now           = now;
-        command._method        = method;
+        command._request    = request;
+        command._pNameIndex = _settings._pNameIndex;
+        command._roleLimit  = _settings._roleLimit;
+        command._adminID    = adminID;
+        command._keyHigh    = idempotencyKey.getHigh();
+        command._keyLow     = idempotencyKey.getLow();
+        command._now        = now;
+        command._method     = method;
         _store.submit( [command]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<AdminServiceResult, AdminReply> done;

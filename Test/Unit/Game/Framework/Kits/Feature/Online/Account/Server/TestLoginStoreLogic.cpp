@@ -173,7 +173,7 @@ SW_TEST_CASE( LoginStoreLogicTest, WrongPasswordLooksLikeUnknownAccount )
     SW_EXPECT_TRUE( grant._token.isEmpty() );
 }
 
-/** @brief [LoginStoreLogicTest] 틀린 비밀번호는 계정 레코드에 아무것도 쓰지 않는다. 몇 번을 틀려도 맞는 비밀번호는 바로 들어온다(계정 잠금이 없다 — 시도 제한은 서비스의 (이름, 주소) 창) */
+/** @brief [LoginStoreLogicTest] 틀린 비밀번호는 계정 레코드에 아무것도 쓰지 않는다. 몇 번을 틀려도 맞는 비밀번호는 바로 들어온다(저장 규칙에는 계정 잠금이 없다 — 시도 제한은 서비스의 휘발 저장소 창(쌍 · 주소 · 계정)이 맡는다) */
 SW_TEST_CASE( LoginStoreLogicTest, FailuresDoNotTouchTheAccount )
 {
     Fixture fixture;

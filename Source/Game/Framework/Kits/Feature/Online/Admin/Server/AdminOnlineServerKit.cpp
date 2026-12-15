@@ -54,6 +54,12 @@ namespace sw
         /** @brief Operator 가 걸 수 있는 채팅 금지 · 정지의 최대 일수입니다. 영구 정지와 그보다 긴 제재는 Super 의 일이다. */
         PROPERTY( Required, Min = 1, Max = 3650 )
         int32 _operatorMaxSanctionDays{ 0 };
+        /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
+        PROPERTY( Required, Min = 1, Max = 1000000000 )
+        int64 _operatorMaxGrantAmount{ 0 };
+        /** @brief Super 의 같은 상한입니다. Super 도 상한을 둬 오타 · 털린 계정 하나의 피해를 묶는다. */
+        PROPERTY( Required, Min = 1, Max = 1000000000 )
+        int64 _superMaxGrantAmount{ 0 };
     };
 
     namespace
@@ -71,7 +77,7 @@ namespace sw
             AdminOnlineServerKit()
                 : _service{}
                 , _listSeed{}
-                , _sanctionLimit{}
+                , _roleLimit{}
             {
             }
 
@@ -87,8 +93,10 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
-                _sanctionLimit._supportMax                 = Duration::fromSeconds( static_cast<int64>( kitConfig._supportMaxSanctionDays ) * constant::time::kSecondsPerDay );
-                _sanctionLimit._operatorMax                = Duration::fromSeconds( static_cast<int64>( kitConfig._operatorMaxSanctionDays ) * constant::time::kSecondsPerDay );
+                _roleLimit._supportMaxSanction             = Duration::fromSeconds( static_cast<int64>( kitConfig._supportMaxSanctionDays ) * constant::time::kSecondsPerDay );
+                _roleLimit._operatorMaxSanction            = Duration::fromSeconds( static_cast<int64>( kitConfig._operatorMaxSanctionDays ) * constant::time::kSecondsPerDay );
+                _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
+                _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
@@ -105,9 +113,9 @@ namespace sw
                 settings._pDirectoryControl    = interfaces.find<IServerDirectoryControl>();
                 settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 접속하지 않은 계정도 이름으로 찾는다
                 settings._pLiveEventControl    = interfaces.find<ILiveEventControl>();
-                settings._sanctionLimit        = _sanctionLimit;
+                settings._roleLimit            = _roleLimit;
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role sanction limits" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role limits" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {
                     _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );
@@ -131,7 +139,7 @@ namespace sw
         private:
             AdminService                                                                                    _service;
             vector<AdminSeedEntry>                                                                          _listSeed;
-            AdminSanctionLimit                                                                              _sanctionLimit; ///< 키트 설정의 등급별 제재 최대 길이
+            AdminRoleLimit                                                                                  _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이
             AfterDeleteAccountFunction<&AdminStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
         };
     } // namespace

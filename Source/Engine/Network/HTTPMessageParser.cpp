@@ -123,6 +123,8 @@ namespace sw
             return HTTPResponseKind::Success;
         if ( _statusCode >= HTTPConstant::kStatusServerError )
             return HTTPResponseKind::ServerError;
+        if ( _statusCode < HTTPConstant::kStatusBadRequest )
+            return HTTPResponseKind::Unexpected; // 1xx · 3xx 를 거절로 읽으면 영수증 같은 요청 대상이 영구 거절로 남는다
         switch ( _statusCode )
         {
             case HTTPConstant::kStatusUnauthorized:
@@ -134,6 +136,9 @@ namespace sw
                 return HTTPResponseKind::Gone;
             case HTTPConstant::kStatusTooManyRequests:
                 return HTTPResponseKind::RateLimited;
+            case HTTPConstant::kStatusRequestTimeout:
+            case HTTPConstant::kStatusTooEarly:
+                return HTTPResponseKind::RetryLater;
             default:
                 return HTTPResponseKind::Refused;
         }
@@ -142,7 +147,7 @@ namespace sw
     bool HTTPClientResponse::isTransientFailure() const
     {
         const HTTPResponseKind kind = getKind();
-        return kind == HTTPResponseKind::TransportFailed || kind == HTTPResponseKind::RateLimited || kind == HTTPResponseKind::ServerError;
+        return kind == HTTPResponseKind::TransportFailed || kind == HTTPResponseKind::RateLimited || kind == HTTPResponseKind::RetryLater || kind == HTTPResponseKind::ServerError;
     }
 
     Duration HTTPClientResponse::getRetryAfter( UnixMilliseconds now ) const

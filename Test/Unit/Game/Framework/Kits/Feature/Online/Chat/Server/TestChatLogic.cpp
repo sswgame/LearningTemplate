@@ -81,6 +81,12 @@ namespace
                 return AccountBlockState::Unknown;
             return VectorUtil::contains( _listBlocked, make_pair( ownerID, otherID ) ) ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
         }
+
+        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
+        {
+            outState = queryBlock( ownerID, otherID ); // 채팅은 저장소 읽기를 쓰지 않는다 — 인터페이스를 채운다
+            return ServiceStoreResult::Ok;
+        }
     };
 
     /** @brief 찾기를 쌓아 두고 손으로 답하는 접속 상태입니다. */

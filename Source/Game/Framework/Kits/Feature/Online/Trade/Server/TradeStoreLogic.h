@@ -36,6 +36,7 @@ namespace sw
 {
     struct ServiceTTLRule;
 
+    class IAccountBlockList;
     class IServiceStoreConnection;
     class ServiceCommitAttempt;
     class ServiceTransaction;
@@ -67,8 +68,12 @@ namespace sw
         /** @brief 닫힌 거래 레코드의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
 
-        /** @brief 거래를 엽니다(Invited). @p seed 로 거래 id 를 만들며 겹치면 다음 값을 씁니다. 양쪽 활성 링크는 "없어야 함" 조건이며, 닫혔거나 시한이 지난 이전 거래는 이때 정리합니다. */
-        TradeServiceResult invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, TradeSnapshot& outSnapshot );
+        /**
+         * @brief 거래를 엽니다(Invited). @p seed 로 거래 id 를 만들며 겹치면 다음 값을 씁니다. 양쪽 활성 링크는 "없어야 함" 조건이며, 닫혔거나 시한이 지난 이전 거래는 이때 정리합니다.
+         * @param pBlockList 친구 키트의 차단 목록(없으면 null, 차단이 없는 조립)이다. 신청한 쪽이 막았으면 YouBlocked, 상대가 막았으면 PeerOffline 이다(친구 신청과 같은 규칙).
+         *        두 차단 줄은 시도 연결로 읽어 커밋 조건이 된다.
+         */
+        TradeServiceResult invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, const IAccountBlockList* pBlockList, TradeSnapshot& outSnapshot );
         /** @brief 명령 하나를 처리합니다. 둘 다 확정하면 같은 트랜잭션에서 정산합니다. 닫힌 거래의 확정을 재시도하면 그 결과를 돌려주며 Settled 이면 Ok 입니다. */
         TradeServiceResult applyCommand( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& outSnapshot, LedgerTransferResult& outLedger );
         /** @brief 시한이 지났으면 닫습니다(Timeout). 닫았으면 Ok 이고 아직이면 WrongState 입니다. */

@@ -322,7 +322,7 @@ SW_TEST_CASE( HTTPMessageParserTest, AddressAndPercentRules )
     SW_EXPECT_FALSE( sw::HTTPAddress::parse( "http://api.test:99999/", address ) );
 }
 
-/** @brief [HTTPClientResponseTest] 갈래: 상태 코드마다 한 갈래이고, 다시 보내면 될 수 있는 것은 전송 실패 · 429 · 5xx 뿐이다 */
+/** @brief [HTTPClientResponseTest] 갈래: 상태 코드마다 한 갈래이고, 다시 보내면 될 수 있는 것은 전송 실패 · 408 · 425 · 429 · 5xx 뿐이다. 3xx 는 거절이 아니다 */
 SW_TEST_CASE( HTTPClientResponseTest, KindOfStatus )
 {
     sw::HTTPClientResponse response;
@@ -340,8 +340,13 @@ SW_TEST_CASE( HTTPClientResponseTest, KindOfStatus )
     };
     check( 200, sw::HTTPResponseKind::Success, false );
     check( 204, sw::HTTPResponseKind::Success, false );
-    check( 302, sw::HTTPResponseKind::Refused, false );
+    check( 101, sw::HTTPResponseKind::Unexpected, false );
+    check( 301, sw::HTTPResponseKind::Unexpected, false );
+    check( 302, sw::HTTPResponseKind::Unexpected, false );
     check( 400, sw::HTTPResponseKind::Refused, false );
+    check( 408, sw::HTTPResponseKind::RetryLater, true );
+    check( 409, sw::HTTPResponseKind::Refused, false );
+    check( 425, sw::HTTPResponseKind::RetryLater, true );
     check( 401, sw::HTTPResponseKind::Denied, false );
     check( 403, sw::HTTPResponseKind::Denied, false );
     check( 404, sw::HTTPResponseKind::NotFound, false );

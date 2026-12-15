@@ -140,6 +140,11 @@ namespace sw
         void attachAccount( AccountID accountID );
         /** @brief 이 서버에 접속한 @p ownerID 가 @p otherID 를 막았는지입니다. 관계를 아직 읽지 않았으면 Unknown 입니다. */
         AccountBlockState queryBlockLocal( AccountID ownerID, AccountID otherID ) const;
+        /**
+         * @brief @p ownerID 가 @p otherID 를 막았는지 저장소의 관계 줄(`<주인>/<상대>`)에서 읽습니다. 저장소 스레드에서 부르며, 어느 서버에 접속했든 답한다.
+         * @details 쓰는 일의 시도 연결로 부르면 읽은 줄이 커밋 조건이 되어 읽은 뒤 막아도 그 커밋이 들어가지 않는다. 깨진 줄은 Corrupt 다(막음을 없는 것으로 읽지 않는다).
+         */
+        [[nodiscard]] static ServiceStoreResult readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID, AccountBlockState& outState );
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
