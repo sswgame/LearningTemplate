@@ -10,6 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include <limits>
+
 namespace sw
 {
     namespace
@@ -34,29 +36,53 @@ namespace sw
                 getStorage<TBits>( pData ).storeBits( issueKey(), bits );
             }
 
-            /** @brief enum 칸은 크기가 같은 정수 칸이다(`GlobalValueBits`). */
-            static void writeEnumValue( void* pData, uint32 typeSize, int32 assignedValue )
+            /**
+             * @brief enum 칸에 @p value 를 씁니다. 칸은 크기가 같은 정수 칸이다(`GlobalValueBits`, 1 · 2 바이트는 부호 없음). 칸에 담기지 않으면 쓰지 않고 false 입니다.
+             * @details 자르면 257 이 1 로, 음수가 큰 수로 바뀌어 다른 열거자가 된다. 1 · 2 바이트 칸은 읽을 때 부호 없이 넓히므로 음수를 받지 않는다.
+             */
+            [[nodiscard]] static bool writeEnumValue( void* pData, uint32 typeSize, int64 value )
             {
                 if ( pData == nullptr )
-                    return;
-                if ( typeSize == 1 )
-                    storeBits( pData, static_cast<uint8>( assignedValue ) );
-                else if ( typeSize == 2 )
-                    storeBits( pData, static_cast<uint16>( assignedValue ) );
-                else if ( typeSize == 8 )
-                    storeBits( pData, static_cast<int64>( assignedValue ) );
-                else
-                    storeBits( pData, assignedValue );
+                    return false;
+                switch ( typeSize )
+                {
+                    case 1:
+                    {
+                        if ( ( 0 <= value && value <= std::numeric_limits<uint8>::max() ) == false )
+                            return false;
+                        storeBits( pData, static_cast<uint8>( value ) );
+                        return true;
+                    }
+                    case 2:
+                    {
+                        if ( ( 0 <= value && value <= std::numeric_limits<uint16>::max() ) == false )
+                            return false;
+                        storeBits( pData, static_cast<uint16>( value ) );
+                        return true;
+                    }
+                    case 8:
+                    {
+                        storeBits( pData, value );
+                        return true;
+                    }
+                    default:
+                    {
+                        if ( ( std::numeric_limits<int32>::min() <= value && value <= std::numeric_limits<int32>::max() ) == false )
+                            return false;
+                        storeBits( pData, static_cast<int32>( value ) );
+                        return true;
+                    }
+                }
             }
 
-            static int32 readEnumValue( const void* pData, uint32 typeSize )
+            static int64 readEnumValue( const void* pData, uint32 typeSize )
             {
                 if ( typeSize == 1 )
                     return getStorage<uint8>( pData ).loadBits();
                 if ( typeSize == 2 )
                     return getStorage<uint16>( pData ).loadBits();
                 if ( typeSize == 8 )
-                    return static_cast<int32>( getStorage<int64>( pData ).loadBits() );
+                    return getStorage<int64>( pData ).loadBits();
                 return getStorage<int32>( pData ).loadBits();
             }
 
@@ -235,7 +261,11 @@ namespace sw
                 {
                     if ( AbsolutePath::isStrictAbsolute( text ) == false )
                         return false; // 기준을 정하기 전에는 상대 경로를 풀 곳이 없다
-                    return GlobalVariableStringOps::parseValue( info, AbsolutePath::tryMake( text )->str() );
+                    // 절대 꼴이어도 뿌리 위로 나가는 `..`(`/..` · `C:/../x`)는 만들지 못한다
+                    const optional<AbsolutePath> made = AbsolutePath::tryMake( text );
+                    if ( made.has_value() == false )
+                        return false;
+                    return GlobalVariableStringOps::parseValue( info, made->str() );
                 }
                 const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseFolder );
                 if ( resolved.has_value() == false )
@@ -296,25 +326,27 @@ namespace sw
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
-                // 이름은 enum 테이블을 가진 쪽이 건 파서가 바꾼다.
-                int32 value{ 0 };
-                bool  bParsed = StringUtil::parseInt( text, value );
-                if ( bParsed == false )
-                {
-                    // 파서는 이 변수를 등록한 매니저의 것이다. 매니저에 등록하지 않은 변수는 숫자만 받는다.
-                    const GlobalVariableEnumTextParser* pParser = info._pEnumTextParser;
-                    bParsed                                     = pParser != nullptr && pParser->isBound() && ( *pParser )( info._enumType, text, value );
-                }
-                if ( bParsed == false )
-                    return false;
-                GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, value );
-                return true;
+                const optional<int64> value = info.tryParseEnumValue( text );
+                return value.has_value() && GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, *value );
+            }
+
+            /** @brief 숫자 @p value 를 씁니다(`setValue<int32>` · 사용자 설정의 선택지 순번). 글과 같이 열거자 이름표를 건 뒤에는 열거자인 값만 받는다. */
+            [[nodiscard]] static bool writeNumber( GlobalVariableInfo& info, int64 value )
+            {
+                StringBuilder<constant::buffer::kMax32> text;
+                text.append( value );
+                const optional<int64> checked = info.tryParseEnumValue( text.view() );
+                return checked.has_value() && GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, *checked );
             }
 
             static void writeDefault( GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<int32>( info._defaultValue ) )
-                    GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, std::get<int32>( info._defaultValue ) );
+                {
+                    // 기본값은 선언(코드)이 준 열거자라 칸에 늘 담긴다
+                    [[maybe_unused]] const bool bWritten = GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, std::get<int32>( info._defaultValue ) );
+                    SW_ASSERT( bWritten );
+                }
             }
 
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info )
@@ -400,7 +432,7 @@ namespace sw
             if ( _type == GlobalVariableType::Int32 )
                 return GlobalVariableInternal::getStorage<int32>( _pData ).loadBits();
             if ( _type == GlobalVariableType::Enum )
-                return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
+                return static_cast<int32>( GlobalVariableInternal::readEnumValue( _pData, _typeSize ) ); // int32 를 넘는 8 바이트 열거자는 `getEnumValue` 로 읽는다
             return 0;
         }
         else
@@ -412,6 +444,24 @@ namespace sw
     template SW_API bool    GlobalVariableInfo::getValue<bool>() const;
     template SW_API int32   GlobalVariableInfo::getValue<int32>() const;
     template SW_API float32 GlobalVariableInfo::getValue<float32>() const;
+
+    int64 GlobalVariableInfo::getEnumValue() const
+    {
+        if ( _pData == nullptr || _type != GlobalVariableType::Enum )
+            return 0;
+        return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
+    }
+
+    optional<int64> GlobalVariableInfo::tryParseEnumValue( string_view text ) const
+    {
+        // 파서는 이 변수를 등록한 매니저의 것이고 enum 표를 가진 쪽(Engine)이 건다. 표는 이름과 열거자인 숫자만 받는다(`EnumInfo::tryParseText`).
+        int64                               value{ 0 };
+        const GlobalVariableEnumTextParser* pParser = _pEnumTextParser;
+        const bool                          bParsed = ( pParser != nullptr && pParser->isBound() ) ? ( *pParser )( _enumType, text, value ) : StringUtil::parseInt64( text, value );
+        if ( bParsed == false )
+            return nullopt;
+        return value;
+    }
 
     /**
      * @brief 현재 값을 문자열로 바꿔 반환합니다. 타입별 변환은 처리 테이블의 행이 맡습니다.
@@ -465,7 +515,7 @@ namespace sw
             if ( _type == GlobalVariableType::Int32 && GlobalVariableScalarOps<int32>::isOutOfRange( *this, assignedValue ) == false )
                 GlobalVariableInternal::storeBits<int32>( _pData, assignedValue );
             else if ( _type == GlobalVariableType::Enum )
-                GlobalVariableInternal::writeEnumValue( _pData, _typeSize, assignedValue );
+                return GlobalVariableEnumOps::writeNumber( *this, assignedValue );
             else
                 return false;
         }

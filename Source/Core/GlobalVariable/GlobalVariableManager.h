@@ -33,8 +33,8 @@ namespace sw
     /** @brief 등록된 전역 변수 한 항목입니다. */
     struct GlobalVariableInfo;
     SW_DECLARE_DELEGATE( void, GlobalVariableChangedDelegate, GlobalVariableInfo* );
-    /** @brief enum 타입 이름과 글(열거자 이름)을 받아 정수 값을 냅니다. 모르는 이름이면 false 입니다. */
-    SW_DECLARE_DELEGATE( bool, GlobalVariableEnumTextParser, string_view, string_view, int32& );
+    /** @brief enum 타입 이름과 글(열거자 이름 또는 열거자인 숫자)을 받아 값을 냅니다. 모르는 이름 · 열거자가 아닌 숫자면 false 입니다. 8 바이트 enum 이 있어 int64 다. */
+    SW_DECLARE_DELEGATE( bool, GlobalVariableEnumTextParser, string_view, string_view, int64& );
 
     /**
      * @brief 수 전역 변수(int32 · float32)가 받는 값의 범위(양 끝 포함)입니다. 범위 정의 매크로(`SW_GLOBAL_VARIABLE_RANGE`)가 적습니다.
@@ -241,7 +241,7 @@ namespace sw
         static constexpr uint32             kTypeSize = 4u;
     };
 
-    /** @brief enum 변수입니다. int32 로 읽고 쓰며, 실제 크기(`sizeof`)만큼만 씁니다. */
+    /** @brief enum 변수입니다. 기본값은 int32 이고 값은 실제 크기(`sizeof`)만큼만 씁니다(칸에 담기지 않는 수는 거절, 8 바이트 값은 `GlobalVariableInfo::getEnumValue`). */
     template <typename T>
     struct GlobalVariableTraits<T, std::enable_if_t<std::is_enum_v<T>>>
     {
@@ -502,6 +502,13 @@ namespace sw
          */
         template <typename T>
         T getValue() const;
+        /** @brief enum 변수의 지금 값입니다(8 바이트 enum 도 자르지 않는다 — `getValue<int32>` 는 int32 로 자른다). enum 이 아니면 0 입니다. */
+        [[nodiscard]] int64 getEnumValue() const;
+        /**
+         * @brief enum 변수의 글을 값으로 읽습니다. 값을 쓰지 않습니다. 읽지 못하면 빈 값입니다.
+         * @details 열거자 이름표(`_pEnumTextParser`)를 건 뒤에는 열거자 이름과 열거자인 숫자만 받는다. 걸기 전에는 열거자인지 볼 수 없어 숫자만 받는다.
+         */
+        [[nodiscard]] optional<int64> tryParseEnumValue( string_view text ) const;
         /** @brief 타입에 맞게 문자열로 바꿉니다. */
         string getValueAsString() const;
         /** @brief 기본값(`_defaultValue`)을 `getValueAsString` 과 같은 형식의 글로 바꿉니다. 지금 값은 건드리지 않고 변경 콜백도 부르지 않습니다. */
@@ -541,8 +548,8 @@ namespace sw
         bool setValueFromString( string_view stringValue );
         /**
          * @brief 명령줄에서 받은 글을 `setValueFromString` 처럼 쓰되, enum 변수는 숫자를 오류로 거절합니다(열거자 이름만 받는다).
-         * @details 숫자는 열거자를 더하거나 순서를 바꾸면 뜻이 달라지고, 변수 크기를 넘으면 조용히 잘려 다른 열거자가 된다. 에디터 · 프리셋 ·
-         *          사용자 설정이 주고받는 안쪽 글은 `setValueFromString` 이라 숫자를 계속 받는다.
+         * @details 숫자는 열거자를 더하거나 순서를 바꾸면 뜻이 달라진다. 에디터 · 프리셋 · 사용자 설정이 주고받는 안쪽 글은 `setValueFromString` 이라
+         *          숫자를 계속 받되, 열거자가 아니거나 변수 크기에 담기지 않는 숫자는 거절한다(옛 프리셋의 숫자가 그렇게 거절되면 읽는 쪽이 경고한다).
          * @return 거절하면 이유(숫자를 줬다 · 이름 없는 열거자 · 열거자 이름표 없음 · 타입에 안 맞음 — 대상은 변수 이름 · 열거 타입 · 값 타입)입니다. 알리는 일은 부르는 쪽이 한다.
          */
         [[nodiscard]] expected<void> setValueFromCommandLine( string_view stringValue );

@@ -70,6 +70,36 @@ namespace
         return static_cast<int32>( static_cast<TestMode>( variable ) );
     }
 
+    /** @brief 1 바이트 · 8 바이트 enum 칸의 폭 검사용 형식입니다. */
+    enum class TestSmallMode : sw::uint8
+    {
+    };
+    enum class TestWideMode : sw::int64
+    {
+    };
+
+    /**
+     * @brief `TestMode` 의 열거자 이름표 흉내입니다. 열거자는 0 · 1 · 2 이고 이름은 `Second`(2)만 둔다.
+     * @details 숫자는 열거자인 값만 받는다(엔진의 `EnumInfo::tryParseText` 와 같은 규칙).
+     */
+    bool parseTestModeText( sw::string_view enumType, sw::string_view text, int64& outValue )
+    {
+        if ( enumType != "TestMode" )
+            return false;
+        if ( text == "Second" )
+        {
+            outValue = 2;
+            return true;
+        }
+        int32      number{ 0 };
+        const bool bNumber     = sw::StringUtil::parseInt( text, number );
+        const bool bEnumerator = 0 <= number && number <= 2;
+        if ( bNumber == false || bEnumerator == false )
+            return false;
+        outValue = number;
+        return true;
+    }
+
     /** @brief 명령줄의 디스크 경로 인자 기준 폴더입니다 — 이 케이스 폴더(경로 인자는 쓰지 않지만 `parse` 가 받는다). */
     sw::AbsolutePath makeGlobalVariableTestBaseFolder()
     {
@@ -244,26 +274,51 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     SW_EXPECT_EQUAL( 0, readMode( namedValue ) ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
 
     // 파서는 이 매니저의 것이라 되돌릴 일이 없다(매니저가 사라지면 함께 사라진다).
-    manager.setEnumTextParser( SW_DELEGATE_LAMBDA( sw::GlobalVariableEnumTextParser, []( sw::string_view enumType, sw::string_view text, int32& outValue ) -> bool
-    {
-        if ( enumType != "TestMode" || text != "Second" )
-            return false;
-        outValue = 2;
-        return true;
-    } ) );
+    manager.setEnumTextParser( SW_DELEGATE_FUNCTION( sw::GlobalVariableEnumTextParser, parseTestModeText ) );
 
     SW_EXPECT_FALSE( manager.applyPendingEnumText() ); // Bogus
     SW_EXPECT_EQUAL( 2, readMode( namedValue ) );
     SW_EXPECT_EQUAL( 0, readMode( unknownValue ) );
     SW_EXPECT_TRUE( manager.applyPendingEnumText() ); // 한 번 적용하면 비운다
 
-    // 콘솔 · 에디터 입력도 같은 이름과 숫자를 받는다.
+    // 콘솔 · 에디터 입력도 같은 이름과 숫자를 받되, 숫자는 열거자인 값만 받는다.
     SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumUnknown", "Second" ) );
     SW_EXPECT_EQUAL( 2, readMode( unknownValue ) );
     SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumUnknown", "1" ) );
     SW_EXPECT_EQUAL( 1, readMode( unknownValue ) );
     SW_EXPECT_FALSE( manager.setValueFromString( "gv_testEnumUnknown", "Bogus" ) );
+    SW_EXPECT_FALSE( manager.setValueFromString( "gv_testEnumUnknown", "7" ) ); // 열거자가 아닌 숫자
+    sw::GlobalVariableInfo* pUnknownInfo = manager.findVariable( "gv_testEnumUnknown" );
+    SW_REQUIRE_NOT_NULL( pUnknownInfo );
+    SW_EXPECT_FALSE( pUnknownInfo->setValue<int32>( 7 ) ); // 숫자로 쓰는 길(사용자 설정의 선택지 순번)도 같다
     SW_EXPECT_EQUAL( 1, readMode( unknownValue ) );
+    SW_EXPECT_TRUE( pUnknownInfo->setValue<int32>( 2 ) );
+    SW_EXPECT_EQUAL( 2, readMode( unknownValue ) );
+}
+
+/**
+ * @brief enum 칸에 담기지 않는 숫자는 거절하고 값을 바꾸지 않는다 — 1 바이트 칸의 257 이 1 로 잘려 다른 열거자가 되지 않는다. 8 바이트 칸은 int32 로 자르지 않는다.
+ * @details 열거자 이름표를 걸지 않은 매니저라 숫자는 열거자인지 보지 않고 폭만 본다.
+ */
+SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOutsideTheStorageWidth )
+{
+    sw::GlobalVariableManager      manager;
+    sw::GlobalValue<TestSmallMode> smallValue{ TestSmallMode{} };
+    sw::GlobalValue<TestWideMode>  wideValue{ TestWideMode{} };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumSmall", smallValue, int32{ 0 }, "", "TestSmallMode" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testEnumWide", wideValue, int32{ 0 }, "", "TestWideMode" ) );
+
+    SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumSmall", "255" ) );
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( static_cast<TestSmallMode>( smallValue ) ) );
+    SW_EXPECT_FALSE( manager.setValueFromString( "gv_testEnumSmall", "257" ) );
+    SW_EXPECT_FALSE( manager.setValueFromString( "gv_testEnumSmall", "-1" ) );
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( static_cast<TestSmallMode>( smallValue ) ) );
+
+    SW_EXPECT_TRUE( manager.setValueFromString( "gv_testEnumWide", "8589934592" ) ); // 2^33
+    sw::GlobalVariableInfo* pWideInfo = manager.findVariable( "gv_testEnumWide" );
+    SW_REQUIRE_NOT_NULL( pWideInfo );
+    SW_EXPECT_EQUAL( int64{ 8589934592 }, pWideInfo->getEnumValue() );
+    SW_EXPECT_EQUAL( sw::string( "8589934592" ), pWideInfo->getValueAsString() );
 }
 
 /**
@@ -287,10 +342,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, readMode( numberValue ) ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다
 
-    manager.setEnumTextParser( SW_DELEGATE_LAMBDA( sw::GlobalVariableEnumTextParser, []( sw::string_view, sw::string_view, int32& ) -> bool
-    {
-        return false;
-    } ) );
+    manager.setEnumTextParser( SW_DELEGATE_FUNCTION( sw::GlobalVariableEnumTextParser, parseTestModeText ) );
     SW_EXPECT_FALSE( manager.applyPendingEnumText() );
     SW_EXPECT_EQUAL( 0, readMode( numberValue ) );
 

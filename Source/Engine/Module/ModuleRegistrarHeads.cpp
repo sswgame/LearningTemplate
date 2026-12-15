@@ -116,14 +116,11 @@ namespace sw
          * @details 타입 이름은 정의 매크로의 `#enumType` 이라 인턴해도 된다. `findInterned` 로 찾으면 그 이름을 아직 아무도 인턴하지 않은
          *          기동 시점(App)에 빈 해시가 나와 모든 이름이 "없다" 가 된다 — 테스트 프로세스는 다른 테스트가 먼저 인턴해 두어 가려진다.
          */
-        [[nodiscard]] bool parseGlobalVariableEnumText( string_view enumType, string_view text, int32& outValue )
+        [[nodiscard]] bool parseGlobalVariableEnumText( string_view enumType, string_view text, int64& outValue )
         {
+            // 숫자 글도 열거자인 값만 받는다(`tryParseText`). 8 바이트 enum 이 있어 자르지 않고 넘긴다 — 칸 크기는 전역 변수 쪽이 본다.
             const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.data(), static_cast<uint32>( enumType.size() ) ) );
-            int64           value{ 0 };
-            if ( pEnum == nullptr || pEnum->tryParseText( text, value ) == false )
-                return false;
-            outValue = static_cast<int32>( value );
-            return true;
+            return pEnum != nullptr && pEnum->tryParseText( text, outValue );
         }
     } // namespace
 

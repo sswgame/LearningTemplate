@@ -24,13 +24,14 @@ SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
     GlobalVariableManager manager;
     GlobalValue<TestMode> value{ static_cast<TestMode>( 1 ) }; // First
     SW_REQUIRE_TRUE( manager.registerVariable( "gv_testStepArgsEnum", value, int32{ 1 }, "", "TestMode" ) );
-    manager.setEnumTextParser( SW_DELEGATE_LAMBDA( GlobalVariableEnumTextParser, []( string_view enumType, string_view text, int32& outValue ) -> bool
+    // 엔진의 이름표(`EnumInfo::tryParseText`)처럼 열거자 이름과 열거자인 숫자를 받는다.
+    manager.setEnumTextParser( SW_DELEGATE_LAMBDA( GlobalVariableEnumTextParser, []( string_view enumType, string_view text, int64& outValue ) -> bool
     {
         if ( enumType != "TestMode" )
             return false;
-        if ( text == "First" )
+        if ( text == "First" || text == "1" )
             outValue = 1;
-        else if ( text == "Second" )
+        else if ( text == "Second" || text == "2" )
             outValue = 2;
         else
             return false;
@@ -47,6 +48,7 @@ SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
     SW_EXPECT_TRUE( AutomationStepArgsUtil::compareVariable( *pInfo, "1", 0.0f, bMatched ) );
     SW_EXPECT_TRUE( bMatched );
     SW_EXPECT_FALSE( AutomationStepArgsUtil::compareVariable( *pInfo, "Bogus", 0.0f, bMatched ) );
+    SW_EXPECT_FALSE( AutomationStepArgsUtil::compareVariable( *pInfo, "7", 0.0f, bMatched ) ); // 열거자가 아닌 숫자는 읽지 못한 기대값이다
 }
 
 /** @brief [AutomationStepArgsTest] 수를 글로 적을 때 지수의 0 을 지우지 않는다 — `<Record>` · `is` 비교 · 보고가 읽는 글이다 */
