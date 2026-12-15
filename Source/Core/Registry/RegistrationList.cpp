@@ -183,11 +183,6 @@ namespace sw
         return nullopt;
     }
 
-    void reportDuplicateRegistration( const utf8* pWhat, string_view name, SourceLocation existing, SourceLocation rejected )
-    {
-        reportDuplicateName( pWhat, name, existing, rejected, true );
-    }
-
     vector<string> collectRejectedStaticRegistrations()
     {
         uint32 count = 0;

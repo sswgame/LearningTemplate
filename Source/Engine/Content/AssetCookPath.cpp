@@ -124,7 +124,7 @@ namespace sw
         const AssetSuffixMatch match       = AssetTypeRegistry::findSuffix( path );
         const bool             bSameType   = match.isMatched() && match._pType->_name == type._name;
         const bool             bCookedName = bSameType && ( match._pSuffix->_role == AssetSuffixRole::Cooked || match._pSuffix->_role == AssetSuffixRole::CookedAlias );
-        // 등록이 점 없는 접미사를 받지 않는다(`AssetTypeRegistry::registerType`). 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다(`level.xml` → `level.scene.xml`).
+        // 등록이 점 없는 접미사를 받지 않는다(`AssetTypeRegistrar::subscribeType`). 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다(`level.xml` → `level.scene.xml`).
         const size_t lastDot = canonical.rfind( '.' );
         SW_ASSERT( lastDot != string_view::npos );
         const string_view lastExtension = canonical.substr( lastDot );

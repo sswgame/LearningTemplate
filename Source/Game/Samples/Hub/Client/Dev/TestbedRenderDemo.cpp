@@ -73,7 +73,7 @@ namespace sw
 
     TestbedRenderDemo::TestbedRenderDemo( RenderExtensionRegistrySubsystem& registry, const StressTestSceneSettings& settings )
         : _extension{ settings._extensionTintShader.get(), settings._extensionDrawShader.get() }
-        , _extensionRegistration{ registry, _extension }
+        , _extensionRegistration{ registry.subscribeExtension( &_extension ) }
         , _proxyRegistration{ registry, make_unique<TestbedDrawDemoProxy>() }
     {
         // 게임 스레드가 값을 만들어 프록시 갱신으로 올린다. 렌더 스레드가 다음 프레임 시작에 적용한다(프록시를 읽는 동안 게임 스레드가 쓰는 일이 없다).

@@ -446,12 +446,14 @@ SW_TEST_CASE( CommandStackTest, UndoStepHandlerOfTheSameHashSurvivesTheFirstModu
     using Internal = UndoStepRegistryTestInternal;
     const sw::editor::UndoStepHandler firstHandler{ Internal::kSharedHash, &Internal::invokeFromFirstModule };
     const sw::editor::UndoStepHandler secondHandler{ Internal::kSharedHash, &Internal::invokeFromSecondModule };
-    SW_REQUIRE_TRUE( sw::editor::UndoStepRegistry::add( &firstHandler ) );
-    SW_REQUIRE_TRUE( sw::editor::UndoStepRegistry::add( &secondHandler ) );
+    sw::Subscription first  = sw::editor::UndoStepRegistry::subscribe( &firstHandler );
+    sw::Subscription second = sw::editor::UndoStepRegistry::subscribe( &secondHandler );
+    SW_REQUIRE_TRUE( first.isActive() );
+    SW_REQUIRE_TRUE( second.isActive() );
     SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == &Internal::invokeFromFirstModule );
-    sw::editor::UndoStepRegistry::remove( &firstHandler ); // 첫 모듈이 내려갔다
+    first.reset(); // 첫 모듈이 내려갔다
     SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == &Internal::invokeFromSecondModule );
-    sw::editor::UndoStepRegistry::remove( &secondHandler );
+    second.reset();
     SW_EXPECT_TRUE( sw::editor::UndoStepRegistry::find( Internal::kSharedHash ) == nullptr );
 }
 

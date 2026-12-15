@@ -54,7 +54,7 @@ namespace sw
 
     private:
         TestbedRenderExtension          _extension;
-        RenderExtensionRegistration     _extensionRegistration;
+        Subscription                    _extensionRegistration; ///< 확장 등록(`subscribeExtension`). 놓으면 flush 한 뒤 풀린다
         ExtensionSceneProxyRegistration _proxyRegistration;
     };
 } // namespace sw

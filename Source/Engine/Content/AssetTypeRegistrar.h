@@ -2,7 +2,7 @@
  * @file AssetTypeRegistrar.h
  * @brief 에셋 종류의 정적 등록자 `AssetTypeRegistrar` 와 등록 줄 `SW_ASSET_TYPE` 입니다. 등록 줄을 쓰는 .cpp 만 include 한다.
  * @details 표(`AssetTypeRegistry.h`)는 에셋 참조 · 씬 헤더가 끌어오므로 등록자를 그 헤더에 두지 않고 여기로 뗀다. 등록자 틀은 `StaticRegistrar.h` 만 읽고,
- *          목록 본문(`RegistrationList.h`)은 올리기 · 내리기를 정의하는 `AssetTypeRegistry.cpp` 가 읽는다.
+ *          목록 본문(`RegistrationList.h`)은 올리기를 정의하는 `AssetTypeRegistry.cpp` 가 읽는다.
  */
 #pragma once
 #include "Core/Base/SourceLocation.h"
@@ -26,9 +26,8 @@ namespace sw
         AssetTypeRegistrar& operator=( const AssetTypeRegistrar& ) = delete;
 
     private:
-        /** @brief 표에 올립니다. 막힌 등록도 거절 목록에 두므로 늘 true 다(떼기가 거절 목록에서도 빼야 한다). */
-        static bool attachType( const AssetTypeDef* pDef );
-        static void detachType( const AssetTypeDef* pDef );
+        /** @brief 표에 올리고 그 등록을 소유하는 구독을 돌려줍니다. 막힌 등록도 거절 목록에 두므로 늘 산 구독이다(풀리면 거절 목록에서도 뺀다). */
+        static Subscription subscribeType( const AssetTypeDef* pDef );
 
         AssetTypeDef                         _def;
         StaticRegistrar<const AssetTypeDef*> _registrar; ///< 정의 다음에 만들어 정의보다 먼저 사라진다

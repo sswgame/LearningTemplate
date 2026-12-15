@@ -98,16 +98,19 @@ namespace
     using Util = RenderExtensionRegistryTestUtil;
 } // namespace
 
-/** @brief [RenderExtensionRegistryTest] 확장은 올린 순서로 나오고, null · 겹침은 거절한다. 객체는 소유하지 않는다 */
+/** @brief [RenderExtensionRegistryTest] 확장은 올린 순서로 나오고, null · 겹침은 빈 구독이다. 객체는 소유하지 않는다 */
 SW_TEST_CASE( RenderExtensionRegistryTest, RegisterRejectsNullAndDuplicates )
 {
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     RenderExtensionRegistrySubsystem registry;
     FakeRenderExtension              first( "First" );
     FakeRenderExtension              second( "Second" );
-    SW_EXPECT_FALSE( registry.registerExtension( nullptr ) );
-    SW_EXPECT_TRUE( registry.registerExtension( &first ) );
-    SW_EXPECT_TRUE( registry.registerExtension( &second ) );
-    SW_EXPECT_FALSE( registry.registerExtension( &first ) );
+    SW_EXPECT_FALSE( registry.subscribeExtension( nullptr ).isActive() );
+    const Subscription firstRegistration  = registry.subscribeExtension( &first );
+    const Subscription secondRegistration = registry.subscribeExtension( &second );
+    SW_EXPECT_TRUE( firstRegistration.isActive() );
+    SW_EXPECT_TRUE( secondRegistration.isActive() );
+    SW_EXPECT_FALSE( registry.subscribeExtension( &first ).isActive() );
 
     const vector<string> listName = Util::collectPassNames( registry );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
@@ -123,7 +126,8 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
 {
     RenderExtensionRegistrySubsystem registry;
     FakeRenderExtension              extension( "Pass" );
-    SW_REQUIRE_TRUE( registry.registerExtension( &extension ) );
+    const Subscription               registration = registry.subscribeExtension( &extension );
+    SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
     ExtensionPassBuilder builder;
     registry.copyDeclarations( builder );
@@ -135,24 +139,26 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
     SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getEntries()[0]._params._listWrite[0] );
 }
 
-/** @brief [RenderExtensionRegistryTest] 풀면 빠지고 다시 올릴 수 있다. 없는 객체를 풀어도 아무 일 없다 */
+/** @brief [RenderExtensionRegistryTest] 구독을 놓으면 그 확장만 빠지고 다시 올릴 수 있다. 빈 구독을 놓아도 아무 일 없다 */
 SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterRemovesOnlyThatExtension )
 {
     RenderExtensionRegistrySubsystem registry;
     FakeRenderExtension              first( "First" );
     FakeRenderExtension              second( "Second" );
-    FakeRenderExtension              stranger( "Stranger" );
-    SW_REQUIRE_TRUE( registry.registerExtension( &first ) );
-    SW_REQUIRE_TRUE( registry.registerExtension( &second ) );
+    Subscription                     firstRegistration  = registry.subscribeExtension( &first );
+    const Subscription               secondRegistration = registry.subscribeExtension( &second );
+    SW_REQUIRE_TRUE( firstRegistration.isActive() );
+    SW_REQUIRE_TRUE( secondRegistration.isActive() );
 
-    registry.unregisterExtension( &stranger );
-    registry.unregisterExtension( nullptr );
-    registry.unregisterExtension( &first );
+    Subscription nullRegistration = registry.subscribeExtension( nullptr );
+    nullRegistration.reset();
+    firstRegistration.reset();
 
     const vector<string> listName = Util::collectPassNames( registry );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listName.size() ) );
     SW_EXPECT_EQUAL( string( "Second" ), listName[0] );
-    SW_EXPECT_TRUE( registry.registerExtension( &first ) );
+    firstRegistration = registry.subscribeExtension( &first );
+    SW_EXPECT_TRUE( firstRegistration.isActive() );
 }
 
 /** @brief [RenderExtensionRegistryTest] 복사는 앞 내용을 덮어쓴다 — 지난 프레임의 포인터가 섞이지 않는다 */
@@ -268,7 +274,8 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterFlushesTheRenderScope )
 {
     RenderExtensionRegistrySubsystem registry;
     FakeRenderExtension              extension( "Pass" );
-    SW_REQUIRE_TRUE( registry.registerExtension( &extension ) );
+    Subscription                     registration = registry.subscribeExtension( &extension );
+    SW_REQUIRE_TRUE( registration.isActive() );
 
     atomic<bool> bStarted{ false };
     atomic<bool> bReturned{ false };
@@ -278,7 +285,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterFlushesTheRenderScope )
         other = thread{ ThreadTestAccess::getKey(), [&]
         {
             bStarted.store( true );
-            registry.unregisterExtension( &extension );
+            registration.reset();
             bReturned.store( true );
         } };
         while ( bStarted.load() == false )
@@ -310,32 +317,46 @@ SW_TEST_CASE( RenderExtensionRegistryTest, NoteFailureOncePerKey )
     SW_EXPECT_TRUE( other.recordFailureOnce( "PassA" ) );
 }
 
-/** @brief [RenderExtensionRegistryTest] 확장 등록은 수명이다 — 만들 때 올리고 소멸할 때 푼다 */
+/** @brief [RenderExtensionRegistryTest] 확장 등록은 구독의 수명이다 — 받을 때 올리고 구독이 사라질 때 푼다 */
 SW_TEST_CASE( RenderExtensionRegistryTest, ExtensionRegistrationFollowsItsLifetime )
 {
     RenderExtensionRegistrySubsystem registry;
     FakeRenderExtension              extension( "Pass" );
     {
-        const RenderExtensionRegistration registration{ registry, extension };
-        SW_EXPECT_TRUE( registration.isRegistered() );
+        const Subscription registration = registry.subscribeExtension( &extension );
+        SW_EXPECT_TRUE( registration.isActive() );
         SW_EXPECT_EQUAL( 1u, static_cast<uint32>( Util::collectPassNames( registry ).size() ) );
     }
     SW_EXPECT_TRUE( Util::collectPassNames( registry ).empty() );
 }
 
-/** @brief [RenderExtensionRegistryTest] 같은 확장의 두 번째 등록은 오류이고, 그것이 소멸해도 첫 등록을 풀지 않는다 */
+/** @brief [RenderExtensionRegistryTest] 같은 확장의 두 번째 등록은 오류이고 빈 구독이라, 그것이 사라져도 첫 등록을 풀지 않는다 */
 SW_TEST_CASE( RenderExtensionRegistryTest, DuplicateRegistrationDoesNotUnregisterTheFirst )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    RenderExtensionRegistrySubsystem  registry;
-    FakeRenderExtension               extension( "Pass" );
-    const RenderExtensionRegistration first{ registry, extension };
+    RenderExtensionRegistrySubsystem registry;
+    FakeRenderExtension              extension( "Pass" );
+    const Subscription               first = registry.subscribeExtension( &extension );
     {
-        const RenderExtensionRegistration second{ registry, extension };
-        SW_EXPECT_FALSE( second.isRegistered() );
+        const Subscription second = registry.subscribeExtension( &extension );
+        SW_EXPECT_FALSE( second.isActive() );
     }
-    SW_EXPECT_TRUE( first.isRegistered() );
+    SW_EXPECT_TRUE( first.isActive() );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( Util::collectPassNames( registry ).size() ) );
+}
+
+/** @brief [RenderExtensionRegistryTest] 레지스트리가 먼저 사라지면 남은 구독은 무효가 되고, 그 뒤에 놓아도 사라진 레지스트리를 부르지 않는다 */
+SW_TEST_CASE( RenderExtensionRegistryTest, SubscriptionOutlivingTheRegistryIsInert )
+{
+    FakeRenderExtension extension( "Pass" );
+    Subscription        registration;
+    {
+        RenderExtensionRegistrySubsystem registry;
+        registration = registry.subscribeExtension( &extension );
+        SW_REQUIRE_TRUE( registration.isActive() );
+    }
+    SW_EXPECT_FALSE( registration.isActive() );
+    registration.reset();
 }
 
 /** @brief [RenderExtensionRegistryTest] 프록시 등록은 수명이다 — 소멸하면 프록시가 소멸하고, 대기 중인 갱신도 사라진다 */

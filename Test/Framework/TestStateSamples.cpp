@@ -15,15 +15,10 @@ namespace sw::test
         };
     } // namespace
 
-    bool registerStateSample( const StateSample* pSample )
+    Subscription subscribeStateSample( const StateSample* pSample )
     {
         const string_view typeName = pSample != nullptr && pSample->_pTypeName != nullptr ? string_view{ pSample->_pTypeName } : string_view{};
-        return TestStateSamplesInternal::getList().addLogged( pSample, "Test state sample", typeName ) == RegistrationResult::Added;
-    }
-
-    void unregisterStateSample( const StateSample* pSample )
-    {
-        (void)TestStateSamplesInternal::getList().remove( pSample );
+        return TestStateSamplesInternal::getList().addSubscribed( pSample, "Test state sample", typeName );
     }
 
     const StateSample* findStateSample( string_view typeName )

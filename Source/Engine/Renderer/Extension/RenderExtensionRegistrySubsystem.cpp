@@ -27,23 +27,30 @@ namespace sw
         return true;
     }
 
-    bool RenderExtensionRegistrySubsystem::registerExtension( IRenderExtension* pExtension )
+    Subscription RenderExtensionRegistrySubsystem::subscribeExtension( IRenderExtension* pExtension )
     {
         if ( pExtension == nullptr )
-            return false;
+            return {};
         // 선언은 모듈 코드라 잠금 밖에서 부른다.
         ExtensionEntry entry;
         entry._pExtension = pExtension;
         pExtension->declarePasses( entry._declaration );
-        ScopedLock<mutex> lock{ _mutex };
-        if ( VectorUtil::containsIf( _listExtension, [pExtension]( const ExtensionEntry& existing )
-        { return existing._pExtension == pExtension; } ) )
-            return false;
-        _listExtension.push_back( std::move( entry ) );
-        return true;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            const bool        bAlreadyRegistered = VectorUtil::containsIf( _listExtension, [pExtension]( const ExtensionEntry& existing )
+                   { return existing._pExtension == pExtension; } );
+            if ( bAlreadyRegistered == false )
+            {
+                _listExtension.push_back( std::move( entry ) );
+                return _subscriptions.issue( pExtension );
+            }
+        }
+        // 같은 확장 객체의 둘째 등록이다. 풀기는 첫 구독이 쥐므로 둘째는 빈 구독이고, 놓아도 첫 등록을 풀지 않는다.
+        reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
+        return {};
     }
 
-    void RenderExtensionRegistrySubsystem::unregisterExtension( IRenderExtension* pExtension )
+    void RenderExtensionRegistrySubsystem::releaseExtension( IRenderExtension* pExtension )
     {
         // flush: 렌더 스레드가 모듈 구간 안이면 그 구간이 끝나기를 기다린다. 이 잠금을 쥔 채 목록에서 빼므로, 뺀 뒤에는 렌더 스레드가 이 확장을 부르지 않는다.
         vector<ExtensionEntry> listRemoved;
@@ -175,22 +182,6 @@ namespace sw
     bool RenderExtensionRegistrySubsystem::recordFailureOnce( string_view key )
     {
         return _failureLogged.tryClaim( Hash::compute( key, TextCase::Exact ) );
-    }
-
-    RenderExtensionRegistration::RenderExtensionRegistration( RenderExtensionRegistrySubsystem& registry, IRenderExtension& extension )
-        : _registry{ registry }
-        , _pExtension{ &extension }
-        , _bRegistered{ _registry.registerExtension( _pExtension ) ? SW_TRUE : SW_FALSE }
-    {
-        // Reject: 같은 확장 객체의 둘째 등록이다. 풀기는 첫 등록이 쥐므로 둘째는 아무것도 쥐지 않고, 소멸해도 첫 등록을 풀지 않는다.
-        if ( _bRegistered == SW_FALSE )
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
-    }
-
-    RenderExtensionRegistration::~RenderExtensionRegistration()
-    {
-        if ( _bRegistered != SW_FALSE )
-            _registry.unregisterExtension( _pExtension );
     }
 
     ExtensionSceneProxyRegistration::ExtensionSceneProxyRegistration( RenderExtensionRegistrySubsystem& registry, unique_ptr<IExtensionSceneProxy> pProxy )

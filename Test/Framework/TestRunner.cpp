@@ -17,6 +17,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -165,11 +166,22 @@ namespace sw::test
                 bool                        _bActive{ SW_FALSE };
             };
 
-            /** @brief 케이스 등록표입니다. 정적 초기화(모듈 이미지 로드)에서 채우고 내릴 때 뺀다 — 함수 안 정적이다(초기화 순서). */
+            /**
+             * @brief 케이스 등록표입니다. 정적 초기화(모듈 이미지 로드)에서 채우고 내릴 때 뺀다 — 함수 안 정적이다(초기화 순서).
+             * @details 등록은 등록자가 든 구독이 소유한다. 풀리면 `releaseCase` 가 잠금을 잡고 뺀다.
+             */
             struct Registry
             {
                 mutex                                        _mutex;
-                RegistrationList<const TestCaseRegistration> _registration{ "TestCaseRegistry", RegistrationOrder::Insertion, true };
+                RegistrationList<const TestCaseRegistration> _registration{ "TestCaseRegistry", RegistrationOrder::Insertion, true, TextCase::Exact,
+                                                                            SW_DELEGATE_METHOD( RegistrationList<const TestCaseRegistration>::ReleaseFunction, &Registry::releaseCase, this ) };
+
+                /** @brief 케이스 등록자의 구독 해제입니다. 잠금을 잡고 그 케이스를 뺀다. */
+                void releaseCase( const TestCaseRegistration* pRegistration )
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    (void)_registration.remove( pRegistration ); // 이미 빠진 케이스면 할 일이 없다
+                }
             };
 
             static Registry& getRegistry()
@@ -498,36 +510,21 @@ namespace sw::test
 {
     namespace
     {
-        bool registerTestCase( const TestCaseRegistration* pRegistration )
+        /**
+         * @brief 케이스를 올리고 그 등록을 소유하는 구독을 돌려줍니다. 겹친 이름은 등록자가 올리는 중이라 두 자리(먼저 오른 케이스의 등록자 자리와 이 등록자 자리)를
+         *        찍고 정적 등록 거절로 센다. 시작 단계(`run`)가 로드 오류로 멈춘다.
+         */
+        Subscription subscribeTestCase( const TestCaseRegistration* pRegistration )
         {
             TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-            RegistrationResult result = RegistrationResult::Added;
-            SourceLocation     existing{};
-            {
-                ScopedLock<mutex> lock{ registry._mutex };
-                result                                = registry._registration.add( pRegistration, pRegistration->_pName );
-                const TestCaseRegistration* pExisting = result == RegistrationResult::DuplicateName ? registry._registration.findByName( pRegistration->_pName ) : nullptr;
-                if ( pExisting != nullptr )
-                    existing = SourceLocation{ pExisting->_pFile, pExisting->_line };
-            }
-            // 케이스는 늘 정적 등록이다 — 겹친 이름은 두 자리를 찍고 시작 단계(`run`)가 로드 오류로 멈춘다.
-            if ( result == RegistrationResult::DuplicateName )
-                reportDuplicateRegistration( "Test case", pRegistration->_pName, existing, SourceLocation{ pRegistration->_pFile, pRegistration->_line } );
-            else
-                reportRegistrationRejected( result, "Test case", pRegistration->_pName );
-            return result == RegistrationResult::Added;
-        }
-
-        void unregisterTestCase( const TestCaseRegistration* pRegistration )
-        {
-            TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
+            const ScopedDeferredLog       deferredLog; // 잠금보다 먼저 — 거절 로그는 놓은 뒤에 쓴다
             ScopedLock<mutex>             lock{ registry._mutex };
-            (void)registry._registration.remove( pRegistration );
+            return registry._registration.addSubscribed( pRegistration, "Test case", pRegistration->_pName );
         }
     } // namespace
 
     TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration )
-        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &registerTestCase, &unregisterTestCase, SourceLocation{ pRegistration->_pFile, pRegistration->_line } }
+        : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, SourceLocation{ pRegistration->_pFile, pRegistration->_line } }
     {
     }
 
