@@ -29,7 +29,7 @@ namespace
 
 /**
  * @brief [SceneCookTransformTest] 등록자가 사는 동안만 변환이 표에 있다. 필수 칸이 빈 등록자는 거절되고(로그), 사라져도 표에 남길 것도 뺄 것도 없다
- * @details 음성 대조: 등록자가 구독을 들지 않고 올리기만 하면 범위를 나간 뒤의 찾기 단언이, 거절된 등록자가 같은 이름을 빼면 마지막 찾기 단언이 진다.
+ * @details 음성 대조: 등록자가 구독을 들지 않고 올리기만 하면 범위를 나간 뒤의 찾기 단언이 진다. 거절된 등록자가 이름으로 빼면 안쪽 범위 뒤의 찾기 단언이 진다(목록은 주소로 빼므로 지금은 빠질 길이 없다).
  */
 SW_TEST_CASE( SceneCookTransformTest, RegistrarOwnsItsRegistration )
 {

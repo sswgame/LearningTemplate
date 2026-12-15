@@ -86,7 +86,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, FailedAttachReleasesAtOnce )
 }
 
 // 리로드: 옛 이미지가 떨어지면 옛 묶음이 풀리고, 새 이미지가 같은 이름으로 오르면 새 함수로 다시 붙는다. 떨어지기 전의 같은 이름은 거절한다(먼저 것을 둔다).
-// 거절된 새 이미지의 빈 구독을 놓아도 옛 이미지는 붙은 채다.
+// 거절된 새 이미지의 빈 구독은 놓아도 할 일이 없어 옛 이미지가 붙은 채다.
 SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
 {
     DevFeatureProbe::reset();

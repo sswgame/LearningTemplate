@@ -92,7 +92,8 @@ SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
 /**
  * @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않고 사유를 로그로 남긴다. 구독을 놓으면 찾지 못한다
  * @details 음성 대조: 빈 이름 · 본문 없는 줄을 로그 없이 거절하면 아래 두 로그 선언이 채워지지 않아 진다(등록자가 그 명령 없이 조용히 기동하던 결함).
- *          거절된 둘째 줄의 빈 구독을 놓아도 같은 이름의 첫 줄은 남는다(거절된 등록이 먼저 온 줄을 빼던 결함).
+ *          같은 줄을 다시 올리면 빈 구독이고, 그것을 놓아도 첫 구독이 쥔 등록은 남는다. 음성 대조: 다시 올린 쪽에도 등록을 쥐여 주면 그 구독을 놓을 때 줄이 빠져 수 단언이 진다
+ *          (옛 `registerEntry` 가 `AlreadyPresent` 를 true 로 돌려 둘째 등록자가 뗄 때 줄을 빼던 꼴).
  */
 SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 {
@@ -117,6 +118,10 @@ SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 
     secondRegistration.reset();
     SW_EXPECT_EQUAL( uint32( 1 ), registry.getCount() );
+    Subscription againRegistration = registry.subscribeEntry( &first );
+    SW_EXPECT_FALSE( againRegistration.isActive() );
+    againRegistration.reset();
+    SW_EXPECT_TRUE( registry.findCommand( "debug.draw" ) == &first );
     firstRegistration.reset();
     SW_EXPECT_TRUE( registry.findCommand( "debug.draw" ) == nullptr );
 }
@@ -280,7 +285,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 
 /**
  * @brief [DevConsoleRegistryTest] HUD 섹션: 명령 낱말 · 불리언 철자 · 구분자가 든 이름은 받지 않는다. 순서는 차례, 같으면 이름이다. 리비전은 바뀔 때만 오른다
- * @details 구독을 놓으면 그 섹션이 빠지고 리비전이 오른다. 거절된 같은 이름의 빈 구독을 놓아도 첫 섹션 · 리비전은 그대로다.
+ * @details 구독을 놓으면 그 섹션이 빠지고 리비전이 오른다. 거절된 등록의 빈 구독은 놓아도 할 일이 없어 첫 섹션 · 리비전이 그대로다.
  */
 SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 {
