@@ -62,15 +62,17 @@ SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
         {     "WatchGroupTest.C", "", &readOne,    nullptr, false, false,  true, nullptr, nullptr, false, AutomationReadSource::Simulation},
         {"WatchGroupTestOther.D", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
     };
-    for ( const AutomationWatchRegistration& watch : arrWatch )
+    Subscription arrRegistration[SW_COUNT_OF( arrWatch )];
+    for ( size_t index = 0; index < SW_COUNT_OF( arrWatch ); ++index )
     {
-        SW_EXPECT_TRUE( AutomationWatchRegistry::registerEntry( &watch ) );
+        arrRegistration[index] = AutomationWatchRegistry::subscribeEntry( &arrWatch[index] );
+        SW_EXPECT_TRUE( arrRegistration[index].isActive() );
     }
     vector<const AutomationWatchRegistration*> listWatch;
     AutomationWatchRegistry::collectSceneWatches( "WatchGroupTest", listWatch );
-    for ( const AutomationWatchRegistration& watch : arrWatch )
+    for ( Subscription& registration : arrRegistration )
     {
-        AutomationWatchRegistry::unregisterEntry( &watch );
+        registration.reset();
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), listWatch.size() );
     SW_EXPECT_TRUE( listWatch[0] == &arrWatch[0] );

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -32,10 +33,11 @@ namespace sw
 
     DevFeatureRegistrySubsystem::DevFeatureRegistrySubsystem()
         : _mutex{}
-        , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
         , _listAttached{}
         , _attachTotal{ 0 }
         , _bEngineRunning{ SW_FALSE }
+        , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase,
+                         SW_DELEGATE_METHOD( RegistrationList<const DevFeatureRegistration>::ReleaseFunction, &DevFeatureRegistrySubsystem::releaseEntry, this ) }
     {
     }
 
@@ -53,32 +55,31 @@ namespace sw
         reconcile();
     }
 
-    bool DevFeatureRegistrySubsystem::registerEntry( const DevFeatureRegistration* pRegistration )
+    Subscription DevFeatureRegistrySubsystem::subscribeEntry( const DevFeatureRegistration* pRegistration )
     {
         const auto getName = []( const DevFeatureRegistration& registration )
         { return registration._pName; };
         const auto hasAttach = []( const DevFeatureRegistration& registration )
         { return registration._pAttach != nullptr; };
         if ( validateRegistration( pRegistration, "Dev feature", getName, hasAttach ) == false )
-            return false;
-        RegistrationResult result = RegistrationResult::Added;
+            return {};
+        Subscription subscription;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            result = _registration.add( pRegistration, pRegistration->_pName ); // 잠금은 잎이다 — 거절 로그와 붙이기는 놓은 뒤에 한다
+            const ScopedDeferredLog deferredLog; // 잠금은 잎이다 — 거절 로그와 붙이기는 놓은 뒤에 한다
+            ScopedLock<mutex>       lock{ _mutex };
+            subscription = _registration.addSubscribed( pRegistration, "Dev feature", pRegistration->_pName );
         }
-        reportRegistrationRejected( result, "Dev feature", pRegistration->_pName );
-        if ( result != RegistrationResult::Added )
-            return false;
-        reconcile();
-        return true;
+        if ( subscription.isActive() )
+            reconcile();
+        return subscription;
     }
 
-    void DevFeatureRegistrySubsystem::unregisterEntry( const DevFeatureRegistration* pRegistration )
+    void DevFeatureRegistrySubsystem::releaseEntry( const DevFeatureRegistration* pRegistration )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _registration.remove( pRegistration ) == false )
-                return; // 등록되어 있지 않은 기능을 빼는 것은 할 일이 없다
+                return; // 이미 빠진 기능이면 할 일이 없다
         }
         reconcile(); // 목록이 대체한 옛 줄이 돌아왔으면(새 이미지 취소) 옛 함수로 다시 붙는다
     }

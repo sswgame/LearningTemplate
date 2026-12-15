@@ -143,27 +143,22 @@ namespace sw
         return result;
     }
 
-    bool DevCommandRegistrySubsystem::registerEntry( const DevCommandRegistration* pRegistration )
+    Subscription DevCommandRegistrySubsystem::subscribeEntry( const DevCommandRegistration* pRegistration )
     {
         const auto getName = []( const DevCommandRegistration& registration )
         { return registration._pName; };
         const auto hasSingleBody = []( const DevCommandRegistration& registration )
         { return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) == 1; };
         if ( validateRegistration( pRegistration, "Dev command", getName, hasSingleBody ) == false )
-            return false;
+            return {};
         if ( pRegistration->_argumentCounts.isValid() == false )
         {
             // 매크로 등록은 컴파일이 멈추므로 여기는 실행 중에 지은 줄(반사 명령 · 테스트)만 온다.
             SW_LOG_ERROR_ID( "DevCommand.UsageGrammar", "개발 명령 '%#' 을 등록하지 않는다 - 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts): '%#'", pRegistration->_pName,
                              pRegistration->_pUsage != nullptr ? pRegistration->_pUsage : "" );
-            return false;
+            return {};
         }
-        return _registration.addLogged( pRegistration, "Dev command", pRegistration->_pName ) == RegistrationResult::Added;
-    }
-
-    void DevCommandRegistrySubsystem::unregisterEntry( const DevCommandRegistration* pRegistration )
-    {
-        (void)_registration.remove( pRegistration ); // 등록되어 있지 않은 명령을 빼는 것은 할 일이 없다
+        return _registration.addSubscribed( pRegistration, "Dev command", pRegistration->_pName );
     }
 
     const DevCommandRegistration* DevCommandRegistrySubsystem::findCommand( string_view name ) const

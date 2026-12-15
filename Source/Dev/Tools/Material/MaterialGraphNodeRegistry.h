@@ -102,14 +102,13 @@ namespace sw
          */
         MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
                                const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any );
-        ~MaterialGraphNodeKind();
         MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
         MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
 
         static constexpr const utf8* kEntryKind = "Material graph node kind";
 
         const utf8* getEntryName() const { return _pName; }
-        /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 올리기 · 내리기는 만들 때 · 사라질 때 `NamedEntryRegistry` 로 한다. */
+        /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 만들 때 `NamedEntryRegistry::subscribeEntry` 로 올리고, 사라지면 그 구독이 내린다. */
         static RegistrationList<const MaterialGraphNodeKind>& getEntries();
 
         [[nodiscard]] const utf8*                 getName() const { return _pName; }
@@ -165,6 +164,7 @@ namespace sw
         uint32                   _settingCount;
         MaterialGraphNodeRole    _role;
         MaterialGraphNodeDomain  _domain;
+        Subscription             _registration; ///< 등록표에 오른 이 종류(거절이면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다
     };
 
     /**

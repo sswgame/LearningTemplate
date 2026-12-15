@@ -313,10 +313,10 @@ namespace sw
         , _memberName{}
         , _command{ nullptr, nullptr, nullptr, nullptr } // 명령 줄이면 `addModule` 이 글 주소가 정해진 뒤 다시 짓는다
         , _watch{}
+        , _registration{}
         , _bComponent{ SW_FALSE }
         , _bWatch{ SW_FALSE }
         , _bProperty{ SW_FALSE }
-        , _bRegistered{ SW_FALSE }
         , _bWallClock{ SW_FALSE }
         , _bTakesKey{ SW_FALSE }
         , _reserved{ 0 }
@@ -423,13 +423,13 @@ namespace sw
                 entry._watch._source         = AutomationReadSource::Simulation;
                 entry._watch._pBoundFunction = &ReflectedDevEntryInternal::readWatch;
                 entry._watch._pContext       = &entry;
-                entry._bRegistered           = AutomationWatchRegistry::registerEntry( &entry._watch ) ? SW_TRUE : SW_FALSE; // 겹친 이름은 등록이 오류로 남긴다
+                entry._registration          = AutomationWatchRegistry::subscribeEntry( &entry._watch ); // 겹친 이름은 등록이 오류로 남긴다
             }
             else if ( pCommands != nullptr )
             {
                 // 칸을 하나씩 고치지 않고 줄을 통째로 짓는다 — 받는 인자 개수는 생성자가 사용법 글에서 구한다.
-                entry._command     = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntryInternal::runCommand, &entry };
-                entry._bRegistered = pCommands->registerEntry( &entry._command ) ? SW_TRUE : SW_FALSE;
+                entry._command      = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntryInternal::runCommand, &entry };
+                entry._registration = pCommands->subscribeEntry( &entry._command );
             }
         }
         _mapModuleEntry[string( moduleName )] = std::move( listEntry );
@@ -440,16 +440,7 @@ namespace sw
         const auto it = _mapModuleEntry.find( string( moduleName ) );
         if ( it == _mapModuleEntry.end() )
             return;
-        DevCommandRegistrySubsystem* const pCommands = game::findSubsystem<DevCommandRegistrySubsystem>();
-        for ( const unique_ptr<Entry>& pEntry : it->second )
-        {
-            if ( pEntry->_bRegistered == SW_FALSE )
-                continue;
-            if ( pEntry->_bWatch )
-                AutomationWatchRegistry::unregisterEntry( &pEntry->_watch );
-            else if ( pCommands != nullptr )
-                pCommands->unregisterEntry( &pEntry->_command );
-        }
+        // 줄이 사라지며 제 구독이 등록을 뺀다. 명령 레지스트리가 먼저 내려갔으면 그 목록이 닫혀 뺄 것이 없다.
         _mapModuleEntry.erase( it );
     }
 

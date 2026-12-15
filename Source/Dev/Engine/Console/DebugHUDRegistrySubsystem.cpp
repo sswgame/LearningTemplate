@@ -3,6 +3,7 @@
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -119,9 +120,10 @@ namespace sw
 {
     DebugHUDRegistrySubsystem::DebugHUDRegistrySubsystem()
         : _mutex{}
-        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, true, TextCase::IgnoreCase }
         , _revision{ 0 }
         , _target{}
+        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, true, TextCase::IgnoreCase,
+                         SW_DELEGATE_METHOD( RegistrationList<const DebugHUDSectionRegistration>::ReleaseFunction, &DebugHUDRegistrySubsystem::releaseEntry, this ) }
     {
     }
 
@@ -138,14 +140,14 @@ namespace sw
         return false;
     }
 
-    bool DebugHUDRegistrySubsystem::registerEntry( const DebugHUDSectionRegistration* pRegistration )
+    Subscription DebugHUDRegistrySubsystem::subscribeEntry( const DebugHUDSectionRegistration* pRegistration )
     {
         const auto getName = []( const DebugHUDSectionRegistration& registration )
         { return registration._pName; };
         const auto hasBody = []( const DebugHUDSectionRegistration& registration )
         { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr; };
         if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
-            return false;
+            return {};
         const string_view name          = pRegistration->_pName;
         bool              bHasSeparator = name[0] == '-';
         for ( const utf8 character : name )
@@ -155,20 +157,20 @@ namespace sw
         if ( bHasSeparator || isReservedName( name ) )
         {
             SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDSectionReserved", "Debug HUD section '%#' has a reserved name or a separator - the registration is ignored", pRegistration->_pName );
-            return false;
+            return {};
         }
-        RegistrationResult result = RegistrationResult::Added;
+        Subscription subscription;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            result = _registration.add( pRegistration, name, pRegistration->_order );
-            if ( result == RegistrationResult::Added )
+            const ScopedDeferredLog deferredLog; // 잠금은 잎이다 — 거절 로그는 놓은 뒤에 쓴다
+            ScopedLock<mutex>       lock{ _mutex };
+            subscription = _registration.addSubscribed( pRegistration, "Debug HUD section", name, pRegistration->_order );
+            if ( subscription.isActive() )
                 ++_revision;
         }
-        reportRegistrationRejected( result, "Debug HUD section", name );
-        return result == RegistrationResult::Added;
+        return subscription;
     }
 
-    void DebugHUDRegistrySubsystem::unregisterEntry( const DebugHUDSectionRegistration* pRegistration )
+    void DebugHUDRegistrySubsystem::releaseEntry( const DebugHUDSectionRegistration* pRegistration )
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _registration.remove( pRegistration ) )
