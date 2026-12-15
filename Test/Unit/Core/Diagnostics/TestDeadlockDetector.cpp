@@ -11,6 +11,21 @@
 #include "Framework/ThreadTestAccess.h"
 
 #if defined( SW_DO_CHECKS ) // 탐지기 · 잠금 관찰자 칸은 검사 구성에만 있다(NoChecks · 배포에는 없다)
+namespace sw
+{
+    /** @brief 탐지기 안을 보는 테스트 창구입니다(`friend`). */
+    struct DeadlockDetectorTestAccess
+    {
+        static bool hasThreadState( DeadlockDetector& detector, std::thread::id threadID )
+        {
+            // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
+            const MutexReentryGuard hookGuard;
+            ScopedLock<mutex>       lock{ detector._mutex };
+            return detector._mapThreadState.find( threadID ) != detector._mapThreadState.end();
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDeadlockDetector )
 
 using namespace sw;
@@ -107,6 +122,30 @@ SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_LOG( "Deadlock.Detected" ); // 찾은 사이클의 보고가 이 테스트가 보려는 대상이다
     SW_EXPECT_EQUAL( 1u, recordWaitOnSharedOwner( LockAccess::Exclusive ) );
+    s_deadlockDetectorUnderTest.shutdown();
+}
+
+/**
+ * @brief 쥔 락을 모두 푼 스레드는 탐지기에 항목을 남기지 않는다 — 스레드를 자주 만들어도 표가 자라지 않고, 다시 쓰인 스레드 ID 가 옛 스택을 물려받지 않는다
+ */
+SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
+{
+    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
+    s_deadlockDetectorUnderTest.initialize();
+    int32           probeLock = 0;
+    std::thread::id workerID{};
+    bool            bTrackedWhileHeld = false;
+    thread          worker{ ThreadTestAccess::getKey(), [&]
+    {
+        workerID = std::this_thread::get_id();
+        s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock );
+        bTrackedWhileHeld = DeadlockDetectorTestAccess::hasThreadState( s_deadlockDetectorUnderTest, workerID );
+        s_deadlockDetectorUnderTest.recordLockReleased( &probeLock );
+    } };
+    worker.join();
+    SW_EXPECT_TRUE( bTrackedWhileHeld );
+    SW_EXPECT_FALSE( DeadlockDetectorTestAccess::hasThreadState( s_deadlockDetectorUnderTest, workerID ) );
     s_deadlockDetectorUnderTest.shutdown();
 }
 

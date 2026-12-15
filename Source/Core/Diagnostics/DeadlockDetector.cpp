@@ -185,10 +185,16 @@ namespace sw
         std::thread::id tid = std::this_thread::get_id();
 
         ScopedLock<mutex> lock{ _mutex };
-        ThreadState&      state = _mapThreadState[tid];
-
-        VectorUtil::removeSingle( state._listHeldLock, pLock );
-        state._mapAcquiredCallStack.erase( pLock );
+        const auto        stateIt = _mapThreadState.find( tid );
+        if ( stateIt != _mapThreadState.end() )
+        {
+            ThreadState& state = stateIt->second;
+            VectorUtil::removeSingle( state._listHeldLock, pLock );
+            state._mapAcquiredCallStack.erase( pLock );
+            // 쥔 것도 기다리는 것도 없는 스레드는 항목을 지운다. 끝난 스레드의 항목이 쌓이지 않고, 다시 쓰인 스레드 ID 가 옛 스택을 물려받지 않는다.
+            if ( state._listHeldLock.empty() && state._pWaitingLock == nullptr )
+                _mapThreadState.erase( stateIt );
+        }
 
         const auto ownersIt = _mapLockOwner.find( pLock );
         if ( ownersIt == _mapLockOwner.end() )

@@ -72,7 +72,9 @@ namespace sw
         const LockObserver& getLockObserver() const { return _lockObserver; }
 
     private:
-        /** @brief 스레드 하나가 기다리는 락 · 잡고 있는 락 · 콜 스택입니다. */
+        friend struct DeadlockDetectorTestAccess; ///< 테스트만 스레드 항목 수를 본다. 공개 API 에 진단 조회를 두지 않는다
+
+        /** @brief 스레드 하나가 기다리는 락 · 잡고 있는 락 · 콜 스택입니다. 쥔 것도 기다리는 것도 없으면 항목을 지운다(`recordReleased`). */
         struct ThreadState
         {
             std::thread::id                 _threadID;
