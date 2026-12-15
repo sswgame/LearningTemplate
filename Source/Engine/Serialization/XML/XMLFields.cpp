@@ -130,11 +130,8 @@ namespace sw
         // 1) 적힌 속성마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            const utf8* const pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
-            const string_view attributeName{ pAttributeName };
-            const bool        bHandRead = pfnHandRead != nullptr && pfnHandRead( pAttributeName );
-            if ( bHandRead )
-                continue;
+            const utf8* const   pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
+            const string_view   attributeName{ pAttributeName };
             const PropertyInfo* pFound = nullptr;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
@@ -144,7 +141,10 @@ namespace sw
                 // `PROPERTY( HandRead )` 칸은 이름만 이 형식의 칸으로 받는다. 값 · 기본값 되돌리기 · 범위는 주인의 손 코드가 맡는다.
                 listWritten[propIndex] = pFound->_metadata->_bHandRead == SW_TRUE ? uint8{ 0 } : uint8{ 1 };
             }
-            if ( pFound == nullptr && isCommonHeaderName( attributeName ) )
+            // 형식의 칸이 먼저다. 다른 읽기가 맡는 이름(@p pfnHandRead) · 공용 머리는 칸이 아닌 이름에만 쓴다(술어가 칸 이름을 덮으면 그 칸이 조용히 기본값으로 남는다).
+            const bool bOtherReader = pfnHandRead != nullptr && pfnHandRead( pAttributeName );
+            const bool bNotAField   = bOtherReader || isCommonHeaderName( attributeName );
+            if ( pFound == nullptr && bNotAField )
                 continue;
             if ( pFound == nullptr )
             {
@@ -181,9 +181,8 @@ namespace sw
             {
                 const PropertyInfo& prop          = listProperty[propIndex];
                 const string&       attributeName = listAttributeName[propIndex];
-                const bool          bHandRead     = pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() );
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead || prop._metadata->_bHandRead == SW_TRUE;
+                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || prop._metadata->_bHandRead == SW_TRUE;
                 const bool          bList         = prop._bIsContainer == SW_TRUE && bOptional == false;
                 if ( bAlreadyRead || bList )
                     continue;
