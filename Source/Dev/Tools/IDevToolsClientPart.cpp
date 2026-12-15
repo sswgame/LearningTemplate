@@ -20,13 +20,8 @@ namespace sw
         return DevToolsClientPartInternal::getSlot().get();
     }
 
-    bool IDevToolsClientPart::attach( IDevToolsClientPart* pPart )
+    Subscription IDevToolsClientPart::subscribe( IDevToolsClientPart* pPart )
     {
-        return DevToolsClientPartInternal::getSlot().setLogged( pPart, "Dev tools client part", "DevToolsClientPart" ) == RegistrationResult::Added;
-    }
-
-    void IDevToolsClientPart::detach( IDevToolsClientPart* pPart )
-    {
-        (void)DevToolsClientPartInternal::getSlot().reset( pPart );
+        return DevToolsClientPartInternal::getSlot().bind( pPart, "Dev tools client part" );
     }
 } // namespace sw

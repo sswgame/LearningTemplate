@@ -58,6 +58,7 @@ namespace sw
         , _settingCount{ 0 }
         , _role{ role }
         , _domain{ domain }
+        , _registration{}
     {
         using Internal = MaterialGraphNodeRegistryInternal;
         string_view text{ pInputs };
@@ -116,13 +117,9 @@ namespace sw
                     _pProblem = "the parameter spec names an unknown property type";
             }
         }
-        if ( NamedEntryRegistry<MaterialGraphNodeKind>::registerEntry( this ) == false )
+        _registration = NamedEntryRegistry<MaterialGraphNodeKind>::subscribeEntry( this );
+        if ( _registration.isActive() == false )
             _pProblem = "the kind name is empty or already registered";
-    }
-
-    MaterialGraphNodeKind::~MaterialGraphNodeKind()
-    {
-        NamedEntryRegistry<MaterialGraphNodeKind>::unregisterEntry( this ); // 등록을 거절당한 종류는 빠질 것이 없다
     }
 
     optional<uint32> MaterialGraphNodeKind::findInputIndex( string_view name ) const

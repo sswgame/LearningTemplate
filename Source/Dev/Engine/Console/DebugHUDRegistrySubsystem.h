@@ -172,10 +172,11 @@ namespace sw
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 섹션을 올립니다. 이름이 비었거나 · 예약어거나 · 이미 있거나 · 줄 본문과 그리기가 둘 다 없으면 false 입니다. */
-        [[nodiscard]] bool registerEntry( const DebugHUDSectionRegistration* pRegistration );
-        /** @brief 섹션을 뺍니다(없으면 아무 일도 없습니다). */
-        void unregisterEntry( const DebugHUDSectionRegistration* pRegistration );
+        /**
+         * @brief 섹션을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 올리면 판 번호가 오르고, 구독이 풀리면 섹션이 빠지며 판 번호가 오른다.
+         * @details 이름이 비었거나 · 예약어거나 · 이미 있거나 · 줄 본문과 그리기가 둘 다 없으면 빈 구독입니다. 구독은 잠금 밖에서 푼다(해제가 `_mutex` 를 잡는다).
+         */
+        [[nodiscard]] Subscription subscribeEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 이름(대소문자 무시)으로 섹션을 찾습니다. */
         const DebugHUDSectionRegistration* findSection( string_view name ) const;
         /** @brief 섹션 전부(순서 값 → 이름순)의 복사본입니다. 포인터는 이번 호출 안에서만 씁니다(모듈이 내려가면 빠진다). */
@@ -197,10 +198,15 @@ namespace sw
         GameObjectHandle getTarget() const;
 
     private:
-        mutable mutex                                                     _mutex;                  ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
-        RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex ); ///< (순서, 이름) 순 · 이름은 대소문자 무시
-        uint64 _revision                                                  SW_GUARDED_BY( _mutex );
-        GameObjectHandle _target                                          SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 섹션을 빼고, 뺐으면 판 번호를 올린다. */
+        void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
+
+    private:
+        mutable mutex            _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
+        uint64 _revision         SW_GUARDED_BY( _mutex );
+        GameObjectHandle _target SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
+        RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem, Required );
     };

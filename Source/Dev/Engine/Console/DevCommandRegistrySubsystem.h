@@ -89,7 +89,7 @@ namespace sw
      *          - `[ … ]` 묶음은 통째로 뺄 수 있고 겹칠 수 있다(`[build [trustFile]]`).
      *          - 홀로 선 `|` 는 갈래를 나눈다(`on | off | <pass> <draw>`). 맨 바깥 갈래는 명령 이름으로 다시 시작해도 된다. 낱말에 붙은 `|` 는 그 인자가 고르는 값이다(`<on|off>`).
      *          - `...` 로 끝나는 낱말(`<text...>` · `[note...]`)은 하나 이상을, 홀로 선 `...` 은 0 개 이상을 더 받는다.
-     *          문법에 맞지 않는 글은 받는 개수가 없다(`isValid`). 등록 매크로는 컴파일을 멈추고 `registerEntry` 는 그 줄을 거절한다.
+     *          문법에 맞지 않는 글은 받는 개수가 없다(`isValid`). 등록 매크로는 컴파일을 멈추고 `subscribeEntry` 는 그 줄을 거절한다.
      *          최소 · 최대 둘이 아니라 집합인 까닭: `nav.moveto` 는 2 개나 4 개를 받고 3 개는 틀리다.
      *          낱말 값에 따라 달라지는 개수(`hud corner <자리>`)와 값의 꼴(숫자 · 범위 · 모르는 낱말)은 본문이 본다.
      *          언리얼 콘솔 명령(`FConsoleCommandWithArgsDelegate`)은 `TArray<FString>` 을 그대로 넘겨 본문마다 `Args.Num()` 을 본다. Godot 은 `Callable` 호출 입구가
@@ -375,10 +375,11 @@ namespace sw
         /** @brief 0 보다 큰 실수 인자(초 · 간격)를 읽습니다. 아래 끝 0 을 빼는 범위라 `readFloatArgument` 로는 적을 수 없다. 0 · 음수 · NaN 은 거절한다. */
         [[nodiscard]] static bool readPositiveFloatArgument( string_view argument, float32& outValue );
 
-        /** @brief 명령을 올립니다. 이름이 비었거나 이미 있거나 사용법 글이 문법(`DevCommandArgumentCounts`)에 맞지 않으면 false 입니다. */
-        [[nodiscard]] bool registerEntry( const DevCommandRegistration* pRegistration );
-        /** @brief 명령을 뺍니다(없으면 아무 일도 없습니다). */
-        void unregisterEntry( const DevCommandRegistration* pRegistration );
+        /**
+         * @brief 명령을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 명령이 빠진다(정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다).
+         * @details 이름이 비었거나 이미 있거나 사용법 글이 문법(`DevCommandArgumentCounts`)에 맞지 않으면 빈 구독입니다. 해제는 목록이 잠금을 잡고 한다.
+         */
+        [[nodiscard]] Subscription subscribeEntry( const DevCommandRegistration* pRegistration );
         /** @brief 이름(대소문자 무시)으로 명령을 찾습니다. */
         const DevCommandRegistration* findCommand( string_view name ) const;
         /**

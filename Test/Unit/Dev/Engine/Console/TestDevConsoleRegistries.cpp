@@ -90,8 +90,9 @@ SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
 }
 
 /**
- * @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않고 사유를 로그로 남긴다. 뺀 뒤에는 찾지 못한다
+ * @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않고 사유를 로그로 남긴다. 구독을 놓으면 찾지 못한다
  * @details 음성 대조: 빈 이름 · 본문 없는 줄을 로그 없이 거절하면 아래 두 로그 선언이 채워지지 않아 진다(등록자가 그 명령 없이 조용히 기동하던 결함).
+ *          거절된 둘째 줄의 빈 구독을 놓아도 같은 이름의 첫 줄은 남는다(거절된 등록이 먼저 온 줄을 빼던 결함).
  */
 SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 {
@@ -101,20 +102,22 @@ SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
     DevCommandRegistrySubsystem  registry;
     const DevCommandRegistration first  = makeCommand( "debug.draw" );
     const DevCommandRegistration second = makeCommand( "DEBUG.DRAW" );
-    SW_REQUIRE_TRUE( registry.registerEntry( &first ) );
-    SW_EXPECT_FALSE( registry.registerEntry( &second ) );
+    Subscription                 firstRegistration  = registry.subscribeEntry( &first );
+    Subscription                 secondRegistration = registry.subscribeEntry( &second );
+    SW_REQUIRE_TRUE( firstRegistration.isActive() );
+    SW_EXPECT_FALSE( secondRegistration.isActive() );
     SW_EXPECT_TRUE( registry.findCommand( "Debug.Draw" ) == &first );
     SW_EXPECT_EQUAL( uint32( 1 ), registry.getCount() );
 
-    SW_EXPECT_FALSE( registry.registerEntry( nullptr ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( nullptr ).isActive() );
     const DevCommandRegistration noName = makeCommand( "" );
-    SW_EXPECT_FALSE( registry.registerEntry( &noName ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( &noName ).isActive() );
     const DevCommandRegistration noBody{ "nobody", "nobody", "", nullptr, nullptr };
-    SW_EXPECT_FALSE( registry.registerEntry( &noBody ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( &noBody ).isActive() );
 
-    registry.unregisterEntry( &second ); // 등록되지 않은 줄은 아무 일도 없다
+    secondRegistration.reset();
     SW_EXPECT_EQUAL( uint32( 1 ), registry.getCount() );
-    registry.unregisterEntry( &first );
+    firstRegistration.reset();
     SW_EXPECT_TRUE( registry.findCommand( "debug.draw" ) == nullptr );
 }
 
@@ -175,7 +178,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody 
 
     DevCommandRegistrySubsystem  registry;
     const DevCommandRegistration malformed{ "broken", "broken <x", "help", &doNothingCommand, nullptr };
-    SW_EXPECT_FALSE( registry.registerEntry( &malformed ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( &malformed ).isActive() );
     SW_EXPECT_TRUE( registry.findCommand( "broken" ) == nullptr );
     SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, {} ).has_value() );
     SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, { "1" } ).has_value() );
@@ -188,9 +191,10 @@ SW_TEST_CASE( DevConsoleRegistryTest, CollectNamesByPrefix )
     const DevCommandRegistration zebra = makeCommand( "net.zebra" );
     const DevCommandRegistration alpha = makeCommand( "net.alpha" );
     const DevCommandRegistration other = makeCommand( "hud" );
-    SW_REQUIRE_TRUE( registry.registerEntry( &zebra ) );
-    SW_REQUIRE_TRUE( registry.registerEntry( &alpha ) );
-    SW_REQUIRE_TRUE( registry.registerEntry( &other ) );
+    const Subscription           zebraRegistration = registry.subscribeEntry( &zebra );
+    const Subscription           alphaRegistration = registry.subscribeEntry( &alpha );
+    const Subscription           otherRegistration = registry.subscribeEntry( &other );
+    SW_REQUIRE_TRUE( zebraRegistration.isActive() && alphaRegistration.isActive() && otherRegistration.isActive() );
 
     vector<string> listName{ "stale" };
     registry.collectNames( "NET.", listName );
@@ -274,7 +278,10 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
     SW_EXPECT_FALSE( readOptionalBoolArgument( { "maybe" }, 0, bValue ) );
 }
 
-/** @brief [DevConsoleRegistryTest] HUD 섹션: 명령 낱말 · 불리언 철자 · 구분자가 든 이름은 받지 않는다. 순서는 차례, 같으면 이름이다. 리비전은 바뀔 때만 오른다 */
+/**
+ * @brief [DevConsoleRegistryTest] HUD 섹션: 명령 낱말 · 불리언 철자 · 구분자가 든 이름은 받지 않는다. 순서는 차례, 같으면 이름이다. 리비전은 바뀔 때만 오른다
+ * @details 구독을 놓으면 그 섹션이 빠지고 리비전이 오른다. 거절된 같은 이름의 빈 구독을 놓아도 첫 섹션 · 리비전은 그대로다.
+ */
 SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 {
     SW_EXPECT_LOG( "DebugHUDSubsystem.DebugHUDSectionReserved" );
@@ -284,20 +291,22 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
     for ( const utf8* pBad : { "list", "OPACITY", "on", "off", "1", "two words", "a,b", "-minus" } )
     {
         const DebugHUDSectionRegistration bad = makeSection( pBad );
-        SW_EXPECT_FALSE( registry.registerEntry( &bad ) );
+        SW_EXPECT_FALSE( registry.subscribeEntry( &bad ).isActive() );
     }
-    SW_EXPECT_FALSE( registry.registerEntry( nullptr ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( nullptr ).isActive() );
     SW_EXPECT_EQUAL( uint64( 0 ), registry.getRevision() );
 
     const DebugHUDSectionRegistration late  = makeSection( "zeta", 5 );
     const DebugHUDSectionRegistration bravo = makeSection( "bravo", 1 );
     const DebugHUDSectionRegistration alpha = makeSection( "alpha", 1 );
     const DebugHUDSectionRegistration twin  = makeSection( "ALPHA", 9 );
-    SW_REQUIRE_TRUE( registry.registerEntry( &late ) );
-    SW_REQUIRE_TRUE( registry.registerEntry( &bravo ) );
-    SW_REQUIRE_TRUE( registry.registerEntry( &alpha ) );
-    const uint64 revision = registry.getRevision();
-    SW_EXPECT_FALSE( registry.registerEntry( &twin ) );
+    const Subscription                lateRegistration  = registry.subscribeEntry( &late );
+    Subscription                      bravoRegistration = registry.subscribeEntry( &bravo );
+    const Subscription                alphaRegistration = registry.subscribeEntry( &alpha );
+    SW_REQUIRE_TRUE( lateRegistration.isActive() && bravoRegistration.isActive() && alphaRegistration.isActive() );
+    const uint64 revision         = registry.getRevision();
+    Subscription twinRegistration = registry.subscribeEntry( &twin );
+    SW_EXPECT_FALSE( twinRegistration.isActive() );
     SW_EXPECT_EQUAL( revision, registry.getRevision() );
 
     const vector<const DebugHUDSectionRegistration*> listSection = registry.getSections();
@@ -307,7 +316,11 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
     SW_EXPECT_TRUE( listSection[2] == &late );
     SW_EXPECT_TRUE( registry.findSection( "Bravo" ) == &bravo );
 
-    registry.unregisterEntry( &bravo );
+    twinRegistration.reset();
+    SW_EXPECT_TRUE( registry.findSection( "alpha" ) == &alpha );
+    SW_EXPECT_EQUAL( revision, registry.getRevision() );
+
+    bravoRegistration.reset();
     SW_EXPECT_TRUE( registry.findSection( "bravo" ) == nullptr );
     SW_EXPECT_EQUAL( revision + 1, registry.getRevision() );
 }
@@ -319,8 +332,9 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDCategoryDrawOnly )
     DebugHUDRegistrySubsystem         registry;
     const DebugHUDSectionRegistration drawOnly{ "navmesh", "Title", nullptr, 0, DebugHUDSectionFlag::kNone, []( const DebugHUDSectionDraw& /*draw*/ ) {}, "Nav" };
     const DebugHUDSectionRegistration empty{ "empty", "Title", nullptr, 0, DebugHUDSectionFlag::kNone };
-    SW_EXPECT_TRUE( registry.registerEntry( &drawOnly ) );
-    SW_EXPECT_FALSE( registry.registerEntry( &empty ) );
+    const Subscription                drawOnlyRegistration = registry.subscribeEntry( &drawOnly );
+    SW_EXPECT_TRUE( drawOnlyRegistration.isActive() );
+    SW_EXPECT_FALSE( registry.subscribeEntry( &empty ).isActive() );
     SW_EXPECT_TRUE( registry.findSection( "navmesh" ) == &drawOnly );
 }
 

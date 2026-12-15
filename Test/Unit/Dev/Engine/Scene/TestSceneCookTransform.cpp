@@ -1,0 +1,52 @@
+// SceneCookTransformTest — 쿠킹 변환 등록자: 붙은 동안만 표에 있고, 거절된 등록자는 표를 건드리지 않는다(nogpu).
+#include "pch.h"
+
+#include "Dev/Engine/Scene/SceneCookTransform.h"
+
+#include "Engine/Content/CookCodeDigest.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestSceneCookTransform )
+
+using namespace sw;
+
+namespace
+{
+    SceneCookTransformResult transformNothing( GameObject& /*object*/, uint64 /*key*/, string_view /*outputID*/ )
+    {
+        return SceneCookTransformResult::Unchanged;
+    }
+
+    CookOutputResult writeNothing( const vector<SceneCookObject>& /*listObject*/, const AbsolutePath& /*outputPath*/ )
+    {
+        return CookOutputResult::Skipped;
+    }
+
+    /// 쿠킹 변환으로 등록하지 않는 쿠커다. 이 이름으로 오른 변환이 없어 테스트의 등록자만 보인다.
+    constexpr CookerID kUnusedCooker = CookerID::ScenePreload;
+} // namespace
+
+/**
+ * @brief [SceneCookTransformTest] 등록자가 사는 동안만 변환이 표에 있다. 필수 칸이 빈 등록자는 거절되고(로그), 사라져도 표에 남길 것도 뺄 것도 없다
+ * @details 음성 대조: 등록자가 구독을 들지 않고 올리기만 하면 범위를 나간 뒤의 찾기 단언이, 거절된 등록자가 같은 이름을 빼면 마지막 찾기 단언이 진다.
+ */
+SW_TEST_CASE( SceneCookTransformTest, RegistrarOwnsItsRegistration )
+{
+    SW_EXPECT_LOG( "Registration.NullItem" );
+    const utf8* const pName = CookCodeDigest::getName( kUnusedCooker );
+    SW_REQUIRE_TRUE( SceneCookTransformRegistry::find( pName ) == nullptr );
+    {
+        const SceneCookTransformRegistrar registrar{ kUnusedCooker, ".test.bin", "SceneComponent", &transformNothing, &writeNothing };
+        const SceneCookTransform* const   pTransform = SceneCookTransformRegistry::find( pName );
+        SW_REQUIRE_NOT_NULL( pTransform );
+        SW_EXPECT_EQUAL( string( "SceneComponent" ), pTransform->_componentTypeName );
+        {
+            const SceneCookTransformRegistrar incomplete{ kUnusedCooker, ".test.bin", "SceneComponent", &transformNothing, nullptr };
+        }
+        SW_EXPECT_TRUE( SceneCookTransformRegistry::find( pName ) == pTransform );
+    }
+    SW_EXPECT_TRUE( SceneCookTransformRegistry::find( pName ) == nullptr );
+}
+
+SW_TEST_FILE_END()

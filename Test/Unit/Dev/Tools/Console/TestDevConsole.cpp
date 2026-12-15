@@ -17,25 +17,24 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 테스트 동안만 엔진 레지스트리에 올린 명령입니다(소멸자가 뺀다). */
+    /** @brief 테스트 동안만 엔진 레지스트리에 올린 명령입니다(사라지면 구독이 뺀다). */
     class ScopedCommand
     {
     public:
         /** @param secretArgumentMask 가릴 인자 자리 비트(콘솔 가림은 등록이 밝힌 자리만 본다). */
         ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunc pFunc, uint32 secretArgumentMask = 0 )
-            : _registration{ pName, pUsage, "help", pFunc, nullptr, nullptr, nullptr, secretArgumentMask }
-            , _bRegistered{ engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE }
+            : _command{ pName, pUsage, "help", pFunc, nullptr, nullptr, nullptr, secretArgumentMask }
+            , _registration{ engine::getSubsystem<DevCommandRegistrySubsystem>().subscribeEntry( &_command ) }
         {
         }
-        ~ScopedCommand() { engine::getSubsystem<DevCommandRegistrySubsystem>().unregisterEntry( &_registration ); }
         ScopedCommand( const ScopedCommand& )            = delete;
         ScopedCommand& operator=( const ScopedCommand& ) = delete;
 
-        bool isRegistered() const { return _bRegistered == SW_TRUE; }
+        bool isRegistered() const { return _registration.isActive(); }
 
     private:
-        DevCommandRegistration _registration;
-        uint8                  _bRegistered : 1;
+        DevCommandRegistration _command;
+        Subscription           _registration; ///< 줄 다음에 두어 줄보다 먼저 풀린다
     };
 
     /** @brief 받은 비밀번호를 견준 답입니다. 실행은 가리지 않은 줄로 돈다. */

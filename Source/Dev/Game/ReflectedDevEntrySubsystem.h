@@ -46,13 +46,14 @@ namespace sw
             hashed_string               _memberName; ///< 메서드나 필드를 찾는 이름
             DevCommandRegistration      _command;
             AutomationWatchRegistration _watch{};
-            uint8                       _bComponent  : 1; ///< 컴포넌트 형식이다(대상은 이름 붙은 오브젝트)
-            uint8                       _bWatch      : 1; ///< 감시 값 줄이다(아니면 명령 줄)
-            uint8                       _bProperty   : 1; ///< 필드 감시 값이다(`PROPERTY( Watch )`, 아니면 메서드)
-            uint8                       _bRegistered : 1; ///< 레지스트리에 올랐다(이름이 겹치면 오르지 않는다)
-            uint8                       _bWallClock  : 1; ///< 벽시계 감시 값이다(`FUNCTION( Watch, Clock = Wall )`)
-            uint8                       _bTakesKey   : 1; ///< 감시 함수가 인자 하나를 받는다 — 단계의 `key` 글을 넘긴다
-            [[maybe_unused]] uint8      _reserved    : 2;
+            /** @brief `_command` · `_watch` 중 오른 줄의 등록입니다(이름이 겹치거나 명령 레지스트리가 없으면 빈 구독). 줄이 사라질 때 함께 풀린다. */
+            Subscription           _registration;
+            uint8                  _bComponent : 1; ///< 컴포넌트 형식이다(대상은 이름 붙은 오브젝트)
+            uint8                  _bWatch     : 1; ///< 감시 값 줄이다(아니면 명령 줄)
+            uint8                  _bProperty  : 1; ///< 필드 감시 값이다(`PROPERTY( Watch )`, 아니면 메서드)
+            uint8                  _bWallClock : 1; ///< 벽시계 감시 값이다(`FUNCTION( Watch, Clock = Wall )`)
+            uint8                  _bTakesKey  : 1; ///< 감시 함수가 인자 하나를 받는다 — 단계의 `key` 글을 넘긴다
+            [[maybe_unused]] uint8 _reserved   : 3;
 
             Entry() noexcept;
         };

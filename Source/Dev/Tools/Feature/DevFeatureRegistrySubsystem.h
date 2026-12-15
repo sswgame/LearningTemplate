@@ -56,10 +56,11 @@ namespace sw
         void        shutdownSubsystem() override { setEngineRunning( false ); }
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 개발 기능을 올립니다. 엔진이 돌면 바로 붙인다. 이름이 비었거나 같은 이름이 이미 있으면 알리고 false 입니다. */
-        [[nodiscard]] bool registerEntry( const DevFeatureRegistration* pRegistration );
-        /** @brief 개발 기능을 빼고, 붙어 있었으면 풉니다(없으면 할 일이 없다). */
-        void unregisterEntry( const DevFeatureRegistration* pRegistration );
+        /**
+         * @brief 개발 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 엔진이 돌면 바로 붙인다. 구독이 풀리면 기능을 빼고, 붙어 있었으면 푼다.
+         * @details 이름이 비었거나 같은 이름이 이미 있으면 알리고 빈 구독입니다. 구독은 잠금 밖에서 푼다(해제가 `_mutex` 를 잡고 맞추기를 부른다).
+         */
+        [[nodiscard]] Subscription subscribeEntry( const DevFeatureRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 엔진 서비스가 선 뒤(true) · 내리기 전(false)에 개발 도구 호스트가 부릅니다. true 면 올라온 기능을 붙이고, false 면 모두 풀되 등록은 둔다. */
         void setEngineRunning( bool bRunning );
 
@@ -83,14 +84,17 @@ namespace sw
 
         /** @brief 목록의 살아 있는 줄과 붙은 기능을 맞춥니다. 목록에 없는 기능은 풀고, 붙지 않은 줄은 붙인다(엔진이 돌지 않으면 풀기만 한다). */
         void reconcile();
+        /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 기능을 빼고, 뺐으면 잠금을 놓은 뒤 맞춘다(목록이 대체한 옛 줄이 돌아왔으면 옛 함수로 다시 붙는다). */
+        void releaseEntry( const DevFeatureRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                                                _mutex;
-        RegistrationList<const DevFeatureRegistration> _registration SW_GUARDED_BY( _mutex ); ///< 이름 필수, 대소문자 무시
-        vector<Attached> _listAttached                               SW_GUARDED_BY( _mutex );
-        uint64 _attachTotal                                          SW_GUARDED_BY( _mutex ); ///< `getAttachTotal`
+        mutable mutex                  _mutex;
+        vector<Attached> _listAttached SW_GUARDED_BY( _mutex );
+        uint64 _attachTotal            SW_GUARDED_BY( _mutex ); ///< `getAttachTotal`
         /** @brief 엔진 서비스가 섰다(`_mutex` 아래에서 읽고 쓴다). 꺼진 동안의 등록은 적어만 두고, 내린 뒤 기능 DLL 이 떨어지며 부른 맞추기도 다시 붙이지 않는다. */
         uint8 _bEngineRunning : 1;
+        /** @brief 이름 필수, 대소문자 무시. 해제가 맞추기로 위 멤버를 모두 쓰므로 맨 끝에 두어 먼저 닫는다. */
+        RegistrationList<const DevFeatureRegistration> _registration SW_GUARDED_BY( _mutex );
     };
 
     /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryRegistrar`). */

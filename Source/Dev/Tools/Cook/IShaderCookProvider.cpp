@@ -20,13 +20,8 @@ namespace sw
         return ShaderCookProviderInternal::getSlot().get();
     }
 
-    bool IShaderCookProvider::attach( IShaderCookProvider* pService )
+    Subscription IShaderCookProvider::subscribe( IShaderCookProvider* pService )
     {
-        return ShaderCookProviderInternal::getSlot().setLogged( pService, "Shader cook provider", "ShaderCookProvider" ) == RegistrationResult::Added;
-    }
-
-    void IShaderCookProvider::detach( IShaderCookProvider* pService )
-    {
-        (void)ShaderCookProviderInternal::getSlot().reset( pService );
+        return ShaderCookProviderInternal::getSlot().bind( pService, "Shader cook provider" );
     }
 } // namespace sw

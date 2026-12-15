@@ -94,7 +94,7 @@ namespace sw
         static const vector<const SceneCookTransform*>& getTransforms() { return getEntries().getItems(); }
     };
 
-    /** @brief 쿠킹 변환 표입니다(올리기 · 내리기 · 이름 찾기). */
+    /** @brief 쿠킹 변환 표입니다(구독으로 올리기 · 이름 찾기). */
     using SceneCookTransformRegistry = NamedEntryRegistry<SceneCookTransform>;
 
     /**
@@ -132,7 +132,7 @@ namespace sw
         SceneCookTransformRegistrar( CookerID cooker, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookTransform::TransformFunction pTransform,
                                      SceneCookTransform::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
             : _transform{ cooker, string( CookCodeDigest::getName( cooker ) ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
-            , _registrar{ &_transform, &SceneCookTransformRegistry::registerEntry, &SceneCookTransformRegistry::unregisterEntry, site }
+            , _registrar{ &_transform, &SceneCookTransformRegistry::subscribeEntry, site }
         {
         }
 
