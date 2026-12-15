@@ -104,6 +104,25 @@ namespace sw
         reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", kMaxDeclaredNameTableCount );
     }
 
+    bool HashedStringPool::tryClaimNumberedName() noexcept
+    {
+        if ( s_pInstance == nullptr )
+            reportFatalError( "HashedStringPool: 이름 풀이 서기 전에 번호 이름 몫을 셌다" );
+        atomic<uint32>& count   = s_pInstance->_numberedNameCount;
+        uint32          current = count.load( std::memory_order_relaxed );
+        while ( current < kNumberedNameBudget )
+        {
+            if ( count.compare_exchange_weak( current, current + 1, std::memory_order_relaxed ) )
+                return true;
+        }
+        return false;
+    }
+
+    uint32 HashedStringPool::getNumberedNameCount() noexcept
+    {
+        return s_pInstance != nullptr ? s_pInstance->_numberedNameCount.load( std::memory_order_relaxed ) : 0u;
+    }
+
     HashedStringPool::ScopedPoolMemoryTag::ScopedPoolMemoryTag() noexcept
         : _previousTag{ MemoryTag::Unknown }
     {

@@ -341,13 +341,11 @@ SW_TEST_CASE( ObjectLifetimeTest, LongNameIsCutAtCharacterBoundary )
  */
 SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
 {
-    SW_EXPECT_TRUE( GameObjectRegistry::kObjectNameInternBudget < GameObjectRegistry::kNamePoolCapacity );
-    SW_EXPECT_TRUE( GameObjectRegistry::hasNameInternRoom( GameObjectRegistry::kObjectNameInternBudget - 1 ) );
-    SW_EXPECT_FALSE( GameObjectRegistry::hasNameInternRoom( GameObjectRegistry::kObjectNameInternBudget ) );
+    SW_EXPECT_TRUE( HashedStringPool::kNumberedNameBudget < HashedStringPool::kCapacity );
 
     GameObjectManager manager;
-    // 센 수는 엔진 전체 몫이라 앞서 돈 케이스가 남긴 값이 있다 — 이 케이스의 루프가 더한 차이만 본다
-    const uint32 internCountBefore = manager.getObjectIDAllocator().getObjectNameInternCount();
+    // 센 수는 프로세스 몫이라 앞서 돈 케이스가 남긴 값이 있다. 이 케이스의 루프가 더한 차이만 본다
+    const uint32 internCountBefore = HashedStringPool::getNumberedNameCount();
     (void)manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
     for ( uint32 spawnIndex = 0; spawnIndex < 200; ++spawnIndex )
     {
@@ -358,7 +356,27 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
     }
     SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
     // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).
-    SW_EXPECT_TRUE( manager.getObjectIDAllocator().getObjectNameInternCount() - internCountBefore <= 1u );
+    SW_EXPECT_TRUE( HashedStringPool::getNumberedNameCount() - internCountBefore <= 1u );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] id 공간이 다른 두 매니저의 번호 이름이 풀의 한 몫에서 세인다
+ * @details 변이: 몫을 id 공간(엔진 · 엔진 없는 매니저마다)이 세면 공간마다 풀의 3/4 를 받아 합이 풀을 넘고, 이 케이스에서 한 매니저의 이름이 다른 매니저의 수에 보이지 않는다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesOfEveryManagerShareOnePoolBudget )
+{
+    GameObjectManager managerA;
+    GameObjectManager managerB;
+    SW_EXPECT_TRUE( &managerA.getObjectIDAllocator() != &managerB.getObjectIDAllocator() );
+    // 같은 실행에서 앞서 넣은 번호 이름은 다시 세지 않는다
+    const uint32 expectedNew = ( hashed_string::findInterned( "BudgetShareA_2" ).empty() ? 1u : 0u ) + ( hashed_string::findInterned( "BudgetShareB_2" ).empty() ? 1u : 0u );
+    const uint32 countBefore = HashedStringPool::getNumberedNameCount();
+    for ( uint32 spawnIndex = 0; spawnIndex < 2; ++spawnIndex )
+    {
+        SW_REQUIRE_NOT_NULL( managerA.createGameObject( hashed_string( "BudgetShareA" ) ) );
+        SW_REQUIRE_NOT_NULL( managerB.createGameObject( hashed_string( "BudgetShareB" ) ) );
+    }
+    SW_EXPECT_EQUAL( expectedNew, HashedStringPool::getNumberedNameCount() - countBefore );
 }
 
 SW_TEST_FILE_END()
