@@ -286,6 +286,14 @@ namespace sw
                                                 uint64& outEndNanos ) const
     {
         outListThread.clear();
+        if ( tryGetRecentSpan( frameCount, outBeginNanos, outEndNanos ) == false )
+            return false;
+        collectSpan( outBeginNanos, outEndNanos, outListThread );
+        return true;
+    }
+
+    bool ProfilerTimeline::tryGetRecentSpan( uint32 frameCount, uint64& outBeginNanos, uint64& outEndNanos ) const
+    {
         outBeginNanos = 0;
         outEndNanos   = 0;
 
@@ -300,7 +308,6 @@ namespace sw
         const uint32 lastIndex = frameBeginCount - 1;
         outEndNanos            = arrFrameBegin[lastIndex];
         outBeginNanos          = arrFrameBegin[lastIndex - span];
-        collectSpan( outBeginNanos, outEndNanos, outListThread );
         return true;
     }
 
@@ -339,12 +346,24 @@ namespace sw
 
     uint32 ProfilerTimeline::countActiveThreads( uint32 frameCount ) const
     {
-        vector<ProfilerTimelineThread> listThread;
-        uint64                         beginNanos{ 0 };
-        uint64                         endNanos{ 0 };
-        if ( collectRecentFrames( frameCount, listThread, beginNanos, endNanos ) == false )
+        // 감시 값이 프레임마다 읽는다 — 사건을 모으고 정렬하지 않고, 구간과 겹치는 사건이 있는 스레드만 센다(담는 규칙은 `collectSpan` 과 같다).
+        uint64 beginNanos{ 0 };
+        uint64 endNanos{ 0 };
+        if ( tryGetRecentSpan( frameCount, beginNanos, endNanos ) == false )
             return 0;
-        return static_cast<uint32>( listThread.size() );
+        uint32       activeCount = 0;
+        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
+        {
+            const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            if ( pBuffer == nullptr )
+                continue;
+            bool bOverlaps = false;
+            pBuffer->_ring.forEach( [&]( const ProfilerTimelineEvent& event )
+            { bOverlaps = bOverlaps || ( event._beginNanos < endNanos && event._endNanos > beginNanos ); } );
+            activeCount += bOverlaps ? 1u : 0u;
+        }
+        return activeCount;
     }
 
     void ProfilerTimeline::clear()

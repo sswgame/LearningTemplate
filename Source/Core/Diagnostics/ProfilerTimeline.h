@@ -116,6 +116,8 @@ namespace sw
 
         /** @brief 이 스레드의 버퍼입니다. 처음이면 만들어 등록합니다. 슬롯이 없으면 nullptr 입니다. */
         ThreadBuffer* ensureThreadBuffer();
+        /** @brief 최근 @p frameCount 프레임 구간(`collectRecentFrames` 의 규칙)입니다. 프레임 시작이 둘 미만이면 false 입니다. */
+        [[nodiscard]] bool tryGetRecentSpan( uint32 frameCount, uint64& outBeginNanos, uint64& outEndNanos ) const;
 
     private:
         atomic<ThreadBuffer*>                                                  _arrThreadBuffer[kMaxThread];

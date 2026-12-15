@@ -5,7 +5,6 @@
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/RandomMix.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -18,11 +17,7 @@ namespace sw
 {
     namespace
     {
-        // DeadlockDetector / MemoryProfiler / CrashHandler 가 각자 initialize · shutdown 한다. bool 플래그로 두면 먼저
-        // shutdown 한 쪽이 SymCleanup 을 불러 나머지의 심볼 변환이 멈춘다(특히 종료 중 크래시에서 스택을 남기지 못한다).
-        // 참조 카운트로 마지막 소유자만 정리한다.
-        atomic<int32> s_initRefCount{ 0 };
-        mutex         s_symbolMutex{};
+        mutex s_symbolMutex{};
 
         /**
          * @brief 실행 파일 폴더와 `<Bin>/Symbols` 를 심볼 검색 경로에 더합니다.
@@ -66,11 +61,8 @@ namespace sw
         }
     } // namespace
 
-    void CallStackCapture::initialize()
+    void CallStackCapture::initializePlatform()
     {
-        if ( s_initRefCount.fetch_add( 1, std::memory_order_acq_rel ) != 0 )
-            return;
-
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ s_symbolMutex };
         SymSetOptions( SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES );
@@ -80,18 +72,8 @@ namespace sw
         SymRefreshModuleList( process );
     }
 
-    void CallStackCapture::shutdown()
+    void CallStackCapture::shutdownPlatform()
     {
-        const int32 previous = s_initRefCount.fetch_sub( 1, std::memory_order_acq_rel );
-        if ( previous <= 0 )
-        {
-            // 짝이 맞지 않는 shutdown 이다. 카운트를 음수로 두지 않는다.
-            s_initRefCount.store( 0, std::memory_order_release );
-            return;
-        }
-        if ( previous != 1 )
-            return;
-
         ScopedLock<mutex> lock{ s_symbolMutex };
         HANDLE            process = GetCurrentProcess();
         SymCleanup( process );
@@ -104,14 +86,7 @@ namespace sw
 
         // 이 capture 함수 자신을 건너뛰도록 +1
         outStack._frameCount = CaptureStackBackTrace( skipFrames + 1, CallStack::kMaxFrames, outStack._arrFrame, nullptr );
-
-        // 프레임 주소로 해시를 계산한다.
-        uint64 hash{ 0 };
-        for ( uint32 frameIndex = 0; frameIndex < outStack._frameCount; ++frameIndex )
-        {
-            hash ^= reinterpret_cast<uint64>( outStack._arrFrame[frameIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-        }
-        outStack._hash = hash;
+        outStack._hash       = outStack.computeHash();
     }
 
     void CallStackCapture::captureFromContext( DeepCallStack& outStack, void* pPlatformContext, void* pPlatformThread )
@@ -171,9 +146,9 @@ namespace sw
         StringBuilder<constant::buffer::kMax8192> sb;
 
         HANDLE process = GetCurrentProcess();
-        // 나중에 로드된 모듈(RHI_*.dll 같은 MODULE)도 심볼 변환되도록 모듈 목록을 새로 읽는다. 초기화 때 한 번만 읽으면
-        // 그 뒤에 로드된 DLL 의 프레임은 주소로만 남는다(크래시 지점인 [0] 이 비기 쉽다).
-        SymRefreshModuleList( process );
+        // 나중에 로드된 모듈(RHI_*.dll 같은 MODULE)도 심볼 변환되도록, DbgHelp 가 모르는 모듈의 프레임을 처음 만나면 모듈 목록을 새로 읽는다(부름마다 많아야 한 번).
+        // 부를 때마다 읽으면 누수 보고처럼 프레임을 하나씩 푸는 묶음이 프레임마다 모든 모듈을 다시 훑는다.
+        bool                        bModuleListRefreshed = false;
         alignas( SYMBOL_INFO ) utf8 symbolBuffer[sizeof( SYMBOL_INFO ) + MAX_SYM_NAME * sizeof( TCHAR )];
         SYMBOL_INFO*                pSymbol = reinterpret_cast<SYMBOL_INFO*>( symbolBuffer );
         pSymbol->SizeOfStruct               = sizeof( SYMBOL_INFO );
@@ -186,6 +161,11 @@ namespace sw
             DWORD64 address = reinterpret_cast<DWORD64>( ppFrame[frameIndex] );
             if ( address == 0 )
                 continue;
+            if ( bModuleListRefreshed == false && SymGetModuleBase64( process, address ) == 0 )
+            {
+                SymRefreshModuleList( process );
+                bModuleListRefreshed = true;
+            }
 
             DWORD64 displacement = 0;
             if ( SymFromAddr( process, address, &displacement, pSymbol ) )

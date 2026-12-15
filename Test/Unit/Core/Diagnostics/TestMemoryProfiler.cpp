@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
+#include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -62,6 +63,27 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
     SW_EXPECT_EQUAL( initialBytes, finalStats._currentAllocatedBytes );
 
     profiler.shutdown();
+}
+
+/**
+ * @brief 스택 해시 0 은 "스택 없음" 표지다 — 빈 스택만 0 이고 프레임이 있는 스택은 0 이 아니다. 아주 큰 건너뛰기는 빈 스택이 된다(임시 배열 밖에 쓰지 않는다)
+ * @details 세부 추적 표는 0 이 아닌 해시만 받는다(해제가 0 을 건너뛴다). 빈 스택(웹)을 0 칸에 쌓으면 빠지지 않아 가짜 누수가 맨 위에 떴다.
+ */
+SW_TEST_CASE( MemoryProfilerTest, StackHashZeroMeansNoStack )
+{
+    CallStack empty;
+    SW_EXPECT_EQUAL( uint64( 0 ), empty.computeHash() );
+
+    CallStack captured;
+    CallStackCapture::capture( captured, 0 );
+    if ( captured._frameCount != 0 ) // 주소를 뜨지 못하는 플랫폼(웹)은 빈 스택이다
+        SW_EXPECT_TRUE( captured._hash != 0 );
+    SW_EXPECT_EQUAL( captured.computeHash(), captured._hash );
+
+    CallStack deep;
+    CallStackCapture::capture( deep, 100000 );
+    SW_EXPECT_EQUAL( deep.computeHash(), deep._hash );
+    SW_EXPECT_TRUE( deep._frameCount <= CallStack::kMaxFrames );
 }
 
 /**

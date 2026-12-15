@@ -14,18 +14,18 @@
 
 namespace sw
 {
-    void CallStackCapture::initialize()
+    void CallStackCapture::initializePlatform()
     {
     }
 
-    void CallStackCapture::shutdown()
+    void CallStackCapture::shutdownPlatform()
     {
     }
 
     void CallStackCapture::capture( CallStack& outStack, [[maybe_unused]] uint32 skipFrames )
     {
         outStack._frameCount = 0;
-        outStack._hash       = 0;
+        outStack._hash       = outStack.computeHash();
     }
 
     void CallStackCapture::captureFromContext( DeepCallStack& outStack, [[maybe_unused]] void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )

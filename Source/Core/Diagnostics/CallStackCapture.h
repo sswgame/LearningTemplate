@@ -25,6 +25,12 @@ namespace sw
         uint64                  _hash{ 0 };
         uint32                  _frameCount{ 0 };
 
+        /**
+         * @brief 프레임 주소로 `_hash` 를 셉니다. 모든 플랫폼의 `capture` 가 부르는 한 벌입니다.
+         * @details 프레임이 없으면 0 이고, 프레임이 있으면 0 이 아니다(0 은 "스택 없음" 표지라 진짜 스택이 그 값으로 접히지 않게 한다).
+         */
+        [[nodiscard]] uint64 computeHash() const;
+
         /** @brief 해시 · 프레임 수 · 주소가 모두 같으면 true 입니다. */
         bool operator==( const CallStack& other ) const
         {
@@ -141,6 +147,10 @@ namespace sw
         static string symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress = nullptr );
 
     private:
+        /** @brief 첫 `initialize` 가 부르는 플랫폼 준비입니다(Windows 는 DbgHelp 초기화, POSIX 는 `backtrace` 예열). 참조 수는 공용 파일이 센다. */
+        static void initializePlatform();
+        /** @brief 마지막 `shutdown` 이 부르는 플랫폼 정리입니다. */
+        static void shutdownPlatform();
         /**
          * @brief `CallStack` · `DeepCallStack` 이 함께 쓰는 심볼 변환 본체입니다(플랫폼 파일).
          * @details 크래시 경로에서도 불리므로 막히지 않는다 — 다른 스레드가 심볼 변환 중이면 교착 대신 주소만 낸다.

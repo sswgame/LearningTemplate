@@ -3,7 +3,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CallStackCapture.h"
-#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -21,8 +20,6 @@ namespace sw
 {
     namespace
     {
-        /// @brief 초기화 참조 카운트입니다. 이 TU 전용이라 익명 네임스페이스에 둡니다(파일 스코프 static 과 같은 내부 링키지).
-        atomic<int32> s_initRefCount{ 0 };
         /// @brief backtrace_symbols / dladdr 를 동시에 부르지 못하게 막습니다.
         mutex s_symbolMutex{};
 
@@ -95,11 +92,8 @@ namespace sw
         }
     } // namespace
 
-    void CallStackCapture::initialize()
+    void CallStackCapture::initializePlatform()
     {
-        if ( s_initRefCount.fetch_add( 1, std::memory_order_acq_rel ) != 0 )
-            return;
-
         // 심볼 초기화는 따로 없다. 대신 backtrace() 를 한 번 불러 둔다 — glibc 는 처음 불릴 때 libgcc_s 를 dlopen 하고 거기서
         // malloc 한다(`man 3 backtrace` 의 NOTES). 그 첫 호출이 크래시 핸들러 안이면, malloc 의 락을 쥔 채 죽은 경우(힙 손상 abort)
         // 그 자리에서 멈춘다. 크로미움의 WarmUpBacktrace 와 같은 일이다.
@@ -107,14 +101,9 @@ namespace sw
         collectFramesInternal( arrWarmUpFrame, 2 );
     }
 
-    void CallStackCapture::shutdown()
+    void CallStackCapture::shutdownPlatform()
     {
-        const int32 previous = s_initRefCount.fetch_sub( 1, std::memory_order_acq_rel );
-        if ( previous <= 0 )
-        {
-            s_initRefCount.store( 0, std::memory_order_release );
-            return;
-        }
+        // 정리할 심볼 상태가 없다(backtrace_symbols · dladdr 는 부를 때마다 푼다).
     }
 
     void CallStackCapture::capture( CallStack& outStack, uint32 skipFrames )
@@ -122,25 +111,21 @@ namespace sw
         outStack._frameCount = 0;
         outStack._hash       = 0;
 
-        void* arrTempFrame[CallStack::kMaxFrames + 16];
-        int32 count      = collectFramesInternal( arrTempFrame, static_cast<int32>( CallStack::kMaxFrames + skipFrames + 1 ) );
-        int32 validCount = count - ( skipFrames + 1 );
+        // 임시 배열이 받을 만큼만 건너뛴다(이 함수 자신 + 1). 큰 값을 그대로 넘기면 `backtrace` 가 배열 밖에 쓴다.
+        constexpr uint32 kMaxSkippedFrames = 16;
+        void*            arrTempFrame[CallStack::kMaxFrames + kMaxSkippedFrames];
+        const uint32     skippedCount = MathUtil::min<uint32>( skipFrames + 1, kMaxSkippedFrames );
+        const int32      count        = collectFramesInternal( arrTempFrame, static_cast<int32>( CallStack::kMaxFrames + skippedCount ) );
+        const int32      validCount   = count - static_cast<int32>( skippedCount );
         if ( validCount > 0 )
         {
             outStack._frameCount = MathUtil::min<uint32>( static_cast<uint32>( validCount ), CallStack::kMaxFrames );
             for ( uint32 frameIndex = 0; frameIndex < outStack._frameCount; ++frameIndex )
             {
-                outStack._arrFrame[frameIndex] = arrTempFrame[frameIndex + skipFrames + 1];
+                outStack._arrFrame[frameIndex] = arrTempFrame[frameIndex + skippedCount];
             }
         }
-
-        // 프레임 주소로 해시를 계산한다.
-        uint64 hash{ 0 };
-        for ( uint32 frameIndex = 0; frameIndex < outStack._frameCount; ++frameIndex )
-        {
-            hash ^= reinterpret_cast<uint64>( outStack._arrFrame[frameIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-        }
-        outStack._hash = hash;
+        outStack._hash = outStack.computeHash();
     }
 
     void CallStackCapture::captureFromContext( DeepCallStack& outStack, void* pPlatformContext, [[maybe_unused]] void* pPlatformThread )
