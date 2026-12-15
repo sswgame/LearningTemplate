@@ -122,6 +122,15 @@ namespace sw
 
         struct TypeRegistryInternal
         {
+            /** @brief @p suffix 가 @p name 과 같거나 @p name 의 뒤쪽 범위 마디(`b::C` 는 `a::b::C` 의)이면 true 입니다. */
+            static bool isScopeSuffix( const string_view name, const string_view suffix )
+            {
+                if ( suffix.size() > name.size() || name.substr( name.size() - suffix.size() ) != suffix )
+                    return false;
+                const string_view head = name.substr( 0, name.size() - suffix.size() );
+                return head.empty() || StringUtil::endsWith( head, constant::reflection::kScopeDelimiter );
+            }
+
             /** @brief 해시 표 충돌을 오류로 남깁니다(잠금 밖). 비어 있으면 아무것도 하지 않습니다. */
             static void reportWireTypeNameClash( string_view clash )
             {
@@ -1125,7 +1134,13 @@ namespace sw
         const string_view leaf = constant::reflection::getScopeLeaf( fqnView );
         if ( leaf.size() == fqnView.size() )
             return nullptr; // 범위가 없다. 위에서 이미 그 이름으로 찾았다
-        return findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );
+        const EnumInfo* pLeafInfo = findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );
+        if ( pLeafInfo == nullptr )
+            return nullptr;
+        // 짧은 이름은 먼저 등록한 열거형 하나를 가리킨다. 앞 범위만 덜 적은 이름이면 받고, 다른 이름공간의 같은 이름이면 그 열거형의 값 · 크기로 읽지 않게 버린다.
+        const string_view foundFqn  = pLeafInfo->_fullyQualifiedName.view();
+        const bool        bSameEnum = TypeRegistryInternal::isScopeSuffix( foundFqn, fqnView ) || TypeRegistryInternal::isScopeSuffix( fqnView, foundFqn );
+        return bSameEnum ? pLeafInfo : nullptr;
     }
 
     hashed_string TypeRegistry::findWireTypeNameByHash( const uint32 nameHash ) const

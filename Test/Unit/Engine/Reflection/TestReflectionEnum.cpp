@@ -401,6 +401,25 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] FQN 으로 못 찾아 짧은 이름으로 찾을 때는 앞 범위만 덜 적은 같은 열거형만 받는다. 다른 이름공간의 같은 짧은 이름 열거형은 돌려주지 않는다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, TypeFqnLeafFallbackKeepsTheNamespace )
+{
+    sw::TypeRegistry&      registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const ScopedTestModule scopedModule( "TestEnumLeafFallback" );
+    sw::EnumInfo           info = makeTestEnum( "swtest::alpha::LeafFallbackKind", "TestEnumLeafFallback", { { "A0", 0 } } );
+    info._name                  = sw::hashed_string( "LeafFallbackKind" );
+    registry.registerEnum( info );
+    const sw::EnumInfo* pAlpha = registry.findEnum( sw::hashed_string( "swtest::alpha::LeafFallbackKind" ) );
+    SW_REQUIRE_NOT_NULL( pAlpha );
+
+    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "alpha::LeafFallbackKind" ) ) == pAlpha );
+    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "sw::swtest::alpha::LeafFallbackKind" ) ) == pAlpha );
+    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::beta::LeafFallbackKind" ) ) );
+    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::xalpha::LeafFallbackKind" ) ) );
+}
+
+/**
  * @brief [ReflectionEnumInfoTest] 같은 값에 붙은 별칭 열거자(`Red` · `RED` · `Crimson` = 0)는 이름 해시가 겹쳐도 알리지 않는다
  * @details 알리면 이 케이스가 적지 않은 오류로 실패한다 — 짝인 `EnumeratorsWhoseNameHashesClashAreReported` 가 다른 값의 충돌을 본다.
  */
