@@ -273,12 +273,14 @@ namespace sw
                 const bool bParsed = StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) && StringUtil::parseFloat( listArgument[3], velocity._z );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                RigidBodyComponent*                      pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                RigidBodyComponent*                      pBody = ( *found )->getComponent<RigidBodyComponent>();
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pBody == nullptr )
                 {
-                    reply.appendFormat( "no object named '%#' with a rigid body in the active scene", listArgument[0] );
+                    reply.appendFormat( "'%#' has no rigid body", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
                 pBody->setLinearVelocity( velocity );

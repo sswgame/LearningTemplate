@@ -18,6 +18,7 @@
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -79,22 +80,16 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "yaw and pitch must be numbers", *pValue } );
             }
 
-            /** @brief 이름의 오브젝트입니다. 없으면 실패를 적고 nullptr 입니다. */
+            /** @brief 대상 고르기 규칙(`AutomationTarget` — `Name` · `Name[N]`)으로 찾은 오브젝트입니다. 없으면 실패를 적고 nullptr 입니다. */
             static GameObject* findObject( IAutomationStepContext& runner, const AutomationStep& step, const string& objectName )
             {
-                GameObjectManager* pManager = runner.findActiveObjectManager();
-                GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( objectName ) ) : nullptr;
-                if ( pObject == nullptr && pManager == nullptr )
+                const expected<GameObject*> found = AutomationTarget::find( runner.findActiveObjectManager(), objectName );
+                if ( found.has_value() == false )
                 {
-                    runner.recordFailure( step, "there is no active scene" );
+                    runner.recordFailure( step, toString( found.error() ) );
+                    return nullptr;
                 }
-                else if ( pObject == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "no object named '%#'", objectName );
-                    runner.recordFailure( step, message.view() );
-                }
-                return pObject;
+                return *found;
             }
 
             static expected<void> validateIntentStep( const AutomationStep& step )

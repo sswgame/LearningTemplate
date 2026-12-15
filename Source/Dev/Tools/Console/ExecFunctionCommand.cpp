@@ -4,6 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -23,14 +24,10 @@ namespace sw
         /** @brief `exec <object> <function> [argument...]` */
         DevCommandResult runExecCommand( const vector<string>& listArgument )
         {
-            GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-            if ( pObject == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                return DevCommandFailure::make( reply.view() );
-            }
-            return ExecFunctionCommand::run( *pObject, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
+            const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+            if ( found.has_value() == false )
+                return DevCommandFailure::make( toString( found.error() ) );
+            return ExecFunctionCommand::run( **found, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
         }
     } // namespace
 

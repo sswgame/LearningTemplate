@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -41,12 +42,14 @@ namespace sw
                                                    StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
                 if ( bInvalidMoveArguments )
                     return DevCommandFailure::invalidArguments();
-                GameObject*     pObject   = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                SceneComponent* pRootNode = pObject != nullptr ? pObject->getComponent<SceneComponent>() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                SceneComponent* pRootNode = ( *found )->getComponent<SceneComponent>();
                 if ( pRootNode == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "no object named '%#' with a transform in the active scene", listArgument[0] );
+                    reply.appendFormat( "'%#' has no transform", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
                 return pRootNode;
@@ -208,14 +211,12 @@ namespace sw
             {
                 if ( listArgument[1].empty() )
                     return DevCommandFailure::invalidArguments();
-                GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                GameObject* const                        pObject = *found;
                 StringBuilder<constant::buffer::kMax256> reply;
-                if ( pObject == nullptr )
-                {
-                    reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                const optional<TagID> tag = TagRegistry::find( listArgument[1] );
+                const optional<TagID>                    tag = TagRegistry::find( listArgument[1] );
                 if ( tag.has_value() == false )
                 {
                     reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
@@ -361,8 +362,8 @@ namespace sw
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",
                     "Show the streaming load queue: pending cells (priority, distance, stage), HLOD proxies shown, and texture mip requests (priority) with reads in flight",
                     &SceneCommandsInternal::runStreamingQueue );
-    SW_DEV_COMMAND( CameraCut, "camera.cut", "camera.cut", "Mark a cut on the active game camera so the next frame discards temporal history (TAA, motion blur, exposure)",
-                    &SceneCommandsInternal::runCameraCut );
+    SW_DEV_RENDER_STABLE_COMMAND( CameraCut, "camera.cut", "camera.cut", "Mark a cut on the active game camera so the next frame discards temporal history (TAA, motion blur, exposure)",
+                                  &SceneCommandsInternal::runCameraCut );
     SW_DEV_COMMAND( DataLayer, "scene.layer", "scene.layer [<name> <on|off>]", "Turn a data layer of the active scene on or off, or list the active layers", &SceneCommandsInternal::runDataLayer );
     SW_DEV_COMMAND( SubLevel, "scene.sublevel", "scene.sublevel [add <name> <scene> <x> <y> <z> [yaw] | remove <name>]",
                     "Add a scene to the active scene as a runtime sub-level at a position, remove one, or list them with their state", &SceneCommandsInternal::runSubLevel );

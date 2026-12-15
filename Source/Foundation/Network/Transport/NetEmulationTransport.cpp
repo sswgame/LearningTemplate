@@ -28,17 +28,140 @@ namespace sw
             static constexpr float64 kHundredths = 100.0;
 
             /** @brief ` key=value` 를 덧붙입니다. 실수는 0.01 단위로 반올림해 가장 짧게 쓴다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
-            static void appendValue( string& inoutText, const utf8* pKey, float64 value )
+            static void appendValue( string& inoutText, string_view key, float64 value )
             {
                 utf8 arrBuffer[constant::buffer::kMax32];
                 (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, static_cast<float32>( MathUtil::round( value * kHundredths ) / kHundredths ) );
                 if ( inoutText.empty() == false )
                     inoutText += ' ';
-                inoutText += pKey;
+                inoutText += key;
                 inoutText += '=';
                 inoutText += arrBuffer;
             }
+
+            /**
+             * @struct ConditionField
+             * @brief 덮어쓰기 글(`latency=40 lossPercent=2`)의 칸 하나 — 키와 사람 단위(ms · % · KB/s) 값을 조건 칸과 오가는 함수입니다.
+             *        `parseOverrides` 와 `makeOverrideText` 가 이 표 하나를 돈다(두 쪽이 키 글 · 단위 바꾸기를 따로 적지 않는다).
+             */
+            struct ConditionField
+            {
+                string_view _key;
+                float64 ( *_pRead )( const NetEmulationConditions& conditions );
+                void ( *_pWrite )( NetEmulationConditions& conditions, float32 value );
+            };
+
+            template <Duration NetEmulationConditions::* TMember>
+            static float64 readDurationField( const NetEmulationConditions& conditions )
+            {
+                return ( conditions.*TMember ).toSeconds() * constant::time::kMillisecondsPerSecond;
+            }
+            template <Duration NetEmulationConditions::* TMember>
+            static void writeDurationField( NetEmulationConditions& conditions, float32 value )
+            {
+                conditions.*TMember = Duration::fromMilliseconds( static_cast<float64>( value ) );
+            }
+            template <float32 NetEmulationConditions::* TMember>
+            static float64 readPercent( const NetEmulationConditions& conditions )
+            {
+                return static_cast<float64>( conditions.*TMember / kPercent );
+            }
+            template <float32 NetEmulationConditions::* TMember>
+            static void writePercent( NetEmulationConditions& conditions, float32 value )
+            {
+                conditions.*TMember = MathUtil::min( value, 100.0f ) * kPercent;
+            }
+            static float64 readKilobytesPerSecond( const NetEmulationConditions& conditions )
+            {
+                return static_cast<float64>( conditions._bandwidthBytesPerSecond ) / static_cast<float64>( constant::memory::kBytesPerKilobyte );
+            }
+            static void writeKilobytesPerSecond( NetEmulationConditions& conditions, float32 value )
+            {
+                conditions._bandwidthBytesPerSecond = static_cast<int32>( value ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+            }
+
+            /**
+             * @struct ReportField
+             * @brief 보고 줄의 칸 하나 — 키와 그 칸을 쓰는 함수 · 읽는 함수입니다. `NetEmulationReport::makeLine` 과 `tryParseLine` 이 이 표 하나를 돈다.
+             */
+            struct ReportField
+            {
+                string_view _key;
+                void ( *_pAppend )( string& inoutText, string_view key, const NetEmulationReport& report );
+                bool ( *_pParse )( string_view text, NetEmulationReport& outReport );
+            };
+
+            static void appendReportValue( string& inoutText, string_view key, int32 value ) { appendInteger( inoutText, key, value ); }
+            static void appendReportValue( string& inoutText, string_view key, uint64 value ) { appendInteger( inoutText, key, value ); }
+            static void appendReportValue( string& inoutText, string_view key, float32 value ) { appendValue( inoutText, key, static_cast<float64>( value ) ); }
+
+            template <typename TInteger>
+            static void appendInteger( string& inoutText, string_view key, TInteger value )
+            {
+                inoutText += ' ';
+                inoutText += key;
+                inoutText += '=';
+                StringUtil::appendNumber( inoutText, value );
+            }
+
+            [[nodiscard]] static bool parseReportValue( string_view text, int32& outValue ) { return StringUtil::parseInt( text, outValue ); }
+            [[nodiscard]] static bool parseReportValue( string_view text, uint64& outValue ) { return StringUtil::parseUint64( text, outValue ); }
+            [[nodiscard]] static bool parseReportValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
+
+            template <auto TMember>
+            static void appendReportMember( string& inoutText, string_view key, const NetEmulationReport& report )
+            {
+                appendReportValue( inoutText, key, report.*TMember );
+            }
+            template <auto TMember>
+            [[nodiscard]] static bool parseReportMember( string_view text, NetEmulationReport& outReport )
+            {
+                return parseReportValue( text, outReport.*TMember );
+            }
+
+            static const ConditionField* findConditionField( string_view key );
+            static const ReportField*    findReportField( string_view key );
         };
+
+        /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
+        constexpr NetEmulationInternal::ConditionField kArrConditionField[] = {
+            {         "latency", &NetEmulationInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_latency>},
+            {          "jitter",  &NetEmulationInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_jitter>},
+            {     "lossPercent",      &NetEmulationInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationInternal::writePercent<&NetEmulationConditions::_lossRate>},
+            {"duplicatePercent", &NetEmulationInternal::readPercent<&NetEmulationConditions::_duplicateRate>, &NetEmulationInternal::writePercent<&NetEmulationConditions::_duplicateRate>},
+            {  "reorderPercent",   &NetEmulationInternal::readPercent<&NetEmulationConditions::_reorderRate>,   &NetEmulationInternal::writePercent<&NetEmulationConditions::_reorderRate>},
+            {   "bandwidthKBps",                               &NetEmulationInternal::readKilobytesPerSecond,                               &NetEmulationInternal::writeKilobytesPerSecond},
+        };
+
+        /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
+        constexpr NetEmulationInternal::ReportField kArrReportField[] = {
+            {"connections",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_connectionCount>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_connectionCount>},
+            {       "sent",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_sentPacketCount>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_sentPacketCount>},
+            {    "dropped",  &NetEmulationInternal::appendReportMember<&NetEmulationReport::_droppedPacketCount>,  &NetEmulationInternal::parseReportMember<&NetEmulationReport::_droppedPacketCount>},
+            {     "resent",  &NetEmulationInternal::appendReportMember<&NetEmulationReport::_resentMessageCount>,  &NetEmulationInternal::parseReportMember<&NetEmulationReport::_resentMessageCount>},
+            {"lossPercent", &NetEmulationInternal::appendReportMember<&NetEmulationReport::_measuredLossPercent>, &NetEmulationInternal::parseReportMember<&NetEmulationReport::_measuredLossPercent>},
+            {      "rttMs",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_rttMilliseconds>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_rttMilliseconds>},
+        };
+
+        const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )
+        {
+            for ( const ConditionField& field : kArrConditionField )
+            {
+                if ( field._key == key )
+                    return &field;
+            }
+            return nullptr;
+        }
+
+        const NetEmulationInternal::ReportField* NetEmulationInternal::findReportField( string_view key )
+        {
+            for ( const ReportField& field : kArrReportField )
+            {
+                if ( field._key == key )
+                    return &field;
+            }
+            return nullptr;
+        }
     } // namespace
 } // namespace sw
 
@@ -65,35 +188,21 @@ namespace sw
                 failure.emplace( ErrorKind::InvalidArgument, "expected <key>=<non-negative number>", token );
                 return false;
             }
-            if ( key == "latency" )
+            const Internal::ConditionField* pField = Internal::findConditionField( key );
+            if ( pField == nullptr )
             {
-                parsed._latency = Duration::fromMilliseconds( static_cast<float64>( value ) );
-            }
-            else if ( key == "jitter" )
-            {
-                parsed._jitter = Duration::fromMilliseconds( static_cast<float64>( value ) );
-            }
-            else if ( key == "lossPercent" )
-            {
-                parsed._lossRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
-            }
-            else if ( key == "duplicatePercent" )
-            {
-                parsed._duplicateRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
-            }
-            else if ( key == "reorderPercent" )
-            {
-                parsed._reorderRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
-            }
-            else if ( key == "bandwidthKBps" )
-            {
-                parsed._bandwidthBytesPerSecond = static_cast<int32>( value ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
-            }
-            else
-            {
-                failure.emplace( ErrorKind::InvalidArgument, "unknown key (latency, jitter, lossPercent, duplicatePercent, reorderPercent, bandwidthKBps)", key );
+                // 받는 키는 표의 것이다 — 고칠 사람이 볼 수 있게 대상에 함께 적는다.
+                StringBuilder<constant::buffer::kMax256> detail;
+                detail.appendFormat( "%# (", key );
+                for ( const Internal::ConditionField& field : kArrConditionField )
+                {
+                    detail.appendFormat( &field == &kArrConditionField[0] ? "%#" : ", %#", field._key );
+                }
+                detail.append( ")" );
+                failure.emplace( ErrorKind::InvalidArgument, "unknown key", detail.view() );
                 return false;
             }
+            pField->_pWrite( parsed, value );
             return true;
         } );
         if ( failure.has_value() )
@@ -103,34 +212,21 @@ namespace sw
 
     string NetEmulationConditions::makeOverrideText() const
     {
-        using Internal = NetEmulationInternal;
         string text;
-        Internal::appendValue( text, "latency", _latency.toSeconds() * constant::time::kMillisecondsPerSecond );
-        Internal::appendValue( text, "jitter", _jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
-        Internal::appendValue( text, "lossPercent", static_cast<float64>( _lossRate / Internal::kPercent ) );
-        Internal::appendValue( text, "duplicatePercent", static_cast<float64>( _duplicateRate / Internal::kPercent ) );
-        Internal::appendValue( text, "reorderPercent", static_cast<float64>( _reorderRate / Internal::kPercent ) );
-        Internal::appendValue( text, "bandwidthKBps", static_cast<float64>( _bandwidthBytesPerSecond ) / static_cast<float64>( constant::memory::kBytesPerKilobyte ) );
+        for ( const NetEmulationInternal::ConditionField& field : kArrConditionField )
+        {
+            NetEmulationInternal::appendValue( text, field._key, field._pRead( *this ) );
+        }
         return text;
     }
 
     string NetEmulationReport::makeLine() const
     {
-        string                                   text{ kLinePrefix };
-        StringBuilder<constant::buffer::kMax256> textPart4;
-        textPart4.appendFormat( " connections=%#", _connectionCount );
-        text += textPart4.c_str();
-        StringBuilder<constant::buffer::kMax256> textPart3;
-        textPart3.appendFormat( " sent=%#", _sentPacketCount );
-        text += textPart3.c_str();
-        StringBuilder<constant::buffer::kMax256> textPart2;
-        textPart2.appendFormat( " dropped=%#", _droppedPacketCount );
-        text += textPart2.c_str();
-        StringBuilder<constant::buffer::kMax256> textPart;
-        textPart.appendFormat( " resent=%#", _resentMessageCount );
-        text += textPart.c_str();
-        NetEmulationInternal::appendValue( text, "lossPercent", static_cast<float64>( _measuredLossPercent ) );
-        NetEmulationInternal::appendValue( text, "rttMs", static_cast<float64>( _rttMilliseconds ) );
+        string text{ kLinePrefix };
+        for ( const NetEmulationInternal::ReportField& field : kArrReportField )
+        {
+            field._pAppend( text, field._key, *this );
+        }
         return DebugReplyLine::makeFixed( std::move( text ) );
     }
 
@@ -147,20 +243,9 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
                 return true; // 머리 뒤의 다른 글(로그 꼬리)은 건너뛴다
-            if ( key == "connections" )
-                bOk = StringUtil::parseInt( value, parsed._connectionCount );
-            else if ( key == "sent" )
-                bOk = StringUtil::parseUint64( value, parsed._sentPacketCount );
-            else if ( key == "dropped" )
-                bOk = StringUtil::parseUint64( value, parsed._droppedPacketCount );
-            else if ( key == "resent" )
-                bOk = StringUtil::parseUint64( value, parsed._resentMessageCount );
-            else if ( key == "lossPercent" )
-                bOk = StringUtil::parseFloat( value, parsed._measuredLossPercent );
-            else if ( key == "rttMs" )
-                bOk = StringUtil::parseFloat( value, parsed._rttMilliseconds );
-            else
-                bOk = false; // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
+            // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
+            const NetEmulationInternal::ReportField* pField = NetEmulationInternal::findReportField( key );
+            bOk                                             = pField != nullptr && pField->_pParse( value, parsed );
             return bOk;
         } );
         if ( bOk )

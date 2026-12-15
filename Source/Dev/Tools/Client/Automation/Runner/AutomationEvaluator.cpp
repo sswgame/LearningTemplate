@@ -122,7 +122,7 @@ namespace sw
     {
         bool   bMatched = false;
         string message;
-        if ( compareWatch( context, step, bMatched, message ) == false )
+        if ( compareWatch<AutomationExpectParams>( context, step, bMatched, message ) == false )
         {
             context.recordFailure( step, message );
         }
@@ -170,6 +170,7 @@ namespace sw
         return true;
     }
 
+    template <typename TParams>
     bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
@@ -278,12 +279,7 @@ namespace sw
         else if ( step.findAttribute( "isAsset" ) != nullptr )
         {
             // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
-            const bool             bWait = string_view{ step._kind } == "WaitUntil";
-            const expected<string> asset = bWait ? step.readProperties<AutomationWaitUntilParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } )
-                                                       .transform( []( const AutomationWaitUntilParams& params )
-            { return params._isAsset.get(); } )
-                                                 : step.readProperties<AutomationExpectParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } )
-                                                       .transform( []( const AutomationExpectParams& params )
+            const expected<string> asset = step.readProperties<TParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } ).transform( []( const TParams& params )
             { return params._isAsset.get(); } );
             if ( asset.has_value() == false )
             {
@@ -338,12 +334,16 @@ namespace sw
         _listWatch.clear();
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            if ( string_view{ step._kind } != "ExpectVisited" )
+            // 앞 프레임의 값 이력을 읽는 단계(`_bReadsFrameHistory`)의 감시 값을 프레임마다 모은다.
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const string*                     pWatch        = step.findAttribute( "watch" );
+            const bool                        bHistory      = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
+            if ( bHistory == false || pWatch == nullptr )
                 continue;
             const string* pTarget = step.findAttribute( "target" );
             const string* pKey    = step.findAttribute( "key" );
             WatchHistory  watch{};
-            watch._watch  = *step.findAttribute( "watch" );
+            watch._watch  = *pWatch;
             watch._target = pTarget != nullptr ? *pTarget : string();
             watch._key    = pKey != nullptr ? *pKey : string();
             bool bKnown   = false;
@@ -919,4 +919,8 @@ namespace sw
         _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)
         _logCapture.start();
     }
+
+    // 감시 값 단계 둘의 스키마다(`Expect` 는 이 파일, `WaitUntil` 은 실행기가 부른다).
+    template bool AutomationEvaluator::compareWatch<AutomationExpectParams>( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
+    template bool AutomationEvaluator::compareWatch<AutomationWaitUntilParams>( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
 } // namespace sw

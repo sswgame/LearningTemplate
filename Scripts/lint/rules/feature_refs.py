@@ -47,7 +47,7 @@ CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\
 BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\s*(?:public|private|protected)\s+(?:\w+::)*(\w+Component)\b', re.M)
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
 WATCH_PATTERN = re.compile(r'\bSW_AUTOMATION_\w*WATCH\(\s*\w+\s*,\s*"([\w.]+)"[^;]*?\)\s*;?', re.S)
-COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_)?COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
+COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_|RENDER_STABLE_)?COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
 REFLECTED_ENTRY_PATTERN = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')   # 반사 메타데이터 한 덩이(글 안의 괄호는 건너뛴다)
 REFLECTED_KEY_PATTERN = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')   # 설명의 자리 글(`"..."`)은 이름이 아니다
 COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')

@@ -54,14 +54,24 @@ namespace sw
              */
             static bool findQueryPath( const AutomationWatchQuery& query, AutomationWatchValue& outValue, NavPath& outPath )
             {
-                const GameObject*     pStart  = query.findTargetObject();
-                const GameObject*     pEnd    = query._pManager != nullptr ? query._pManager->findGameObjectByName( hashed_string{ query._key } ) : nullptr;
-                const SceneComponent* pFrom   = pStart != nullptr ? pStart->getPrimarySceneComponent() : nullptr;
-                const SceneComponent* pTo     = pEnd != nullptr ? pEnd->getPrimarySceneComponent() : nullptr;
+                const GameObject* pStart = query.findTargetObject();
+                if ( pStart == nullptr )
+                {
+                    outValue.setText( query.getTargetProblem() );
+                    return false;
+                }
+                const expected<const GameObject*> end = AutomationTarget::find( query._pManager, query._key );
+                if ( end.has_value() == false )
+                {
+                    outValue.setText( toString( end.error() ) );
+                    return false;
+                }
+                const SceneComponent* pFrom   = pStart->getPrimarySceneComponent();
+                const SceneComponent* pTo     = ( *end )->getPrimarySceneComponent();
                 const bool            bNoEnds = pFrom == nullptr || pTo == nullptr;
                 if ( bNoEnds )
                 {
-                    outValue.setText( pStart == nullptr ? query.getTargetProblem() : "no end object named by key (with a scene component)" );
+                    outValue.setText( "the target or the key object has no scene component" );
                     return false;
                 }
                 const SceneNavigationSubsystem& navigation = query._pManager->getSubsystem<SceneNavigationSubsystem>();

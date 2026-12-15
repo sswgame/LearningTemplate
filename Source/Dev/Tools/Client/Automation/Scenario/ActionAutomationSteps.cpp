@@ -150,7 +150,12 @@ namespace sw
                 return {};
             }
 
-            [[nodiscard]] static expected<void> preparePressOrRelease( IAutomationStepContext& runner, const AutomationStep& step )
+            [[nodiscard]] static expected<void> preparePress( IAutomationStepContext& runner, const AutomationStep& step ) { return prepareButtonEdge( runner, step, true ); }
+
+            [[nodiscard]] static expected<void> prepareRelease( IAutomationStepContext& runner, const AutomationStep& step ) { return prepareButtonEdge( runner, step, false ); }
+
+            /** @brief `ActionPress`(@p bPressed) · `ActionRelease` 의 몸통입니다. */
+            [[nodiscard]] static expected<void> prepareButtonEdge( IAutomationStepContext& runner, const AutomationStep& step, bool bPressed )
             {
                 const AutomationActionButtonParams   params  = step.readValidatedProperties<AutomationActionButtonParams>();
                 const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &isButtonBinding, "single button" );
@@ -158,7 +163,7 @@ namespace sw
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding = *binding;
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
-                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], string_view{ step._kind } == "ActionPress" ) )
+                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputSlot::toText( pBinding->_arrSlot[0] ) } );
             }
@@ -246,7 +251,7 @@ namespace sw
 
     // 액션 단계는 입력 단계처럼 시작할 때 가상 입력으로 옮겨진다(프레임에 할 일이 없다).
     SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &AutomationActionStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAction ), Simulation );
-    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
-    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
+    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePress ), Simulation );
+    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareRelease ), Simulation );
     SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &AutomationActionStepsInternal::validateAxis, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAxis ), Simulation );
 } // namespace sw

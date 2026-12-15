@@ -36,6 +36,20 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     SW_EXPECT_EQUAL( 4u, listStep[1]._frameIndex );
     SW_EXPECT_EQUAL( 14u, listStep[2]._frameIndex );
     SW_EXPECT_EQUAL( 2u, scenario.findAdvanceSimulationFramesStartingAt( 2 ) ); // 누름 뒤 2 · 3 프레임을 그리지 않고 흘린다
+    SW_EXPECT_EQUAL( string( "Press" ), listStep[0]._kind );                   // 입력 맵이 없으면 슬롯 단계다
+    SW_EXPECT_EQUAL( string( "Release" ), listStep[1]._kind );
+}
+
+// 녹화 출력은 `Saved/Automation/` 아래 이름이 있는 `.scenario.xml` 상대 경로만 받는다.
+SW_TEST_CASE( ScenarioRecorderTest, OutputPathMustBeAScenarioUnderTheAutomationFolder )
+{
+    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/a.scenario.xml" ) );
+    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/Recorded/b.scenario.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/.scenario.xml" ) ); // 이름이 없다
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/AutomationX/a.scenario.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/a.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/../a.scenario.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Other/a.scenario.xml" ) );
 }
 
 SW_TEST_FILE_END()

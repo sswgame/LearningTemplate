@@ -515,15 +515,15 @@ namespace sw
                 const bool bParsed = listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length );
                 if ( bParsed == false || length <= 0.0f )
                     return DevCommandFailure::invalidArguments();
-                GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                if ( pObject == nullptr )
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> missingReply;
-                    missingReply.appendFormat( "surface.probe: no object named '%#' in the active scene", listArgument[0] );
+                    missingReply.appendFormat( "surface.probe: %#", found.error() );
                     return DevCommandFailure::make( missingReply.view() );
                 }
                 SurfaceSample sample;
-                if ( GroundSurfaceComponent::sampleUnder( *pObject, length, sample ) == false )
+                if ( GroundSurfaceComponent::sampleUnder( **found, length, sample ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> missingReply;
                     missingReply.appendFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );

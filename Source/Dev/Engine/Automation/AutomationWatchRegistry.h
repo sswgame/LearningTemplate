@@ -108,6 +108,8 @@ namespace sw
         [[nodiscard]] static expected<GameObject*> find( GameObjectManager* pManager, string_view target );
         /** @brief 위와 같되 const 매니저(감시 질의)에서는 const 오브젝트입니다(`GameObjectManager::findGameObjectByName` 의 상수성). */
         [[nodiscard]] static expected<const GameObject*> find( const GameObjectManager* pManager, string_view target );
+        /** @brief 활성 씬(`engine::findActiveObjectManager`)에서 `find` 합니다. 사람이 적은 이름을 받는 개발 명령 · 감시 값이 쓴다. */
+        [[nodiscard]] static expected<GameObject*> findInActiveScene( string_view target );
         /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
         [[nodiscard]] static AutomationTargetLookup classifyLookupError( const Error& error );
 

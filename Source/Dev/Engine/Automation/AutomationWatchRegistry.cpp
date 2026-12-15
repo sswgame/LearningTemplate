@@ -13,6 +13,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -165,6 +166,11 @@ namespace sw
     expected<const GameObject*> AutomationTarget::find( const GameObjectManager* pManager, string_view target )
     {
         return findIn<const GameObject>( pManager, target );
+    }
+
+    expected<GameObject*> AutomationTarget::findInActiveScene( string_view target )
+    {
+        return find( engine::findActiveObjectManager(), target );
     }
 
     AutomationTargetLookup AutomationTarget::classifyLookupError( const Error& error )

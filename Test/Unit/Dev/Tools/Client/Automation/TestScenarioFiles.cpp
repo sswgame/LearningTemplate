@@ -1,9 +1,11 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
@@ -270,6 +272,60 @@ SW_TEST_CASE( ScenarioFilesTest, FrameAfterScreenshotKnowsItsFrameStartJob )
     SW_EXPECT_EQUAL( 1u, scenario.getSteps()[1]._frameIndex );
     SW_EXPECT_TRUE( scenario.hasFrameStartJobAt( 1, 1 ) );
     SW_EXPECT_FALSE( scenario.hasFrameStartJobAt( 2, 1 ) );
+}
+
+// 실행기 · 시작 검사가 이름으로 가르던 자리(누름 길이 · 통과 끝 · 정착 · 사진 · 로그 선언 · 가리키는 표)를 엔진 단계의 등록이 말한다.
+SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
+{
+    const auto find = []( string_view kind )
+    { return AutomationStepRegistry::find( kind ); };
+    SW_REQUIRE_TRUE( find( "Tap" ) != nullptr && find( "Press" ) != nullptr && find( "Pass" ) != nullptr );
+    SW_EXPECT_TRUE( find( "Tap" )->_bPressDuration );
+    SW_EXPECT_FALSE( find( "Press" )->_bPressDuration );
+    SW_EXPECT_TRUE( find( "Pass" )->_bEndsWithPass );
+    SW_REQUIRE_TRUE( find( "Screenshot" ) != nullptr && find( "WaitRenderStable" ) != nullptr && find( "ExpectImagesDiffer" ) != nullptr );
+    SW_EXPECT_TRUE( find( "Screenshot" )->_bWritesImage );
+    SW_EXPECT_TRUE( find( "ExpectImagesDiffer" )->_bImageComparison );
+    SW_REQUIRE_TRUE( find( "Variable" ) != nullptr && find( "DevCommand" ) != nullptr );
+    SW_EXPECT_TRUE( find( "Variable" )->_reference == AutomationStepReference::GlobalVariable );
+    SW_EXPECT_TRUE( find( "DevCommand" )->_reference == AutomationStepReference::DevCommandLine );
+
+    AutomationStep shot;
+    shot._kind = "Screenshot";
+    shot._listAttribute.push_back( { "file", "a.ppm" } );
+    SW_EXPECT_TRUE( find( "Screenshot" )->needsRenderStable( shot ) ); // 적지 않은 stability 는 Render 다
+    shot._listAttribute.push_back( { "stability", "None" } );
+    SW_EXPECT_FALSE( find( "Screenshot" )->needsRenderStable( shot ) );
+    SW_EXPECT_TRUE( find( "WaitRenderStable" )->needsRenderStable( AutomationStep{} ) );
+
+    SW_REQUIRE_TRUE( find( "ExpectLog" ) != nullptr && find( "ExpectLog" )->_pDeclaredLog != nullptr );
+    AutomationStep expectLog;
+    expectLog._kind = "ExpectLog";
+    expectLog._listAttribute.push_back( { "id", "Test.Declared" } );
+    expectLog._listAttribute.push_back( { "count", "0" } );
+    SW_EXPECT_TRUE( find( "ExpectLog" )->_pDeclaredLog( expectLog ) == nullptr ); // count="0" 은 선언이 아니다
+    expectLog._listAttribute.back()._value = "1";
+    const string* pID = find( "ExpectLog" )->_pDeclaredLog( expectLog );
+    SW_REQUIRE_TRUE( pID != nullptr );
+    SW_EXPECT_EQUAL( string( "Test.Declared" ), *pID );
+
+    // 정착 감시 값 · 정착 개발 명령은 그 등록이 말한다.
+    const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( "Assets.Pending" );
+    SW_REQUIRE_TRUE( pAssets != nullptr );
+    SW_EXPECT_TRUE( pAssets->_bRenderStableOrder );
+    const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
+    SW_REQUIRE_TRUE( pCut != nullptr );
+    SW_EXPECT_TRUE( pCut->_bRenderStableOrder == SW_TRUE );
+}
+
+// `<Load>` 시나리오는 측정 창이 끝낸다 - 통과로 끝내는 단계(`_bEndsWithPass`)를 적으면 읽기가 거절한다.
+SW_TEST_CASE( ScenarioFilesTest, LoadScenarioRejectsAPassingEnd )
+{
+    AutomationScenario scenario;
+    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.load\"><Load clients=\"1\" duration=\"5\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    const expected<void> rejected = scenario.parse( "<Scenario name=\"test.load\"><Load clients=\"1\" duration=\"5\"/><Pass/></Scenario>", "test.scenario.xml" );
+    SW_REQUIRE_FALSE( rejected.has_value() );
+    SW_EXPECT_TRUE( rejected.error().detail().find( "<Pass>" ) != string_view::npos );
 }
 
 SW_TEST_FILE_END()

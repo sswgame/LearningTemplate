@@ -94,15 +94,18 @@ namespace sw::editor
                     outValue.setText( textBuilder.view() );
                     return false;
                 }
-                const GameObject* pObject = pWorld->getObjectManager().findGameObjectByName( hashed_string( string( query._key ) ) );
-                if ( pObject == nullptr || pObject->getPrimarySceneComponent() == nullptr )
+                const expected<GameObject*> found = AutomationTarget::find( &pWorld->getObjectManager(), query._key );
+                if ( found.has_value() == false || ( *found )->getPrimarySceneComponent() == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "world %# has no object '%#'", worldIndex, string( query._key ) );
+                    if ( found.has_value() == false )
+                        textBuilder.appendFormat( "world %#: %#", worldIndex, found.error() );
+                    else
+                        textBuilder.appendFormat( "'%#' in world %# has no scene component", string( query._key ), worldIndex );
                     outValue.setText( textBuilder.view() );
                     return false;
                 }
-                const float3 position = pObject->getPrimarySceneComponent()->getWorldPosition();
+                const float3 position = ( *found )->getPrimarySceneComponent()->getWorldPosition();
                 outValue.setNumber( static_cast<float64>( bX ? position._x : position._z ) );
                 return true;
             }

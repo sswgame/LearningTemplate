@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -37,12 +38,14 @@ namespace sw
             /** @brief 활성 씬에서 이름 @p objectName 의 시작한 장비 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
             static expected<CharacterEquipmentComponent*, DevCommandFailure> findEquipment( const string& objectName )
             {
-                GameObject*                  pObject    = engine::findActiveObject( hashed_string( objectName ) );
-                CharacterEquipmentComponent* pEquipment = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                CharacterEquipmentComponent* pEquipment = ( *found )->getComponent<CharacterEquipmentComponent>();
                 if ( pEquipment == nullptr || pEquipment->isStarted() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no object named '%#' with a started CharacterEquipmentComponent in the active scene", objectName );
+                    replyBuilder.appendFormat( "'%#' has no started CharacterEquipmentComponent", objectName );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pEquipment;

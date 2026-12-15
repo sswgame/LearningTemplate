@@ -25,7 +25,6 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
-#include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
@@ -133,7 +132,7 @@ namespace sw
             }
 
             /**
-             * @brief 이 구성에 없는 단계가 들어 있는 시나리오면 그 첫 단계를 반환합니다. 개발 명령(`DevCommand`)은 Shipping 에서 빠집니다.
+             * @brief 이 구성에 없는 단계가 들어 있는 시나리오면 그 첫 단계를 반환합니다. 개발 명령을 부르는 단계(`AutomationStepReference::DevCommandLine`)는 Shipping 에서 빠집니다.
              * @details 그런 시나리오는 이 구성에서 돌 수 없을 뿐 틀린 것이 아니다. 읽기 오류(11)가 아니라 건너뜀(13)으로 처리한다
              *          (언리얼 자동화 테스트가 구성에 없는 문맥의 테스트를 목록에서 빼는 것과 같다).
              */
@@ -144,7 +143,8 @@ namespace sw
 #else
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    if ( string_view{ step._kind } == AutomationEnvironmentSteps::kDevCommandKind )
+                    const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                    if ( pRegistration != nullptr && pRegistration->_reference == AutomationStepReference::DevCommandLine )
                         return &step;
                 }
                 return nullptr;
@@ -774,14 +774,10 @@ namespace sw
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration != nullptr )
                 limit += pRegistration->_wallBudget;
-            // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWall="30">`)가 더하던 몫이다.
-            // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
-            // 속성 글은 열거로 읽어 견준다(글로 견주면 철자가 `Render` 와 다른 비교 하나가 정착 몫을 빠뜨렸다). 기본값은 인자 구조체의 것 하나다.
-            // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 로그 없이 넘긴다(`tryParseEnum`).
-            const string*                                 pStability = step.findAttribute( "stability" );
-            const optional<AutomationScreenshotStability> stability =
-                pStability != nullptr ? tryParseEnum<AutomationScreenshotStability>( *pStability ) : optional<AutomationScreenshotStability>{ AutomationScreenshotParams{}._stability };
-            if ( string_view{ step._kind } == "Screenshot" && stability == AutomationScreenshotStability::Render )
+            // 렌더 정착을 기다리는 단계(`<WaitRenderStable/>`, `stability="Render"` 인 사진)는 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWall="30">`)가 더하던 몫이다.
+            // 등록의 고정 몫(`withWallBudget`)이 아니라 단계마다 묻는다 — 고정 몫이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다.
+            // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 묻는 함수는 그때 false 다.
+            if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
                 limit += AutomationTimeLimits::kMaxRenderStableWall;
             const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeout" ) != nullptr ||
                                        step.findAttribute( "timeoutWall" ) != nullptr;
@@ -1143,7 +1139,7 @@ namespace sw
     {
         bool                                                    bMatched = false;
         string                                                  message;
-        const bool                                              bHasValue     = _evaluator.compareWatch( *this, step, bMatched, message );
+        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, bMatched, message );
         const bool                                              bReady        = bHasValue && bMatched;
         const expected<AutomationStepArgsUtil::WaitTimeoutArgs> parsedTimeout = AutomationStepArgsUtil::parseWaitTimeout( step );
         if ( parsedTimeout.has_value() == false )
@@ -1254,29 +1250,20 @@ namespace sw
         bool                          bStable  = false;
         for ( size_t index = _run._nextStepIndex + 1; index < listStep.size(); ++index )
         {
-            const AutomationStep& later = listStep[index];
-            const string_view     kind  = later._kind;
-            // 측정 구간과 값 이력은 이 대기의 프레임까지 담는다 — 렌더 정착 뒤에 있어도 그린다.
-            const bool bVisitedRenderWatch = kind == "ExpectVisited" && Internal::usesRenderWatch( later );
-            if ( kind == "EndFrameStats" || bVisitedRenderWatch )
+            const AutomationStep&             later         = listStep[index];
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( later._kind );
+            const bool                        bReadsRender  = Internal::isRenderStep( later ) || Internal::usesRenderWatch( later );
+            // 측정 구간과 값 이력(`_bReadsFrameHistory`)은 이 대기의 프레임까지 담는다 — 렌더를 읽으면 렌더 정착 뒤에 있어도 그린다.
+            const bool bReadsHistory = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
+            if ( bReadsHistory && bReadsRender )
                 return false;
             if ( bStable )
                 continue;
-            if ( kind == "WaitRenderStable" )
-            {
+            // 렌더 정착을 기다리는 단계는 뷰 기록을 새로 쌓고 그린 프레임으로 정착을 센다(`holdForRenderStable`). 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.
+            if ( pRegistration != nullptr && pRegistration->needsRenderStable( later ) )
                 bStable = true;
-            }
-            else if ( kind == "Screenshot" )
-            {
-                // 렌더 정착 사진은 뷰 기록을 새로 쌓고 그린 프레임으로 정착을 센다(`holdForRenderStable`). `Assets` · `None` 은 앞에 그린 기록을 그대로 찍는다.
-                if ( later.readValidatedProperties<AutomationScreenshotParams>()._stability != AutomationScreenshotStability::Render )
-                    return false;
-                bStable = true;
-            }
-            else if ( Internal::isRenderStep( later ) || Internal::usesRenderWatch( later ) )
-            {
+            else if ( bReadsRender )
                 return false;
-            }
         }
         return true;
     }

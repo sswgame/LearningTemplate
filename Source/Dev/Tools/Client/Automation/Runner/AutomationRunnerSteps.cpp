@@ -83,15 +83,40 @@ namespace sw
 
             // --- 엔진 단계의 검사 함수(`AutomationStepValidateFunction`). 속성의 허용 값과 오류 메시지가 여기 있다 -------------
 
-            /** @brief `Press` · `Release` · `Tap` 입니다. `hold` 는 `Tap` 에만 씁니다. */
-            static expected<void> validateSlotStep( const AutomationStep& step )
+            /** @brief `Tap` 입니다(`hold` 를 받는다). */
+            static expected<void> validateTapStep( const AutomationStep& step )
             {
-                if ( string_view{ step._kind } != "Tap" && step.findAttribute( "hold" ) != nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "hold is only for <Tap>" } );
                 const expected<SlotStepArgs> args = parseSlotStep( step );
                 if ( args.has_value() == false )
                     return unexpected( args.error() );
                 return {};
+            }
+
+            /** @brief `Press` · `Release` 입니다. `hold` 는 `Tap` 에만 씁니다. */
+            static expected<void> validatePressOrRelease( const AutomationStep& step )
+            {
+                if ( step.findAttribute( "hold" ) != nullptr )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "hold is only for <Tap>" } );
+                return validateTapStep( step );
+            }
+
+            /** @brief `WaitRenderStable` 은 늘 렌더 정착을 기다린다(`AutomationStepRegistration::_pNeedsRenderStable`). */
+            static bool needsRenderStableAlways( const AutomationStep& /*step*/ ) { return true; }
+
+            /** @brief `Screenshot` 은 `stability="Render"`(기본)일 때 렌더 정착을 기다린다. 속성을 읽지 못하면 false 다(시작 검사가 따로 거절한다). */
+            static bool needsRenderStableForScreenshot( const AutomationStep& step )
+            {
+                const expected<AutomationScreenshotParams> read = step.readProperties<AutomationScreenshotParams>();
+                return read.has_value() && read->_stability == AutomationScreenshotStability::Render;
+            }
+
+            /** @brief `ExpectLog` 의 `id` 는 나올 것이라는 선언이다. `count="0"` 은 "없어야 한다" 는 단언이라 선언이 아니다. */
+            static const string* findDeclaredLog( const AutomationStep& step )
+            {
+                const expected<AutomationExpectLogParams> params  = step.readProperties<AutomationExpectLogParams>();
+                const bool                                bAbsent = params.has_value() && params->_count.has_value() && *params->_count == 0;
+                const string*                             pID     = bAbsent ? nullptr : step.findAttribute( "id" );
+                return pID != nullptr && pID->empty() == false ? pID : nullptr;
             }
 
             /** @brief `name` 이 등록된 전역 변수인지 봅니다. 아니면 그 이름이 대상인 오류입니다. */
@@ -352,21 +377,43 @@ namespace sw
 
         // --- 준비(`AutomationStepPrepareFunction`): 입력 단계는 가상 입력 원천으로 옮긴다. 인자는 검사와 같은 `parse*` 로 읽고, 실패하면 버리지 않고 오류다 ---
 
-        [[nodiscard]] static expected<void> prepareSlotStep( IAutomationStepContext& context, const AutomationStep& step )
+        /** @brief 슬롯 단계의 인자를 읽고, 패드 단추면 그 패드를 먼저 연결합니다. 가상 입력 세션의 패드는 끊긴 채 시작한다(안 하면 단추가 입력 맵에 닿지 않는다). */
+        [[nodiscard]] static expected<AutomationRunnerStepsInternal::SlotStepArgs> prepareSlotArgs( AutomationRunner& runner, const AutomationStep& step )
         {
-            AutomationRunner&                                           runner = asRunner( context );
-            const expected<AutomationRunnerStepsInternal::SlotStepArgs> args   = AutomationRunnerStepsInternal::parseSlotStep( step );
-            if ( args.has_value() == false )
-                return unexpected( args.error() );
-            const string_view kind = step._kind;
-            // 가상 입력 세션의 패드는 끊긴 채 시작한다 — 패드 단추를 누르는 단계는 그 패드를 먼저 연결한다(안 하면 단추가 입력 맵에 닿지 않는다).
-            if ( args->_slot._deviceKind == InputDeviceKind::Gamepad )
+            const expected<AutomationRunnerStepsInternal::SlotStepArgs> args = AutomationRunnerStepsInternal::parseSlotStep( step );
+            if ( args.has_value() && args->_slot._deviceKind == InputDeviceKind::Gamepad )
                 runner._inputScript.addGamepadConnection( step._frameIndex, args->_slot._deviceIndex );
-            const bool bAdded = kind == "Tap" ? runner._inputScript.addTap( step._frameIndex, args->_slot, args->_holdFrameCount )
-                                              : runner._inputScript.addSlot( step._frameIndex, args->_slot, kind == "Press" );
+            return args;
+        }
+
+        [[nodiscard]] static expected<void> validateSlotAdded( bool bAdded )
+        {
             if ( bAdded == false )
                 return unexpected( Error{ ErrorKind::Unsupported, "that slot cannot be pressed (an axis or an unknown device)" } );
             return {};
+        }
+
+        /** @brief `Press` · `Release` 의 몸통입니다. */
+        [[nodiscard]] static expected<void> prepareSlotEdge( IAutomationStepContext& context, const AutomationStep& step, bool bPressed )
+        {
+            AutomationRunner&                                           runner = asRunner( context );
+            const expected<AutomationRunnerStepsInternal::SlotStepArgs> args   = prepareSlotArgs( runner, step );
+            if ( args.has_value() == false )
+                return unexpected( args.error() );
+            return validateSlotAdded( runner._inputScript.addSlot( step._frameIndex, args->_slot, bPressed ) );
+        }
+
+        [[nodiscard]] static expected<void> preparePress( IAutomationStepContext& context, const AutomationStep& step ) { return prepareSlotEdge( context, step, true ); }
+
+        [[nodiscard]] static expected<void> prepareRelease( IAutomationStepContext& context, const AutomationStep& step ) { return prepareSlotEdge( context, step, false ); }
+
+        [[nodiscard]] static expected<void> prepareTap( IAutomationStepContext& context, const AutomationStep& step )
+        {
+            AutomationRunner&                                           runner = asRunner( context );
+            const expected<AutomationRunnerStepsInternal::SlotStepArgs> args   = prepareSlotArgs( runner, step );
+            if ( args.has_value() == false )
+                return unexpected( args.error() );
+            return validateSlotAdded( runner._inputScript.addTap( step._frameIndex, args->_slot, args->_holdFrameCount ) );
         }
 
         [[nodiscard]] static expected<void> prepareWheel( IAutomationStepContext& context, const AutomationStep& step )
@@ -825,32 +872,34 @@ namespace sw
 namespace sw
 {
     // 엔진 단계입니다. 다른 모듈의 단계와 같은 레지스트리에 올라, 같은 이름의 등록은 중복으로 거절됩니다.
-    SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &AutomationRunnerStepsInternal::validateSlotStep, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareSlotStep ), Simulation );
-    SW_AUTOMATION_STEP( runnerRelease, "Release", nullptr, &AutomationRunnerStepsInternal::validateSlotStep, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareSlotStep ), Simulation );
-    SW_AUTOMATION_STEP( runnerTap, "Tap", nullptr, &AutomationRunnerStepsInternal::validateSlotStep, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareSlotStep ), Simulation );
+    SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &AutomationRunnerStepsInternal::validatePressOrRelease, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::preparePress ), Simulation );
+    SW_AUTOMATION_STEP( runnerRelease, "Release", nullptr, &AutomationRunnerStepsInternal::validatePressOrRelease, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareRelease ), Simulation );
+    SW_AUTOMATION_STEP( runnerTap, "Tap", nullptr, &AutomationRunnerStepsInternal::validateTapStep, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTap ).withPressDuration(), Simulation );
     SW_AUTOMATION_STEP( runnerMouseDelta, "MouseDelta", nullptr, &AutomationStep::validateProperties<AutomationAxisPairParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMouseDelta ), Simulation );
     SW_AUTOMATION_STEP( runnerWheel, "Wheel", nullptr, &AutomationStep::validateProperties<AutomationAxisPairParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWheel ), Simulation );
     SW_AUTOMATION_STEP( runnerMousePosition, "MousePosition", nullptr, &AutomationStep::validateProperties<AutomationMousePositionParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareMousePosition ), Simulation );
     SW_AUTOMATION_STEP( runnerTouch, "Touch", nullptr, &AutomationStep::validateProperties<AutomationTouchParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareTouch ), Simulation );
     SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, &AutomationStep::validateProperties<AutomationGamepadAxisParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
     SW_AUTOMATION_STEP( runnerText, "Text", nullptr, &AutomationStep::validateProperties<AutomationTextStepParams>, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
-    SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, &AutomationRunnerStepsInternal::validateVariable, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, &AutomationRunnerStepsInternal::validateVariable, AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
                                &AutomationRunnerStepsInternal::readGlobalVariable, false, true, Simulation );
     SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runExpect, &AutomationRunnerStepsInternal::validateExpect, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, &AutomationRunnerStepsInternal::validateWaitUntil, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ), Simulation );
-    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runExpectVisited, &AutomationRunnerStepsInternal::validateExpectVisited, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runExpectVisited, &AutomationRunnerStepsInternal::validateExpectVisited, AutomationStepDesc{}.withFrameHistory(), Simulation );
     SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runRecord, &AutomationRunnerStepsInternal::validateRecord, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runStore, &AutomationRunnerStepsInternal::validateStore, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runExpectLog, &AutomationRunnerStepsInternal::validateExpectLog, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, &AutomationStep::validateProperties<AutomationScreenshotParams>, AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ), Render );
+    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runExpectLog, &AutomationRunnerStepsInternal::validateExpectLog,
+                        AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerStepsInternal::findDeclaredLog ), Simulation );
+    SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, &AutomationStep::validateProperties<AutomationScreenshotParams>,
+                        AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerStepsInternal::needsRenderStableForScreenshot ).withImageOutput(), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, &AutomationStep::validateProperties<AutomationNoParams>,
-                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withWallBudget( AutomationTimeLimits::kMaxRenderStableWall ), Render );
+                        AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerStepsInternal::needsRenderStableAlways ), Render );
     SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runExpectImage, &AutomationRunnerStepsInternal::validateExpectImage, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, &AutomationRunnerStepsInternal::validateExpectImagesDiffer, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, &AutomationRunnerStepsInternal::validateExpectImagesDiffer, AutomationStepDesc{}.withImageComparison(), Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, &AutomationStep::validateProperties<AutomationCloseWindowParams>, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, &AutomationStep::validateProperties<AutomationExpectExitWithinParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdPass ), Simulation );
+    SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );
     SW_AUTOMATION_STEP( runnerFail, "Fail", &AutomationRunnerEngineSteps::runFail, &AutomationStep::validateProperties<AutomationEndStepParams>, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerSkip, "Skip", &AutomationRunnerEngineSteps::runSkip, &AutomationStep::validateProperties<AutomationEndStepParams>, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerSkipUnless, "SkipUnless", &AutomationRunnerEngineSteps::runSkipUnless, &AutomationStep::validateProperties<AutomationSkipUnlessParams>, AutomationStepDesc{}, Simulation );

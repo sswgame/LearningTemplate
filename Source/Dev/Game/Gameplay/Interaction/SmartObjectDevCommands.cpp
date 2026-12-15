@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/Component/TagContainer.h"
@@ -24,28 +25,38 @@ namespace sw
     {
         struct SmartObjectDevCommandsInternal
         {
-            /** @brief 활성 씬의 이름 붙은 오브젝트에 붙은 스마트 오브젝트입니다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static SmartObjectComponent* findSmartObject( const string& objectName )
+            /** @brief 명령의 두 대상(`<claimant> <object>`)입니다. */
+            struct ClaimTarget
             {
-                GameObject* pOwner = engine::findActiveObject( hashed_string( objectName ) );
-                return pOwner != nullptr ? pOwner->getComponent<SmartObjectComponent>() : nullptr;
-            }
+                const GameObject*     _pClaimant{ nullptr };
+                SmartObjectComponent* _pSmart{ nullptr };
+            };
 
-            /** @brief 명령의 대상(`<claimant> <object>`)이 없다는 답입니다. */
-            static string makeMissingReply( const vector<string>& listArgument )
+            /** @brief 활성 씬에서 두 대상을 고릅니다(`AutomationTarget` 규칙). 못 고르거나 `<object>` 에 스마트 오브젝트가 없으면 그 까닭입니다. */
+            [[nodiscard]] static expected<ClaimTarget, DevCommandFailure> findClaimTarget( const vector<string>& listArgument )
             {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "no object named '%#' or no smart object on '%#'", listArgument[0], listArgument[1] );
-                return string( reply.view() );
+                const expected<GameObject*> claimant = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( claimant.has_value() == false )
+                    return DevCommandFailure::make( toString( claimant.error() ) );
+                const expected<GameObject*> owner = AutomationTarget::findInActiveScene( listArgument[1] );
+                if ( owner.has_value() == false )
+                    return DevCommandFailure::make( toString( owner.error() ) );
+                SmartObjectComponent* pSmart = ( *owner )->getComponent<SmartObjectComponent>();
+                if ( pSmart == nullptr )
+                {
+                    StringBuilder<constant::buffer::kMax256> reply;
+                    reply.appendFormat( "'%#' has no SmartObjectComponent", listArgument[1] );
+                    return DevCommandFailure::make( reply.view() );
+                }
+                return ClaimTarget{ *claimant, pSmart };
             }
 
             /** @brief `smartobject.claim <claimant> <object> <tag>` — 태그에 맞는 빈 슬롯을 차지합니다. */
             static DevCommandResult runClaim( const vector<string>& listArgument )
             {
-                const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
-                if ( pClaimant == nullptr || pSmart == nullptr )
-                    return DevCommandFailure::make( makeMissingReply( listArgument ) );
+                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
+                if ( target.has_value() == false )
+                    return unexpected<DevCommandFailure>( target.error() );
                 const optional<TagID> tag = TagRegistry::find( listArgument[2] );
                 if ( tag.has_value() == false )
                 {
@@ -55,7 +66,7 @@ namespace sw
                 }
                 TagContainer required;
                 required.addTag( *tag );
-                const optional<int32>                    slot = pSmart->claimFreeSlot( *pClaimant, required );
+                const optional<int32>                    slot = target->_pSmart->claimFreeSlot( *target->_pClaimant, required );
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( slot.has_value() )
                     reply.appendFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
@@ -67,11 +78,10 @@ namespace sw
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */
             static DevCommandResult runRelease( const vector<string>& listArgument )
             {
-                const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
-                if ( pClaimant == nullptr || pSmart == nullptr )
-                    return DevCommandFailure::make( makeMissingReply( listArgument ) );
-                return DevCommandReply::ok( pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot" );
+                const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
+                if ( target.has_value() == false )
+                    return unexpected<DevCommandFailure>( target.error() );
+                return DevCommandReply::ok( target->_pSmart->releaseSlot( *target->_pClaimant ) ? "released" : "held no slot" );
             }
         };
     } // namespace

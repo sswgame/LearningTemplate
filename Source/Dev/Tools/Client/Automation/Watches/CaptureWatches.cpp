@@ -51,8 +51,8 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WALL_WATCH( assetsPending, "Assets.Pending", "Meshes still loading, waiting for animation or dithering in, plus textures still loading or uploading and batches waiting for their material PSO (0 = settled)",
-                              &tryGetAssetsPending, &getAssetsActivity, Render );
+    SW_AUTOMATION_RENDER_STABLE_WALL_WATCH( assetsPending, "Assets.Pending", "Meshes still loading, waiting for animation or dithering in, plus textures still loading or uploading and batches waiting for their material PSO (0 = settled)",
+                                            &tryGetAssetsPending, &getAssetsActivity, Render );
     SW_AUTOMATION_WATCH( renderScenarioPresentCapture, "Render.ScenarioPresentCapture",
                          "1 while the scenario keeps the Present capture on (root presentCapture, default true); 0 means only frames that take a picture capture",
                          &tryGetScenarioPresentCapture, Render );

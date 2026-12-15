@@ -94,16 +94,15 @@ namespace sw
             static DevCommandResult runExplain( const vector<string>& listArgument )
             {
                 string                                    replyText;
-                GameObjectManager* const                  pManager = engine::findActiveObjectManager();
-                const GameObject*                         pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( listArgument[0] ) ) : nullptr;
+                const expected<GameObject*>               found = AutomationTarget::findInActiveScene( listArgument[0] );
                 StringBuilder<constant::buffer::kMax1024> reply;
-                if ( pObject == nullptr )
+                if ( found.has_value() == false )
                 {
-                    reply.appendFormat( "lod.explain: no object '%#' in the active scene", listArgument[0] );
+                    reply.appendFormat( "lod.explain: %#", found.error() );
                     return DevCommandFailure::make( reply.view() );
                 }
                 string text;
-                if ( describeObject( *pObject, text ) == false )
+                if ( describeObject( **found, text ) == false )
                 {
                     reply.appendFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );

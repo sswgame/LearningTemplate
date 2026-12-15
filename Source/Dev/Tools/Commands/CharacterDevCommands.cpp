@@ -4,6 +4,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -33,13 +34,16 @@ namespace sw
              */
             static DevCommandResult deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal )
             {
-                GameObject*         pObject  = engine::findActiveObject( hashed_string( objectName ) );
-                RagdollComponent*   pRagdoll = pObject != nullptr ? pObject->getComponent<RagdollComponent>() : nullptr;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                GameObject* const   pObject  = *found;
+                RagdollComponent*   pRagdoll = pObject->getComponent<RagdollComponent>();
                 const PhysicsAsset* pAsset   = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
                 if ( pAsset == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "no object named '%#' with a ragdoll physics asset in the active scene", objectName );
+                    builder.appendFormat( "'%#' has no ragdoll physics asset", objectName );
                     return DevCommandFailure::make( builder.view() );
                 }
                 const hashed_string bone( boneName );
@@ -89,13 +93,15 @@ namespace sw
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
             static DevCommandResult runMoveTo( const vector<string>& listArgument )
             {
-                string                 replyText;
-                GameObject*            pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
-                NavMeshAgentComponent* pAgent  = pObject != nullptr ? pObject->getComponent<NavMeshAgentComponent>() : nullptr;
+                string                      replyText;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( toString( found.error() ) );
+                NavMeshAgentComponent* pAgent = ( *found )->getComponent<NavMeshAgentComponent>();
                 if ( pAgent == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "no object named '%#' with a navmesh agent in the active scene", listArgument[0] );
+                    reply.appendFormat( "'%#' has no navmesh agent", listArgument[0] );
                     replyText.assign( reply.view() );
                     return DevCommandFailure::make( replyText );
                 }
@@ -109,12 +115,14 @@ namespace sw
                 }
                 else
                 {
-                    const GameObject*     pGoal  = engine::findActiveObject( hashed_string( listArgument[1] ) );
-                    const SceneComponent* pScene = pGoal != nullptr ? pGoal->getPrimarySceneComponent() : nullptr;
+                    const expected<GameObject*> goal = AutomationTarget::findInActiveScene( listArgument[1] );
+                    if ( goal.has_value() == false )
+                        return DevCommandFailure::make( toString( goal.error() ) );
+                    const SceneComponent* pScene = ( *goal )->getPrimarySceneComponent();
                     if ( pScene == nullptr )
                     {
                         StringBuilder<constant::buffer::kMax256> reply;
-                        reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[1] );
+                        reply.appendFormat( "'%#' has no scene component", listArgument[1] );
                         replyText.assign( reply.view() );
                         return DevCommandFailure::make( replyText );
                     }
