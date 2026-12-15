@@ -41,19 +41,46 @@ function(sw_read_scenario_launch scenario_path out)
 	set(${out} "${list_argument}" PARENT_SCOPE)
 endfunction()
 
-# 체인 항목 하나 — 시나리오 모두를 백엔드마다 한 프로세스로. 모듈 리로드(이름 `*modulereload`)는 코드 이미지를 갈아 끼우므로 맨 뒤에 둔다 — 그 단계가 무엇을 남겨도 다른 단계에 닿지 않는다.
+# 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`)과 맨 뒤에 둘 시나리오(`_runLast`). 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
+set(scenario_chains_file "${CMAKE_SOURCE_DIR}/Config/Rules/TestSelection/ScenarioChains.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_chains_file}")
+sw_require_json_value(run_last_count "${scenario_chains_file}" LENGTH _runLast)
+set(list_run_last_scenario "")
+if(run_last_count GREATER 0)
+	math(EXPR run_last_index_last "${run_last_count} - 1")
+	foreach(run_last_index RANGE ${run_last_index_last})
+		sw_require_json_value(run_last_path "${scenario_chains_file}" _runLast ${run_last_index})
+		if(NOT EXISTS "${scenario_root}/${run_last_path}")
+			message(FATAL_ERROR "[Scenario] ${scenario_chains_file}: _runLast '${run_last_path}' does not exist - drop or fix the line")
+		endif()
+		list(APPEND list_run_last_scenario "${run_last_path}")
+	endforeach()
+endif()
+
+# 체인 항목 하나 — 시나리오 모두를 백엔드마다 한 프로세스로. 모듈 리로드(선언 표 `_runLast`)는 코드 이미지를 갈아 끼우므로 맨 뒤에 둔다 — 그 단계가 무엇을 남겨도 다른 단계에 닿지 않는다.
 # 첫 단계의 `<Launch>` 는 부모 App 이 자식마다 그 자식의 첫 시나리오에서 읽어 명령줄로 준다(`AutomationPerBackend::makeLaunchArguments` — 게임이 기동하며 그 값을 읽는다). 다음 단계의 값은 세션이 단계를 시작할 때 건다. ARGS 는 App 에 더 줄 인자(`-EnableEditor` …)다.
+# LINUX: Linux 검증(`linux-verify all`)이 도는 체인이다(라벨 `linux-chain`). Linux 골든이 없는 체인(쇼케이스)은 붙이지 않는다.
 function(sw_add_scenario_chain test_name stage_seconds)
-	cmake_parse_arguments(PARSE_ARGV 2 ARG "" "SLOTS;SPLIT" "SCENARIOS;ARGS")
+	cmake_parse_arguments(PARSE_ARGV 2 ARG "LINUX" "SLOTS;SPLIT" "SCENARIOS;ARGS")
 	set(list_scenario ${ARG_SCENARIOS})
 	if(NOT list_scenario)
 		return()
 	endif()
 	list(SORT list_scenario)
-	set(list_reload_scenario ${list_scenario})
-	list(FILTER list_reload_scenario INCLUDE REGEX "modulereload\\.scenario\\.xml$")
-	list(FILTER list_scenario EXCLUDE REGEX "modulereload\\.scenario\\.xml$")
-	list(APPEND list_scenario ${list_reload_scenario})
+	set(list_last_scenario "")
+	foreach(scenario IN LISTS list_scenario)
+		if(scenario IN_LIST list_run_last_scenario)
+			list(APPEND list_last_scenario "${scenario}")
+		endif()
+	endforeach()
+	if(list_last_scenario)
+		list(REMOVE_ITEM list_scenario ${list_last_scenario})
+		list(APPEND list_scenario ${list_last_scenario})
+	endif()
+	set(list_label hostgpu)
+	if(ARG_LINUX)
+		list(APPEND list_label linux-chain)
+	endif()
 	sw_register_scenarios(${list_scenario})
 	list(LENGTH list_scenario stage_count)
 	list(JOIN list_scenario "," scenario_list)
@@ -83,7 +110,7 @@ function(sw_add_scenario_chain test_name stage_seconds)
 	# `-d3ddebug` · `-vulkandebug` 를 주는 것과 같은 자리). 검증 층 오류는 로그 오류라 판정의 로그 게이트에서 진다. 배포 구성에는 검증 층 · 교착 탐지가 컴파일되지 않는다.
 	# 셰이더 요청 기록(`-shader-request-log` — 자식마다 `<체인>.<백엔드>.shaderrequests`): 다음 묶음 검증의 cpu 단계가 이 폴더의 요청만 컴파일해 셰이더 DDC 를 데운다
 	# (Scripts/verify/preflight.sh 의 shader warm — 언리얼 Shader Pipeline Cache 기록 · 유니티 ShaderVariantCollection). 셰이더를 고친 묶음도 시간을 재는 이 체인이 컴파일을 떠안지 않는다.
-	sw_add_app_test(${test_name} LABEL hostgpu TIMEOUT ${chain_timeout}
+	sw_add_app_test(${test_name} LABEL ${list_label} TIMEOUT ${chain_timeout}
 		ARGS ${ARG_ARGS} -scenario=${scenario_list} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
 			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection
 			-shader-request-log=${CMAKE_BINARY_DIR}/Testing/ShaderRequests/${test_name}.shaderrequests
@@ -127,7 +154,6 @@ endif()
 
 # 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Hub 하나다(`cmake/Modules/Config/GenerateConfigConstants.cmake`).
 get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
-set(sequential_scenario_prefixes shooter3d shooter3dreplay) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래). shooter3dreplay 는 사격장을 다시 그리는 리플레이 단계라 사격장과 같이 무겁다
 if(active_game_target)
 	string(TOLOWER "${SW_GAME_NAME}" pack) # 체인 이름(`Scenario.hub`) — 격리 표 · 로그 이름이 이 이름을 쓴다
 	# 게임 팩마다 automation/ — 팩이 늘면 Content/game 폴더가 바뀌어 다시 구성한다(뿌리 훑기는 팩 폴더마다 sw_add_source_tree_root).
@@ -151,13 +177,27 @@ if(active_game_target)
 	# SPLIT independent: 그린 화소 · 기록 · 렌더러 값을 판정하지 않는 시나리오(게임 규칙 · UI 흐름)는 백엔드를 날마다 돌아가며 하나에서만 돈다 — 언리얼은 기능 테스트를 RHI 하나에서, 스크린샷
 	# 테스트만 RHI 마다 돈다(유니티 PlayMode 대 Graphics Test Framework 도 같다). 허브 게임 하나가 모든 시나리오를 안으면서 체인이 길이 × 백엔드 수로 자랐다.
 	# 체인을 샤드로 더 쪼개지 않는다 — 항목이 슬롯을 백엔드 수만큼 쥐어(`PROCESSORS`) 한 기계에서는 샤드가 겹쳐 돌지 못한다(나눌 러너가 있을 때의 일이다).
-	foreach(prefix IN LISTS sequential_scenario_prefixes)
-		set(list_sequential_scenario ${list_scenario})
-		list(FILTER list_sequential_scenario INCLUDE REGEX "/${prefix}_[^/]*$")
-		list(FILTER list_scenario EXCLUDE REGEX "/${prefix}_[^/]*$")
-		sw_add_scenario_chain(Scenario.${pack}.${prefix} 300 SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario})
-	endforeach()
-	sw_add_scenario_chain(Scenario.${pack} 300 SPLIT independent SCENARIOS ${list_scenario})
+	# 차례로 도는 묶음은 선언 표(`_sequentialChains`)가 정한다. 표의 시나리오가 게임 체인이 줍는 것이 아니면(옮겼거나 지웠다) 구성을 세운다.
+	sw_require_json_value(sequential_count "${scenario_chains_file}" LENGTH _sequentialChains)
+	if(sequential_count GREATER 0)
+		math(EXPR sequential_index_last "${sequential_count} - 1")
+		foreach(sequential_index RANGE ${sequential_index_last})
+			sw_require_json_value(sequential_name "${scenario_chains_file}" _sequentialChains ${sequential_index} name)
+			sw_require_json_value(sequential_length "${scenario_chains_file}" LENGTH _sequentialChains ${sequential_index} scenarios)
+			set(list_sequential_scenario "")
+			math(EXPR sequential_scenario_last "${sequential_length} - 1")
+			foreach(sequential_scenario_index RANGE ${sequential_scenario_last})
+				sw_require_json_value(sequential_path "${scenario_chains_file}" _sequentialChains ${sequential_index} scenarios ${sequential_scenario_index})
+				if(NOT sequential_path IN_LIST list_scenario)
+					message(FATAL_ERROR "[Scenario] ${scenario_chains_file}: '${sequential_path}' (${sequential_name}) is not a scenario of the game chain - moved or removed? fix the line")
+				endif()
+				list(APPEND list_sequential_scenario "${sequential_path}")
+			endforeach()
+			list(REMOVE_ITEM list_scenario ${list_sequential_scenario})
+			sw_add_scenario_chain(Scenario.${pack}.${sequential_name} 300 LINUX SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario})
+		endforeach()
+	endif()
+	sw_add_scenario_chain(Scenario.${pack} 300 LINUX SPLIT independent SCENARIOS ${list_scenario})
 
 	# 쇼케이스 — 쇼케이스 씬 하나를 정해진 시각에 찍는 시나리오. 게임 체인과 같은 길(백엔드 넷)이되 제 씬 · 제 골든(`Fixtures/golden/<팩 폴더>/automation/showcase/`)을 두는 묶음이라 따로 항목이 된다.
 	list(TRANSFORM list_automation_dir APPEND "/showcase/*.scenario.xml" OUTPUT_VARIABLE list_showcase_glob)
@@ -212,7 +252,7 @@ if(active_game_target)
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
 		set(sequence_state_dir "${CMAKE_BINARY_DIR}/Testing/StateDir/${pack}.${pair_name}")
 		sw_add_test(${sequence_test_name} LABEL hostgpu TIMEOUT 600
-			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} -DPAIR=${pair_path} -DSTATE_DIR=${sequence_state_dir} "-DSTATE_ARG=-gv_userSettingsFile=${sequence_state_dir}/usersettings.json"
+			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${sequence_state_dir} "-DSTATE_ARG=-gv_userSettingsFile=${sequence_state_dir}/usersettings.json"
 				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/sequence.${pack}.${pair_name}
 				-DLOG_NAME=${sequence_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
 			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
@@ -222,7 +262,7 @@ if(active_game_target)
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/editor/*.scenario.xml" OUTPUT_VARIABLE list_editor_glob)
 		sw_glob_source_tree(list_game_editor_scenario RELATIVE "${scenario_root}" ${list_editor_glob})
-		sw_add_scenario_chain(Scenario.${pack}.editor 120 SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS -EnableEditor)
+		sw_add_scenario_chain(Scenario.${pack}.editor 120 LINUX SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS -EnableEditor)
 	endif()
 endif()
 
@@ -235,7 +275,7 @@ if(TARGET EditorModule)
 	# 편집기 시나리오는 모두 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 첫 씬(gv_firstScene)으로 준다:
 	# 편집기 시작 씬이 비면 게임의 첫 씬을 열고, 단계 사이 초기화도 게임의 첫 씬을 다시 연다 — 편집기 시작 씬(gv_editorStartupScene)만 주면 둘째 단계부터
 	# 팩 시작 맵(지금은 마을 maps/hub)으로 돌아갔다. 시작 맵을 바꾸자 체인 전체가 다른 씬을 봤다(2026-11-21).
-	sw_add_scenario_chain(Scenario.editor 120 SPLIT independent SCENARIOS ${list_editor_scenario} ARGS -EnableEditor -gv_firstScene=game/testbed/maps/editortest.scene.xml)
+	sw_add_scenario_chain(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ARGS -EnableEditor -gv_firstScene=game/testbed/maps/editortest.scene.xml)
 	# 저장된 상태 쌍(`statedir/<묶음>.1` · `.2`) — 끄고 다시 켜면 상태가 돌아오는지가 검사 대상이라 프로세스를 다시 띄우는 것 자체가 필요하다.
 	# 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 잇는다(언리얼이 설정 저장을 에디터 재시작으로 보는 것과 같다). 상태 폴더를 같이 쓰므로 기본 백엔드 하나다.
 	sw_glob_source_tree(list_state_dir_first RELATIVE "${scenario_root}" "${scenario_root}/engine/automation/editor/statedir/*.1.scenario.xml")
@@ -244,7 +284,7 @@ if(TARGET EditorModule)
 		get_filename_component(pair_name "${pair_path}" NAME)
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
 		sw_add_test(Scenario.editor.statedir.${pair_name} LABEL hostgpu TIMEOUT 600
-			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} -DPAIR=${pair_path} -DSTATE_DIR=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}
+			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}
 				"-DSTATE_ARG=-gv_editorStateDir=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}" -DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/statedir.${pair_name} -DEDITOR=ON -DLOG_NAME=Scenario.editor.statedir.${pair_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
 			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()

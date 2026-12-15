@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/ditherappear.scenario.xml",
     "backend": "gl",
     "platform": "windows",
     "commit": "11914cb9ec86c50f01f0864a4270037861011317-dirty",

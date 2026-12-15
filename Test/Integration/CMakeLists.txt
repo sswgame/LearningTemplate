@@ -26,18 +26,18 @@ sw_add_app_test(Import.assets LABEL import TIMEOUT 7200
 set(SW_UNIT_TEST_SHARDS 4 CACHE STRING "단위 테스트를 나눠 돌릴 프로세스 수(App --test --test-shard=i/n)")
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Reports")
 if(SW_UNIT_TEST_SHARDS LESS_EQUAL 1)
-	sw_add_app_test(UnitTests LABEL nogpu TIMEOUT 600 REPORT ARGS --test)
+	sw_add_app_test(UnitTests LABEL nogpu unit TIMEOUT 600 REPORT ARGS --test)
 else()
 	math(EXPR last_shard "${SW_UNIT_TEST_SHARDS} - 1")
 	foreach(shard_index RANGE ${last_shard})
-		sw_add_app_test(UnitTests.${shard_index} LABEL nogpu TIMEOUT 600 REPORT ARGS --test --test-shard=${shard_index}/${SW_UNIT_TEST_SHARDS})
+		sw_add_app_test(UnitTests.${shard_index} LABEL nogpu unit TIMEOUT 600 REPORT ARGS --test --test-shard=${shard_index}/${SW_UNIT_TEST_SHARDS})
 	endforeach()
 endif()
 
 # 작업 폴더에 기대지 않는다(R5) — 루트는 실행 파일 위치로 정하고(`ProcessRoots`), 상대 경로 인자는 기동 때의 작업 폴더로 한 번 절대화한다.
 # 그래서 `Bin` 이 아닌 폴더에서 상대 `-log-file` 로 띄워도 같은 테스트가 돈다(예전에는 작업 폴더에서 위로 `Content` 를 찾았다).
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Logs")
-sw_add_test(UnitTests.OtherWorkingFolder LABEL nogpu TIMEOUT 300
+sw_add_test(UnitTests.OtherWorkingFolder LABEL nogpu unit TIMEOUT 300
 	COMMAND $<TARGET_FILE:App> --test -unattended --test-filter=FileSystemTest.*,AbsolutePathTest.* -log-file=Logs/UnitTests.OtherWorkingFolder.log
 	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Testing")
 
@@ -66,7 +66,7 @@ endforeach()
 if(TARGET EditorModule)
 	# 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 한 번 돈다(예전에는 편집기 체인이 백엔드 넷에서 되풀이했다).
 	# 에디터 화면이 필요한 케이스(태그 `editorApp`)는 빠지고 편집기 체인의 `<EditorSelfTest>` 가 자체 테스트와 함께 돈다.
-	sw_add_app_test(UnitTests.Editor LABEL nogpu TIMEOUT 600 REPORT ARGS --test-editor)
+	sw_add_app_test(UnitTests.Editor LABEL nogpu unit-editor TIMEOUT 600 REPORT ARGS --test-editor)
 
 	# 헤드리스 도구 명령 하나 — 현지화 표가 코드 · 데이터와 맞는지 보고, 도구 실행의 기동 · 종료 길을 지난다(모듈이 내려갈 때 서비스를 찾다 죽던 결함이
 	# 모든 도구 명령에 있었는데 위 항목들은 도구 명령을 돌리지 않아 숨었다). 임포트 검사는 산출물을 커밋하지 않아 새 체크아웃에서 늘 지므로 이것을 고른다.
@@ -176,7 +176,7 @@ if(TARGET OnlineLoadBot)
 	list(APPEND list_online_kit_test_folder "Source/Programs/OnlineLoadBot/") # 봇 자체의 테스트(보내기 방식 · 시나리오 읽기)
 	if(list_online_kit_test_folder)
 		list(JOIN list_online_kit_test_folder "," online_kit_test_source)
-		sw_add_test(UnitTests.OnlineKits LABEL nogpu TIMEOUT 300
+		sw_add_test(UnitTests.OnlineKits LABEL nogpu unit TIMEOUT 300
 			COMMAND $<TARGET_FILE:OnlineLoadBot> -test -unattended -test-source=${online_kit_test_source}
 				-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/UnitTests.OnlineKits.log)
 	endif()
@@ -299,10 +299,16 @@ if(TARGET ReflectionParser)
 		COMMAND $<TARGET_FILE:ReflectionParser> --input nothing.h PROPERTIES WILL_FAIL TRUE)
 endif()
 
-# 임포트 밖의 모든 테스트가 임포트한 산출물을 요구한다(맨 위 `Import.*`).
+# 임포트 밖의 모든 테스트가 임포트한 산출물을 요구한다(맨 위 라벨 `import` 항목). 이름 앞머리로 가르면 이름을 바꾼 임포트 항목이 제 고정 단계를 요구해 순환한다.
 get_property(all_test DIRECTORY PROPERTY TESTS)
-list(FILTER all_test EXCLUDE REGEX "^Import\.")
-set_tests_properties(${all_test} PROPERTIES FIXTURES_REQUIRED ImportedAssets)
+set(list_imported_user_test "")
+foreach(test_name IN LISTS all_test)
+	get_test_property(${test_name} LABELS test_labels)
+	if(NOT "import" IN_LIST test_labels)
+		list(APPEND list_imported_user_test ${test_name})
+	endif()
+endforeach()
+set_tests_properties(${list_imported_user_test} PROPERTIES FIXTURES_REQUIRED ImportedAssets)
 if(SW_CPU_HEAVY_TEST AND TARGET EditorModule)
 	set_tests_properties(Bake.Portraits.DirectX11 Bake.Portraits.DirectX12 Bake.Portraits.Vulkan Bake.Portraits.OpenGL PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()

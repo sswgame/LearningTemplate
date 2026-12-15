@@ -1,0 +1,62 @@
+{
+    "_comment": "시나리오 체인 구성의 선언(Content 기준 경로). _sequentialChains 는 게임 체인에서 떼어 제 체인 Scenario.<팩>.<name> 으로 백엔드를 차례로 도는 시나리오다(GPU 가 무거운 미니게임이라 넷을 함께 돌리면 프레임이 느려져 시한에 닿는다). _runLast 는 체인의 맨 뒤에 두는 시나리오다(모듈 리로드는 코드 이미지를 갈아 끼우므로 그 단계가 남긴 것이 다른 단계에 닿지 않게). 시나리오 이름 · 접두로 고르지 않는다. 가리키는 시나리오가 없거나 그 체인이 줍는 시나리오가 아니면 구성이 선다(Test/Integration/Scenario/CMakeLists.txt).",
+    "_sequentialChains": [
+        {
+            "name": "shooter3d",
+            "scenarios": [
+                "game/shooter3d/automation/shooter3d_camerapresets.scenario.xml",
+                "game/testbed/automation/shooter3d_achievements.scenario.xml",
+                "game/testbed/automation/shooter3d_actions.scenario.xml",
+                "game/testbed/automation/shooter3d_audiolistener.scenario.xml",
+                "game/testbed/automation/shooter3d_autoaim.scenario.xml",
+                "game/testbed/automation/shooter3d_autoplay.scenario.xml",
+                "game/testbed/automation/shooter3d_bodyshapehands.scenario.xml",
+                "game/testbed/automation/shooter3d_bodyviews.scenario.xml",
+                "game/testbed/automation/shooter3d_cameraocclusion.scenario.xml",
+                "game/testbed/automation/shooter3d_cape.scenario.xml",
+                "game/testbed/automation/shooter3d_cctvmonitor.scenario.xml",
+                "game/testbed/automation/shooter3d_crowd.scenario.xml",
+                "game/testbed/automation/shooter3d_devcommands.scenario.xml",
+                "game/testbed/automation/shooter3d_dismemberment.scenario.xml",
+                "game/testbed/automation/shooter3d_effectpool.scenario.xml",
+                "game/testbed/automation/shooter3d_enemydeath.scenario.xml",
+                "game/testbed/automation/shooter3d_firelook.scenario.xml",
+                "game/testbed/automation/shooter3d_footplacement.scenario.xml",
+                "game/testbed/automation/shooter3d_hairshading.scenario.xml",
+                "game/testbed/automation/shooter3d_hitdecalbody.scenario.xml",
+                "game/testbed/automation/shooter3d_hitdecals.scenario.xml",
+                "game/testbed/automation/shooter3d_killcam.scenario.xml",
+                "game/testbed/automation/shooter3d_movingfloor.scenario.xml",
+                "game/testbed/automation/shooter3d_onlinematch.scenario.xml",
+                "game/testbed/automation/shooter3d_onlinesession.scenario.xml",
+                "game/testbed/automation/shooter3d_onlineshop.scenario.xml",
+                "game/testbed/automation/shooter3d_pierce_killcam.scenario.xml",
+                "game/testbed/automation/shooter3d_projectilecombo.scenario.xml",
+                "game/testbed/automation/shooter3d_rainyard.scenario.xml",
+                "game/testbed/automation/shooter3d_rebind.scenario.xml",
+                "game/testbed/automation/shooter3d_slice.scenario.xml",
+                "game/testbed/automation/shooter3d_spatialaudio.scenario.xml",
+                "game/testbed/automation/shooter3d_stridewarping.scenario.xml",
+                "game/testbed/automation/shooter3d_weaponswitch.scenario.xml"
+            ]
+        },
+        {
+            "name": "shooter3dreplay",
+            "scenarios": [
+                "game/testbed/automation/shooter3dreplay_crossbackend.scenario.xml",
+                "game/testbed/automation/shooter3dreplay_freecamera.scenario.xml",
+                "game/testbed/automation/shooter3dreplay_killcam.scenario.xml",
+                "game/testbed/automation/shooter3dreplay_killcamplay.scenario.xml",
+                "game/testbed/automation/shooter3dreplay_roundtrip.scenario.xml",
+                "game/testbed/automation/shooter3dreplay_seek.scenario.xml"
+            ]
+        }
+    ],
+    "_runLast": [
+        "engine/automation/editor/editormodulereload.scenario.xml",
+        "engine/automation/editor/gamemodulereload.scenario.xml",
+        "engine/automation/editor/kitextmodulereload.scenario.xml",
+        "engine/automation/editor/kitmodulereload.scenario.xml",
+        "engine/automation/modulereload.scenario.xml"
+    ]
+}

@@ -1,4 +1,5 @@
 {
+    "scenario": "engine/automation/editor/flowterrain.scenario.xml",
     "backend": "vk",
     "platform": "windows",
     "commit": "9adb37088241d0db1927024f7a7887033f28f816-dirty",

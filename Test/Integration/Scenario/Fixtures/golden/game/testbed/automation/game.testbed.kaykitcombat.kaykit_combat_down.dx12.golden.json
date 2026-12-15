@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/kaykitcombat.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "3791c7bcee5546d31c44b2c51d90354b76f43c2c-dirty",

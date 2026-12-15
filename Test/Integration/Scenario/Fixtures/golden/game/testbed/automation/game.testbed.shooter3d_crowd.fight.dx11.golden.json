@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/shooter3d_crowd.scenario.xml",
     "backend": "dx11",
     "platform": "windows",
     "commit": "72c7cf8f5e3c95eebc0d9944704e63bf2aa3c950-dirty",

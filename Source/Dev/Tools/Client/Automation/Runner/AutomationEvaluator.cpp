@@ -103,6 +103,7 @@ namespace sw
         , _goldenPolicy{ unexpected( Error{ ErrorKind::NotFound, "the golden policy is read when a scenario starts" } ) }
         , _goldenFolderID{}
         , _goldenPrefix{}
+        , _goldenScenarioID{}
         , _listUnhandledLog{}
         , _listAllowedLogID{}
         , _listMetricLine{}
@@ -817,6 +818,7 @@ namespace sw
             _recordingCommit = *commit;
         }
         AutomationGoldenMeta meta;
+        meta._scenarioID              = _goldenScenarioID;
         meta._backendTag              = string( backendTag );
         const string_view platformTag = AutomationGoldenUtil::getPlatformTag();
         meta._platform                = platformTag.empty() ? string( "windows" ) : string( platformTag.substr( 1 ) ); // 앞의 점을 뺀다
@@ -913,10 +915,11 @@ namespace sw
         _listNearLimitGolden.clear();
         _listGoldenSample.clear();
         _recordingCommit.clear();
-        _goldenPolicy    = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
-        _goldenFolderID  = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
-        _goldenPrefix    = scenario.getName();
-        _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)
+        _goldenPolicy     = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
+        _goldenFolderID   = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
+        _goldenPrefix     = scenario.getName();
+        _goldenScenarioID = scenario.getSourcePath();
+        _goldenWriteMode  = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)
         _logCapture.start();
     }
 

@@ -63,7 +63,7 @@
 - 골든과 시나리오 테스트 입력은 `Content/` 가 아니라 `Fixtures/`(이 폴더 아래)에 둔다. 골든은 `Fixtures/golden/<시나리오의 Content 폴더>/` 이고, 실행은 소스 트리에서만 이 폴더를 픽스처 도메인(`fixture/…`, `ContentFolders.json` 의 ScenarioFixture)으로 붙인다. 테스트 기준이라 팩에 굽지 않는다(언리얼 스크린샷 비교도 기준 그림을 프로젝트 `Test/` 아래 둔다). 기록 실행만 `Fixtures/golden/` 에 쓰고 다른 실행은 이 폴더에 쓰지 못한다(`AutomationScratchWorkspace::allowWrite`).
 - 판정은 두 축 · 세 상한이다. 넓고 얕은 차이: 색 거리(R · G · B 차의 합) 12 이상인 화소 비율 ≤ `tolerance`, 평균 거리 ≤ `maxMeanDistance`. 좁고 깊은 차이: 거리 96 이상인 화소가 4 이웃으로 이어진 가장 큰 덩어리 ≤ `maxRegionPixels`. 기본 문턱은 `Config/Dev/DevConfig.json:_goldenImage`(칸이 없으면 이미지 단언이 진다)이고 `<ExpectImage>` 속성이 덮는다.
 - 결과는 `Pass` · `PassNearLimit`(한 축이라도 상한의 `_nearLimitRatio` 를 넘음) · `Fail`(`AutomationGoldenUtil::judge`). 근접은 통과이고 보고 `nearLimitGoldens[]` 와 경고 `Automation.GoldenNearLimit` 로 알린다(로그 게이트가 세지 않는다).
-- `-scenario-update-golden` 은 없거나 · 크기가 다르거나 · 근접이거나 · 진 골든만 다시 쓰고 옆에 메타 `*.golden.json`(커밋 · 백엔드 · 까닭 · 측정값 · 상한)을 쓴다. 보고의 `updatedGoldens` 그림을 확인한 뒤 커밋한다.
+- `-scenario-update-golden` 은 없거나 · 크기가 다르거나 · 근접이거나 · 진 골든만 다시 쓰고 옆에 메타 `*.golden.json`(시나리오 · 커밋 · 백엔드 · 까닭 · 측정값 · 상한)을 쓴다. 스크립트(changed · gpu-release · golden-review · move-asset)는 골든의 시나리오를 메타의 `scenario` 칸으로 고르고, 칸이 없으면 멈춘다. 보고의 `updatedGoldens` 그림을 확인한 뒤 커밋한다.
 - `-scenario-record-missing-golden` 은 없는 골든만 쓰고 그 시나리오는 `MissingBaseline` 으로 진다. 두 깃발을 함께 주면 이미지 단언마다 진다.
 - 기록 모드가 아닌 실행은 보고 `goldenSamples[]` 에 골든마다 측정값과 상한을 남긴다. 실행 사이 흔들림은 `py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]`.
 - 검증 체인 백엔드(쿠킹 표 `scenario_backends`)마다 골든이 있는지는 `ScenarioGoldensTest` 가 본다. 백엔드를 고르는 시나리오(`<SkipUnless>` · `<SwapBackend>`)는 하나 이상이면 된다.
@@ -99,6 +99,7 @@
 | `Scenario.<팩>.load.<이름>` | `load/`(엔진 `engine/automation/load/` 도) — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 적는다.
+- 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Rules/TestSelection/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain( … SLOTS 1 )`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/log_lines.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.

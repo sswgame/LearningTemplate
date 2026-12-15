@@ -174,6 +174,8 @@ namespace sw
         string     text;
         JSONWriter writer( text, AutomationGoldenInternal::kMetaIndent );
         writer.beginObject();
+        writer.key( "scenario" );
+        writer.valueString( meta._scenarioID );
         writer.key( "backend" );
         writer.valueString( meta._backendTag );
         writer.key( "platform" );

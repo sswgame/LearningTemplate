@@ -1,4 +1,5 @@
 {
+    "scenario": "engine/automation/screenrotation.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "de7643ac0fc3ce0c8fcfa2693264e514f8d4c982",

@@ -25,6 +25,8 @@ from common.run_process import ProcessResult  # noqa: E402
 from common.time_limits import read_time_limit_sections  # noqa: E402
 from verify.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  # noqa: E402
 
+CHAINS = ("editor", "hub", "hub.shooter3d")   # 가짜 빌드의 라벨 linux-chain 항목(read_linux_chains)
+
 
 def write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
     """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
@@ -61,7 +63,7 @@ class LinuxVerifyTest(unittest.TestCase):
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "read_head_commit": "abc", "record_failures": None}
+                    "read_head_commit": "abc", "record_failures": None, "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
@@ -97,14 +99,14 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def test_all_records_failed_names_and_only_option(self) -> None:
         """all 은 빌드 뒤 지면 통과하지 못한 이름(unit · server · 체인)을 LINUX_FAILED_TESTS= 줄에 찍고, --only= 는 그 이름만 돈다(preflight --rerun-failed 의 linux 칸)."""
-        every = ["unit", "server", *linux_verify.ALL_CHAINS]
-        self.assertEqual(linux_verify.split_only_option(["--record"]), (["--record"], tuple(every)))
-        self.assertEqual(linux_verify.split_only_option(["--only=editor,unit", "--record"]), (["--record"], ("unit", "editor")), "차례는 all 의 차례")
+        every = ["unit", "server", *CHAINS]
+        self.assertEqual(linux_verify.split_only_option(["--record"], CHAINS), (["--record"], tuple(every)))
+        self.assertEqual(linux_verify.split_only_option(["--only=editor,unit", "--record"], CHAINS), (["--record"], ("unit", "editor")), "차례는 all 의 차례")
         for broken in (["--only=nowhere"], ["--only="]):
             with self.subTest(arguments=broken), self.assertRaises(SystemExit):
-                linux_verify.split_only_option(broken)
+                linux_verify.split_only_option(broken, CHAINS)
         line = self.lines("all", [], run_job=[0, 4])
-        self.assertIn(f"LINUX_FAILED_TESTS=server {' '.join(linux_verify.ALL_CHAINS)}", line, "CPU 일이 지면 돌지 않은 체인도 통과하지 못한 것이다")
+        self.assertIn(f"LINUX_FAILED_TESTS=server {' '.join(CHAINS)}", line, "CPU 일이 지면 돌지 않은 체인도 통과하지 못한 것이다")
         self.assertIn("LINUX_FAILED_TESTS=editor", self.lines("all", [], run_chains=[["editor"]]))
         self.assertFalse(any(text.startswith("LINUX_FAILED_TESTS=") for text in self.lines("all", [], build_clone=7)), "빌드가 지면 이름을 찍지 않는다(칸을 지워 전체를 돈다)")
         with mock.patch.object(linux_verify, "run_job", return_value=0) as run_job, mock.patch.object(linux_verify, "run_chains", return_value=[]) as run_chains:
@@ -112,9 +114,22 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertEqual(run_job.call_count, 1, "고른 CPU 일만")
         self.assertEqual(run_chains.call_args.args[1], ["editor"], "고른 체인만")
 
+    def test_linux_chains_come_from_the_ctest_label(self) -> None:
+        """all 이 도는 체인은 라벨 linux-chain 항목이다 — 손 목록이 아니라 빌드의 ctest 가 정한다."""
+        def shell(tests: list[dict], returncode: int = 0) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess("", returncode, json.dumps({"tests": tests}), "")
+        listed = [{"name": "Scenario.editor", "command": ["App"]}, {"name": "Scenario.hub.shooter3dreplay", "command": ["App"]}, {"name": "Scenario.off"}]
+        with mock.patch.object(linux_verify, "run_in_shell", return_value=shell(listed)) as run_in_shell:
+            self.assertEqual(linux_verify.read_linux_chains(), ("editor", "hub.shooter3dreplay"), "명령이 없는(꺼 둔) 항목은 뺀다")
+        self.assertIn("-L '^linux-chain$'", run_in_shell.call_args.args[0])
+        for broken in (shell([]), shell([{"name": "Other.x", "command": ["App"]}]), shell(listed, returncode=8)):
+            with self.subTest(broken=broken), mock.patch.object(linux_verify, "run_in_shell", return_value=broken), self.assertRaises(SystemExit):
+                linux_verify.read_linux_chains()
+
     def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
         """run_action 과 같되 모든 출력 줄."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None}
+        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None,
+                    "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():

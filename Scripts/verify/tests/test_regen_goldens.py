@@ -18,8 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.content_roots import CONFIG_RELATIVE  # noqa: E402
 from common.golden_names import (  # noqa: E402
-    GOLDEN_ROOT, GoldenImageName, has_scenario_prefix, make_golden_folder, make_golden_id, make_golden_path, make_meta_path, parse_golden_image,
-    parse_mismatched_goldens, parse_recorded_goldens, read_scenario_name_text,
+    GOLDEN_ROOT, GoldenImageName, GoldenMetaError, make_golden_folder, make_golden_id, make_golden_path, make_meta_path, parse_golden_image,
+    parse_mismatched_goldens, parse_recorded_goldens, read_meta_scenario, read_scenario_name_text,
 )
 from common.project_paths import get_project_root  # noqa: E402
 from verify.regen_goldens import make_regen_command, record_mismatched_goldens, resolve_golden  # noqa: E402
@@ -55,8 +55,12 @@ class GoldenNamesTest(unittest.TestCase):
         self.assertEqual(read_scenario_name_text('<Scenario version="0" name="game.p.view">'), "game.p.view")
         self.assertEqual(read_scenario_name_text("<Scenario name = 'editor.e'>"), "editor.e")
         self.assertIsNone(read_scenario_name_text("<Scenario version='0'>"))
-        self.assertTrue(has_scenario_prefix("game.x.a.shot.dx12.ppm", "game.x.a"))
-        self.assertFalse(has_scenario_prefix("game.x.ab.shot.dx12.ppm", "game.x.a"))
+
+    def test_meta_declares_the_scenario(self) -> None:
+        self.assertEqual(read_meta_scenario('{\n    "scenario": "game/x/automation/a.scenario.xml",\n    "backend": "vk"\n}\n', "m"), "game/x/automation/a.scenario.xml")
+        for text in ('{"backend": "vk"}', '{"scenario": ""}', "[]", "not json"):
+            with self.assertRaises(GoldenMetaError, msg=text):
+                read_meta_scenario(text, "m")
 
     def test_mismatch_inside_ppm_name(self) -> None:
         # 이름 안의 `.ppm`(ppmat_)에서 끊으면 없는 파일을 지우고 진 골든은 남는다. 찍은 파일 경로의 공백도 견딘다.

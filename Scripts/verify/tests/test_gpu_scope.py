@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
-from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed, find_golden_scenario,  # noqa: E402
+from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
 from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402
 
@@ -25,13 +25,15 @@ UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
 EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=engine/automation/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editortest.scene.xml"), "", labels=("hostgpu",))
-PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DPAIR={GAME}/automation/sequence/s", "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
+PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
+                                              "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
 LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/netpair/n.scenario.xml",)}
-SCENARIO_NAMES = {f"Content/{GAME}/automation/a.scenario.xml": "game.hub.a", f"Content/{GAME}/automation/b.scenario.xml": "game.hub.b",
-                  "Content/engine/automation/editor/e.scenario.xml": "editor.e"}
+# 골든 → 시나리오(메타의 `scenario` 칸 — golden_names.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
+GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"Content/{GAME}/automation/b.scenario.xml"}
+FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
 # Content 기준 참조 표: a 시나리오 → 숲 씬 → 나무 머티리얼, 편집기 씬 → 바위 머티리얼(편집기 체인이 명령줄로 연다)
 REFERENCES = {
     f"{GAME}/automation/a.scenario.xml": {f"{GAME}/maps/forest.scene.xml"},
@@ -45,7 +47,7 @@ D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/netpair/
 
 
 def scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
-    return decide_scope(list(changed), SCENARIO_NAMES, REFERENCES, ITEMS, NET_TESTS, passed)
+    return decide_scope(list(changed), FIND_SCENARIO, REFERENCES, ITEMS, NET_TESTS, passed)
 
 
 class GpuScopeTest(unittest.TestCase):
@@ -62,8 +64,6 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/rock.material")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
-        self.assertEqual(find_golden_scenario(f"{GOLDEN_ROOT}/engine/automation/editor/editor.e.shot.dx12.ppm", list(SCENARIO_NAMES), SCENARIO_NAMES),
-                         "Content/engine/automation/editor/e.scenario.xml", "골든 앞머리는 파일 줄기가 아니라 <Scenario name> 이다")
         list_run, list_skip, _ = scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
                                        f"Content/{GAME}/automation/netpair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
@@ -85,14 +85,14 @@ class GpuScopeTest(unittest.TestCase):
 
     def test_resume_runs_pending_and_reached_only(self) -> None:
         """앞 실행이 진 항목을 잇는 범위: 단위 · 임포트는 진 것만, 진 체인은 뺄 단계 없이 통째로, 없어진 이름은 뺀다."""
-        list_run, list_skip, _ = decide_scope([f"Content/{GAME}/materials/rock.material"], SCENARIO_NAMES, REFERENCES, ITEMS, NET_TESTS, include_plain=False)
+        list_run, list_skip, _ = decide_scope([f"Content/{GAME}/materials/rock.material"], FIND_SCENARIO, REFERENCES, ITEMS, NET_TESTS, include_plain=False)
         self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
         list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))
-        list_run = decide_scope(["Scripts/verify/gpu_scope.py"], SCENARIO_NAMES, REFERENCES, [unknown], {})[0]
+        list_run = decide_scope(["Scripts/verify/gpu_scope.py"], FIND_SCENARIO, REFERENCES, [unknown], {})[0]
         self.assertEqual(list_run, ["Scenario.mystery"])
 
     def test_changed_passed_items_are_excluded(self) -> None:

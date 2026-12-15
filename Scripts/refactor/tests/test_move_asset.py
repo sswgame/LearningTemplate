@@ -21,13 +21,14 @@ from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
                             is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
-                            rewrite_absorbed_strings, rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
+                            rewrite_absorbed_strings, rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
 
 
 class MoveAssetScenarioRenameTest(unittest.TestCase):
-    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", f"{GOLDEN_ROOT}/game/newpack/old/automation", f"{GOLDEN_ROOT}/game/newpack/automation")
+    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", f"{GOLDEN_ROOT}/game/newpack/old/automation", f"{GOLDEN_ROOT}/game/newpack/automation",
+                            "game/newpack/old/automation/mount.scenario.xml")
 
     def test_the_name_follows_the_file_and_the_pack(self) -> None:
         text = '<Scenario name="game.oldpack.mount" timeoutFrames="9">'
@@ -38,10 +39,21 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
         self.assertIsNone(get_scenario_rename("game/x/data/a.xml", "game/x/data/b.xml", text))
 
     def test_only_its_goldens_move(self) -> None:
+        # 골든의 시나리오는 메타의 `scenario` 칸이 정한다 — 이름이 비슷한 다른 시나리오(mountain)의 골든은 그대로다
         folder = f"{GOLDEN_ROOT}/game/newpack/old/automation/"
-        list_index = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mountain.view.dx11.ppm"]
-        self.assertEqual(list_scenario_golden_renames(list_index, self.RENAME),
-                         [(list_index[0], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.ppm")])
+        list_index = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mount.gallop.dx11.golden.json", folder + "game.oldpack.mountain.view.dx11.ppm"]
+        map_scenario = {list_index[0]: self.RENAME.old_id, list_index[1]: self.RENAME.old_id, list_index[2]: "game/newpack/old/automation/mountain.scenario.xml"}
+        self.assertEqual(list_scenario_golden_renames(list_index, self.RENAME, map_scenario.__getitem__),
+                         [(list_index[0], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.ppm"),
+                          (list_index[1], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.golden.json")])
+        with self.assertRaises(ValueError):   # 메타는 이 시나리오의 것이라는데 이름이 맞지 않는다
+            list_scenario_golden_renames(list_index, self.RENAME, lambda path: self.RENAME.old_id)
+
+    def test_golden_meta_follows_the_scenario(self) -> None:
+        text = '{\n    "scenario": "game/oldpack/automation/mount.scenario.xml",\n    "backend": "dx12"\n}\n'
+        self.assertEqual(rewrite_golden_meta_scenario(text, [("game/oldpack", "game/hub/oldpack", True)]),
+                         (text.replace("game/oldpack/", "game/hub/oldpack/"), 1))
+        self.assertEqual(rewrite_golden_meta_scenario(text, [("game/other", "game/x", True)]), (text, 0))
 
     def test_golden_folder_follows_the_content_folder(self) -> None:
         # 골든은 Content 밖이라 콘텐츠 폴더 옮기기에 들지 않는다 — 그 폴더를 비춘 골든 폴더를 같은 자리로 옮긴다(하위 폴더 포함, 이름이 겹치는 이웃 폴더는 아니다)

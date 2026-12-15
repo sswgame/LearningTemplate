@@ -1,4 +1,5 @@
 {
+    "scenario": "engine/automation/editor/emptyscene.scenario.xml",
     "backend": "vk",
     "platform": "windows",
     "commit": "4421c508010b6d4139f5a9e1c01170982453be7c-dirty",

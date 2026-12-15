@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/postprocess_bloompyramid.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "c9c97f6937f514606c6fe54766e5424b8b6106be",
