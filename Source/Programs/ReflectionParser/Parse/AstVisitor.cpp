@@ -71,7 +71,7 @@ namespace sw
     {
         // 줄 머리에 오는 매크로 전부다(ENUMERATOR 는 열거자 이름 뒤에 온다). `REFLECT_BODY` 도 — 구성마다 StaticType() 이 있다 없다 한다.
         constexpr const utf8* kArrMacroName[] = { annotation::kReflectMacro, annotation::kEnumMacro, annotation::kPropertyMacro,
-                                                  annotation::kFunctionMacro, annotation::kReflectContainerMacro, annotation::kReflectBodyPrefix };
+                                                  annotation::kFunctionMacro, annotation::kReflectContainerMacro, annotation::kReflectBodyMacro };
         for ( const utf8* pMacroName : kArrMacroName )
         {
             if ( StringUtil::startsWith( line, pMacroName ) == false )
@@ -324,7 +324,7 @@ namespace sw
         if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
             return;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( cursor ), "%#() is used in class/struct '%#', but it lacks REFLECT()!",
-                                annotation::kReflectBodyPrefix, CursorReader::makeFullyQualifiedName( cursor ) );
+                                annotation::kReflectBodyMacro, CursorReader::makeFullyQualifiedName( cursor ) );
         markHeaderError( outHeader );
     }
 

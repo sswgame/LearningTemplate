@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/String/StringBuilder.h"
@@ -664,10 +665,10 @@ namespace sw
 
     string_view AnnotationLookup::annotationArgumentText( string_view spelling, string_view prefix )
     {
-        const size_t position = spelling.find( prefix );
-        if ( position == string_view::npos )
-            return {};
-        return spelling.substr( position + prefix.size() );
+        // 철자는 머리 글로 찾은 것(`CursorReader::findAnnotateAttribute` · `readMarker`)만 온다. 머리가 맨 앞에 없으면 부른 쪽의 잘못이다.
+        if ( StringUtil::startsWith( spelling, prefix ) == false )
+            reportFatalError( "애노테이션 '%#' 이 머리 글 '%#' 로 시작하지 않는다 - 머리 글로 찾은 철자만 넘긴다", spelling, prefix );
+        return spelling.substr( prefix.size() );
     }
 
     vector<string> AnnotationLookup::splitAnnotationArgs( string_view args )
@@ -703,13 +704,8 @@ namespace sw
     template <typename TParsed>
     void AnnotationLookup::apply( const string_view annotationSpelling, TParsed& target, vector<string>& outListUnknownToken )
     {
-        const AnnotationScope<TParsed>& scope  = getAnnotationScope<TParsed>();
-        const string_view               prefix = scope._pDesc->_pPrefix;
-        const size_t                    begin  = annotationSpelling.find( prefix );
-        if ( begin == string_view::npos )
-            return;
-
-        for ( const string& token : splitAnnotationArgs( annotationSpelling.substr( begin + prefix.size() ) ) )
+        const AnnotationScope<TParsed>& scope = getAnnotationScope<TParsed>();
+        for ( const string& token : splitAnnotationArgs( annotationArgumentText( annotationSpelling, scope._pDesc->_pPrefix ) ) )
         {
             const size_t                    equalsPosition = token.find( '=' );
             const bool                      bBare          = ( equalsPosition == string::npos );

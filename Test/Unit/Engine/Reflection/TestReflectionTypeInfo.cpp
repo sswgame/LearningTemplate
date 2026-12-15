@@ -73,6 +73,22 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
 static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the FQN" );
 static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
                "anonymous namespace scopes are skipped like the parser FQN" );
+// `typeFqn<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::SampleStatus]" ).isSame( "sw::SampleStatus" ), "template argument name" );
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::Box<sw::(anonymous namespace)::Hidden>]" ).isSame( "sw::Box<sw::Hidden>" ),
+               "anonymous namespace scopes inside template arguments are skipped too" );
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::Delegate<void (int)>]" ).isSame( "sw::Delegate<void (int)>" ),
+               "function types inside template arguments stay whole - two delegates must not share a name" );
+
+/**
+ * @brief [ReflectionTypeRegistryTest] `typeFqn<E>` 은 파서 FQN 과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFqnMatchesTheParserName )
+{
+    SW_EXPECT_TRUE( sw::typeFqn<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
+    SW_EXPECT_TRUE( sw::typeFqn<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
+    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::typeFqn<sw::SampleTestSubject>() ) );
+}
 
 /**
  * @brief [ReflectionTypeRegistryTest] 없는 클래스는 null
@@ -394,6 +410,22 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 }
 
 /**
+ * @brief [ReflectionPropertyInfoTest] `PROPERTY( HandRead )` 는 그 칸의 메타데이터에만 손 읽기 표시를 켠다
+ * @details 자동 읽기가 건너뛸 칸은 칸 이름 목록이 아니라 이 표시로 고른다. 생성기가 표의 멤버 이름(`_bHandRead`)으로 플래그(`kHandRead`)를 지어 싣는다.
+ */
+SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
+{
+    const sw::TypeInfo* pInfo = sw::HandReadSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pInfo );
+    const sw::PropertyInfo* pLayout = pInfo->findProperty( sw::hashed_string( "_layout" ) );
+    const sw::PropertyInfo* pCount  = pInfo->findProperty( sw::hashed_string( "_count" ) );
+    SW_REQUIRE_NOT_NULL( pLayout );
+    SW_REQUIRE_NOT_NULL( pCount );
+    SW_EXPECT_TRUE( pLayout->_metadata->_bHandRead == SW_TRUE );
+    SW_EXPECT_TRUE( pCount->_metadata->_bHandRead == SW_FALSE );
+}
+
+/**
  * @brief [ReflectionPropertyInfoTest] setValue
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
@@ -579,7 +611,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     // 인자 타입의 갈래는 컴파일 때 정해진다 — 원격 호출 · 이벤트 배선이 부를 때마다 이름으로 찾지 않는다.
     static_assert( sw::ReflectTypeOpsOf<int32>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kint32 && sw::ReflectTypeOpsOf<int32>::kOps._bEnum == SW_FALSE );
     static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._bEnum == SW_TRUE );
-    funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", {}, &sw::ReflectTypeOpsOf<int32>::kOps ) );
+    funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", &sw::ReflectTypeOpsOf<int32>::kOps ) );
     funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pInvokeTarget, const sw::TaskArgs& args ) -> sw::TaskValue
     {
         static_cast<InvokableTestSubject*>( pInvokeTarget )->addScore( args.get<int32>( 0 ) );
@@ -629,7 +661,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
     static_assert( sw::ReflectDefaultCtorOf<int32>::kConstruct != nullptr );
 
     static constexpr sw::FunctionParameterDesc kParams[] = {
-        { "delta", "int32", "1", &sw::ReflectTypeOpsOf<int32>::kOps, nullptr },
+        { "delta", "int32", "1", &sw::ReflectTypeOpsOf<int32>::kOps, nullptr, "1" },
     };
     static constexpr sw::FunctionDesc kMethods[] = {
         { "addScore", "addScore", "int32", &sw::ReflectTypeOpsOf<int32>::kOps, kParams, 1u, &MethodTableTestSubject::invokeAddScore, nullptr, sw::FunctionMetadataFlag::kConst },
@@ -643,6 +675,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
     SW_REQUIRE_EQUAL( 1u, method.getParameterCount() );
     SW_EXPECT_EQUAL( sw::string( "delta" ), method._listParameter[0]._name );
     SW_EXPECT_TRUE( method._listParameter[0].hasDefaultValue() );
+    SW_EXPECT_EQUAL( sw::string( "1" ), method._listParameter[0]._defaultArgument );
     SW_EXPECT_TRUE( method._pReturnType != nullptr );
     SW_EXPECT_TRUE( method._metadata->_bConst == SW_TRUE );
 

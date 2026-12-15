@@ -45,6 +45,7 @@ namespace sw
         static constexpr uint32 kRequiredAtRoot = 1u << 13;
         static constexpr uint32 kInheritParent  = 1u << 14;
         static constexpr uint32 kLooseNumber    = 1u << 15;
+        static constexpr uint32 kHandRead       = 1u << 16;
     };
 
     /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */
@@ -154,9 +155,11 @@ namespace sw
     {
         const utf8*           _pName{};                          ///< 선언에 적힌 이름(없으면 "")
         const utf8*           _pTypeName{};                      ///< 정규 타입 이름
-        const utf8*           _pDefaultValue{};                  ///< 기본 인자 식 그대로(없으면 "")
+        const utf8*           _pDefaultValue{};                  ///< 기본 인자 식 그대로(없으면 ""). 보여 주기만 한다
         const ReflectTypeOps* _pType{};                          ///< 이벤트 인자는 nullptr(`EventInfo::setOps` 가 채운다)
         const utf8*           _pHandleTargetTypeName{ nullptr }; ///< 타입 핸들 인자의 대상(아니면 nullptr)
+        /** @brief 파서가 값으로 평가한 기본 인자 글입니다(`FunctionParameterInfo::_defaultArgument`). 빈 글은 그 형식의 기본 생성, nullptr 은 기본 인자 없음이다. */
+        const utf8* _pDefaultArgument{ nullptr };
     };
 
     /** @brief 메서드(또는 생성자) 하나의 서술자 줄입니다 — 프로퍼티의 `PropertyDesc` 와 같은 자리(언리얼 UHT `FClassFunctionLinkInfo`). */

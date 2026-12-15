@@ -70,15 +70,16 @@ namespace sw
         /**
          * @brief 시간 길이(`Duration`) 칸(값 · 컨테이너 원소)이 `PROPERTY( Units = … )` 로 시간 단위를 적었는지 봅니다. 없으면 알리고 false 입니다.
          * @details JSON · XML · 인스펙터 · Min · Max 의 수가 그 단위다(`PropertySerializer::readKeyUnitDuration`). 칸 이름에서 단위를 짐작하지 않는다(언리얼 `ForceUnits`).
+         *          시간 길이인지는 형식 철자가 아니라 정체(`typeidentity::kDuration`)로 본다 — @p valueType 은 칸의 값 형식이다.
          */
-        static bool isDurationUnitDeclared( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+        static bool isDurationUnitDeclared( const ParsedPropertyInfo& prop, CXType valueType, string_view site, string_view owner );
 
         /**
          * @brief 시간 길이 칸의 멤버 이름과 리플렉션 이름(데이터 키)이 단위 낱말(`Seconds` · `Ms` …)로 끝나지 않는지 봅니다. 끝나면 알리고 false 입니다.
          * @details 단위는 `Units` 하나가 정한다. 이름 꼬리는 `Units` 와 어긋나도 아무도 모르고(`Units = ms` 인 `_delay`), 단위를 바꾸면 데이터 키까지 옮겨야 한다.
          *          언리얼 `ForceUnits` 칸도 이름에 단위를 붙이지 않는다.
          */
-        static bool isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+        static bool isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, CXType valueType, string_view site, string_view owner );
 
         /**
          * @brief `PROPERTY( WriteTarget )` 가 `DataPath` 칸(값 하나 · 한 겹 시퀀스)에 붙었는지 봅니다. 다른 칸이면 알리고 false 입니다.

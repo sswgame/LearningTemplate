@@ -223,7 +223,7 @@ namespace sw
                 AttributeSearch* pSearch    = static_cast<AttributeSearch*>( data );
                 const CXString   cxSpelling = clang_getCursorSpelling( cursor );
                 const utf8*      pText      = clang_getCString( cxSpelling );
-                const bool       bMatch     = pText != nullptr && string_view( pText ).find( pSearch->_prefix ) != string_view::npos;
+                const bool       bMatch     = pText != nullptr && StringUtil::startsWith( pText, pSearch->_prefix );
                 if ( bMatch )
                     pSearch->_spelling = pText;
                 clang_disposeString( cxSpelling );
@@ -339,11 +339,142 @@ namespace sw
                 return CXChildVisit_Continue;
             }
 
+            /** @brief 식 자식의 수와 마지막 식 자식입니다(기본 인자 식 · 암시 변환 벗기기). */
+            struct ExpressionChildren
+            {
+                CXCursor _last;
+                uint32   _count;
+            };
+
+            static CXChildVisitResult expressionChildVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_isExpression( clang_getCursorKind( cursor ) ) == 0 )
+                    return CXChildVisit_Continue;
+                ExpressionChildren& children = *static_cast<ExpressionChildren*>( data );
+                children._last               = cursor;
+                ++children._count;
+                return CXChildVisit_Continue;
+            }
+
+            static ExpressionChildren findExpressionChildren( const CXCursor cursor )
+            {
+                ExpressionChildren children{ clang_getNullCursor(), 0 };
+                clang_visitChildren( cursor, expressionChildVisitor, &children );
+                return children;
+            }
+
+            /** @brief 인자 선언 범위에서 괄호 밖 첫 `=` 뒤의 토큰입니다(기본 인자 식). 없으면 비어 있습니다. */
+            static vector<SourceToken> findDefaultArgumentTokens( const CXCursor parameterCursor )
+            {
+                const vector<SourceToken> listToken = tokenizeCursor( parameterCursor );
+                int32                     depth     = 0;
+                for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
+                {
+                    if ( depth == 0 && listToken[tokenIndex]._spelling == "=" )
+                        return vector<SourceToken>( listToken.begin() + static_cast<ptrdiff_t>( tokenIndex + 1 ), listToken.end() );
+                    depth += getBracketDelta( listToken[tokenIndex]._spelling );
+                }
+                return {};
+            }
+
+            /**
+             * @brief clang 이 상수로 평가한 값을 런타임이 읽는 글로 돌려줍니다 — 정수(열거자 · 불리언 포함)는 십진 정수, 실수는 17 자리, 글은 그 바이트. 상수가 아니면 없음입니다.
+             * @details 실수 17 자리는 float64 를 되읽으면 같은 값이다(`float32` 기본값도 넓힌 값이라 줄여도 같다). @p bTextOnly 면 글로 평가될 때만 돌려준다.
+             */
+            static optional<string> evaluateConstant( const CXCursor expression, const bool bTextOnly )
+            {
+                const CXEvalResult result = clang_Cursor_Evaluate( expression );
+                if ( result == nullptr )
+                    return {};
+                optional<string>                        text;
+                StringBuilder<constant::buffer::kMax64> number;
+                const CXEvalResultKind                  kind    = clang_EvalResult_getKind( result );
+                const bool                              bNumber = bTextOnly == false && ( kind == CXEval_Int || kind == CXEval_Float );
+                if ( bNumber && kind == CXEval_Float )
+                    number.appendFormat( "%.17g", clang_EvalResult_getAsDouble( result ) );
+                else if ( bNumber && clang_EvalResult_isUnsignedInt( result ) != 0 )
+                    number.appendFormat( "%#", static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) ) );
+                else if ( bNumber )
+                    number.appendFormat( "%#", static_cast<int64>( clang_EvalResult_getAsLongLong( result ) ) );
+                if ( bNumber )
+                    text = string( number.view() );
+                else if ( kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
+                    text = string( clang_EvalResult_getAsStr( result ) );
+                clang_EvalResult_dispose( result );
+                return text;
+            }
+
+            /** @brief 식 아래에서 clang 이 글로 평가하는 첫 식의 글입니다. 글 리터럴을 받는 형식 변환(`string` 생성)은 바깥 식이 상수가 아니라 안쪽 리터럴을 읽는다. */
+            static CXChildVisitResult stringValueVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_isExpression( clang_getCursorKind( cursor ) ) == 0 )
+                    return CXChildVisit_Recurse;
+                optional<string>& found = *static_cast<optional<string>*>( data );
+                found                   = evaluateConstant( cursor, true );
+                return found.has_value() ? CXChildVisit_Break : CXChildVisit_Recurse;
+            }
+
+            /** @brief 암시 변환 · 임시 객체 묶기(`UnexposedExpr`)와 함수꼴 변환(`T{ … }`)처럼 식 자식이 하나뿐인 감싸기를 벗깁니다. */
+            static CXCursor skipImplicitWrapper( const CXCursor expression )
+            {
+                CXCursor current = expression;
+                while ( true )
+                {
+                    const CXCursorKind       kind      = clang_getCursorKind( current );
+                    const bool               bWrapper  = kind == CXCursor_UnexposedExpr || kind == CXCursor_CXXFunctionalCastExpr;
+                    const ExpressionChildren children  = findExpressionChildren( current );
+                    const bool               bOneChild = children._count == 1;
+                    if ( bWrapper == false || bOneChild == false )
+                        return current;
+                    current = children._last;
+                }
+            }
+
+            /** @brief 식의 정규 형식 철자입니다(const 를 뗀다 — 인자의 `_canonicalTypeName` 과 같은 꼴). */
+            static string makeCanonicalSpelling( const CXCursor expression )
+            {
+                string spelling = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getCursorType( expression ) ) ) );
+                if ( StringUtil::startsWith( spelling, "const " ) )
+                    spelling.erase( 0, 6 );
+                return spelling;
+            }
+
+            /** @brief @p expression 이 @p canonicalTypeName 형식의 인자 없는 생성(`{}` · `T{}` · `T()`)인지 봅니다. 함수 호출(`makeDefault()`)은 아니다. */
+            static bool isDefaultConstruction( const CXCursor expression, const string_view canonicalTypeName )
+            {
+                const CXCursor     inner = skipImplicitWrapper( expression );
+                const CXCursorKind kind  = clang_getCursorKind( inner );
+                if ( makeCanonicalSpelling( inner ) != canonicalTypeName )
+                    return false;
+                if ( kind == CXCursor_InitListExpr )
+                    return findExpressionChildren( inner )._count == 0;
+                const bool bConstructorCall = kind == CXCursor_CallExpr && clang_getCursorKind( clang_getCursorReferenced( inner ) ) == CXCursor_Constructor;
+                return bConstructorCall && clang_Cursor_getNumArguments( inner ) == 0;
+            }
+
+            static CXChildVisitResult unusedAttributeVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_getCursorKind( cursor ) != CXCursor_UnexposedAttr )
+                    return CXChildVisit_Continue;
+                for ( const SourceToken& token : tokenizeCursor( cursor ) )
+                {
+                    for ( const utf8* pSpelling : annotation::kArrUnusedAttribute )
+                    {
+                        if ( token._spelling == pSpelling )
+                        {
+                            *static_cast<bool*>( data ) = true;
+                            return CXChildVisit_Break;
+                        }
+                    }
+                }
+                return CXChildVisit_Continue;
+            }
+
             static CXChildVisitResult bodyMarkerVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
                 if ( clang_getCursorKind( cursor ) != CXCursor_CXXMethod || CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kReflectBodyMarkerFn ) == false )
                     return CXChildVisit_Continue;
-                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyPrefix ).empty() == false;
+                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation ) == annotation::kReflectBodyAnnotation;
                 return CXChildVisit_Break;
             }
         };
@@ -364,15 +495,29 @@ namespace sw
 
     string CursorReader::readDefaultArgument( const CXCursor parameterCursor )
     {
-        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( parameterCursor );
-        int32                                           depth     = 0;
-        for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
+        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );
+        return CursorReaderInternal::joinTokens( listToken, 0, listToken.size() );
+    }
+
+    optional<string> CursorReader::evaluateDefaultArgument( const CXCursor parameterCursor, const string_view canonicalTypeName )
+    {
+        // 기본 인자 식은 인자 선언의 마지막 식 자식이다(앞의 자식은 형식 참조).
+        const CXCursor expression = CursorReaderInternal::findExpressionChildren( parameterCursor )._last;
+        if ( clang_Cursor_isNull( expression ) != 0 )
+            return {};
+        optional<string> value = CursorReaderInternal::evaluateConstant( expression, false );
+        if ( value.has_value() )
+            return value;
+        // 글 리터럴 하나를 받아 인자 형식으로 바꾸는 식(`const string& prefix = "hp"`)은 바깥이 상수가 아니다 — 식이 리터럴 토큰 하나일 때만 안쪽 글을 읽는다.
+        const vector<CursorReaderInternal::SourceToken> listToken       = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );
+        const bool                                      bOneTextLiteral = listToken.size() == 1 && listToken[0]._kind == CXToken_Literal && listToken[0]._spelling.find( '"' ) != string::npos;
+        if ( bOneTextLiteral )
         {
-            const string& spelling = listToken[tokenIndex]._spelling;
-            if ( depth == 0 && spelling == "=" )
-                return CursorReaderInternal::joinTokens( listToken, tokenIndex + 1, listToken.size() );
-            depth += CursorReaderInternal::getBracketDelta( spelling );
+            clang_visitChildren( expression, CursorReaderInternal::stringValueVisitor, &value );
+            return value;
         }
+        if ( CursorReaderInternal::isDefaultConstruction( expression, canonicalTypeName ) )
+            return string();
         return {};
     }
 
@@ -592,6 +737,13 @@ namespace sw
         CursorReaderInternal::AttributeSearch search{ prefix, {} };
         clang_visitChildren( cursor, CursorReaderInternal::attributeSearchVisitor, &search );
         return std::move( search._spelling );
+    }
+
+    bool CursorReader::hasUnusedAttribute( const CXCursor cursor )
+    {
+        bool bUnused = false;
+        clang_visitChildren( cursor, CursorReaderInternal::unusedAttributeVisitor, &bUnused );
+        return bUnused;
     }
 
     string CursorReader::readMarker( const CXCursor cursor, const ReflectAnnotationDesc& desc )

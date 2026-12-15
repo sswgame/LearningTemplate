@@ -56,6 +56,31 @@ SW_TEST_CASE( ReflectionInvokeTest, FunctionInfoCarriesParameterNamesAndDefaults
 }
 
 /**
+ * @brief [ReflectionInvokeTest] 기본 인자는 파서가 값으로 평가해 싣는다 — 실수는 접미사 없는 수, 열거자는 그 값, 글은 따옴표를 벗긴 바이트, 기본 생성은 빈 글
+ * @details 런타임이 C++ 식 글의 끝 글자로 짐작하면 `makeDefault()` 가 기본 생성이 되고 `Mode::Fast` 가 다른 열거형의 같은 이름과 갈리지 않는다.
+ */
+SW_TEST_CASE( ReflectionInvokeTest, DefaultArgumentsAreEvaluatedValues )
+{
+    const sw::FunctionInfo* pHeal      = findInvokeDemoMethod( "heal" );
+    const sw::FunctionInfo* pDescribe  = findInvokeDemoMethod( "describe" );
+    const sw::FunctionInfo* pSetStatus = findInvokeDemoMethod( "setStatus" );
+    const sw::FunctionInfo* pFormat    = findInvokeDemoMethod( "formatName" );
+    SW_REQUIRE_NOT_NULL( pHeal );
+    SW_REQUIRE_NOT_NULL( pDescribe );
+    SW_REQUIRE_NOT_NULL( pSetStatus );
+    SW_REQUIRE_NOT_NULL( pFormat );
+    SW_EXPECT_EQUAL( sw::string( "1.5" ), pHeal->_listParameter[1]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "hp" ), pDescribe->_listParameter[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "1" ), pSetStatus->_listParameter[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "you" ), pFormat->_listParameter[0]._defaultArgument );
+
+    sw::InvokeDemoSubject subject;
+    sw::ReflectedValue    result;
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pFormat, &subject, {}, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "hi:you" ), result.toText() );
+}
+
+/**
  * @brief [ReflectionInvokeTest] 인자는 인자 타입으로 바뀌어 들어가고(글 · 다른 숫자 타입), 빠진 뒤쪽 인자는 기본 인자로 찬다
  */
 SW_TEST_CASE( ReflectionInvokeTest, CallConvertsArgumentsAndFillsDefaults )

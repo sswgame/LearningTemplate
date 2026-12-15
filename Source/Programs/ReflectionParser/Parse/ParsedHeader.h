@@ -32,6 +32,7 @@ namespace sw
         string                          _containerType; ///< VectorWrapper stem
         string                          _typeName;      ///< TypeInfo 이름 (vector, unordered_map, …)
         string                          _elementTypeName;
+        string                          _elementIdentity; ///< 원소 형식의 정체(`CursorReader::getTypeIdentity`). 원소 종류는 이름이 아니라 이것으로 가른다
         string                          _keyTypeName;
         shared_ptr<ParsedContainerNode> _elementNested;
         ContainerKind                   _containerKind;
@@ -45,6 +46,7 @@ namespace sw
             : _containerType{}
             , _typeName{}
             , _elementTypeName{}
+            , _elementIdentity{}
             , _keyTypeName{}
             , _elementNested{ nullptr }
             , _containerKind{ ContainerKind::None }
@@ -299,7 +301,9 @@ namespace sw
         /** @brief 부모 원소를 가리키는 칸입니다(PROPERTY(InheritParent)). */
         uint8 _bInheritParent : 1;
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
-        uint8 _bLooseNumber     : 1;
+        uint8 _bLooseNumber : 1;
+        /** @brief 자동 읽기(`readProperties`)가 건너뛰고 주인의 손 코드가 읽는 칸입니다(PROPERTY(HandRead)). */
+        uint8 _bHandRead        : 1;
         uint8 _bHideInInspector : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
@@ -384,6 +388,7 @@ namespace sw
             , _bRequiredAtRoot{ SW_FALSE }
             , _bInheritParent{ SW_FALSE }
             , _bLooseNumber{ SW_FALSE }
+            , _bHandRead{ SW_FALSE }
             , _bHideInInspector{ SW_FALSE }
             , _bIsAccessor{ SW_FALSE }
             , _bReplicated{ SW_FALSE }
@@ -433,8 +438,13 @@ namespace sw
     {
         string _name;     ///< 선언에 적힌 인자 이름. 이름 없이 적었으면 비어 있다
         string _typeName; ///< 정규 타입 이름(`int32` · `string` · `DamageEvent`) — const · 참조는 벗긴다
-        /** @brief 기본 인자의 C++ 식 그대로(`1.0f` · `"idle"` · `Mode::Fast`). 없으면 비어 있다. 런타임이 글로 읽어 인자 타입으로 바꾼다. */
+        /** @brief 기본 인자의 C++ 식 그대로(`1.0f` · `"idle"` · `Mode::Fast`)입니다. 보여 주기만 한다(문서 · 인스펙터 · 사용법 줄). 없으면 비어 있다. */
         string _defaultValue;
+        /**
+         * @brief 기본 인자를 파서가 값으로 평가한 글입니다(`CursorReader::evaluateDefaultArgument`) — 정수 · 열거자는 십진 정수, 실수는 17 자리, 글은 그 바이트, 기본 생성은 빈 글.
+         *        런타임은 이 글을 인자 형식으로 읽는다(`ReflectionInvoke`). 기본 인자가 없거나 반사 인자로 만들 수 없는 인자면 비어 있다.
+         */
+        string _defaultArgument;
         /**
          * @brief 타입 핸들 인자(`TComponentHandle<T>`)의 대상 `T` 입니다(프로퍼티의 `_handleTargetTypeName` 과 같은 표기). 타입 핸들이 아니면 비어 있다.
          * @details 이때 `_typeName` 은 내장 `ComponentHandle` 로 바꿔 둔다 — 호출 쪽(인스펙터 · 콘솔)은 타입 없는 핸들을 넘기고 호출 썽크가 대상 타입을 확인해 바꾼다.
@@ -479,7 +489,8 @@ namespace sw
         uint8                        _bExec                : 1; ///< 콘솔 `exec` 로 부를 수 있다(`FUNCTION( Exec )`)
         uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
-        [[maybe_unused]] uint8       _reservedReturn       : 6;
+        uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
+        [[maybe_unused]] uint8       _reservedReturn       : 5;
         [[maybe_unused]] uint8       _padding;
 
         ParsedFunctionInfo() noexcept
@@ -508,6 +519,7 @@ namespace sw
             , _bExec{ SW_FALSE }
             , _bReturnsExpected{ SW_FALSE }
             , _bReturnsExpectedVoid{ SW_FALSE }
+            , _bReturnsVoid{ SW_FALSE }
             , _reservedReturn{ 0 }
             , _padding{ 0 }
         {

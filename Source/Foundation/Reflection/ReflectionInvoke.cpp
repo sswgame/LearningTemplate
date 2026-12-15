@@ -54,14 +54,12 @@ namespace sw
                 return isNumericBuiltin( fromBuiltin ) && isNumericBuiltin( toBuiltin );
             }
 
-            /** @brief 빠진 인자를 기본 인자로 채웁니다. 기본 인자가 없거나 읽지 못하면 false 입니다. */
+            /** @brief 빠진 인자를 파서가 평가한 기본값(`FunctionParameterInfo::_defaultArgument`)으로 채웁니다. 빈 글은 그 형식의 기본 생성이다. */
             static ReflectCallResult convertDefault( const FunctionParameterInfo& parameter, TaskValue& outValue )
             {
                 if ( parameter.hasDefaultValue() == false )
                     return ReflectCallResult::MissingArgument;
-                bool                 bDefaultConstruct = false;
-                const string         text              = ReflectedValue::normalizeDefaultLiteral( parameter._defaultValue, bDefaultConstruct );
-                const ReflectedValue source            = bDefaultConstruct ? ReflectedValue{} : ReflectedValue::makeText( text );
+                const ReflectedValue source = parameter._defaultArgument.empty() ? ReflectedValue{} : ReflectedValue::makeText( parameter._defaultArgument );
                 return parameter._pType->_pConvert( source, outValue ) ? ReflectCallResult::Ok : ReflectCallResult::ArgumentMismatch;
             }
         };

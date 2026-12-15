@@ -191,6 +191,11 @@ namespace sw
          *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
          */
         uint8 _bLooseNumber : 1;
+        /**
+         * @brief 주인의 손 코드가 읽는 칸입니다(`PROPERTY( HandRead )`). 리플렉션 자동 읽기(`readProperties`)는 이 칸을 건너뛴다.
+         * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
+         */
+        uint8 _bHandRead : 1;
 
         /** @brief 범위와 플래그를 끈 기본값으로 만듭니다. */
         PropertyMetadata() noexcept;

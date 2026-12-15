@@ -35,7 +35,7 @@ namespace sw::fixture
         vector<int32> _listScratch{};
         PROPERTY( Transient )
         uint8                   _bDirty   : 1;
-        [[maybe_unused]] uint8  _reserved : 7;
+        [[maybe_unused]] uint8  _spare    : 7; // 남는 비트는 이름이 아니라 `[[maybe_unused]]` 비트 필드로 가른다
         const int32*            _pTable{ nullptr };
         const int32             _limit{ 4 };
         shared_ptr<const int32> _pShared{};
