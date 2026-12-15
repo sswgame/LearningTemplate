@@ -88,6 +88,7 @@ namespace sw
                     {408,                 "Request Timeout"},
                     {410,                            "Gone"},
                     {413,               "Content Too Large"},
+                    {421,             "Misdirected Request"},
                     {429,               "Too Many Requests"},
                     {431, "Request Header Fields Too Large"},
                     {500,           "Internal Server Error"},

@@ -136,26 +136,72 @@ SW_TEST_CASE( OpsHTTPEndpointTest, RoutesAndStatusCodes )
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     metrics.registerCounter( "probe_total", "Probe" )->add( 2 );
     string response;
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
     SW_EXPECT_TRUE( StringUtil::startsWith( response, "HTTP/1.1 200 OK\r\n" ) );
     SW_EXPECT_TRUE( response.find( "Content-Type: text/plain; version=0.0.4" ) != string::npos );
     SW_EXPECT_TRUE( response.find( "probe_total 2\n" ) != string::npos );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 틱 없음
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 틱 없음
     health.markTick( MonotonicNanoseconds{} );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz?verbose=1 HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "POST /metrics HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 405 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /nothing HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 404 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz?verbose=1 HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "POST /metrics HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 405 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /nothing HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 404 );
     SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "garbage", metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked", metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 ); // 밀반입 꼴
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\n Authorization: Bearer x", metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 );                        // 접힌 줄
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\nTransfer-Encoding: chunked", metrics, &health, MonotonicNanoseconds{}, {}, response ),
+                     400 ); // 밀반입 꼴
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost\r\n Authorization: Bearer x", metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 ); // 접힌 줄
     const int32 store = health.registerCheck( "service_store", true );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 필수 검사 미확인
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 필수 검사 미확인
     health.setCheck( store, HealthState::Ok, "" );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
     SW_EXPECT_TRUE( response.find( "check service_store ok\n" ) != string::npos );
     health.setDraining( true );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 ); // 비우는 중에도 살아 있다
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 ); // 비우는 중에도 살아 있다
+}
+
+/**
+ * @brief [OpsHTTPEndpointTest] HTTP/1.1 요청은 Host 가 한 줄 있어야 하고(400), 루프백 바인드는 이 기계 이름이 아닌 Host 에 421 로 답한다(DNS 리바인딩)
+ * @details 음성 대조: 사설 주소 바인드는 이름으로 적은 스크레이프 대상을 받는다. 421 은 인증 앞이라 토큰이 있어도 같다.
+ */
+SW_TEST_CASE( OpsHTTPEndpointTest, HostMustNameThisMachineOnALoopbackBind )
+{
+    MetricRegistry        metrics;
+    ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
+    health.markTick( MonotonicNanoseconds{} );
+    metrics.registerCounter( "probe_total", "Probe" )->add( 1 );
+    string response;
+    for ( const string_view local : { string_view{ "GET /healthz HTTP/1.1\r\nHost: localhost:9100" }, string_view{ "GET /healthz HTTP/1.1\r\nHost: 127.0.0.1:9100" },
+                                      string_view{ "GET /healthz HTTP/1.1\r\nHost: [::1]:9100" }, string_view{ "GET /healthz HTTP/1.1\r\nHost: LOCALHOST" },
+                                      string_view{ "GET /healthz HTTP/1.0" } } )
+    {
+        SW_EXPECT_TRUE_MSG( OpsHTTPEndpoint::makeResponse( local, metrics, &health, MonotonicNanoseconds{}, {}, response ) == 200, string( local ).c_str() );
+    }
+    for ( const string_view rebound : { string_view{ "GET /metrics HTTP/1.1\r\nHost: attacker.example" }, string_view{ "GET /metrics HTTP/1.1\r\nHost: attacker.example:9100" },
+                                        string_view{ "GET /metrics HTTP/1.1\r\nHost: 10.0.0.5:9100" }, string_view{ "GET /metrics HTTP/1.0\r\nHost: localhost.attacker.example" } } )
+    {
+        SW_EXPECT_TRUE_MSG( OpsHTTPEndpoint::makeResponse( rebound, metrics, &health, MonotonicNanoseconds{}, {}, response ) == 421, string( rebound ).c_str() );
+        SW_EXPECT_TRUE( response.find( "probe_total" ) == string::npos );
+    }
+    SW_EXPECT_TRUE( StringUtil::startsWith( response, "HTTP/1.1 421 Misdirected Request\r\n" ) );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: attacker.example\r\nAuthorization: Bearer s3cret", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 421 );
+    for ( const string_view bad : { string_view{ "GET /metrics HTTP/1.1" }, string_view{ "GET /metrics HTTP/1.1\r\nHost: localhost\r\nHost: localhost" },
+                                    string_view{ "GET /metrics HTTP/1.1\r\nHost: local host" } } )
+    {
+        SW_EXPECT_TRUE_MSG( OpsHTTPEndpoint::makeResponse( bad, metrics, &health, MonotonicNanoseconds{}, {}, response ) == 400, string( bad ).c_str() );
+    }
+
+    HTTPServerRequest request;
+    request._method          = HTTPMethod::Get;
+    request._path            = "/healthz";
+    HTTPHeader& host         = request._listHeader.emplace_back();
+    host._name               = "Host";
+    host._value              = "gameserver.internal:9100";
+    HTTPServerResponse privateBind;
+    OpsHTTPEndpoint::answer( request, NetAddress::make( 10, 1, 2, 3, 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, privateBind );
+    SW_EXPECT_EQUAL( HTTPConstant::kStatusOk, privateBind._statusCode );
+    HTTPServerResponse loopbackBind;
+    OpsHTTPEndpoint::answer( request, NetAddress::makeLoopback( 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, loopbackBind );
+    SW_EXPECT_EQUAL( HTTPConstant::kStatusMisdirectedRequest, loopbackBind._statusCode );
 }
 
 /**
@@ -169,11 +215,11 @@ SW_TEST_CASE( OpsHTTPEndpointTest, BearerTokenGuardsMetricsAndPublicBinds )
     const int32 store = health.registerCheck( "service_store", true );
     health.setCheck( store, HealthState::Ok, "" );
     string response;
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nAuthorization: Bearer wrong", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nauthorization: Bearer s3cret", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer wrong", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost\r\nauthorization: Bearer s3cret", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1\r\nHost: localhost", metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
     SW_EXPECT_TRUE( response.find( "service_store" ) == string::npos ); // 서비스별 보고는 토큰이 있어야 보인다
 
     SW_EXPECT_TRUE( OpsHTTPEndpoint::isBindAllowedWithoutToken( NetAddress::makeLoopback( 9100 ) ) );
@@ -190,7 +236,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ContentLengthMatchesTheBody )
     MetricRegistry metrics;
     metrics.registerGauge( "g", "G" )->set( 1.5 );
     string response;
-    (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", metrics, nullptr, MonotonicNanoseconds{}, {}, response );
+    SW_REQUIRE_EQUAL( 200, OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost", metrics, nullptr, MonotonicNanoseconds{}, {}, response ) );
     const size_t headEnd = response.find( "\r\n\r\n" );
     SW_REQUIRE_TRUE( headEnd != string::npos );
     const string                           body = response.substr( headEnd + 4 );
@@ -235,7 +281,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
 {
     OpsLoopbackFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
-    rig.send( "GET /metrics HTTP/1.1\r\nHost: x" ); // 빈 줄이 오지 않는다
+    rig.send( "GET /metrics HTTP/1.1\r\nHost: localhost" ); // 빈 줄이 오지 않는다
     rig.poll( 5 );
     rig._clock.advance( OpsLoopbackFixture::kRequestTimeout - Duration::fromMilliseconds( 1 ) );
     rig._endpoint.update();
@@ -259,7 +305,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, TricklingHeadGets408OnTheNextBytes )
     rig.send( "GET /met" );
     rig.poll( 5 );
     rig._clock.advance( OpsLoopbackFixture::kRequestTimeout );
-    rig.send( "rics HTTP/1.1\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
+    rig.send( "rics HTTP/1.1\r\nHost: localhost\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
     rig.poll( 50 );
     const string received = rig._probe.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 408 " ), received.c_str() );
@@ -321,7 +367,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, NetSessionMetricsReachTheMetricsPath )
     const bool bRejectedSeen = test::waitUntil( [&session, &metrics, &response]()
     {
         session.update(); // 네트워크 스레드가 센 것을 게임 스레드가 지표로 옮긴다
-        (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", metrics, nullptr, MonotonicNanoseconds{}, {}, response );
+        (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost", metrics, nullptr, MonotonicNanoseconds{}, {}, response );
         return response.find( "net_rejected_packets_total{shard=\"0\"} 1\n" ) != string::npos;
     } );
     SW_EXPECT_TRUE_MSG( bRejectedSeen, response.c_str() );

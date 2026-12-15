@@ -149,6 +149,18 @@ SW_TEST_CASE( WebSocketProtocolTest, AcceptKeyAndUpgradeRequest )
     SW_EXPECT_TRUE( clientKey == "dGhlIHNhbXBsZSBub25jZQ==" );
     SW_EXPECT_FALSE( WebSocketProtocol::parseUpgradeRequest( "GET / HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n", clientKey ) );
     SW_EXPECT_FALSE( WebSocketProtocol::parseUpgradeRequest( "GET / HTTP/1.1\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n", clientKey ) );
+    // Host 는 한 줄이어야 한다(RFC 6455 4.2.1 · RFC 9112 3.2). 나머지가 다 맞아도 없거나 비었거나 두 줄이면 거절한다.
+    constexpr string_view kRest = "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
+    for ( const string_view hostLines : { string_view{ "" }, string_view{ "Host:\r\n" }, string_view{ "Host: a.test\r\nHost: b.test\r\n" } } )
+    {
+        string request = "GET / HTTP/1.1\r\n";
+        request.append( hostLines.data(), hostLines.size() );
+        request.append( kRest.data(), kRest.size() );
+        SW_EXPECT_TRUE_MSG( WebSocketProtocol::parseUpgradeRequest( request, clientKey ) == false, request.c_str() );
+    }
+    string withHost = "GET / HTTP/1.1\r\nHost: a.test\r\n";
+    withHost.append( kRest.data(), kRest.size() );
+    SW_EXPECT_TRUE( WebSocketProtocol::parseUpgradeRequest( withHost, clientKey ) ); // 음성 대조: 같은 요청에 Host 만 있으면 받는다
 }
 
 /** @brief [WebSocketProtocolTest] 해독기는 가리지 않은 클라이언트 프레임 · 조각난 제어 프레임 · 상한을 넘는 길이를 거절하고, 둘로 나뉘어 온 프레임은 기다렸다 읽는다. */

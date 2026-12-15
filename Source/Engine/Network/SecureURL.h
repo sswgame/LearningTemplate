@@ -30,6 +30,11 @@ namespace sw
          */
         [[nodiscard]] static bool parse( string_view url, HTTPAddress& outAddress );
         /**
+         * @brief `호스트[:포트]` 를 @p inoutAddress 의 `_host` · `_port` 로 읽습니다. 포트가 없으면 `_port` 는 그대로입니다. 규칙은 `parse` 의 출처 부분과 같다.
+         * @details 서버가 받은 요청의 `Host` 값(RFC 9110 7.2, `uri-host [ ":" port ]`)도 이것으로 본다. 이름 글자는 `isWritable` 의 호스트 규칙이라 RFC 3986 reg-name 보다 좁다.
+         */
+        [[nodiscard]] static bool parseAuthority( string_view authority, HTTPAddress& inoutAddress );
+        /**
          * @brief 요청 줄 · `Host` 머리에 그대로 써도 되면 true 입니다: 경로에 공백 · 제어 문자(0x00~0x20, 0x7F)가 없고, 호스트가 영숫자 · `-` · `.` · `_` · (IPv6 의) `:` 뿐이다.
          * @details 칸이 열려 있어 `parse` 뒤에 바뀔 수 있으므로 쓰는 쪽(`HTTPClientRequest::write`)이 한 번 더 본다. CR LF 가 지나가면 요청 줄 뒤에 머리나 두 번째 요청이 끼어든다.
          */

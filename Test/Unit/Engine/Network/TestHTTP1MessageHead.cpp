@@ -68,13 +68,13 @@ SW_TEST_CASE( HTTP1MessageHeadTest, RejectsRequestSmugglingShapes )
 SW_TEST_CASE( HTTP1MessageHeadTest, FramingFollowsTheHeaders )
 {
     HTTP1MessageHead head;
-    SW_REQUIRE_TRUE( parseRequest( "POST /token?x=1 HTTP/1.1\r\ncontent-length: 2\r\nCONTENT-LENGTH:2  ", head ) );
+    SW_REQUIRE_TRUE( parseRequest( "POST /token?x=1 HTTP/1.1\r\nHost: a.test\r\ncontent-length: 2\r\nCONTENT-LENGTH:2  ", head ) );
     SW_EXPECT_TRUE( head._framing == HTTPBodyFraming::ContentLength );
     SW_EXPECT_EQUAL( uint64( 2 ), head._contentLength );
     SW_EXPECT_TRUE( head._method == "POST" );
     SW_EXPECT_TRUE( head._target == "/token?x=1" );
 
-    SW_REQUIRE_TRUE( parseRequest( "POST / HTTP/1.1\r\nTransfer-Encoding: Chunked", head ) );
+    SW_REQUIRE_TRUE( parseRequest( "POST / HTTP/1.1\r\nhost: a.test\r\nTransfer-Encoding: Chunked", head ) );
     SW_EXPECT_TRUE( head._framing == HTTPBodyFraming::Chunked );
     SW_REQUIRE_TRUE( parseRequest( "GET / HTTP/1.0", head ) );
     SW_EXPECT_TRUE( head._framing == HTTPBodyFraming::None );
@@ -115,7 +115,7 @@ SW_TEST_CASE( HTTP1MessageHeadTest, StartLineGrammar )
         SW_EXPECT_TRUE_MSG( parseResponse( bad, head ) == false, string( bad ).c_str() );
     }
     SW_EXPECT_TRUE( parseResponse( "HTTP/1.0 200", head ) );
-    SW_EXPECT_TRUE( parseRequest( "DELETE /x HTTP/1.1", head ) && head._method == "DELETE" ); // 방법을 받을지는 쓰는 쪽이 정한다
+    SW_EXPECT_TRUE( parseRequest( "DELETE /x HTTP/1.1\r\nHost: a.test", head ) && head._method == "DELETE" ); // 방법을 받을지는 쓰는 쪽이 정한다
 
     constexpr char arrNulValue[] = "GET / HTTP/1.1\r\nX: a\0b"; // 글 리터럴 그대로면 NUL 에서 끊긴다
     for ( const string_view bad : {
@@ -127,6 +127,39 @@ SW_TEST_CASE( HTTP1MessageHeadTest, StartLineGrammar )
     {
         SW_EXPECT_FALSE( parseRequest( bad, head ) );
     }
+}
+
+/**
+ * @brief [HTTP1MessageHeadTest] HTTP/1.1 요청은 `호스트[:포트]` 꼴의 Host 가 꼭 한 줄 있어야 한다(RFC 9112 3.2). HTTP/1.0 · 응답은 없어도 된다
+ * @details 두 줄이면 앞단과 이 서버가 서로 다른 Host 로 라우팅 · 검사할 수 있다.
+ */
+SW_TEST_CASE( HTTP1MessageHeadTest, RequestHostIsRequiredOnceAndWellFormed )
+{
+    HTTP1MessageHead head;
+    for ( const string_view good : { string_view{ "GET / HTTP/1.1\r\nHost: a.test" }, string_view{ "GET / HTTP/1.1\r\nHOST: 127.0.0.1:9100" },
+                                     string_view{ "GET / HTTP/1.1\r\nhost: [::1]:9100" }, string_view{ "GET / HTTP/1.1\r\nHost:  localhost \t" },
+                                     string_view{ "GET / HTTP/1.0" } } )
+    {
+        SW_EXPECT_TRUE_MSG( parseRequest( good, head ), string( good ).c_str() );
+    }
+    for ( const string_view bad : {
+              string_view{ "GET / HTTP/1.1" },                                    // 없다
+              string_view{ "GET / HTTP/1.1\r\nX-Host: a.test" },                  // 다른 이름
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test" },    // 두 줄
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test\r\nhost: a.test" },    // 같은 값이어도 두 줄
+              string_view{ "GET / HTTP/1.1\r\nHost:" },                           // 빈 값
+              string_view{ "GET / HTTP/1.1\r\nHost: user@a.test" },               // 사용자 정보
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test:99999" },              // 포트 범위 밖
+              string_view{ "GET / HTTP/1.1\r\nHost: a.test:x" },                  // 포트가 숫자가 아니다
+              string_view{ "GET / HTTP/1.1\r\nHost: a test" },                    // 이름 글자가 아니다
+              string_view{ "GET / HTTP/1.1\r\nHost: ::1" },                       // 대괄호 없는 IPv6
+              string_view{ "GET / HTTP/1.0\r\nHost: a.test\r\nHost: b.test" },    // HTTP/1.0 도 두 줄은 거절
+          } )
+    {
+        SW_EXPECT_TRUE_MSG( parseRequest( bad, head ) == false, string( bad ).c_str() );
+        SW_EXPECT_TRUE_MSG( head._pError != nullptr, string( bad ).c_str() );
+    }
+    SW_EXPECT_TRUE( parseResponse( "HTTP/1.1 200 OK\r\nHost: a.test\r\nHost: b.test", head ) ); // 응답의 Host 는 뜻이 없다
 }
 
 /**

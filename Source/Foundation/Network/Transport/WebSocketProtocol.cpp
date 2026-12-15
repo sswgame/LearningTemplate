@@ -151,10 +151,12 @@ namespace sw
     {
         if ( StringUtil::startsWith( request, kRequestPrefix ) == false )
             return false;
-        bool bUpgrade    = false;
-        bool bConnection = false;
-        bool bVersion    = false;
-        bool bFirstLine  = true;
+        bool  bUpgrade    = false;
+        bool  bConnection = false;
+        bool  bVersion    = false;
+        bool  bFirstLine  = true;
+        bool  bHostValue  = false;
+        int32 hostCount   = 0;
         outClientKey.clear();
         StringUtil::forEachLine( request,
                                  [&]( string_view line )
@@ -168,6 +170,12 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( line, name, value, ':' ) == false )
                 return;
+            if ( StringUtil::equals( name, "Host", TextCase::IgnoreCase ) )
+            {
+                ++hostCount;
+                bHostValue = value.empty() == false;
+                return;
+            }
             if ( StringUtil::equals( name, "Upgrade", TextCase::IgnoreCase ) )
                 bUpgrade = StringUtil::equals( value, "websocket", TextCase::IgnoreCase );
             else if ( StringUtil::equals( name, "Connection", TextCase::IgnoreCase ) )
@@ -178,8 +186,9 @@ namespace sw
                 outClientKey = string{ value };
         } );
         vector<uint8> keyBytes;
-        const bool    bKey = Base64Util::decode( outClientKey, keyBytes ) && keyBytes.size() == WebSocketProtocolInternal::kClientKeyRaw;
-        return bUpgrade && bConnection && bVersion && bKey;
+        const bool    bKey  = Base64Util::decode( outClientKey, keyBytes ) && keyBytes.size() == WebSocketProtocolInternal::kClientKeyRaw;
+        const bool    bHost = hostCount == 1 && bHostValue;
+        return bUpgrade && bConnection && bVersion && bKey && bHost;
     }
 
     string WebSocketProtocol::makeUpgradeResponse( string_view clientKey )

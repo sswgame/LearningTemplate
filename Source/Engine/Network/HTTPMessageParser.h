@@ -89,6 +89,7 @@ namespace sw
         static constexpr int32    kStatusRequestTimeout         = 408;
         static constexpr int32    kStatusGone                   = 410;
         static constexpr int32    kStatusContentTooLarge        = 413;
+        static constexpr int32    kStatusMisdirectedRequest     = 421; ///< 이 서버가 답하지 않는 출처(Host)다(RFC 9110 15.5.20)
         static constexpr int32    kStatusHeaderTooLarge         = 431;
         static constexpr int32    kStatusServiceUnavailable     = 503;
         static constexpr int32    kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
