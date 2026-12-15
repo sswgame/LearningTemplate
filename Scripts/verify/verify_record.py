@@ -95,12 +95,27 @@ class VerifyFailure:
 
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
-        return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
+        return "| " + " | ".join(make_table_cell(cell) for cell in cells) + " |"
 
 
 def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
     line = text.strip().splitlines()[0] if text.strip() else ""
     return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def make_table_cell(text: str) -> str:
+    """표 칸 하나. 줄바꿈은 빈칸으로 잇고 `|` 는 이스케이프한다. 줄바꿈이 남으면 표의 줄이 갈라진다. 로그 경로 · 재실행 명령은 통째로 써야 해 자르지 않는다."""
+    return " ".join(text.splitlines()).replace("|", "\\|")
+
+
+def read_seen_count(path: Path) -> int:
+    """`failures --new` 가 지난번에 본 줄 수. 깨졌으면 그 파일과 까닭을 찍고 멈춘다(`read_record` 와 같다). 0 으로 읽으면 본 줄을 다시 새것으로 찍는다."""
+    if not path.is_file():
+        return 0
+    text = path.read_text(encoding="utf-8").strip()
+    if not text.isdigit():
+        raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다(줄 수가 아니다: {text!r}) - 지우면 처음부터 다시 찍는다")
+    return int(text)
 
 
 def reset_failures(root: Path) -> None:
@@ -136,12 +151,12 @@ def run_failures(project_root: Path, new_only: bool) -> int:
     main_tree = get_main_working_tree(project_root)
     list_failure = read_failures(main_tree)
     seen_path = main_tree / FAILURES_SEEN
-    seen = int(seen_path.read_text(encoding="utf-8")) if new_only and seen_path.is_file() else 0
+    seen = read_seen_count(seen_path) if new_only else 0
     list_shown = list_failure[seen:]
     for line in (*FAILURES_HEAD, *(failure.format_row() for failure in list_shown)) if list_shown else ():
         print(line)
     if new_only:
-        seen_path.write_text(str(len(list_failure)), encoding="utf-8")
+        replace_text_atomically(seen_path, str(len(list_failure)))   # 다른 `--new` 가 쓰는 도중의 빈 글을 읽지 않게
     print(f"실패 {len(list_failure)} 건{f' (새것 {len(list_shown)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
     return ExitCode.PASSED
 

@@ -18,7 +18,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.verify_record import (  # noqa: E402
-    FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
+    FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
     clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, read_failed_tests, read_stages, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
@@ -65,6 +65,19 @@ class VerifyRecordTest(unittest.TestCase):
         assert len(find_unverified_pushes([f"(delete) {'0' * 40} refs/heads/main {good}"], good, protected)) == 1, "보호 ref 지우기는 막는다"
         assert find_unverified_pushes([f"refs/heads/w {bad} refs/heads/w {good}"], good, protected) == [], "보호하지 않는 ref 는 보지 않는다"
         assert len(find_unverified_pushes([f"refs/heads/w {bad} refs/heads/main {good}"], "", protected)) == 1, "기록이 없으면 막는다"
+
+    def test_failure_row_keeps_every_cell_on_one_line_and_broken_seen_count_stops(self) -> None:
+        row = VerifyFailure("changed", "a\nb", "Crash", "r", "dx12", "x\n.log", "", "10:00:00", "App.exe\n-x").format_row()
+        self.assertEqual(row, "| 10:00:00 | changed | a b | dx12 | Crash | r | x .log | - | App.exe -x |", "항목 · 로그 · 명령의 줄바꿈이 표 줄을 가르지 않는다(자르지는 않는다)")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            reset_failures(root)
+            with mock.patch("verify.verify_record.get_main_working_tree", return_value=root):
+                self.capture(run_failures, root, True)
+                self.assertEqual((root / FAILURES_SEEN).read_text(encoding="utf-8"), "0", "본 줄 수는 원자 교체로 쓴다")
+                (root / FAILURES_SEEN).write_text("", encoding="utf-8")
+                with self.assertRaises(SystemExit, msg="깨진 줄 수는 0 으로 읽지 않고 까닭과 함께 멈춘다"):
+                    self.capture(run_failures, root, True)
 
     def test_failure_summary_shows_new_lines_only(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

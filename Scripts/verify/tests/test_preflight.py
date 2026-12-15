@@ -627,6 +627,19 @@ class StageTest(PreflightTest):
         late = run_process([sys.executable, "-c", "import time; time.sleep(60)"], log=self.root / "late.log", cancellation=cancellation)
         self.assertTrue(late.cancelled, "끊은 뒤 띄운 자식은 뜨자마자 끊는다")
 
+    def test_timeout_kills_real_child_tree(self) -> None:
+        """시한을 넘기면 출력을 잡든(파이프) 파일로 보내든 손자까지 끝나고 시한 안팎에 돌아온다 — 손자가 파이프를 물려받아도 기다리지 않는다."""
+        grandchild = "import time; time.sleep(600)"
+        child = f"import subprocess, sys, time; print(subprocess.Popen([sys.executable, '-c', {grandchild!r}]).pid, flush=True); time.sleep(600)"
+        for log in (None, self.root / "timeout.log"):
+            started = time.monotonic()
+            result = run_process([sys.executable, "-c", child], timeout_seconds=5, log=log)
+            self.assertTrue(result.timed_out)
+            self.assertLess(time.monotonic() - started, 60, "시한이 지켜지지 않았다(손자가 쥔 파이프를 끝까지 읽었다)")
+            text = result.stdout if log is None else log.read_text(encoding="utf-8")
+            pid = int(text.split()[0])
+            self.assertTrue(wait_process_exit(pid, 30), "손자가 살아남았다")
+
     def test_results_keep_failed_lines_only(self) -> None:
         (self.root / "a.log").write_text("[2026-11-18 10:00:00] [Info] [Scenario] per-backend failure: game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs\n"
                                          "[2026-11-18 10:00:01] [Info] [Scenario] SCENARIO_RESULT=FAILED stages=8 failed=4 notRun=0\n", encoding="utf-8")
