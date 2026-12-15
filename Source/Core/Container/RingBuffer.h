@@ -191,6 +191,9 @@ namespace sw
         void popFront()
         {
             SW_CHECK_INDEX( 0, _count );
+            // 검사는 배포에서 사라진다. 빈 링에서 `--_count` 가 감기면 size() 가 UINT32_MAX 가 된다(vector::pop_back 과 같은 가드).
+            if ( _count == 0 )
+                return;
             _head = ( _head + 1 ) & kMask;
             --_count;
         }

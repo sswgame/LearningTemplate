@@ -144,6 +144,11 @@ namespace sw
         float3 getEulerAngles() const noexcept;
         /** @brief 회전 행렬로 바꿉니다. */
         float4x4 toMatrix() const noexcept;
+        /**
+         * @brief 벡터 @p v 를 이 회전으로 돌립니다(언리얼 `FQuat::RotateVector`). `toMatrix()` 를 행벡터로 곱한 것과 같은 식이고 행렬을 만들지 않는다.
+         * @details 식은 v + 2 q.xyz × ( q.xyz × v + w v ) 다(곱 15 번). 행렬을 거치면 곱 27 번에 16 칸을 채운다. `float3::transform( v, q )` · 이중 쿼터니언이 이 한 벌을 쓴다.
+         */
+        [[nodiscard]] float3 rotateVector( const float3& v ) const noexcept;
 
         /** @brief 같은지 비교합니다. */
         bool operator==( const quaternion& other ) const noexcept;
@@ -302,7 +307,7 @@ namespace sw
             , _43{ translation._z }
             , _44{ translation._w } {}
 
-        /** @brief 배열의 16개 값을 행 우선으로 읽습니다. nullptr 이면 아무 값도 채우지 않습니다. */
+        /** @brief 배열의 16개 값을 행 우선으로 읽습니다. nullptr 이면 항등 행렬입니다. */
         explicit float4x4( const float32* pArray ) noexcept;
 
         /** @brief 이동 행렬을 만듭니다. */

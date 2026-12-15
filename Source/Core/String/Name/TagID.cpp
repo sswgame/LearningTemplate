@@ -61,6 +61,11 @@ namespace sw
         return *tag;
     }
 
+    bool TagRegistry::containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent )
+    {
+        return TagNameTable::containsSelfOrDescendant( listTag, parent.getID() );
+    }
+
     TagID TagRegistry::getParent( TagID tag )
     {
         return TagNameTable::getParent( tag );

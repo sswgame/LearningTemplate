@@ -750,17 +750,29 @@ namespace sw
         iterator erase( It position )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX( position - dataInternal(), sizeInternal() );
-            return _storage.openGap( static_cast<size_type>( position - dataInternal() ), 1, 0 );
+            const size_type offset = static_cast<size_type>( position - dataInternal() );
+            const size_type size   = sizeInternal();
+            SW_CHECK_INDEX( offset, size );
+            // 검사는 배포(Shipping)에서 사라진다. 범위 밖 반복자면 openGap 의 뒤쪽 글자 수가 언더플로하므로 끝을 돌려준다(vector::erase 와 같다).
+            if ( offset >= size )
+                return dataInternal() + size;
+            return _storage.openGap( offset, 1, 0 );
         }
 
         template <typename ItFirst, typename ItLast, EnableIfOwnIterator<ItFirst> = 0, EnableIfOwnIterator<ItLast> = 0>
         iterator erase( ItFirst first, ItLast last )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX_OR_END( last - dataInternal(), sizeInternal() );
-            SW_CHECK_INDEX_OR_END( first - dataInternal(), last - dataInternal() );
-            return _storage.openGap( static_cast<size_type>( first - dataInternal() ), static_cast<size_type>( last - first ), 0 );
+            const size_type offset = static_cast<size_type>( first - dataInternal() );
+            const size_type count  = static_cast<size_type>( last - first );
+            const size_type size   = sizeInternal();
+            SW_CHECK_INDEX_OR_END( offset, size );
+            if ( offset <= size )
+                SW_CHECK_INDEX_OR_END( count, size - offset );
+            // 뺄셈으로 견준다. `last < first` 면 `offset + count` 가 감겨 가드를 지난다(vector::erase 와 같다).
+            if ( offset > size || count > size - offset )
+                return dataInternal() + size;
+            return _storage.openGap( offset, count, 0 );
         }
 
         void push_back( CharT ch )
@@ -772,8 +784,12 @@ namespace sw
         void pop_back()
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX( 0, sizeInternal() );
-            _storage.truncate( sizeInternal() - 1 );
+            const size_type size = sizeInternal();
+            SW_CHECK_INDEX( 0, size );
+            // 검사는 배포에서 사라진다. 빈 글이면 `size - 1` 이 SIZE_MAX 가 되어 범위 밖에 널 문자를 쓴다.
+            if ( size == 0 )
+                return;
+            _storage.truncate( size - 1 );
         }
 
         basic_string& append( size_type count, CharT ch )
@@ -1130,14 +1146,16 @@ namespace sw
      *          하나씩 있는 FNV-1a 라서, 35자짜리 경로 키 하나에 곱셈 35번이 줄지어 이어집니다.
      *          여기서는 8바이트씩 읽어 섞으므로 기다리는 곱셈이 8분의 1 입니다. 마지막에 splitmix64 의 마무리 단계로 비트를 고르게
      *          흩어서, 버킷 번호를 어느 비트에서 뽑아도 됩니다. 길이를 씨앗에 넣어, 끝의 0 바이트만 다른 두 키도 구별됩니다.
+     *          시작 값에 프로세스마다 운영체제 난수로 뽑은 씨앗(`getProcessSeed`)을 섞는다. 씨앗이 없으면 블록마다 되돌릴 수 있는 섞기라 클라이언트가 정하는
+     *          키(로그인 이름 · 채팅 채널)를 한 버킷 사슬에 모을 수 있다(HashDoS, 언리얼 · Rust `HashMap` 의 무작위 씨앗과 같은 자리).
      */
-    struct RuntimeStringHash
+    struct SW_API RuntimeStringHash
     {
         /** @brief @p pData 의 @p byteCount 바이트를 해시합니다. */
         static uint64 compute( const void* pData, size_t byteCount ) noexcept
         {
             const uint8* pByte = static_cast<const uint8*>( pData );
-            uint64       hash  = RandomMix::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * 0xC2B2AE3D27D4EB4Full );
+            uint64       hash  = getProcessSeed() ^ RandomMix::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * 0xC2B2AE3D27D4EB4Full );
             while ( byteCount >= 8 )
             {
                 uint64 word = 0;
@@ -1165,6 +1183,12 @@ namespace sw
             hash ^= hash >> 31;
             return hash;
         }
+
+        /**
+         * @brief 이 프로세스의 해시 씨앗입니다. 처음 부를 때 운영체제 난수로 한 번 뽑는다(`SecureRandom`, 난수가 없으면 멈춘다).
+         * @details 함수 지역 정적 값이라 정적 초기화 중의 등록 표가 먼저 불러도 같은 값을 받는다. 줄 밖(string.cpp)에 두어 모듈 DLL 마다 사본이 생기지 않는다.
+         */
+        static uint64 getProcessSeed() noexcept;
     };
 
     /**

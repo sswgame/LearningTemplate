@@ -494,7 +494,7 @@ namespace sw
      * @brief 문자열 intern 풀의 저장소이자 검색 엔진입니다.
      * @details
      * - 청크 테이블(`_arrChunk`):
-     *   1024개 단위의 Entry 청크 배열(`atomic<Entry*> _arrChunk[64]`)을 관리합니다. 인덱스를 `chunkIndex = id / 1024`,
+     *   1024개 단위의 Entry 청크 배열(`atomic<Entry*> _arrChunk[kMaxChunks]`)을 관리합니다. 인덱스를 `chunkIndex = id / 1024`,
      *   `offset = id % 1024` 로 나누기만 하면 되므로, 뮤텍스 없이 O(1) 포인터 역참조로 문자열 포인터, 길이, 해시를
      *   바로 반환합니다.
      * - 문자열 아레나(`_listArenaBlock`):

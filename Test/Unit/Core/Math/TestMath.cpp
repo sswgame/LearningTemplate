@@ -9,6 +9,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/SecureRandom.h"
+#include "Core/Math/ValueNoise.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -58,6 +59,23 @@ SW_TEST_CASE( MathTest, RoundToIntClampedCoversTheWholeType )
     SW_EXPECT_EQUAL( std::numeric_limits<int32>::min(), MathUtil::roundToIntClamped<int32>( -std::numeric_limits<float32>::infinity() ) );
     SW_EXPECT_EQUAL( std::numeric_limits<int64>::max(), MathUtil::roundToIntClamped<int64>( 1.0e30 ) );
     SW_EXPECT_EQUAL( 2147483647, MathUtil::roundToIntClamped<int32>( 2147483647.0 ) ); // float64 는 int32 끝값을 그대로 담는다
+}
+
+/** @brief [MathTest] floorToIntClamped 는 범위 안은 내림, 범위 밖 · 무한대는 끝, NaN 은 아래 끝이다. 값 노이즈 · 텍셀 샘플 · 색상 구간이 실수에서 칸을 셀 때 쓴다 */
+SW_TEST_CASE( MathTest, FloorToIntClampedSaturatesBeforeConverting )
+{
+    SW_EXPECT_EQUAL( 2, MathUtil::floorToIntClamped<int32>( 2.9f, -10, 10 ) );
+    SW_EXPECT_EQUAL( -3, MathUtil::floorToIntClamped<int32>( -2.1f, -10, 10 ) );
+    SW_EXPECT_EQUAL( 10, MathUtil::floorToIntClamped<int32>( 1.0e20f, -10, 10 ) );
+    SW_EXPECT_EQUAL( -10, MathUtil::floorToIntClamped<int32>( -std::numeric_limits<float32>::infinity(), -10, 10 ) );
+    SW_EXPECT_EQUAL( -10, MathUtil::floorToIntClamped<int32>( std::numeric_limits<float32>::quiet_NaN(), -10, 10 ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), MathUtil::floorToIntClamped<int32>( 2147483648.0f, std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_EQUAL( 0u, MathUtil::floorToIntClamped<uint32>( -0.5f, 0u, 7u ) );
+
+    // 값 노이즈는 NaN · 큰 좌표에서도 정해진 값을 낸다(정수 변환이 정의되지 않은 동작이던 자리)
+    const float32 nanValue = ValueNoise::sampleValue( std::numeric_limits<float32>::quiet_NaN(), 0.0f, 7u );
+    SW_EXPECT_TRUE( MathUtil::isNan( nanValue ) || ( -1.0f <= nanValue && nanValue <= 1.0f ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( ValueNoise::sampleValue3D( float3{ 1.0e20f, -1.0e20f, 0.5f }, 7u ) ) );
 }
 
 /** @brief [MathTest] normalizeOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
@@ -347,6 +365,18 @@ SW_TEST_CASE( MathTest, QuaternionFullTest )
     sw::float3 rotated = sw::float3::transform( forward, qRot );
     SW_EXPECT_NEAR( 1.0f, rotated._x, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, rotated._z, 1e-3f );
+
+    // 행렬 없이 돌린 값(`rotateVector`)은 회전 행렬을 행벡터로 곱한 값과 반올림 차이만 난다. float4 는 w 를 그대로 둔다
+    const sw::quaternion qTilted   = sw::quaternion::makeFromYawPitchRoll( 0.7f, -0.4f, 1.9f );
+    const sw::float3     sample    = sw::float3( 2.5f, -1.25f, 4.0f );
+    const sw::float3     byMatrix  = sw::float3::transform( sample, qTilted.toMatrix() );
+    const sw::float3     byRotate  = qTilted.rotateVector( sample );
+    const sw::float4     rotated4D = sw::float4::transform( sw::float4( sample._x, sample._y, sample._z, 0.5f ), qTilted );
+    SW_EXPECT_NEAR( byMatrix._x, byRotate._x, 1e-4f );
+    SW_EXPECT_NEAR( byMatrix._y, byRotate._y, 1e-4f );
+    SW_EXPECT_NEAR( byMatrix._z, byRotate._z, 1e-4f );
+    SW_EXPECT_NEAR( byMatrix._x, rotated4D._x, 1e-4f );
+    SW_EXPECT_EQUAL( 0.5f, rotated4D._w );
 
     sw::quaternion invQ    = qRot.inverse(); // const 아닌 값에서도 값을 돌려준다(제자리 판이 없다)
     sw::quaternion resultQ = qRot * invQ;

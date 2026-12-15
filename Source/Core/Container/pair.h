@@ -233,6 +233,12 @@ namespace sw
         return rhs < lhs;
     }
 
+    template <typename T1, typename T2>
+    constexpr bool operator>=( const pair<T1, T2>& lhs, const pair<T1, T2>& rhs )
+    {
+        return ( lhs < rhs ) == false;
+    }
+
     template <size_t Index, typename T1, typename T2>
     constexpr decltype( auto ) get( pair<T1, T2>& p ) noexcept
     {

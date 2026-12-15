@@ -264,6 +264,27 @@ SW_TEST_CASE( ByteStreamTest, WritePodAtPastTheEndIsCheckedAndFails )
 }
 
 /**
+ * @brief [ByteStreamTest] 데이터 없이(`nullptr`) 길이만 준 `writeBytes` 는 쓰지 않고 쓰기 실패를 남긴다. 길이 0 은 데이터가 없어도 성공이다
+ */
+SW_TEST_CASE( ByteStreamTest, WriteBytesWithoutDataFails )
+{
+    vector<uint8> bytes;
+    ByteWriter    writer{ bytes };
+    writer.writeBytes( nullptr, 0 );
+    SW_EXPECT_FALSE( writer.hasFailed() );
+    writer.writeBytes( nullptr, 4 );
+    SW_EXPECT_TRUE( writer.hasFailed() );
+    SW_EXPECT_TRUE( bytes.empty() );
+
+    // 읽기도 받을 자리 없이 길이만 주면 실패이고 읽는 자리는 그대로다
+    const uint8 arrSource[2] = { 7, 9 };
+    ByteReader  reader{ arrSource, 2 };
+    SW_EXPECT_FALSE( reader.readBytes( nullptr, 1 ) );
+    SW_EXPECT_TRUE( reader.hasFailed() );
+    SW_EXPECT_EQUAL( size_t( 2 ), reader.getRemainingByteCount() );
+}
+
+/**
  * @brief [ByteStreamTest] 끝 검사 `finish()` 는 끈적한 실패 하나로 판정한다 — 끝까지 읽으면 성공, 남은 바이트 · 지난 실패(읽기 부족 · markFailed)는 오류이고 뒤 읽기가 실패를 지우지 않는다
  */
 SW_TEST_CASE( ByteStreamTest, FinishReportsStickyFailureAndTrailingBytes )

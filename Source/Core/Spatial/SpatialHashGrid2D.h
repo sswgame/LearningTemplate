@@ -49,7 +49,7 @@ namespace sw
         void insert( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
         /**
          * @brief 핸들의 경계를 바꿉니다. 없던 핸들이면 넣습니다.
-         * @details 새 경계가 덮는 셀 범위가 지금과 같으면 셀 목록은 건드리지 않고 경계만 바꿉니다(옛 겹침 월드의 상자 갱신과 같은
+         * @details 새 경계가 덮는 셀 범위가 지금과 같으면 셀 목록의 자리는 그대로 두고 경계와 칸 안 사본만 바꿉니다(옛 겹침 월드의 상자 갱신과 같은
          *          지름길) — 틱마다 조금씩 움직이는 점 씬 오브젝트는 거의 늘 이 길입니다. 좁힘 판정은 언제나 새 경계로 합니다.
          */
         void update( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
@@ -64,10 +64,9 @@ namespace sw
         template <typename Func>
         void visitAABB( const AABB2D& bounds, Func&& func ) const
         {
-            forEachCandidateHandle( CellRange::fromBounds( bounds._min._x, bounds._min._y, bounds._max._x, bounds._max._y, _cellSize ), [this, &bounds, &func]( SlotHandle handle )
+            forEachCandidateHandle( CellRange::fromBounds( bounds._min._x, bounds._min._y, bounds._max._x, bounds._max._y, _cellSize ), [&bounds, &func]( SlotHandle handle, const AABB2D& handleBounds )
             {
-                const auto boundIt = _mapHandleBound.find( handle );
-                if ( boundIt != _mapHandleBound.end() && bounds.intersects( boundIt->second ) )
+                if ( bounds.intersects( handleBounds ) )
                     func( handle );
             } );
         }
@@ -79,6 +78,17 @@ namespace sw
         size_t  getActiveBucketCount() const { return _mapBucket.size(); }
 
     private:
+        /**
+         * @struct CellEntry
+         * @brief 칸 목록 · 넘친 목록의 원소입니다. 경계 사본을 함께 들어 후보마다 `_mapHandleBound` 를 다시 찾지 않는다.
+         * @details 사본은 경계를 바꾸는 모든 길(`insert` · `update` 의 같은 범위 지름길)이 함께 고친다.
+         */
+        struct CellEntry
+        {
+            SlotHandle _handle{};
+            AABB2D     _bounds{};
+        };
+
         /**
          * @struct CellRange
          * @brief 경계 상자 하나가 덮는 셀 범위입니다. 삽입 · 제거 · 질의가 같은 집합을 보게 하는 자리입니다.
@@ -122,8 +132,11 @@ namespace sw
         /** @brief 셀을 훑기보다 등록된 핸들 전부를 도는 편이 나은지 반환합니다. 범위가 비었거나 너무 넓으면 true 입니다. */
         bool shouldScanAllHandles( const CellRange& range ) const;
 
+        /** @brief 범위 @p range 의 칸(넘친 핸들이면 넘친 목록)에 든 @p handle 의 경계 사본을 @p bounds 로 바꿉니다. 덮는 칸이 그대로인 `update` 가 부른다. */
+        void refreshCellCopies( SlotHandle handle, const CellRange& range, const AABB2D& bounds );
+
         /**
-         * @brief 범위에 걸린 후보 핸들마다 콜백을 부릅니다. 중복은 걸러지지 않습니다.
+         * @brief 범위에 걸린 후보마다 @p func( SlotHandle, const AABB2D& ) 를 부릅니다. 중복은 걸러지지 않습니다.
          * @details 세 질의가 함께 쓰는 자리입니다. "어디를 보는가" 는 여기 하나에만 적혀 있고, 각 질의는
          *          "무엇을 남기는가"(좁은 판정)만 스스로 합니다. 결과의 중복은 부르는 쪽이 마지막에
          *          정렬 · 유일화로 지웁니다.
@@ -136,15 +149,15 @@ namespace sw
                 // 전부 도는 길에는 넘친 핸들도 이미 들어 있다(`_mapHandleBound` 는 모두를 든다).
                 for ( const auto& pair : _mapHandleBound )
                 {
-                    func( pair.first );
+                    func( pair.first, pair.second );
                 }
                 return;
             }
 
             // 그리드에 흩뿌리기에는 너무 큰 핸들은 어느 셀에도 없다. 항상 함께 본다.
-            for ( const SlotHandle handle : _listOversizedHandle )
+            for ( const CellEntry& entry : _listOversizedHandle )
             {
-                func( handle );
+                func( entry._handle, entry._bounds );
             }
 
             range.forEachCell( [this, &func]( int32 cellX, int32 cellY )
@@ -152,9 +165,9 @@ namespace sw
                 const auto bucketIt = _mapBucket.find( getCellKey( cellX, cellY ) );
                 if ( bucketIt == _mapBucket.end() )
                     return;
-                for ( const SlotHandle handle : bucketIt->second )
+                for ( const CellEntry& entry : bucketIt->second )
                 {
-                    func( handle );
+                    func( entry._handle, entry._bounds );
                 }
             } );
         }
@@ -166,10 +179,10 @@ namespace sw
         }
 
     private:
-        float32                                   _cellSize;
-        unordered_map<uint64, vector<SlotHandle>> _mapBucket;
-        unordered_map<SlotHandle, AABB2D>         _mapHandleBound;
+        float32                                  _cellSize;
+        unordered_map<uint64, vector<CellEntry>> _mapBucket;
+        unordered_map<SlotHandle, AABB2D>        _mapHandleBound;
         /** @brief 그리드에 흩뿌리기에는 너무 큰 핸들들입니다. 그리드를 보는 질의가 항상 함께 봅니다. */
-        vector<SlotHandle> _listOversizedHandle;
+        vector<CellEntry> _listOversizedHandle;
     };
 } // namespace sw

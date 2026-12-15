@@ -5,9 +5,9 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/Serialization/VarIntUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -18,55 +18,17 @@ namespace sw
     {
         struct BitStreamInternal
         {
-            static constexpr int32  kLastVarUintShift    = 63;    ///< 가변 정수의 10번째 묶음 자리 — 1 비트만 남는다
-            static constexpr uint32 kLastVarUintOverBits = 0x7Eu; ///< 그 묶음에서 켜지면 64 비트를 넘는 비트들
-
-            /** @brief 양자화 간격입니다. 0 이하의 간격으로 나누지 않게 아래를 막습니다. */
-            static float32 computeQuantizeStep( float32 resolution ) { return MathUtil::max( MathUtil::kEpsilon, resolution ); }
-
-            /** @brief 양자화 단계의 마지막 번호입니다. 단계는 0 부터 이 번호까지입니다. */
-            static uint32 computeQuantizeMaxIndex( float32 minValue, float32 maxValue, float32 step )
-            {
-                return MathUtil::roundToInt<uint32>( ( maxValue - minValue ) / step );
-            }
-
             /**
-             * @brief @p value 를 가장 가까운 단계 번호로 바꿉니다. 범위 안의 단계로 반올림되지 않으면(범위 밖, NaN) false 입니다.
-             * @details 반올림이므로 경계에서 반 단계 안쪽으로 넘친 값(정규화한 사원수의 1.0000001)은 마지막 단계입니다. 비교가 NaN 에서 거짓이 되도록 범위 안을 묻습니다.
-             */
-            [[nodiscard]] static bool tryComputeQuantizeIndex( float32 value, float32 minValue, float32 maxValue, float32 resolution, uint32& outIndex )
-            {
-                const float32 step     = computeQuantizeStep( resolution );
-                const uint32  maxIndex = computeQuantizeMaxIndex( minValue, maxValue, step );
-                const float32 scaled   = ( value - minValue ) / step + 0.5f;
-                const bool    bInRange = 0.0f <= scaled && scaled < static_cast<float32>( maxIndex ) + 1.0f;
-                if ( bInRange == false )
-                    return false;
-                outIndex = MathUtil::min( maxIndex, static_cast<uint32>( scaled ) );
-                return true;
-            }
-
-            /**
-             * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이면 false 입니다.
-             * @details 10번째 묶음(shift 63)에는 1 비트만 남는다. 나머지가 켜져 있으면 깨진 값이라 시프트로 조용히 버리지 않는다(`VarIntUtil::decodeVarUint64` 와 같은 규칙).
-             *          비트가 모자란 실패는 `readBits` 가 넘침으로 표시한다.
+             * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이나 비트가 모자라면 false 이고 0 입니다.
+             * @details 규칙은 바이트 버퍼와 한 벌이다(`VarIntUtil::decodeVarUint64From`). 비트가 모자란 실패는 `readBits` 가 넘침으로도 표시한다.
              */
             [[nodiscard]] static bool decodeVarUint( BitReader& reader, uint64& outValue )
             {
-                outValue = 0;
-                for ( int32 shift = 0; shift < 64; shift += 7 )
+                return VarIntUtil::decodeVarUint64From( [&reader]( uint8& outByte )
                 {
-                    const uint32 chunk = reader.readBits( 8 );
-                    if ( shift == kLastVarUintShift && ( chunk & kLastVarUintOverBits ) != 0 )
-                    {
-                        outValue = 0;
-                        return false;
-                    }
-                    outValue |= static_cast<uint64>( chunk & 0x7Fu ) << shift;
-                    if ( ( chunk & 0x80u ) == 0 || reader.hasFailed() )
-                        return true;
-                }
-                return false; // 끝나지 않는 가변 정수
+                    outByte = static_cast<uint8>( reader.readBits( 8 ) );
+                    return reader.hasFailed() == false;
+                }, outValue );
             }
         };
     } // namespace
@@ -223,47 +185,15 @@ namespace sw
         writeBits( BitUtil::floatToBits( value ), 32 );
     }
 
-    bool BitWriter::writeQuantizedFloat( float32 value, float32 minValue, float32 maxValue, float32 resolution )
-    {
-        uint32 index{ 0 };
-        if ( BitStreamInternal::tryComputeQuantizeIndex( value, minValue, maxValue, resolution, index ) == false )
-            return false;
-        const uint32 maxIndex = BitStreamInternal::computeQuantizeMaxIndex( minValue, maxValue, BitStreamInternal::computeQuantizeStep( resolution ) );
-        writeBits( index, BitMath::computeBitsRequired( 0, maxIndex ) );
-        return true;
-    }
-
-    bool BitWriter::writeQuantizedFloat3( const float3& value, const float3& minValue, const float3& maxValue, float32 resolution )
-    {
-        // 세 축을 먼저 다 본다. 한 축만 쓰고 멈추면 부른 쪽의 스트림이 어긋난다.
-        const bool bAllInRange = canWriteQuantizedFloat( value._x, minValue._x, maxValue._x, resolution ) &&
-                                 canWriteQuantizedFloat( value._y, minValue._y, maxValue._y, resolution ) &&
-                                 canWriteQuantizedFloat( value._z, minValue._z, maxValue._z, resolution );
-        if ( bAllInRange == false )
-            return false;
-        return writeQuantizedFloat( value._x, minValue._x, maxValue._x, resolution ) && writeQuantizedFloat( value._y, minValue._y, maxValue._y, resolution ) &&
-               writeQuantizedFloat( value._z, minValue._z, maxValue._z, resolution );
-    }
-
-    bool BitWriter::canWriteQuantizedFloat( float32 value, float32 minValue, float32 maxValue, float32 resolution )
-    {
-        uint32 index{ 0 };
-        return BitStreamInternal::tryComputeQuantizeIndex( value, minValue, maxValue, resolution, index );
-    }
-
     void BitWriter::writeVarUint( uint64 value )
     {
-        do
-        {
-            const uint32 chunk = static_cast<uint32>( value & 0x7Fu );
-            value >>= 7;
-            writeBits( chunk | ( value != 0 ? 0x80u : 0u ), 8 );
-        } while ( value != 0 );
+        (void)VarIntUtil::encodeVarUint64To( value, [this]( uint8 byte )
+        { writeBits( byte, 8 ); } );
     }
 
     void BitWriter::writeVarInt( int64 value )
     {
-        writeVarUint( ( static_cast<uint64>( value ) << 1 ) ^ static_cast<uint64>( value >> 63 ) );
+        writeVarUint( VarIntUtil::encodeZigZag( value ) );
     }
 
     void BitWriter::writeBytes( const uint8* pData, int32 byteCount )
@@ -447,31 +377,6 @@ namespace sw
         return BitUtil::bitsToFloat( readBits( 32 ) );
     }
 
-    float32 BitReader::readQuantizedFloat( float32 minValue, float32 maxValue, float32 resolution )
-    {
-        const float32 step     = BitStreamInternal::computeQuantizeStep( resolution );
-        const uint32  maxIndex = BitStreamInternal::computeQuantizeMaxIndex( minValue, maxValue, step );
-        const uint32  index    = readBits( BitMath::computeBitsRequired( 0, maxIndex ) );
-        if ( hasFailed() )
-            return minValue;
-        if ( index > maxIndex )
-        {
-            _bOverflow = SW_TRUE; // 쓰는 쪽은 범위 밖의 단계를 쓰지 않으므로 깨진 데이터다
-            return minValue;
-        }
-        // 마지막 단계는 간격이 범위를 나누어떨어지지 않을 때 최댓값을 조금 넘는다. 범위 안의 단계이므로 최댓값으로 둔다.
-        return MathUtil::min( maxValue, minValue + static_cast<float32>( index ) * step );
-    }
-
-    float3 BitReader::readQuantizedFloat3( const float3& minValue, const float3& maxValue, float32 resolution )
-    {
-        float3 value;
-        value._x = readQuantizedFloat( minValue._x, maxValue._x, resolution );
-        value._y = readQuantizedFloat( minValue._y, maxValue._y, resolution );
-        value._z = readQuantizedFloat( minValue._z, maxValue._z, resolution );
-        return hasFailed() ? minValue : value;
-    }
-
     template <typename T>
     T BitReader::readVarUint()
     {
@@ -505,8 +410,7 @@ namespace sw
     T BitReader::readVarInt()
     {
         static_assert( std::is_same_v<T, int64> || std::is_same_v<T, int32>, "readVarInt takes int64 or int32" );
-        const uint64 zigZag = readVarUint<uint64>();
-        const int64  value  = static_cast<int64>( zigZag >> 1 ) ^ -static_cast<int64>( zigZag & 1u );
+        const int64 value = VarIntUtil::decodeZigZag( readVarUint<uint64>() );
         if constexpr ( std::is_same_v<T, int64> )
         {
             return value;
@@ -546,7 +450,8 @@ namespace sw
 
     bool BitReader::readBytes( uint8* pOutData, int32 byteCount )
     {
-        if ( hasBytes( byteCount ) == false )
+        const bool bNoTarget = byteCount > 0 && pOutData == nullptr; // 받을 자리 없이 길이만 준 부르는 쪽 결함이다(`writeBytes` 와 같은 규칙)
+        if ( bNoTarget || hasBytes( byteCount ) == false )
         {
             _bOverflow = SW_TRUE;
             return false;

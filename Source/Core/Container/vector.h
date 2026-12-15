@@ -857,10 +857,11 @@ namespace sw
     inline void vector<T, Allocator>::assign( size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
+        const T valueCopy( value ); // 자기 원소일 수 있다 — 아래 clear 가 소멸시키고 reserve 가 해제하기 전에 뜬다(resize 와 같다)
         bumpIteratorGeneration();
         clearInternal();
         reserveInternal( count );
-        fillConstructRangeInternal( 0, count, value );
+        fillConstructRangeInternal( 0, count, valueCopy );
         _size = count;
     }
 

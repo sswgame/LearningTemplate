@@ -454,6 +454,20 @@ SW_TEST_CASE( StringTest, StringBuilderGrowsBeyondStaticCapacity )
 }
 
 /**
+ * @brief [StringTest] StringBuilder::appendFormat 은 자기 `view()` 를 인자로 받아 힙에서 힙으로 늘어나도 옛 버퍼를 읽지 않는다
+ * @details 다시 쓰기 전에 옛 힙 버퍼를 놓으면 인자가 해제된 메모리를 가리킨다(ASan 구성에서 use-after-free 로 잡힌다).
+ */
+SW_TEST_CASE( StringTest, StringBuilderAppendFormatAcceptsItsOwnView )
+{
+    sw::StringBuilder<8> sb;
+    sb.append( "0123456789ABCDEFGHIJ" ); // 힙 버퍼로 옮겨 간다
+    const uint32 heapCapacity = sb.capacity();
+    sb.appendFormat( "%#|%#", sb.view(), sb.view() ); // 힙 용량을 넘겨 다시 늘린다
+    SW_EXPECT_TRUE( sb.capacity() > heapCapacity );
+    SW_EXPECT_EQUAL( sw::string_view( "0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ|0123456789ABCDEFGHIJ" ), sb.view() );
+}
+
+/**
  * @brief [StringTest] StringBuilder 이동 생성 · 이동 대입이 스택 버퍼 · 힙 버퍼 모두에서 내용을 넘기고 원본을 빈 스택 상태로 되돌린다
  */
 SW_TEST_CASE( StringTest, StringBuilderMoveTransfersStackAndHeapBuffers )
@@ -2291,6 +2305,35 @@ SW_TEST_CASE( StringTest, OutOfRangePositionsAssertAndClamp )
     SW_EXPECT_TRUE( text == "abcd" );
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
+}
+
+/**
+ * @brief [StringTest] 빈 글의 pop_back · 끝 밖 반복자 erase · 뒤집힌 반복자 쌍은 글을 바꾸지 않는다
+ * @details 범위 검사는 배포에서 사라진다. 그 뒤에 가드가 없으면 pop_back 은 `truncate( SIZE_MAX )` 로 범위 밖에 쓰고,
+ *          erase 는 openGap 의 뒤쪽 글자 수가 언더플로한다. 가로채기 안에서 불러 검사 뒤의 가드까지 지나가게 한다.
+ */
+SW_TEST_CASE( StringTest, PopBackAndEraseOutOfRangeLeaveTextUnchanged )
+{
+    if constexpr ( sw::kUsesStdContainers )
+        SW_TEST_SKIP( "자체 구현만의 계약이다(std::string 에서는 미정의 동작)" );
+    const sw::test::ScopedAssertCapture assertCapture;
+    sw::string                          empty;
+    empty.pop_back();
+    SW_EXPECT_TRUE( empty.empty() );
+
+    sw::string text( "abc" );
+    SW_EXPECT_TRUE( text.erase( text.begin() + 3 ) == text.end() );
+    SW_EXPECT_TRUE( text == "abc" );
+    SW_EXPECT_TRUE( text.erase( text.begin() + 2, text.begin() + 1 ) == text.end() );
+    SW_EXPECT_TRUE( text == "abc" );
+    if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 3u, assertCapture.getCount() );
+
+    // 범위 안 호출은 그대로 동작한다
+    text.erase( text.begin() + 1, text.begin() + 2 );
+    SW_EXPECT_TRUE( text == "ac" );
+    text.pop_back();
+    SW_EXPECT_TRUE( text == "a" );
 }
 
 SW_TEST_FILE_END()

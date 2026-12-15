@@ -15,6 +15,10 @@ SW_TEST_CASE( StringUtilTest, MatchesWildcardStarAndQuestionMark )
     SW_EXPECT_TRUE( StringUtil::matchesWildcard( "a?c", "abc" ) );
     SW_EXPECT_FALSE( StringUtil::matchesWildcard( "a?c", "ac" ) );
     SW_EXPECT_FALSE( StringUtil::matchesWildcard( "Core*", "EngineTest" ) );
+    // 글에 `*` 가 들어 있어도 패턴의 `*` 는 와일드카드다(글자 비교가 먼저면 `*` 를 글자로 먹고 뒤를 못 맞춘다)
+    SW_EXPECT_TRUE( StringUtil::matchesWildcard( "*.png", "*a.png" ) );
+    SW_EXPECT_TRUE( StringUtil::matchesWildcard( "a*", "a*b" ) );
+    SW_EXPECT_FALSE( StringUtil::matchesWildcard( "*.png", "*a.jpg" ) );
 }
 
 /** @brief [StringUtilTest] 경로 패턴 목록은 하나라도 맞으면 맞고, 빈 목록은 아무것에도 맞지 않는다(팩 쿠커 제외 · 임포트 규칙이 함께 쓴다) */

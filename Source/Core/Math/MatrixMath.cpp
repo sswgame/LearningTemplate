@@ -343,6 +343,13 @@ namespace sw
         return float4x4::makeFromQuaternion( *this );
     }
 
+    float3 quaternion::rotateVector( const float3& v ) const noexcept
+    {
+        const float3 axis{ _x, _y, _z };
+        const float3 inner = axis.cross( v ) + v * _w;
+        return v + axis.cross( inner ) * 2.0f;
+    }
+
     bool quaternion::operator==( const quaternion& other ) const noexcept
     {
         return MathUtil::nearEqual( _x, other._x ) && MathUtil::nearEqual( _y, other._y ) && MathUtil::nearEqual( _z, other._z ) && MathUtil::nearEqual( _w, other._w );

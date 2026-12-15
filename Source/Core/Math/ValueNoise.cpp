@@ -12,21 +12,12 @@ namespace sw
     {
         struct ValueNoiseInternal
         {
-            /** @brief 3D 격자 해시의 시드 · 축 곱수입니다. */
-            static constexpr uint32 kLatticeSeedMultiplier = 0x9E3779B1u;
-            static constexpr uint32 kLatticeMultiplierX    = 0x85EBCA6Bu;
-            static constexpr uint32 kLatticeMultiplierY    = 0xC2B2AE35u;
-            static constexpr uint32 kLatticeMultiplierZ    = 0x27D4EB2Fu;
-            /** @brief murmur3 마무리 섞기(fmix32)의 곱수입니다. */
-            static constexpr uint32 kFinalMixMultiplier0 = 0x85EBCA6Bu;
-            static constexpr uint32 kFinalMixMultiplier1 = 0xC2B2AE35u;
-            /** @brief 1D 펄린 기울기 해시의 격자 · 시드 곱수입니다. */
-            static constexpr uint32 kGradientLatticeMultiplier = 0x27D4EB2Du;
-            static constexpr uint32 kGradientSeedMultiplier    = 0x165667B1u;
             /** @brief 해시 아래 16 비트(0..65535)를 -1..1 로 옮기는 반폭입니다. */
             static constexpr float32 kLatticeHalfRange = 32767.5f;
             /** @brief 1D 값 노이즈의 입력 한계입니다. int32 로 바꿀 때 넘치지 않게 자른다. */
             static constexpr float32 kValue1DInputLimit = 1.0e6f;
+            /** @brief 격자 칸 번호의 끝(±2^30)입니다. 이웃 칸(`+ 1`)이 int32 를 넘치지 않는다(`GridTopology::kMaxCoordinate` 와 같은 까닭). */
+            static constexpr int32 kMaxLattice = 1 << 30;
             /** @brief 펄린 개선판 페이드 6t⁵ − 15t⁴ + 10t³ 의 계수입니다. */
             static constexpr float32 kFadeCoefficient5 = 6.0f;
             static constexpr float32 kFadeCoefficient4 = 15.0f;
@@ -35,19 +26,17 @@ namespace sw
             /** @brief 3D 격자점 (x, y, z) 와 시드를 32 비트로 섞습니다(murmur3 마무리 섞기). */
             static uint32 hashLattice3D( int32 x, int32 y, int32 z, uint32 seed )
             {
-                uint32 hash = seed * kLatticeSeedMultiplier;
-                hash ^= static_cast<uint32>( x ) * kLatticeMultiplierX;
+                uint32 hash = seed * RandomMix::kCoordMultiplierX;
+                hash ^= static_cast<uint32>( x ) * RandomMix::kFinalMixMultiplier0;
                 hash = ( hash << 13 ) | ( hash >> 19 );
-                hash ^= static_cast<uint32>( y ) * kLatticeMultiplierY;
+                hash ^= static_cast<uint32>( y ) * RandomMix::kCoordMultiplierY;
                 hash = ( hash << 13 ) | ( hash >> 19 );
-                hash ^= static_cast<uint32>( z ) * kLatticeMultiplierZ;
-                hash ^= hash >> 16;
-                hash *= kFinalMixMultiplier0;
-                hash ^= hash >> 13;
-                hash *= kFinalMixMultiplier1;
-                hash ^= hash >> 16;
-                return hash;
+                hash ^= static_cast<uint32>( z ) * RandomMix::kLatticeMultiplierZ;
+                return RandomMix::finalMix32( hash );
             }
+
+            /** @brief 실수 좌표 @p value 의 격자 칸 번호입니다(내림). NaN · 범위 밖은 끝 칸이다(정수 변환이 정의되지 않은 동작이라 플랫폼마다 칸이 갈렸다). */
+            static int32 toLattice( float32 value ) { return MathUtil::floorToIntClamped( value, -kMaxLattice, kMaxLattice ); }
 
             static float32 getLatticeValue3D( int32 x, int32 y, int32 z, uint32 seed )
             {
@@ -57,11 +46,11 @@ namespace sw
             /** @brief 1D 펄린 격자점의 기울기(-1..1)입니다. */
             static float32 computeGradient( int32 lattice, uint32 seed )
             {
-                uint32 hash = static_cast<uint32>( lattice ) * kGradientLatticeMultiplier ^ seed * kGradientSeedMultiplier;
-                hash ^= hash >> 15;
-                hash *= kFinalMixMultiplier0;
+                uint32 hash = static_cast<uint32>( lattice ) * RandomMix::kGradientLatticeMultiplier ^ seed * RandomMix::kGradientSeedMultiplier;
+                hash ^= hash >> 15; // 첫 밀기가 `RandomMix::finalMix32`(16)와 달라 그것을 부르지 않는다
+                hash *= RandomMix::kFinalMixMultiplier0;
                 hash ^= hash >> 13;
-                hash *= kFinalMixMultiplier1;
+                hash *= RandomMix::kFinalMixMultiplier1;
                 hash ^= hash >> 16;
                 return static_cast<float32>( hash & 0xFFFFu ) / kLatticeHalfRange - 1.0f;
             }
@@ -79,8 +68,8 @@ namespace sw
     {
         const float32 floorX  = MathUtil::floor( x );
         const float32 floorZ  = MathUtil::floor( z );
-        const int32   cellX   = static_cast<int32>( floorX );
-        const int32   cellZ   = static_cast<int32>( floorZ );
+        const int32   cellX   = ValueNoiseInternal::toLattice( x );
+        const int32   cellZ   = ValueNoiseInternal::toLattice( z );
         const float32 tx      = MathUtil::smoothstep( 0.0f, 1.0f, x - floorX );
         const float32 tz      = MathUtil::smoothstep( 0.0f, 1.0f, z - floorZ );
         const float32 v00     = hashLattice( cellX, cellZ, seed );
@@ -113,7 +102,7 @@ namespace sw
         const float32 safeX  = MathUtil::clamp( x, -ValueNoiseInternal::kValue1DInputLimit, ValueNoiseInternal::kValue1DInputLimit );
         const float32 cell   = MathUtil::floor( safeX );
         const float32 ratio  = safeX - cell;
-        const int32   index  = static_cast<int32>( cell );
+        const int32   index  = ValueNoiseInternal::toLattice( safeX ); // NaN 은 위 clamp 를 지나온다
         const float32 valueA = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index ) ) );
         const float32 valueB = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index + 1 ) ) );
         const float32 weight = MathUtil::smoothstep( 0.0f, 1.0f, ratio );
@@ -126,9 +115,9 @@ namespace sw
         const float32 floorX = MathUtil::floor( point._x );
         const float32 floorY = MathUtil::floor( point._y );
         const float32 floorZ = MathUtil::floor( point._z );
-        const int32   x      = static_cast<int32>( floorX );
-        const int32   y      = static_cast<int32>( floorY );
-        const int32   z      = static_cast<int32>( floorZ );
+        const int32   x      = Internal::toLattice( point._x );
+        const int32   y      = Internal::toLattice( point._y );
+        const int32   z      = Internal::toLattice( point._z );
         const float32 tx     = MathUtil::smoothstep( 0.0f, 1.0f, point._x - floorX );
         const float32 ty     = MathUtil::smoothstep( 0.0f, 1.0f, point._y - floorY );
         const float32 tz     = MathUtil::smoothstep( 0.0f, 1.0f, point._z - floorZ );
@@ -143,7 +132,7 @@ namespace sw
     float32 ValueNoise::samplePerlin1D( float32 x, uint32 seed )
     {
         const float32 floorValue = MathUtil::floor( x );
-        const int32   lattice    = static_cast<int32>( floorValue );
+        const int32   lattice    = ValueNoiseInternal::toLattice( x );
         const float32 fraction   = x - floorValue;
         const float32 left       = ValueNoiseInternal::computeGradient( lattice, seed ) * fraction;
         const float32 right      = ValueNoiseInternal::computeGradient( lattice + 1, seed ) * ( fraction - 1.0f );

@@ -382,6 +382,24 @@ namespace sw
         [[nodiscard]] static SW_INLINE float32 floor( const float32 x ) noexcept { return ::floorf( x ); }
         [[nodiscard]] static SW_INLINE float64 floor( const float64 x ) noexcept { return ::floor( x ); }
 
+        /**
+         * @brief 내림한 값을 [@p minValue, @p maxValue] 로 자른 정수입니다(`roundToIntClamped` 의 내림 판). NaN 은 두 비교가 거짓이라 @p minValue 다.
+         * @details 실수 좌표에서 격자 칸 · 텍셀 번호를 셀 때 쓴다. 범위 밖 · NaN 실수의 정수 변환은 정의되지 않은 동작이라 같은 입력이 플랫폼마다 다른 칸이 된다.
+         *          칸 번호에 1 을 더하는 쪽(이웃 칸)은 @p maxValue 를 형식 끝보다 안쪽으로 잡는다.
+         */
+        template <typename TInt, typename TFloat>
+        [[nodiscard]] static SW_INLINE TInt floorToIntClamped( const TFloat x, const TInt minValue, const TInt maxValue ) noexcept
+        {
+            static_assert( std::is_integral_v<TInt>, "TInt should be integral" );
+            static_assert( std::is_floating_point_v<TFloat>, "TFloat should be floating point" );
+            const TFloat roundedDown = floor( x );
+            if ( ( roundedDown > static_cast<TFloat>( minValue ) ) == false )
+                return minValue;
+            if ( roundedDown >= static_cast<TFloat>( maxValue ) )
+                return maxValue;
+            return static_cast<TInt>( roundedDown );
+        }
+
         /** @brief 올림(ceil)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 ceil( const float32 x ) noexcept { return ::ceilf( x ); }
         [[nodiscard]] static SW_INLINE float64 ceil( const float64 x ) noexcept { return ::ceil( x ); }

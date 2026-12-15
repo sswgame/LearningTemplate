@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 
@@ -68,8 +69,7 @@ namespace sw
     {
         if ( match == TagMatch::Exact )
             return std::binary_search( _listTag.begin(), _listTag.end(), tag );
-        return VectorUtil::containsIf( _listTag, [&]( const TagID& existingTag )
-        { return existingTag.isSubtagOf( tag ) || existingTag == tag; } );
+        return TagRegistry::containsSelfOrDescendant( _listTag, tag ); // 표 잠금 한 번으로 모든 태그를 본다
     }
 
     bool TagContainer::hasAllTags( const TagContainer& required ) const

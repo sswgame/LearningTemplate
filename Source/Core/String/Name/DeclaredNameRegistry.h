@@ -51,7 +51,10 @@ namespace sw
             Table* pTable = findTable();
             if ( pTable == nullptr )
                 return unexpected( Error{ ErrorKind::Unsupported, "the name pool is not up (names are declared after it starts)", fullName } );
-            const hashed_string                         internedName{ fullName };
+            const hashed_string internedName{ fullName };
+            // 이름 풀은 빈 글 · "None"(대소문자 무시)을 빈 이름으로 돌려준다. 그대로 담으면 철자 "" 로 저장되어 다음 같은 선언이 AlreadyExists 로 깨진다.
+            if ( internedName.empty() )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the name is empty or the reserved empty name 'None'", fullName } );
             const uint64                                id = hashName( fullName );
             const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
             UniqueLock<shared_mutex>                    lock{ pTable->_mutex };
@@ -86,13 +89,29 @@ namespace sw
             if ( ancestorID == 0 || pTable == nullptr )
                 return false;
             ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            while ( id != 0 )
+            return hasAncestorLocked( *pTable, id, ancestorID );
+        }
+
+        /**
+         * @brief @p listName 가운데 id 가 @p ancestorID 이거나 그 자손인 이름이 있으면 true 입니다. 표 잠금은 한 번만 잡는다.
+         * @details 이름마다 `hasAncestor` 를 부르면 목록 길이만큼 잠금을 잡는다(태그 집합의 계층 판정이 매 틱 그렇게 돌았다).
+         */
+        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TName>& listName, uint64 ancestorID )
+        {
+            if ( ancestorID == 0 )
+                return false;
+            for ( const TName& name : listName )
             {
-                const Entry* pEntry = findLocked( *pTable, id );
-                if ( pEntry == nullptr )
-                    return false;
-                id = pEntry->_parentID;
-                if ( id == ancestorID )
+                if ( name.getID() == ancestorID )
+                    return true;
+            }
+            const Table* pTable = findTable();
+            if ( pTable == nullptr )
+                return false;
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            for ( const TName& name : listName )
+            {
+                if ( hasAncestorLocked( *pTable, name.getID(), ancestorID ) )
                     return true;
             }
             return false;
@@ -169,6 +188,21 @@ namespace sw
 
         /** @brief 이름의 id 입니다. 대소문자를 무시한다 — 이름 풀의 같음(`hashed_string`)과 같은 규칙이라 `Player` · `player` 는 한 이름이다. */
         static uint64 hashName( string_view name ) { return Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ); }
+
+        /** @brief 잠금을 든 채로 @p id 의 부모 사슬에 @p ancestorID 가 있는지 봅니다(자신은 보지 않는다). */
+        static bool hasAncestorLocked( const Table& table, uint64 id, uint64 ancestorID ) SW_REQUIRES_SHARED_LOCK( table._mutex )
+        {
+            while ( id != 0 )
+            {
+                const Entry* pEntry = findLocked( table, id );
+                if ( pEntry == nullptr )
+                    return false;
+                id = pEntry->_parentID;
+                if ( id == ancestorID )
+                    return true;
+            }
+            return false;
+        }
 
         /** @brief 잠금을 든 채로 @p id 의 줄을 찾습니다. */
         static const Entry* findLocked( const Table& table, uint64 id ) SW_REQUIRES_SHARED_LOCK( table._mutex )

@@ -1,10 +1,10 @@
 /**
  * @file BitWriter.h
- * @brief 비트 단위 직렬화 — 범위가 정해진 정수는 필요한 비트만, 실수는 정밀도만큼 양자화, 가변 길이 정수, 바이트 덩어리입니다.
+ * @brief 비트 단위 직렬화 — 범위가 정해진 정수는 필요한 비트만, 가변 길이 정수, 바이트 덩어리입니다. 실수 양자화는 `LayoutFieldCodec::writeQuantizedFloat32` 하나다.
  * @details 비트는 낮은 비트부터 채우고, 쓰기 · 읽기는 바이트의 남은 비트만큼씩 모아(32 비트도 다섯 번 안) 처리합니다. 바이트 경계의 덩어리는 통째로 복사합니다.
  *          스냅샷 · 입력은 수가 많고 패킷은 작으므로(1200 바이트) bool 하나에 1 비트, 0..100 체력에 7 비트를 씁니다(Gaffer "Reading and Writing Packets").
  *          읽기가 버퍼를 넘으면 0 을 돌려주고 `hasFailed` 가 참이 됩니다 — 깨진 패킷을 받아도 버퍼 밖을 읽지 않습니다.
- *          범위가 있는 값(`writeInt`, `writeQuantizedFloat`)은 범위 밖을 잘라 쓰거나 잘라 읽지 않고 실패를 돌려줍니다. 자르면 깨진 패킷이나 잘못 정한 범위가
+ *          범위가 있는 값(`writeInt`)은 범위 밖을 잘라 쓰거나 잘라 읽지 않고 실패를 돌려줍니다. 자르면 깨진 패킷이나 잘못 정한 범위가
  *          경고 없이 다른 값이 됩니다.
  */
 #pragma once
@@ -16,7 +16,6 @@
 
 namespace sw
 {
-    struct float3;
     class SecretBuffer;
 
     /**
@@ -108,15 +107,6 @@ namespace sw
         [[nodiscard]] bool writeInt( int64 value, int64 minValue, int64 maxValue );
         void               writeUint32( uint32 value ) { writeBits( value, 32 ); }
         void               writeFloat( float32 value );
-        /**
-         * @brief [@p minValue, @p maxValue] 를 @p resolution 간격으로 양자화합니다(위치 0.01 m, 각도 0.1°).
-         * @return 값이 범위 안의 단계로 반올림되지 않으면(범위 밖, NaN) 아무것도 쓰지 않고 false 입니다(`canWriteQuantizedFloat`).
-         */
-        [[nodiscard]] bool writeQuantizedFloat( float32 value, float32 minValue, float32 maxValue, float32 resolution );
-        /** @brief x, y, z 순서로 축마다 `writeQuantizedFloat` 를 부릅니다. 범위는 축마다 따로, 간격은 셋이 같습니다. 한 축이라도 범위 밖이면 아무것도 쓰지 않고 false 입니다. */
-        [[nodiscard]] bool writeQuantizedFloat3( const float3& value, const float3& minValue, const float3& maxValue, float32 resolution );
-        /** @brief `writeQuantizedFloat` 가 @p value 를 쓸 수 있는가입니다. 범위 안의 단계로 반올림되는 값만 됩니다. 쓰기 전에 거를 때 씁니다. */
-        static bool canWriteQuantizedFloat( float32 value, float32 minValue, float32 maxValue, float32 resolution );
         /** @brief 작은 수일수록 짧게(7 비트씩) 씁니다. */
         void writeVarUint( uint64 value );
         void writeVarInt( int64 value );
@@ -207,10 +197,6 @@ namespace sw
          * @details 쓴 비트와 같은 비트가 필요한 곳(범위 없는 `LayoutSerializer` 필드, 범위를 따로 보는 `LayoutFieldCodec::readBoundedFloat32`)만 씁니다.
          */
         [[nodiscard]] float32 readFloatBits();
-        /** @brief `writeQuantizedFloat` 로 쓴 값을 읽습니다. 실패하면 @p minValue 이고 `hasFailed` 가 섭니다(`readInt` 와 같은 규칙). */
-        [[nodiscard]] float32 readQuantizedFloat( float32 minValue, float32 maxValue, float32 resolution );
-        /** @brief `writeQuantizedFloat3` 로 쓴 값을 x, y, z 순서로 읽습니다. 한 축이라도 실패하면 @p minValue 이고 `hasFailed` 가 섭니다. */
-        [[nodiscard]] float3 readQuantizedFloat3( const float3& minValue, const float3& maxValue, float32 resolution );
         /**
          * @brief `writeVarUint` 로 쓴 값을 @p T 로 읽습니다. T 는 uint64 · uint32 · int32(0 ~ INT32_MAX — 번호 · 자리 · 개수) · int64(0 ~ INT64_MAX — 시간 ms)입니다.
          * @details 값이 T 를 넘으면 잘라 읽지 않고 0 을 돌려주며 `hasFailed` 를 세웁니다. `static_cast<uint32>( readVarUint() )` 는 2^32 + 5 를 5 로 받아들인다 —

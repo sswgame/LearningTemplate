@@ -219,6 +219,10 @@ SW_TEST_CASE( BoundsCheckTest, RingBuffer )
         ring.clear();
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)&ring.front(); } ) );
+        // 검사 뒤의 가드가 빈 링의 개수를 감기지 않게 한다
+        SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
+        { ring.popFront(); } ) );
+        SW_EXPECT_EQUAL( 0u, ring.size() );
     }
 }
 

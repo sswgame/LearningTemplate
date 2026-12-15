@@ -55,16 +55,7 @@ namespace sw
          * @brief 셀 단위 위치(월드 거리 ÷ 셀 크기)를 내림한 셀 좌표입니다. ±`kMaxCoordinate` 에서 멈추고 NaN 은 아래 끝으로 간다.
          * @details 범위 밖 float → int32 변환은 정의되지 않은 동작이라, 월드 위치에서 셀을 셀 때는 캐스트를 손으로 적지 않고 이것을 부른다.
          */
-        static int32 floorToCoordinate( float32 cellUnits )
-        {
-            constexpr float32 kLimit      = static_cast<float32>( kMaxCoordinate );
-            const float32     roundedDown = MathUtil::floor( cellUnits );
-            if ( ( roundedDown > -kLimit ) == false )
-                return -kMaxCoordinate;
-            if ( ( roundedDown < kLimit ) == false )
-                return kMaxCoordinate;
-            return static_cast<int32>( roundedDown );
-        }
+        static int32 floorToCoordinate( float32 cellUnits ) { return MathUtil::floorToIntClamped( cellUnits, -kMaxCoordinate, kMaxCoordinate ); }
 
         /** @brief @p cell 의 @p direction 번째 이웃을 반환합니다. 경계는 보지 않습니다. */
         static constexpr int2 getNeighbor( const int2& cell, int32 direction )
@@ -79,7 +70,8 @@ namespace sw
         /** @brief @p origin(왼쪽 아래)에서 @p size 셀 사각형(발자국)이 모두 격자 안이면 true 입니다. 크기는 1 이상을 넘겨야 합니다. */
         constexpr bool isRectInside( const int2& origin, const int2& size ) const
         {
-            return 0 <= origin._x && 0 <= origin._y && origin._x + size._x <= _width && origin._y + size._y <= _height;
+            // 뺄셈으로 견준다. `origin + size` 는 바깥에서 받은 큰 좌표에서 int32 가 넘친다(원점이 0 이상이라 `_width - origin` 은 넘치지 않는다).
+            return 0 <= origin._x && 0 <= origin._y && size._x <= _width - origin._x && size._y <= _height - origin._y;
         }
         /**
          * @brief (@p x, @p y) 의 셀 번호입니다. 격자 안 좌표여야 한다(격자를 도는 반복, 이미 격자 안으로 본 셀). 밖이면 단언한다.

@@ -47,8 +47,7 @@ namespace sw
 
     float3 float3::transform( const float3& position, const quaternion& rotation ) noexcept
     {
-        float4x4 rotMat = rotation.toMatrix();
-        return transform( position, rotMat );
+        return rotation.rotateVector( position );
     }
 
     float3 float3::transform( const float3& position, const float4x4& matrix ) noexcept
@@ -95,8 +94,8 @@ namespace sw
 
     float4 float4::transform( const float4& v, const quaternion& rotation ) noexcept
     {
-        const float4x4 rotMat = rotation.toMatrix();
-        return transform( v, rotMat );
+        const float3 rotated = rotation.rotateVector( float3{ v._x, v._y, v._z } ); // 회전 행렬의 넷째 행 · 열은 (0, 0, 0, 1) 이라 w 는 그대로다
+        return float4{ rotated._x, rotated._y, rotated._z, v._w };
     }
 
     float4 float4::transform( const float4& v, const float4x4& matrix ) noexcept

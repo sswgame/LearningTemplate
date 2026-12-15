@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    /** @brief 헤더 전용 POD 입니다(인라인 메서드의 dllimport 를 피하려고 SW_API 를 붙이지 않습니다). */
+    /** @brief 헤더 전용 POD 입니다. SW_API 라 Engine.dll 이 인라인 메서드를 내보내고, 다른 모듈에서 인라인되지 않은 호출은 그것으로 링크된다. */
     struct SW_API AABB
     {
         float3 _min{ 0.0f, 0.0f, 0.0f };

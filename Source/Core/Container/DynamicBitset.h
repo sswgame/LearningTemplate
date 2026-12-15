@@ -216,7 +216,7 @@ namespace sw
         /** @brief 블록 안에서의 비트 인덱스를 반환합니다. */
         static uint32 getBitIndexInBlock( const uint32 bitPosition ) { return bitPosition & kBlockMask; }
         /** @brief 비트 수에 필요한 블록 수를 구합니다. */
-        static uint32 computeBlockCount( const uint32 bitCount ) { return bitCount == 0 ? 0 : ( bitCount + kBitsPerBlock - 1 ) >> kBlockShift; }
+        static uint32 computeBlockCount( const uint32 bitCount ) { return ( bitCount >> kBlockShift ) + ( ( bitCount & kBlockMask ) != 0 ? 1u : 0u ); } // `bitCount + 63` 은 2^32 근처에서 감긴다
         /** @brief 해당 위치의 비트 마스크를 반환합니다. */
         static BlockType bitMask( const uint32 bitPosition ) { return static_cast<BlockType>( 1 ) << getBitIndexInBlock( bitPosition ); }
 

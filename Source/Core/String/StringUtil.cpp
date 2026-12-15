@@ -884,16 +884,18 @@ namespace sw
         while ( textIndex < text.size() )
         {
             const bool bPatternLeft = patternIndex < pattern.size();
-            const bool bCharMatches = bPatternLeft && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) );
-            if ( bCharMatches )
-            {
-                ++patternIndex;
-                ++textIndex;
-            }
-            else if ( bPatternLeft && pattern[patternIndex] == '*' )
+            // 별표를 글자 비교보다 먼저 본다. 글에 `*` 가 있으면 패턴의 `*` 가 그 글자로 먹혀 와일드카드 노릇을 못 한다.
+            const bool bStar        = bPatternLeft && pattern[patternIndex] == '*';
+            const bool bCharMatches = bPatternLeft && bStar == false && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) );
+            if ( bStar )
             {
                 starIndex  = patternIndex++;
                 matchIndex = textIndex;
+            }
+            else if ( bCharMatches )
+            {
+                ++patternIndex;
+                ++textIndex;
             }
             else if ( starIndex != string_view::npos )
             {

@@ -41,6 +41,11 @@ namespace sw
          * @details 값을 함수 정적으로 쥐지 않는다(엔진을 다시 세우면 표가 새로 선다). 부를 때마다 표를 한 번 찾는다.
          */
         [[nodiscard]] static TagID requireNative( string_view name );
+        /**
+         * @brief @p listTag 가운데 @p parent 이거나 그 하위 태그(`TagID::isSubtagOf`)가 있으면 true 입니다. @p parent 가 빈 태그면 false 입니다.
+         * @details 표 잠금을 한 번만 잡는다. 태그 집합의 계층 판정(`TagContainer::hasTag`)은 태그마다 `isSubtagOf` 를 부르지 않고 이것을 쓴다.
+         */
+        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent );
         /** @brief @p tag 의 부모입니다. 뿌리 태그 · 빈 태그 · 선언되지 않은 태그면 빈 태그입니다. */
         [[nodiscard]] static TagID getParent( TagID tag );
         /** @brief 선언된 태그 수입니다. */
