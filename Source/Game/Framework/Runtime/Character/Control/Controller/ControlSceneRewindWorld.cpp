@@ -163,7 +163,7 @@ namespace sw
         // 디렉터 뷰는 이 틱 동안 실제 입력 대신 기록한 디렉터 입력을 낸다(`GameModeInput`). 호스트 프레임에서는 걸려 있지 않다.
         ControlSystem::getOrCreate( _manager ).setPlaybackHistory( &_history );
         // 기록 때 이 틱 앞(프레임 사이)에 UI 가 낸 명령을 같은 자리에서 다시 낸다. 되돌린 키 틱이면 키가 이미 담은 앞부분을 건너뛴다.
-        const optional<int32> commandTrack = _history.findTrack( hashed_string( ControlIntentHistory::kCommandTrackName ) );
+        const optional<int32> commandTrack = _history.findTrack( ControlIntentTrackKind::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
         const ControlIntent*  pCommands    = commandTrack.has_value() ? _history.findIntent( *commandTrack, tickBefore ) : nullptr;
         if ( pCommands != nullptr )
             ControlSystem::replayCommands( _manager, pCommands->_listCommandByte, tickBefore == _keyTick ? _appliedCommandBytes : 0u );

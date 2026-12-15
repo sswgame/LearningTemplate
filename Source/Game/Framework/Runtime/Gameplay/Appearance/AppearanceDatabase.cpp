@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -31,21 +32,19 @@ namespace sw
             struct DataFile
             {
                 const utf8* _pFileName;
-                uint8       _bRequired;
+                Requirement _requirement;
             };
 
             static constexpr DataFile kArrDataFile[] = {
-                {        "slots.xml",  SW_TRUE},
-                {         "sets.xml", SW_FALSE},
-                {  "itemvisuals.xml", SW_FALSE},
-                {"customization.xml", SW_FALSE},
-                {        "rules.xml", SW_FALSE},
-                {      "presets.xml", SW_FALSE},
-                { "bodyprofiles.xml", SW_FALSE},
-                {   "skinlayers.xml", SW_FALSE},
+                {        "slots.xml", Requirement::Required},
+                {         "sets.xml", Requirement::Optional},
+                {  "itemvisuals.xml", Requirement::Optional},
+                {"customization.xml", Requirement::Optional},
+                {        "rules.xml", Requirement::Optional},
+                {      "presets.xml", Requirement::Optional},
+                { "bodyprofiles.xml", Requirement::Optional},
+                {   "skinlayers.xml", Requirement::Optional},
             };
-
-            static bool isNotFound( const string& lastError ) { return string_view( lastError.c_str(), lastError.size() ).find( "not found" ) != string_view::npos; }
 
             /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 원문이나 이름을 받으므로 여기 둔다. */
             template <typename TContent>
@@ -151,7 +150,9 @@ namespace sw
             AssetReadOrigin origin;
             if ( doc.loadAsset( AssetID{ path }, &origin ) == false )
             {
-                if ( file._bRequired == SW_TRUE || AppearanceDatabaseInternal::isNotFound( doc.getLastError() ) == false )
+                // 없어도 되는 파일은 없을 때만 건너뛴다. 있는데 못 읽거나 깨진 파일은 오류다.
+                const bool bSkippable = file._requirement == Requirement::Optional && doc.isLastErrorNotFound();
+                if ( bSkippable == false )
                     _content._loadIssues.addError( "Appearance.DataUnreadable", "%#: cannot read appearance data (%#)", path, doc.getLastError() );
                 continue;
             }

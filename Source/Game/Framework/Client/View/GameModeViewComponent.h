@@ -212,7 +212,7 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
-        /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(`ControlIntentHistory::kGameModeInputPrefix` + 오브젝트 이름 + 뷰 형식 + 사용자). 재생은 이 이름으로 답을 찾는다. */
+        /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(오브젝트 이름 + 뷰 형식 + 사용자. 트랙 종류는 `ControlIntentTrackKind::GameModeInput` 이 가르므로 이름에 표지를 붙이지 않는다). 재생은 이 이름으로 답을 찾는다. */
         hashed_string makeInputTrackName( uint32 localUser ) const;
 
     private:

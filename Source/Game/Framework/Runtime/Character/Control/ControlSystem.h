@@ -195,20 +195,20 @@ namespace sw
         void queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
 
         /**
-         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 이름 트랙 @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
+         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 디렉터 입력 트랙(`ControlIntentTrackKind::GameModeInput`) @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
          * @details 폰 의도와 같은 기록 · 같은 `Intent` 덩이에 실려(`ReplayRecorder::recordIntents`) 재생이 같은 틱에 같은 답을 낸다. 락스텝 게임이 명령 큐를 틱에 묶어 싣는 자리다.
          */
         void recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent );
         /** @brief 재생 세계가 틱을 도는 동안 디렉터 입력을 낼 기록입니다. nullptr 이면 실제 입력을 읽습니다(`ControlSceneRewindWorld::advanceScene` 이 틱 앞뒤로 걸고 푼다). */
         void setPlaybackHistory( const ControlIntentHistory* pHistory ) { _pPlaybackHistory = pHistory; }
         bool isPlayingBack() const { return _pPlaybackHistory != nullptr; }
-        /** @brief 재생 중인 기록에서 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
+        /** @brief 재생 중인 기록에서 디렉터 입력 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
         const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
 
         /**
          * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 허락하면 @p apply 를 증표(`AcceptedGameCommand`)와 함께 부르고 true 입니다.
          * @details 리플레이를 트는 중이면 false 이고 @p apply 를 부르지 않는다(재생 중 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
-         *          명령 트랙(`ControlIntentHistory::kCommandTrackName`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`).
+         *          명령 트랙(`ControlIntentTrackKind::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`).
          *          가방의 쓰기 API 는 증표를 받으므로 새 화면이 이 입구를 빠뜨리면 컴파일되지 않는다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
          */
         template <typename TApply>

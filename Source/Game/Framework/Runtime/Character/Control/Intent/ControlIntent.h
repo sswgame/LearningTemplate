@@ -116,7 +116,7 @@ namespace sw
         /// 포인터가 가리킨 땅의 월드 절대 점(디렉터 뷰의 커서)이고, 없으면 비어 있다. 화면 비율은 재생 때 창 크기 · 카메라가 달라 다른 땅을 가리키므로 월드 점을 싣는다.
         /// float32 비트 그대로 싣는다(양자화 단계 없음). 파일 왕복이 무손실이라 실제 플레이와 재생의 답이 같은 비트다. 읽기가 거절하는 값(NaN · 무한대)은 `quantize` 가 비운다.
         optional<float3> _cursorPoint{};
-        /// 이 틱 앞에 UI 가 낸 게임 상태 명령들(`ControlSystem::acceptCommand` 가 쌓은 바이트)이다. 명령 트랙(`ControlIntentHistory::kCommandTrackName`)에만 차고, 폰 의도는 비어 있어 1 비트만 쓴다.
+        /// 이 틱 앞에 UI 가 낸 게임 상태 명령들(`ControlSystem::acceptCommand` 가 쌓은 바이트)이다. 명령 트랙(`ControlIntentTrackKind::Command`)에만 차고, 폰 의도는 비어 있어 1 비트만 쓴다.
         vector<uint8> _listCommandByte{};
 
         /** @brief 버튼을 누르고 있는지입니다. 폰에 없는 버튼(비어 있음)이나 범위 밖이면 false 입니다. */
