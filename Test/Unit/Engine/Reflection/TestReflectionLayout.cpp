@@ -1007,6 +1007,29 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
 }
 
 /**
+ * @brief [ReflectionContainersTest] 다른 읽기가 맡는 이름의 술어(`AcceptAttributeFunction`)가 형식의 칸 이름을 덮지 않는다
+ * @details 결함이면 술어가 같은 이름을 답하는 칸(일정 조건의 `chance` 와 생물 종의 `_chance`)이 조용히 기본값으로 남는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.appendAttribute( "count", "5" );
+    root.appendAttribute( "weathers", "sunny" );
+    const auto claimsCountAndWeathers = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "count" ) || sw::XMLNode::isSameName( pName, "weathers" ); };
+    sw::ValidationContext context( "Row" );
+    auto [read, bRead] = sw::XMLFields::readProperties<sw::HandReadSubject>( root, context, +claimsCountAndWeathers );
+    SW_EXPECT_TRUE( bRead );
+    SW_EXPECT_EQUAL( 5, read._count );
+
+    sw::JSONDocument json;
+    SW_REQUIRE_TRUE( json.parse( R"({ "count": 6, "weathers": "sunny" })" ) );
+    const sw::PropertyReadResult<sw::HandReadSubject> jsonRead = sw::JSONFields::readProperties<sw::HandReadSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
+    SW_EXPECT_TRUE( jsonRead._bValid );
+    SW_EXPECT_EQUAL( 6, jsonRead._value._count );
+}
+
+/**
  * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 형식의 칸 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
  * @details 결함이면 철자가 틀린 자식 원소가 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */

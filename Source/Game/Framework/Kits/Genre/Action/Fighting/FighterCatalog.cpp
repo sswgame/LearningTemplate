@@ -50,6 +50,7 @@ namespace sw
                 if ( pMoveID == nullptr )
                     return false;
                 auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context );
+                const bool                      bRead    = bValid; // 칸 읽기의 결과(모르는 자세 이름은 여기서 이미 오류다)
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
@@ -58,14 +59,16 @@ namespace sw
                     context.addError( "FighterCatalog.MoveNoFrameData", "move '%#' has no frame data in the MoveCatalog", pMoveID );
                     return false;
                 }
-                move._frame             = *pFrame;
-                move._frame._id         = hashed_string( pMoveID );
-                bValid                  = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
-                move._command._id       = move._frame._id;
-                bValid                  = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
-                bValid                  = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                move._frame       = *pFrame;
+                move._frame._id   = hashed_string( pMoveID );
+                bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
+                move._command._id = move._frame._id;
+                bValid            = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
+                bValid            = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                // 구분자만 적은 목록만 따로 거절한다. 읽지 못한 이름이 있으면 목록 칸 읽기가 비워 두고 그 이름으로 이미 알렸다.
                 const bool bFromWritten = node.findAttribute( XMLFields::getFieldAttributeName( move, move._listFrom ).c_str() ) != nullptr;
-                if ( bFromWritten && move._listFrom.empty() )
+                const bool bFromEmpty   = bFromWritten && move._listFrom.empty();
+                if ( bRead && bFromEmpty )
                 {
                     context.addError( "FighterCatalog.MoveFromEmpty", "move '%#' has an empty from list (Standing, Crouching, Airborne, Stance)", pMoveID );
                     bValid = false;

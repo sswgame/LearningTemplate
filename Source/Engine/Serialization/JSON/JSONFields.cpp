@@ -132,8 +132,7 @@ namespace sw
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
-            const bool bOtherReader = pfnHandRead != nullptr && pfnHandRead( key.c_str() );
-            if ( bOtherReader || VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
+            if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
             { return object.matchesKey( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
@@ -141,6 +140,10 @@ namespace sw
             {
                 ++propIndex;
             }
+            // 형식의 칸이 먼저다. 다른 읽기가 맡는 키(@p pfnHandRead)는 칸이 아닌 이름에만 쓴다(`XMLFields::readProperties` 와 같은 규칙).
+            const bool bOtherReader = propIndex >= listProperty.size() && pfnHandRead != nullptr && pfnHandRead( key.c_str() );
+            if ( bOtherReader )
+                continue;
             if ( propIndex >= listProperty.size() && pOutListIgnoredKey != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
