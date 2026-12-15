@@ -38,18 +38,13 @@ namespace sw::editor
         };
     } // namespace
 
-    bool UndoStepRegistry::add( const UndoStepHandler* pHandler )
+    Subscription UndoStepRegistry::subscribe( const UndoStepHandler* pHandler )
     {
-        const bool bInvalidHandler = pHandler == nullptr || pHandler->_functionHash == 0 || pHandler->_invoker == nullptr;
-        if ( bInvalidHandler )
-            return false;
-        const RegistrationResult result = UndoStepRegistryInternal::getHandlers().addLogged( pHandler, "Undo step handler" );
-        return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-    }
-
-    void UndoStepRegistry::remove( const UndoStepHandler* pHandler )
-    {
-        (void)UndoStepRegistryInternal::getHandlers().remove( pHandler ); // 올라 있지 않은 줄을 빼는 것은 할 일이 없다
+        const auto isComplete = []( const UndoStepHandler& handler )
+        { return handler._functionHash != 0 && handler._invoker != nullptr; };
+        if ( validateUnnamedRegistration( pHandler, "Undo step handler", isComplete ) == false )
+            return {};
+        return UndoStepRegistryInternal::getHandlers().addSubscribed( pHandler, "Undo step handler" );
     }
 
     UndoStepInvoker UndoStepRegistry::find( uint64 functionHash )

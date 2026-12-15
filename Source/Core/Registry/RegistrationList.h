@@ -88,8 +88,6 @@ namespace sw
         ByOrderThenName, ///< (순서 값, 이름) 사전순 — 정적 초기화 순서가 번역 단위마다 다른 등록자(에디터 확장)를 위해
     };
 
-    /** @brief 자리를 스스로 아는 정적 등록(테스트 케이스 `SW_TEST_CASE`)이 겹친 이름을 알립니다 — 두 자리를 찍고 정적 등록 거절로 센다. */
-    SW_API void reportDuplicateRegistration( const utf8* pWhat, string_view name, SourceLocation existing, SourceLocation rejected );
     /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
     [[noreturn]] SW_API void reportDevRegistrationMissing( const utf8* pSlotName );
     /**
@@ -830,23 +828,10 @@ namespace sw
         }
 
         // ---- 잠금을 잡고 목록 함수 하나를 부르는 판 ----
-        // 등록 · 해제 · 찾기가 저마다 "잠금 + 목록 호출 하나" 인 표(동작 · 조건 · 존 모듈 · 드라이버)가 람다를 함수마다 적지 않게 한다. 한 잠금 안에서 여러 단계를
+        // 등록 · 찾기가 저마다 "잠금 + 목록 호출 하나" 인 표(동작 · 조건 · 존 모듈 · 드라이버)가 람다를 함수마다 적지 않게 한다. 한 잠금 안에서 여러 단계를
         // 하면 `withLock` 을 쓴다 — `withLock` 의 람다 안에서 이 판을 부르면 같은 잠금을 다시 잡아 멈춘다.
+        // 올리기는 `addSubscribed` 하나다. 손으로 올리고 빼는 판(`addLogged` · `remove`)을 내놓으면 거절된 등록자가 남의 줄을 빼는 짝을 다시 짤 수 있다.
 
-        /** @brief 잠금을 잡고 `RegistrationList::add` 하고, 거절 로그는 놓은 뒤에 남깁니다(`RegistrationList::addLogged` 와 같은 글). */
-        RegistrationResult addLogged( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
-        {
-            RegistrationResult result{ RegistrationResult::NullItem };
-            const void*        pFirst{ nullptr };
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                result = _list.add( pItem, name, order );
-                if ( result == RegistrationResult::DuplicateName )
-                    pFirst = _list.findByName( name );
-            }
-            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
-            return result;
-        }
         /**
          * @brief `addLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 잠금을 잡고 뺀다. 거절(`AlreadyPresent` 포함)이면 빈 구독입니다.
          * @details 구독은 이 목록이 든다(안의 목록 것이 아니다). 그래서 `withLock` 으로 비운 목록(`clear`)은 이 구독을 무효로 만들지 않고, 그 뒤 풀리는 구독의 빼기는 할 일이 없다.
@@ -857,12 +842,6 @@ namespace sw
             if ( addLogged( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
             return _subscriptions.issue( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
-        }
-        /** @brief 잠금을 잡고 `RegistrationList::remove` 합니다. */
-        [[nodiscard]] bool remove( const T* pItem )
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _list.remove( pItem );
         }
         /** @brief 잠금을 잡고 `RegistrationList::contains` 를 봅니다. */
         bool contains( const T* pItem ) const
@@ -896,8 +875,27 @@ namespace sw
         bool   containsAddress( const void* pItem ) const override { return contains( static_cast<const T*>( pItem ) ); }
 
     private:
+        /** @brief 잠금을 잡고 `RegistrationList::add` 하고, 거절 로그는 놓은 뒤에 남깁니다(`RegistrationList::addLogged` 와 같은 글). */
+        RegistrationResult addLogged( T* pItem, const utf8* pWhat, string_view name, int32 order )
+        {
+            RegistrationResult result{ RegistrationResult::NullItem };
+            const void*        pFirst{ nullptr };
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                result = _list.add( pItem, name, order );
+                if ( result == RegistrationResult::DuplicateName )
+                    pFirst = _list.findByName( name );
+            }
+            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
+            return result;
+        }
+
         /** @brief `addSubscribed` 의 구독 해제입니다. 잠금을 잡고 그 항목을 뺀다. */
-        void removeReleased( T* pItem ) { (void)remove( pItem ); }
+        void removeReleased( T* pItem )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            (void)_list.remove( pItem ); // `withLock` 으로 이미 비웠으면 할 일이 없다
+        }
 
     private:
         mutable mutex                         _mutex;
@@ -911,22 +909,45 @@ namespace sw
      * @brief 본 목록과, 본 목록이 받지 못한 항목을 담는 거절 목록을 한 잠금 · 한 객체에 든 정적 등록 표입니다(`AssetTypeRegistry`).
      * @details 등록자를 내리면 거절 목록의 항목을 본 목록에 다시 올리므로 두 목록의 수명이 엮인다. 두 목록을 따로 함수 정적으로 두면 먼저 선 쪽이 늦게 죽어서,
      *          거절 목록이 나중에 서면 프로세스 끝에 등록자가 죽은 거절 목록을 훑는다(ASan heap-use-after-free). 한 객체의 멤버로 두면 함께 서고 함께 죽는다.
-     *          두 목록은 `withLock` 안에서만 만진다.
+     *          두 목록은 `withLock` 안에서만 만진다. 올리기는 `addSubscribed` 이고 그 구독이 등록(본 목록이든 거절 목록이든)을 소유한다.
      */
     template <typename T>
     class LockedRegistrationListWithRejected final
     {
     public:
+        /** @brief `addSubscribed` 의 구독이 풀렸을 때 그 항목으로 부르는 주인의 함수입니다. 잠금은 풀려 있어 주인이 `withLock` 으로 빼고 거절 목록을 다시 올린다. */
+        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+
         /**
+         * @param onRelease 구독이 풀리면 부르는 주인의 함수입니다.
          * @param pRejectedListName 거절 목록이 전역 열거에 나오는 이름입니다. 문자열 리터럴이어야 합니다.
          * @param args 본 목록의 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자)입니다.
          */
         template <typename... TArgs>
-        explicit LockedRegistrationListWithRejected( const utf8* pRejectedListName, TArgs&&... args )
+        LockedRegistrationListWithRejected( const ReleaseFunction& onRelease, const utf8* pRejectedListName, TArgs&&... args )
             : _mutex{}
             , _list{ std::forward<TArgs>( args )... }
             , _listRejected{ pRejectedListName }
+            , _subscriptions{ onRelease }
         {
+        }
+
+        /**
+         * @brief 잠금을 잡고 @p add( 본 목록, 거절 목록 ) 으로 @p pItem 을 두 목록 가운데 하나에 넣은 뒤, 그 등록을 소유하는 구독을 돌려줍니다.
+         * @details 거절 목록에 든 항목도 구독을 받는다. 막은 쪽이 내려가면 다시 올라가므로, 풀릴 때 두 목록 어디서든 빼야 한다.
+         *          null 이거나 이미 두 목록 가운데 하나에 있으면 @p add 를 부르지 않고 빈 구독이다. 먼저 받은 구독이 쥐어, 둘째가 놓아도 그 등록이 남는다.
+         */
+        template <typename TFunction>
+        [[nodiscard]] Subscription addSubscribed( T* pItem, TFunction&& add )
+        {
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                const bool        bAlreadyHeld = pItem == nullptr || _list.contains( pItem ) || _listRejected.contains( pItem );
+                if ( bAlreadyHeld )
+                    return {};
+                add( _list, _listRejected );
+            }
+            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
         }
 
         LockedRegistrationListWithRejected( const LockedRegistrationListWithRejected& )            = delete;
@@ -959,6 +980,8 @@ namespace sw
         mutable mutex       _mutex;
         RegistrationList<T> _list;
         RegistrationList<T> _listRejected;
+        /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+        SubscriptionList<T*> _subscriptions;
     };
 } // namespace sw
 
@@ -1010,7 +1033,7 @@ namespace sw
 
 /**
  * @brief 본 목록과 거절 목록을 한 객체에 든 정적 표(`LockedRegistrationListWithRejected`)를 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서).
- * @details 나머지 인자는 거절 목록 이름, 그 뒤로 본 목록의 생성자 인자입니다.
+ * @details 나머지 인자는 구독 해제 함수 · 거절 목록 이름, 그 뒤로 본 목록의 생성자 인자입니다.
  */
 #define SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getName, T, ... )       \
     ::sw::LockedRegistrationListWithRejected<T>& getName()                        \

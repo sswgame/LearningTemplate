@@ -24,11 +24,36 @@ namespace sw
              * @details 공용 `RegistrationList` 다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 접미사 찾기는 본 목록을 그대로
              *          훑는다(종류는 백 개 안팎이라 따로 색인을 두지 않는다). 거절 목록(겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사)은 까닭 문장을 들지 않고
              *          `collectProblems` 가 본 목록과 견줘 다시 낸다. 내리기가 거절 목록을 다시 올리므로 두 목록을 한 객체에 두어 함께 죽게 한다.
+             *          등록은 등록자가 든 구독이 소유하고, 풀리면 `releaseType` 이 뺀다.
              */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDef, "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDef,
+                                                                     SW_DELEGATE_FUNCTION( LockedRegistrationListWithRejected<const AssetTypeDef>::ReleaseFunction, &AssetTypeRegistryInternal::releaseType ),
+                                                                     "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 
-                /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
-                static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
+                /**
+                 * @brief 등록자의 구독이 풀렸습니다. 종류를 내리고(모듈 해제), 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다.
+                 * @details 다시 올리지 않으면 그 종류가 표 밖에서 조용히 없고, 문제 보고는 막은 쪽을 찾지 못해 까닭을 틀리게 적는다.
+                 */
+                static void releaseType( const AssetTypeDef* pDef )
+            {
+                getTypes().withLock( [pDef]( TypeList& types, TypeList& rejected )
+                {
+                    if ( types.remove( pDef ) == false )
+                    {
+                        (void)rejected.remove( pDef );
+                        return;
+                    }
+                    const vector<const AssetTypeDef*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
+                    for ( const AssetTypeDef* pRejected : listRetry )
+                    {
+                        if ( tryAdd( types, *pRejected ) )
+                            (void)rejected.remove( pRejected );
+                    }
+                } );
+            }
+
+            /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
+            static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
             {
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
                 {
@@ -93,39 +118,9 @@ namespace sw
         return _suffix.empty() || StringUtil::endsWith( assetID, _suffix, TextCase::IgnoreCase );
     }
 
-    void AssetTypeRegistry::registerType( const AssetTypeDef& def )
-    {
-        using Internal = AssetTypeRegistryInternal;
-        Internal::getTypes().withLock( [&def]( Internal::TypeList& types, Internal::TypeList& rejected )
-        {
-            if ( Internal::tryAdd( types, def ) == false )
-                (void)rejected.add( &def ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `unregisterType` 이 다시 올린다
-        } );
-    }
-
     bool AssetTypeRegistry::isSuffixFormatAllowed( const AssetSuffix& suffix )
     {
         return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", TextCase::IgnoreCase ) == false;
-    }
-
-    void AssetTypeRegistry::unregisterType( const AssetTypeDef& def )
-    {
-        using Internal = AssetTypeRegistryInternal;
-        Internal::getTypes().withLock( [&def]( Internal::TypeList& types, Internal::TypeList& rejected )
-        {
-            if ( types.remove( &def ) == false )
-            {
-                (void)rejected.remove( &def );
-                return;
-            }
-            // 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다. 두면 그 종류가 표 밖에서 조용히 없고, 문제 보고는 막은 쪽을 찾지 못해 까닭을 틀리게 적는다.
-            const vector<const AssetTypeDef*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
-            for ( const AssetTypeDef* pRejected : listRetry )
-            {
-                if ( Internal::tryAdd( types, *pRejected ) )
-                    (void)rejected.remove( pRejected );
-            }
-        } );
     }
 
     const AssetTypeDef* AssetTypeRegistry::findType( string_view name )
@@ -301,18 +296,17 @@ namespace sw
 
     AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site )
         : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
-        , _registrar{ &_def, &AssetTypeRegistrar::attachType, &AssetTypeRegistrar::detachType, site }
+        , _registrar{ &_def, &AssetTypeRegistrar::subscribeType, site }
     {
     }
 
-    bool AssetTypeRegistrar::attachType( const AssetTypeDef* pDef )
+    Subscription AssetTypeRegistrar::subscribeType( const AssetTypeDef* pDef )
     {
-        AssetTypeRegistry::registerType( *pDef );
-        return true;
-    }
-
-    void AssetTypeRegistrar::detachType( const AssetTypeDef* pDef )
-    {
-        AssetTypeRegistry::unregisterType( *pDef );
+        using Internal = AssetTypeRegistryInternal;
+        return Internal::getTypes().addSubscribed( pDef, [pDef]( Internal::TypeList& types, Internal::TypeList& rejected )
+        {
+            if ( Internal::tryAdd( types, *pDef ) == false )
+                (void)rejected.add( pDef ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `releaseType` 이 다시 올린다
+        } );
     }
 } // namespace sw

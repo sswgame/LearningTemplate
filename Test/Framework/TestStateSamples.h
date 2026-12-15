@@ -21,14 +21,12 @@ namespace sw::test
         FillFunction _pFill;     ///< 그 형식의 값을 빈 값과 바이트가 다른 견본으로 바꾼다
     };
 
-    /** @brief 견본을 올립니다(정적 등록자가 부른다). 같은 형식 이름이 있으면 공용 거절 로그를 남기고 false 입니다. */
-    SW_API bool registerStateSample( const StateSample* pSample );
-    /** @brief 올린 견본을 내립니다(올린 이미지가 내려갈 때). */
-    SW_API void unregisterStateSample( const StateSample* pSample );
+    /** @brief 견본을 올리고 그 등록을 소유하는 구독을 돌려줍니다(정적 등록자가 든다. 올린 이미지가 내려가면 풀린다). 같은 형식 이름이 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+    [[nodiscard]] SW_API Subscription subscribeStateSample( const StateSample* pSample );
     /** @brief @p typeName 형식의 견본입니다. 없으면 nullptr 입니다. */
     [[nodiscard]] SW_API const StateSample* findStateSample( string_view typeName );
 
-    SW_DEFINE_STATIC_REGISTRAR( StateSampleRegistrar, const StateSample*, &registerStateSample, &unregisterStateSample );
+    SW_DEFINE_STATIC_REGISTRAR( StateSampleRegistrar, const StateSample*, &subscribeStateSample );
 } // namespace sw::test
 
 /** @brief 값 형식 @p typeName(정규 이름 글)의 견본 함수 @p pFill 을 올립니다(.cpp 파일 범위). @p id 는 TU 안에서 겹치지 않는 식별자입니다. */

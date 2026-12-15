@@ -36,22 +36,6 @@ namespace sw
         RegistrationSlot( const RegistrationSlot& )            = delete;
         RegistrationSlot& operator=( const RegistrationSlot& ) = delete;
 
-        /** @brief 항목을 겁니다. 이미 다른 항목이 걸려 있으면 `DuplicateName`, 같은 항목이면 `AlreadyPresent` 입니다. */
-        [[nodiscard]] RegistrationResult set( T* pItem )
-        {
-            const RegistrationResult result = _list.add( pItem, getListName() );
-            publish();
-            return result;
-        }
-
-        /** @brief `set` 하고 거절되면(`DuplicateName` · `NullItem`) 공용 오류 로그를 남깁니다. @param pWhat 등록 대상의 영문 이름(문자열 리터럴), @param name 로그에 나오는 등록 이름입니다. */
-        RegistrationResult setLogged( T* pItem, const utf8* pWhat, string_view name )
-        {
-            const RegistrationResult result = set( pItem );
-            reportRegistrationRejected( result, pWhat, name );
-            return result;
-        }
-
         /**
          * @brief 항목을 걸고 그 걸기를 소유하는 구독을 돌려줍니다. 구독이 풀리면 뗀다. 거절(`DuplicateName` · `NullItem`)이면 공용 오류 로그를 남기고 빈 구독입니다.
          * @param pWhat 등록 대상의 영문 이름(문자열 리터럴)입니다. 같은 항목을 다시 걸면(`AlreadyPresent`) 빈 구독이다 — 먼저 받은 구독이 쥔다.
@@ -61,14 +45,6 @@ namespace sw
             Subscription subscription = _list.addSubscribed( pItem, pWhat, getListName() );
             publish();
             return subscription;
-        }
-
-        /** @brief 그 항목이 걸려 있으면 뗍니다. 뗐으면 true 입니다. 다른 항목은 건드리지 않습니다. */
-        [[nodiscard]] bool reset( T* pItem )
-        {
-            const bool bRemoved = _list.remove( pItem );
-            publish();
-            return bRemoved;
         }
 
         /** @brief 걸린 항목입니다. 없으면 nullptr 입니다. 어느 스레드에서도 부를 수 있습니다. */
@@ -99,8 +75,12 @@ namespace sw
             _generation.store( _list.getGeneration(), std::memory_order_release );
         }
 
-        /** @brief `bind` 의 구독 해제입니다. 떼고 원자 사본도 고친다(목록의 기본 해제는 빼기만 해 `get` 이 뗀 항목을 남긴다). */
-        void releaseBound( T* pItem ) { (void)reset( pItem ); }
+        /** @brief `bind` 의 구독 해제입니다. 그 항목만 떼고 원자 사본도 고친다(목록의 기본 해제는 빼기만 해 `get` 이 뗀 항목을 남긴다). */
+        void releaseBound( T* pItem )
+        {
+            (void)_list.remove( pItem ); // 이미 빠진 항목이면 할 일이 없다
+            publish();
+        }
 
     private:
         RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)

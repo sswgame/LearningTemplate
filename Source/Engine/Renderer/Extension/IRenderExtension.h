@@ -3,7 +3,7 @@
  * @brief 모듈(게임 · 키트)이 렌더러를 확장하는 계약입니다 — 확장 객체(`IRenderExtension`), 패스 빌더(`ExtensionPassBuilder`), 패스 실행 컨텍스트(`ExtensionPassContext`),
  *        씬 프록시(`IExtensionSceneProxy`)입니다.
  * @details 언리얼의 `ISceneViewExtension` + `FRDGBuilder::AddPass` + `FPrimitiveSceneProxy` 와 같은 선입니다.
- *          - 확장 훅: 모듈이 `IRenderExtension` 을 `RenderExtensionRegistration` 으로 등록하면 그 자리에서 한 번 `declarePasses` 를 부릅니다.
+ *          - 확장 훅: 모듈이 `IRenderExtension` 을 `RenderExtensionRegistrySubsystem::subscribeExtension` 으로 등록하면 그 자리에서 한 번 `declarePasses` 를 부릅니다.
  *          - 패스 추가: `declarePasses` 안에서 `ExtensionPassBuilder::addPass( 이름 · 읽는 첨부 · 쓰는 첨부 · 프로그램, 실행 콜백 )` 로 패스를 넣습니다. 패스는 파이프라인 XML 의 패스와
  *            같은 `RenderGraph` 에 들어가 같은 위상 정렬 · 배리어 추론을 탑니다 — 읽기 · 쓰기 선언이 곧 의존성이고, 상태 전이는 엔진이 넣습니다. 임시 텍스처는
  *            `createTexture` 로 요청하면 엔진이 뷰의 트랜지언트 풀에 만듭니다.
@@ -271,14 +271,14 @@ namespace sw
 
     /**
      * @class IRenderExtension
-     * @brief 렌더 스레드 확장 객체입니다(언리얼 `ISceneViewExtension`). 모듈이 구현하고 `RenderExtensionRegistration` 으로 등록합니다.
+     * @brief 렌더 스레드 확장 객체입니다(언리얼 `ISceneViewExtension`). 모듈이 구현하고 `RenderExtensionRegistrySubsystem::subscribeExtension` 으로 등록해 받은 구독을 듭니다.
      */
     class IRenderExtension
     {
     public:
         virtual ~IRenderExtension() = default;
         /**
-         * @brief 이 확장이 넣을 패스와 임시 텍스처를 선언합니다. 등록할 때(`RenderExtensionRegistrySubsystem::registerExtension`) 등록한 스레드에서 한 번 불립니다.
+         * @brief 이 확장이 넣을 패스와 임시 텍스처를 선언합니다. 등록할 때(`RenderExtensionRegistrySubsystem::subscribeExtension`) 등록한 스레드에서 한 번 불립니다.
          * @details 패스 목록은 등록이 사는 동안 그대로다 — 그래프가 프레임마다 바뀔 수 없다(언리얼 `IRendererModule::RegisterPostOpaqueRenderDelegate` 처럼 등록이 곧 자리다).
          *          프레임마다 달라지는 값은 실행 콜백이 정하고, 그릴 것이 없으면 콜백이 그리지 않는다.
          */

@@ -171,10 +171,8 @@ namespace sw::editor
     class SW_EDITOR_API UndoStepRegistry
     {
     public:
-        /** @brief 처리기 줄을 올립니다. 빈 줄이면 false 입니다. */
-        [[nodiscard]] static bool add( const UndoStepHandler* pHandler );
-        /** @brief 처리기 줄을 내립니다. 올라 있지 않으면 할 일이 없다. */
-        static void remove( const UndoStepHandler* pHandler );
+        /** @brief 처리기 줄을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 내린다. 빈 줄이면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( const UndoStepHandler* pHandler );
         /** @brief 처리기입니다. 없으면 nullptr 입니다. */
         static UndoStepInvoker find( uint64 functionHash );
     };
@@ -185,7 +183,7 @@ namespace sw::editor
         /** @param site 처리기를 둔 자리입니다. 등록자가 `UndoStepFunction` 템플릿의 정적 멤버라 기본값은 이 헤더의 그 줄이고, 겹친 처리기는 로그의 함수 해시로 가른다 */
         UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() )
             : _handler{ functionHash, invoker }
-            , _registrar{ &_handler, &UndoStepRegistry::add, &UndoStepRegistry::remove, site }
+            , _registrar{ &_handler, &UndoStepRegistry::subscribe, site }
         {
         }
 

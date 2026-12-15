@@ -179,49 +179,29 @@ namespace sw
 
     /**
      * @class StaticRegistrar
-     * @brief 정적 등록자의 공통 틀입니다. 등록 함수로 올리고, 떼거나 사라질 때(모듈 등록 해제 · 모듈 언로드 · 프로세스 끝) 올렸던 것만 내리기 함수로 내립니다.
-     * @details 기능마다 손으로 쓰던 "등록자 구조체 + 생성자에서 올리기 + 소멸자에서 거절되지 않았으면 내리기" 를 한 벌로 둔다 — 거절된 등록을 내리면 같은 이름의
-     *          앞 등록을 지우므로 그 규칙을 한곳에서 지킨다. 기능은 `SW_DEFINE_STATIC_REGISTRAR` 한 줄로 등록자 형식을 만들고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
+     * @brief 정적 등록자의 공통 틀입니다. 구독 함수로 올리고 받은 구독을 들며, 떼거나 사라질 때(모듈 등록 해제 · 모듈 언로드 · 프로세스 끝) 그 구독을 놓습니다.
+     * @details 등록은 구독이 소유한다. 거절이면 빈 구독이라 "거절된 등록은 내리지 않는다(같은 이름의 앞 등록을 지운다)" 를 깃발로 따로 기억하지 않는다.
+     *          올리기 · 내리기 함수 쌍은 받지 않는다. 그 꼴은 이미 오른 줄을 true 로 돌려, 둘째 등록자가 사라질 때 첫째의 줄을 뺐다. 기능은 `SW_DEFINE_STATIC_REGISTRAR`
+     *          한 줄로 등록자 형식을 만들고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
      *          올리는 때: 모듈 이미지의 등록자는 모듈 등록이 타입보다 먼저 붙이고 타입을 걷은 뒤 뗀다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 그 밖(실행 파일 ·
      *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ModuleImageLoadScope`).
-     *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다 — 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
+     *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다. 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
      *          언리얼의 콘솔 변수 자동 등록 객체(생성자 등록 · 소멸자 해제)와 compiled-in 지연 등록(`FCompiledInDefer`)을 한 형식에 둔 자리다.
-     *          올리는 꼴은 둘이다. 올리기 · 내리기 함수 쌍(옛 꼴)이나, 등록을 소유하는 구독을 돌려주는 함수 하나(`SubscribeFunction`)다. 구독 꼴은 받은 구독을 들고
-     *          떼거나 사라질 때 놓는다. 거절이면 빈 구독이라 "거절된 등록은 내리지 않는다" 를 따로 기억하지 않는다. 사용처가 모두 구독 꼴로 옮겨지면 옛 꼴을 지운다.
-     * @tparam TItem 등록 함수가 받는 항목입니다(대개 `const XRegistration*`, 함수 포인터도 된다).
+     * @tparam TItem 구독 함수가 받는 항목입니다(대개 `const XRegistration*`, 함수 포인터도 된다).
      */
     template <typename TItem>
     class StaticRegistrar : public StaticRegistrarSite
     {
     public:
-        using RegisterFunction   = bool ( * )( TItem item );
-        using UnregisterFunction = void ( * )( TItem item );
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려주는 함수입니다. 거절이면 빈 구독입니다(`NamedEntryRegistry::subscribeEntry`). */
         using SubscribeFunction = Subscription ( * )( TItem item );
 
         /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `SourceLocation::current()` 로 받아 넘긴다 */
-        StaticRegistrar( TItem item, RegisterFunction pRegister, UnregisterFunction pUnregister, SourceLocation site )
-            : StaticRegistrarSite{ toAddress( item ), site }
-            , _item{ item }
-            , _pRegister{ pRegister }
-            , _pUnregister{ pUnregister }
-            , _pSubscribe{ nullptr }
-            , _subscription{}
-            , _bAttached{ SW_FALSE }
-        {
-            if ( isDeferred() == false )
-                attachNow();
-        }
-
-        /** @brief 구독 꼴입니다. @p pSubscribe 가 돌려준 구독을 들고, 떼거나 사라질 때 놓는다. @param site 위 생성자와 같다 */
         StaticRegistrar( TItem item, SubscribeFunction pSubscribe, SourceLocation site )
             : StaticRegistrarSite{ toAddress( item ), site }
             , _item{ item }
-            , _pRegister{ nullptr }
-            , _pUnregister{ nullptr }
             , _pSubscribe{ pSubscribe }
             , _subscription{}
-            , _bAttached{ SW_FALSE }
         {
             if ( isDeferred() == false )
                 attachNow();
@@ -248,47 +228,30 @@ namespace sw
         void attachNow()
         {
             beginRegistration();
-            if ( _pSubscribe != nullptr )
-            {
-                _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
-                _subscription = _pSubscribe( _item );
-            }
-            else
-            {
-                _bAttached = _pRegister( _item ) ? SW_TRUE : SW_FALSE;
-            }
+            _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
+            _subscription = _pSubscribe( _item );
             endRegistration();
         }
 
-        void detachNow()
-        {
-            _subscription.reset();
-            if ( _bAttached == SW_FALSE )
-                return;
-            _bAttached = SW_FALSE;
-            _pUnregister( _item );
-        }
+        void detachNow() { _subscription.reset(); }
 
     private:
         TItem                _item;         ///< 올릴 항목
-        RegisterFunction     _pRegister;    ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다). 구독 꼴이면 nullptr
-        UnregisterFunction   _pUnregister;  ///< 내리기 함수. 구독 꼴이면 nullptr
-        SubscribeFunction    _pSubscribe;   ///< 구독 꼴의 올리기 함수. 옛 꼴이면 nullptr
-        mutable Subscription _subscription; ///< 구독 꼴의 등록. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
-        mutable uint8        _bAttached;    ///< 옛 꼴: 올라 있는가 — 거절됐거나 뗐으면 내리지 않는다. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
+        SubscribeFunction    _pSubscribe;   ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다)
+        mutable Subscription _subscription; ///< 등록. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
     };
 } // namespace sw
 
 /**
  * @brief 기능의 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안이나 주인 클래스 안). @p TItem 을 받아 올리고, 떼거나 사라질 때 내린다(`StaticRegistrar`).
- * @details 뒤 인자는 등록을 소유하는 구독을 돌려주는 함수 하나(`SubscribeFunction`)다. 옛 꼴인 올리기 · 내리기 함수 쌍도 받는다(사용처가 모두 옮겨지면 지운다).
+ * @details @p pSubscribe 는 등록을 소유하는 구독을 돌려주는 함수(`StaticRegistrar::SubscribeFunction`)다. 인자가 하나라 올리기 · 내리기 함수 쌍은 컴파일되지 않는다.
  *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::Registrar s_registrar{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
  */
-#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, ... )                                           \
+#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pSubscribe )                                    \
     struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                             \
     {                                                                                                     \
         explicit RegistrarType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) \
-            : ::sw::StaticRegistrar<TItem>{ item, __VA_ARGS__, site }                                     \
+            : ::sw::StaticRegistrar<TItem>{ item, pSubscribe, site }                                      \
         {                                                                                                 \
         }                                                                                                 \
     }

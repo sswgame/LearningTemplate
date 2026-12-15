@@ -163,7 +163,7 @@ SW_TEST_CASE( RegistrationListTest, CopiesNamesAndRejectsADuplicateName )
 }
 
 /**
- * @brief [RegistrationListTest] 잠금을 든 목록의 한 줄 판(addLogged · remove · contains · findByName · collectNames · joinNames)은 목록과 같은 결과를 내고
+ * @brief [RegistrationListTest] 잠금을 든 목록의 한 줄 판(addSubscribed · 구독 해제 · contains · findByName · collectNames · joinNames)은 목록과 같은 결과를 내고
  *        잠금을 쥔 채 돌아오지 않는다(이어 부르는 호출이 멈추지 않는다)
  */
 SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
@@ -172,8 +172,10 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     RegistrationProbe second{};
 
     LockedRegistrationList<RegistrationProbe> list{ "TestLockedList" };
-    SW_EXPECT_TRUE( list.addLogged( &first, "Probe", "First" ) == RegistrationResult::Added );
-    SW_EXPECT_TRUE( list.addLogged( &second, "Probe", "Second" ) == RegistrationResult::Added );
+    Subscription                              firstRegistration  = list.addSubscribed( &first, "Probe", "First" );
+    Subscription                              secondRegistration = list.addSubscribed( &second, "Probe", "Second" );
+    SW_EXPECT_TRUE( firstRegistration.isActive() );
+    SW_EXPECT_TRUE( secondRegistration.isActive() );
     SW_EXPECT_TRUE( list.contains( &second ) );
     SW_EXPECT_EQUAL( &first, list.findByName( "First" ) );
     SW_EXPECT_TRUE( list.joinNames() == "First, Second" );
@@ -184,10 +186,11 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     SW_EXPECT_TRUE( listName[0] == "Kept" && listName[2] == "Second" );
 
     const uint32 generation = list.getRemovalGeneration();
-    SW_EXPECT_TRUE( list.remove( &first ) );
+    firstRegistration.reset();
     SW_EXPECT_FALSE( list.contains( &first ) );
     SW_EXPECT_TRUE( list.getRemovalGeneration() != generation );
-    SW_EXPECT_TRUE( list.remove( &second ) ); // 비우고 끝낸다 — 저장소를 놓는다
+    secondRegistration.reset(); // 비우고 끝낸다 — 저장소를 놓는다
+    SW_EXPECT_FALSE( list.contains( &second ) );
 }
 
 /** @brief [RegistrationListTest] `Reject`(기본) 목록의 `addLogged` 는 겹친 이름에 공용 겹침 줄을 남기고 먼저 것을 둔 채 `DuplicateName` 을 돌려준다 */

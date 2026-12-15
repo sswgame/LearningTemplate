@@ -314,15 +314,11 @@ namespace sw
     /**
      * @class AssetTypeRegistry
      * @brief 등록된 에셋 종류의 표입니다. 파일 머리말 참고. 정적 초기화와 모듈 적재 · 해제에서 고치고, 그 밖에서는 읽기만 합니다.
+     * @details 올리기는 등록자(`AssetTypeRegistrar`)가 든 구독 하나다. 이름이나 접미사가 이미 올라온 종류와 겹치면 올리지 않고 문제로 남기고, 구독이 풀리면 내린다.
      */
     class SW_API AssetTypeRegistry
     {
     public:
-        /** @brief 종류를 올립니다. 이름이나 접미사가 이미 올라온 종류와 겹치면 올리지 않고 문제로 남깁니다. */
-        static void registerType( const AssetTypeDef& def );
-        /** @brief 종류를 내립니다(모듈 해제). 올라오지 않은 종류면 아무 일도 하지 않습니다. */
-        static void unregisterType( const AssetTypeDef& def );
-
         /** @brief 이름이 @p name 인 종류입니다(대소문자 무시). 없으면 nullptr 입니다. 받은 정의는 그 종류를 올린 모듈이 내려가기 전까지 삽니다. */
         static const AssetTypeDef* findType( string_view name );
         /**

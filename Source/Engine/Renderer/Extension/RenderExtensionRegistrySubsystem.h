@@ -3,7 +3,7 @@
  * @brief 모듈(게임 · 키트)이 렌더 스레드 확장(`IRenderExtension`)과 씬 프록시(`IExtensionSceneProxy`)를 등록하는 창구입니다.
  * @details 계약은 `RenderExtension.h` 에 있습니다. 이 레지스트리는 다음을 맡습니다.
  *          - 등록 목록: 확장 객체(소유하지 않음), 프록시(소유함), 프록시 갱신 대기열.
- *          - flush: 등록을 푸는 함수(`unregisterExtension` · `removeProxy`)는 렌더 스레드의 모듈 구간(`RenderScope`)이 끝나기를 기다린 뒤에야 목록을 바꾼다. 그래서 풀린 뒤에는 렌더 스레드가
+ *          - flush: 등록을 푸는 길(`subscribeExtension` 구독 해제 · `removeProxy`)은 렌더 스레드의 모듈 구간(`RenderScope`)이 끝나기를 기다린 뒤에야 목록을 바꾼다. 그래서 풀린 뒤에는 렌더 스레드가
  *            그 모듈 코드를 다시 부르지 않고, 모듈이 내려가기 전(등록 객체의 소멸자)에 프록시가 모듈 안에서 소멸한다(언리얼 Live Coding 이 모듈을 내리기 전에 렌더링을 flush 하는 것과 같다).
  *          잠금 순서는 늘 `_runMutex` → `_mutex` 입니다. 렌더 스레드는 `RenderScope` 로 `_runMutex` 를 프레임의 모듈 구간 내내 쥐고 목록은 `_mutex` 로 잠깐만 읽습니다 —
  *          그래서 게임 스레드의 등록 · 갱신 올리기(`_mutex` 만)는 렌더 스레드를 막지 않는다.
@@ -19,6 +19,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -69,10 +70,13 @@ namespace sw
         const utf8*                getSubsystemName() const override { return kSubsystemName; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
-        /** @brief 확장 객체를 올리고(소유하지 않는다 — 객체는 등록을 풀 때까지 살아 있어야 한다) 그 자리에서 패스 선언을 받습니다(`IRenderExtension::declarePasses`). nullptr 이거나 이미 있으면 false 입니다. */
-        [[nodiscard]] bool registerExtension( IRenderExtension* pExtension );
-        /** @brief 확장 객체를 풉니다. 렌더 스레드의 모듈 구간이 끝나기를 기다린 뒤 뺍니다(flush). 없으면 아무것도 하지 않습니다. */
-        void unregisterExtension( IRenderExtension* pExtension );
+        /**
+         * @brief 확장 객체를 올리고 그 자리에서 패스 선언을 받은 뒤(`IRenderExtension::declarePasses`), 그 등록을 소유하는 구독을 돌려줍니다.
+         * @details 객체는 소유하지 않는다(구독을 놓을 때까지 살아 있어야 한다 — 멤버라면 확장 객체를 구독보다 먼저 선언한다). 구독이 풀리면 렌더 스레드의 모듈 구간이
+         *          끝나기를 기다린 뒤 뺀다(flush). 그래서 모듈이 내려갈 때 렌더 스레드에 모듈 코드가 남지 않는다.
+         *          nullptr 이면 빈 구독이다. 이미 올라 있으면 겹침 오류를 남기고 빈 구독이다(먼저 받은 구독이 쥐어, 둘째가 놓아도 첫 등록이 남는다).
+         */
+        [[nodiscard]] Subscription subscribeExtension( IRenderExtension* pExtension );
 
         /** @brief 프록시를 올리고(소유권을 넘긴다) 번호를 돌려줍니다. nullptr 이면 0 입니다. 렌더 스레드는 다음 프레임부터 봅니다. */
         [[nodiscard]] ExtensionSceneProxyID addProxy( unique_ptr<IExtensionSceneProxy> pProxy );
@@ -110,6 +114,10 @@ namespace sw
             ExtensionProxyUpdateFn _update;
         };
 
+        /** @brief `subscribeExtension` 의 구독 해제입니다. 렌더 스레드의 모듈 구간이 끝나기를 기다린 뒤 뺀다(flush). 없으면 아무것도 하지 않는다. */
+        void releaseExtension( IRenderExtension* pExtension );
+
+    private:
         mutable mutex                            _runMutex;
         mutable mutex                            _mutex;
         vector<ExtensionEntry> _listExtension    SW_GUARDED_BY( _mutex );
@@ -117,6 +125,8 @@ namespace sw
         vector<PendingUpdate> _listPendingUpdate SW_GUARDED_BY( _mutex );
         IDAllocator<uint32> _proxyIDAllocator    SW_GUARDED_BY( _mutex );
         OnceKeySet                               _failureLogged; ///< 실패를 알린 키(`recordFailureOnce`)
+        /** @brief `subscribeExtension` 이 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+        SubscriptionList<IRenderExtension*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRenderExtension*>::ReleaseFunction, &RenderExtensionRegistrySubsystem::releaseExtension, this ) };
 
         SW_SUBSYSTEM_SLOT( RenderExtensionRegistrySubsystem, Optional );
     };
@@ -124,28 +134,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @class RenderExtensionRegistration
-     * @brief 확장 등록 하나의 수명입니다. 만들 때 올리고 소멸할 때 풉니다(flush 포함) — 모듈이 내려갈 때 렌더 스레드에 모듈 코드가 남지 않게 하는 형식입니다.
-     * @details 모듈의 게임 인스턴스 · 서브시스템 멤버로 둡니다. @p extension 은 이 객체보다 오래 살아야 합니다(멤버 선언 순서로 보장한다 — 확장 객체를 먼저 선언).
-     */
-    class SW_API RenderExtensionRegistration
-    {
-    public:
-        RenderExtensionRegistration( RenderExtensionRegistrySubsystem& registry, IRenderExtension& extension );
-        ~RenderExtensionRegistration();
-
-        RenderExtensionRegistration( const RenderExtensionRegistration& )            = delete;
-        RenderExtensionRegistration& operator=( const RenderExtensionRegistration& ) = delete;
-
-        bool isRegistered() const { return _bRegistered != SW_FALSE; }
-
-    private:
-        RenderExtensionRegistrySubsystem& _registry;
-        IRenderExtension*                 _pExtension;
-        uint8                             _bRegistered;
-    };
-
     /**
      * @class ExtensionSceneProxyRegistration
      * @brief 프록시 등록 하나의 수명입니다. 만들 때 프록시를 올리고(소유권을 넘긴다) 소멸할 때 flush 하고 프록시를 소멸시킵니다.

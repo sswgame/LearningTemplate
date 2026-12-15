@@ -46,29 +46,16 @@ namespace sw
     template <typename TEntry>
     struct NamedEntryRegistry
     {
-        /** @brief 올립니다. 같은 줄이 이미 올라 있어도 true 입니다. null · 빈 이름 · 빈 필수 칸(`isEntryValid`) · 겹친 이름이면 공용 오류 로그를 남기고 false 입니다(먼저 것을 둔다). */
-        [[nodiscard]] static bool registerEntry( const TEntry* pEntry )
-        {
-            if ( isEntryAccepted( pEntry ) == false )
-                return false;
-            const auto& entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
-            // 이미 올라 있으면 성공이다. 거짓을 주면 등록자가 내리지 않아 사라진 줄이 목록에 남는다.
-            const RegistrationResult result = TEntry::getEntries().addLogged( pEntry, TEntry::kEntryKind, internal::toRegistrationName( entryName ), getOrder( *pEntry ) );
-            return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-        }
-        static void unregisterEntry( const TEntry* pEntry )
-        {
-            (void)TEntry::getEntries().remove( pEntry ); // 올라 있지 않은 줄을 빼는 것은 할 일이 없다
-        }
         /**
-         * @brief `registerEntry` 와 같이 보고 올린 뒤 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 뺀다. 정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다.
-         * @details 거절이면 빈 구독입니다. 이미 올라 있어도(`AlreadyPresent`) 빈 구독이다 — 먼저 받은 구독이 그 등록을 쥔다(`registerEntry` 는 이때 true 다).
+         * @brief 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 뺀다. 정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다.
+         * @details null · 빈 이름 · 빈 필수 칸(`isEntryValid`) · 겹친 이름이면 공용 오류 로그를 남기고 빈 구독입니다(먼저 것을 둔다).
+         *          이미 올라 있어도(`AlreadyPresent`) 빈 구독이다. 먼저 받은 구독이 그 등록을 쥐어, 둘째가 놓아도 줄이 남는다.
          */
         [[nodiscard]] static Subscription subscribeEntry( const TEntry* pEntry )
         {
             if ( isEntryAccepted( pEntry ) == false )
                 return {};
-            const auto& entryName = pEntry->getEntryName(); // `registerEntry` 와 같은 까닭으로 끝까지 든다
+            const auto& entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
             return TEntry::getEntries().addSubscribed( pEntry, TEntry::kEntryKind, internal::toRegistrationName( entryName ), getOrder( *pEntry ) );
         }
 
