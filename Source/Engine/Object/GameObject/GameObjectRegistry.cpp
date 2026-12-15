@@ -891,11 +891,11 @@ namespace sw
         }
     }
 
-    ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )
+    ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
         SW_ASSERT( IterationScope::isIterating() == false );
         UniqueLock<shared_mutex> lock{ _mutex };
-        return _componentPoolTable.getOrCreate( pTypeInfo, typeSize );
+        return _componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
 
     void GameObjectRegistry::registerTypedComponent( Component* pComp )
@@ -917,7 +917,7 @@ namespace sw
         return _componentPoolTable.getTypedBucketCount();
     }
 
-    ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize )
+    ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
         if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
             return nullptr;
@@ -925,7 +925,7 @@ namespace sw
         if ( iter != _mapEntry.end() )
             return iter->second.get();
 
-        unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize );
+        unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize, alignment );
         ComponentPoolEntry*            pRaw       = pNewEntry.get();
         _mapEntry[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
         _listEntry.push_back( pRaw );

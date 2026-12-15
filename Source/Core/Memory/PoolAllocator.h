@@ -18,14 +18,17 @@ namespace sw
     class SW_API PoolAllocator
     {
     public:
+        /** @brief 블록 정렬의 하한입니다(SSE 타입을 담아도 된다). 더 큰 정렬은 생성자가 받는다. */
+        static constexpr size_t kMinAlignment = 16;
+
         /**
          * @brief 풀을 준비합니다.
-         * @param blockSize 블록 하나의 크기. 16바이트 배수로 올림하며, 최소 `sizeof(void*)` 입니다.
-         *                  (청크 헤더와 기반 할당도 16 으로 맞추므로 SSE 타입을 담아도 안전합니다.)
+         * @param blockSize 블록 하나의 크기. 블록 정렬의 배수로 올림하며, 최소 자유 목록 노드 크기입니다.
          * @param blocksPerChunk 한 번에 OS 에서 할당받을 청크 안의 블록 수
          * @param bThreadSafe true 면 내부 뮤텍스로 스레드 안전하게 동작합니다
+         * @param alignment 블록 정렬(2 의 거듭제곱). `kMinAlignment` 보다 작으면 그 값이다. 청크 헤더와 기반 할당도 이 정렬로 맞춘다(`alignas( 32 )` 컴포넌트 · AVX 타입).
          */
-        PoolAllocator( size_t blockSize, uint32 blocksPerChunk = 1024, bool bThreadSafe = true );
+        PoolAllocator( size_t blockSize, uint32 blocksPerChunk = 1024, bool bThreadSafe = true, size_t alignment = kMinAlignment );
         /** @brief 소유한 청크를 모두 해제합니다. */
         ~PoolAllocator();
 
@@ -74,17 +77,34 @@ namespace sw
         static constexpr uint64 kFreeBlockMagic = 0xF2EE'B10C'F2EE'B10Cull;
 #endif
 
-        /** @brief 블록 크기를 16 의 배수로, 최소 `FreeNode` 크기로 올립니다. */
-        static size_t roundBlockSize( size_t blockSize );
+        /** @brief 정렬을 `kMinAlignment` 이상으로 올립니다. */
+        static size_t normalizeAlignment( size_t alignment ) { return alignment < kMinAlignment ? kMinAlignment : alignment; }
+        /** @brief @p size 를 @p alignment(2 의 거듭제곱)의 배수로 올립니다. */
+        static size_t roundUp( size_t size, size_t alignment ) { return ( size + alignment - 1 ) & ~( alignment - 1 ); }
+        /** @brief 청크 머리(다음 청크 포인터)가 차지하는 크기입니다. 블록이 정렬을 지키게 정렬 배수로 올린다. */
+        size_t getChunkHeaderSize() const { return roundUp( sizeof( Chunk ), _alignment ); }
         /** @brief 청크를 하나 더 잡아 자유 목록에 붙입니다. 잠금을 잡은 채로 부릅니다. */
         void allocateChunk();
+#if defined( SW_DO_CHECKS )
+        /** @brief @p pBlock 이 어느 청크의 블록 시작인지 봅니다. 청크 시작 표를 이분 탐색한다(대량 반납이 청크 수에 비례해 잠금을 쥐지 않게). */
+        bool isOwnedBlockStart( const void* pBlock ) const;
+        /** @brief 새 청크의 블록 시작 주소를 정렬된 표에 넣습니다. 표가 차면 두 배로 키운다. */
+        void insertChunkStart( uint8* pStart );
+#endif
 
     private:
         // 크기 · 잠금 여부는 생성 뒤 바뀌지 않는다(const — 잠금 없이 읽는다). 목록 둘은 `_bThreadSafe` 면 `_spinLock` 아래이고 아니면 한 스레드 전용이라
         // 잠금 여부가 값으로 정해져 SW_GUARDED_BY 로 적을 수 없다(조건부 잠금).
+        const size_t _alignment;
         const size_t _blockSize;
         Chunk*       _pChunkList;
         FreeNode*    _pFreeList;
+#if defined( SW_DO_CHECKS )
+        /** @brief 청크마다 블록 구역의 시작 주소를 오름차순으로 둔 표입니다(`isOwnedBlockStart`). Memory 층은 Container 아래라 vector 대신 손으로 키운다. */
+        uint8** _ppChunkStart;
+        uint32  _chunkCount;
+        uint32  _chunkCapacity;
+#endif
         SpinLock     _spinLock; ///< 자유 목록 넣기 · 빼기가 포인터 교체라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
         const uint32 _blocksPerChunk;
         const bool   _bThreadSafe;
@@ -101,7 +121,7 @@ namespace sw
     {
     public:
         TypedPoolAllocator( uint32 blocksPerChunk = 1024, bool bThreadSafe = true )
-            : _pool{ sizeof( T ), blocksPerChunk, bThreadSafe }
+            : _pool{ sizeof( T ), blocksPerChunk, bThreadSafe, alignof( T ) }
         {
         }
 

@@ -632,7 +632,7 @@ namespace sw
         return _pOwnerManager != nullptr && _pOwnerManager->isComponentDestroyDeferred();
     }
 
-    GameObject::ComponentStorage GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize )
+    GameObject::ComponentStorage GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
         ComponentStorage storage{};
         if ( _pOwnerManager == nullptr )
@@ -646,14 +646,15 @@ namespace sw
         // 타입마다 항목(풀과 버킷) 하나다. 파괴가 그 풀로 돌아간다(`Component::_pPoolEntry`). 항목을 만들 수 없는 타입(리플렉션 없음)은 힙에서 잡는다.
         if ( pTypeInfo != nullptr )
         {
-            storage._pPoolEntry = _pOwnerManager->getOrCreateComponentPoolEntry( pTypeInfo, typeSize );
+            storage._pPoolEntry = _pOwnerManager->getOrCreateComponentPoolEntry( pTypeInfo, typeSize, alignment );
             if ( storage._pPoolEntry != nullptr )
                 storage._pMemory = storage._pPoolEntry->_pool.allocate();
         }
         if ( storage._pMemory == nullptr )
         {
+            // 힙 길도 정렬을 지킨다(`Memory::free` 하나로 푼다)
             storage._pPoolEntry = nullptr;
-            storage._pMemory    = Memory::allocate( typeSize );
+            storage._pMemory    = Memory::allocateAligned( typeSize, alignment );
         }
         return storage;
     }

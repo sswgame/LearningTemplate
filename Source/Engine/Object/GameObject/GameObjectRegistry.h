@@ -59,9 +59,9 @@ namespace sw
         PoolAllocator      _pool;          ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
         vector<Component*> _listComponent; ///< 버킷이다. 저장소 `_mutex` 아래에서만 바뀐다. 순서는 약속하지 않는다(제거가 마지막 원소를 빈 자리로 옮긴다)
         const TypeInfo*    _pType;         ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
-        /** @brief 블록 크기 @p typeSize 의 풀로 만듭니다. 버킷은 비어 있습니다. */
-        explicit ComponentPoolEntry( size_t typeSize )
-            : _pool{ typeSize, 64u, true }
+        /** @brief 블록 크기 @p typeSize · 정렬 @p alignment 의 풀로 만듭니다(`alignas( 32 )` 컴포넌트가 어긋난 주소에 지어지지 않게). 버킷은 비어 있습니다. */
+        ComponentPoolEntry( size_t typeSize, size_t alignment )
+            : _pool{ typeSize, 64u, true, alignment }
             , _listComponent{}
             , _pType{ nullptr }
         {
@@ -92,7 +92,7 @@ namespace sw
          *          생성할 때와 해제할 때가 서로 다른 풀을 가리켜 `PoolAllocator::free` 의 "Pointer does not belong to any allocated chunk"
          *          단언이 걸린다. 같은 이유로 버킷도 같은 항목에 둔다(한 클래스의 인스턴스가 두 버킷으로 갈리지 않는다).
          */
-        ComponentPoolEntry* getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize );
+        ComponentPoolEntry* getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
         /** @brief 항목이 있는 컴포넌트를 자기 항목의 버킷 끝에 넣습니다. 버킷이 비어 있었으면 `_pType` 을 그 컴포넌트의 타입으로 채웁니다. */
         void addToBucket( Component* pComp );
         /** @brief 버킷에 든 컴포넌트를 뺍니다(마지막 원소를 빈 자리로 옮긴다). 버킷이 비면 `_pType` 을 놓아 언로드된 모듈의 `TypeInfo` 를 가리키지 않게 합니다. */
@@ -313,7 +313,7 @@ namespace sw
         uint32 destroyComponentsOfModule( string_view moduleName, vector<uint64>& outListDestroyedID );
 
         /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 FQN 이 비었으면 nullptr 입니다. */
-        ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize );
+        ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
         /**
          * @brief 막 붙인 컴포넌트를 자기 항목의 버킷에 넣습니다(`GameObject::attachCreatedComponent`, 오브젝트 목록에 넣는 바로 그 시점).
          * @details 항목은 컴포넌트가 가진 `_pPoolEntry` 라 맵을 다시 찾지 않는다. 버킷이 비어 있었으면 `_pType` 을 그 컴포넌트의 타입으로 채운다.

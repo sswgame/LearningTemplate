@@ -170,18 +170,20 @@ namespace sw
 #if defined( SW_SHIPPING )
         return MemoryBackend::allocateAligned( size, align );
 #else  // SW_SHIPPING
-       // 헤더와 정렬 여유를 더하다 오버플로하면 요청보다 작은 블록이 잡히고, 그 뒤의 헤더 쓰기가 곧바로 범위를 넘는다.
-       // 오버플로할 크기는 어차피 할당될 수 없으므로 여기서 거절한다.
-        if ( size > SIZE_MAX - sizeof( AllocHeader ) - align )
+       // 헤더는 사용자 블록 바로 앞이라 사용자 주소가 헤더의 정렬(16)도 지켜야 한다. 8 정렬 요청을 그대로 쓰면 `alignas( 16 )` 헤더가 8 mod 16 주소에 놓인다.
+        const size_t blockAlign = MathUtil::max( align, alignof( AllocHeader ) );
+        // 헤더와 정렬 여유를 더하다 오버플로하면 요청보다 작은 블록이 잡히고, 그 뒤의 헤더 쓰기가 곧바로 범위를 넘는다.
+        // 오버플로할 크기는 어차피 할당될 수 없으므로 여기서 거절한다.
+        if ( size > SIZE_MAX - sizeof( AllocHeader ) - blockAlign )
             return nullptr;
 
-        size_t totalSize = size + sizeof( AllocHeader ) + align;
-        void*  pRawPtr   = MemoryBackend::allocateAligned( totalSize, align );
+        size_t totalSize = size + sizeof( AllocHeader ) + blockAlign;
+        void*  pRawPtr   = MemoryBackend::allocateAligned( totalSize, blockAlign );
         if ( pRawPtr == nullptr )
             return nullptr;
 
         const uintptr_t rawAddr  = reinterpret_cast<uintptr_t>( pRawPtr );
-        const uintptr_t userAddr = MathUtil::align( rawAddr + sizeof( AllocHeader ), static_cast<uintptr_t>( align ) );
+        const uintptr_t userAddr = MathUtil::align( rawAddr + sizeof( AllocHeader ), static_cast<uintptr_t>( blockAlign ) );
         return MemoryInternal::writeAllocHeader( reinterpret_cast<void*>( userAddr ), pRawPtr, size, tag );
 #endif // SW_SHIPPING
     }
@@ -298,8 +300,9 @@ namespace sw
 
     void* Memory::set( void* pDestination, uint8 value, size_t size )
     {
-        if ( pDestination == nullptr || size == 0 )
+        if ( size == 0 )
             return pDestination;
+        SW_ASSERT( pDestination != nullptr );
         return std::memset( pDestination, value, size );
     }
 
