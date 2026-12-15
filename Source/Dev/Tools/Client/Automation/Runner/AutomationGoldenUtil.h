@@ -100,6 +100,7 @@ namespace sw
     /** @struct AutomationGoldenMeta @brief 골든 옆 `*.golden.json` 한 편의 내용입니다 — 언제(커밋) · 어디서(백엔드) · 왜 · 그때 무엇을 쟀는지. */
     struct AutomationGoldenMeta
     {
+        string                    _scenarioID{}; ///< 골든을 쓴 시나리오의 에셋 id(`game/testbed/automation/fog.scenario.xml`). 스크립트는 파일 이름 대신 이 칸으로 시나리오를 고른다
         string                    _backendTag{}; ///< `dx12` …(쿠킹 표의 명령줄 이름)
         string                    _platform{};   ///< `windows` · `linux`
         string                    _commit{};     ///< 기록한 작업 트리의 커밋(`git describe --always --dirty`, 고친 채면 `-dirty`)

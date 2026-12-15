@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/materiallibrary.scenario.xml",
     "backend": "gl",
     "platform": "windows",
     "commit": "30bdfc540223cd68d9538d25016d51367843eeee-dirty",

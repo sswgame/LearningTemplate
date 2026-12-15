@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/shooter3d_bodyviews.scenario.xml",
     "backend": "vk",
     "platform": "windows",
     "commit": "d91670716cf3905ae53901a5c93a1df3ec22d0bf-dirty",

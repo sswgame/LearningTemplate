@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/shooter3d_hairshading.scenario.xml",
     "backend": "dx11",
     "platform": "windows",
     "commit": "3791c7bcee5546d31c44b2c51d90354b76f43c2c-dirty",

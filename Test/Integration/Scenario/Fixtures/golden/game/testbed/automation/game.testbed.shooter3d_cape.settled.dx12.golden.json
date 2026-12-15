@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/shooter3d_cape.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "1cd2a5e59833fd04b80b1216c010e62acdb8cc02-dirty",

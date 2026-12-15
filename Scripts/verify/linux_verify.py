@@ -25,6 +25,7 @@ import argparse
 import contextlib
 import dataclasses
 import io
+import json
 import os
 import pathlib
 import re
@@ -67,8 +68,11 @@ FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
-ALL_CHAINS = ('editor hub hub.shooter3d '
-              'hub.editor').split()
+# all 이 도는 체인은 이 라벨의 ctest 항목이다(Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_scenario_chain( … LINUX … )`). 이름 목록을 손으로 두면
+# 체인을 나누거나 이름을 바꿀 때 새 체인이 조용히 빠진다(게임 체인에서 떼어 낸 hub.shooter3dreplay 가 그랬다).
+LINUX_CHAIN_LABEL = 'linux-chain'
+CHAIN_TEST_PREFIX = 'Scenario.'  # 체인 이름은 ctest 이름의 이 뒤다(`app_arguments.find_chain_command` 와 같은 규칙)
+IMPORT_LABEL = 'import'          # 임포트 대조 항목(Test/Integration/CMakeLists.txt)
 UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(LINUX_FAILED_TESTS · --only 에 체인 이름과 함께 쓴다)
 LINUX_FAILED_TESTS = 'LINUX_FAILED_TESTS='  # all 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). preflight 의 linux 칸이 읽는다
 LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight 의 이어 돌기)
@@ -359,7 +363,19 @@ def build_clone(run):
         return built
     pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n', encoding='utf-8')
     # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론(Git LFS)에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
-    return run_in_shell(f"cd {RELEASE} && ctest -R '^Import\\.' 2>&1 | tail -n 1").returncode
+    return run_in_shell(f"cd {RELEASE} && ctest -L '^{IMPORT_LABEL}$' 2>&1 | tail -n 1").returncode
+
+
+def read_linux_chains():
+    """Release 빌드의 ctest 에서 라벨 linux-chain 인 체인 이름(`Scenario.<체인>` 의 <체인>, ctest 차례). 읽지 못하거나 하나도 없거나 이름 꼴이 다르면 멈춘다."""
+    shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$'", capture_output=True, text=True)
+    if shown.returncode != 0:
+        sys.exit(f'{RELEASE} 의 ctest 항목을 읽지 못했다: {(shown.stderr or shown.stdout).strip()[:200]}')
+    names = [test['name'] for test in json.loads(shown.stdout).get('tests', []) if test.get('command')]
+    wrong = [name for name in names if not name.startswith(CHAIN_TEST_PREFIX)]
+    if not names or wrong:
+        sys.exit(f'라벨 {LINUX_CHAIN_LABEL} 의 체인 항목이 {"없다" if not names else f"{CHAIN_TEST_PREFIX} 로 시작하지 않는다: {wrong}"} - Test/Integration/Scenario/CMakeLists.txt 의 LINUX 를 본다')
+    return tuple(name[len(CHAIN_TEST_PREFIX):] for name in names)
 
 
 def find_chain_parent_report(name, chain_command):
@@ -624,9 +640,9 @@ def finish_with_result_line(run, failure, action, arguments):
     return code
 
 
-def split_only_option(arguments):
-    """(--only= 를 뺀 인자, 돌 이름). 없으면 모든 이름(unit · server · ALL_CHAINS)이다. 모르는 이름은 멈춘다 — 빠뜨린 채 통과로 보지 않게."""
-    every = (UNIT_PART, SERVER_PART, *ALL_CHAINS)
+def split_only_option(arguments, chains):
+    """(--only= 를 뺀 인자, 돌 이름). 없으면 모든 이름(unit · server · @p chains — `read_linux_chains`)이다. 모르는 이름은 멈춘다 — 빠뜨린 채 통과로 보지 않게."""
+    every = (UNIT_PART, SERVER_PART, *chains)
     values = [a[len(LINUX_ONLY_OPTION):] for a in arguments if a.startswith(LINUX_ONLY_OPTION)]
     rest = [a for a in arguments if not a.startswith(LINUX_ONLY_OPTION)]
     if not values:
@@ -640,16 +656,16 @@ def split_only_option(arguments):
 
 def format_failed_line(failed_parts, failed_chains, selected):
     """통과하지 못한 이름 줄. CPU 일이 지면 체인은 돌지 않았으니 고른 체인을 모두 넣는다(다음 --only 가 돌지 않은 체인을 빠뜨리지 않게)."""
-    chains = [name for name in selected if name in ALL_CHAINS] if failed_parts else failed_chains
+    chains = [name for name in selected if name not in (UNIT_PART, SERVER_PART)] if failed_parts else failed_chains
     return LINUX_FAILED_TESTS + ' '.join([*failed_parts, *chains])
 
 
 def verify_all(run, arguments):
     """묶음 끝 Linux 검증 한 번. Debug 클라이언트는 짓지 않는다 - Release 단위가 키트까지 덮고 단언은 Windows Debug 가 본다. 서버 구성은 렌더러를 빼 여기서만 드러나는 층 위반이 있어 남긴다."""
-    arguments, selected = split_only_option(arguments)
     code = build_clone(run)
     if code != 0:
         return code, 'LINUX_FAILED'
+    arguments, selected = split_only_option(arguments, read_linux_chains())   # 체인 목록은 방금 지은 빌드의 ctest 라벨이다
     head = read_head_commit(pathlib.Path(CLONE))
     server_dir = f'{CLONE}/build/Linux-Server'
     # 시간을 판정하지 않는 CPU 일 두 갈래를 겹친다(Release 단위 ‖ 서버 구성 → 빌드 → 기동 → 단위) — 묶음 검증(preflight.sh 의 cpu 단계)과 같은 원칙이다.
@@ -677,7 +693,7 @@ def verify_all(run, arguments):
         print(format_failed_line(failed_parts, [], selected), flush=True)
         return 1, 'LINUX_FAILED'
     # 빠른 실패: 단위 · 서버가 지면 긴 체인을 돌리지 않는다.
-    chains = [name for name in selected if name in ALL_CHAINS]
+    chains = [name for name in selected if name not in (UNIT_PART, SERVER_PART)]
     failed_chains = run_chains(run, chains, '--record' in arguments) if chains else []
     if failed_chains:
         print(format_failed_line([], failed_chains, selected), flush=True)

@@ -26,8 +26,7 @@ from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png
 from common.golden_names import (
-    CONTENT_FOLDER, GOLDEN_ROOT, SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, make_golden_path, parse_golden_image, parse_mismatched_shots,
-    read_scenario_name_text,
+    GOLDEN_ROOT, GoldenMetaError, find_golden_scenario, is_golden_path, make_golden_path, parse_golden_image, parse_mismatched_shots, read_scenario_name_text,
 )
 from common.project_paths import get_build_dir
 from verify.verify_record import FAILURES_TABLE
@@ -128,15 +127,17 @@ def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
     name = parse_golden_image(golden_path)
     if name is None or not is_golden_path(golden_path):
         raise CommandError(f"골든 그림이 아니다: {golden_path}")
-    folder = f"{CONTENT_FOLDER}/{golden_path.rpartition('/')[0][len(GOLDEN_ROOT) + 1:]}"   # 골든 폴더는 시나리오 폴더를 비춘다
-    list_scenario = [f"{folder}/{path.name}" for path in sorted((root / folder).glob(f"*{SCENARIO_SUFFIX}"))]
-    map_name = {path: scenario for path in list_scenario if (scenario := read_scenario_name_text((root / path).read_text(encoding="utf-8"))) is not None}
-    scenario_path = find_golden_scenario(golden_path, list_scenario, map_name)
-    if scenario_path is None:
-        raise CommandError(f"골든의 시나리오를 찾지 못했다: {golden_path}")
-    scenario_name = map_name[scenario_path]
-    golden_name = name.key.rpartition("/")[2][len(scenario_name) + 1:]
-    expect = find_expect_image((root / scenario_path).read_text(encoding="utf-8"), golden_name)
+    try:
+        scenario_path = find_golden_scenario(root, golden_path)   # 메타의 `scenario` 칸
+    except GoldenMetaError as problem:
+        raise CommandError(str(problem)) from problem
+    scenario_text = (root / scenario_path).read_text(encoding="utf-8")
+    scenario_name = read_scenario_name_text(scenario_text)
+    file_key = name.key.rpartition("/")[2]
+    if scenario_name is None or not file_key.startswith(scenario_name + "."):
+        raise CommandError(f"{golden_path} 의 이름이 메타가 가리키는 시나리오 {scenario_path} 의 이름({scenario_name})으로 시작하지 않는다")
+    golden_name = file_key[len(scenario_name) + 1:]
+    expect = find_expect_image(scenario_text, golden_name)
     if expect is None:
         raise CommandError(f"{scenario_path} 에 <ExpectImage golden=\"{golden_name}\"> 가 없다")
     return GoldenSource(scenario_name, expect)

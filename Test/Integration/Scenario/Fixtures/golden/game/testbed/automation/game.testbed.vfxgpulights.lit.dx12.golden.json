@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/vfxgpulights.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "7fe9e3f184ed4dbd6fed14c0f0a00bcfbf2494c7-dirty",

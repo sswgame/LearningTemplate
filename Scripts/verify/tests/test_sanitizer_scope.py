@@ -20,9 +20,9 @@ from verify.changed_tests import ChangedFile, CtestItem, UnitScope  # noqa: E402
 from verify.sanitizer_scope import SanitizerPlan, decide_sanitizer_plan, read_sanitizer_plan  # noqa: E402
 
 OUTPUT = Path("O")
-SHARDS = [CtestItem(f"UnitTests.{index}", ("App.exe", "--test", f"--test-shard={index}/2", "-log-file=L/U.log", "--test-report=R/U.json"), "B/Bin", 600, ("nogpu",))
+SHARDS = [CtestItem(f"UnitTests.{index}", ("App.exe", "--test", f"--test-shard={index}/2", "-log-file=L/U.log", "--test-report=R/U.json"), "B/Bin", 600, ("nogpu", "unit"))
           for index in range(2)]
-EDITOR = CtestItem("UnitTests.Editor", ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin", 600, ("nogpu",))
+EDITOR = CtestItem("UnitTests.Editor", ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin", 600, ("nogpu", "unit-editor"))
 PARSER = CtestItem("ReflectionParser.Basic", ("cmake", "-P", "RunParserFixture.cmake"), "", 120, ("nogpu",))
 ITEMS = [*SHARDS, EDITOR, PARSER]
 CHANGED = ChangedFile("M", "Test/Unit/Engine/A/TestA.cpp")

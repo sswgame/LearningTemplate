@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/occlusionsilhouette.scenario.xml",
     "backend": "gl",
     "platform": "windows",
     "commit": "1ee93b8da8156a54617d96c87a18c97e951b5928",

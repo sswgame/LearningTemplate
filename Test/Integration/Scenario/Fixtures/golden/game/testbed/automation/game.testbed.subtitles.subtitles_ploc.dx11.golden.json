@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/subtitles.scenario.xml",
     "backend": "dx11",
     "platform": "windows",
     "commit": "11914cb9ec86c50f01f0864a4270037861011317-dirty",

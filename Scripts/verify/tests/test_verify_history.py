@@ -19,8 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.golden_names import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_unit_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
@@ -57,15 +58,26 @@ class VerifyHistoryTest(unittest.TestCase):
         _, limited = select_unit_tests(list_changed, map_reach, limit=1)
         assert limited.count_dropped() == 1 and limited.list_run()[-1] == "Source/Engine/Baz/TestBaz.cpp", limited
 
-        list_scenario_file = ["Content/game/g/automation/new.scenario.xml", "Content/game/g/automation/old.scenario.xml",
-                              "Content/game/g/automation/old.view.scenario.xml", "Content/engine/automation/rhiswap/x.scenario.xml",
-                              "Content/game/g/automation/sequence/pair.1.scenario.xml"]
-        # 골든 앞머리는 `<Scenario name>` 이다. 줄기(old.view)로 견주면 아래 골든을 고르지 못한다.
-        map_name = {path: "game.g." + path.rpartition("/")[2][:-len(".scenario.xml")] for path in list_scenario_file}
+        # 골든의 시나리오는 메타의 `scenario` 칸이다(파일 이름 앞머리 `game.g.old` · `game.g.old.view` 로 짐작하지 않는다)
         golden = "Test/Integration/Scenario/Fixtures/golden/game/g/automation/game.g.old.view.shot.dx12.ppm"
-        assert find_golden_scenario(golden, list_scenario_file, map_name) == "Content/game/g/automation/old.view.scenario.xml", "가장 긴 이름"
-        assert find_golden_scenario(golden, list_scenario_file, {}) is None, "이름이 없는 시나리오는 줄기로 대신 고르지 않는다"
-        map_scenario = select_scenarios(list_changed, list_scenario_file, map_name)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            meta = root / make_meta_path(golden)
+            meta.parent.mkdir(parents=True)
+            (root / "Content/game/g/automation").mkdir(parents=True)
+            (root / "Content/game/g/automation/old.view.scenario.xml").write_text('<Scenario name="game.g.old.view"/>', encoding="utf-8")
+            meta.write_text('{\n    "scenario": "game/g/automation/old.view.scenario.xml",\n    "backend": "dx12"\n}\n', encoding="utf-8")
+            assert find_golden_scenario(root, golden) == "Content/game/g/automation/old.view.scenario.xml"
+            map_scenario = select_scenarios(list_changed, lambda path: find_golden_scenario(root, path))
+            meta.write_text('{\n    "backend": "dx12"\n}\n', encoding="utf-8")
+            with self.assertRaises(GoldenMetaError, msg="시나리오 칸이 없는 메타는 이름으로 대신 고르지 않는다"):
+                find_golden_scenario(root, golden)
+            meta.unlink()
+            with self.assertRaises(GoldenMetaError, msg="메타가 없는 골든"):
+                find_golden_scenario(root, golden)
+            meta.write_text('{\n    "scenario": "game/g/automation/gone.scenario.xml"\n}\n', encoding="utf-8")
+            with self.assertRaises(GoldenMetaError, msg="메타가 가리키는 시나리오가 없다(옮겼는데 메타가 따라가지 않았다)"):
+                find_golden_scenario(root, golden)
         assert sorted(map_scenario) == ["engine/automation/rhiswap/x.scenario.xml", "game/g/automation/new.scenario.xml", "game/g/automation/old.view.scenario.xml",
                                         "game/g/automation/sequence/pair.1.scenario.xml"], map_scenario
 
@@ -81,26 +93,34 @@ class VerifyHistoryTest(unittest.TestCase):
         editor_changed = [ChangedFile("M", path) for path in ("Source/Game/Framework/Plugin/Editor/X.cpp", "Content/game/g/automation/editor/e.scenario.xml",
                                                               "Content/editor/fonts/i.glyphs.xml", "Test/Integration/Scenario/Fixtures/golden/game/g/automation/editor/e.dx12.ppm")]
         assert len(select_editor_files(editor_changed, read_no_text)) == 3, "편집기 확장 · 편집기 시나리오 · 에디터 데이터(골든은 아니다)"
-        editor_item = CtestItem(EDITOR_UNIT_TEST_ITEM, ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin")
-        editor_run = make_editor_unit_run([editor_item], editor_changed, Path("O"))
+        # 에디터 단위 항목은 라벨로 고른다 — 이름이 바뀌어도(EditorUnit) 고르고, 이름만 같은 라벨 없는 항목은 고르지 않는다
+        editor_item = CtestItem("EditorUnit", ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin", labels=("nogpu", "unit-editor"))
+        editor_run = make_editor_unit_run([editor_item, CtestItem("UnitTests.Editor", ("App.exe",), "B/Bin", labels=("nogpu",))], editor_changed, Path("O"))
         assert editor_run is not None and "--test-editor" in editor_run.command, editor_run
-        assert f"--test-report={Path('O') / 'UnitTests.Editor.json'}" in editor_run.command and "--record-missing-snapshots" in editor_run.command, editor_run.command
+        assert f"--test-report={Path('O') / 'EditorUnit.json'}" in editor_run.command and "--record-missing-snapshots" in editor_run.command, editor_run.command
         assert make_editor_unit_run([editor_item], [], Path("O")) is None, "에디터 쪽이 그대로면 돌지 않는다"
+        with self.assertRaises(RuntimeError, msg="라벨 항목이 둘이면 어느 것인지 짐작하지 않는다"):
+            make_editor_unit_run([editor_item, editor_item], editor_changed, Path("O"))
         assert make_unit_runs([editor_item], {"Source/Engine/Foo/": list_changed[:1]}, Path("O")) == [], "에디터 항목은 기능 폴더를 받지 않는다"
 
+        unit_labels = {"name": "LABELS", "value": ["nogpu", "unit"]}
         shown = json.dumps({"tests": [
             {"name": "UnitTests", "command": ["App.exe", "--test", "-unattended", "-log-file=L/UnitTests.log", "--test-report=R/UnitTests.json"],
-             "properties": [{"name": "WORKING_DIRECTORY", "value": "B/Bin"}, {"name": "TIMEOUT", "value": 600.0}]},
-            {"name": "UnitTests.OtherWorkingFolder", "command": ["App.exe", "--test", "--test-filter=FileSystemTest.*"]},
-            {"name": "UnitTests.Rpg", "command": ["App.exe", "--test", "--test-source=Source/Game/Framework/Kits/Feature/Inv/,Source/Game/Samples/Rpg/"]},
-            {"name": "UnitTests.OnlineKits", "command": ["Bot.exe", "-test", "-test-source=Source/Game/Framework/Kits/Online/"]},
+             "properties": [{"name": "WORKING_DIRECTORY", "value": "B/Bin"}, {"name": "TIMEOUT", "value": 600.0}, unit_labels]},
+            {"name": "UnitTests.OtherWorkingFolder", "command": ["App.exe", "--test", "--test-filter=FileSystemTest.*"], "properties": [unit_labels]},
+            {"name": "UnitTests.Rpg", "command": ["App.exe", "--test", "--test-source=Source/Game/Framework/Kits/Feature/Inv/,Source/Game/Samples/Rpg/"], "properties": [unit_labels]},
+            {"name": "UnitTests.OnlineKits", "command": ["Bot.exe", "-test", "-test-source=Source/Game/Framework/Kits/Online/"], "properties": [unit_labels]},
+            {"name": "UnitTests.NotUnit", "command": ["App.exe", "--test"], "properties": [{"name": "LABELS", "value": ["nogpu"]}]},   # 이름만 단위 꼴 — 라벨이 없으면 고르지 않는다
             {"name": "Scenario.g", "command": ["App.exe", "-scenario=game/g/automation/first.scenario.xml,game/g/automation/new.scenario.xml", "-scenario-keep-going",
                                                "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended", "-log-file=L/Scenario.g.log"]},
-            {"name": "Scenario.g.sequence.pair", "command": ["cmake", "-DAPP=App.exe", "-DPAIR=game/g/automation/sequence/pair", "-P", "Run.cmake"],
+            {"name": "Scenario.g.sequence.pair", "command": ["cmake", "-DAPP=App.exe",
+                                                             "-DSCENARIOS=game/g/automation/sequence/pair.1.scenario.xml,game/g/automation/sequence/pair.2.scenario.xml",
+                                                             "-P", "Run.cmake"],
              "properties": [{"name": "TIMEOUT", "value": 600}]},
             {"name": "Disabled"}]})
         list_item = parse_ctest_items(shown)
         assert [item.name for item in list_item][-1] == "Scenario.g.sequence.pair" and list_item[0].working_directory == "B/Bin"
+        assert list_item[0].labels == ("nogpu", "unit"), list_item[0]
         assert list_item[0].timeout_seconds == 600 and list_item[1].timeout_seconds == CTEST_DEFAULT_TIMEOUT_SECONDS, "시한은 ctest TIMEOUT, 없으면 ctest 기본"
         by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다

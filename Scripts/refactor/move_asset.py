@@ -22,7 +22,9 @@
      시나리오 이름 `game.<옛>.` · 체인 `Scenario.<옛>` 은 새 자리를 시나리오마다 고르므로 남은 목록에 찍는다.
      시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디는 새 팩이고
      그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+     그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
      콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
+     어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
   4. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
 `--resume` 은 파일 옮기기를 건너뛰고 2–5 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
 산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
@@ -34,12 +36,14 @@ import argparse
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 from common.script_command import Command, ScriptContext
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, move_tracked_file, run_git
-from common.golden_names import GOLDEN_ROOT, SCENARIO_SUFFIX, has_scenario_prefix, is_golden_path, make_golden_folder, read_scenario_name_text
+from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
+                                 read_scenario_name_text)
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
@@ -58,6 +62,8 @@ PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
 CPP_SUFFIX = (".cpp", ".h", ".hpp", ".inl")
 # C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
+# 골든 메타의 시나리오 칸 줄(C++ `AutomationGoldenUtil::makeMetaText` 가 한 줄에 쓴다)
+META_SCENARIO_LINE = re.compile(r'(?P<head>"' + META_SCENARIO_KEY + r'"\s*:\s*")(?P<id>[^"]*)(?P<tail>")')
 PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
 
 
@@ -121,6 +127,7 @@ class ScenarioRename:
     new_name: str
     old_golden_folder: str
     new_golden_folder: str
+    old_id: str   # 옮기기 전 시나리오 에셋 id — 골든 메타의 `scenario` 칸이 이것인 골든이 이 시나리오의 것이다
 
 
 def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename | None:
@@ -138,7 +145,7 @@ def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename |
     if len(list_part) > 1 and list_part[0] == new_parts[0] == "game":
         list_part[1] = new_parts[1]
     new_name = ".".join([*list_part, new_stem])
-    return ScenarioRename(old_name, new_name, make_golden_folder(f"{CONTENT_FOLDER}/{old_id}"), make_golden_folder(f"{CONTENT_FOLDER}/{new_id}"))
+    return ScenarioRename(old_name, new_name, make_golden_folder(f"{CONTENT_FOLDER}/{old_id}"), make_golden_folder(f"{CONTENT_FOLDER}/{new_id}"), old_id)
 
 
 def list_golden_folder_moves(list_index: list[str], old_id: str, new_id: str) -> list[tuple[str, str]]:
@@ -147,14 +154,35 @@ def list_golden_folder_moves(list_index: list[str], old_id: str, new_id: str) ->
     return [(path, new_folder + path[len(old_folder):]) for path in list_index if path.startswith(old_folder)]
 
 
-def list_scenario_golden_renames(list_index: list[str], rename: ScenarioRename) -> list[tuple[str, str]]:
-    """그 시나리오의 골든 파일(그림 · 기록 메타)마다 (옛 경로, 새 경로)."""
+def list_scenario_golden_renames(list_index: list[str], rename: ScenarioRename, read_scenario_id: Callable[[str], str]) -> list[tuple[str, str]]:
+    """
+    그 시나리오의 골든 파일(그림 · 기록 메타)마다 (옛 경로, 새 경로). 골든의 시나리오는 메타의 `scenario` 칸(@p read_scenario_id — 골든 경로 → 시나리오 에셋 id,
+    `golden_names.read_golden_scenario_id`)이 정한다. 메타가 없으면 GoldenMetaError, 그 골든의 이름이 시나리오 이름으로 시작하지 않으면 ValueError(엔진이 지은 이름이 아니다).
+    """
     list_rename = []
     for path in list_index:
         folder, _, name = path.rpartition("/")
-        if folder == rename.old_golden_folder and has_scenario_prefix(name, rename.old_name):
-            list_rename.append((path, f"{rename.new_golden_folder}/{rename.new_name}{name[len(rename.old_name):]}"))
+        if folder != rename.old_golden_folder or not path.endswith((IMAGE_SUFFIX, META_SUFFIX)) or read_scenario_id(path) != rename.old_id:
+            continue
+        if not name.startswith(rename.old_name + "."):
+            raise ValueError(f"{path}: 메타는 {rename.old_id} 의 골든이라는데 이름이 시나리오 이름 {rename.old_name} 으로 시작하지 않는다")
+        list_rename.append((path, f"{rename.new_golden_folder}/{rename.new_name}{name[len(rename.old_name):]}"))
     return list_rename
+
+
+def rewrite_golden_meta_scenario(text: str, list_rule: list[tuple[str, str, bool]]) -> tuple[str, int]:
+    """골든 메타의 `scenario` 칸(시나리오 에셋 id)을 옮긴 자리로. 칸이 규칙에 맞지 않으면 그대로다."""
+    count = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal count
+        rewritten = rewrite_path(match.group("id"), list_rule)
+        if rewritten is None:
+            return match.group(0)
+        count += 1
+        return match.group("head") + rewritten + match.group("tail")
+
+    return META_SCENARIO_LINE.sub(replace, text), count
 
 
 def rewrite_scenario_name(text: str, rename: ScenarioRename) -> tuple[str, int]:
@@ -433,6 +461,15 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
     if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
         print(f"[move-asset] '{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
         return ExitCode.USAGE_ERROR
+    # 시나리오의 골든은 옮기기 전에 고른다 — 메타가 시나리오를 선언하지 않았으면 아무것도 옮기지 않고 멈춘다.
+    list_scenario_golden: list[tuple[str, str]] = []
+    if scenario is not None:
+        try:
+            list_scenario_golden = list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario,
+                                                                lambda golden: read_golden_scenario_id(root, golden))
+        except ValueError as problem:   # GoldenMetaError 포함
+            print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
+            return ExitCode.USAGE_ERROR
 
     if not dry_run and not resume:
         git_move(root, old_path, new_path)
@@ -446,7 +483,7 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
                 git_move(root, old_golden, new_golden)
     list_golden = list_golden_renames(list_tracked_files(root), rename) if rename is not None else []
     if scenario is not None:
-        list_golden = list_scenario_golden_renames(list_tracked_files(root), scenario)
+        list_golden = list_scenario_golden
         print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
     for old_golden, new_golden in list_golden:
         print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
@@ -459,10 +496,14 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         is_field_file = is_referrer(relative_path, config)
         is_string_file = (rename is not None or absorb is not None or scenario is not None) and is_pack_string_file(relative_path)
         is_code_file = is_rewrite_only_code_file(relative_path)
-        if not is_field_file and not is_string_file and not is_code_file:
+        is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
+        if not is_field_file and not is_string_file and not is_code_file and not is_golden_meta:
             continue
         text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
-        if is_field_file:
+        if is_golden_meta:
+            # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(golden_names) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
+            rewritten, edit_count = rewrite_golden_meta_scenario(text, list_rule)
+        elif is_field_file:
             rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config)
             # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
             rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, list_rule, config)

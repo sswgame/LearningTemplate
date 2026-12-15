@@ -1,4 +1,5 @@
 {
+    "scenario": "engine/automation/editor/viewmodes.scenario.xml",
     "backend": "vk",
     "platform": "windows",
     "commit": "6b930d5ea3d4166c0fb36f81da569e93879116f4-dirty",

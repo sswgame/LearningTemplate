@@ -169,6 +169,7 @@ SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
     SW_EXPECT_TRUE( AutomationGoldenUtil::makeMetaID( goldenID ) == "fixture/golden/game/x/automation/game.x.view.front.dx12.linux.golden.json" );
 
     AutomationGoldenMeta meta;
+    meta._scenarioID = "game/x/automation/view.scenario.xml";
     meta._backendTag = "dx12";
     meta._platform   = "windows";
     meta._commit     = "0123456789abcdef-dirty";
@@ -181,6 +182,7 @@ SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( AutomationGoldenUtil::makeMetaText( meta ), "meta" ) );
     const JSONValue root = document.getRoot();
+    SW_EXPECT_TRUE( root.get( "scenario" ).read<string>().value_or( string() ) == meta._scenarioID ); // 스크립트(golden_names.find_golden_scenario)가 이 칸으로 시나리오를 고른다
     SW_EXPECT_TRUE( root.get( "commit" ).read<string>().value_or( string() ) == meta._commit );
     SW_EXPECT_TRUE( root.get( "reason" ).read<string>().value_or( string() ) == "near-limit" );
     SW_EXPECT_EQUAL( 3u, root.get( "previousDifference" ).get( "largestDeepRegionPixels" ).read<uint32>().value_or( 0u ) );

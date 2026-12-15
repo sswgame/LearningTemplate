@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import AbstractSet, Callable, Mapping, Sequence
 
 from common.config_file import require_table
-from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, read_scenario_name_text
+from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
@@ -58,12 +58,13 @@ CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `verify.failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
+# 항목의 종류는 ctest 라벨이 정한다(Test/Integration/CMakeLists.txt). 이름 꼴로 고르면 이름을 바꾼 항목이 조용히 빠진다.
+UNIT_LABEL = "unit"                 # 단위 테스트 항목(`App --test` 몫 · 게임 · 온라인 키트)
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
-EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
-UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
+EDITOR_UNIT_LABEL = "unit-editor"
 # Windows 명령줄 한도(32767 자)에서 다른 인자 몫을 뺀 값. 넘는 `--test-source` 는 좁히지 않고 그 항목을 통째로 돈다.
 TEST_SOURCE_LIMIT = 30000
-PAIR_SUFFIX = re.compile(r"\.[12]\.scenario\.xml$")   # 두 번 기동 쌍(`sequence/` · `statedir/`)은 ctest 가 cmake -P 로 돈다(`-DPAIR=<앞머리>`)
+SCENARIOS_DEFINE = "-DSCENARIOS="   # 두 번 기동 쌍(`cmake -P RunStateDirPair.cmake`)이 도는 시나리오 둘(쉼표로 잇는다)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
 # 시한은 ctest 항목의 TIMEOUT 속성이다(없으면 ctest 의 기본 1500 초). 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
@@ -200,24 +201,17 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
     return map_source, selection
 
 
-def read_scenario_names(project_root: Path, list_scenario_file: Sequence[str]) -> dict[str, str]:
-    """시나리오(저장소 경로) → `<Scenario name>`. 이름이 없는 파일은 뺀다(시나리오 읽기 검사가 잡는다)."""
-    map_name: dict[str, str] = {}
-    for path in list_scenario_file:
-        name = read_scenario_name_text((project_root / path).read_text(encoding="utf-8", errors="replace"))
-        if name is not None:
-            map_name[path] = name
-    return map_name
-
-
-def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> dict[str, list[ChangedFile]]:
-    """시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 Content 밖 `GOLDEN_ROOT` 아래다)."""
+def select_scenarios(list_changed: Sequence[ChangedFile], find_scenario: Callable[[str], str]) -> dict[str, list[ChangedFile]]:
+    """
+    시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 Content 밖 `GOLDEN_ROOT` 아래다).
+    @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로다(`golden_names.find_golden_scenario`, 메타가 선언하지 않으면 GoldenMetaError).
+    """
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
         if changed.path.startswith("Content/") and changed.path.endswith(SCENARIO_SUFFIX):
             scenario: str | None = changed.path
         elif is_golden_path(changed.path):
-            scenario = find_golden_scenario(changed.path, list_scenario_file, map_scenario_name)
+            scenario = find_scenario(changed.path)
         else:
             scenario = None
         if scenario is not None:
@@ -278,15 +272,21 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
     return list_item
 
 
+def read_pair_scenarios(item: CtestItem) -> list[str]:
+    """두 번 기동 쌍 항목이 선언한 시나리오(`-DSCENARIOS=a,b`, Content 기준). 쌍 항목이 아니면 빈 목록."""
+    listed = next((part[len(SCENARIOS_DEFINE):] for part in item.command if part.startswith(SCENARIOS_DEFINE)), "")
+    return [scenario for scenario in listed.split(",") if scenario]
+
+
 def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path, *, record_missing: bool = True) -> list[ChangedRun]:
     """
-    `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
+    `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목(라벨 `unit`)에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
     @p record_missing 이 참이면 없는 스냅숏을 쓴다(`MissingBaseline`). 기준 파일은 changed 만 처음 쓰고, cpu 의 ASan 은 판정만 한다.
     """
     list_unit: list[CtestItem] = []
     for item in list_item:
-        if not UNIT_ITEM_PATTERN.match(item.name) or item.name == EDITOR_UNIT_TEST_ITEM or read_value(item.command, "test-filter") is not None:
+        if UNIT_LABEL not in item.labels or read_value(item.command, "test-filter") is not None:
             continue
         shard = read_value(item.command, "test-shard")
         if shard is not None and not shard.startswith("0/"):
@@ -432,8 +432,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
         if item is not None:
             map_item_scenario.setdefault(item.name, (item, []))[1].append((scenario, list_changed))
             continue
-        pair = PAIR_SUFFIX.sub("", scenario)
-        pair_item = next((item for item in list_item if f"-DPAIR={pair}" in item.command), None) if pair != scenario else None
+        pair_item = next((item for item in list_item if scenario in read_pair_scenarios(item)), None)
         if pair_item is not None:
             list_run.append(ChangedRun(scenario, list_changed, ["ctest", "-R", f"^{re.escape(pair_item.name)}$", "--output-on-failure"], str(build_dir),
                                        folder, pair_item.timeout_seconds, whole_test=pair_item.name))
@@ -452,12 +451,16 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
 
 
 def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path, *, record_missing: bool = True) -> ChangedRun | None:
-    """에디터 쪽이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). @p record_missing 은 `make_unit_runs` 와 같다."""
+    """
+    에디터 쪽이 바뀌었으면 에디터 단위 테스트(라벨 `unit-editor` 항목 하나)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). @p record_missing 은 `make_unit_runs` 와 같다.
+    그 라벨의 항목이 하나가 아니면 RuntimeError(어느 것을 돌지 이름으로 짐작하지 않는다).
+    """
     if not list_editor_file:
         return None
-    item = next((item for item in list_item if item.name == EDITOR_UNIT_TEST_ITEM), None)
-    if item is None:
-        raise RuntimeError(f"ctest 에 {EDITOR_UNIT_TEST_ITEM} 이 없다 - 에디터 단위 테스트를 돌 수 없다")
+    list_editor_item = [item for item in list_item if EDITOR_UNIT_LABEL in item.labels]
+    if len(list_editor_item) != 1:
+        raise RuntimeError(f"ctest 에 라벨 {EDITOR_UNIT_LABEL} 항목이 {len(list_editor_item)} 개다(하나여야 한다) - 에디터 단위 테스트를 돌 수 없다")
+    item = list_editor_item[0]
     dash = read_dash(item.command, "test-editor")
     command = replace_value(item.command, "test-report", output / f"{item.name}.json", dash)
     command = replace_value(command, "log-file", output / f"{item.name}.log")
@@ -696,9 +699,9 @@ def list_session_scenarios(list_item: Sequence[CtestItem], map_net: Mapping[str,
     """체인이 아닌 시나리오 항목(두 번 기동 쌍 · 여러 프로세스) → 그 항목이 띄우는 시나리오. @p map_net 은 시나리오 → ctest 이름이다."""
     map_session: dict[str, list[str]] = {}
     for item in list_item:
-        pair = next((part[len("-DPAIR="):] for part in item.command if part.startswith("-DPAIR=")), None)
-        if pair is not None:
-            map_session[item.name] = [f"{pair}.1{SCENARIO_SUFFIX}", f"{pair}.2{SCENARIO_SUFFIX}"]
+        list_pair = read_pair_scenarios(item)
+        if list_pair:
+            map_session[item.name] = list_pair
     for scenario, name in map_net.items():
         map_session.setdefault(name, []).append(scenario)
     return map_session
@@ -800,10 +803,9 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     carried_passed = select_carried_passed(previous_passed, parse_name_status(since_previous.stdout) if since_previous is not None and since_previous.succeeded else None, list_changed)
     write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
-    list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     unit_scope = select_unit_scope(project_root, list_changed)
     map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
-    map_scenario = select_scenarios(list_changed, list_scenario_file, read_scenario_names(project_root, list_scenario_file))
+    map_scenario = select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden))
     # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_scenarios).
     list_reach = read_reach(project_root, [changed.path for changed in list_changed], list_content_file)
     map_reached, list_reach_line = select_reached(list_reach, set(map_scenario),

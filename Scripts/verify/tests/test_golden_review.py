@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.script_command import CommandError  # noqa: E402
-from common.golden_names import GOLDEN_ROOT, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, make_meta_path, parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from verify.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, to_golden_path, write_png  # noqa: E402
 
@@ -70,15 +70,19 @@ class GoldenReviewTest(unittest.TestCase):
         self.assertEqual(find_expect_image(SCENARIO, "sky"), {"golden": "sky", "file": "shots/sky.ppm", "region": "0.25, 0, 0.75 ,0.5"})
         self.assertIsNone(find_expect_image(SCENARIO, "missing"))
 
-    def test_golden_source_from_content(self) -> None:
-        # 골든 폴더(Test/…/Fixtures/golden/<폴더>)는 시나리오 폴더(Content/<폴더>)를 비춘다
+    def test_golden_source_from_meta(self) -> None:
+        # 시나리오는 골든 메타의 `scenario` 칸이 정한다(파일 이름 앞머리로 짐작하지 않는다)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "Content/game/p/automation").mkdir(parents=True)
             (root / "Content/game/p/automation/view.scenario.xml").write_text(SCENARIO, encoding="utf-8")
+            (root / GOLDEN_PATH).parent.mkdir(parents=True)
+            for golden_name in ("sky", "none"):
+                (root / make_meta_path(GOLDEN_PATH.replace(".sky.", f".{golden_name}."))).write_text('{\n    "scenario": "game/p/automation/view.scenario.xml"\n}\n', encoding="utf-8")
             source = read_golden_source(root, GOLDEN_PATH)
             self.assertEqual((source.scenario_name, source.expect["region"]), ("game.p.view", "0.25, 0, 0.75 ,0.5"))
-            for golden_path in (f"{GOLDEN_ROOT}/game/p/automation/game.p.view.none.dx12.ppm", "Content/game/p/automation/golden/game.p.view.sky.dx12.ppm"):
+            no_meta = f"{GOLDEN_ROOT}/game/p/automation/game.p.view.ground.dx12.ppm"
+            for golden_path in (f"{GOLDEN_ROOT}/game/p/automation/game.p.view.none.dx12.ppm", "Content/game/p/automation/golden/game.p.view.sky.dx12.ppm", no_meta):
                 with self.assertRaises(CommandError, msg=golden_path):
                     read_golden_source(root, golden_path)
 

@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/shooter3d_hitdecals.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "a27170217fd265744dc7a65061e82edf2913bd96-dirty",

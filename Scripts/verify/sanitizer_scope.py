@@ -19,7 +19,7 @@ from typing import Sequence
 from common.git import get_main_working_tree, run_git_or_raise
 from common.project_paths import get_build_dir
 from common.verify_config import read_verify_list
-from verify.changed_tests import UNIT_ITEM_PATTERN, ChangedRun, CtestItem, UnitScope, make_editor_unit_run, make_unit_runs, narrow_to_dirty, parse_name_status, select_unit_scope
+from verify.changed_tests import EDITOR_UNIT_LABEL, UNIT_LABEL, ChangedRun, CtestItem, UnitScope, make_editor_unit_run, make_unit_runs, narrow_to_dirty, parse_name_status, select_unit_scope
 from verify.gpu_scope import read_ctest_items
 from verify.verify_record import is_non_input
 
@@ -43,7 +43,7 @@ def decide_sanitizer_plan(scope: UnitScope, list_item: Sequence[CtestItem], list
     # 몫(`UnitTests.<i>`)은 케이스를 수로 나눈 것이라 바뀐 파일로 몫을 고를 수 없다. 좁힌 실행은 첫 몫 명령에서 몫 인자를 빼고 `--test-source` 로 한 프로세스에 돌고(Horde 의 변경 범위 실행),
     # 몫 병렬은 전부 도는 길(--full · 닿음 상한 넘음)에만 쓴다 — 한 프로세스에 TU 수십 개를 실으면 몫으로 나눠 도는 편이 빠르다.
     if scope.selection.count_dropped():
-        list_unit = [item.name for item in list_item if UNIT_ITEM_PATTERN.match(item.name)]
+        list_unit = [item.name for item in list_item if UNIT_LABEL in item.labels or EDITOR_UNIT_LABEL in item.labels]
         return SanitizerPlan(tuple(dict.fromkeys([*list_pending, *list_unit])), (),
                              f"{reason} · 닿는 테스트가 상한 {scope.selection.limit} 을 넘어 단위 항목 {len(list_unit)} 개를 몫째 모두 돈다")
     list_run = make_unit_runs(list_item, scope.map_folder, output, record_missing=False)

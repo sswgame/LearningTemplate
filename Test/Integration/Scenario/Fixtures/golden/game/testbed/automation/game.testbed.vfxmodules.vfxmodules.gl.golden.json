@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/vfxmodules.scenario.xml",
     "backend": "gl",
     "platform": "windows",
     "commit": "70891ffa262b9c2723606ed09b8406507cec7879",

@@ -1,4 +1,5 @@
 {
+    "scenario": "game/shooter3d/automation/showcase/itemvariant.scenario.xml",
     "backend": "dx12",
     "platform": "windows",
     "commit": "9adb37088241d0db1927024f7a7887033f28f816-dirty",

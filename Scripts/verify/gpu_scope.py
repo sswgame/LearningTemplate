@@ -17,22 +17,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import AbstractSet, Mapping, Sequence
+from typing import AbstractSet, Callable, Mapping, Sequence
 
 from common.config_file import read_json
 from common.app_arguments import read_value
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
+from common.golden_names import find_golden_scenario
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, find_asset_id
 from verify.affected_scenarios import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
-from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_scenario_names, select_scenarios
+from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_pair_scenarios, select_scenarios
 from verify.verify_record import find_input_changes
 
 SCENARIO_LABELS = frozenset({"hostgpu", "net"})   # 시나리오를 띄우는 항목 — 범위면 닿는 것만 돈다. 나머지(nogpu · import)는 늘 돈다
 LOAD_LABEL = "load"                               # gpu-release 가 늘 빼는 부하 측정(바로 뒤 LoadStage 가 예산과 함께 돈다)
-PAIR_PREFIX = "-DPAIR="                           # 두 번 기동 쌍 항목(`cmake -P RunStateDirPair.cmake`)의 시나리오 앞머리
 
 
 @dataclass(frozen=True)
@@ -52,13 +52,13 @@ class GpuPlan:
 
 
 def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str]]) -> list[str] | None:
-    """항목이 띄우는 시나리오(Content 기준) — 체인 `-scenario=`, 쌍 `-DPAIR=`, 여러 프로세스 항목은 세션 표. 모르면 None."""
+    """항목이 띄우는 시나리오(Content 기준) — 체인 `-scenario=`, 쌍 `-DSCENARIOS=`, 여러 프로세스 항목은 세션 표. 모르면 None."""
     listed = read_value(item.command, "scenario")
     if listed:
         return listed.split(",")
-    pair = next((part[len(PAIR_PREFIX):] for part in item.command if part.startswith(PAIR_PREFIX)), None)
-    if pair is not None:
-        return [f"{pair}.1{SCENARIO_SUFFIX}", f"{pair}.2{SCENARIO_SUFFIX}"]
+    list_pair = read_pair_scenarios(item)
+    if list_pair:
+        return list_pair
     return list(map_net_test[item.name]) if item.name in map_net_test else None
 
 
@@ -97,14 +97,14 @@ def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], s
     return list_name, list_skip
 
 
-def decide_scope(list_changed: Sequence[str], map_scenario_name: Mapping[str, str], map_reference: Mapping[str, set[str]],
+def decide_scope(list_changed: Sequence[str], find_scenario: Callable[[str], str], map_reference: Mapping[str, set[str]],
                  list_item: Sequence[CtestItem], map_net_test: Mapping[str, Sequence[str]], list_passed_scenario: Sequence[str] = (),
                  *, include_plain: bool = True) -> tuple[list[str], list[str], str]:
     """
-    (범위로 돌 항목, 체인에서 뺄 단계, 까닭). @p list_changed 는 저장소 기준 경로, @p map_scenario_name 은 시나리오(저장소 경로) → 이름,
-    @p map_reference 는 Content 기준 참조 표다.
+    (범위로 돌 항목, 체인에서 뺄 단계, 까닭). @p list_changed 는 저장소 기준 경로, @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로
+    (`golden_names.find_golden_scenario`), @p map_reference 는 Content 기준 참조 표다.
     """
-    set_scenario = set(select_scenarios([ChangedFile("M", path) for path in list_changed], list(map_scenario_name), map_scenario_name))
+    set_scenario = set(select_scenarios([ChangedFile("M", path) for path in list_changed], find_scenario))
     set_command_asset = {asset for item in list_item for asset in list_command_assets(item)}
     map_referrer = map_referrers(map_reference)
     set_asset: set[str] = set()
@@ -187,9 +187,8 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_content = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
-    map_scenario_name = read_scenario_names(project_root, [path for path in list_content if path.endswith(SCENARIO_SUFFIX)])
     list_item = read_ctest_items(build_dir)
-    list_run, list_skip, reason = decide_scope(list_changed, map_scenario_name, map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
+    list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
     if list_pending:
         list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test)
         reason += f" · 앞 실행의 진 항목 {len(list_pending) - len(list_gone)} 개 더함" + (f"(없어진 {len(list_gone)} 개는 뺌)" if list_gone else "")

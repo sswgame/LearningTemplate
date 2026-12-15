@@ -1,4 +1,5 @@
 {
+    "scenario": "game/testbed/automation/interactionhighlight.scenario.xml",
     "backend": "gl",
     "platform": "windows",
     "commit": "6474da0b5c276e072debd5440df218df07d2639d-dirty",

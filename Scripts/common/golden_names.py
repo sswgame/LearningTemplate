@@ -3,8 +3,10 @@
 
   골든 그림   저장소 `Test/Integration/Scenario/Fixtures/golden/<시나리오 폴더>/<Scenario name>.<골든 이름>.<백엔드 꼬리><플랫폼 꼬리>.ppm`
               (Windows 는 플랫폼 꼬리가 빈 글). 엔진 id 는 픽스처 도메인(`ContentFolders.json` 의 ScenarioFixture 역할) 아래 `golden/<시나리오 폴더>/…` 다
-  기록 메타   같은 이름의 `.golden.json`(`AutomationGoldenUtil::makeMetaID`)
+  기록 메타   같은 이름의 `.golden.json`(`AutomationGoldenUtil::makeMetaID`). `scenario` 칸이 그 골든을 쓴 시나리오의 에셋 id 다
   시나리오    `Content/<시나리오 폴더>/<줄기>.scenario.xml`, 이름은 파일 속 `<Scenario name="…">`(파일 줄기와 다를 수 있다)
+
+골든의 시나리오는 메타의 `scenario` 칸으로 고른다. 파일 이름 앞머리로 짐작하면 시나리오 이름을 바꿀 때 조용히 어긋난다. 칸이 없으면 오류다.
 
 골든은 게임 콘텐츠가 아니라 테스트 기준이라 `Content/` 밖에 두고 팩에 굽지 않는다(언리얼 스크린샷 비교의 기준 그림도 프로젝트 `Test/` 아래다).
 """
@@ -12,11 +14,10 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
-
 from .content_roots import SCENARIO_FIXTURE, load_domain_roles
 
 SCENARIO_SUFFIX = ".scenario.xml"
@@ -28,6 +29,8 @@ GOLDEN_FOLDER = "golden"
 GOLDEN_ROOT = f"{FIXTURE_FOLDER}/{GOLDEN_FOLDER}"
 IMAGE_SUFFIX = ".ppm"
 META_SUFFIX = ".golden.json"
+#: 메타에서 시나리오 에셋 id 를 적는 칸(C++ `AutomationGoldenUtil::makeMetaText`)
+META_SCENARIO_KEY = "scenario"
 #: 플랫폼 꼬리(`AutomationGoldenUtil::getPlatformTag`). 골든을 뜨는 플랫폼은 이 둘이다(Android · 웹은 아직 체인이 없다).
 PLATFORM_SUFFIX = {"Windows": "", "Linux": ".linux"}
 SCENARIO_NAME = re.compile(r"<Scenario\b[^>]*?\bname\s*=\s*[\"']([^\"']+)[\"']")
@@ -97,28 +100,35 @@ def read_scenario_name_text(text: str) -> str | None:
     return match.group(1) if match is not None else None
 
 
-def has_scenario_prefix(file_name: str, scenario_name: str) -> bool:
-    """골든 파일 이름이 그 시나리오의 것인가(`<이름>.` 로 시작). 더 긴 이름(`game.x.ab`)은 `game.x.a` 의 것이 아니다."""
-    return file_name.startswith(scenario_name + ".")
+class GoldenMetaError(ValueError):
+    """골든 메타가 없거나 시나리오를 선언하지 않았다(폴백 없이 멈춘다)."""
 
 
-def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> str | None:
-    """
-    골든 저장소 경로(`<GOLDEN_ROOT>/<폴더>/<앞머리>.<이름>.<백엔드>.ppm` · 메타 `.golden.json`)의 시나리오(`Content/<폴더>/<줄기>.scenario.xml`).
-    앞머리는 엔진이 골든을 쓸 때 쓰는 시나리오의 `<Scenario name>`(@p map_scenario_name 은 저장소 경로 → 이름, `game.testbed.clothshowcase`)이다.
-    파일 줄기는 이름과 달라(`editor.flowterrain`) 견주지 않는다. 이름이 없는 시나리오는 고르지 않는다(시나리오 읽기 검사가 잡는다). 앞머리가 가장 긴 것이 맞다.
-    """
-    if not is_golden_path(golden_path):
-        return None
-    folder, _, file_name = golden_path.rpartition("/")
-    best: tuple[int, str] | None = None
-    for scenario in list_scenario_file:
-        prefix = map_scenario_name.get(scenario)
-        if prefix is None or not scenario.startswith(CONTENT_FOLDER + "/") or make_golden_folder(scenario) != folder:
-            continue
-        if has_scenario_prefix(file_name, prefix) and (best is None or len(prefix) > best[0]):
-            best = (len(prefix), scenario)
-    return best[1] if best is not None else None
+def read_meta_scenario(meta_text: str, meta_path: str) -> str:
+    """메타 글의 `scenario` 칸(시나리오 에셋 id). 글이 JSON 이 아니거나 칸이 비면 GoldenMetaError."""
+    try:
+        value = json.loads(meta_text).get(META_SCENARIO_KEY)
+    except (ValueError, AttributeError) as problem:
+        raise GoldenMetaError(f"{meta_path}: 골든 메타를 읽지 못했다 - {problem}") from problem
+    if not isinstance(value, str) or not value:
+        raise GoldenMetaError(f"{meta_path}: 골든 메타에 시나리오 칸 '{META_SCENARIO_KEY}' 가 없다 - 기록 실행으로 다시 뜨거나 그 칸을 적는다")
+    return value
+
+
+def read_golden_scenario_id(root: Path, golden_path: str) -> str:
+    """골든(그림 · 메타) 저장소 경로의 시나리오 에셋 id — 그 메타의 `scenario` 칸이다. 메타가 없거나 칸이 없으면 GoldenMetaError."""
+    meta_path = golden_path if golden_path.endswith(META_SUFFIX) else make_meta_path(golden_path)
+    if not (root / meta_path).is_file():
+        raise GoldenMetaError(f"{meta_path}: 골든 메타가 없다 - 메타의 '{META_SCENARIO_KEY}' 칸이 골든의 시나리오를 정한다")
+    return read_meta_scenario((root / meta_path).read_text(encoding="utf-8"), meta_path)
+
+
+def find_golden_scenario(root: Path, golden_path: str) -> str:
+    """골든 저장소 경로의 시나리오 저장소 경로(`Content/<에셋 id>`). 메타가 시나리오를 선언하지 않거나 그 시나리오 파일이 없으면 GoldenMetaError."""
+    scenario = f"{CONTENT_FOLDER}/{read_golden_scenario_id(root, golden_path)}"
+    if not (root / scenario).is_file():
+        raise GoldenMetaError(f"{golden_path}: 메타가 가리키는 시나리오 {scenario} 가 없다 - 시나리오를 옮겼으면 move-asset 으로 옮긴다")
+    return scenario
 
 
 def parse_mismatched_goldens(text: str) -> set[str]:
