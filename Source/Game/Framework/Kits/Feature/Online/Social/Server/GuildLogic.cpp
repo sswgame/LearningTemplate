@@ -639,8 +639,6 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( selfBlock == AccountBlockState::Blocked )
                     return fail( SocialResult::YouBlocked );
-                if ( targetBlock == AccountBlockState::Blocked )
-                    return ServiceStoreResult::Ok;
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
                 const ServiceStoreResult targetRead = readAccountGuild( connection, _request._targetID, targetGuildID, targetRecord );
@@ -648,6 +646,8 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( targetRead == ServiceStoreResult::Ok )
                     return fail( SocialResult::AlreadyInGuild );
+                if ( targetBlock == AccountBlockState::Blocked )
+                    return ServiceStoreResult::Ok; // 막지 않은 사람이 볼 수 있는 답(AlreadyInGuild)을 모두 지난 뒤라야 답으로 막음을 알아내지 못한다
                 ServiceTransaction     transaction;
                 const GuildInviteKey   inviteKey{ _request._targetID, guildID };
                 const UnixMilliseconds expires = _request._now + _policy._inviteLifetime;

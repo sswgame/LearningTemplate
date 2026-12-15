@@ -442,6 +442,9 @@ SW_TEST_CASE( GuildLogicTest, InviteHonorsTheBlockList )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kBlocker )._result == SocialResult::YouBlocked );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
 
+    putBlock( rig._database, kMember, kOfficer ); // 길드에 든 사람이 막았어도 막지 않았을 때와 같은 답이다(답으로 막음을 알아내지 못한다)
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kMember )._result == SocialResult::AlreadyInGuild );
+
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOutside )._result == SocialResult::Ok ); // 바깥 사람이 막지 않은 길드장의 초대는 들어간다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
 }

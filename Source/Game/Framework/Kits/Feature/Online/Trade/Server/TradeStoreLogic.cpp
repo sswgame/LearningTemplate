@@ -195,20 +195,6 @@ namespace sw
         uint64 candidate = seed;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Invite", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
-            // 차단은 친구 신청과 같은 규칙이다. 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 으로 답한다(초대 알림이 상대에게 가지 않는다).
-            if ( pBlockList != nullptr )
-            {
-                AccountBlockState selfBlock  = AccountBlockState::Unknown;
-                AccountBlockState peerBlock  = AccountBlockState::Unknown;
-                const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
-                if ( bBlockRead == false )
-                    return TradeServiceResult::fail( OnlineError::kUnavailable );
-                if ( selfBlock == AccountBlockState::Blocked )
-                    return TradeResult::YouBlocked;
-                if ( peerBlock == AccountBlockState::Blocked )
-                    return TradeResult::PeerOffline;
-            }
             candidate                      = Internal::mixSeed( candidate );
             const uint64       tradeID     = candidate == 0 ? 1 : candidate;
             const AccountID    arrParty[2] = { fromID, toID };
@@ -246,6 +232,21 @@ namespace sw
                         return TradeServiceResult::fail( OnlineError::kInvalidRequest );
                     transaction.erase( getOwnerTable(), TradeOwnerKey{ stale._ownerServerID, closed._tradeID }.view() );
                 }
+            }
+            // 차단은 친구 신청과 같은 규칙이다. 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 으로 답한다(신청 알림이 상대에게 가지 않는다).
+            // 막지 않은 사람이 볼 수 있는 답(AlreadyTrading · PeerBusy)을 모두 지난 뒤에 봐야 답으로 막음을 알아내지 못한다.
+            if ( pBlockList != nullptr )
+            {
+                AccountBlockState selfBlock  = AccountBlockState::Unknown;
+                AccountBlockState peerBlock  = AccountBlockState::Unknown;
+                const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
+                                        pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
+                if ( bBlockRead == false )
+                    return TradeServiceResult::fail( OnlineError::kUnavailable );
+                if ( selfBlock == AccountBlockState::Blocked )
+                    return TradeResult::YouBlocked;
+                if ( peerBlock == AccountBlockState::Blocked )
+                    return TradeResult::PeerOffline;
             }
             TradeSnapshot trade;
             trade._tradeID               = tradeID;

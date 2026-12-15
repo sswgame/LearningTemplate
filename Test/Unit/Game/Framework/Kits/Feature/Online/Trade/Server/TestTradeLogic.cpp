@@ -575,8 +575,9 @@ SW_TEST_CASE( TradeLogicTest, InviteHonorsTheBlockList )
     SW_EXPECT_TRUE( rig.invite( kBob, kAlice )._result == TradeResult::YouBlocked );
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kCarol )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::AlreadyTrading ); // 바쁜 앨리스는 막지 않았을 때와 같은 답이다(답으로 막음을 알아내지 못한다)
     blockList._bReadFails = true;
-    SW_EXPECT_TRUE( rig.invite( kBob, kCarol )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.invite( kBob, kCarol + 1 )._result.hasError( OnlineError::kUnavailable ) ); // 캐럴은 앨리스와 거래 중이라 바쁘지 않은 상대다
 }
 
 /** @brief [TradeLogicTest] 기동 복구가 저장소 실패로 지면 재시도 간격 뒤의 update 가 다시 해 거래를 닫는다 */
