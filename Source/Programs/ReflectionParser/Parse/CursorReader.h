@@ -95,6 +95,15 @@ namespace sw
         static string readDefaultArgument( CXCursor parameterCursor );
 
         /**
+         * @brief 기본 인자가 있는 인자 선언의 기본값을 값으로 평가해 런타임이 인자 형식으로 읽는 글로 돌려줍니다. 그 형식의 기본 생성(`{}` · `T{}` · `T()`)이면 빈 글입니다.
+         * @details 상수식(정수 · 불리언 · 열거자 · 실수 · 상수 이름)은 clang 이 평가한 값(정수 · 열거자는 십진 정수, 실수는 되돌려도 같은 17 자리), 글 리터럴 하나는 그 바이트다.
+         *          기본 생성은 @p canonicalTypeName(인자의 정규 형식, const · 참조를 뗀 철자)의 인자 없는 생성자 호출만 받는다.
+         *          식의 끝 글자로 짐작하지 않는다 — `makeDefault()` 는 `()` 로 끝나도 기본 생성이 아니다(언리얼 UHT 의 `CPP_Default_` 검사 자리).
+         * @return 값으로 평가할 수 없는 식(함수 호출 · 다른 형식의 생성 · 글이 아닌 객체)이면 없음
+         */
+        [[nodiscard]] static optional<string> evaluateDefaultArgument( CXCursor parameterCursor, string_view canonicalTypeName );
+
+        /**
          * @brief `MulticastDelegate<void( int32 amount, TagID tag )>` 의 인자 이름들을 소스 토큰에서 읽습니다.
          * @details 함수 타입의 인자 이름은 타입에 남지 않는다. 필드 선언에 시그니처가 없으면(별칭 `using DamagedEvent = …` 으로 적었으면)
          *          그 별칭 선언을 읽는다. 못 찾으면 빈 목록이다. 이름은 표시용이라 없어도 묶기 · 호출은 된다.
@@ -111,8 +120,10 @@ namespace sw
         // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.
         // - 형식 앞의 매크로(`REFLECT` · `ENUM` · `REFLECT_CONTAINER`)는 파서 모드에서 표식 선언 `static_assert( true, "REFLECT;" #__VA_ARGS__ );` 이다.
         //   형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것이다.
-        /** @brief 자식 속성 중 접두사를 담은 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다. */
+        /** @brief 자식 속성 중 머리 글 @p prefix 로 시작하는 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다(글 중간에 든 머리 글은 보지 않는다). */
         static string findAnnotateAttribute( CXCursor cursor, string_view prefix );
+        /** @brief 선언에 `[[maybe_unused]]` · `__attribute__( ( unused ) )` 가 붙었는지 봅니다(`annotation::kArrUnusedAttribute`). */
+        [[nodiscard]] static bool hasUnusedAttribute( CXCursor cursor );
 
         /**
          * @brief @p cursor 가 @p desc 의 표식 선언(`static_assert( true, "<접두사>…" )`)이면 그 철자(`REFLECT;Abstract, …`)입니다. 아니면 빈 문자열입니다.

@@ -76,18 +76,17 @@ namespace sw
                 }
             };
 
-            /** @brief 매크로 호출 한 줄에서 인자 목록을 추출합니다. */
+            /** @brief 매크로 호출 한 줄(`<매크로>( … )`)에서 인자 목록을 추출합니다. 줄이 그 매크로 이름과 `(` 로 시작하지 않으면 false 입니다. */
             [[nodiscard]] static bool parseMacroLine( const string_view line, const utf8* pMacroName, vector<string>& outListMacroArgument )
             {
-                const size_t position = line.find( pMacroName );
-                if ( position == string_view::npos )
+                if ( StringUtil::startsWith( line, pMacroName ) == false )
                     return false;
-                const size_t open                = line.find( '(', position );
-                const size_t close               = line.rfind( ')' );
-                const bool   bInvalidMacroParens = open == string_view::npos || close == string_view::npos || close <= open;
+                const string_view call                = StringUtil::trim( line.substr( string_view( pMacroName ).size() ) );
+                const size_t      close               = call.rfind( ')' );
+                const bool        bInvalidMacroParens = call.empty() || call.front() != '(' || close == string_view::npos;
                 if ( bInvalidMacroParens )
                     return false;
-                outListMacroArgument = TypeSpelling::splitCommaRespectingAngles( line.substr( open + 1, close - open - 1 ) );
+                outListMacroArgument = TypeSpelling::splitCommaRespectingAngles( call.substr( 1, close - 1 ) );
                 return outListMacroArgument.empty() == false;
             }
 

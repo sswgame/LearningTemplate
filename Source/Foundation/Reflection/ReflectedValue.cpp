@@ -785,49 +785,6 @@ namespace sw
         text += ">";
         return text;
     }
-
-    string ReflectedValue::normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct )
-    {
-        outbDefaultConstruct = false;
-        string_view text     = StringUtil::trim( cppExpression );
-        // `{}` · `T{}` · `T()` — 기본값으로 만든다.
-        const bool bBraceInit = StringUtil::endsWith( text, "{}" ) || StringUtil::endsWith( text, "()" );
-        if ( bBraceInit )
-        {
-            outbDefaultConstruct = true;
-            return string();
-        }
-        // 문자열 리터럴(`"idle"` · `u8"idle"`)은 따옴표를 벗기고 이스케이프를 푼다.
-        const size_t quote          = text.find( '"' );
-        const bool   bQuotedLiteral = quote != string_view::npos && text.size() >= quote + 2 && text.back() == '"';
-        if ( bQuotedLiteral )
-        {
-            string unescaped;
-            for ( size_t charIndex = quote + 1; charIndex + 1 < text.size(); ++charIndex )
-            {
-                utf8 character = text[charIndex];
-                if ( character == '\\' && charIndex + 2 < text.size() )
-                {
-                    character = text[++charIndex];
-                    if ( character == 'n' )
-                        character = '\n';
-                    else if ( character == 't' )
-                        character = '\t';
-                }
-                unescaped.push_back( character );
-            }
-            return unescaped;
-        }
-        // 실수 접미사(`1.5f`)는 숫자 읽기가 모른다.
-        const bool bFloatSuffix = text.size() > 1 && ( text.back() == 'f' || text.back() == 'F' ) && ( ( '0' <= text[text.size() - 2] && text[text.size() - 2] <= '9' ) || text[text.size() - 2] == '.' );
-        if ( bFloatSuffix )
-            text.remove_suffix( 1 );
-        // 열거자(`Mode::Fast`)는 끝 이름만 — 열거형 읽기가 이름으로 찾는다.
-        const size_t scope = text.rfind( "::" );
-        if ( scope != string_view::npos )
-            text = text.substr( scope + 2 );
-        return string( text );
-    }
 } // namespace sw
 
 // 통합 빌드(unity)에서 다음 TU 로 새지 않게 Layout 칸 도우미를 거둔다.

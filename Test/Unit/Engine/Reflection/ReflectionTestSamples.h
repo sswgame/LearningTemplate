@@ -1200,6 +1200,18 @@ namespace sw
         int64 _quantity{ 0 };
     };
 
+    /** @brief 손 읽기 칸 표시 샘플입니다(`ReflectionPropertyInfoTest.HandReadMarksOnlyTheMarkedField`). */
+    REFLECT()
+    struct HandReadSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        int32 _layout{ 0 };
+        PROPERTY()
+        int32 _count{ 0 };
+    };
+
     /** @brief 바깥 문서의 JSON 형식 검사 샘플입니다(`ReflectionContainersTest.JSONExternalScalarShapeMustMatch`). */
     REFLECT()
     struct ExternalScalarSubject

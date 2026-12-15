@@ -117,6 +117,7 @@ namespace sw
                 if ( node._containerKind == ContainerKind::Map )
                     node._keyTypeName = resolveTemplateArgumentName( arrArgumentType[0], session );
                 node._elementTypeName = resolveTemplateArgumentName( elementType, session );
+                node._elementIdentity = CursorReader::getTypeIdentity( elementType );
                 node._elementNested   = makeNestedContainer( elementType, session );
             }
 
@@ -147,6 +148,7 @@ namespace sw
                     markContainer( *node, fixedArray._kind, fixedArray._type, session );
                     node->_typeName        = fixedArray._match;
                     node->_elementTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( elementType ) ) );
+                    node->_elementIdentity = CursorReader::getTypeIdentity( elementType );
                     node->_elementNested   = makeContainerFromType( elementType, session );
                     if ( node->_elementNested != nullptr && node->_elementNested->_bIsContainer == SW_FALSE )
                         node->_elementNested.reset();

@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -85,15 +86,17 @@ namespace sw
         : _name{}
         , _typeName{}
         , _defaultValue{}
+        , _defaultArgument{}
         , _pType{ nullptr }
         , _handleTargetTypeName{}
     {
     }
 
-    FunctionParameterInfo::FunctionParameterInfo( string name, string typeName, string defaultValue, const ReflectTypeOps* pType, hashed_string handleTargetTypeName )
+    FunctionParameterInfo::FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, hashed_string handleTargetTypeName )
         : _name{ std::move( name ) }
         , _typeName{ std::move( typeName ) }
-        , _defaultValue{ std::move( defaultValue ) }
+        , _defaultValue{}
+        , _defaultArgument{}
         , _pType{ pType }
         , _handleTargetTypeName{ std::move( handleTargetTypeName ) }
     {
@@ -103,9 +106,14 @@ namespace sw
         : _name{ desc._pName }
         , _typeName{ desc._pTypeName }
         , _defaultValue{ desc._pDefaultValue }
+        , _defaultArgument{ desc._pDefaultArgument != nullptr ? desc._pDefaultArgument : "" }
         , _pType{ desc._pType }
         , _handleTargetTypeName{ desc._pHandleTargetTypeName != nullptr ? hashed_string( desc._pHandleTargetTypeName ) : hashed_string{} }
     {
+        // 기본 인자가 있는지는 보이는 글(`hasDefaultValue`)이 정하고 값은 평가한 글이 준다 — 하나만 있으면 빠진 값이 조용히 "기본 생성" 이 된다.
+        const bool bDisplayed = _defaultValue.empty() == false;
+        if ( bDisplayed != ( desc._pDefaultArgument != nullptr ) )
+            reportFatalError( "함수 인자 '%#' 의 기본 인자 글과 평가한 값 가운데 하나만 있다 - 생성 코드(FunctionParameterDesc)는 둘을 함께 쓴다", _name );
     }
 
     EventInfo::EventInfo( const EventDesc& desc )

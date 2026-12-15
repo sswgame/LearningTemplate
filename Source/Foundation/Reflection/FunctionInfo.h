@@ -19,8 +19,13 @@ namespace sw
     {
         string _name;     ///< 선언에 적힌 이름. 이름 없이 적었으면 비어 있다
         string _typeName; ///< 정규 타입 이름이다(`int32`, `string`, `DamageEvent`). const 와 참조는 뗀다
-        /** @brief 기본 인자의 C++ 식 그대로입니다(`1.0f`, `"idle"`, `Mode::Fast`). 없으면 비어 있습니다. 호출에서 인자를 생략하면 `ReflectionInvoke` 가 이 값을 읽어 넣습니다. */
+        /** @brief 기본 인자의 C++ 식 그대로입니다(`1.0f`, `"idle"`, `Mode::Fast`). 없으면 비어 있습니다. 보여 주기만 한다(문서 · 인스펙터 · 사용법 줄). */
         string _defaultValue;
+        /**
+         * @brief 파서가 값으로 평가한 기본 인자 글입니다 — 정수 · 열거자는 십진 정수, 실수는 되읽어도 같은 17 자리, 글은 그 바이트, 그 형식의 기본 생성은 빈 글.
+         * @details 호출에서 인자를 생략하면 `ReflectionInvoke` 가 이 글을 인자 형식으로 읽어 넣는다. 런타임은 C++ 식을 짐작하지 않는다(파서가 못 평가하면 생성 오류다).
+         */
+        string _defaultArgument;
         /** @brief 이 인자 타입의 이름과 값 변환(`ReflectTypeOpsOf<T>::kOps`)입니다. 이벤트는 `EventInfo::setOps` 가 채웁니다. */
         const ReflectTypeOps* _pType;
         /**
@@ -31,7 +36,8 @@ namespace sw
         hashed_string _handleTargetTypeName;
 
         FunctionParameterInfo() noexcept;
-        FunctionParameterInfo( string name, string typeName, string defaultValue, const ReflectTypeOps* pType, hashed_string handleTargetTypeName = {} );
+        /** @brief 기본 인자 없는 인자를 손으로 만듭니다(생성 코드 밖의 등록 · 테스트). 기본 인자는 파서만 평가한다. */
+        FunctionParameterInfo( string name, string typeName, const ReflectTypeOps* pType, hashed_string handleTargetTypeName = {} );
         /** @brief 생성 코드의 서술자 한 줄로 만듭니다. */
         explicit FunctionParameterInfo( const FunctionParameterDesc& desc );
 

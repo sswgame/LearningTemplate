@@ -34,7 +34,7 @@ namespace sw
             }
 
             /**
-             * @brief 인자 서술자 표 `static constexpr FunctionParameterDesc <tableName>[]` 를 씁니다 — 이름 · 정규 타입 · 기본 인자 글 · 변환 표 · 타입 핸들 대상.
+             * @brief 인자 서술자 표 `static constexpr FunctionParameterDesc <tableName>[]` 를 씁니다 — 이름 · 정규 타입 · 기본 인자 글 · 변환 표 · 타입 핸들 대상 · 평가한 기본값.
              * @param bWithTypeOps 이벤트는 변환 표를 `EventInfo::setOps` 가 템플릿 인자에서 채우므로 nullptr 를 씁니다.
              * @return 표를 썼으면 그 이름, 인자가 없으면 "nullptr".
              */
@@ -51,8 +51,10 @@ namespace sw
                     const string typeName = session._typeNameMap.normalize( parameter._typeName );
                     const string typeOps  = bWithTypeOps ? makeTypeOpsExpr( typeName ) : string( "nullptr" );
                     const string target   = parameter._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._handleTargetTypeName );
-                    emit.linef( "{ %#, %#, %#, %#, %# },", CodeEmit::quoted( parameter._name ), CodeEmit::quoted( typeName ), CodeEmit::quoted( parameter._defaultValue ), typeOps,
-                                target );
+                    // 기본 인자가 없으면 값 칸은 nullptr 다 — 빈 글은 "그 형식의 기본 생성" 이라 둘을 가른다.
+                    const string defaultArgument = parameter._defaultValue.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._defaultArgument );
+                    emit.linef( "{ %#, %#, %#, %#, %#, %# },", CodeEmit::quoted( parameter._name ), CodeEmit::quoted( typeName ), CodeEmit::quoted( parameter._defaultValue ), typeOps,
+                                target, defaultArgument );
                 }
                 emit.pop();
                 emit.line( "};" );
@@ -319,7 +321,7 @@ namespace sw
             }
         }
         const utf8* const pCallee = method._bStatic != SW_FALSE ? "Self::" : "self->";
-        if ( returnType == annotation::kVoidTypeName )
+        if ( method._bReturnsVoid == SW_TRUE )
         {
             emit.linef( "%#%#(%#);", pCallee, method._name, callArgs );
             emit.line( "return ::sw::TaskValue{};" );
@@ -368,7 +370,7 @@ namespace sw
                 continue;
             }
             const string lookupName = bConstructor ? makeCtorLookupName( method, _session ) : method._name;
-            const string returnOps  = ( returnType != annotation::kVoidTypeName && bConstructor == false ) ? CodeGeneratorInternal::makeTypeOpsExpr( returnType ) : string( "nullptr" );
+            const string returnOps  = ( method._bReturnsVoid == SW_FALSE && bConstructor == false ) ? CodeGeneratorInternal::makeTypeOpsExpr( returnType ) : string( "nullptr" );
             const string callArgs   = CodeGeneratorInternal::makeInvokerCallArgs( method._listParameter, _session );
 
             emit.line( "{" );
@@ -484,7 +486,7 @@ namespace sw
             if ( bDevEntry && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
             // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
-            const bool bBadWatchSignature = method._returnTypeName == annotation::kVoidTypeName || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
+            const bool bBadWatchSignature = method._bReturnsVoid == SW_TRUE || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
             if ( method._watch.empty() == false && bBadWatchSignature )
             {
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool, enum, text or optional of one and takes at most the key\" );",

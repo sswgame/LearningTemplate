@@ -49,20 +49,6 @@ namespace sw::constant::reflection
     inline constexpr const utf8* kMappedType = "mapped_type";
     /** @brief 시퀀스 컨테이너 요소 멤버명입니다. */
     inline constexpr const utf8* kValueType = "value_type";
-    /** @brief 타입 FQN 마커 접두어입니다. */
-    inline constexpr const utf8* kTypeFqnPrefix = "typeFqn<";
-    /** @brief 시그니처 등호 마커입니다. */
-    inline constexpr const utf8* kSignatureEq = "E = ";
-    /** @brief enum class 접두어입니다. */
-    inline constexpr const utf8* kEnumClassPrefix = "enum class ";
-    /** @brief enum struct 접두어입니다. */
-    inline constexpr const utf8* kEnumStructPrefix = "enum struct ";
-    /** @brief enum 접두어입니다. */
-    inline constexpr const utf8* kEnumPrefix = "enum ";
-    /** @brief class 접두어입니다. */
-    inline constexpr const utf8* kClassPrefix = "class ";
-    /** @brief struct 접두어입니다. */
-    inline constexpr const utf8* kStructPrefix = "struct ";
     /** @brief 소규모 프로퍼티/메서드 목록 선형 탐색 임계값입니다. */
     inline constexpr size_t kLinearSearchThreshold = 4;
     /**

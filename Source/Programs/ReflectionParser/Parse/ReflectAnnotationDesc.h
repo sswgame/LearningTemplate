@@ -5,17 +5,18 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/ReflectionSchema/ReflectAnnotationMacros.h"
 
 namespace sw
 {
     // ------------------------------------------------------------------------------
     // parse — clang annotate 매크로
     // ------------------------------------------------------------------------------
-    /** @brief clang annotate 매크로 하나입니다. `ReflectionMacros.h` · `Macros.h` 의 annotate() 글과 맞춰야 합니다. */
+    /** @brief clang annotate 매크로 하나입니다. annotate 머리 글은 매크로와 같은 `ReflectAnnotationMacros.h` 에서 온다. */
     struct ReflectAnnotationDesc
     {
         const utf8* _pMacroName; ///< 소스 매크로 철자(REFLECT)
-        const utf8* _pPrefix;    ///< annotate("...") 접두사(REFLECT;)
+        const utf8* _pPrefix;    ///< annotate("...") 머리 글(`SW_REFLECT_ANNOTATION_REFLECT`)
         const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
     };
 } // namespace sw
@@ -28,12 +29,12 @@ namespace sw
     namespace annotation
     {
         /** @brief `k<ID>` 는 그 애노테이션의 설명자 한 벌입니다. 접두사와 매크로 철자를 따로 들고 다니지 않게 합니다. */
-        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", "REFLECT;", "REFLECT" };
-        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", "ENUM;", "ENUM" };
-        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", "ENUMERATOR;", "ENUMERATOR" };
-        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", "PROPERTY;", "PROPERTY" };
-        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", "FUNCTION;", "FUNCTION" };
-        inline constexpr ReflectAnnotationDesc kReflectContainer{ "REFLECT_CONTAINER", "REFLECT_CONTAINER;", "REFLECT_CONTAINER" };
+        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", SW_REFLECT_ANNOTATION_REFLECT, "REFLECT" };
+        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", SW_REFLECT_ANNOTATION_ENUM, "ENUM" };
+        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", SW_REFLECT_ANNOTATION_ENUMERATOR, "ENUMERATOR" };
+        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", SW_REFLECT_ANNOTATION_PROPERTY, "PROPERTY" };
+        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FUNCTION" };
+        inline constexpr ReflectAnnotationDesc kReflectContainer{ "REFLECT_CONTAINER", SW_REFLECT_ANNOTATION_REFLECT_CONTAINER, "REFLECT_CONTAINER" };
 
         // 설명자 칸을 가리키는 별칭이라 철자는 위 한 곳에만 있다.
         inline constexpr const utf8* kReflectMacro           = kReflect._pMacroName;
@@ -53,10 +54,12 @@ namespace sw
          */
         inline constexpr const utf8* kNetRoleField = "NetRole";
 
-        inline constexpr const utf8* kReflectBodyPrefix   = "REFLECT_BODY";
-        inline constexpr const utf8* kReflectBodyMarkerFn = "__sw_reflect_body";
+        inline constexpr const utf8* kReflectBodyMacro = "REFLECT_BODY";
+        /** @brief `REFLECT_BODY()` 표식 함수의 annotate 글 전체입니다. 머리 글로 견주지 않고 같은지로 본다. */
+        inline constexpr const utf8* kReflectBodyAnnotation = SW_REFLECT_ANNOTATION_REFLECT_BODY;
+        inline constexpr const utf8* kReflectBodyMarkerFn   = "__sw_reflect_body";
         /** @brief `REFLECT_INTERFACE( I, _port )` 의 애노테이션 머리와 표식 함수 이름 머리입니다(`ReflectionMacros.h`). */
-        inline constexpr const utf8* kReflectInterfacePrefix   = "REFLECT_INTERFACE;";
+        inline constexpr const utf8* kReflectInterfacePrefix   = SW_REFLECT_ANNOTATION_REFLECT_INTERFACE;
         inline constexpr const utf8* kReflectInterfaceMarkerFn = "__sw_reflect_interface_";
         inline constexpr const utf8* kCtorLookupName           = "$ctor";
         inline constexpr const utf8* kVoidTypeName             = "void";
@@ -99,8 +102,11 @@ namespace sw
         /** @brief `PROPERTY( CustomState )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */
         inline constexpr const utf8* kSerializeStateMethod     = "serializeState";
         inline constexpr const utf8* kSerializeGameStateMethod = "serializeGameState";
-        /** @brief 비트필드의 남는 비트 이름 머리입니다 — 값이 아니라 상태 선언을 묻지 않는다. */
-        inline constexpr const utf8* kReservedMemberPrefix = "_reserved";
+        /**
+         * @brief 남는 비트를 뜻하는 속성 철자입니다(`[[maybe_unused]]` · `__attribute__( ( unused ) )`). 이 속성이 붙은 비트 필드는 값이 없어 상태 선언을 묻지 않는다.
+         * @details libclang 은 이 속성을 종류로 드러내지 않고(`CXCursor_UnexposedAttr`) 속성 범위의 토큰으로만 보인다. 멤버 이름(`_reserved`)으로 가르면 그 이름의 값 멤버가 조용히 빠진다.
+         */
+        inline constexpr const utf8* kArrUnusedAttribute[] = { "maybe_unused", "unused" };
     } // namespace annotation
 
     /**
@@ -119,7 +125,9 @@ namespace sw
         /** @brief 시각 템플릿입니다 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다. */
         inline constexpr const utf8* kTimePoint = "sw::TimePoint";
         /** @brief 남은 시간 템플릿입니다. `Countdown` 은 별칭이라 원소 자리에서는 철자가 벗겨져 정체로 가른다. */
-        inline constexpr const utf8* kCountdown         = "sw::CountdownT";
+        inline constexpr const utf8* kCountdown = "sw::CountdownT";
+        /** @brief 시간 길이입니다(int64 나노초 하나). 칸은 `PROPERTY( Units = … )` 를 반드시 적는다. */
+        inline constexpr const utf8* kDuration          = "sw::Duration";
         inline constexpr const utf8* kMulticastDelegate = "sw::MulticastDelegateImpl";
         /** @brief 구독 출처의 닫기 래퍼입니다 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`). */
         inline constexpr const utf8* kSubscriptionSourceWrapper = "sw::SubscriptionSourceOf";

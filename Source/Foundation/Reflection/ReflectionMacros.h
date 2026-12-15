@@ -17,9 +17,11 @@
  *     PROPERTY( Transient )(싣지 않는다) · PROPERTY( CustomState )(주인의 손 직렬화가 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
  */
 #pragma once
+#include "Core/ReflectionSchema/ReflectAnnotationMacros.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw
@@ -60,102 +62,6 @@ namespace sw::generated
     struct Registrar;
 } // namespace sw::generated
 
-namespace sw
-{
-    /**
-     * @brief `REFLECT_BODY` 형식의 정규 이름(`sw::Foo`)을 그 형식 안 정적 함수의 `__PRETTY_FUNCTION__` 에서 잘라 담습니다(`swStaticTypeName`).
-     * @details `StaticType()` 의 놓친 경로가 이 이름으로 레지스트리를 찾아 헤더 인라인으로 끝난다. 생성 .cpp 의 함수로 두면 형식에 모듈 API 매크로가 없을 때
-     *          다른 모듈에서 링크가 진다(언리얼은 UHT 가 `StaticClass` 에 모듈 API 를 붙여 막는 자리). 생성 코드가 이 이름이 파서의 FQN 과 같은지
-     *          `static_assert` 로 본다. 이름 없는 이름공간 마디(`(anonymous namespace)`)는 파서 FQN 처럼 뺀다. 컴파일러는 clang 하나다(`Clang.cmake`).
-     */
-    struct ReflectTypeName
-    {
-        static constexpr size_t kCapacity = 256;
-
-        utf8   _text[kCapacity]{};
-        size_t _length{ 0 };
-
-        constexpr explicit ReflectTypeName( const utf8* pSignature )
-        {
-            constexpr utf8   kMarker[]           = "::swStaticTypeName(";
-            constexpr utf8   kAnonymousScope[]   = "(anonymous ";
-            constexpr size_t kAnonymousScopeSize = sizeof( kAnonymousScope ) - 1;
-            constexpr size_t kScopeSeparatorSize = sizeof( "::" ) - 1;
-            const size_t     markerAt            = find( pSignature, kMarker );
-            size_t           begin               = markerAt;
-            while ( begin > 0 )
-            {
-                const utf8 character = pSignature[begin - 1];
-                // 이름 없는 이름공간 마디만 띄어쓰기를 품는다
-                const bool bAnonymousSpace =
-                    character == ' ' && begin >= kAnonymousScopeSize && startsWith( pSignature + begin - kAnonymousScopeSize, kAnonymousScope );
-                const bool bPlainSpace         = character == ' ' && bAnonymousSpace == false;
-                const bool bPointerOrReference = character == '*' || character == '&';
-                if ( bPlainSpace || bPointerOrReference )
-                    break;
-                --begin;
-            }
-            for ( size_t index = begin; index < markerAt; )
-            {
-                const utf8 character = pSignature[index];
-                if ( character == '(' || character == '{' )
-                {
-                    const utf8 closing = character == '(' ? ')' : '}';
-                    while ( index < markerAt && pSignature[index] != closing )
-                    {
-                        ++index;
-                    }
-                    index += 1 + kScopeSeparatorSize; // 닫는 괄호와 뒤따르는 `::`
-                    continue;
-                }
-                if ( _length + 1 >= kCapacity )
-                    failMalformedSignature();
-                _text[_length++] = character;
-                ++index;
-            }
-            if ( _length == 0 )
-                failMalformedSignature();
-        }
-
-        constexpr const utf8* c_str() const noexcept { return _text; }
-
-        constexpr bool isSame( const utf8* pText ) const noexcept
-        {
-            for ( size_t index = 0; index < _length; ++index )
-            {
-                if ( pText[index] != _text[index] )
-                    return false;
-            }
-            return pText[_length] == '\0';
-        }
-
-        /** @brief 상수가 아닌 함수입니다. 시그니처 모양이 다르거나 이름이 너무 길면 상수 평가가 멈추고 컴파일 오류에 이 이름이 보인다. */
-        static void failMalformedSignature() noexcept {}
-
-    private:
-        static constexpr bool startsWith( const utf8* pText, const utf8* pPrefix ) noexcept
-        {
-            for ( ; *pPrefix != '\0'; ++pText, ++pPrefix )
-            {
-                if ( *pText != *pPrefix )
-                    return false;
-            }
-            return true;
-        }
-
-        static constexpr size_t find( const utf8* pText, const utf8* pNeedle )
-        {
-            for ( size_t index = 0; pText[index] != '\0'; ++index )
-            {
-                if ( startsWith( pText + index, pNeedle ) )
-                    return index;
-            }
-            failMalformedSignature();
-            return 0;
-        }
-    };
-} // namespace sw
-
 #if defined( __REFLECT_PARSER__ )
     /**
      * @brief 리플렉션 대상 타입을 표시합니다. 선택 플래그: Abstract, Static
@@ -171,9 +77,9 @@ namespace sw
      *          - `PROPERTY( CustomState )`: 이 형식(이나 기반)의 손 직렬화 `serializeState` · `serializeGameState` 가 싣는 값(언리얼의 커스텀 `Serialize` 자리). 그 함수가 없는 형식에 적으면 생성 오류다.
      *            반사가 실을 수 있는 값은 `PROPERTY( RuntimeState )` 로 싣고, 이 키는 반사가 못 싣는 값(정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸, 격자 크기 맞춤, 월드 원점 옮기기)에만 쓴다.
      */
-    #define REFLECT( ... )  static_assert( true, "REFLECT;" #__VA_ARGS__ );
-    #define PROPERTY( ... ) __attribute__( ( annotate( "PROPERTY;" #__VA_ARGS__ ) ) )
-    #define FUNCTION( ... ) __attribute__( ( annotate( "FUNCTION;" #__VA_ARGS__ ) ) )
+    #define REFLECT( ... )  static_assert( true, SW_REFLECT_ANNOTATION_REFLECT #__VA_ARGS__ );
+    #define PROPERTY( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_PROPERTY #__VA_ARGS__ ) ) )
+    #define FUNCTION( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_FUNCTION #__VA_ARGS__ ) ) )
 
     /**
      * @brief 컨테이너 타입을 선언할 때 씁니다. 파서가 타입 선언에서 읽어 Sequence/Map 으로 인식합니다.
@@ -183,26 +89,26 @@ namespace sw
      *   REFLECT_CONTAINER(Map)             → MapWrapper
      * std:: 등 수정할 수 없는 타입은 ReflectBuiltins.xxx 에 등록합니다.
      */
-    #define REFLECT_CONTAINER( ... ) static_assert( true, "REFLECT_CONTAINER;" #__VA_ARGS__ );
+    #define REFLECT_CONTAINER( ... ) static_assert( true, SW_REFLECT_ANNOTATION_REFLECT_CONTAINER #__VA_ARGS__ );
 
     /**
      * @brief 컴포넌트가 리플렉션 인터페이스 @p InterfaceType 을 포트 멤버 @p PortMember 로 내보냅니다(`TypeInfo::_ownInterfaces` 한 칸, `GameObject::findInterface<I>()` 가 찾는다).
      * @details 언리얼 `UINTERFACE` 다중 상속 대신 포트 멤버다 — 기반은 하나(CppStyle), 포트는 주인에게 넘긴다(`SW_CONTAINER_OF`). 파서 모드에서는 이름 있는 표식 함수로
      *          선언해 같은 형식 안의 여러 줄을 멤버 수집이 차례로 읽는다. 생성 코드가 포트가 그 인터페이스를 잇는지(`std::is_base_of_v`) 컴파일에서 본다.
      */
-    #define REFLECT_INTERFACE( InterfaceType, PortMember ) void __sw_reflect_interface_##PortMember() __attribute__( ( annotate( "REFLECT_INTERFACE;" #InterfaceType "," #PortMember ) ) )
+    #define REFLECT_INTERFACE( InterfaceType, PortMember ) void __sw_reflect_interface_##PortMember() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_INTERFACE #InterfaceType "," #PortMember ) ) )
 
     /**
      * @brief GENERATED_BODY 와 같은 역할입니다. .gen.cpp 에 StaticType() 정의를 요청합니다(파서용 마커).
      * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊기고
      *       나머지 줄이 네임스페이스 스코프로 새어 나갑니다.
      */
-    #define REFLECT_BODY()                                                               \
-        template <typename>                                                              \
-        friend struct ::sw::generated::Registrar;                                        \
-        template <typename>                                                              \
-        friend struct ::sw::ReflectAccess;                                               \
-        void        __sw_reflect_body() __attribute__( ( annotate( "REFLECT_BODY" ) ) ); \
+    #define REFLECT_BODY()                                                                                   \
+        template <typename>                                                                                  \
+        friend struct ::sw::generated::Registrar;                                                            \
+        template <typename>                                                                                  \
+        friend struct ::sw::ReflectAccess;                                                                   \
+        void        __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY ) ) ); \
         const void* swReflectSelf() const
 #else
 

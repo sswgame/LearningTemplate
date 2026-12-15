@@ -73,6 +73,7 @@ namespace sw
         , _bRequiredAtRoot{ SW_FALSE }
         , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
+        , _bHandRead{ SW_FALSE }
     {
     }
 
@@ -101,6 +102,7 @@ namespace sw
         outMetadata._bRequiredAtRoot = toFlag( PropertyMetadataFlag::kRequiredAtRoot );
         outMetadata._bInheritParent  = toFlag( PropertyMetadataFlag::kInheritParent );
         outMetadata._bLooseNumber    = toFlag( PropertyMetadataFlag::kLooseNumber );
+        outMetadata._bHandRead       = toFlag( PropertyMetadataFlag::kHandRead );
         outMetadata._minRange        = _minRange;
         outMetadata._maxRange        = _maxRange;
         outMetadata._unit            = _unit;

@@ -92,6 +92,8 @@ namespace sw
             string           _name{};
             CXType           _type{};
             StateDeclaration _declaration{ StateDeclaration::None };
+            /** @brief `[[maybe_unused]]` 비트 필드다(남는 비트). 값이 없어 상태 선언을 묻지 않는다 — 이름으로 가르지 않는다. */
+            bool _bUnusedBits{ false };
         };
 
         /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 일 때만 리플렉션 칸으로 모은다(`collectField`). */

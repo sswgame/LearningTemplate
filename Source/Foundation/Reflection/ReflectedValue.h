@@ -261,12 +261,6 @@ namespace sw
          * @return 읽지 못하면 false
          */
         [[nodiscard]] bool readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const;
-
-        /**
-         * @brief 기본 인자의 C++ 식(`1.0f` · `"idle"` · `Mode::Fast` · `{}`)을 변환이 읽는 글로 바꿉니다.
-         * @param outbDefaultConstruct `{}` · `T()` · `T{}` 처럼 "기본값으로 만든다" 는 식이면 true(그때 글은 비어 있다)
-         */
-        static string normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct );
     };
 } // namespace sw
 

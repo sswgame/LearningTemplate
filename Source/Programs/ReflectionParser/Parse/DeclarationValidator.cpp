@@ -44,6 +44,13 @@ namespace sw
                 return nullptr;
             }
 
+            /** @brief 칸의 값(컨테이너면 원소)이 시간 길이(`sw::Duration`)인지 형식의 정체로 봅니다. */
+            static bool isDurationValue( const ParsedPropertyInfo& prop, const CXType valueType )
+            {
+                const string identity = prop._bIsContainer == SW_TRUE ? prop._containerTree->_elementIdentity : CursorReader::getTypeIdentity( valueType );
+                return identity == typeidentity::kDuration;
+            }
+
             /** @brief 열거자 목록에서 이름(대소문자 무시)이 같은 열거자입니다. 없으면 nullptr 입니다. */
             static const ParsedEnumeratorInfo* findEnumeratorIgnoreCase( const ParsedEnumInfo& enumInfo, const string_view name )
             {
@@ -373,10 +380,9 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::isDurationUnitDeclared( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    bool DeclarationValidator::isDurationUnitDeclared( const ParsedPropertyInfo& prop, const CXType valueType, const string_view site, const string_view owner )
     {
-        const string_view leafTypeName = prop._bIsContainer == SW_TRUE ? string_view( prop._elementTypeName ) : string_view( prop._typeName );
-        if ( leafTypeName != "Duration" || prop.getDurationUnitNanoseconds() != 0 )
+        if ( DeclarationValidatorInternal::isDurationValue( prop, valueType ) == false || prop.getDurationUnitNanoseconds() != 0 )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDurationUnit", site,
                                 "시간 길이 칸 '%#'(%#)에 시간 단위가 없다 - PROPERTY( Units = ns | us | ms | s | min | h ) 를 적는다. JSON · XML · 인스펙터가 그 단위의 수로 읽고 쓴다(지금 Units = '%#').",
@@ -384,10 +390,9 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    bool DeclarationValidator::isDurationNameWithoutUnit( const ParsedPropertyInfo& prop, const CXType valueType, const string_view site, const string_view owner )
     {
-        const string_view leafTypeName = prop._bIsContainer == SW_TRUE ? string_view( prop._elementTypeName ) : string_view( prop._typeName );
-        if ( leafTypeName != "Duration" )
+        if ( DeclarationValidatorInternal::isDurationValue( prop, valueType ) == false )
             return true;
         // 낱말 첫 글자가 대문자라 꼬리 비교만으로 낱말 경계가 맞는다(`_bonus` 는 걸리지 않고 `_waitUs` 는 걸린다).
         constexpr string_view kArrUnitWord[] = { "Seconds", "Second", "Secs", "Sec", "Milliseconds", "Millis", "Ms", "Minutes", "Hours", "Microseconds", "Us", "Nanoseconds", "Ns" };

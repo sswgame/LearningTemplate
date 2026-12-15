@@ -163,7 +163,7 @@ namespace sw
             return result;
         }
         // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
-        if ( result->_typeName == "Duration" )
+        if ( identity == typeidentity::kDuration )
         {
             result->_kind      = LayoutValueKind::Integer;
             result->_bDuration = SW_TRUE;
@@ -367,6 +367,20 @@ namespace sw
                     if ( StringUtil::startsWith( canonical, "const " ) )
                         canonical.erase( 0, 6 );
                     parameter._canonicalTypeName = std::move( canonical );
+                    // 기본 인자는 여기서 값으로 평가한다 — 런타임이 C++ 식 글을 짐작해 읽으면 `makeDefault()` 가 기본 생성이 된다.
+                    if ( parameter._defaultValue.empty() == false )
+                    {
+                        optional<string> value = CursorReader::evaluateDefaultArgument( argumentCursor, parameter._canonicalTypeName );
+                        if ( value.has_value() == false )
+                        {
+                            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDefaultNotValue", CursorReader::makeSourceSite( cursor ),
+                                                    "FUNCTION '%#' 의 인자 '%#' 기본값 '%#' 을 값으로 평가할 수 없다 - 수 · 열거자 · 상수 이름 · 글 리터럴 하나, 또는 인자 형식의 {} · T{} · T() 만 받는다. "
+                                                    "함수 호출 · 다른 형식의 생성이 필요하면 기본 인자를 빼고 호출 쪽에서 값을 넘긴다.",
+                                                    owner, parameter._name, parameter._defaultValue );
+                            return false;
+                        }
+                        parameter._defaultArgument = std::move( *value );
+                    }
                     // 타입 핸들은 형식의 정체로 가른다 — 한 값이면 대상 `T` 를 읽고, 컨테이너 안에 들었으면 `_bHoldsTypedHandle` 만 켜 두어 오류가 된다.
                     parameter._bHoldsTypedHandle = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle );
                     if ( CursorReader::getTypeIdentity( valueType ) == typeidentity::kTypedComponentHandle )
@@ -426,11 +440,11 @@ namespace sw
                 if ( pText != nullptr )
                 {
                     const string_view spelling( pText );
-                    if ( spelling.find( annotation::kReflectBodyPrefix ) != string_view::npos )
+                    if ( spelling == annotation::kReflectBodyAnnotation )
                         pAnnotation->_bBody = SW_TRUE;
-                    if ( pAnnotation->_functionSpelling.empty() && spelling.find( annotation::kFunctionPrefix ) != string_view::npos )
+                    if ( pAnnotation->_functionSpelling.empty() && StringUtil::startsWith( spelling, annotation::kFunctionPrefix ) )
                         pAnnotation->_functionSpelling = pText;
-                    if ( pAnnotation->_propertySpelling.empty() && spelling.find( annotation::kPropertyPrefix ) != string_view::npos )
+                    if ( pAnnotation->_propertySpelling.empty() && StringUtil::startsWith( spelling, annotation::kPropertyPrefix ) )
                         pAnnotation->_propertySpelling = pText;
                 }
                 clang_disposeString( cxSpelling );
@@ -467,6 +481,7 @@ namespace sw
         CollectedField field;
         field._name           = CursorReader::getCursorSpelling( cursor );
         field._type           = clang_getCursorType( cursor );
+        field._bUnusedBits    = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
         const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
         if ( spelling.empty() == false )
         {
@@ -721,8 +736,8 @@ namespace sw
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
-               DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner ) && DeclarationValidator::isDurationUnitDeclared( prop, _pType->_site, owner ) &&
-               DeclarationValidator::isDurationNameWithoutUnit( prop, _pType->_site, owner );
+               DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner ) && DeclarationValidator::isDurationUnitDeclared( prop, valueType, _pType->_site, owner ) &&
+               DeclarationValidator::isDurationNameWithoutUnit( prop, valueType, _pType->_site, owner );
     }
 
     void MemberCollector::collectConstructor( const CXCursor cursor, const string& functionSpelling )
@@ -739,6 +754,7 @@ namespace sw
         ParsedFunctionInfo method;
         method._name           = annotation::kCtorLookupName;
         method._returnTypeName = annotation::kVoidTypeName;
+        method._bReturnsVoid   = SW_TRUE;
         method._bConstructor   = SW_TRUE;
         method._category       = annotation::kConstructorCategory;
         const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
@@ -773,6 +789,7 @@ namespace sw
         ParsedFunctionInfo method;
         method._name           = annotation::kCtorLookupName;
         method._returnTypeName = annotation::kVoidTypeName;
+        method._bReturnsVoid   = SW_TRUE;
         method._bConstructor   = SW_TRUE;
         method._bSynthesized   = SW_TRUE;
         method._category       = annotation::kConstructorCategory;
@@ -789,6 +806,7 @@ namespace sw
         ParsedFunctionInfo   method;
         method._name           = CursorReader::getCursorSpelling( cursor );
         method._returnTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorResultType( cursor ) ) ) );
+        method._bReturnsVoid   = clang_getCanonicalType( clang_getCursorResultType( cursor ) ).kind == CXType_Void ? SW_TRUE : SW_FALSE;
         method._bStatic        = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst         = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, method._name );
