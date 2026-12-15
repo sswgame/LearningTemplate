@@ -1,10 +1,12 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Behavior/ActionTraceSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/ConditionExpr.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
@@ -12,6 +14,42 @@
 SW_TEST_FILE_BEGIN( TestActionTraceSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    ActionResult runTraceProbe( ActionContext& /*context*/, const EmptyParams& /*params*/ )
+    {
+        return ActionResult::Succeeded;
+    }
+
+    SW_GAME_ACTION( TraceProbe, "test.traceProbe", EmptyParams, &runTraceProbe );
+} // namespace
+
+/**
+ * @brief [ActionTraceSubsystemTest] `GameActionCall::invoke` 가 엔진 창구 칸을 거쳐 개발 도구의 추적에 닿는다 — 등록 줄이 창구를 칸에 걸었는지 본다.
+ * @details 칸이 비면(등록 줄이 `exposeMember` 로 걸지 못함) 켜도 기록이 남지 않는다.
+ */
+SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
+{
+    ActionTraceSubsystem* const pTrace = engine::findSubsystem<ActionTraceSubsystem>();
+    SW_REQUIRE_NOT_NULL( pTrace );
+    SW_REQUIRE_TRUE( engine::findSubsystem<IActionCallObserver>() == &pTrace->getEngineView() );
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
+    SW_REQUIRE_NOT_NULL( pInfo );
+    test::ScopedGlobalVariableValue traceValue{ *pInfo, "1" };
+    SW_REQUIRE_TRUE( traceValue.isApplied() );
+
+    GameActionCall call;
+    SW_REQUIRE_TRUE( GameActionCall::compileText( "test.traceProbe", "test", call ) );
+    pTrace->clear();
+    ActionContext context;
+    SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
+    vector<ActionTraceEntry> listEntry;
+    pTrace->collect( listEntry );
+    pTrace->clear();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
+    SW_EXPECT_EQUAL( string( "test.traceProbe" ), string( listEntry.front()._arrName ) );
+}
 
 /**
  * @brief [ActionTraceSubsystemTest] 엔진 창구로 받은 호출은 꺼져 있으면 남지 않고, 켜면 이름 · 결과 · 시작 표시가 고정 용량 고리에 남는다(넘으면 오래된 것이 밀린다)

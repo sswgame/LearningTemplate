@@ -92,7 +92,8 @@ namespace sw
     {
         struct ActionTraceSubsystemInternal
         {
-            static constexpr uint32 kSectionLines = 24; ///< 섹션 하나가 쓰는 줄의 상한
+            static constexpr uint32 kSectionLines = 24;  ///< 섹션 하나가 쓰는 줄의 상한
+            static constexpr int32  kSectionOrder = 260; ///< HUD 섹션 순서(작을수록 위)
 
             /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
             static DevCommandResult runTrace( const vector<string>& listArgument )
@@ -142,7 +143,7 @@ namespace sw
 
     SW_DEV_COMMAND( ActionTraceCommand, "action.trace", "action.trace on|off|clear",
                     "Record every game action call (dialogue, schedule, reward, behavior tree) for the action debugger (hud.print action)", &ActionTraceSubsystemInternal::runTrace );
-    SW_DEBUG_HUD_SECTION( action, "action", "Action calls", 260, DebugHUDSectionFlag::kNone, &ActionTraceSubsystemInternal::writeSection );
+    SW_DEBUG_HUD_SECTION( action, "action", "Action calls", ActionTraceSubsystemInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &ActionTraceSubsystemInternal::writeSection );
 } // namespace sw
 
 namespace sw
