@@ -47,7 +47,8 @@ namespace sw
          * @brief 현재 블록에서 정렬된 메모리를 잘라 냅니다. 모자라면 새 블록을 붙입니다.
          * @param size 할당할 바이트 수
          * @param alignment 정렬 기준
-         * @return 할당된 메모리 포인터(블록 슬롯이 바닥나거나 메모리가 부족하면 nullptr)
+         * @return 할당된 메모리 포인터. 크기가 0 이거나 정렬 여유를 더하면 넘치는 크기, 블록 표(`kMaxBlockCount`)가 바닥났으면 nullptr 입니다.
+         *         새 블록을 잡지 못하는 메모리 부족은 nullptr 가 아니라 멈춘다(`MemoryBlock::allocateAligned`).
          */
         void* allocate( size_t size, size_t alignment = alignof( std::max_align_t ) );
 
@@ -105,7 +106,7 @@ namespace sw
      *        `vector<X, FrameAllocator<X>> list{ FrameAllocator<X>{ arena } };`
      * @details 언리얼 `TMemStackAllocator`(FMemStack) 자리다. 아레나 주인이 그 아레나에서 잡은 목록이 하나도 살아 있지 않을 때 `reset` 을 부른다.
      *          `deallocate` 는 아무것도 하지 않아 늘어난 뒤 버린 앞 버퍼도 reset 까지 남는다. 기본 생성자가 없어 아레나 없는 목록은 컴파일되지 않고,
-     *          아레나가 메모리를 내주지 못하면 `std::bad_alloc` 이다(힙으로 대신 잡지 않는다).
+     *          아레나가 nullptr 를 주면(넘치는 크기 · 블록 표 바닥) `std::bad_alloc` 이다(힙으로 대신 잡지 않는다). 메모리 부족은 아레나 안에서 멈춘다.
      */
     template <typename T>
     class FrameAllocator

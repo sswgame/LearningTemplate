@@ -304,7 +304,8 @@ namespace sw
             [[nodiscard]] static AtomicWriteResult replaceAtomicallyQuiet( const FileWriteTarget& target, const AbsolutePath& tempPath, FileSyncMode durability )
             {
                 const string_view tempName = PathText::getFileNamePart( tempPath.str() );
-                // 다른 프로세스(파일 감시 · 백신 · 에디터)가 대상을 잠깐 쥐고 있으면 Windows 의 바꿔치기가 실패한다. 잠깐 기다렸다 다시 한다.
+                // 다른 프로세스(파일 감시 · 백신 · 에디터)가 대상을 잠깐 쥐고 있으면 Windows 의 바꿔치기가 실패한다. 그 실패만 잠깐 기다렸다 다시 한다 —
+                // 폴더 대상 · 권한 · 다른 파일 시스템 같은 실패는 다시 해도 같아 200 ms 를 헛되이 자지 않는다.
                 constexpr uint32 kReplaceAttemptCount = 10;
                 for ( uint32 attemptIndex = 0; attemptIndex < kReplaceAttemptCount; ++attemptIndex )
                 {
@@ -317,6 +318,8 @@ namespace sw
                         PlatformFileUtil::recordFileWritten( target.getPath() );
                         return AtomicWriteResult::Written;
                     }
+                    if ( PlatformFileSystem::isLastErrorTransientLock() == false ) // 실패 바로 뒤에 묻는다(다른 호출이 마지막 오류를 덮기 전에)
+                        break;
                     ThreadUtil::sleep( Duration::fromMilliseconds( 20 ) );
                 }
                 discardTempFile( target, tempPath );
@@ -412,7 +415,11 @@ namespace sw
                     return ReadResult::Invalid;
                 }
 
-                outBuffer.resize( static_cast<size_t>( dataSize ) );
+                // 곧 읽기가 전부 덮으므로 바이트 버퍼는 0 으로 채우지 않는다(큰 파일을 읽기 전에 메모리를 한 번 더 훑지 않게). 글은 덮어쓸 크기 바꾸기가 없다.
+                if constexpr ( std::is_same_v<BufferType, string> )
+                    outBuffer.resize( static_cast<size_t>( dataSize ) );
+                else
+                    VectorUtil::resizeForOverwrite( outBuffer, static_cast<size_t>( dataSize ) );
                 size_t     readBytes = 0;
                 const bool bRead     = PlatformFileUtil::readNativeFileAt( handle, range._offset, outBuffer.data(), static_cast<size_t>( dataSize ), readBytes );
                 PlatformFileUtil::closeNativeFile( handle );
@@ -532,8 +539,9 @@ namespace sw
                 path.append( name.data(), name.size() );
 
                 FolderEntry entry{};
-                entry._path    = string_view{ path };
-                entry._bFolder = bFolder;
+                entry._path      = string_view{ path };
+                entry._bFolder   = bFolder;
+                entry._bReadOnly = status._kind == PlatformFileSystem::FileKind::File && status._bReadOnly;
                 if ( status._kind == PlatformFileSystem::FileKind::File )
                     entry._fileStat = FileStat{ status._size, static_cast<uint64>( status._writeTicks ) };
                 if ( walk._visit( walk._pContext, entry ) == false )
@@ -1262,6 +1270,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is not open" } );
         if ( size == 0 )
             return {};
+        // 파일 오프셋은 int64 다. 그 끝을 넘는 길이는 `_size + size` 가 감겨 앞쪽에 쓰게 된다.
+        if ( size > static_cast<uint64>( std::numeric_limits<int64>::max() ) - _size )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "zero run would pass the int64 file offset limit", _tempPath.str() } );
         // 표시하지 못하는 볼륨이면 건너뛴 구간을 OS 가 0 으로 채운다 — 내용은 같고 디스크만 쓴다.
         (void)PlatformFileUtil::markSparse( _pFile );
         // 건너뛴 끝의 마지막 바이트를 써야 파일이 그 길이가 된다(끝 너머 seek 만으로는 늘지 않는다).

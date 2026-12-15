@@ -50,9 +50,10 @@ namespace sw
      */
     struct FolderEntry
     {
-        string_view _path;             ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
-        FileStat    _fileStat{};       ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `getFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
-        bool        _bFolder{ false }; ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
+        string_view _path;               ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
+        FileStat    _fileStat{};         ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `getFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
+        bool        _bFolder{ false };   ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
+        bool        _bReadOnly{ false }; ///< 쓰기 권한 없는 파일이면 true(나열이 준 값 — 폴더 지우기 검사가 파일마다 다시 묻지 않는다). 폴더는 false 다
 
         /** @brief 항목의 디스크 경로입니다(순회가 끝난 뒤에도 들 사본). 순회 루트가 절대 경로라 늘 절대 경로다. */
         [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _path ).value_or( AbsolutePath{} ); }

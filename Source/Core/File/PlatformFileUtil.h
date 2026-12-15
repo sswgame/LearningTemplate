@@ -106,8 +106,9 @@ namespace sw
 
         /**
          * @brief 파일 · 폴더들을 OS 휴지통으로 한 번에 옮깁니다(사용자가 복원할 수 있는 삭제).
-         * @details Windows 는 셸 파일 작업 하나(`SHFileOperationW` + `FOF_ALLOWUNDO`)로 목록 전체를 보내며 확인 창 · 오류 창을 띄우지 않습니다.
-         *          휴지통 규약(freedesktop Trash)이 데스크톱마다 다른 Linux 는 지원하지 않아 아무것도 건드리지 않고 false 입니다(`hasRecycleBin`).
+         * @details Windows 는 셸 파일 작업 하나(`SHFileOperationW` + `FOF_ALLOWUNDO`)로 목록 전체를 보냅니다. 확인 · 오류 창은 띄우지 않되, 휴지통이 못 받아
+         *          영구 삭제가 될 항목만 셸이 묻고(`FOF_WANTNUKEWARNING`) "아니요" 면 false 입니다. Linux 는 freedesktop 휴지통으로 옮기고, 휴지통이 없는
+         *          Android · 웹은 false 입니다(`hasRecycleBin`).
          * @param listPath 옮길 경로들(쓰기 형식 — `FileUtil::moveToRecycleBin` 이 쓰기 정책을 지난 뒤 넘긴다).
          * @return 모두 옮겼으면 true 입니다. 실패하거나 중단되면 false 이며, 일부만 옮겨졌을 수 있습니다.
          */
@@ -124,16 +125,6 @@ namespace sw
          * @return 표시하지 못하면 false 입니다(FAT 계열 볼륨 등) — 그때도 건너뛴 구간은 0 으로 읽히고 디스크만 쓴다.
          */
         static bool markSparse( FILE* pFile );
-
-        /** @brief 현재 오프셋을 반환합니다. 실패하면 kInvalidOffset 입니다. */
-        static int64 tellPosition( FILE* pFile );
-
-        /**
-         * @brief 열린 파일의 전체 크기를 반환하고 오프셋을 처음으로 되돌립니다.
-         * @details 호출 전의 오프셋은 보존하지 않습니다. 파일을 열 필요 없이 크기만 알고 싶으면 `FileUtil::getFileStat` 를 쓰십시오.
-         * @return 바이트 수. 실패하면 kInvalidOffset 입니다.
-         */
-        static int64 getOpenFileSizeAndRewind( FILE* pFile );
 
         /**
          * @brief 읽기 전용으로 OS 핸들을 엽니다. 다른 프로세스의 읽기 · 쓰기 · 삭제를 막지 않습니다(`openFile` 과 같은 공유).

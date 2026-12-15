@@ -94,6 +94,18 @@ SW_TEST_CASE( TimePointTest, FarDeadlineMinusNowSaturatesInsteadOfWrapping )
 }
 
 /**
+ * @brief [TimePointTest] 유닉스 시각의 초는 내림이다 - 1970 앞의 음수 밀리초도 아래 초로 간다(0 쪽으로 자르면 -1 ms 가 0 초가 된다)
+ */
+SW_TEST_CASE( TimePointTest, ToSecondsRoundsDown )
+{
+    SW_EXPECT_EQUAL( int64{ 1 }, sw::UnixMilliseconds{ 1999 }.toSeconds() );
+    SW_EXPECT_EQUAL( int64{ 0 }, sw::UnixMilliseconds{ 0 }.toSeconds() );
+    SW_EXPECT_EQUAL( int64{ -1 }, sw::UnixMilliseconds{ -1 }.toSeconds() );
+    SW_EXPECT_EQUAL( int64{ -1 }, sw::UnixMilliseconds{ -1000 }.toSeconds() );
+    SW_EXPECT_EQUAL( int64{ -2 }, sw::UnixMilliseconds{ -1001 }.toSeconds() );
+}
+
+/**
  * @brief [TimePointTest] 시각에 길이를 더하고 빼도 int64 틱 끝을 넘지 않는다. 끝 안의 덧셈은 그대로다
  */
 SW_TEST_CASE( TimePointTest, AddingADurationSaturatesAtTheTickLimits )

@@ -98,6 +98,19 @@ namespace sw::editor
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
+            /**
+             * @brief 지우기 실패를 토스트로 알립니다(로그만 남기면 사용자는 지운 줄 안다). 셸이 없으면(헤드리스 테스트) 로그만 남는다.
+             * @details 휴지통이 못 받는 항목은 셸이 영구 삭제 경고(`FOF_WANTNUKEWARNING`)로 묻고, "아니요" 면 옮기지 않은 채 실패로 돌아온다.
+             */
+            static void notifyDeleteFailed( const AbsolutePath& path, const utf8* pReason )
+            {
+                if ( editor::isEditorShellActive() == false )
+                    return;
+                fixed_string<constant::buffer::kMax1024> message;
+                message.assignFormatTruncated( "%# - %#", path.str(), pReason );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
+            }
+
             static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
@@ -901,6 +914,7 @@ namespace sw::editor
                 return true;
             }
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotMoveRecycle", "Could not move '%#' to the recycle bin - it is kept", absolutePath.str() );
+            EditorAssetFileCommandsInternal::notifyDeleteFailed( absolutePath, "not moved to the recycle bin, the file is kept" );
             return false;
         }
 
@@ -908,6 +922,7 @@ namespace sw::editor
         if ( FileUtil::removeFile( abs ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotDelete", "Could not delete '%#' - it is kept", abs.str() );
+            EditorAssetFileCommandsInternal::notifyDeleteFailed( abs, "could not be deleted, the file is kept" );
             return false;
         }
         // .meta 는 에셋이 실제로 지워진 뒤에만 지운다 — 남은 에셋에서 정체성을 떼면 다음에 새 GUID 를 받아 가리키던 참조가 끊긴다.

@@ -43,7 +43,7 @@ namespace sw
 
         /**
          * @brief `forEachChild` 의 콜백입니다. @p name 은 폴더 안의 이름이고 @p status 는 그 항목의 상태(링크는 가리키는 쪽, `_bLink` 는 항목 자체)입니다. false 를 돌려주면 멈춥니다.
-         * @details 크기 · 시각은 나열이 함께 준 값이라 파일마다 다시 묻지 않는다(언리얼 `IterateDirectoryStat`). 폴더의 크기 · 시각과 `_bReadOnly` 는 채우지 않는다.
+         * @details 크기 · 시각 · 파일의 `_bReadOnly` 는 나열이 함께 준 값이라 파일마다 다시 묻지 않는다(언리얼 `IterateDirectoryStat`). 폴더의 크기 · 시각과 `_bReadOnly` 는 채우지 않는다.
          */
         using ChildVisitFn = bool ( * )( void* pContext, string_view name, const FileStatus& status );
 
@@ -120,5 +120,11 @@ namespace sw
         [[nodiscard]] static bool forEachChild( string_view folder, ChildVisitFn visit, void* pContext );
         /** @brief 직전에 실패한 OS 호출의 이유입니다(`GetLastError` · `errno` 를 문장으로). 실패 경로에서만 부른다 - 문자열을 만든다. */
         [[nodiscard]] static string describeLastError();
+        /**
+         * @brief 직전 실패가 다른 프로세스가 대상을 잠깐 쥔 탓(다시 하면 될 수 있는 실패)인지입니다. 기다렸다 다시 할지를 이것으로 가른다.
+         * @details Windows 는 공유 위반 · 접근 거부 · 잠금 위반(파일 감시 · 백신 · 에디터가 연 파일)이다. POSIX 는 이름 바꾸기가 연 파일 때문에 지지 않아 늘 false 다 —
+         *          폴더 대상 · 권한 · 다른 파일 시스템(EISDIR · EACCES · EXDEV)은 다시 해도 같다.
+         */
+        [[nodiscard]] static bool isLastErrorTransientLock();
     };
 } // namespace sw
