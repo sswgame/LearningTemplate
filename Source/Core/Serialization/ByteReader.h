@@ -2,7 +2,7 @@
  * @file ByteReader.h
  * @brief 바이트 단위 직렬화 — 리틀 엔디언 정수 · 실수를 버퍼 끝에 덧붙이는 `ByteWriter` 와, 범위를 검사하며 읽는 `ByteReader` 입니다.
  * @details 파일 형식(프로브 · 메시 · 파괴 기록)과 패킷이 같은 바이트 순서 규칙을 쓰도록 한 자리에 둡니다. 바이트 순서는 `ByteOrderCodec` 이 정하고
- *          (호스트 순서와 무관), 이 두 타입은 위치와 범위를 맡습니다. 비트 단위로 줄여 쓰는 패킷은 `BitStream.h` 입니다.
+ *          (호스트 순서와 무관), 이 두 타입은 위치와 범위를 맡습니다. 비트 단위로 줄여 쓰는 패킷은 `BitWriter.h` 입니다.
  *          읽기가 남은 바이트를 넘으면 0 을 돌려주고 `hasFailed` 가 참이 됩니다(`BitReader` 와 같은 규칙) — 깨진 파일을 받아도 버퍼 밖을 읽지 않으며,
  *          부르는 쪽은 필드를 모두 읽은 뒤 한 번 확인합니다. `read*( T& )` 꼴(가변 정수 · 길이 붙은 글 · POD)은 바로 bool 로도 답한다(넘침 표시도 함께 남긴다).
  *          파일이 적은 개수는 이 타입의 개수 읽기(`readCount`)와 목록 읽기(`readList` · `readCountedList` · `readPodList`)로만 할당한다. 남은 바이트로 먼저 거르므로(`ReadLimits::canHoldCount`)
@@ -62,10 +62,17 @@ namespace sw
         }
         void writeInt64( int64 value ) { ByteOrderCodec::appendInt64( _bytes, value ); }
         void writeFloat32( float32 value ) { ByteOrderCodec::appendFloat32( _bytes, value ); }
+        /** @brief @p byteCount 바이트를 씁니다. 데이터 없이(`nullptr`) 길이만 주면 쓰지 않고 `hasFailed` 를 세웁니다(`BitWriter::writeBytes` 와 같은 규칙). */
         void writeBytes( const uint8* pData, size_t byteCount )
         {
-            if ( byteCount > 0 )
-                _bytes.insert( _bytes.end(), pData, pData + byteCount );
+            if ( byteCount == 0 )
+                return;
+            if ( pData == nullptr )
+            {
+                _bFailed = SW_TRUE;
+                return;
+            }
+            _bytes.insert( _bytes.end(), pData, pData + byteCount );
         }
         void writeVarUint( uint64 value ) { VarIntUtil::encodeVarUint64( value, _bytes ); }
         void writeVarInt( int64 value ) { VarIntUtil::encodeVarInt64( value, _bytes ); }
@@ -211,6 +218,8 @@ namespace sw
         {
             if ( byteCount == 0 )
                 return true;
+            if ( pOutData == nullptr )
+                return recordReadResult( false ); // 받을 자리 없이 길이만 준 부르는 쪽 결함이다(`ByteWriter::writeBytes` 와 같은 규칙)
             const uint8* pBytes = consume( byteCount );
             if ( pBytes == nullptr )
                 return false;

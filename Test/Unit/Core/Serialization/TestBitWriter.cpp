@@ -34,7 +34,6 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     writer.writeBool( true );
     SW_REQUIRE_TRUE( writer.writeInt( 73, 0, 100 ) );  // 7 비트
     SW_REQUIRE_TRUE( writer.writeInt( -5, -10, 10 ) ); // 5 비트
-    SW_REQUIRE_TRUE( writer.writeQuantizedFloat( 12.345f, -100.0f, 100.0f, 0.01f ) );
     writer.writeFloat( 3.25f );
     writer.writeVarUint( 300u );
     writer.writeVarInt( -70000 );
@@ -46,13 +45,9 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
 
     BitReader reader( writer.getBytes().data(), writer.getByteCount() );
     SW_EXPECT_TRUE( reader.readBool() );
-    float32 readQuantized{ 0.0f };
     SW_EXPECT_EQUAL( 73, reader.readInt( 0, 100 ) );
     SW_EXPECT_EQUAL( -5, reader.readInt( -10, 10 ) );
     SW_EXPECT_FALSE( reader.hasFailed() );
-    readQuantized = reader.readQuantizedFloat( -100.0f, 100.0f, 0.01f );
-    SW_EXPECT_FALSE( reader.hasFailed() );
-    SW_EXPECT_NEAR( 12.345f, readQuantized, 0.006f );
     float32 readFloatValue{ 0.0f };
     readFloatValue = reader.readFiniteFloat();
     SW_EXPECT_FALSE( reader.hasFailed() );
@@ -166,31 +161,16 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedValuesFailInsteadOfClamping )
     BitWriter writer;
     SW_EXPECT_FALSE( writer.writeInt( 500, 0, 100 ) );
     SW_EXPECT_FALSE( writer.writeInt( -1, 0, 100 ) );
-    SW_EXPECT_FALSE( writer.writeQuantizedFloat( 10.5f, -10.0f, 10.0f, 0.01f ) );
-    SW_EXPECT_FALSE( writer.writeQuantizedFloat( std::numeric_limits<float32>::quiet_NaN(), -10.0f, 10.0f, 0.01f ) );
-    SW_EXPECT_FALSE( writer.writeQuantizedFloat3( float3( 0.0f, 11.0f, 0.0f ), float3( -10.0f, -10.0f, -10.0f ), float3( 10.0f, 10.0f, 10.0f ), 0.01f ) );
     SW_EXPECT_EQUAL( 0, writer.getBitCount() );
-
-    // 반 칸 안쪽으로 넘친 값은 끝 칸으로 반올림된다(정규화한 사원수의 1.0000001).
-    SW_EXPECT_TRUE( writer.writeQuantizedFloat( 1.0000001f, -1.0f, 1.0f, 1.0f / 32767.0f ) );
 
     // 0..100 은 7 비트라 101..127 칸을 담을 수 있다. 그 칸은 깨진 데이터다.
     BitWriter rawWriter;
     rawWriter.writeBits( 127, 7 );
-    rawWriter.writeBits( 0x7FFF, 15 );
     BitReader reader( rawWriter.getBytes().data(), rawWriter.getByteCount() );
     int32     readValue{ 42 };
     readValue = reader.readInt( 0, 100 );
     SW_EXPECT_EQUAL( 0, readValue ); // 실패하면 범위의 최솟값이다
     SW_EXPECT_TRUE( reader.hasFailed() );
-
-    // 0..20 을 0.001 간격이면 칸은 0..20000 이고 15 비트다. 32767 칸은 범위 밖이다.
-    BitReader quantizedReader( rawWriter.getBytes().data(), rawWriter.getByteCount() );
-    SW_EXPECT_EQUAL( 127u, quantizedReader.readBits( 7 ) );
-    float32 readQuantized{ 0.5f };
-    readQuantized = quantizedReader.readQuantizedFloat( 0.0f, 20.0f, 0.001f );
-    SW_EXPECT_EQUAL( 0.0f, readQuantized ); // 실패하면 범위의 최솟값이다
-    SW_EXPECT_TRUE( quantizedReader.hasFailed() );
 }
 
 /**
@@ -446,7 +426,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
     writer.writeBits( 0xABCDE, 20 );
     SW_REQUIRE_TRUE( writer.writeInt( -7, -100, 100 ) );
     writer.writeFloat( 3.25f );
-    SW_REQUIRE_TRUE( writer.writeQuantizedFloat( 1.5f, -10.0f, 10.0f, 0.01f ) );
+    writer.writeBits( 1150, 11 ); // 바이트 경계가 아닌 11 비트 칸(1.5 를 -10..10 에서 0.01 간격으로 양자화한 번호)
     writer.writeVarUint( 300u );
     writer.writeVarInt( -12345 );
     writer.writeBytes( arrRaw, 5 ); // 바이트 경계가 아닌 곳

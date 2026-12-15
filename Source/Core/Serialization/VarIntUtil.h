@@ -48,6 +48,17 @@ namespace sw
          */
         static size_t encodeVarUint64( uint64 value, vector<uint8>& outBytes )
         {
+            return encodeVarUint64To( value, [&outBytes]( uint8 byte )
+            { outBytes.push_back( byte ); } );
+        }
+
+        /**
+         * @brief @p value 를 LEB128 바이트로 @p writeByte( uint8 ) 에 차례로 넘기고 넘긴 바이트 수(1~10)를 돌려줍니다.
+         * @details 바이트 · 비트 스트림(`BitWriter::writeVarUint`)이 이 한 벌을 쓴다. 두 벌이면 한쪽만 고친 규칙이 와이어를 가른다.
+         */
+        template <typename TWriteByte>
+        static size_t encodeVarUint64To( uint64 value, TWriteByte&& writeByte )
+        {
             size_t written = 0;
             do
             {
@@ -55,20 +66,56 @@ namespace sw
                 value >>= 7;
                 if ( value != 0 )
                     byte |= 0x80;
-                outBytes.push_back( byte );
+                writeByte( byte );
                 ++written;
             } while ( value != 0 );
             return written;
         }
 
+        /** @brief 부호 있는 값을 ZigZag 로 작은 부호 없는 값으로 바꿉니다(0, -1, 1, -2 → 0, 1, 2, 3). */
+        static constexpr uint64 encodeZigZag( int64 value )
+        {
+            // 부호 있는 값의 왼쪽 시프트는 C++17 에서 음수면 UB 다. 부호 없는 쪽에서 민다.
+            return ( static_cast<uint64>( value ) << 1 ) ^ static_cast<uint64>( value >> 63 );
+        }
+
+        /** @brief `encodeZigZag` 의 역입니다. */
+        static constexpr int64 decodeZigZag( uint64 zigZag )
+        {
+            const uint64 mask = static_cast<uint64>( -( static_cast<int64>( zigZag & 1ULL ) ) );
+            return static_cast<int64>( ( zigZag >> 1 ) ^ mask );
+        }
+
         /**
          * @brief 64비트 부호 있는 정수를 ZigZag 인코딩 후 LEB128로 벡터에 추가합니다.
          */
-        static size_t encodeVarInt64( int64 value, vector<uint8>& outBytes )
+        static size_t encodeVarInt64( int64 value, vector<uint8>& outBytes ) { return encodeVarUint64( encodeZigZag( value ), outBytes ); }
+
+        /**
+         * @brief LEB128 64 비트 정수를 @p nextByte( uint8& ) 에서 한 바이트씩 읽습니다. 바이트가 모자라거나(공급자가 false) 깨졌으면 false 이고 @p outValue 는 0 입니다.
+         * @details 10번째 바이트(shift == 63)에 남은 비트는 1비트뿐이다. 나머지 비트가 켜져 있으면 64비트를 넘는 값이거나 불필요하게 긴 인코딩이다.
+         *          조용히 버리지 말고 거절한다. 정상 인코더는 여기서 0 이나 1 만 낸다(`encodeVarUint64To` 의 마지막 바이트). 10 바이트로 끝나지 않아도 깨진 값이다.
+         */
+        template <typename TNextByte>
+        static bool decodeVarUint64From( TNextByte&& nextByte, uint64& outValue )
         {
-            // 부호 있는 값의 왼쪽 시프트는 C++17 에서 음수면 UB 다. 부호 없는 쪽에서 민다.
-            const uint64 zigZag = ( static_cast<uint64>( value ) << 1 ) ^ static_cast<uint64>( value >> 63 );
-            return encodeVarUint64( zigZag, outBytes );
+            outValue      = 0;
+            uint64 result = 0;
+            for ( uint32 shift = 0; shift < 64; shift += 7 )
+            {
+                uint8 byte = 0;
+                if ( nextByte( byte ) == false )
+                    return false;
+                if ( shift == 63 && ( byte & 0x7E ) != 0 )
+                    return false;
+                result |= static_cast<uint64>( byte & 0x7FULL ) << shift;
+                if ( ( byte & 0x80 ) == 0 )
+                {
+                    outValue = result;
+                    return true;
+                }
+            }
+            return false;
         }
 
         /**
@@ -83,29 +130,20 @@ namespace sw
         {
             if ( pData == nullptr || inoutOffset >= dataSize )
                 return false;
-
-            uint64 result        = 0;
-            uint32 shift         = 0;
-            size_t currentOffset = inoutOffset;
-
-            while ( currentOffset < dataSize && shift < 64 )
+            size_t     currentOffset = inoutOffset;
+            uint64     value         = 0;
+            const bool bDecoded      = decodeVarUint64From( [&]( uint8& outByte )
             {
-                const uint8 byte = pData[currentOffset++];
-                // 10번째 바이트(shift == 63)에 남은 비트는 1비트뿐이다. 나머지 비트가 켜져 있으면 64비트를 넘는 값이거나
-                // 불필요하게 긴 인코딩이다 — 조용히 버리지 말고 거절한다. 정상 인코더는 여기서 0 이나 1 만 낸다
-                // (encodeVarUint64 의 마지막 바이트).
-                if ( shift == 63 && ( byte & 0x7E ) != 0 )
+                if ( currentOffset >= dataSize )
                     return false;
-                result |= static_cast<uint64>( byte & 0x7FULL ) << shift;
-                if ( ( byte & 0x80 ) == 0 )
-                {
-                    outValue    = result;
-                    inoutOffset = currentOffset;
-                    return true;
-                }
-                shift += 7;
-            }
-            return false;
+                outByte = pData[currentOffset++];
+                return true;
+            }, value );
+            if ( bDecoded == false )
+                return false; // 실패한 읽기는 오프셋 · 출력을 건드리지 않는다
+            outValue    = value;
+            inoutOffset = currentOffset;
+            return true;
         }
 
         /**
@@ -134,8 +172,7 @@ namespace sw
             uint64 zigZag = 0;
             if ( decodeVarUint64( pData, dataSize, inoutOffset, zigZag ) == false )
                 return false;
-            const uint64 mask = static_cast<uint64>( -( static_cast<int64>( zigZag & 1ULL ) ) );
-            outValue          = static_cast<int64>( ( zigZag >> 1 ) ^ mask );
+            outValue = decodeZigZag( zigZag );
             return true;
         }
 
