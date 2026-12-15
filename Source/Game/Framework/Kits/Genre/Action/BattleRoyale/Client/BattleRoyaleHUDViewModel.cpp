@@ -37,7 +37,7 @@ namespace sw
 
     void BattleRoyaleHUDViewModel::setZoneSeconds( float32 seconds )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _zoneSeconds, static_cast<int32>( MathUtil::ceil( seconds ) ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _zoneSeconds, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( seconds ) ) );
     }
 
     void BattleRoyaleHUDViewModel::setHints( bool bDropHint, bool bDowned )

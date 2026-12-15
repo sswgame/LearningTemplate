@@ -484,7 +484,7 @@ namespace sw
             return float3{};
         const float32 lastMip   = static_cast<float32>( _listMip.size() - 1u );
         const float32 clamped   = MathUtil::clamp( lod, 0.0f, lastMip );
-        const uint32  lowerMip  = static_cast<uint32>( MathUtil::floor( clamped ) );
+        const uint32  lowerMip  = MathUtil::roundToIntClamped<uint32>( MathUtil::floor( clamped ) );
         const uint32  upperMip  = MathUtil::min( lowerMip + 1u, getMipCount() - 1u );
         const float32 blend     = clamped - static_cast<float32>( lowerMip );
         const float2  uv        = ReflectionProbeAsset::encodeOctahedral( direction );

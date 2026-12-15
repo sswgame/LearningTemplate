@@ -201,7 +201,7 @@ namespace sw
 
         const VoxelWorld& world         = pGameMode->getWorld();
         const float3&     bodyPosition  = _body.getPosition();
-        const bool        bChunkPending = world.isAwaitingChunk( static_cast<int32>( MathUtil::floor( bodyPosition._x ) ), static_cast<int32>( MathUtil::floor( bodyPosition._z ) ) );
+        const bool        bChunkPending = world.isAwaitingChunk( MathUtil::roundToIntClamped<int32>( MathUtil::floor( bodyPosition._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( bodyPosition._z ) ) );
         if ( bChunkPending == false )
         {
             const bool bWasOnGround = _body.isOnGround();

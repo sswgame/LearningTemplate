@@ -977,7 +977,7 @@ namespace sw
         pScene->pickActiveGameCamera();
         GameObjectManager* pObjects = pScene->getObjectManager();
 
-        const uint32  columns    = static_cast<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( ragdollCount ) ) ) );
+        const uint32  columns    = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( ragdollCount ) ) ) );
         const uint32  rows       = ( ragdollCount + columns - 1u ) / columns;
         const float32 spacing    = _settings._characterSpacing;
         const float32 originX    = -0.5f * static_cast<float32>( columns - 1u ) * spacing;

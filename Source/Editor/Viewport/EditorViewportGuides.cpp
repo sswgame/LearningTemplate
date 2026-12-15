@@ -80,8 +80,8 @@ namespace sw::editor
                 const float32          radius     = level._radius;
                 const float32          center     = bAlongV ? ctx._centerU : ctx._centerV;
                 const float32          across     = bAlongV ? ctx._centerV : ctx._centerU;
-                const int64            firstIndex = static_cast<int64>( MathUtil::ceil( ( center - radius ) / level._step ) );
-                const int64            lastIndex  = static_cast<int64>( MathUtil::floor( ( center + radius ) / level._step ) );
+                const int64            firstIndex = MathUtil::roundToIntClamped<int64>( MathUtil::ceil( ( center - radius ) / level._step ) );
+                const int64            lastIndex  = MathUtil::roundToIntClamped<int64>( MathUtil::floor( ( center + radius ) / level._step ) );
                 const Color            axisColor  = bAlongV ? ( ctx._b2D ? kAxisY : kAxisZ ) : kAxisX;
 
                 for ( int64 worldIndex = firstIndex; worldIndex <= lastIndex; ++worldIndex )

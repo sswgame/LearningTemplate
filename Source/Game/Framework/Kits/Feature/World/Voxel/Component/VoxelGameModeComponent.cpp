@@ -173,8 +173,8 @@ namespace sw
         if ( pPlayer != nullptr && pPlayer->isBodyPlaced() )
         {
             const float3& position = pPlayer->getBody().getPosition();
-            _centerChunkX          = VoxelWorld::toChunkCoord( static_cast<int32>( MathUtil::floor( position._x ) ) );
-            _centerChunkZ          = VoxelWorld::toChunkCoord( static_cast<int32>( MathUtil::floor( position._z ) ) );
+            _centerChunkX          = VoxelWorld::toChunkCoord( MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._x ) ) );
+            _centerChunkZ          = VoxelWorld::toChunkCoord( MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._z ) ) );
         }
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _chunkLoadsPerFrame ); // 바뀐 수는 쓰지 않는다 — 뷰는 올라온 청크를 직접 본다
     }

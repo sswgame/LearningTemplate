@@ -72,8 +72,8 @@ namespace sw
         // 앞이 막혔는지(물에서는 트리가 위로 헤엄친다).
         const VoxelWorld& world = pGameMode->getWorld();
         const float3      ahead = feet + flat * _blockLookAhead;
-        blackboard.set( Internal::kBlockedKey, world.isSolid( static_cast<int32>( MathUtil::floor( ahead._x ) ), static_cast<int32>( MathUtil::floor( feet._y + 0.5f ) ),
-                                                              static_cast<int32>( MathUtil::floor( ahead._z ) ) ) );
+        blackboard.set( Internal::kBlockedKey, world.isSolid( MathUtil::roundToIntClamped<int32>( MathUtil::floor( ahead._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( feet._y + 0.5f ) ),
+                                                              MathUtil::roundToIntClamped<int32>( MathUtil::floor( ahead._z ) ) ) );
         blackboard.set( Internal::kInWaterKey, pPlayer->getBody().isInWater() );
         // 주기 시계와 구간 — 놓기는 PlaceAt 을 지나는 판단 한 번이라 지난 시각도 적는다.
         blackboard.set( Internal::kCycleTimeKey, cycle );

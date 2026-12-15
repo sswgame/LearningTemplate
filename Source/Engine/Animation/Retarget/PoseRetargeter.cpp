@@ -329,7 +329,7 @@ namespace sw
         if ( retargeter.isInitialized() == false || sampleRate <= 0.0f )
             return false;
         const float32 duration    = sourceClip.getPlayLength();
-        const uint32  sampleCount = MathUtil::max( 2u, static_cast<uint32>( MathUtil::ceil( duration * sampleRate ) ) + 1u );
+        const uint32  sampleCount = MathUtil::max( 2u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( duration * sampleRate ) ) + 1u );
 
         AnimationRawClip raw;
         raw._sampleCount = sampleCount;

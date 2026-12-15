@@ -179,7 +179,7 @@ namespace sw
     {
         const float32 column = ( worldPosition._x - _mapOrigin._x ) / _tileSize;
         const float32 row    = ( _mapOrigin._y - worldPosition._y ) / _tileSize;
-        return int2{ static_cast<int32>( MathUtil::floor( column ) ), static_cast<int32>( MathUtil::floor( row ) ) };
+        return int2{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( column ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( row ) ) };
     }
 
     float3 OverworldGameModeComponent::computeTileCenter( int32 x, int32 y ) const

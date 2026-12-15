@@ -391,7 +391,7 @@ namespace sw
             SW_LOG_INFO_ID( "RTSCommandInput.SelectWorkerBuild", "[Skirmish] select a worker to build %#", pDef->_name.c_str() );
             return;
         }
-        int2 cell{ static_cast<int32>( MathUtil::floor( point._x ) ) - pDef->_footprint / 2, static_cast<int32>( MathUtil::floor( point._z ) ) - pDef->_footprint / 2 };
+        int2 cell{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( point._x ) ) - pDef->_footprint / 2, MathUtil::roundToIntClamped<int32>( MathUtil::floor( point._z ) ) - pDef->_footprint / 2 };
         if ( pDef->_bExtractor != SW_FALSE && world.findBuildSite( pDef->_id, point, 0, RTSCommandInputComponentInternal::kGeyserSearchRadius, cell ) == false )
         {
             SW_LOG_INFO_ID( "RTSCommandInput.NoFreeGeyserNear", "[Skirmish] no free geyser near the cursor for %#", pDef->_name.c_str() );

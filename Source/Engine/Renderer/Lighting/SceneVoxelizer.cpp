@@ -342,7 +342,7 @@ namespace sw
             if ( first <= last )
                 longest = MathUtil::max( longest, last - first + 1u );
         }
-        return static_cast<uint32>( MathUtil::ceil( MathUtil::max( static_cast<float32>( longest ) / MathUtil::sqrt( static_cast<float32>( triangleCount ) ), 1.0f ) ) );
+        return MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::max( static_cast<float32>( longest ) / MathUtil::sqrt( static_cast<float32>( triangleCount ) ), 1.0f ) ) );
     }
 
     SceneVoxelPaintPlan SceneVoxelizer::planPaint( const vector<SceneVoxelPaintTarget>& listTarget )

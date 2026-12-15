@@ -29,7 +29,7 @@ namespace sw
 
             static int32 applyReduction( int32 damage, float32 reduction )
             {
-                return static_cast<int32>( MathUtil::floor( static_cast<float32>( damage ) * MathUtil::clamp( 1.0f - reduction, 0.0f, 1.0f ) ) );
+                return MathUtil::roundToIntClamped<int32>( MathUtil::floor( static_cast<float32>( damage ) * MathUtil::clamp( 1.0f - reduction, 0.0f, 1.0f ) ) );
             }
         };
     } // namespace

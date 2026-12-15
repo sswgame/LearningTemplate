@@ -72,7 +72,7 @@ namespace sw
             return false;
         }
         // 반복 클립의 끝 프레임은 첫 프레임과 같아 싣지 않는다(셰이더가 감아 보간한다). 반복하지 않으면 끝 시각을 마지막 프레임으로 싣는다.
-        const uint32 frameCount = bLoop ? MathUtil::max( MathUtil::roundToInt<uint32>( frameSpan ), 1u ) : static_cast<uint32>( MathUtil::floor( frameSpan ) ) + 1u;
+        const uint32 frameCount = bLoop ? MathUtil::max( MathUtil::roundToInt<uint32>( frameSpan ), 1u ) : MathUtil::roundToIntClamped<uint32>( MathUtil::floor( frameSpan ) ) + 1u;
         // 셰이더 스키닝도 관절 번호를 바인드 안이라 믿는다. 밖이면 다른 본으로 조용히 붙이지 않고 표를 굽지 않는다.
         const size_t                  bindBoneCount = skinMesh.getSkinBinding()._listInverseBind.size();
         const vector<MeshSkinVertex>& listSkin      = skinMesh.getSkinVertices();

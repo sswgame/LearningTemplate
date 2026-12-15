@@ -47,8 +47,8 @@ namespace sw
             return false;
         const float3 dir = direction * ( 1.0f / length );
 
-        VoxelCoord cell{ static_cast<int32>( MathUtil::floor( origin._x ) ), static_cast<int32>( MathUtil::floor( origin._y ) ),
-                         static_cast<int32>( MathUtil::floor( origin._z ) ) };
+        VoxelCoord cell{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._y ) ),
+                         MathUtil::roundToIntClamped<int32>( MathUtil::floor( origin._z ) ) };
         int32      stepX  = 0;
         int32      stepY  = 0;
         int32      stepZ  = 0;

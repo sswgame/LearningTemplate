@@ -479,7 +479,7 @@ namespace sw
         if ( pPart == nullptr )
             return HousingPlaceResult::UnknownPart;
         const HousingPlacement   removed = *pPlacement; // 지우면 포인터가 무효다
-        const int64              refund  = static_cast<int64>( MathUtil::floor( static_cast<float32>( pPart->_cost ) * pPart->_refundRatio ) );
+        const int64              refund  = MathUtil::roundToIntClamped<int64>( MathUtil::floor( static_cast<float32>( pPart->_cost ) * pPart->_refundRatio ) );
         const HousingPlaceResult result  = tryRemove( placementID, refund );
         if ( result != HousingPlaceResult::Ok )
             return result;

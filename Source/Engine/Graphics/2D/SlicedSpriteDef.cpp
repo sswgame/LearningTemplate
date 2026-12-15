@@ -70,7 +70,7 @@ namespace sw
                     {
                         // 자연 크기 타일로 반복한다. 마지막 타일은 남은 길이만큼 잘라 UV 도 그만큼만 쓴다. 타일 수가 상한을 넘으면 타일 크기를 키워 상한에 맞춘다.
                         float32      tileLength = naturalTile;
-                        const uint32 tileCount  = static_cast<uint32>( MathUtil::ceil( centerLength / tileLength - MathUtil::kLooseEpsilon ) );
+                        const uint32 tileCount  = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( centerLength / tileLength - MathUtil::kLooseEpsilon ) );
                         if ( tileCount > SlicedSpriteDef::kMaxTileCountPerAxis )
                             tileLength = centerLength / static_cast<float32>( SlicedSpriteDef::kMaxTileCountPerAxis );
                         while ( centerEnd - cursor > MathUtil::kEpsilon )

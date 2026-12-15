@@ -303,7 +303,7 @@ namespace sw
             if ( _rules._penaltyCurrency.empty() == false )
             {
                 const int64 balance = context._pWallet->getBalance( _rules._penaltyCurrency );
-                const int64 byRatio = static_cast<int64>( MathUtil::floor( static_cast<float64>( balance ) * static_cast<float64>( _rules._penaltyCurrencyRatio ) ) );
+                const int64 byRatio = MathUtil::roundToIntClamped<int64>( MathUtil::floor( static_cast<float64>( balance ) * static_cast<float64>( _rules._penaltyCurrencyRatio ) ) );
                 const int64 penalty = MathUtil::min( balance, byRatio + static_cast<int64>( _rules._penaltyCurrencyAmount ) );
                 if ( penalty > 0 )
                 {

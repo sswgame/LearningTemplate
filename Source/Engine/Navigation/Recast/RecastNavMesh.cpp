@@ -122,9 +122,9 @@ namespace sw
                 config.cs                     = agent._cellSize;
                 config.ch                     = agent._cellHeight;
                 config.walkableSlopeAngle     = agent._maxSlope.degrees();
-                config.walkableHeight         = static_cast<int32>( MathUtil::ceil( agent._height / config.ch ) );
-                config.walkableClimb          = static_cast<int32>( MathUtil::floor( agent._maxClimb / config.ch ) );
-                config.walkableRadius         = static_cast<int32>( MathUtil::ceil( agent._radius / config.cs ) );
+                config.walkableHeight         = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( agent._height / config.ch ) );
+                config.walkableClimb          = MathUtil::roundToIntClamped<int32>( MathUtil::floor( agent._maxClimb / config.ch ) );
+                config.walkableRadius         = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( agent._radius / config.cs ) );
                 config.maxEdgeLen             = static_cast<int32>( agent._maxEdgeLength / config.cs );
                 config.maxSimplificationError = agent._maxEdgeError;
                 config.minRegionArea          = static_cast<int32>( agent._minRegionSize * agent._minRegionSize );
@@ -521,10 +521,10 @@ namespace sw
             return;
         // 베이크 테두리(몸 반지름 + 3 셀)만큼 넓힌다. 이웃 타일의 기하가 이 타일 가장자리의 깎기를 바꾸기 때문이다.
         const float32 border = RecastNavMeshInternal::computeBakeBorder( _agentType );
-        const int32   minX   = static_cast<int32>( MathUtil::floor( ( bounds._min._x - border - _grid._origin._x ) / _grid._tileWorldSize ) );
-        const int32   maxX   = static_cast<int32>( MathUtil::floor( ( bounds._max._x + border - _grid._origin._x ) / _grid._tileWorldSize ) );
-        const int32   minZ   = static_cast<int32>( MathUtil::floor( ( bounds._min._z - border - _grid._origin._z ) / _grid._tileWorldSize ) );
-        const int32   maxZ   = static_cast<int32>( MathUtil::floor( ( bounds._max._z + border - _grid._origin._z ) / _grid._tileWorldSize ) );
+        const int32   minX   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( bounds._min._x - border - _grid._origin._x ) / _grid._tileWorldSize ) );
+        const int32   maxX   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( bounds._max._x + border - _grid._origin._x ) / _grid._tileWorldSize ) );
+        const int32   minZ   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( bounds._min._z - border - _grid._origin._z ) / _grid._tileWorldSize ) );
+        const int32   maxZ   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( bounds._max._z + border - _grid._origin._z ) / _grid._tileWorldSize ) );
         for ( int32 tileZ = MathUtil::max( 0, minZ ); tileZ <= MathUtil::min( _grid._tileCountZ - 1, maxZ ); ++tileZ )
         {
             for ( int32 tileX = MathUtil::max( 0, minX ); tileX <= MathUtil::min( _grid._tileCountX - 1, maxX ); ++tileX )

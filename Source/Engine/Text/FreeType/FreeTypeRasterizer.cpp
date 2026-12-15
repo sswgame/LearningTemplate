@@ -230,10 +230,10 @@ namespace sw
             FT_BBox box{};
             FT_Outline_Get_CBox( &pSlot->outline, &box );
             const int32 spread = static_cast<int32>( params._spreadPx );
-            const int32 left   = static_cast<int32>( MathUtil::floor( fromFixed26Dot6( box.xMin ) ) ) - spread;
-            const int32 right  = static_cast<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ) ) + spread;
-            const int32 bottom = static_cast<int32>( MathUtil::floor( fromFixed26Dot6( box.yMin ) ) ) - spread;
-            const int32 top    = static_cast<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ) ) + spread;
+            const int32 left   = MathUtil::roundToIntClamped<int32>( MathUtil::floor( fromFixed26Dot6( box.xMin ) ) ) - spread;
+            const int32 right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ) ) + spread;
+            const int32 bottom = MathUtil::roundToIntClamped<int32>( MathUtil::floor( fromFixed26Dot6( box.yMin ) ) ) - spread;
+            const int32 top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ) ) + spread;
             MSDFParams  msdfParams{};
             msdfParams._width   = static_cast<uint32>( right - left );
             msdfParams._height  = static_cast<uint32>( top - bottom );

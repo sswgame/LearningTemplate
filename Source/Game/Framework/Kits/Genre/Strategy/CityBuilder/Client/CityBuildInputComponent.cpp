@@ -158,7 +158,7 @@ namespace sw
         float3                               point{};
         if ( inputMap.findCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;
-        _cursorTile   = int2{ static_cast<int32>( MathUtil::floor( point._x ) ), static_cast<int32>( MathUtil::floor( point._z ) ) };
+        _cursorTile   = int2{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( point._x ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( point._z ) ) };
         _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;
 
         const CityBuildingDef* const pDef = findSelectedBuilding( director );

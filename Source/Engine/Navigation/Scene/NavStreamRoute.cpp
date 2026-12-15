@@ -32,7 +32,7 @@ namespace sw
             static int2 computeTile( const NavTileGrid& grid, const float3& position )
             {
                 const float32 size = MathUtil::max( grid._tileWorldSize, MathUtil::kLooseEpsilon );
-                return int2{ static_cast<int32>( MathUtil::floor( ( position._x - grid._origin._x ) / size ) ), static_cast<int32>( MathUtil::floor( ( position._z - grid._origin._z ) / size ) ) };
+                return int2{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( position._x - grid._origin._x ) / size ) ), MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( position._z - grid._origin._z ) / size ) ) };
             }
 
             /** @brief 자리의 클러스터 — 제 타일에 없으면(걸을 곳 밖 · 덩어리 경계) 여덟 이웃 타일에서 중심이 가장 가까운 것입니다. */

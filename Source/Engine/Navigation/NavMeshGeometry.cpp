@@ -456,10 +456,10 @@ namespace sw
             }
             return;
         }
-        const int32 cellX0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexGrid._width - 1 );
-        const int32 cellX1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._x - _indexOrigin._x ) / _indexCellSize ) ), 0, _indexGrid._width - 1 );
-        const int32 cellZ0 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( min._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexGrid._height - 1 );
-        const int32 cellZ1 = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( max._y - _indexOrigin._y ) / _indexCellSize ) ), 0, _indexGrid._height - 1 );
+        const int32 cellX0 = MathUtil::floorToIntClamped<int32>( ( min._x - _indexOrigin._x ) / _indexCellSize, 0, _indexGrid._width - 1 );
+        const int32 cellX1 = MathUtil::floorToIntClamped<int32>( ( max._x - _indexOrigin._x ) / _indexCellSize, 0, _indexGrid._width - 1 );
+        const int32 cellZ0 = MathUtil::floorToIntClamped<int32>( ( min._y - _indexOrigin._y ) / _indexCellSize, 0, _indexGrid._height - 1 );
+        const int32 cellZ1 = MathUtil::floorToIntClamped<int32>( ( max._y - _indexOrigin._y ) / _indexCellSize, 0, _indexGrid._height - 1 );
         if ( max._x < _indexOrigin._x || max._y < _indexOrigin._y )
             return;
         for ( int32 cellZ = cellZ0; cellZ <= cellZ1; ++cellZ )

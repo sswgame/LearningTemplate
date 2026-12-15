@@ -146,8 +146,8 @@ namespace sw
 
     int2 LandRegistry::computeCell( const AbsolutePosition& position ) const
     {
-        return int2{ static_cast<int32>( MathUtil::floor( ( position._value._x - _origin._x ) / _cellSize ) ),
-                     static_cast<int32>( MathUtil::floor( ( position._value._z - _origin._z ) / _cellSize ) ) };
+        return int2{ MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( position._value._x - _origin._x ) / _cellSize ) ),
+                     MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( position._value._z - _origin._z ) / _cellSize ) ) };
     }
 
     void LandRegistry::computeWorldRect( const AbsolutePosition& center, const float3& size, int2& outMin, int2& outMax ) const

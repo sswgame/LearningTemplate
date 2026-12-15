@@ -124,12 +124,12 @@ namespace sw
 
     int32 ActionTerrainGrid::computeTileX( float32 worldX ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldX - _origin._x ) / _tileSize ) );
+        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( worldX - _origin._x ) / _tileSize ) );
     }
 
     int32 ActionTerrainGrid::computeTileY( float32 worldY ) const
     {
-        return static_cast<int32>( MathUtil::floor( ( worldY - _origin._y ) / _tileSize ) );
+        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( ( worldY - _origin._y ) / _tileSize ) );
     }
 
     // ------------------------------------------------------------------------------

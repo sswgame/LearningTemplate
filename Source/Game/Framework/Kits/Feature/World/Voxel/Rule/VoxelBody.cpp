@@ -59,7 +59,7 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         const float32 clampedTime = MathUtil::min( deltaTime, 0.25f );
-        const int32   stepCount   = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( clampedTime / _settings._maxStep.toSecondsFloat32() ) ) );
+        const int32   stepCount   = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( clampedTime / _settings._maxStep.toSecondsFloat32() ) ) );
         const float32 stepTime    = clampedTime / static_cast<float32>( stepCount );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
@@ -78,12 +78,12 @@ namespace sw
     bool VoxelBody::isBlockedAt( const VoxelWorld& world, const float3& position ) const
     {
         const float32 skin = VoxelBodyInternal::kSkin;
-        const int32   minX = static_cast<int32>( MathUtil::floor( position._x - _settings._halfWidth + skin ) );
-        const int32   maxX = static_cast<int32>( MathUtil::floor( position._x + _settings._halfWidth - skin ) );
-        const int32   minY = static_cast<int32>( MathUtil::floor( position._y + skin ) );
-        const int32   maxY = static_cast<int32>( MathUtil::floor( position._y + _settings._height - skin ) );
-        const int32   minZ = static_cast<int32>( MathUtil::floor( position._z - _settings._halfWidth + skin ) );
-        const int32   maxZ = static_cast<int32>( MathUtil::floor( position._z + _settings._halfWidth - skin ) );
+        const int32   minX = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._x - _settings._halfWidth + skin ) );
+        const int32   maxX = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._x + _settings._halfWidth - skin ) );
+        const int32   minY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._y + skin ) );
+        const int32   maxY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._y + _settings._height - skin ) );
+        const int32   minZ = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._z - _settings._halfWidth + skin ) );
+        const int32   maxZ = MathUtil::roundToIntClamped<int32>( MathUtil::floor( position._z + _settings._halfWidth - skin ) );
         for ( int32 y = minY; y <= maxY; ++y )
         {
             for ( int32 z = minZ; z <= maxZ; ++z )
@@ -100,9 +100,9 @@ namespace sw
 
     void VoxelBody::integrate( const VoxelWorld& world, const float3& wishDirection, bool bJump, bool bSprint, float32 deltaTime )
     {
-        const int32 waistY = static_cast<int32>( MathUtil::floor( _position._y + _settings._height * 0.4f ) );
+        const int32 waistY = MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._y + _settings._height * 0.4f ) );
         _bInWater          = ( _waterBlock != kVoxelAirBlock &&
-                      world.getBlock( static_cast<int32>( MathUtil::floor( _position._x ) ), waistY, static_cast<int32>( MathUtil::floor( _position._z ) ) ) == _waterBlock )
+                      world.getBlock( MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._x ) ), waistY, MathUtil::roundToIntClamped<int32>( MathUtil::floor( _position._z ) ) ) == _waterBlock )
                                ? SW_TRUE
                                : SW_FALSE;
 
