@@ -186,10 +186,12 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentPoolTableGivesOneEntryPerType )
 {
     ComponentPoolTable        table;
     const TypeInfo* const     pType  = TickModeMainTestComponent::StaticType();
-    ComponentPoolEntry* const pEntry = table.getOrCreate( pType, sizeof( TickModeMainTestComponent ) );
+    constexpr size_t          kSize  = sizeof( TickModeMainTestComponent );
+    constexpr size_t          kAlign = alignof( TickModeMainTestComponent );
+    ComponentPoolEntry* const pEntry = table.getOrCreate( pType, kSize, kAlign );
     SW_REQUIRE_NOT_NULL( pEntry );
-    SW_EXPECT_TRUE( table.getOrCreate( pType, sizeof( TickModeMainTestComponent ) ) == pEntry );
-    SW_EXPECT_TRUE( table.getOrCreate( nullptr, sizeof( TickModeMainTestComponent ) ) == nullptr );
+    SW_EXPECT_TRUE( table.getOrCreate( pType, kSize, kAlign ) == pEntry );
+    SW_EXPECT_TRUE( table.getOrCreate( nullptr, kSize, kAlign ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), table.getEntries().size() );
     SW_EXPECT_EQUAL( 0u, table.getTypedBucketCount() ); // 버킷은 컴포넌트가 들어올 때 타입을 받는다
     table.clearPools();

@@ -71,10 +71,10 @@ namespace
     }
 
     /** @brief 1 바이트 · 8 바이트 enum 칸의 폭 검사용 형식입니다. */
-    enum class TestSmallMode : sw::uint8
+    enum class TestSmallMode : uint8
     {
     };
-    enum class TestWideMode : sw::int64
+    enum class TestWideMode : int64
     {
     };
 
