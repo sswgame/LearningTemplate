@@ -137,13 +137,7 @@ namespace sw
         [[nodiscard]] static Subscription subscribe( ISplineRoadPreview* pPreview );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        struct Registrar final : StaticRegistrar<ISplineRoadPreview*>
-        {
-            explicit Registrar( ISplineRoadPreview* pPreview, SourceLocation site = SourceLocation::current() )
-                : StaticRegistrar<ISplineRoadPreview*>{ pPreview, &ISplineRoadPreview::subscribe, site }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, ISplineRoadPreview*, &ISplineRoadPreview::subscribe );
     };
 } // namespace sw
 

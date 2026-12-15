@@ -30,12 +30,6 @@ namespace sw
         [[nodiscard]] static Subscription subscribe( IGameSettingsOverride* pSettingsOverride );
 
         /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<IGameSettingsOverride*>
-        {
-            explicit Registrar( IGameSettingsOverride* pSettingsOverride, SourceLocation site = SourceLocation::current() )
-                : StaticRegistrar<IGameSettingsOverride*>{ pSettingsOverride, &IGameSettingsOverride::subscribe, site }
-            {
-            }
-        };
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, IGameSettingsOverride*, &IGameSettingsOverride::subscribe );
     };
 } // namespace sw
