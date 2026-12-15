@@ -15,12 +15,15 @@
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/Physics/CharacterStepHistorySubsystem.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -118,11 +121,12 @@ namespace sw
                 addVectorLine( writer, "ground normal", state._groundNormal );
                 writer.addLineFormat( "carried", "(%#, %#, %#) yaw rate %#", state._carriedVelocity._x, state._carriedVelocity._y, state._carriedVelocity._z, state._groundYawRate );
                 writer.addLineFormat( "capsule", "r %# half %# step %#", controller.getRadius(), controller.getHalfHeight(), controller.getStepHeight() );
-                vector<CharacterControllerComponent::StepRecord> listRecord;
-                controller.collectStepHistory( listRecord );
+                const CharacterStepHistorySubsystem&              history = game::getSubsystem<CharacterStepHistorySubsystem>();
+                vector<CharacterStepHistorySubsystem::StepRecord> listRecord;
+                history.collect( controller, listRecord );
                 if ( listRecord.empty() )
                 {
-                    writer.addLine( "history", CharacterControllerComponent::isStepHistoryEnabled() ? "recording (no step yet)" : "off (movement.history on)" );
+                    writer.addLine( "history", history.isEnabled() ? "recording (no step yet)" : "off (movement.history on)" );
                     return;
                 }
                 int32 age = 0;

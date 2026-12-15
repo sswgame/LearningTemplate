@@ -74,7 +74,6 @@
     "Source/Dev/Game/Gameplay/Zone/ZoneDebugSections.cpp": {"integer": 1},
     "Source/Dev/Tools/Automation/Watches/EnvironmentWatches.cpp": {"minus-one": 1, "float": 1},
     "Source/Dev/Tools/Automation/Watches/MaterialWatches.cpp": {"minus-one": 1},
-    "Source/Dev/Tools/Automation/Watches/ObjectWatches.cpp": {"integer": 1},
     "Source/Dev/Tools/Client/Animation/AnimationRewindRecorder.cpp": {"float": 3, "integer": 1},
     "Source/Dev/Tools/Client/Automation/Runner/AutomationImage.cpp": {"integer": 1},
     "Source/Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h": {"minus-one": 1},

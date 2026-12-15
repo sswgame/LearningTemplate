@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/CookJob.h"
@@ -106,15 +106,15 @@ namespace sw
         if ( placement == ExecutionPlacement::CallingThread || canLoadOnWorker() == false )
         {
             // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
-            // 서비스가 묶이기 전(도구 · 테스트)에는 프로파일러가 없어 계측 없이 읽는다.
+            // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다.
             if ( engine::isEveryEngineSubsystemBound() )
             {
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>();
-                if ( pLoadProfiler != nullptr && placement == ExecutionPlacement::CallingThread )
-                    pLoadProfiler->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
+                IAssetLoadObserver* const pLoadObserver = engine::findSubsystem<IAssetLoadObserver>();
+                if ( pLoadObserver != nullptr && placement == ExecutionPlacement::CallingThread )
+                    pLoadObserver->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }
             pOperation->runLoadIfUnclaimed();

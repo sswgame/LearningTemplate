@@ -2,13 +2,9 @@
 
 #include "Engine/Behavior/ActionRegistry.h"
 
-#include "Core/Concurrency/atomic.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -143,124 +139,15 @@ namespace sw
             SW_LOG_ERROR_ID( "GameAction.Stale", "An action call compiled before its module was unloaded was invoked - compile it again after a hot reload" );
             return ActionResult::Failed;
         }
-        const ActionResult result = _pEntry->_function( context, _params.get() );
-        if ( ActionTrace::isEnabled() )
-            ActionTrace::record( *_pEntry, context, result );
+        const ActionResult         result    = _pEntry->_function( context, _params.get() );
+        IActionCallObserver* const pObserver = engine::findSubsystem<IActionCallObserver>();
+        if ( pObserver != nullptr )
+            pObserver->onActionCalled( *_pEntry, context, result );
         return result;
     }
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 범용 Action 추적을 켭니다(개발 명령 `action.trace`). 켬 스위치는 전역 변수다 — 자동화 단계가 시작 값으로 되돌린다. */
-    SW_GLOBAL_VARIABLE( bool, gv_actionTrace, false, "게임 동작(Action) 호출을 모두 기록한다 (개발 명령 action.trace 와 같다)" );
-
-    namespace
-    {
-        struct ActionTraceInternal
-        {
-            struct TraceState
-            {
-                mutable mutex    _mutex{};
-                ActionTraceEntry _arrEntry[ActionTrace::kCapacity] SW_GUARDED_BY( _mutex ){};
-                uint64 _count    SW_GUARDED_BY( _mutex ){ 0 };
-            };
-
-            /** @brief 상태입니다 — 엔진 범위의 `ActionTraceSubsystem` 가 든다. */
-            static TraceState& getState();
-        };
-    } // namespace
-
-    /**
-     * @class ActionTraceSubsystem
-     * @brief 범용 Action 추적의 고리 버퍼 — 예전 함수 정적(감춘 싱글턴)을 엔진 범위 서브시스템이 든다. 켜짐은 전역 변수 `gv_actionTrace` 다.
-     */
-    class ActionTraceSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 추적
-        static constexpr const utf8*              kSubsystemName   = "ActionTraceSubsystem";
-
-        ActionTraceSubsystem()
-            : _state{}
-        {
-        }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetGameInstanceState( GameInstanceBoundary boundary ) override
-        {
-            if ( boundary == GameInstanceBoundary::Starting )
-                ActionTrace::clear(); // 기록은 게임이 끝난 뒤에 읽는다
-        }
-        const utf8* findGameInstanceState() const override
-        {
-            ScopedLock<mutex> lock{ _state._mutex };
-            return _state._count == 0 ? nullptr : "action trace entries";
-        }
-
-        /** @brief 든 상태입니다. */
-        ActionTraceInternal::TraceState& getState() { return _state; }
-
-    private:
-        ActionTraceInternal::TraceState _state;
-
-        SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required );
-    };
-
-    ActionTraceInternal::TraceState& ActionTraceInternal::getState()
-    {
-        return engine::getSubsystem<ActionTraceSubsystem>().getState();
-    }
-
-    void ActionTrace::setEnabled( bool bEnabled )
-    {
-        gv_actionTrace = bEnabled;
-    }
-
-    bool ActionTrace::isEnabled()
-    {
-        return gv_actionTrace;
-    }
-
-    void ActionTrace::record( const ActionEntry& entry, const ActionContext& context, ActionResult result )
-    {
-        ActionTraceInternal::TraceState& state = ActionTraceInternal::getState();
-        ScopedLock<mutex>                lock{ state._mutex };
-        ActionTraceEntry&                slot = state._arrEntry[state._count % kCapacity];
-        slot                                  = ActionTraceEntry{};
-        const string_view name                = entry._pName != nullptr ? string_view( entry._pName ) : string_view{};
-        const size_t      length              = name.size() < ActionTraceEntry::kNameCapacity - 1 ? name.size() : ActionTraceEntry::kNameCapacity - 1;
-        for ( size_t index = 0; index < length; ++index )
-        {
-            slot._arrName[index] = name[index];
-        }
-        slot._sequence     = ++state._count;
-        slot._result       = result;
-        slot._bJustStarted = context._bJustStarted;
-        slot._bAborted     = context._bAborted;
-    }
-
-    void ActionTrace::collect( vector<ActionTraceEntry>& outListEntry )
-    {
-        outListEntry.clear();
-        ActionTraceInternal::TraceState& state = ActionTraceInternal::getState();
-        ScopedLock<mutex>                lock{ state._mutex };
-        const uint64                     count = state._count < kCapacity ? state._count : kCapacity;
-        for ( uint64 index = state._count - count; index < state._count; ++index )
-        {
-            outListEntry.push_back( state._arrEntry[index % kCapacity] );
-        }
-    }
-
-    void ActionTrace::clear()
-    {
-        ActionTraceInternal::TraceState& state = ActionTraceInternal::getState();
-        ScopedLock<mutex>                lock{ state._mutex };
-        state._count = 0;
-    }
-} // namespace sw
-
-namespace sw
-{
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ActionTraceSubsystem, HostOnly, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ActionTraceSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallObserver, HostOnly );
 } // namespace sw

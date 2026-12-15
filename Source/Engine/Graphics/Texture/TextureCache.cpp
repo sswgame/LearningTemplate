@@ -20,7 +20,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"

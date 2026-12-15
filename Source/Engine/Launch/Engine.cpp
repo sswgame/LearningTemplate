@@ -24,7 +24,7 @@
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Base/CommandletRegistration.h"
@@ -467,9 +467,6 @@ namespace sw
 
     void Engine::updateFrameSubsystems()
     {
-        // 다른 스레드가 읽는 개발 변수의 사본을 게임 스레드에서 다시 뜬다(콘솔이 바꾼 값이 이번 프레임의 로드 기록부터 든다).
-        if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>() )
-            pLoadProfiler->refreshEnabled();
         // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
             _pFontSubsystem->getGlyphCache().beginFrame();
@@ -536,12 +533,12 @@ namespace sw
             }
             if ( _pSceneManager != nullptr && bTickScene )
             {
-                AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>();
-                if ( pLoadProfiler != nullptr )
-                    pLoadProfiler->setSceneUpdateActive( true );
+                IAssetLoadObserver* const pLoadObserver = engine::findSubsystem<IAssetLoadObserver>();
+                if ( pLoadObserver != nullptr )
+                    pLoadObserver->setSceneUpdateActive( true );
                 _pSceneManager->update( deltaTime );
-                if ( pLoadProfiler != nullptr )
-                    pLoadProfiler->setSceneUpdateActive( false );
+                if ( pLoadObserver != nullptr )
+                    pLoadObserver->setSceneUpdateActive( false );
             }
             // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
             // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.

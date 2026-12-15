@@ -12,7 +12,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetCookPath.h"

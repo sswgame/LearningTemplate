@@ -391,7 +391,7 @@ namespace sw
             ActionContext actionContext;
             actionContext._world  = _world;
             actionContext._pOwner = _pTarget;
-            (void)call.invoke( actionContext ); // 실패(대상에 컴포넌트가 없다 · 무적)는 추적(ActionTrace)이 남긴다 — 다음 할 일은 그대로 한다
+            (void)call.invoke( actionContext ); // 실패(대상에 컴포넌트가 없다 · 무적)는 동작 추적(`action.trace`)이 남긴다 — 다음 할 일은 그대로 한다
         }
     }
 

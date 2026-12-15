@@ -3,7 +3,6 @@
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -41,8 +40,6 @@ namespace sw
         , _pendingGroundYaw{ 0.0f }
         , _requestedHeightReduction{ 0.0f }
         , _appliedHeightReduction{ 0.0f }
-        , _listStepHistory{}
-        , _stepHistoryCount{ 0 }
         , _motionDisplayOffset{}
         , _motionDisplayAlpha{ 1.0f }
         , _bFrameClimb{ SW_FALSE }
@@ -69,44 +66,12 @@ namespace sw
         _pCommandPage->editCommand( _commandSlot & CharacterCommandPage3D::kSlotMask, std::forward<TFunction>( function ) );
     }
 
-    /** @brief 모든 캐릭터의 스텝 기록 스위치입니다(물리 워커가 읽으므로 물리가 도는 동안 바꾸지 않는다). 켬 스위치는 전역 변수다. 자동화 단계가 시작 값으로 되돌린다. */
-    SW_GLOBAL_VARIABLE( bool, gv_movementHistory, false, "캐릭터 이동 스텝을 기록한다 (개발 명령 movement.history 와 같다)" );
-
-    namespace
-    {
-        struct CharacterControllerHistoryInternal
-        {
-        };
-    } // namespace
-
-    void CharacterControllerComponent::setStepHistoryEnabled( bool bEnabled )
-    {
-        gv_movementHistory = bEnabled;
-    }
-
-    bool CharacterControllerComponent::isStepHistoryEnabled()
-    {
-        return gv_movementHistory;
-    }
-
     float3 CharacterControllerComponent::getRequestedMoveVelocity() const
     {
         float3 velocity{};
         editCommand( [&velocity]( const CharacterCommand3D& command )
         { velocity = command._moveVelocity; } );
         return velocity;
-    }
-
-    void CharacterControllerComponent::collectStepHistory( vector<StepRecord>& outListRecord ) const
-    {
-        outListRecord.clear();
-        if ( _listStepHistory.empty() )
-            return;
-        const uint32 count = _stepHistoryCount < kStepHistoryCapacity ? _stepHistoryCount : kStepHistoryCapacity;
-        for ( uint32 index = _stepHistoryCount - count; index < _stepHistoryCount; ++index )
-        {
-            outListRecord.push_back( _listStepHistory[index % kStepHistoryCapacity] );
-        }
     }
 
     float3 CharacterControllerComponent::getRequestedStepVelocity() const
@@ -500,14 +465,9 @@ namespace sw
     void CharacterControllerComponent::finishStep( float32 fixedDeltaTime )
     {
         _physicsStep.assumeHeld(); // `beginStep` 과 같다
-        if ( isStepHistoryEnabled() )
-        {
-            // 진단 기록 — 켰을 때만 칸을 만들고 쓴다(꺼져 있으면 이 분기 하나).
-            if ( _listStepHistory.empty() )
-                _listStepHistory.resize( kStepHistoryCapacity );
-            _listStepHistory[_stepHistoryCount % kStepHistoryCapacity] = StepRecord{ _queuedStepVelocity, _state };
-            ++_stepHistoryCount;
-        }
+        ICharacterStepObserver* const pStepObserver = engine::findSubsystem<ICharacterStepObserver>();
+        if ( pStepObserver != nullptr )
+            pStepObserver->onCharacterStep( *this, _queuedStepVelocity, _state );
         _movementMode = _bStepClimb == SW_TRUE ? CharacterMovementMode::Climbing : _frameField.selectMovementMode( _state._bGrounded, kBodyDensity );
         // 결정: 바닥이 돌면 위치만이 아니라 방향(yaw)도 같이 돈다 — 이번 스텝에 바닥이 돈 각을 모아 두고 트랜스폼을 쓸 때 얹는다.
         _pendingGroundYaw += _state._groundYawRate * fixedDeltaTime;
@@ -761,4 +721,9 @@ namespace sw
         _verticalSpeed = 0.0f;
         _bGrounded     = false;
     }
+} // namespace sw
+
+namespace sw
+{
+    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepObserver, HostOnly );
 } // namespace sw

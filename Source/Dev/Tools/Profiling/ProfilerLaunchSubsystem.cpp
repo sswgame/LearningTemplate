@@ -6,10 +6,10 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 #include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 

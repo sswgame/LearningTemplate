@@ -2,7 +2,8 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"

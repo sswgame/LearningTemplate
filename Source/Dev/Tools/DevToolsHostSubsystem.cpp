@@ -28,6 +28,7 @@
 #include "Dev/Tools/Network/NetEmulationSubsystem.h"
 #include "Dev/Tools/Network/NetListenLaunchSubsystem.h"
 #include "Dev/Tools/Network/ServerPoseOverlaySubsystem.h"
+#include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
@@ -219,6 +220,9 @@ namespace sw
     {
         if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
+        // 로드 워커가 읽는 에셋 로드 기록 켜짐의 사본을 게임 스레드에서 다시 뜬다(콘솔이 바꾼 값이 이번 프레임의 로드 기록부터 든다).
+        if ( AssetLoadProfilerSubsystem* const pAssetLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>() )
+            pAssetLoadProfiler->refreshEnabled();
         // 시작 명령(`-gv_devConsoleExec`)은 시작 씬이 열린 뒤 한 번 — 이 프레임의 입력 재생 앞이다.
         if ( _pConsole != nullptr )
             _pConsole->runPendingExec();

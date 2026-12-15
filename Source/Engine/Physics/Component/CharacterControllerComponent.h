@@ -14,6 +14,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyType.h"
@@ -198,22 +199,6 @@ namespace sw
         static constexpr int32   kSpotDirectionCount  = 8;     ///< 빈 자리를 찾을 때 고리마다 보는 방향 수
         static constexpr float32 kBodyDensity         = 1.0f;  ///< 캐릭터 몸의 밀도(물 = 1) — 유체 밀도가 이보다 크면 떠오른다
 
-        /** @brief 스텝 기록 한 칸입니다(이동 디버거가 미끄러짐 · 벽 걸림 · 착지 판정을 전후로 본다). */
-        struct StepRecord
-        {
-            float3                  _stepVelocity{}; ///< 이 스텝이 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함)
-            PhysicsCharacterState3D _result{};       ///< 그 결과
-        };
-        /** @brief 스텝 기록의 칸 수입니다(고정 용량). */
-        static constexpr uint32 kStepHistoryCapacity = 8;
-        /**
-         * @brief 모든 캐릭터의 스텝 기록을 켜거나 끕니다(개발 명령 `movement.history on|off`). 꺼져 있으면 스텝마다 분기 하나뿐이고 칸을 만들지 않는다.
-         * @details 언리얼 CharacterMovement 의 `p.VisualizeMovement` 처럼 전역 스위치다. 켜면 캐릭터마다 첫 스텝에 칸 `kStepHistoryCapacity` 개를 한 번 만든다.
-         */
-        static void setStepHistoryEnabled( bool bEnabled );
-        static bool isStepHistoryEnabled();
-        /** @brief 최근 스텝 기록(오래된 것부터)을 @p outListRecord 에 채웁니다(먼저 비운다). 기록이 꺼져 있었으면 비어 있다. 게임 스레드에서 물리 스텝 밖에 부른다. */
-        void collectStepHistory( vector<StepRecord>& outListRecord ) const;
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
         void foldStateHash( Hasher& inoutBuilder ) const override;
 
@@ -373,10 +358,6 @@ namespace sw
         PROPERTY( Transient )
         float32 _appliedHeightReduction; ///< 백엔드 캡슐을 지은 줄인 키(m) — `getScaledCapsule` 이 뺀다
         PROPERTY( Transient )
-        vector<StepRecord> _listStepHistory; ///< 스텝 기록 고리(`setStepHistoryEnabled` 가 켜졌을 때 처음 칸을 만든다 — 꺼져 있으면 비어 있다)
-        PROPERTY( Transient )
-        uint32 _stepHistoryCount; ///< 기록한 스텝의 누계(고리의 다음 칸은 `% kStepHistoryCapacity`)
-        PROPERTY( Transient )
         float3 _motionDisplayOffset; ///< 손으로 돌리는 캐릭터의 그리기 자리에 더한다(`setMotionDisplay`)
         PROPERTY( Transient )
         float32 _motionDisplayAlpha; ///< 손으로 돌리는 캐릭터의 그리기 보간 비
@@ -397,5 +378,22 @@ namespace sw
         PROPERTY( Transient )
         IDAllocator<uint64> _suspensionIDAllocator;
         SubscriptionList<>  _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+    };
+
+    /**
+     * @class ICharacterStepObserver
+     * @brief 캐릭터 컨트롤러의 물리 스텝 하나가 끝날 때마다 받는 창구입니다. 이동 디버거의 스텝 기록(`movement.history`)이 건다.
+     * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Engine/Physics/CharacterStepHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
+     *          스텝마다 칸 읽기 하나로 끝난다(언리얼 CharacterMovement `p.VisualizeMovement` 자리). 물리 워커에서 캐릭터마다 동시에 불릴 수 있다.
+     */
+    class SW_API ICharacterStepObserver
+    {
+    public:
+        virtual ~ICharacterStepObserver() = default;
+
+        /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
+        virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;
+
+        SW_SUBSYSTEM_SLOT( ICharacterStepObserver, Optional );
     };
 } // namespace sw

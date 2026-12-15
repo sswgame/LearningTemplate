@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
@@ -45,22 +45,12 @@ namespace sw
          * @brief `-gv_assetLoadProfile=0` — 에셋 로드 기록을 끕니다(기본 켬, 로드마다 시계 몇 번이라 싸다).
          * @details 익명 이름공간이다 — 로드 워커 · 렌더 스레드(업로드 구간)는 이 변수를 보지 못하고 게임 스레드가 뜬 사본(`AssetLoadProfilerSubsystem::_bEnabled`)만 읽는다.
          */
-        SW_GLOBAL_VARIABLE( int32, gv_assetLoadProfile, 1, "에셋 로드 시간 · 바이트 기록 (0=끄기)" );
+        SW_TEST_GLOBAL_VARIABLE( int32, gv_assetLoadProfile, 1, "에셋 로드 시간 · 바이트 기록 (0=끄기)" );
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    uint64 AssetLoadRecord::computeTotalNanos() const
-    {
-        uint64 total = 0;
-        for ( const uint64 nanos : _arrPhaseNanos )
-        {
-            total += nanos;
-        }
-        return total;
-    }
-
     AssetLoadProfilerSubsystem::AssetLoadProfilerSubsystem()
         : _mutex{}
         , _listKind{}
@@ -70,6 +60,7 @@ namespace sw
         , _setSyncLoadPath{}
         , _bEnabled{ SW_TRUE }
         , _bSceneUpdateActive{ SW_FALSE }
+        , _engineView{ *this }
     {
     }
 
@@ -278,49 +269,17 @@ namespace sw
         _syncLoadTotal = SyncLoadTotal{};
         _setSyncLoadPath.clear();
     }
-
-    // ------------------------------------------------------------------------------
-    // 로드 한 번
-    // ------------------------------------------------------------------------------
-    AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path )
-        : _pProfiler{ engine::findSubsystem<AssetLoadProfilerSubsystem>() }
-        , _record{}
-        , _phaseStart{}
-        , _phase{ AssetLoadPhase::IO }
-        , _bActive{ SW_FALSE }
-    {
-        if ( _pProfiler == nullptr || _pProfiler->isEnabled() == false )
-            return;
-        _record._kind       = hashed_string( pKind );
-        _record._path       = string( path );
-        const bool bWorker  = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<TaskSubsystem>().isMainThread() == false;
-        _record._bAsync     = bWorker ? SW_TRUE : SW_FALSE;
-        _record._bSucceeded = SW_FALSE;
-        _phaseStart         = MonotonicClock::now();
-        _bActive            = SW_TRUE;
-    }
-
-    AssetLoadScope::~AssetLoadScope()
-    {
-        if ( _bActive == SW_FALSE )
-            return;
-        beginPhase( AssetLoadPhase::Count );
-        _pProfiler->submit( _record ); // 켜져 있을 때만 `_bActive` 가 선다 — 그때 `_pProfiler` 는 비어 있지 않다
-    }
-
-    void AssetLoadScope::beginPhase( AssetLoadPhase phase )
-    {
-        if ( _bActive == SW_FALSE )
-            return;
-        const MonotonicNanoseconds now = MonotonicClock::now();
-        if ( _phase != AssetLoadPhase::Count && now > _phaseStart )
-            _record._arrPhaseNanos[_phase] += static_cast<uint64>( ( now - _phaseStart ).toNanoseconds() );
-        _phase      = phase;
-        _phaseStart = now;
-    }
 } // namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetLoadProfilerSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetLoadProfilerSubsystem ) );
+    // 기록은 개발 도구가 들고, 엔진 창구 칸(`IAssetLoadObserver` — 정의는 AssetLoadScope.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetLoadProfilerSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    {
+        (void)build;
+        AssetLoadProfilerSubsystem& profiler = scope.emplaceSubsystem<AssetLoadProfilerSubsystem>();
+        const bool                  bExposed = scope.exposeMember<IAssetLoadObserver>( profiler, profiler.getEngineView() );
+        SW_ASSERT( bExposed );
+        (void)bExposed;
+    } );
 } // namespace sw
