@@ -432,6 +432,7 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
 {
     using PacketKind = NetEndpoint::PacketKind;
     using test::NetTestUtil;
+    SW_EXPECT_LOG( "Net.ServerRefused" ); // 서버가 모든 토큰을 거절하는 시험이라 클라이언트가 거절 경고를 남긴다
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
     CountingRejectAuthenticator authenticator;
