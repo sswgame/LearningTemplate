@@ -76,22 +76,6 @@ SW_TEST_CASE( TaskNodePoolTest, AllocateReturnsDefaultState )
 }
 
 /**
- * @brief [TaskNodePoolTest] 핸들로 정한 우선순위는 태스크 큐의 세 줄로 접힌다 - Highest 는 High, Lowest 는 Low 다
- */
-SW_TEST_CASE( TaskNodePoolTest, HandlePriorityFoldsIntoThreeQueues )
-{
-    unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
-    TaskNode*                pNode = pPool->allocate();
-    {
-        TaskHandle handle{ pNode };
-        SW_EXPECT_TRUE( handle.setPriority( Priority::Highest ).getPriority() == Priority::High );
-        SW_EXPECT_TRUE( handle.setPriority( Priority::Lowest ).getPriority() == Priority::Low );
-        SW_EXPECT_TRUE( handle.setPriority( Priority::Normal ).getPriority() == Priority::Normal );
-    }
-    pNode->release();
-}
-
-/**
  * @brief [TaskNodePoolTest] 한 슬랩의 노드가 모두 다른 주소로 나가고, 돌아온 노드를 새 슬랩보다 먼저 내주며, 다 쓰면 슬랩을 늘린다
  */
 SW_TEST_CASE( TaskNodePoolTest, ReusesReturnedNodeBeforeGrowing )
@@ -165,6 +149,25 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
 
     pSuccessor->release();
     pHidden->release();
+}
+
+/**
+ * @brief [TaskNodePoolTest] 완료 처리를 거치지 않고 돌아온 자식(`clear()` 가 큐에서 꺼내 놓은 노드)은 부모의 참조를 놓는다 - 다음 태스크가 부모를 물려받지 않는다
+ */
+SW_TEST_CASE( TaskNodePoolTest, DeallocateReleasesParentReference )
+{
+    unique_ptr<TaskNodePool> pPool   = make_unique<TaskNodePool>( nullptr );
+    TaskNodePool&            pool    = *pPool;
+    TaskNode*                pParent = pool.allocate();
+    TaskNode*                pChild  = pool.allocate();
+    pParent->retain(); // 본문 안에서 만든 자식이 부모를 잡는 참조(`createTaskNode`)
+    pChild->_pParent = pParent;
+
+    pChild->release();
+    SW_EXPECT_EQUAL( 1, pParent->_refCount.load() );
+    SW_EXPECT_NULL( pChild->_pParent.load() );
+
+    pParent->release();
 }
 
 /**

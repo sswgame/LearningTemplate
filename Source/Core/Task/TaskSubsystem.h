@@ -469,8 +469,7 @@ namespace sw
          * @param continuation 처음으로 끝난 태스크가 나오면 실행할 델리게이트
          * @param affinity 실행할 스레드
          * @return 만든 후속 태스크의 핸들
-         * @note 반환된 후속이 `listTask` 의 태스크보다 먼저 끝나도록 거는 사이클(`후속.runBefore( 태스크 )`)은 검사가 보지 못합니다 — 트리거 → 후속 연결이 후속 목록의 간선이 아닙니다.
-         *       그 까닭과 피하는 법(반환 핸들을 입력의 선행으로 걸지 않는다)은 `TaskHandle::runBefore` 의 경고에 있습니다.
+         * @note 반환된 후속을 입력의 선행으로 거는 간선(`후속.runBefore( 태스크 )`)은 사이클로 거부됩니다(트리거의 숨은 후속을 검사가 따라간다, `TaskHandle::runBefore`).
          */
         TaskHandle whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
@@ -636,6 +635,13 @@ namespace sw
         void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
         /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
         bool waitAllInternal( string_view owner, const Deadline* pDeadline );
+        /**
+         * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitStage( stage, owner )` · 두 `waitAll` 의 몸통).
+         * @details `kStageWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p pDeadline 이 nullptr 면 끝없이 기다리고,
+         *          지나면 false 를 돌려줍니다. @p pendingCount 는 잠들기 직전 확인에도 쓰이므로 완료 쪽의 브로드캐스트와 짝이 맞는 순서로 읽어야 합니다.
+         */
+        template <typename FnPendingCount, typename FnDescribe>
+        bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
         void parkOnJoin( JoinCounter& join, bool bHelpLowQueue );
         /**

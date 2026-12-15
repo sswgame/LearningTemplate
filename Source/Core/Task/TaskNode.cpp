@@ -160,6 +160,10 @@ namespace sw
         pNode->_pAnyOfSuccessor         = nullptr;
         if ( pAnyOfSuccessor != nullptr )
             pAnyOfSuccessor->release();
+        // 완료 처리를 거치지 않고 돌아온 자식(`clear()` 가 큐에서 꺼내 놓은 노드)은 부모의 참조를 아직 쥐고 있다. 놓지 않으면 `allocate` 가 덮어 부모가 샌다.
+        TaskNode* const pParent = pNode->_pParent.exchange( nullptr, std::memory_order_acq_rel );
+        if ( pParent != nullptr )
+            pParent->release();
         pNode->_callable    = std::monostate{};
         pNode->_parentStage = nullptr;
         pNode->setName( {} );

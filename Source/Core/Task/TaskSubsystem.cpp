@@ -47,11 +47,9 @@ namespace sw
             {
                 if ( _helperScratchSlot >= 0 && _pHelperSlotPool != nullptr )
                 {
-                    // 넘쳐서 나눠 쓰던 마지막 슬롯은 다른 스레드도 쓰고 있을 수 있으므로 돌려주지 않는다.
-                    const bool bShared = _pHelperSlotPool->_count.load( std::memory_order_relaxed ) > TaskSubsystem::kMaxHelperThreadCount &&
-                                         _helperScratchSlot == static_cast<int32>( TaskSubsystem::kMaxHelperThreadCount - 1 );
-                    if ( bShared == false )
-                        _pHelperSlotPool->_freeMask.fetch_or( 1u << static_cast<uint32>( _helperScratchSlot ), std::memory_order_acq_rel );
+                    // 슬롯은 나눠 쓰지 않는다(넘치면 `getCurrentThreadScratchSlot` 이 멈춘다).
+                    SW_ASSERT( _helperScratchSlot < static_cast<int32>( TaskSubsystem::kMaxHelperThreadCount ) );
+                    _pHelperSlotPool->_freeMask.fetch_or( 1u << static_cast<uint32>( _helperScratchSlot ), std::memory_order_acq_rel );
                 }
                 _helperScratchSlot = constant::invalid_index::kInt32;
                 _helperSlotOwnerID = 0;
@@ -495,9 +493,8 @@ namespace sw
         const uint32 workerCount = getWorkerCount();
         if ( slotIndex < workerCount )
             return std::as_const( _listWorkerSlot )[slotIndex]->_park._word;
-        uint32 helperIndex = slotIndex - workerCount;
-        if ( helperIndex >= kMaxHelperThreadCount )
-            helperIndex = kMaxHelperThreadCount - 1;
+        const uint32 helperIndex = slotIndex - workerCount;
+        SW_ASSERT( helperIndex < kMaxHelperThreadCount ); // 넘치는 슬롯은 `getCurrentThreadScratchSlot` 이 나눠 주지 않는다
         return _arrHelperWaiter[helperIndex]._word;
     }
 
@@ -1119,28 +1116,12 @@ namespace sw
     {
         if ( stage._pNode == nullptr )
             return;
-        Stopwatch     reportWatch;
-        WaitSpinState spinState{};
-        JoinCounter&  join = stage._pNode->_join;
-        while ( join.getPending() > 0 )
-        {
-            if ( helpOrSpin( spinState, true ) )
-                continue;
-            const Duration elapsed = reportWatch.getElapsed();
-            if ( elapsed >= kStageWaitReport )
-            {
-                // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
-                // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `gv_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
-                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, join.getPending(), kStageWaitReport.toMilliseconds(),
-                                _nodePool->describeFirstUnfinished( stage._pNode ) );
-                reportWatch = Stopwatch{};
-                continue;
-            }
-            // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다 — 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
-            // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽는다.
-            parkOnBroadcast( [&join]()
-            { return join.getPending() > 0; }, MathUtil::max( static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), 1u ), true );
-        }
+        // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
+        const JoinCounter& join   = stage._pNode->_join;
+        StageNode* const   pStage = stage._pNode;
+        (void)waitWithProgressReport( owner, nullptr, [&join]()
+        { return join.getPending(); }, [this, pStage]()
+        { return _nodePool->describeFirstUnfinished( pStage ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
     }
 
     bool TaskSubsystem::isStageComplete( const TaskStageHandle& stage )
@@ -1223,30 +1204,41 @@ namespace sw
 
     bool TaskSubsystem::waitAllInternal( const string_view owner, const Deadline* pDeadline )
     {
-        Stopwatch     reportStopwatch;
+        // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다).
+        return waitWithProgressReport( owner, pDeadline, [this]()
+        { return _activeTaskCount.load( std::memory_order_seq_cst ); }, [this]()
+        { return describeUnfinishedTask(); } );
+    }
+
+    template <typename FnPendingCount, typename FnDescribe>
+    bool TaskSubsystem::waitWithProgressReport( const string_view owner, const Deadline* pDeadline, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished )
+    {
+        Stopwatch     reportWatch;
         WaitSpinState spinState{};
-        while ( _activeTaskCount.load( std::memory_order_acquire ) > 0 )
+        while ( pendingCount() > 0 )
         {
             if ( pDeadline != nullptr && pDeadline->isExpired() )
                 return false;
             if ( helpOrSpin( spinState, true ) )
                 continue;
-            const Duration elapsed = reportStopwatch.getElapsed();
+            const Duration elapsed = reportWatch.getElapsed();
             if ( elapsed >= kStageWaitReport )
             {
-                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, _activeTaskCount.load( std::memory_order_acquire ),
-                                kStageWaitReport.toMilliseconds(), describeUnfinishedTask() );
-                reportStopwatch = Stopwatch{};
+                // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
+                // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `gv_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
+                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, pendingCount(), kStageWaitReport.toMilliseconds(),
+                                describeUnfinished() );
+                reportWatch = Stopwatch{};
                 continue;
             }
-            // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다). 진단 주기와 기한 가운데 이른 쪽에 깬다.
+            // 진단 주기와 기한 가운데 이른 쪽에 깬다.
             Duration parkTime = kStageWaitReport - elapsed;
             if ( pDeadline != nullptr && pDeadline->getRemaining() < parkTime )
                 parkTime = pDeadline->getRemaining();
             // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
             const uint32 parkMilli = MathUtil::max( static_cast<uint32>( parkTime.toMilliseconds() ), 1u );
-            parkOnBroadcast( [this]()
-            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, parkMilli, true );
+            parkOnBroadcast( [&pendingCount]()
+            { return pendingCount() > 0; }, parkMilli, true );
         }
         return true;
     }
@@ -1586,12 +1578,17 @@ namespace sw
         if ( pNode == nullptr )
             return;
 
+        // 워커가 없으면(종료 뒤 제출) 아무 큐도 받지 않는다. 표시 · 참조를 잡기 전에 돌아가야 마지막 핸들이 놓일 때 노드가 풀로 돌아간다(잡은 뒤 돌아가면 샌다).
+        const bool bMainThreadTask = pNode->_affinity == TaskThreadAffinity::MainThread;
+        if ( bMainThreadTask == false && getWorkerCount() == 0 )
+            return;
+
         if ( pNode->_bScheduled.exchange( true, std::memory_order_acq_rel ) )
             return;
 
         pNode->retain(); // 큐가 참조를 하나 잡는다
 
-        if ( pNode->_affinity == TaskThreadAffinity::MainThread )
+        if ( bMainThreadTask )
         {
             _queueMainThread.enqueue( pNode ); // 링이 차면 넘침 목록이 받는다 — 메인이 비우기를 기다리며 양보하지 않는다
             // 이 작업을 실행할 수 있는 것은 메인 스레드뿐이다(`dispatchMainThreadTasks`). 메인이 어느 대기에서든 잠들어 있으면 깨워야
@@ -1599,9 +1596,6 @@ namespace sw
             wakeParkedMainThread();
             return;
         }
-
-        if ( getWorkerCount() == 0 )
-            return;
 
         // 연속 실행은 Normal 만 받는다. High · Low 는 전역 큐의 차례가 계약이다(위에서 메인 전용은 이미 메인 큐로 갔다).
         const bool bContinuationFree = ppContinuation != nullptr && *ppContinuation == nullptr;

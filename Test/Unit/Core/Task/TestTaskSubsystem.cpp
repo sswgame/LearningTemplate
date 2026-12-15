@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskFuture.h"
+#include "Core/Task/TaskNode.h"
 #include "Core/Task/TaskProfileHook.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -1552,6 +1553,77 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
     SW_EXPECT_EQUAL( 3, ranCount.load() );
 
     manager.shutdown();
+}
+
+/**
+ * @brief `부모.runBefore( X )` 뒤 본문 안에서 `X.runBefore( 자식 )` 을 거는 간접 사이클(자식 → 부모 → X → 자식)은 거부되고 `waitAll` 이 멈추지 않는다.
+ * @details X 는 부모 밖에서 만들어 부모의 자손이 아니다. 대상의 조상만 보는 검사는 이 사이클을 놓쳤다. 자식 → 부모를 후속과 같은 간선으로 따라가야 잡힌다.
+ */
+SW_TEST_CASE( TaskManagerTest, IndirectCycleThroughParentIsRejected )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::atomic<int32> rejectedCount{ 0 };
+    sw::atomic<int32> ranCount{ 0 };
+    sw::TaskHandle    outside = manager.emplaceTask( "Outside", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+    { ranCount.fetch_add( 1 ); } ) );
+    sw::TaskHandle    parent;
+    {
+        SW_EXPECT_LOG( "Task.DependencyCycle" ); // child -> parent -> outside -> child must be rejected
+        parent = manager.emplaceTask( "Parent", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+        {
+            sw::TaskHandle child = manager.emplaceTask( "Child", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+            { ranCount.fetch_add( 1 ); } ) );
+            if ( outside.runBefore( child ) == false )
+                rejectedCount.fetch_add( 1 );
+            child.submit();
+        } ) );
+        SW_REQUIRE_TRUE( parent.runBefore( outside ) );
+        outside.submit();
+        parent.submit();
+        manager.waitAll( "TaskManagerTest" );
+        SW_EXPECT_TRUE_MSG( manager.getActiveTaskCount() == 0, "부모를 지나는 간접 사이클이 걸려 waitAll 이 멈췄습니다" );
+    }
+    SW_EXPECT_EQUAL( 1, rejectedCount.load() );
+    SW_EXPECT_EQUAL( 2, ranCount.load() );
+
+    manager.shutdown();
+}
+
+/**
+ * @brief 핸들로 정한 우선순위는 태스크 큐의 세 줄로 접힌다 - Highest 는 High, Lowest 는 Low 다.
+ */
+SW_TEST_CASE( TaskManagerTest, HandlePriorityFoldsIntoThreeQueues )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    {
+        sw::TaskHandle handle = manager.emplaceTask( "Priority", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
+        SW_EXPECT_TRUE( handle.setPriority( sw::Priority::Highest ).getPriority() == sw::Priority::High );
+        SW_EXPECT_TRUE( handle.setPriority( sw::Priority::Lowest ).getPriority() == sw::Priority::Low );
+        SW_EXPECT_TRUE( handle.setPriority( sw::Priority::Normal ).getPriority() == sw::Priority::Normal );
+    } // 제출하지 않은 핸들을 놓으면 취소된 태스크처럼 끝난다
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    manager.shutdown();
+}
+
+/**
+ * @brief 종료 뒤(워커 없음)에 제출한 태스크는 큐 표시 · 큐 참조를 잡지 않는다 - 잡으면 아무 큐도 받지 않아 노드가 풀로 돌아가지 않는다.
+ */
+SW_TEST_CASE( TaskManagerTest, SubmitAfterShutdownDoesNotHoldQueueReference )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    sw::TaskHandle handle = manager.emplaceTask( "Late", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
+    SW_REQUIRE_TRUE( handle.isValid() );
+    manager.clear(); // 강제 정리가 활성 수를 0 으로 놓아야 종료가 제출 안 된 핸들을 기다리지 않는다
+    manager.shutdown();
+    SW_REQUIRE_EQUAL( 0u, manager.getWorkerCount() );
+
+    handle.submit();
+    SW_EXPECT_FALSE( handle.getNode()->_bScheduled.load() );
+    SW_EXPECT_EQUAL( 1, handle.getNode()->_refCount.load() ); // 핸들 몫뿐이다
 }
 
 /**
