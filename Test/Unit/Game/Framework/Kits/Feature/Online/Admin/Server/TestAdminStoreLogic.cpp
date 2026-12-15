@@ -20,10 +20,13 @@ using namespace sw;
 
 namespace
 {
+    constexpr AccountID        kSuper    = 6;
     constexpr AccountID        kOperator = 7;
     constexpr AccountID        kViewer   = 8;
     constexpr AccountID        kPlayer   = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int64            kOperatorMaxGrant = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
+    constexpr int64            kSuperMaxGrant    = 100000;
 
     /** @brief kPlayer 만 있는 계정 이름 색인입니다(대상 계정 확인). */
     class StoreLogicNameIndex final : public IAccountNameIndex
@@ -48,7 +51,9 @@ namespace
     AdminCommand makeAdjust( AccountID adminID, int64 amount, uint64 keyLow )
     {
         AdminCommand command{ test::OpenLedgerPolicy::get() };
-        command._pNameIndex         = &kStoreLogicNameIndex;
+        command._roleLimit._operatorMaxGrant = kOperatorMaxGrant;
+        command._roleLimit._superMaxGrant    = kSuperMaxGrant;
+        command._pNameIndex                  = &kStoreLogicNameIndex;
         command._method             = AdminMethod::AdjustAsset::kID;
         command._adminID            = adminID;
         command._keyHigh            = 1;
@@ -85,11 +90,11 @@ namespace
         return count;
     }
 
-    /** @brief 운영 등급 @p adminID 를 Viewer 로 내립니다(다른 운영자의 강등이 끼어든 것). */
-    void setRoleToViewer( MemoryServiceDatabase& database, AccountID adminID )
+    /** @brief 운영자 @p adminID 의 등급을 @p role 로 내립니다(다른 운영자의 강등이 끼어든 것). */
+    void setRole( MemoryServiceDatabase& database, AccountID adminID, AdminRole role )
     {
         ServiceTransaction transaction;
-        transaction.put( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( adminID ), AdminRoleRecord{ AdminRole::Viewer, {} } );
+        transaction.put( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( adminID ), AdminRoleRecord{ role, {} } );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
     }
 
@@ -100,9 +105,10 @@ namespace
     class InterleavingConnection final : public IServiceStoreConnection
     {
     public:
-        InterleavingConnection( MemoryServiceDatabase& database, AccountID adminID )
+        InterleavingConnection( MemoryServiceDatabase& database, AccountID adminID, AdminRole demotedRole = AdminRole::Viewer )
             : _database{ database }
             , _adminID{ adminID }
+            , _demotedRole{ demotedRole }
         {
         }
 
@@ -116,7 +122,7 @@ namespace
             if ( _cutCount == 0 )
             {
                 ++_cutCount;
-                setRoleToViewer( _database, _adminID );
+                setRole( _database, _adminID, _demotedRole );
             }
             return _database.commit( transaction, pOutInfo );
         }
@@ -124,6 +130,7 @@ namespace
     private:
         MemoryServiceDatabase& _database;
         AccountID              _adminID;
+        AdminRole              _demotedRole;
         int32                  _cutCount{ 0 };
     };
 
@@ -133,6 +140,7 @@ namespace
 
         Fixture()
         {
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
         }
@@ -224,7 +232,7 @@ SW_TEST_CASE( AdminStoreLogicTest, AdjustToUnknownAccountIsRefused )
 SW_TEST_CASE( AdminStoreLogicTest, DemotionBetweenReadAndCommitRefusesTheCommand )
 {
     Fixture reference;
-    setRoleToViewer( reference.database, kOperator ); // 강등만 들어간 저장소 — 지급은 남지 않아야 한다
+    setRole( reference.database, kOperator, AdminRole::Viewer ); // 강등만 들어간 저장소 — 지급은 남지 않아야 한다
     Fixture                fixture;
     AdminReply             reply;
     InterleavingConnection connection( fixture.database, kOperator );
@@ -252,6 +260,23 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorWriteFailsWhenDemotedBeforeCommit )
     SW_EXPECT_TRUE( write.commit( fixture.database ) == ServiceAuditedWriteResult::Forbidden );
     ServiceRecord record;
     SW_EXPECT_TRUE( fixture.database.readRecord( AdminStoreLogic::getRoleTable(), "spring.sale", record ) == ServiceStoreResult::NotFound );
+}
+
+/**
+ * @brief [AdminStoreLogicTest] 등급의 지급 상한은 시도마다 다시 읽은 등급으로 본다 — 읽은 뒤 커밋 전에 Super 에서 Operator 로 내려가면 Operator 상한을 넘는 지급은 Forbidden 이다
+ * @details 변이: 상한을 시도 밖에서 처음 읽은 등급으로 보면 강등된 Super 의 큰 지급이 들어간다.
+ */
+SW_TEST_CASE( AdminStoreLogicTest, DemotedSuperIsHeldToTheOperatorLimit )
+{
+    Fixture                fixture;
+    AdminReply             reply;
+    InterleavingConnection connection( fixture.database, kSuper, AdminRole::Operator );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( fixture.database, kSuper ) );
+
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
+    SW_EXPECT_EQUAL( kOperatorMaxGrant, getGoldOf( fixture.database ) );
 }
 
 SW_TEST_FILE_END()

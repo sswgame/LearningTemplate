@@ -38,16 +38,30 @@ namespace sw
     };
 
     /**
-     * @brief 등급마다 걸 수 있는 기한 있는 제재(채팅 금지 · 정지)의 최대 길이입니다. Super 는 영구 정지까지 걸 수 있어 상한이 없습니다.
-     * @details 상한이 없으면 Operator 가 `INT64_MAX` 까지의 정지로 영구 정지(Super 등급)를 대신한다(감사 O-16). 값은 키트 설정(필수)에서 온다.
+     * @brief 등급마다의 상한입니다. 기한 있는 제재(채팅 금지 · 정지)의 최대 길이와, 명령 하나가 자산 하나에 새로 만들어 내는 양(지급 · GM 우편 첨부)의 최대치입니다.
+     * @details 제재 길이에 상한이 없으면 Operator 가 `INT64_MAX` 까지의 정지로 영구 정지(Super 등급)를 대신한다(감사 O-16). Super 는 영구 정지를 걸 수 있어 제재 길이 상한이 없다.
+     *          지급 상한은 Super 에도 둔다. 오타 한 번이나 털린 GM 계정 하나가 찍어 낼 수 있는 양을 묶는다.
+     *          값은 키트 설정(필수)에서 온다.
      */
-    struct AdminSanctionLimit
+    struct AdminRoleLimit
     {
-        Duration _supportMax{};  ///< Support 가 걸 수 있는 최대 길이(채팅 금지)
-        Duration _operatorMax{}; ///< Operator 가 걸 수 있는 최대 길이(채팅 금지 · 정지)
+        Duration _supportMaxSanction{};  ///< Support 가 걸 수 있는 최대 길이(채팅 금지)
+        Duration _operatorMaxSanction{}; ///< Operator 가 걸 수 있는 최대 길이(채팅 금지 · 정지)
+        int64    _operatorMaxGrant{ 0 }; ///< Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
+        int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
 
-        /** @brief 두 상한이 모두 있으면 true 입니다. */
-        [[nodiscard]] bool isSet() const { return _supportMax > Duration::zero() && _operatorMax > Duration::zero(); }
+        /** @brief 상한이 모두 있으면 true 입니다. */
+        [[nodiscard]] bool isSet() const
+        {
+            return _supportMaxSanction > Duration::zero() && _operatorMaxSanction > Duration::zero() && _operatorMaxGrant > 0 && _superMaxGrant > 0;
+        }
+        /** @brief @p role 이 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다. 지급 명령을 쓸 수 없는 등급은 0 이다. */
+        [[nodiscard]] int64 getMaxGrant( AdminRole role ) const
+        {
+            if ( role >= AdminRole::Super )
+                return _superMaxGrant;
+            return role == AdminRole::Operator ? _operatorMaxGrant : 0;
+        }
     };
 
     /**
@@ -57,7 +71,7 @@ namespace sw
     struct AdminCommand
     {
         const ILedgerPolicy&     _policy;
-        AdminSanctionLimit       _sanctionLimit{};
+        AdminRoleLimit           _roleLimit{};
         AdminRequest             _request{};
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 찾기(접속하지 않은 계정 포함)이다. 계정 키트가 없으면 null 이고 이름 찾기는 UnknownAccount 이다
         AccountID                _adminID{ kInvalidAccountID };

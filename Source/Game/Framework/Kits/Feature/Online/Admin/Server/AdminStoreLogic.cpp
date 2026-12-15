@@ -64,17 +64,18 @@ namespace sw
             }
 
             /**
-             * @brief 등급이 모자란 명령을 거절합니다. 거절 감사 줄(`admin.command.denied`, 대상은 운영자 `gm.<16 진>`)을 남기고 kForbidden 으로 끝낸다.
-             * @details 등급 거절은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
+             * @brief 등급이 허락하지 않는 명령을 거절합니다. 거절 감사 줄(`admin.command.denied`, 대상은 운영자 `gm.<16 진>`)을 남기고 kForbidden 으로 끝낸다.
+             * @details 등급 거절(모자란 등급 · 등급의 상한 · 같거나 높은 등급의 대상)은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
+             * @param pReason 감사 줄 `_after` 에 붙는 거절 갈래(`role` · `role-limit` · `target-role`)
              */
-            static AdminServiceResult refuseForRole( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply )
+            static AdminServiceResult refuseForRole( IServiceStoreConnection& connection, const AdminCommand& command, const utf8* pReason, AdminReply& outReply )
             {
                 ServiceAuditEntry audit;
                 audit._instigator = ServiceAuditLog::makeOperatorInstigator( command._adminID );
                 audit._action     = "admin.command";
                 audit._subject    = audit._instigator;
-                StringBuilder<constant::buffer::kMax32> after;
-                after.appendFormat( "method %#", static_cast<uint32>( command._method ) );
+                StringBuilder<constant::buffer::kMax64> after;
+                after.appendFormat( "method %# %# %#", static_cast<uint32>( command._method ), pReason, makeSubject( command._request._accountID ) );
                 audit._after = string( after.view() );
                 audit._memo  = command._request._memo;
                 audit._time  = command._now;
@@ -157,10 +158,20 @@ namespace sw
                 return AdminResult::Ok;
             }
 
-            static AdminServiceResult stageSanction( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply,
-                                                     ServiceAuditEntry& inoutAudit )
+            /**
+             * @brief 제재를 붙입니다. 대상의 GM 등급이 @p instigatorRole 과 같거나 높으면 거절 감사 줄을 남기고 Forbidden 이다(관리자 위계 — Operator 가 Super 를, 같은 등급끼리 서로를 정지시키지 못한다).
+             * @details 대상 등급은 시도 연결로 읽어 커밋 조건이 된다. 읽은 뒤 대상이 승격되면 다시 읽고 거절한다. 같은 등급의 제재 · 해제는 윗 등급이나 등급 회수(SetRole) 뒤에 한다.
+             */
+            static AdminServiceResult stageSanction( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
+                                                     AdminReply& outReply, ServiceAuditEntry& inoutAudit )
             {
-                const AdminRequest&  request = command._request;
+                const AdminRequest& request       = command._request;
+                AdminRole           targetRole    = AdminRole::None;
+                uint64              targetVersion = 0;
+                if ( AdminStoreLogic::readRole( connection, request._accountID, targetRole, targetVersion ) != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                if ( targetRole != AdminRole::None && targetRole >= instigatorRole )
+                    return refuseForRole( connection, command, "target-role", outReply );
                 ServiceSanctionState state;
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
@@ -256,8 +267,50 @@ namespace sw
             {
                 if ( role >= AdminRole::Super || command._request._until <= command._now )
                     return true;
-                const Duration maxLength = role == AdminRole::Support ? command._sanctionLimit._supportMax : command._sanctionLimit._operatorMax;
+                const Duration maxLength = role == AdminRole::Support ? command._roleLimit._supportMaxSanction : command._roleLimit._operatorMaxSanction;
                 return command._request._until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
+            }
+
+            /**
+             * @brief 명령이 자산 하나에 새로 만들어 내는 양이 @p role 의 지급 상한 안이면 true 입니다. 회수는 양을 만들지 않아 보지 않는다.
+             * @details 우편(SendMail · BulkMail · CreateCampaign)은 같은 자산의 첨부를 더해 본다. 첨부 여럿으로 나눠 상한을 넘지 못하게 한다. 일괄 우편 · 캠페인의 상한은 받는 사람 하나의 몫이다.
+             *          합은 상한을 넘기 전에 멈추므로 넘치지 않는다.
+             */
+            static bool isGrantWithinLimit( const AdminCommand& command, AdminRole role )
+            {
+                const AdminRequest& request  = command._request;
+                const int64         maxGrant = command._roleLimit.getMaxGrant( role );
+                switch ( command._method )
+                {
+                    case AdminMethod::AdjustAsset::kID:
+                        return request._amount <= maxGrant;
+                    case AdminMethod::SendMail::kID:
+                    case AdminMethod::BulkMail::kID:
+                    case AdminMethod::CreateCampaign::kID:
+                        break;
+                    default:
+                        return true;
+                }
+                for ( const ServiceMailAttachment& attachment : request._listAttachment )
+                {
+                    int64 total = 0;
+                    for ( const ServiceMailAttachment& sameAsset : request._listAttachment )
+                    {
+                        if ( sameAsset._assetID != attachment._assetID || sameAsset._amount <= 0 )
+                            continue;
+                        if ( sameAsset._amount > maxGrant - total )
+                            return false;
+                        total += sameAsset._amount;
+                    }
+                }
+                return true;
+            }
+
+            /** @brief 명령이 @p role 의 상한(제재 길이 · 지급 양) 안이면 true 입니다. */
+            static bool isWithinRoleLimit( const AdminCommand& command, AdminRole role )
+            {
+                const bool bSanctionOk = command._method != AdminMethod::SetSanction::kID || isSanctionWithinLimit( command, role );
+                return bSanctionOk && isGrantWithinLimit( command, role );
             }
 
             /** @brief 대상 계정 @p accountID 가 있는지 계정 키트의 이름 색인으로 봅니다. 색인이 없으면 확인할 수 없어 Unavailable 이다(오타 계정에 재화가 Ok 로 들어가지 않게). */
@@ -301,7 +354,8 @@ namespace sw
                 }
             }
 
-            static AdminServiceResult stageEffect( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply )
+            static AdminServiceResult stageEffect( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
+                                                   AdminReply& outReply )
             {
                 const AdminRequest&      request = command._request;
                 const AdminServiceResult checked = validateTargets( connection, command );
@@ -322,7 +376,7 @@ namespace sw
                     }
                     case AdminMethod::SetSanction::kID:
                     {
-                        staged = stageSanction( connection, command, inoutTransaction, outReply, audit );
+                        staged = stageSanction( connection, command, instigatorRole, inoutTransaction, outReply, audit );
                         break;
                     }
                     case AdminMethod::SendMail::kID:
@@ -560,11 +614,9 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind );
         if ( required == AdminRole::Count || role < required )
-            return AdminStoreLogicInternal::refuseForRole( connection, command, outReply );
+            return AdminStoreLogicInternal::refuseForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( command._method == AdminMethod::SetSanction::kID && AdminStoreLogicInternal::isSanctionWithinLimit( command, role ) == false )
-            return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kForbidden ) ); // 등급의 최대 길이를 넘는 제재는 윗 등급의 일이다
         if ( AdminMethod::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
         if ( command._method == AdminMethod::LookupAccount::kID )
@@ -593,7 +645,10 @@ namespace sw
             if ( readRole( attempt, command._adminID, attemptRole, attemptVersion ) != ServiceStoreResult::Ok )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
             if ( attemptRole < required )
-                return AdminStoreLogicInternal::refuseForRole( attempt, command, outReply );
+                return AdminStoreLogicInternal::refuseForRole( attempt, command, "role", outReply );
+            // 등급의 상한(제재 길이 · 지급 양)도 이 시도의 등급으로 본다. 시도 밖의 등급으로 보면 그사이 강등된 Super 의 큰 지급이 Operator 로 들어간다.
+            if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
+                return AdminStoreLogicInternal::refuseForRole( attempt, command, "role-limit", outReply );
             vector<uint8>            listStoredReply;
             const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )
@@ -610,7 +665,7 @@ namespace sw
 
             AdminReply               attemptReply;
             ServiceTransaction       transaction;
-            const AdminServiceResult staged = AdminStoreLogicInternal::stageEffect( attempt, command, transaction, attemptReply );
+            const AdminServiceResult staged = AdminStoreLogicInternal::stageEffect( attempt, command, attemptRole, transaction, attemptReply );
             if ( staged != AdminResult::Ok )
             {
                 outReply = attemptReply;

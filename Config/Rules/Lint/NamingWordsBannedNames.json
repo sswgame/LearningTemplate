@@ -397,7 +397,7 @@
     "ModelImportConfig::loadFromJSONString": "ModelImportConfig::load( text, SerializeFormat::JSON ) — 형식은 함수 이름이 아니라 인자로 가른다",
     "TextureImportConfig::loadFromJSONString": "TextureImportConfig::load( text, SerializeFormat::JSON ) — 형식은 함수 이름이 아니라 인자로 가른다",
     "kMaterialColorParameter": "MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ) — 여러 셰이더가 함께 쓰는 머티리얼 칸 이름은 표준 칸 표 하나에 둔다",
-    "findSharedRuleName":"TextureImportConfig::isSharedSource — 공유 원본 폴더 이름은 자리만 가르고 규칙을 고르지 않는다. 쓰임은 .meta 의 kind 가 선언한다",
+    "findSharedRuleName": "TextureImportConfig::isSharedSource — 공유 원본 폴더 이름은 자리만 가르고 규칙을 고르지 않는다. 쓰임은 .meta 의 kind 가 선언한다",
     "_listNormalRoughnessSuffix": "TextureImportRule::_normalRoughnessSource — 노멀 거칠기 짝은 원본 .meta 에 파일 이름으로 선언한다(이름 조각으로 짓지 않는다)",
     "RenderPipelineAsset::loadFromXMLFile": "RenderPipelineAsset::load( assetID, SerializeFormat::XML ) — 형식은 함수 이름이 아니라 인자로 가른다",
     "RenderFeatureAsset::loadFromXMLFile": "RenderFeatureAsset::load( assetID, SerializeFormat::XML ) — 형식은 함수 이름이 아니라 인자로 가른다",
@@ -8057,6 +8057,10 @@
     "resetPassCbRing": "resetEngineCbRing — 세 엔진 상수 버퍼의 슬롯 링",
     "ConditionNumberArgument": "ConditionChanceArgument — chance 하나만 쓰는 칸이고 범위(0~1)를 가진다 — 일반 수 칸 이름으로 두면 다른 조건이 그 범위를 물려받는다(2026-12-13)",
     "collect_upper_layer_guards": "collect_layer_guards — 층 가드는 층마다 그 층의 헤더만 담는다(위 층 헤더 전부를 복사하지 않는다)",
+    "AdminSanctionLimit": "AdminRoleLimit — 등급별 상한(제재 길이 · 지급 수량)을 한 형식에 둔다",
+    "_sanctionLimit": "_roleLimit — 등급별 상한(제재 길이 · 지급 수량)을 한 칸에 둔다",
+    "_supportMax": "_supportMaxSanction — 등급별 상한 형식에 지급 상한이 함께 들어 무엇의 상한인지 이름에 적는다",
+    "_operatorMax": "_operatorMaxSanction — 등급별 상한 형식에 지급 상한이 함께 들어 무엇의 상한인지 이름에 적는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

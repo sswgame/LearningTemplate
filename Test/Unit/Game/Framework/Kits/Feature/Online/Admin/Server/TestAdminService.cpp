@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -26,15 +28,20 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID        kSuper    = 6;
-    constexpr AccountID        kOperator = 7;
-    constexpr AccountID        kViewer   = 8;
-    constexpr AccountID        kPlayer   = 99;
+    constexpr AccountID        kSuper         = 6;
+    constexpr AccountID        kOperator      = 7;
+    constexpr AccountID        kViewer        = 8;
+    constexpr AccountID        kSupport       = 10; ///< 이 아래 셋은 이름 색인이 아는 GM 계정이다(제재 대상이 될 수 있다)
+    constexpr AccountID        kOtherOperator = 11;
+    constexpr AccountID        kOtherSuper    = 12;
+    constexpr AccountID        kPlayer        = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kDay = Duration::fromSeconds( constant::time::kSecondsPerDay );
 
     constexpr Duration kSupportMaxSanction  = kDay; ///< 등급별 제재 최대 길이(키트 설정 값)
     constexpr Duration kOperatorMaxSanction = 30 * kDay;
+    constexpr int64    kOperatorMaxGrant    = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
+    constexpr int64    kSuperMaxGrant       = 100000;
 
     /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 지급 상한은 AdminStoreLogicTest 가 본다. */
     const ILedgerPolicy& getOpenLedgerPolicy()
@@ -69,7 +76,7 @@ namespace
         bool isAccountOnline( AccountID accountID ) const override { return accountID == kPlayer; }
     };
 
-    /** @brief "player" 와 kPlayer 만 아는 이름 색인입니다. */
+    /** @brief "player" 와 kPlayer, 대상이 되는 GM 계정(kSuper · kSupport · kOtherOperator · kOtherSuper)만 아는 이름 색인입니다. kOperator 는 모른다. */
     class FakeNameIndex final : public IAccountNameIndex
     {
     public:
@@ -83,7 +90,8 @@ namespace
 
         ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
         {
-            if ( accountID != kPlayer )
+            const bool bKnown = accountID == kPlayer || accountID == kSuper || accountID == kSupport || accountID == kOtherOperator || accountID == kOtherSuper;
+            if ( bKnown == false )
                 return ServiceStoreResult::NotFound;
             outIdentity._accountID = accountID;
             return ServiceStoreResult::Ok;
@@ -217,9 +225,14 @@ namespace
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSupport, AdminRole::Support, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOtherOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOtherSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
             AdminServiceDesc settings;
-            settings._sanctionLimit._supportMax  = kSupportMaxSanction;
-            settings._sanctionLimit._operatorMax = kOperatorMaxSanction;
+            settings._roleLimit._supportMaxSanction  = kSupportMaxSanction;
+            settings._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
+            settings._roleLimit._operatorMaxGrant    = kOperatorMaxGrant;
+            settings._roleLimit._superMaxGrant       = kSuperMaxGrant;
             if ( bPorts )
             {
                 settings._pDirectory           = &_directory;
@@ -282,6 +295,38 @@ namespace
         request._sanctionKind = kind;
         request._until        = until;
         return request;
+    }
+
+    /** @brief 운영자 @p adminID 의 거절 감사 줄(`admin.command.denied`) 수입니다. */
+    int32 countDeniedOf( MemoryServiceDatabase& database, AccountID adminID )
+    {
+        vector<ServiceAuditEntry>               listEntry;
+        string                                  nextCursor;
+        StringBuilder<constant::buffer::kMax32> subjectPrefix;
+        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeOperatorInstigator( adminID ) );
+        SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
+        int32 count = 0;
+        for ( const ServiceAuditEntry& entry : listEntry )
+        {
+            if ( entry._action == "admin.command.denied" )
+                ++count;
+        }
+        return count;
+    }
+
+    int64 readGoldOf( MemoryServiceDatabase& database, AccountID accountID )
+    {
+        LedgerBalance balance;
+        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
+        return balance._amount;
+    }
+
+    ServiceMailAttachment makeAttachment( const utf8* pAssetID, int64 amount )
+    {
+        ServiceMailAttachment attachment;
+        attachment._assetID = LedgerAssetID::parseOrEmpty( pAssetID );
+        attachment._amount  = amount;
+        return attachment;
     }
 } // namespace
 
@@ -581,6 +626,110 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     MetricRegistry        metricRegistry;
     AdminService          service;
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), AdminServiceDesc{}, metricRegistry ) );
+
+    AdminServiceDesc sanctionOnly; // 제재 길이만 있고 지급 상한이 없으면 서지 않는다
+    sanctionOnly._roleLimit._supportMaxSanction  = kSupportMaxSanction;
+    sanctionOnly._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), sanctionOnly, metricRegistry ) );
+}
+
+/**
+ * @brief [AdminServiceTest] 관리자 위계: 대상의 GM 등급이 같거나 높으면 제재를 거절한다(Forbidden, 거절 감사 줄, 제재 · 세션 그대로). 낮은 등급과 플레이어는 된다
+ * @details 변이: 대상 등급을 보지 않던 때는 Operator 가 Super 와 다른 Operator 를 정지시켰다.
+ */
+SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
+{
+    AdminFixture           rig;
+    const UnixMilliseconds until = kNow + kDay;
+    for ( const AccountID target : { kSuper, kOtherOperator } )
+    {
+        AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, until );
+        request._accountID   = target;
+        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
+        ServiceSanctionState state;
+        SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
+    }
+    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+    AdminRequest superOnSuper = makeSanction( ServiceSanctionKind::Ban, until );
+    superOnSuper._accountID   = kOtherSuper;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kSuper ) );
+    SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
+
+    AdminRequest onSupport = makeSanction( ServiceSanctionKind::Suspend, until );
+    onSupport._accountID   = kSupport;
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, onSupport )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, until ) )._serviceResult == AdminResult::Ok );
+    AdminRequest superOnOperator = makeSanction( ServiceSanctionKind::Suspend, until );
+    superOnOperator._accountID   = kOtherOperator;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnOperator )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 3 ), rig._sessions._listRevoked.size() );
+}
+
+/**
+ * @brief [AdminServiceTest] 지급 상한: 등급의 상한을 넘는 지급은 Forbidden 이고 잔액은 그대로이며 거절 감사 줄이 남는다. 상한까지는 되고, Super 상한이 더 크며, 회수는 상한을 보지 않는다
+ * @details 변이: 상한이 없던 때는 Operator 가 명령 하나로 원하는 만큼 찍어 냈다.
+ */
+SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
+{
+    AdminFixture rig;
+    AdminRequest grant = makeRequest();
+    grant._accountID   = kPlayer;
+    grant._assetID     = LedgerAssetID::parseOrEmpty( "cur.gold" );
+    grant._amount      = kOperatorMaxGrant + 1;
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 0 ), readGoldOf( rig._database, kPlayer ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_TRUE( rig._balances._listAccount.empty() );
+
+    grant._amount = kOperatorMaxGrant;
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    grant._amount = kOperatorMaxGrant + 1;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    grant._amount = kSuperMaxGrant + 1;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 2 * kOperatorMaxGrant + 1, readGoldOf( rig._database, kPlayer ) );
+
+    grant._amount = -( kOperatorMaxGrant + 1 );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( kOperatorMaxGrant, readGoldOf( rig._database, kPlayer ) );
+}
+
+/**
+ * @brief [AdminServiceTest] GM 우편 첨부 상한: 같은 자산의 첨부를 더해 본다(둘로 나눠도 Forbidden), 다른 자산은 따로이고, 일괄 우편도 받는 사람마다 같은 상한이다
+ * @details 변이: 첨부마다 따로 보면 상한 바로 아래 첨부 8 개로 상한의 8 배를 보낸다.
+ */
+SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
+{
+    AdminFixture rig;
+    const int64  half = kOperatorMaxGrant / 2 + 1;
+    AdminRequest mail = makeRequest();
+    mail._accountID   = kPlayer;
+    mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
+    mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
+
+    mail._listAttachment[1] = makeAttachment( "cur.gem", half );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
+
+    AdminRequest bulk = makeRequest();
+    bulk._batchID     = 7;
+    bulk._listAccountID.push_back( kPlayer );
+    bulk._listAttachment.push_back( makeAttachment( "cur.gold", kSuperMaxGrant + 1 ) );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
+    bulk._listAttachment[0]._amount = kSuperMaxGrant;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
+}
+
+/** @brief [AdminServiceTest] 제재 길이 상한을 넘는 거절도 거절 감사 줄을 남긴다(등급 거절은 모두 감사에 남는다) */
+SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
+{
+    AdminFixture rig;
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
 }
 
 SW_TEST_FILE_END()

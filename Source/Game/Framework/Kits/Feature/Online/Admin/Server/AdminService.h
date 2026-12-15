@@ -44,7 +44,7 @@ namespace sw
         IServerDirectoryControl* _pDirectoryControl{ nullptr };    ///< 점검과 공지 명령을 넘긴다. 서버 디렉터리 키트가 없으면 null 이고 그 명령은 Unavailable 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 지급과 회수로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이고 알리지 않는다
         ILiveEventControl*       _pLiveEventControl{ nullptr };    ///< 라이브 이벤트 명령을 넘긴다. 라이브 운영 키트가 없으면 null 이고 그 명령은 Unavailable 이다
-        AdminSanctionLimit       _sanctionLimit{};                 ///< 필수 — 등급마다 기한 있는 제재의 최대 길이(키트 설정). 없으면 `initialize` 가 거절한다
+        AdminRoleLimit           _roleLimit{};                     ///< 필수 — 등급마다 제재 최대 길이와 지급 최대 양(키트 설정). 없으면 `initialize` 가 거절한다
     };
 } // namespace sw
 
@@ -77,7 +77,7 @@ namespace sw
         AdminService& operator=( const AdminService& ) = delete;
 
         /**
-         * @brief 제재 상한이 없으면 false 를 반환합니다.
+         * @brief 등급별 상한(`AdminRoleLimit`)이 없으면 false 를 반환합니다.
          * @param ledgerPolicy 지급이 볼 계정 상한이다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 GM 지급이 카탈로그 상한을 넘긴다.
          */
         [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings, MetricRegistry& metricRegistry );
