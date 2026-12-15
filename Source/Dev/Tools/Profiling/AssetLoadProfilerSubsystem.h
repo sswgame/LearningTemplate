@@ -1,6 +1,7 @@
 /**
  * @file AssetLoadProfilerSubsystem.h
- * @brief 에셋 로딩 프로파일러 — 에셋 하나를 읽을 때 IO · 해석 · GPU 올리기 시간, 바이트, 동기 · 비동기를 모아 종류별 표와 가장 느린 로드를 냅니다.
+ * @brief 에셋 로딩 프로파일러 — 로더가 잰 로드(`AssetLoadScope`)를 모아 종류별 표와 가장 느린 로드를 냅니다.
+ * @details 엔진 창구 `IAssetLoadObserver` 에 걸린다. DevTools 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 로더가 시계를 읽지 않는다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -15,35 +16,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/Time/TimePoint.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    /** @brief 로드 한 번의 단계입니다. 단계를 나눌 수 없는 로더(파일을 읽으며 해석한다)는 `IO` 하나에 모두 적습니다. */
-    ENUM()
-    enum class AssetLoadPhase : uint8
-    {
-        IO = 0, ///< 파일 · 팩에서 바이트를 읽는다
-        Decode, ///< 바이트를 객체로 푼다(XML · 메시 · 텍스처 머리)
-        Upload, ///< GPU 자원을 만들고 올린다
-        Count
-    };
-
-    /** @brief 로드 한 번의 기록입니다. */
-    struct SW_API AssetLoadRecord
-    {
-        string                            _path{};
-        hashed_string                     _kind{}; ///< "Texture" · "Mesh" · "Material" · "Prefab" · "Scene" …
-        EnumArray<AssetLoadPhase, uint64> _arrPhaseNanos{};
-        uint64                            _bytes{ 0 };
-        uint8                             _bAsync{ SW_FALSE }; ///< 워커 스레드에서 읽었다(스트리밍 · 비동기 씬)
-        uint8                             _bSucceeded{ SW_TRUE };
-
-        uint64 computeTotalNanos() const;
-    };
-} // namespace sw
+#include "Engine/Asset/AssetLoadScope.h"
 
 namespace sw
 {
@@ -64,16 +38,14 @@ namespace sw
 {
     /**
      * @class AssetLoadProfilerSubsystem
-     * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(Engine.dll 안이라 모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.
-     * @details 엔진 범위를 세우지 않는 호스트(도구)에는 이 서비스가 없고, 그때 `AssetLoadScope` 는 아무것도 재지 않는다.
-     *          로더가 `AssetLoadScope` 를 열면 단계마다 시간이 측정되고, 닫힐 때 여기 넘어온다. 여기서:
+     * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.
+     * @details 로더가 `AssetLoadScope` 를 열면 단계마다 시간이 측정되고, 닫힐 때 엔진 창구를 거쳐 여기 넘어온다. 여기서:
      *          - 종류별 누적(수 · 바이트 · 단계별 시간 · 가장 긴 로드 · 비동기 수 · 실패 수)
      *          - 가장 느린 로드 `kSlowestCount` 개(경로 · 단계별 시간)
      *          - 엔진 프레임 프로파일러가 있으면 `Asset.<종류>.<단계>` 구간 · `Asset.Bytes` 카운터에도 더한다(`frame breakdown` 표에 로딩이 보인다).
-     *          `-gv_assetLoadProfile=0` 이면 아무것도 모으지 않는다. 보고는 `report`(개발 도구가 `-gv_assetLoadReport=1` 이면 엔진 종료 때 부른다 — `ProfilerLaunchSubsystem`).
-     *          언리얼 Insights 의 LoadTimeProfiler(패키지마다 IO · 직렬화 시간) · 유니티 프로파일러의 Loading 마커와 같은 자리입니다.
+     *          `-gv_assetLoadProfile=0` 이면 아무것도 모으지 않는다. 보고는 `report`(`-gv_assetLoadReport=1` 이면 엔진 종료 때 `ProfilerLaunchSubsystem` 이 부른다).
      */
-    class SW_API AssetLoadProfilerSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API AssetLoadProfilerSubsystem final : public Subsystem
     {
     public:
         static constexpr uint32      kSlowestCount           = 16;
@@ -89,7 +61,7 @@ namespace sw
         bool isEnabled() const;
         /** @brief 기록을 켜거나 끕니다(`-gv_assetLoadProfile` 을 바꾸고 사본도 다시 뜬다). 게임 스레드 전용입니다. */
         void setEnabled( bool bEnabled );
-        /** @brief 사본을 지금 변수 값으로 다시 뜹니다. 게임 스레드 전용(Debug 단언) — 기동 때와 프레임마다 엔진이 부른다(`Engine::updateFrameSubsystems`). */
+        /** @brief 사본을 지금 변수 값으로 다시 뜹니다. 게임 스레드 전용(Debug 단언) — 기동 때와 프레임마다 개발 도구가 부른다(`DevToolsHostSubsystem::onFrameBegin`). */
         void refreshEnabled();
         /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
         void submit( const AssetLoadRecord& record );
@@ -120,6 +92,8 @@ namespace sw
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
         void report( const utf8* pTitle ) const;
         void reset();
+        /** @brief 엔진 창구(`IAssetLoadObserver`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
+        IAssetLoadObserver& getEngineView() { return _engineView; }
 
     private:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */
@@ -129,6 +103,25 @@ namespace sw
             EnumArray<AssetLoadPhase, uint32> _arrProfilerSlot{};
         };
 
+        /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
+        class EngineView final : public IAssetLoadObserver
+        {
+        public:
+            explicit EngineView( AssetLoadProfilerSubsystem& owner )
+                : _owner{ owner }
+            {
+            }
+
+            bool isRecording() const override { return _owner.isEnabled(); }
+            void submit( const AssetLoadRecord& record ) override { _owner.submit( record ); }
+            void recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds ) override { _owner.recordSyncLoad( pKind, path, elapsedNanoseconds ); }
+            void setSceneUpdateActive( bool bActive ) override { _owner.setSceneUpdateActive( bActive ); }
+
+        private:
+            AssetLoadProfilerSubsystem& _owner;
+        };
+
+    private:
         mutable mutex                          _mutex;
         vector<KindEntry> _listKind            SW_GUARDED_BY( _mutex );
         vector<AssetLoadRecord> _listSlowest   SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
@@ -137,45 +130,8 @@ namespace sw
         unordered_set<string> _setSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
         atomic<uint8>                          _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
         atomic<uint8>                          _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
+        EngineView                             _engineView;
 
         SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional );
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class AssetLoadScope
-     * @brief 로드 한 번을 측정합니다. 열 때 `IO` 단계가 시작되고, `beginPhase` 가 앞 단계를 닫고 다음을 열며, 닫힐 때 마지막 단계를 닫고 기록을 넘긴다.
-     * @code
-     *     AssetLoadScope scope( "Texture", path );
-     *     // 파일 읽기
-     *     scope.beginPhase( AssetLoadPhase::Upload );
-     *     // GPU 올리기
-     *     scope.setBytes( byteCount );
-     *     scope.setSucceeded();
-     * @endcode
-     *          메인 스레드가 아닌 곳에서 열리면 비동기로 적는다. 꺼져 있으면 시계를 읽지 않는다.
-     */
-    class SW_API AssetLoadScope
-    {
-    public:
-        AssetLoadScope( const utf8* pKind, string_view path );
-        ~AssetLoadScope();
-
-        AssetLoadScope( const AssetLoadScope& )            = delete;
-        AssetLoadScope& operator=( const AssetLoadScope& ) = delete;
-
-        void beginPhase( AssetLoadPhase phase );
-        void setBytes( uint64 bytes ) { _record._bytes = bytes; }
-        /** @brief 로드가 성공했습니다. 부르지 않고 닫히면 실패로 적힌다(실패 길마다 적지 않아도 된다). */
-        void setSucceeded() { _record._bSucceeded = SW_TRUE; }
-
-    private:
-        AssetLoadProfilerSubsystem* _pProfiler; ///< 서비스가 없으면(엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
-        AssetLoadRecord             _record;
-        MonotonicNanoseconds        _phaseStart;
-        AssetLoadPhase              _phase;
-        uint8                       _bActive;
     };
 } // namespace sw

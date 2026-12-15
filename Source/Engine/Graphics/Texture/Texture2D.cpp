@@ -5,7 +5,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"

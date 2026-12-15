@@ -10,20 +10,17 @@
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -203,62 +200,4 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &tryGetCameraDrawnAspect, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
-} // namespace sw
-
-// Engine/Behavior/ActionRegistry.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    namespace
-    {
-        struct ActionTraceWatchesInternal
-        {
-            static constexpr uint32 kSectionLines = 24; ///< 섹션 하나가 쓰는 줄의 상한
-
-            /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
-            static DevCommandResult runTrace( const vector<string>& listArgument )
-            {
-                if ( listArgument[0] == "clear" )
-                {
-                    ActionTrace::clear();
-                    return DevCommandReply::ok( "action.trace cleared" );
-                }
-                bool bEnabled = false;
-                if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
-                    return DevCommandFailure::invalidArguments();
-                ActionTrace::setEnabled( bEnabled );
-                return DevCommandReply::ok( bEnabled ? "action.trace on" : "action.trace off" );
-            }
-
-            /** @brief HUD 섹션 `action` — 최근 동작 호출(늦은 것부터): 이름 · 결과 · 시작/중단. */
-            static void writeSection( DebugHUDSectionWriter& writer )
-            {
-                if ( ActionTrace::isEnabled() == false )
-                {
-                    writer.addLine( "trace", "off (action.trace on)" );
-                    return;
-                }
-                vector<ActionTraceEntry> listEntry;
-                ActionTrace::collect( listEntry );
-                if ( listEntry.empty() )
-                    writer.addLine( "trace", "on, no call yet" );
-                uint32 lineCount = 0;
-                for ( auto it = listEntry.rbegin(); it != listEntry.rend() && lineCount < kSectionLines; ++it, ++lineCount )
-                {
-                    StringBuilder<constant::buffer::kMax128> value;
-                    value.appendFormat( "%# %#", it->_arrName, getEnumName( it->_result ) );
-                    if ( it->_bAborted == SW_TRUE )
-                        value.append( " (aborted)" );
-                    else if ( it->_bJustStarted == SW_TRUE )
-                        value.append( " (started)" );
-                    fixed_string<constant::buffer::kMax32> label;
-                    label.assignFormat( "#%#", it->_sequence );
-                    writer.addLine( label, value.view() );
-                }
-            }
-        };
-    } // namespace
-
-    SW_DEV_COMMAND( ActionTraceCommand, "action.trace", "action.trace on|off|clear",
-                    "Record every game action call (dialogue, schedule, reward, behavior tree) for the action debugger (hud.print action)", &ActionTraceWatchesInternal::runTrace );
-    SW_DEBUG_HUD_SECTION( action, "action", "Action calls", 260, DebugHUDSectionFlag::kNone, &ActionTraceWatchesInternal::writeSection );
 } // namespace sw

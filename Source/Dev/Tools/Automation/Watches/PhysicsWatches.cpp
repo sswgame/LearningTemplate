@@ -234,29 +234,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &tryGetClothHeight<false>, true, false, Simulation );
 } // namespace sw
 
-// Engine/Physics/Component/CharacterControllerComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    namespace
-    {
-        struct CharacterControllerHistoryWatchesInternal
-        {
-            /** @brief `movement.history on|off` — 캐릭터 이동 디버거(HUD 섹션 `movement`)의 스텝 기록. */
-            static DevCommandResult runHistory( const vector<string>& listArgument )
-            {
-                bool bEnabled = false;
-                if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
-                    return DevCommandFailure::invalidArguments();
-                CharacterControllerComponent::setStepHistoryEnabled( bEnabled );
-                return DevCommandReply::ok( bEnabled ? "movement.history on" : "movement.history off" );
-            }
-        };
-    } // namespace
-
-    SW_DEV_COMMAND( MovementHistory, "movement.history", "movement.history on|off",
-                    "Record the last character controller steps (request, result) for the movement debugger (hud.print movement)", &CharacterControllerHistoryWatchesInternal::runHistory );
-} // namespace sw
-
 namespace sw
 {
     namespace

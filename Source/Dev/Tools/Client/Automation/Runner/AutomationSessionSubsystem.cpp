@@ -101,7 +101,7 @@ namespace sw
      * @details 그리기 · 사진 · 판정은 매 프레임 그대로이고 내보내기(DWM 합성 · VSync 대기)만 준다. 표시 경로를 보는 시나리오(`present="true"`)는 늘 매 프레임이다.
      *          게임 시간 배율(`gv_timeScale`)은 프레임마다 흘리는 시간을 바꿔 대기 프레임 · 골든이 달라지므로 배속으로 쓰지 않는다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 시간은 고정하고 루프만 빨리 돈다).
      */
-    SW_GLOBAL_VARIABLE( int32, gv_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
     /**
      * @brief `-gv_scenarioResultHoldFrames=<N>`: 창이 보이는 실행은 체인이 끝난 뒤 N 프레임 동안 끝 결과를 남기고 종료한다(0 = 바로 종료). 무인 숨김 실행은 늘 바로 끝낸다.
      * @details 판정 · 보고는 끝난 뒤라 결과를 바꾸지 않는다. 언리얼 Gauntlet 이 테스트 끝 상태를 화면에 남기고 세션을 닫는 것과 같은 자리다.

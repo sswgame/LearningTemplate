@@ -196,7 +196,7 @@ namespace sw
         bool bDone            = false;
         for ( const GameActionCall& call : _listEnterCall )
         {
-            // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 추적(ActionTrace)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
+            // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 동작 추적(`action.trace`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
             const ActionResult result = call.invoke( actionContext );
             bDone                     = bDone || result != ActionResult::Failed;
         }
