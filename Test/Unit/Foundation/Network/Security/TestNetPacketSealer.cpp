@@ -45,6 +45,19 @@ namespace
         void       update( MonotonicNanoseconds now ) override { _pCurrent->update( now ); }
     };
 
+    /** @brief 모든 토큰을 거절하고 불린 횟수를 셉니다. 거절된 응답을 되풀이해도 증명 확인을 다시 하지 않는지 본다. */
+    class CountingRejectAuthenticator final : public INetConnectAuthenticator
+    {
+    public:
+        int32 _callCount{ 0 };
+
+        bool findSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override
+        {
+            ++_callCount;
+            return false;
+        }
+    };
+
     struct NetPacketSealerTestInternal
     {
         /** @brief 키 교환 · HKDF · AEAD 를 켭니다. 나머지 연산은 쓰이지 않는다. */
@@ -409,6 +422,66 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval.toSeconds() ) + 1 );
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
     SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Disconnect ).size() <= payload.size() );
+}
+
+/**
+ * @brief [NetPacketSealerTest] 거절된 챌린지 응답도 챌린지를 쓴다. 같은 응답을 되풀이하면 증명 확인 · 키 교환 없이 같은 거절만 받고, 새로 붙으면(새 챌린지) 다시 확인한다
+ * @details 변이: 챌린지를 슬롯을 열 때만 쓰면 되풀이마다 인증기가 불려 호출 수가 6 이 된다.
+ */
+SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
+{
+    using PacketKind = NetEndpoint::PacketKind;
+    using test::NetTestUtil;
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    CountingRejectAuthenticator authenticator;
+    NetEndpointDesc             settings;
+    settings._debugHold                      = NetDebugHold::Off;
+    settings._security._mode                 = NetSecurityMode::Encrypted;
+    settings._security._pProvider            = &provider;
+    NetEndpointDesc serverSettings           = settings;
+    serverSettings._security._pAuthenticator = &authenticator;
+    LoopbackNetwork          network;
+    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
+    test::RecordingTransport clientTransport( pClient );
+    NetEndpoint              server;
+    NetEndpoint              client;
+    SW_REQUIRE_TRUE( server.initialize( &serverTransport, serverSettings ) );
+    SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
+    SW_REQUIRE_TRUE( server.listen() );
+    NetConnectCredentials credentials;
+    credentials._arrToken[0] = 0x42;
+    credentials._tokenSize   = 8;
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
+    const auto           run  = [&]( int32 frameCount )
+    {
+        for ( int32 frame = 0; frame < frameCount; ++frame )
+        {
+            time += Duration::fromSeconds( 1 ) / 60;
+            client.update( time );
+            server.update( time );
+        }
+    };
+    run( 30 );
+    SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Disconnected ); // 서버가 모르는 토큰으로 거절했다
+    SW_REQUIRE_EQUAL( 1, authenticator._callCount );
+    const vector<uint8> response = clientTransport.findLastSent( PacketKind::ChallengeResponse );
+    SW_REQUIRE_TRUE( response.empty() == false );
+
+    // 거절을 잃은 클라이언트처럼 같은 응답을 되풀이한다.
+    serverTransport.clear();
+    NetTestUtil::sendRaw( *pClient, response, 5 );
+    run( 2 );
+    SW_EXPECT_EQUAL( 1, authenticator._callCount );
+    SW_EXPECT_EQUAL( 5, serverTransport.sumSent( PacketKind::Denied )._sentCount );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), server.getAuthenticationFailureCount() );
+
+    // 음성 대조: 막는 것은 같은 챌린지의 되풀이뿐이다. 새 연결은 새 솔트 · 새 챌린지라 다시 확인한다.
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+    run( 30 );
+    SW_EXPECT_EQUAL( 2, authenticator._callCount );
 }
 
 /** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */

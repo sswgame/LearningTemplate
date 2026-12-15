@@ -560,7 +560,7 @@ namespace sw
         replyFramed( inoutReply, _protocolID );
     }
 
-    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, unique_ptr<NetSlotSecurity>& outSecurity )
+    bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
     {
         const uint64          clientSalt  = packet._valueA;
         const uint64          challenge   = packet._valueB;
@@ -588,7 +588,7 @@ namespace sw
             if ( bKnown == false )
             {
                 ++_authenticationFailureCount;
-                replyDenied( packet._reply, NetDisconnectReason::AuthenticationFailed, clientSalt );
+                denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
                 return false;
             }
         }
@@ -597,7 +597,7 @@ namespace sw
                                                 *security ) == false )
         {
             ++_authenticationFailureCount; // 작은 차수 공개 키 같은 경우.
-            replyDenied( packet._reply, NetDisconnectReason::AuthenticationFailed, clientSalt );
+            denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
             return false;
         }
         security->_principalID = principalID;
@@ -1268,9 +1268,13 @@ namespace sw
             ++_rejectedPacketCount; // 위조되었거나 만료된 응답.
             return;
         }
-        if ( isChallengeConsumed( packet._now, packet._valueB ) )
+        const ConsumedChallenge* pConsumed = findConsumedChallenge( packet._now, packet._valueB );
+        if ( pConsumed != nullptr )
         {
-            ++_rejectedPacketCount; // 이미 슬롯을 연 응답을 되풀이했다(닫힌 연결의 응답을 엿본 쪽).
+            // 이미 키 교환까지 간 응답을 되풀이했다(닫힌 연결의 응답을 엿본 쪽, 거절을 잃은 클라이언트). 다시 계산하지 않고, 거절로 끝났으면 같은 거절만 다시 보낸다.
+            ++_rejectedPacketCount;
+            if ( pConsumed->_deniedReason != NetDisconnectReason::None )
+                replyDenied( packet._reply, pConsumed->_deniedReason, packet._valueA );
             return;
         }
         const optional<int32> freeSlot = _slotTable.findFreeSlot();
@@ -1288,9 +1292,12 @@ namespace sw
             return;
         }
         const int32 freeIndex = *freeSlot;
+        // 여기서부터 키 교환 · 증명 확인을 하므로 챌린지를 먼저 쓴다. 거절된 응답도 같은 챌린지로 계산을 되풀이시키지 못한다.
+        // 위의 거절(빈 슬롯 없음 · 주소당 상한)은 계산이 없어 쓰지 않는다. 곧 빌 슬롯을 기다리는 클라이언트는 같은 응답을 다시 보낸다.
+        ConsumedChallenge& consumed = consumeChallenge( packet._now, packet._valueB );
         // 암호화 방식에서는 주소가 확인된(챌린지를 통과한) 응답에만 X25519 를 계산한다. 토큰 결속이면 증명이 맞아야 슬롯을 할당한다.
         unique_ptr<NetSlotSecurity> security;
-        if ( isEncrypted() && acceptSecureResponse( reader, packet, security ) == false )
+        if ( isEncrypted() && acceptSecureResponse( reader, packet, consumed, security ) == false )
             return; // 거절은 그 함수 안에서 이미 보냈다.
         NetEndpointSlot& slot = _slotTable.get( freeIndex );
         slot                  = NetEndpointSlot{};
@@ -1308,14 +1315,10 @@ namespace sw
                 text.appendFormat( "NetEndpoint: refused a connection from %# — its connection token collides with a live connection (further ones are not logged)", packet._reply.getAddress().toString().c_str() );
                 _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
             }
-            replyDenied( packet._reply, NetDisconnectReason::Rejected, packet._valueA );
+            denyConsumedResponse( packet, consumed, NetDisconnectReason::Rejected );
             return;
         }
-        (void)VectorUtil::removeIf( _listConsumedChallenge, [&packet]( const ConsumedChallenge& consumed )
-        { return packet._now >= consumed._expireTime; } );
-        if ( _listConsumedChallenge.size() >= kMaxConsumedChallengeCount )
-            _listConsumedChallenge.erase( _listConsumedChallenge.begin() );
-        _listConsumedChallenge.push_back( ConsumedChallenge{ packet._valueB, packet._now + NetChallenge::kWindow * 2 } );
+        consumed._bOpenedSlot = true;
         _slotTable.bindAddress( freeIndex, packet._reply.getAddress() );
         _slotTable.open( freeIndex, NetConnectionState::Connected );
         slot._lastReceiveTime = packet._now;
@@ -1597,10 +1600,30 @@ namespace sw
         _listClosing.push_back( std::move( record ) );
     }
 
-    bool NetEndpoint::isChallengeConsumed( MonotonicNanoseconds now, uint64 token ) const
+    const NetEndpoint::ConsumedChallenge* NetEndpoint::findConsumedChallenge( MonotonicNanoseconds now, uint64 token ) const
     {
-        return VectorUtil::containsIf( _listConsumedChallenge, [now, token]( const ConsumedChallenge& consumed )
+        return VectorUtil::findIf( _listConsumedChallenge, [now, token]( const ConsumedChallenge& consumed )
         { return consumed._token == token && now < consumed._expireTime; } );
+    }
+
+    NetEndpoint::ConsumedChallenge& NetEndpoint::consumeChallenge( MonotonicNanoseconds now, uint64 token )
+    {
+        (void)VectorUtil::removeIf( _listConsumedChallenge, [now]( const ConsumedChallenge& consumed )
+        { return now >= consumed._expireTime; } );
+        if ( _listConsumedChallenge.size() >= kMaxConsumedChallengeCount )
+        {
+            // 실패한 응답이 슬롯을 연 값을 밀어내지 못하게 그것부터 버린다. 밀려난 실패 값은 한 번 더 계산될 수 있지만 새 챌린지를 받는 것과 비용이 같다.
+            const optional<size_t> failedIndex = VectorUtil::findIndexBy<&ConsumedChallenge::_bOpenedSlot>( _listConsumedChallenge, false );
+            VectorUtil::removeAt( _listConsumedChallenge, failedIndex.value_or( 0 ) );
+        }
+        _listConsumedChallenge.push_back( ConsumedChallenge{ token, now + NetChallenge::kWindow * 2, NetDisconnectReason::None, false } );
+        return _listConsumedChallenge.back();
+    }
+
+    void NetEndpoint::denyConsumedResponse( const ControlPacket& packet, ConsumedChallenge& inoutConsumed, NetDisconnectReason reason )
+    {
+        inoutConsumed._deniedReason = reason;
+        replyDenied( packet._reply, reason, packet._valueA );
     }
 
     void NetEndpoint::resendClosing( MonotonicNanoseconds now, ReplyAllowance& inoutReply, uint32 connectionToken )

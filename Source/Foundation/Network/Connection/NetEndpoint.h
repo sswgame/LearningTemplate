@@ -735,17 +735,25 @@ namespace sw
         static constexpr size_t kMaxClosingCount = 64; ///< 넘으면 가장 오래된 것을 버린다(그 상대는 타임아웃으로 안다)
 
         /**
-         * @brief 슬롯을 연 챌린지 값입니다. 값이 유효한 동안(`NetChallenge::kWindow` 둘)은 같은 응답으로 슬롯을 다시 열지 않는다.
-         * @details 응답은 인증 없는 평문이라 엿본 응답을 옛 주소로 되풀이할 수 있다. 기억하지 않으면 타임아웃으로 닫힌 슬롯이 그 응답으로 다시 열린다.
+         * @brief 키 교환 · 증명 확인까지 간 챌린지 값입니다. 값이 유효한 동안(`NetChallenge::kWindow` 둘) 같은 응답은 다시 계산하지 않는다(일회용).
+         * @details 응답은 인증 없는 평문이라 엿본 응답을 옛 주소로 되풀이할 수 있다. 기억하지 않으면 타임아웃으로 닫힌 슬롯이 그 응답으로 다시 열리고,
+         *          거절된 응답 하나로 X25519 · HKDF 를 몇 번이고 시킬 수 있다(QUIC 도 토큰 재사용을 막거나 제한해야 한다, RFC 9000 8.1.4).
          */
         struct ConsumedChallenge
         {
             uint64               _token{ 0 };
             MonotonicNanoseconds _expireTime{};
+            NetDisconnectReason  _deniedReason{ NetDisconnectReason::None }; ///< 거절로 끝났으면 그 이유. 되풀이한 응답에 계산 없이 같은 거절을 다시 보낸다
+            bool                 _bOpenedSlot{ false };                      ///< 슬롯을 열었다. 목록이 차면 이것은 마지막에 버린다
         };
-        static constexpr size_t kMaxConsumedChallengeCount = 1024; ///< 넘으면 가장 오래된 것을 버린다. 슬롯을 여는 응답만 들어오므로 10 초에 이만큼 열리지 않는다
-        /** @brief @p token 이 @p now 에 아직 유효한, 이미 슬롯을 연 값이면 true 입니다. */
-        [[nodiscard]] bool isChallengeConsumed( MonotonicNanoseconds now, uint64 token ) const SW_REQUIRES_LOCK( _mutex );
+        /// 넘으면 슬롯을 열지 못한 것 가운데 가장 오래된 것을 버린다. 실패한 응답을 쏟아 슬롯을 연 값을 밀어내지 못하게 한다(밀려난 값은 엿본 응답으로 슬롯을 다시 연다)
+        static constexpr size_t kMaxConsumedChallengeCount = 1024;
+        /** @brief @p token 이 @p now 에 아직 유효한, 이미 쓴 값이면 그 기록이고 아니면 nullptr 입니다. */
+        [[nodiscard]] const ConsumedChallenge* findConsumedChallenge( MonotonicNanoseconds now, uint64 token ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p token 을 쓴 값으로 기록하고 그 기록을 돌려줍니다. 다음 기록을 넣기 전까지만 참조가 유효하다. */
+        ConsumedChallenge& consumeChallenge( MonotonicNanoseconds now, uint64 token ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 쓴 챌린지의 응답을 @p reason 으로 거절하고 그 이유를 기록에 남깁니다(되풀이한 응답에 같은 거절을 보낸다). */
+        void denyConsumedResponse( const ControlPacket& packet, ConsumedChallenge& inoutConsumed, NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
 
         // 아래 함수는 모두 잠금을 잡은 채로 부른다.
         /** @brief 방금 보낼 배치에 넣은 끊김 알림을 @p slot 의 닫은 기록으로 남깁니다. */
@@ -782,8 +790,9 @@ namespace sw
         void sendChallengeResponse( NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 서버가 챌린지 응답에 수락으로 답합니다. 암호화 방식이면 공개 키와 키 확인 태그를 함께 싣습니다. */
         void replyAccepted( ReplyAllowance& inoutReply, int32 slotIndex ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만듭니다. 틀리면 거절을 보내고 false 를 반환합니다. */
-        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, unique_ptr<NetSlotSecurity>& outSecurity ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만듭니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
+        [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity )
+            SW_REQUIRES_LOCK( _mutex );
         /** @brief 클라이언트가 수락의 공개 키와 키 확인 태그를 읽고 키를 만듭니다. 틀리면 연결을 닫고 false 를 반환합니다. */
         [[nodiscard]] bool acceptSecureAccepted( BitReader& reader, NetEndpointSlot& slot, int32 slotIndex, uint32 serverIndex ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 봉인하는 종류인가입니다(데이터 · 끊기 · 경로 확인). */
@@ -865,7 +874,7 @@ namespace sw
         vector<DeferredWarning> _listDeferredWarning            SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<NetAddress> _listHandshakeComplete               SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).
         vector<ClosingRecord> _listClosing                      SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
-        vector<ConsumedChallenge> _listConsumedChallenge        SW_GUARDED_BY( _mutex );        ///< 서버 전용. 슬롯을 연 챌린지 값(오래된 것이 앞).
+        vector<ConsumedChallenge> _listConsumedChallenge        SW_GUARDED_BY( _mutex );        ///< 서버 전용. 키 교환까지 간 챌린지 값(오래된 것이 앞).
         NetEndpointDesc _settings                               SW_GUARDED_BY( _mutex );
         NetMessageKindStatsTable _sentKindStats                 SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
         vector<int32> _listDueSlot                              SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).
