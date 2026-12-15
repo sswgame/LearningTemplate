@@ -41,7 +41,8 @@ namespace sw
         static string makeAcceptKey( string_view clientKey );
         /**
          * @brief 업그레이드 요청 머리(@p request — 끝 빈 줄까지)를 읽어 `Sec-WebSocket-Key` 를 꺼냅니다.
-         * @return `GET` · `Upgrade: websocket` · `Connection` 에 `Upgrade` · `Sec-WebSocket-Version: 13` · 키(16 바이트의 base64)가 다 있을 때만 true 입니다.
+         * @return `GET` · 빈 값이 아닌 `Host` 한 줄 · `Upgrade: websocket` · `Connection` 에 `Upgrade` · `Sec-WebSocket-Version: 13` · 키(16 바이트의 base64)가 다 있을 때만 true 입니다.
+         *         Host 는 RFC 6455 4.2.1 · RFC 9112 3.2 가 요구한다(없거나 두 줄이면 400). 값의 꼴은 Foundation 에 출처 파서가 없어 보지 않는다.
          */
         [[nodiscard]] static bool parseUpgradeRequest( string_view request, string& outClientKey );
         /** @brief 101 Switching Protocols 응답 머리입니다(하위 프로토콜 · 확장 없음). */

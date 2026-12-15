@@ -5,6 +5,8 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Network/SecureURL.h"
+
 namespace sw
 {
     namespace
@@ -142,6 +144,7 @@ namespace sw
 
         optional<uint64> contentLength;
         bool             bChunked = false;
+        bool             bHost    = false;
         string_view      lines    = startEnd == string_view::npos ? string_view{} : head.substr( startEnd + kLineEnd.size() );
         while ( lines.empty() == false )
         {
@@ -168,10 +171,24 @@ namespace sw
                     return false;
                 bChunked = true;
             }
+            else if ( kind == HTTPMessageKind::Request && StringUtil::equals( name, "Host", TextCase::IgnoreCase ) )
+            {
+                // 둘이면 앞단과 이 서버가 다른 Host 를 고를 수 있다. 값은 `호스트[:포트]` 여야 한다(RFC 9112 3.2 — 어기면 400).
+                if ( bHost )
+                    return Internal::reject( out, "repeated Host" );
+                HTTPAddress authority;
+                if ( HTTPAddress::parseAuthority( value, authority ) == false )
+                    return Internal::reject( out, "malformed Host" );
+                bHost = true;
+            }
             out._listField.push_back( HTTP1Field{ name, value } );
         }
         if ( bChunked && contentLength.has_value() )
             return Internal::reject( out, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다
+        // HTTP/1.0 은 Host 가 없어도 된다(RFC 9112 3.2 는 HTTP/1.1 요청에만 요구한다).
+        const bool bHostMissing = kind == HTTPMessageKind::Request && bHost == false && StringUtil::endsWith( startLine, Internal::kVersion11 );
+        if ( bHostMissing )
+            return Internal::reject( out, "missing Host" );
 
         const bool bNoBodyStatus = kind == HTTPMessageKind::Response &&
                                    ( out._statusCode < Internal::kFirstFinal || out._statusCode == Internal::kNoContent || out._statusCode == Internal::kNotModified );

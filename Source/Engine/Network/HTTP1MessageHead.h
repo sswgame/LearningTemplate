@@ -6,6 +6,7 @@
  *          - 머리 줄 문법(RFC 9110 5.1 · 5.5, RFC 9112 5): 이름은 tchar 만(앞 공백 = 접힌 줄 obs-fold, 이름 뒤 공백 모두 거절), 값에 CR · LF · NUL 이 없다. 이름은 대소문자를 가리지 않는다.
  *          - 몸 길이(RFC 9112 6.1 · 6.3): Content-Length 와 Transfer-Encoding 이 함께 오면 거절, 값이 다른 Content-Length 여럿 · 목록 · 숫자 아닌 값 거절,
  *            Transfer-Encoding 은 `chunked` 하나만 받는다(chunked 가 마지막이 아니거나 다른 코딩이 겹치면 거절 — 압축 해제기가 없다).
+ *          - 요청의 Host(RFC 9112 3.2): HTTP/1.1 요청에 없거나, 두 줄이거나, `호스트[:포트]` 가 아니면 거절(400)한다(`HTTPAddress::parseAuthority`).
  *          - 머리 상한: `findEnd` 가 빈 줄을 찾기 전에도 상한을 넘으면 기다리지 않는다.
  *          언리얼은 클라이언트를 libcurl · WinHttp 에, 서버(HTTPServer 모듈)를 자체 파서에 맡겨 규칙이 둘로 갈린다. 여기는 한 곳에 둔다.
  *          결과의 글은 입력 바이트를 가리키므로 입력보다 오래 두지 않는다.

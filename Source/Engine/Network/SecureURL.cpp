@@ -52,8 +52,20 @@ namespace sw
         }
         if ( rest.find( '#' ) != string_view::npos )
             return false;
-        const size_t      slash     = rest.find_first_of( "/?" );
-        const string_view authority = rest.substr( 0, slash );
+        const size_t slash = rest.find_first_of( "/?" );
+        if ( parseAuthority( rest.substr( 0, slash ), outAddress ) == false )
+            return false;
+        if ( slash != string_view::npos )
+        {
+            outAddress._target = string( rest.substr( slash ) );
+            if ( outAddress._target.front() == '?' )
+                outAddress._target.insert( outAddress._target.begin(), '/' );
+        }
+        return outAddress.isWritable();
+    }
+
+    bool HTTPAddress::parseAuthority( string_view authority, HTTPAddress& inoutAddress )
+    {
         if ( authority.empty() || authority.find( '@' ) != string_view::npos )
             return false;
         // 호스트와 그 뒤(`:포트` 또는 없음)로 가른다. IPv6 의 쌍점은 대괄호 안에서만 나온다.
@@ -64,31 +76,23 @@ namespace sw
             NetAddress   literal{};
             if ( close == string_view::npos || NetAddress::parse( authority.substr( 0, close + 1 ), 0, literal ) == false )
                 return false;
-            outAddress._host = StringUtil::toLower( authority.substr( 1, close - 1 ) );
-            afterHost        = authority.substr( close + 1 );
+            inoutAddress._host = StringUtil::toLower( authority.substr( 1, close - 1 ) );
+            afterHost          = authority.substr( close + 1 );
         }
         else
         {
             const string_view host = authority.substr( 0, authority.find( ':' ) );
             if ( host.find_first_of( "[]" ) != string_view::npos )
                 return false;
-            outAddress._host = StringUtil::toLower( host );
-            afterHost        = authority.substr( host.size() );
+            inoutAddress._host = StringUtil::toLower( host );
+            afterHost          = authority.substr( host.size() );
         }
         if ( afterHost.empty() == false )
         {
-            if ( afterHost.front() != ':' || SecureURLInternal::parsePort( afterHost.substr( 1 ), outAddress._port ) == false )
+            if ( afterHost.front() != ':' || SecureURLInternal::parsePort( afterHost.substr( 1 ), inoutAddress._port ) == false )
                 return false;
         }
-        if ( outAddress._host.empty() )
-            return false;
-        if ( slash != string_view::npos )
-        {
-            outAddress._target = string( rest.substr( slash ) );
-            if ( outAddress._target.front() == '?' )
-                outAddress._target.insert( outAddress._target.begin(), '/' );
-        }
-        return outAddress.isWritable();
+        return inoutAddress.isWritable(); // 빈 호스트 · 이름 글자가 아닌 호스트를 거른다
     }
 
     bool HTTPAddress::isWritable() const

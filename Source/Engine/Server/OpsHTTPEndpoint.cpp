@@ -9,8 +9,11 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Network/HTTP1MessageHead.h"
+#include "Engine/Network/SecureURL.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
+
+#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {
@@ -41,6 +44,19 @@ namespace sw
                     return false;
                 const string_view value = pHeader->_value;
                 return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, TextCase::IgnoreCase ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
+            }
+
+            /**
+             * @brief 루프백 바인드가 이 기계 이름이 아닌 `Host` 를 받았으면 true 입니다. 브라우저는 늘 Host 를 싣고, DNS 리바인딩은 공격자의 이름을 싣는다.
+             * @details Host 가 없는 요청은 HTTP/1.0 뿐이다(HTTP/1.1 은 파서가 400 으로 거른다). 값의 문법도 파서가 이미 봤다.
+             */
+            static bool isMisdirected( const HTTPServerRequest& request, const NetAddress& bindAddress )
+            {
+                const HTTPHeader* const pHost = request.findHeader( "Host" );
+                if ( bindAddress.isLoopback() == false || pHost == nullptr )
+                    return false;
+                HTTPAddress authority;
+                return HTTPAddress::parseAuthority( pHost->_value, authority ) == false || TransportSecurity::isLocalHost( authority._host ) == false;
             }
 
             /** @brief 서버 설정입니다. 몸은 받지 않는다(GET 만 답한다 — 몸이 있으면 413). */
@@ -113,10 +129,12 @@ namespace sw
         return _server.getListenPort();
     }
 
-    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
-                                  const SecretText& bearerToken, HTTPServerResponse& outResponse )
+    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
+                                  MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse )
     {
         using Internal = OpsHTTPEndpointInternal;
+        if ( Internal::isMisdirected( request, bindAddress ) )
+            return Internal::writeText( HTTPConstant::kStatusMisdirectedRequest, Internal::kTextContentType, "misdirected request\n", outResponse );
         // 탐침(쿠버네티스 kubelet 은 비밀 머리를 실을 수 없다)은 상태 코드만 받는다. 지표와 준비 보고 본문은 토큰이 있어야 한다.
         const bool        bAuthorized = bearerToken.empty() || Internal::hasBearerToken( request, bearerToken.reveal() );
         const string_view target      = request._path;
@@ -154,8 +172,9 @@ namespace sw
     int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                          const SecretText& bearerToken, string& outResponse )
     {
-        const HTTPServerDesc serverSettings = OpsHTTPEndpointInternal::makeServerConfig( OpsHTTPEndpointDesc{} );
-        HTTPMessageParser    parser;
+        const OpsHTTPEndpointDesc settings{};
+        const HTTPServerDesc      serverSettings = OpsHTTPEndpointInternal::makeServerConfig( settings );
+        HTTPMessageParser         parser;
         parser.reset( HTTPMessageKind::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( requestHead.data() ), requestHead.size() );
         const StreamParseResult state = parser.append( reinterpret_cast<const uint8*>( HTTP1MessageHead::kHeadEnd.data() ), HTTP1MessageHead::kHeadEnd.size() );
@@ -166,7 +185,7 @@ namespace sw
         else if ( state != StreamParseResult::Complete || parser.takeRequest( request ) == false )
             response._statusCode = HTTPConstant::kStatusBadRequest;
         else
-            answer( request, metricRegistry, pHealthRegistry, now, bearerToken, response );
+            answer( request, settings._bindAddress, metricRegistry, pHealthRegistry, now, bearerToken, response );
         vector<uint8> bytes;
         if ( HTTPServerResponse::write( response, bytes ) == false )
         {
@@ -181,6 +200,6 @@ namespace sw
     void OpsHTTPEndpoint::onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
         // 처리기는 `initialize` 가 레지스트리를 받은 뒤에만 불린다.
-        answer( request, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
+        answer( request, _settings->_bindAddress, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
     }
 } // namespace sw
