@@ -194,6 +194,37 @@ namespace sw
         return pBest;
     }
 
+    const AssetSuffix* AssetTypeDef::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
+    {
+        const AssetSuffix* pBest = nullptr;
+        for ( uint32 index = 0; index < _suffixCount; ++index )
+        {
+            const AssetSuffix& suffix     = _pSuffix[index];
+            const bool         bRole      = std::find( listRole.begin(), listRole.end(), suffix._role ) != listRole.end();
+            const bool         bLonger    = pBest == nullptr || pBest->_text.size() < suffix._text.size();
+            const bool         bCandidate = bRole && bLonger;
+            if ( bCandidate && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
+                pBest = &suffix;
+        }
+        return pBest;
+    }
+
+    string_view AssetTypeDef::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
+    {
+        const AssetSuffix* pSuffix = findSuffix( path, listRole );
+        return pSuffix == nullptr ? string_view{} : path.substr( 0, path.size() - pSuffix->_text.size() );
+    }
+
+    string AssetTypeDef::makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const
+    {
+        const string_view stem = findStem( path, listRole );
+        if ( stem.empty() )
+            return {};
+        StringBuilder<constant::buffer::kMax512> builder;
+        builder.appendFormat( "%#%#", stem, companionSuffix );
+        return string( builder.view() );
+    }
+
     AssetSuffixMatch AssetTypeRegistry::findSuffix( string_view path )
     {
         return AssetTypeRegistryInternal::getTypes().withLock( [path]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )

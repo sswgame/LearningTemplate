@@ -19,6 +19,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -53,6 +54,7 @@ namespace sw
             {
                 AssetGUID _guid;
                 string    _assetID;
+                string    _sourceID; ///< 원본 id(사본이 원본의 팩 선언을 잇는다 — `IAssetKindSource::declareCopy`)
             };
 
             /**
@@ -88,7 +90,7 @@ namespace sw
                                 outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outListIdentity.push_back( CopiedIdentity{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( CopiedIdentity{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ), sourceID } );
                 }
             }
 
@@ -160,6 +162,8 @@ namespace sw
     bool AutomationScratchWorkspace::discard( const AutomationScratchFolder& folder )
     {
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
+        if ( IAssetKindSource* const pKindSource = engine::findSubsystem<IAssetKindSource>() )
+            pKindSource->removeCopies( folder._scratchID );
         return scratchDir.empty() == false && FileUtil::removeFolder( scratchDir ).has_value(); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
     }
 
@@ -212,9 +216,15 @@ namespace sw
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
         }
+        // 팩이 선언한 원본(카탈로그)의 사본은 같은 선언을 잇는다 — 사본은 팩 밖이라 매니페스트가 답하지 못하고, 종류로 문서를 가르는 편집기가 사본을 열어야 한다.
+        IAssetKindSource& kindSource = engine::getSubsystem<IAssetKindSource>();
+        kindSource.removeCopies( folder._scratchID );
         for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
         {
             AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
+            AssetKindDeclaration declaration;
+            if ( kindSource.tryFindDeclaration( identity._sourceID, declaration ) )
+                kindSource.declareCopy( identity._assetID, declaration );
         }
         if ( AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>() )
             (void)pCounter->_prepareCount.fetch_add( 1 );

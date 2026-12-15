@@ -17,17 +17,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SceneNavigationCookerInternal
-        {
-            static constexpr string_view kSceneSuffix = ".scene.xml";
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     bool SceneNavigationCooker::cookScene( const SceneEngineSubsystems& services, const AssetID& assetID, NavMeshAsset& outAsset )
     {
         const string_view sceneAssetPath = assetID.view();
@@ -74,9 +63,10 @@ namespace sw
     uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, const uint64 reflectionDigest,
                                            uint32& outFailedCount )
     {
-        using Internal            = SceneNavigationCookerInternal;
-        const CookJobDesc    desc = CookJobDesc::make( CookerID::NavMesh, reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookJobDesc   desc = CookJobDesc::make( CookerID::NavMesh, reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
+        vector<string_view> listSourceSuffix;
+        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string&      relativePath = source.getAssetID();
             const string       outputID     = NavMeshAsset::makeCookedPath( relativePath );

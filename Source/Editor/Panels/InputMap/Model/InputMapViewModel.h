@@ -159,8 +159,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 파일 — 성공하면 true(저장하지 않은 표시가 내려간다). 실패는 로그로 알린다
         // ------------------------------------------------------------------------------
-        /** @brief 입력 맵 파일 하나(`*.input.xml`)의 접미사입니다. */
-        static constexpr string_view kMapSuffix = ".input.xml";
         /** @brief @p assetPath 가 이 편집기의 문서(입력 맵 파일 하나 또는 게임의 입력 맵 묶음 — 게임 설정 파일)이면 true 입니다. */
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
         /** @brief 처음 여는 맵입니다(enginedefaultassets.xml 의 디버그 키 맵). 문서 패널의 기본 문서다. */

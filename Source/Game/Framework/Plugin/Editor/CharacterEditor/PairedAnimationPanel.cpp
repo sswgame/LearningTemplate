@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -24,6 +23,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include <imgui.h>
 
@@ -211,7 +211,7 @@ namespace sw::editor
 
     bool PairedAnimationPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, PairedAnimationDef::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, PairedAnimationDef::kAssetType );
     }
 
     ToolAssetLoadResult PairedAnimationPanel::loadDocument( string_view path )

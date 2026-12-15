@@ -13,6 +13,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -32,8 +33,6 @@ namespace sw::editor
     {
         struct EditorAssetIndexInternal
         {
-            /** @brief 텍스트지만 에셋이 아닌 것입니다 — 자동화 시나리오는 테스트 입력이라 참조자로 세지 않는다(세면 이름 바꾸기가 시나리오를 고쳐 쓴다). */
-            static constexpr const utf8* kScenarioSuffix = ".scenario.xml";
             /** @brief `.meta` 의 GUID 칸 머리입니다(`AssetMeta::_guid`). 서술의 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다 — 여기는 줄만 찾는다. */
             static constexpr string_view kMetaGUIDKey = "_guid=\"";
             /** @brief 파일 수가 이보다 적으면 나누지 않습니다. 파일 하나가 읽기 · 파싱이라 디스패치 비용보다 훨씬 큽니다. */
@@ -198,7 +197,8 @@ namespace sw::editor
     bool EditorAssetIndex::isTextAsset( string_view path )
     {
         const string lowerPath = PathText::normalizePath( path ).str();
-        if ( StringUtil::endsWith( lowerPath, EditorAssetIndexInternal::kScenarioSuffix ) )
+        // 자동화 시나리오는 텍스트지만 테스트 입력이라 참조자로 세지 않는다(세면 이름 바꾸기가 시나리오를 고쳐 쓴다).
+        if ( StringUtil::endsWith( lowerPath, AutomationScenario::kExtension ) )
             return false;
         // 리다이렉트 표는 옛 id 와 새 id 를 적는 글이라 참조자가 아니다(엔진 규칙 `AssetReferenceFields::isReferrer` 와 같다).
         if ( AssetRedirect::isTable( lowerPath ) )

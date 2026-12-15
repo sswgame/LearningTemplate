@@ -211,7 +211,7 @@ namespace sw
                 for ( const string& tokenRaw : listPriority )
                 {
                     const string token = PathText::normalizePath( tokenRaw ).str();
-                    if ( token == "game" )
+                    if ( token == constant::path::kGamePack )
                     {
                         // 게임 프리셋을 읽기 전(기동의 콘텐츠 루트 단계)에는 활성 팩이 비어 있다. 그때는 game/ 아래 팩만 순서에 넣는다.
                         const AbsolutePath activePackFolder = findDomainFolderUnder( root, activePack );
@@ -669,6 +669,32 @@ namespace sw
     {
         return std::any_of( listDomain.begin(), listDomain.end(), [path]( const string& domain )
         { return isUnderDomain( path, domain ); } );
+    }
+
+    AssetDomainParts AssetPaths::parseDomain( string_view assetID, const vector<string>& listPackDomain )
+    {
+        AssetDomainParts parts;
+        const size_t     firstSlash = assetID.find( '/' );
+        if ( firstSlash == string_view::npos )
+        {
+            parts._relative = assetID;
+            return parts;
+        }
+        parts._head      = assetID.substr( 0, firstSlash );
+        const bool bPack = std::any_of( listPackDomain.begin(), listPackDomain.end(), [&parts]( const string& head )
+        { return string_view( head ) == parts._head; } );
+        if ( bPack == false )
+        {
+            parts._kind     = AssetDomainKind::Layer;
+            parts._domain   = parts._head;
+            parts._relative = assetID.substr( firstSlash + 1 );
+            return parts;
+        }
+        const size_t secondSlash = assetID.find( '/', firstSlash + 1 );
+        parts._kind              = AssetDomainKind::Pack;
+        parts._domain            = assetID.substr( 0, secondSlash );
+        parts._relative          = secondSlash == string_view::npos ? string_view{} : assetID.substr( secondSlash + 1 );
+        return parts;
     }
 
     string_view AssetPaths::getDomainName( AssetDomainRole role )

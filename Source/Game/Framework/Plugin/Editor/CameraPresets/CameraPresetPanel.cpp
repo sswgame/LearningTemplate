@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -21,8 +20,10 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -162,7 +163,7 @@ namespace sw::editor
 
     bool CameraPresetPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, ".cameras.xml" );
+        return AssetRefBase::isPathOfTarget( assetPath, CameraPresetCatalog::kAssetType );
     }
 
     ToolAssetLoadResult CameraPresetPanel::loadDocument( string_view path )

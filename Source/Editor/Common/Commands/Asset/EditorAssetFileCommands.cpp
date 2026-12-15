@@ -125,14 +125,8 @@ namespace sw::editor
             /** @brief 에셋 id 의 도메인입니다(`game/<팩>` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
             static string getDomainOf( string_view assetID )
             {
-                const size_t firstSlash = assetID.find( '/' );
-                if ( firstSlash == string_view::npos )
-                    return string( assetID );
-                const string_view head = assetID.substr( 0, firstSlash );
-                if ( head != "game" && head != "dlc" )
-                    return string( head );
-                const size_t secondSlash = assetID.find( '/', firstSlash + 1 );
-                return string( assetID.substr( 0, secondSlash == string_view::npos ? assetID.size() : secondSlash ) );
+                const AssetDomainParts parts = AssetPaths::parseDomain( assetID, AssetIdentityRules::getProjectRules()._listPackDomain );
+                return string( parts._kind == AssetDomainKind::None ? assetID : parts._domain );
             }
 
             /**

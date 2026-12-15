@@ -43,6 +43,13 @@ namespace sw
         virtual void addPackRoot( string_view packRoot ) = 0;
         /** @brief `addPackRoot` 로 더한 팩을 뺍니다. 없는 팩이면 아무 일도 하지 않는다. */
         virtual void removePackRoot( string_view packRoot ) = 0;
+        /**
+         * @brief 선언된 에셋의 사본 @p copyID 가 원본과 같은 선언 @p declaration 을 잇게 합니다(시나리오 사본 `scratch/…` — `AutomationScratchWorkspace`).
+         * @details 사본은 팩 밖(작업 도메인)이고 GUID 도 원본과 달라 매니페스트가 답하지 못한다. 사본을 만든 쪽이 원본의 선언을 물어 이것으로 넘긴다.
+         */
+        virtual void declareCopy( string_view copyID, const AssetKindDeclaration& declaration ) = 0;
+        /** @brief 폴더 @p copyRoot 아래 사본의 선언(`declareCopy`)을 모두 뺍니다(사본 폴더를 지울 때). */
+        virtual void removeCopies( string_view copyRoot ) = 0;
 
         SW_SUBSYSTEM_SLOT( IAssetKindSource, Required ); // 판정은 이 칸 없이 경로로 대신 가르지 않는다
     };

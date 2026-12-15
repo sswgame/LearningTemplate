@@ -5,7 +5,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -28,6 +27,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -198,7 +198,7 @@ namespace sw::editor
 
     bool AudioEventBrowserPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, AudioEventLibrary::kExtension, TextCase::IgnoreCase );
+        return AssetRefBase::isPathOfTarget( assetPath, AudioEventLibrary::kAssetType );
     }
 
     ToolAssetLoadResult AudioEventBrowserPanel::loadDocument( string_view path )

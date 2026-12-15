@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -16,8 +17,6 @@ namespace sw::editor
     {
         struct EditorTestSelectionInternal
         {
-            /** @brief 시나리오 파일 꼬리입니다. */
-            static constexpr string_view kScenarioSuffix = ".scenario.xml";
             /** @brief 시나리오가 있는 폴더 이름입니다(`<영역>/automation/`). */
             static constexpr string_view kAutomationFolder = "/automation/";
 
@@ -118,7 +117,7 @@ namespace sw::editor
             string relative;
             if ( PathText::tryMakePathUnderRoot( root.str(), filePath.str(), relative ) == false )
                 continue;
-            const bool bScenario = StringUtil::endsWith( relative, EditorTestSelectionInternal::kScenarioSuffix ) &&
+            const bool bScenario = StringUtil::endsWith( relative, AutomationScenario::kExtension ) &&
                                    string_view( relative ).find( EditorTestSelectionInternal::kAutomationFolder ) != string_view::npos;
             if ( bScenario )
                 _listPath.push_back( relative );

@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
@@ -27,6 +26,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -143,7 +143,7 @@ namespace sw::editor
 
     bool CharacterEditorPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, SocketSet::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, SocketSet::kAssetType );
     }
 
     string CharacterEditorPanel::getSaveAssetPath() const

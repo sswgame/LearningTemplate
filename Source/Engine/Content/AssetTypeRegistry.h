@@ -206,6 +206,25 @@ namespace sw
         }
         /** @brief @p path 끝에 맞는 이 종류의 접미사입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. 표에 올라오지 않은 정의도 읽는다(도구 · 테스트). */
         [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path ) const;
+        /** @brief @p path 끝에 맞는 이 종류의 접미사 가운데 역할이 @p listRole 에 든 것입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. */
+        [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const;
+        /** @brief @p path 에서 역할이 @p listRole 에 든 이 종류의 접미사를 뗀 줄기입니다(`a/b.scene.xml` → `a/b`). 맞는 접미사가 없으면 빈 글입니다. */
+        [[nodiscard]] SW_API string_view findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const;
+        /**
+         * @brief 곁 파일 경로입니다. @p path 의 접미사(역할이 @p listRole 에 든 것)를 @p companionSuffix 로 바꾼다(`a/b.scene.xml` → `a/b.navmesh`). 맞는 접미사가 없으면 빈 글입니다.
+         * @details 곁 파일 이름 규칙을 쓰는 곳(내비 메시 · 프리로드 목록 · HLOD 메시)이 종류의 접미사를 따로 적지 않게 여기 하나에 둔다. 팩 쿠킹이 따라가는 등록은 `SW_ASSET_COMPANION` 이다.
+         */
+        [[nodiscard]] SW_API string makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const;
+        /** @brief 정의의 첫 저작 소스 접미사(`.scene.xml`)입니다. 새 파일 이름을 지을 때 쓴다. 쿠킹하지 않는 종류면 빈 글입니다. */
+        [[nodiscard]] constexpr string_view findCanonicalSourceSuffix() const
+        {
+            for ( uint32 index = 0; index < _suffixCount; ++index )
+            {
+                if ( _pSuffix[index]._role == AssetSuffixRole::CookSource )
+                    return _pSuffix[index]._text;
+            }
+            return {};
+        }
         /** @brief @p name 이 이 종류의 내장 에셋 이름이면 true 입니다(철자 그대로). */
         [[nodiscard]] constexpr bool isBuiltinName( string_view name ) const
         {

@@ -17,17 +17,6 @@ namespace sw
     {
         struct AssetFormatInternal
         {
-            /** @brief @p type 의 첫 저작 소스 접미사(원본 이름 `.scene.xml`)입니다. 쿠킹하지 않는 종류면 빈 글입니다. */
-            static string_view findCanonicalSource( const AssetTypeDef& type )
-            {
-                for ( uint32 index = 0; index < type._suffixCount; ++index )
-                {
-                    if ( type._pSuffix[index]._role == AssetSuffixRole::CookSource )
-                        return type._pSuffix[index]._text;
-                }
-                return {};
-            }
-
             /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
             static bool hasRole( const AssetSuffixMatch& match, AssetSuffixRole role ) { return match.isMatched() && match._pSuffix->_role == role; }
         };
@@ -127,7 +116,7 @@ namespace sw
         if ( path.empty() || isCookableSource( path, type ) )
             return string( path );
 
-        const string_view canonical = AssetFormatInternal::findCanonicalSource( type );
+        const string_view canonical = type.findCanonicalSourceSuffix();
         if ( canonical.empty() )
             return string( path );
 

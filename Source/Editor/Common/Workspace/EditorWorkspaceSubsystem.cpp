@@ -23,6 +23,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
@@ -37,8 +38,6 @@ namespace sw::editor
         {
             /** @brief 창 제목 끝의 에디터 이름입니다. */
             static constexpr const utf8* kEditorName = "SW Editor";
-            /** @brief 씬 파일 접미사입니다. 제목에는 이것을 제거한 이름을 씁니다. */
-            static constexpr const utf8* kSceneSuffix = ".scene.xml";
             /** @brief 제목 조각 사이의 구분입니다(UTF-8 em dash). */
             static constexpr string_view kSeparator = " \xE2\x80\x94 ";
             /** @brief 씬이 없을 때 씬 이름 위치에 쓰는 글입니다. */
@@ -454,9 +453,10 @@ namespace sw::editor
     string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
-        string_view sceneName = PathText::getFileNamePart( scenePath );
-        if ( StringUtil::endsWith( sceneName, EditorWorkspaceInternal::kSceneSuffix, TextCase::IgnoreCase ) )
-            sceneName = sceneName.substr( 0, sceneName.size() - string_view{ EditorWorkspaceInternal::kSceneSuffix }.size() );
+        string_view       sceneName = PathText::getFileNamePart( scenePath );
+        const string_view stem      = SceneDocument::kAssetType.findStem( sceneName, { AssetSuffixRole::CookSource } );
+        if ( stem.empty() == false )
+            sceneName = stem;
 
         string title;
         title.append( gameName );

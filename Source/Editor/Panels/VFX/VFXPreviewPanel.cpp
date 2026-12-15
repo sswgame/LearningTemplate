@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -22,6 +21,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include <imgui.h>
@@ -306,7 +306,7 @@ namespace sw::editor
 
     bool VFXPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, VFXEffectDef::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, VFXEffectDef::kAssetType );
     }
 
     ToolAssetLoadResult VFXPreviewPanel::loadDocument( string_view path )

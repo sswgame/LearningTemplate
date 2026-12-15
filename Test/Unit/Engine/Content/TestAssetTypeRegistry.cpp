@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
+#include "Engine/Content/IAssetKindSource.h"
+#include "Unit/Engine/Content/ScopedScratchPack.h"
 
 SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
 
@@ -284,6 +286,59 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     }
     SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
     chain.resetHead( pPreviousHead );
+}
+
+/**
+ * @brief [AssetTypeRegistryTest] 접미사 판정 · 줄기 · 곁 파일 경로가 종류의 접미사 표에서 나오고, 고른 역할의 접미사만 보는지 검증(대소문자 무시, 가장 긴 것)
+ * @details 씬처럼 저작본 · 쿠킹본 · 별칭을 가진 종류다. 음성 대조: 역할을 보지 않으면 별칭(`.companiontest`)에서도 곁 경로가 나오고, 가장 긴 것을 고르지 않으면 `a.companiontest.xml` 이 `.xml` 만 뗀다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, SuffixTableGivesStemAndCompanionPath )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        {     ".companiontest.xml", AssetSuffixRole::CookSource},
+        {     ".companiontest.bin",     AssetSuffixRole::Cooked},
+        {         ".companiontest", AssetSuffixRole::CookedAlias},
+    };
+    AssetTypeDef def{ "companiontest" };
+    def._pSuffix     = kArrSuffix;
+    def._suffixCount = static_cast<uint32>( SW_COUNT_OF( kArrSuffix ) );
+
+    SW_EXPECT_TRUE( def.findCanonicalSourceSuffix() == ".companiontest.xml" );
+    SW_EXPECT_TRUE( def.findSuffix( "a/b.companiontest", { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked } ) == nullptr );
+    SW_EXPECT_TRUE( def.findSuffix( "a/b.companiontest", { AssetSuffixRole::CookedAlias } ) == &kArrSuffix[2] );
+    SW_EXPECT_TRUE( def.findStem( "a/B.CompanionTest.XML", { AssetSuffixRole::CookSource } ) == "a/B" );
+    SW_EXPECT_TRUE( def.findStem( "a/b.companiontest.bin", { AssetSuffixRole::CookSource } ).empty() );
+    SW_EXPECT_TRUE( def.findStem( "a/b.other.xml", { AssetSuffixRole::CookSource } ).empty() );
+
+    const std::initializer_list<AssetSuffixRole> listFileRole = { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked };
+    SW_EXPECT_EQUAL( string( "a/b.navtest" ), def.makeCompanionPath( "a/b.companiontest.xml", listFileRole, ".navtest" ) );
+    SW_EXPECT_EQUAL( string( "a/b.navtest" ), def.makeCompanionPath( "a/b.companiontest.bin", listFileRole, ".navtest" ) );
+    SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.companiontest", listFileRole, ".navtest" ).empty() );
+    SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.prefab.bin", listFileRole, ".navtest" ).empty() );
+}
+
+/**
+ * @brief [AssetTypeRegistryTest] 팩이 선언한 에셋의 사본(`scratch/…`)은 `declareCopy` 로 원본 선언을 잇고, `removeCopies` 로 빠지는지 검증
+ * @details 시나리오 사본은 팩 밖이고 GUID 도 달라 매니페스트가 답하지 못한다(`AutomationScratchWorkspace::prepare` 가 원본 선언을 넘긴다). 음성 대조: 넘기지 않으면 사본은 그 종류가 아니다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, CopyInheritsThePackDeclaration )
+{
+    const test::ScopedScratchPack pack;
+    SW_REQUIRE_TRUE( pack.declareData( { { "assetkindcopytest", "data/a.xml" } } ) );
+    const AssetTypeDef kind     = AssetTypeDef::makePackData( "assetkindcopytest", {} );
+    const string       sourceID = test::ScopedScratchDomain::makeID( "data/a.xml" ).str();
+    constexpr string_view kCopyRoot = "scratch/assetkindcopytest";
+    constexpr string_view kCopyID   = "scratch/assetkindcopytest/a.xml";
+
+    IAssetKindSource&    kindSource = engine::getSubsystem<IAssetKindSource>();
+    AssetKindDeclaration declaration;
+    SW_REQUIRE_TRUE( kindSource.tryFindDeclaration( sourceID, declaration ) );
+    SW_EXPECT_FALSE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
+
+    kindSource.declareCopy( kCopyID, declaration );
+    SW_EXPECT_TRUE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
+    kindSource.removeCopies( kCopyRoot );
+    SW_EXPECT_FALSE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
 }
 
 SW_TEST_FILE_END()

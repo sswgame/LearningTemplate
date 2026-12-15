@@ -62,6 +62,23 @@ namespace sw
         Count
     };
 
+    /** @brief 에셋 id 의 도메인 꼴입니다(`AssetPaths::parseDomain`). */
+    enum class AssetDomainKind : uint8
+    {
+        None,  ///< `/` 가 없는 id(도메인이 없다)
+        Layer, ///< 첫 마디가 도메인이다(`common/…` · `engine/…`)
+        Pack,  ///< 첫 두 마디가 도메인이다(`game/<팩>/…` · `dlc/<묶음>/…`). 첫 마디가 팩 뿌리 목록에 있다
+    };
+
+    /** @brief `AssetPaths::parseDomain` 이 가른 에셋 id 입니다. 글은 모두 받은 id 의 조각이다. */
+    struct AssetDomainParts
+    {
+        AssetDomainKind _kind{ AssetDomainKind::None };
+        string_view     _head{};     ///< 첫 마디(`game` · `common`). `None` 이면 빈 글
+        string_view     _domain{};   ///< 도메인(`game/hub` · `common`). `None` 이면 빈 글
+        string_view     _relative{}; ///< 도메인 아래(`maps/a.scene.xml`). 도메인뿐이면 빈 글, `None` 이면 id 전체
+    };
+
     /**
      * @class AssetPaths
      * @brief 콘텐츠 도메인 루트와 검색 루트를 해석하고, 논리 경로와 절대 경로를 서로 바꾸며, 저장 경로를 정합니다.
@@ -118,6 +135,12 @@ namespace sw
         [[nodiscard]] static string_view findUnderDomain( string_view assetID, string_view domain );
         /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래면 true 입니다(`findUnderDomain` 이 빈 글이 아님). */
         [[nodiscard]] static bool isUnderDomain( string_view assetID, string_view domain ) { return findUnderDomain( assetID, domain ).empty() == false; }
+        /**
+         * @brief 에셋 id @p assetID 를 도메인과 그 아래로 가릅니다. 첫 마디가 @p listPackDomain(두 마디 도메인의 머리, `AssetIdentityRules::_listPackDomain`)에 있으면 두 마디가 도메인이다.
+         * @details 도메인 꼴을 가르는 곳(리다이렉트 표 자리 · 참조 패턴 · 옮기기 미리보기 · 팩 청크 이름)은 이것 하나를 쓴다. 머리 목록은 정책 표(`Config/Dev/AssetIdentity.json`)가 정하고
+         *          코드에 `game` · `dlc` 를 적지 않는다(파이썬 `make_redirect_table_id` 도 같은 칸을 읽는다). 머리는 철자 그대로 견준다(id 는 소문자다).
+         */
+        [[nodiscard]] static AssetDomainParts parseDomain( string_view assetID, const vector<string>& listPackDomain );
         /**
          * @brief 디스크 경로 @p diskPath 의 에셋 id 입니다(`joinContentPath` 의 짝). 디스크 경로를 에셋 id 로 되돌리는 길은 이것과 `toAssetID` 둘이다.
          *        작업 도메인 폴더 아래는 `scratch/…`, 콘텐츠 루트 @p contentRoot 의 이웃 뿌리(`Content_Raw`) 아래는 `raw/…`,

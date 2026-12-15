@@ -8,7 +8,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -28,6 +27,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
@@ -279,7 +279,7 @@ namespace sw::editor
 
     bool RetargetPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, RetargetProfile::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, RetargetProfile::kAssetType );
     }
 
     ToolAssetLoadResult RetargetPanel::loadDocument( string_view path )

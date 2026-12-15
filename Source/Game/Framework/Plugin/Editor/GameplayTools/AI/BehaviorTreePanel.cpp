@@ -3,7 +3,6 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -20,6 +19,7 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
@@ -107,7 +107,7 @@ namespace sw::editor
 
     bool BehaviorTreePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, BehaviorTreeAsset::kExtension );
+        return AssetRefBase::isPathOfTarget( assetPath, BehaviorTreeAsset::kAssetType );
     }
 
     ToolAssetLoadResult BehaviorTreePanel::loadDocument( string_view path )

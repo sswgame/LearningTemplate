@@ -57,7 +57,7 @@ namespace sw::editor
         CatalogValidationState         getValidationState() const override { return _validation; }
 
     protected:
-        /** @brief 이름이 `abilities.xml` 인 파일만 받습니다(런타임 카탈로그의 파일 이름 — 게임 폴더 밖의 사본도 받는다). */
+        /** @brief 팩 매니페스트가 어빌리티 카탈로그로 선언한 파일만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
@@ -110,7 +110,6 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
-            static constexpr string_view     kFileName    = "abilities.xml";                          ///< 런타임 카탈로그의 파일 이름(`AbilityCatalog` 의 경로 규칙 `game/<게임>/data/abilities.xml` 끝)
 
             // 감시 값은 닫힌 창의 문서도 읽는다(`findPanel<…, false>`). 연 파일은 창을 닫아도 남는다.
             [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -201,8 +200,7 @@ namespace sw::editor
 
     bool AbilityCatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        const string_view fileName = PathText::getFileNamePart( assetPath );
-        return fileName == AbilityCatalogPanelInternal::kFileName;
+        return AbilityCatalogEditModel::isDocumentPath( assetPath );
     }
 
     ToolAssetLoadResult AbilityCatalogPanel::loadDocument( string_view path )
