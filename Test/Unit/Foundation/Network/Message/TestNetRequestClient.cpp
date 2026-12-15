@@ -76,7 +76,8 @@ namespace
     /** @brief 서버 쪽 리스너 — 프레임은 `NetRequestServer`, 닫힘은 `onConnectionClosed`. 열린 연결에 주체를 붙일 수 있다. */
     struct ServerSide final : public IStreamEndpointListener
     {
-        NetRequestServer               _server{};
+        ManualClock                    _clock{ MonotonicMilliseconds{ 1000 } }; ///< `_server` 가 빌리므로 먼저 선언한다 — 처리 중 시한 · 기억 수명을 잠들지 않고 넘긴다
+        NetRequestServer               _server{ _clock };
         vector<StreamConnectionHandle> _listOpened{};
         uint64                         _principalID{ 0 };
 
@@ -424,6 +425,91 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestParams{}, log ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount );
+}
+
+/**
+ * @brief [NetRequestTest] 처리 중 키의 시한이 지나면 기다리던 같은 키 요청은 DeadlineExceeded 를 받고 새 대기는 거절된다. 처리기가 끝내 답하지 않으면 시한 + 기억 수명 뒤 키를 놓는다
+ * @details 고치기 전에는 처리 중 항목이 만료 줄에 없어 대기자가 답을 받지 못했고(`waiterLog` 가 빈다), 키가 영영 처리 중이라 재시도가 처리기에 닿지 않았다.
+ */
+SW_TEST_CASE( NetRequestTest, ExpiredInFlightKeyAnswersWaitersAndIsReleased )
+{
+    NetRequestServerDesc serverSettings;
+    serverSettings._idempotencyTTL = Duration::fromSeconds( 60 );
+    RequestFixture               rig( serverSettings );
+    ResponseLog&                 firstLog  = rig.makeLog();
+    ResponseLog&                 waiterLog = rig.makeLog();
+    ResponseLog&                 lateLog   = rig.makeLog();
+    ResponseLog&                 retryLog  = rig.makeLog();
+    const StreamConnectionHandle handle    = rig._pair._clientHandle;
+    NetRequestParams             params;
+    params._idempotencyKey = NetIdempotencyKey{ 21u, 22u };
+    params._timeout        = Duration::fromSeconds( 1 );
+    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, firstLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, waiterLog ) != 0 );
+    rig._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+
+    rig._serverSide._clock.advance( Duration::fromSeconds( 2 ) ); // 처리 중 요청의 시한(1 초)을 넘긴다 — 처리기는 아직 답하지 않았다
+    rig._serverSide._server.update();
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( waiterLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( waiterLog._listStatus[0] == NetRequestStatus::DeadlineExceeded );
+    SW_EXPECT_TRUE( firstLog._listStatus.empty() ); // 첫 요청은 클라이언트 시계가 끝낸다(여기서는 밀지 않았다)
+
+    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, lateLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( lateLog._listStatus[0] == NetRequestStatus::Overloaded ); // 시한이 지난 처리 중 키에는 줄 서지 않는다 — 처리기를 다시 돌리지도 않는다
+    SW_EXPECT_EQUAL( 1, rig._echo._callCount );
+
+    rig._serverSide._clock.advance( Duration::fromSeconds( 60 ) ); // 시한 + 기억 수명을 넘긴다
+    SW_EXPECT_LOG( "Net.RequestAbandoned" );
+    rig._serverSide._server.update();
+    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) ); // 버린 기록이다
+    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, retryLog ) != 0 );
+    rig._pair.step( 2 );
+    SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 놓은 키는 처리기가 다시 받는다
+}
+
+/**
+ * @brief [NetRequestTest] 한 주인(주체가 없으면 연결)이 제 몫을 넘긴 새 키는 Overloaded 로 답하고, 다른 주인의 끝난 기억을 밀어내지 않는다
+ * @details 고치기 전에는 서버 전체 상한(3)만 있어 넘친 연결의 셋째 키가 처리되고 가장 오래된 다른 연결의 기억이 밀려나, 그 연결의 재시도가 처리기를 다시 돌렸다.
+ */
+SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse )
+{
+    NetRequestServerDesc serverSettings;
+    serverSettings._maxIdempotencyEntries         = 3;
+    serverSettings._maxIdempotencyEntriesPerOwner = 2;
+    RequestFixture               rig( serverSettings ); // 주체 없음 — 멱등 범위는 연결이라 연결마다 주인이 다르다
+    ResponseLog&                 victimLog = rig.makeLog();
+    ResponseLog&                 floodLog  = rig.makeLog();
+    ResponseLog&                 replayLog = rig.makeLog();
+    const StreamConnectionHandle victim    = rig._pair._clientHandle;
+    const StreamConnectionHandle attacker  = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
+    rig._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._listOpened.size() ) );
+
+    NetRequestParams params;
+    params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
+    SW_EXPECT_TRUE( rig.send( victim, 1, vector<uint8>{ 5 }, params, victimLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+    for ( uint64 key = 1; key <= 3; ++key )
+    {
+        params._idempotencyKey = NetIdempotencyKey{ 32u, key };
+        SW_EXPECT_TRUE( rig.send( attacker, 1, vector<uint8>{ 6 }, params, floodLog ) != 0 );
+        rig._pair.step( 4 );
+    }
+    SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 몫(2)을 넘은 셋째 키는 처리기에 닿지 않는다
+    SW_REQUIRE_EQUAL( 3, static_cast<int32>( floodLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( floodLog._listStatus[2] == NetRequestStatus::Overloaded );
+
+    params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
+    SW_EXPECT_TRUE( rig.send( victim, 1, vector<uint8>{ 9 }, params, replayLog ) != 0 );
+    rig._pair.step( 4 );
+    SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 기억한 답 — 처리기를 다시 돌리지 않는다
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._listBody.size() ) );
+    SW_EXPECT_TRUE( replayLog._listBody[0] == ( vector<uint8>{ 5 } ) );
 }
 
 SW_TEST_FILE_END()

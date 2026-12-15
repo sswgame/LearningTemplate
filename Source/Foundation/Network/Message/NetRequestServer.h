@@ -15,6 +15,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Hash/SecureUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
 
@@ -33,7 +34,10 @@ namespace sw
     class SW_API NetRequestServer
     {
     public:
+        /** @brief 요청 시한 · 멱등 기억 수명을 실제 단조 시계로 잽니다. */
         NetRequestServer();
+        /** @brief 요청 시한 · 멱등 기억 수명을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 민다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
+        explicit NetRequestServer( const IClock& clock );
 
         void initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerDesc& settings );
         void shutdown();
@@ -54,22 +58,29 @@ namespace sw
         /** @brief Request 와 Cancel 프레임이면 처리하고 true 를 반환합니다. */
         [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize );
         void               onConnectionClosed( StreamConnectionHandle handle );
-        /** @brief 멱등 기억의 수명을 정리합니다. */
+        /**
+         * @brief 멱등 기억의 수명을 정리하고 시한이 지난 처리 중 요청을 다룹니다.
+         * @details 시한이 지나면 같은 키로 기다리던 요청에 DeadlineExceeded 로 답한다(클라이언트는 이미 포기했다). 키는 처리기가 답할 때까지 비우지 않는다.
+         *          비우면 같은 키의 재시도가 처리기를 한 번 더 돌린다(결제 이중 처리). 시한에 기억 수명(`_idempotencyTTL`)을 더한 때까지도 답이 없으면
+         *          처리기가 토큰을 잃은 것으로 보고 기록을 버린다(늦은 `respond` 는 false). 버리지 않으면 그 키와 연결의 처리 중 수가 영영 남는다.
+         */
         void update();
 
     private:
-        /** @brief 멱등 범위입니다. (주체, 메서드, 키)이며, 주체가 0이면 연결(packed)이 대신하고 `_bConnectionScope` 를 켭니다. */
+        /** @brief 멱등 범위입니다. (주체, 메서드, 키)이며, 주체가 0이면 연결(packed)이 대신하고 `_bConnectionScope` 를 켭니다. 서버가 `makeScopeKey` 로만 만든다. */
         struct ScopeKey
         {
             uint64 _owner{ 0 };
             uint64 _keyHigh{ 0 };
             uint64 _keyLow{ 0 };
+            uint64 _hash{ 0 }; ///< 서버 비밀 키의 SipHash(`makeScopeKey`). 키는 클라이언트가 고르므로 키 없는 해시면 한 버킷에 몰리는 키를 골라 보낼 수 있다(HashDoS)
             uint16 _method{ 0 };
             uint8  _bConnectionScope{ SW_FALSE };
 
+            /** @brief 칸이 같은지입니다(해시는 칸에서 나오므로 견주지 않는다). */
             bool operator==( const ScopeKey& other ) const;
             /** @brief 키의 해시입니다(`unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다). */
-            [[nodiscard]] uint64 computeHash() const;
+            [[nodiscard]] uint64 computeHash() const { return _hash; }
         };
         struct RequestKey
         {
@@ -80,18 +91,35 @@ namespace sw
             /** @brief 키의 해시입니다(`unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다). */
             [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _handlePacked, _requestID ); }
         };
+        /** @brief 멱등 기억의 주인입니다(주체 또는 연결). 주인마다 기억 몫을 센다. */
+        struct OwnerKey
+        {
+            uint64 _owner{ 0 };
+            uint8  _bConnectionScope{ SW_FALSE };
+
+            bool operator==( const OwnerKey& other ) const { return _owner == other._owner && _bConnectionScope == other._bConnectionScope; }
+            /** @brief 키의 해시입니다(`unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다). */
+            [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _owner, _bConnectionScope ); }
+        };
+        /** @brief 주인 하나가 쥔 멱등 기억의 수와 응답 본문 바이트입니다. */
+        struct OwnerUsage
+        {
+            int32 _entryCount{ 0 };
+            int64 _bodyBytes{ 0 };
+        };
         struct InFlight
         {
-            NetRequestToken _token{};
-            ScopeKey        _scope{};
-            uint8           _bIdempotent{ SW_FALSE };
-            uint8           _bCancelled{ SW_FALSE };
+            NetRequestToken      _token{};
+            ScopeKey             _scope{};
+            MonotonicNanoseconds _deadline{}; ///< 클라이언트가 포기하는 때(요청 머리의 시한)
+            uint8                _bIdempotent{ SW_FALSE };
+            uint8                _bCancelled{ SW_FALSE };
         };
         struct IdempotencyEntry
         {
             SecretBuffer            _body{};       ///< 기억한 응답(로그인 답의 토큰이 실린다). 내보낼 때 지운다
             vector<NetRequestToken> _listWaiter{}; ///< 처리 중에 같은 키로 온 요청. 첫 응답을 함께 받는다.
-            MonotonicNanoseconds    _expireTime{};
+            MonotonicNanoseconds    _expireTime{}; ///< 끝난 기억은 잊는 때, 처리 중이면 처리 중 요청의 시한(지나면 새 대기자를 받지 않는다)
             NetRequestStatus        _status{ NetRequestStatus::Ok };
             uint8                   _bInProgress{ SW_FALSE }; ///< 처리기가 아직 응답하지 않았다.
             uint8                   _bDone{ SW_FALSE };
@@ -133,8 +161,17 @@ namespace sw
         RequestAdmission acceptRequest( StreamConnectionHandle handle, const RequestHeader& header );
         void             sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
         void             evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 멱등 기억 하나를 지우고 전체 · 주인 몫에서 뺍니다. */
+        void eraseIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief `_mapInFlight` 에서 뺀 처리 중 기록의 요청 번호 칸을 지우고 연결의 처리 중 수에서 뺍니다. */
+        void            releaseInFlightLocked( const InFlight& inFlight ) SW_REQUIRES_LOCK( _mutex );
+        static OwnerKey makeOwnerKey( const ScopeKey& scope ) { return OwnerKey{ scope._owner, scope._bConnectionScope }; }
+        /** @brief 멱등 범위를 만들고 서버 비밀 키로 해시를 채웁니다. */
+        ScopeKey makeScopeKey( uint64 owner, const NetIdempotencyKey& key, uint16 method, bool bConnectionScope ) const;
 
     private:
+        const IClock*                                             _pClock;       ///< 시한 · 기억 수명을 재는 시계. 빌려 쓴다
+        SipHashKey                                                _scopeHashKey; ///< 멱등 범위 해시의 비밀 키(서버마다 운영체제 난수). 생성 뒤 바뀌지 않는다
         mutable mutex                                             _mutex;
         unordered_map<uint16, NetRequestFunction> _mapHandler     SW_GUARDED_BY( _mutex );
         unordered_map<uint32, InFlight> _mapInFlight              SW_GUARDED_BY( _mutex ); ///< 일련번호에서 처리 중인 요청으로 가는 맵.
@@ -142,6 +179,7 @@ namespace sw
         unordered_map<uint64, int32> _mapInFlightCount            SW_GUARDED_BY( _mutex ); ///< 연결에서 처리 중인 요청 수로 가는 맵.
         unordered_map<uint64, uint64> _mapPrincipal               SW_GUARDED_BY( _mutex ); ///< 연결에서 주체로 가는 맵.
         unordered_map<ScopeKey, IdempotencyEntry> _mapIdempotency SW_GUARDED_BY( _mutex );
+        unordered_map<OwnerKey, OwnerUsage> _mapOwnerUsage        SW_GUARDED_BY( _mutex ); ///< 주인마다 쥔 멱등 기억(`_maxIdempotencyEntriesPerOwner` · `_maxIdempotencyBytesPerOwner` 와 견준다)
         deque<pair<ScopeKey, MonotonicNanoseconds>> _listExpiry   SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
         mutex                                                     _writerMutex;
         BitWriter _writer                                         SW_GUARDED_BY( _writerMutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 응답의 세션 토큰이 지나가므로 다시 쓸 때 · 사라질 때 지운다.

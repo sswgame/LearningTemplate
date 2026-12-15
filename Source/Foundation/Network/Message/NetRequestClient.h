@@ -110,11 +110,15 @@ namespace sw
 {
     struct NetRequestServerDesc
     {
-        int32    _maxInFlightPerConnection{ 64 }; ///< 진행 중인 요청이 이 수를 넘으면 Overloaded 로 응답한다.
-        int32    _maxIdempotencyEntries{ 100000 };
-        int64    _maxIdempotencyBytes{ 64 * static_cast<int64>( constant::memory::kBytesPerMegabyte ) }; ///< 기억한 응답 본문의 합. 넘으면 오래된 것부터 잊는다 — 개수만 세면 1 MiB 응답 10 만 개(100 GiB)를 600 초 들고 있을 수 있었다(감사 N-12)
-        Duration _idempotencyTTL{ Duration::fromSeconds( 600 ) };                                        ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
-        Duration _maxRequestTimeout{ Duration::fromSeconds( 300 ) };                                     ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
+        int32 _maxInFlightPerConnection{ 64 }; ///< 진행 중인 요청이 이 수를 넘으면 Overloaded 로 응답한다.
+        int32 _maxIdempotencyEntries{ 100000 };
+        int64 _maxIdempotencyBytes{ 64 * static_cast<int64>( constant::memory::kBytesPerMegabyte ) }; ///< 기억한 응답 본문의 합. 넘으면 오래된 것부터 잊는다 — 개수만 세면 1 MiB 응답 10 만 개(100 GiB)를 600 초 들고 있을 수 있었다(감사 N-12)
+        /// 주체(주체가 없으면 연결) 하나가 쥘 수 있는 멱등 기억 수 · 응답 본문 바이트. 넘으면 그 주인의 새 키는 Overloaded 로 답한다 — 서버 전체 상한만 두면
+        /// 한 계정이 키를 몰아 보내 다른 계정의 끝난 기억을 밀어내고, 밀려난 쪽의 재시도가 처리기를 다시 돌렸다(이중 처리). 전체 상한도 함께 본다(연결 범위 주인은 재접속으로 늘어난다).
+        int32    _maxIdempotencyEntriesPerOwner{ 4096 };
+        int64    _maxIdempotencyBytesPerOwner{ 8 * static_cast<int64>( constant::memory::kBytesPerMegabyte ) };
+        Duration _idempotencyTTL{ Duration::fromSeconds( 600 ) };    ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
+        Duration _maxRequestTimeout{ Duration::fromSeconds( 300 ) }; ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
     };
 } // namespace sw
 
