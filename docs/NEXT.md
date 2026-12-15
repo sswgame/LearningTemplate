@@ -23,7 +23,6 @@
 - 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다). 합치는 것은 셋이고 차례대로 한다.
   1. 함께: (R1) 등록 결과를 `Subscription` 으로 돌려주는 꼴을 옛 꼴 옆에 세운다 — `RegistrationList` · `NamedEntryRegistry` · `RegistrationSlot` · `StaticRegistrar` · `ModuleEntryRegistrar`. (M) 모듈 알림 다섯 벌 가운데 `TypeRegistry` 의 셋과 `onModuleImagesChanged` 를 `ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase, … )` 하나로 옮긴다. (E) `EngineRegistrationList` 의 손 사슬 둘을 `RegistrationChain` 으로 바꾼다.
   2. 사용처를 폴더별로 옮긴다(Core·Foundation / Engine / Game / Dev / Editor). `_bRegistered` 장부와 `attach`/`detach` 짝이 0 이 된다. 레지스트리가 자기 `mutex` 를 들면 구독은 잠금 밖에서 놓는다.
-  3. 옛 꼴을 지워 컴파일되지 않게 하고 CommonStructures 와 금지 이름 표를 갱신한다. 검증은 모듈 리로드 시나리오(`playreload` · `devfeaturereload`)와 종료 누수 0.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
