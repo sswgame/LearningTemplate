@@ -339,14 +339,14 @@ namespace sw
         inoutData._name      = string( node.getAttributeText( "name" ) );
         const InstancedStruct defaults( *inoutData._params.getOps() );
         if ( type != BehaviorNodeKind::Action )
-            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, { "id", "name" } );
-        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, {}, &Internal::isNotTaskField );
+            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isHandRead );
+        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isNotTaskField );
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )
         {
             inoutData._actionParams = InstancedStruct( *pEntry->_pParamsOps );
             const InstancedStruct actionDefaults( *pEntry->_pParamsOps );
-            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, { "id", "name", "task" } ) &&
+            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute ) &&
                    bValid;
         }
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )

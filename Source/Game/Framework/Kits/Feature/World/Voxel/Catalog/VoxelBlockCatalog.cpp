@@ -144,7 +144,7 @@ namespace sw
     bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )
     {
         using Internal       = VoxelBlockInternal;
-        auto [block, bValid] = XMLFields::readProperties<VoxelBlockDef>( node, context, { "tile", "top", "bottom", "side" } );
+        auto [block, bValid] = XMLFields::readProperties<VoxelBlockDef>( node, context );
         // 면은 `tile` 하나 또는 `top` · `bottom` · `side` 셋이다. 빠진 면을 다른 면 값으로 채우지 않는다.
         int32      tile      = 0;
         int32      top       = 0;

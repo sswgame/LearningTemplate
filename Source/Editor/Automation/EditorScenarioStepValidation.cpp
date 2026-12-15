@@ -108,11 +108,11 @@ namespace sw::editor
     expected<void> EditorScenarioStepValidation::validateHover( const AutomationStep& step )
     {
         using Internal                         = EditorScenarioStepValidationInternal;
-        const expected<EditorHoverParams> read = step.readProperties<EditorHoverParams>( { "release" } );
+        const expected<EditorHoverParams> read = step.readProperties<EditorHoverParams>();
         if ( read.has_value() == false )
             return unexpected( read.error() );
         const EditorHoverParams& params   = *read;
-        const bool               bRelease = step.findAttribute( "release" ) != nullptr;
+        const bool               bRelease = params._release.has_value();
         if ( bRelease == ( params._mark.empty() == false ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "give either mark (and anchor) or release=\"true\"" } );
         return Internal::validateAnchor( params._anchor );

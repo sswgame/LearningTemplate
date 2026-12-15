@@ -48,6 +48,16 @@ namespace sw
         bool _bPrune{ false }; ///< 작은 떨어진 조각(눈썹 등)을 지운다 — 가장 먼 단계(`meshopt_SimplifyPrune`)
     };
 
+    /** @brief LOD 표 파일 루트의 모양입니다. 받는 자식 원소(`Level`)를 칸으로 선언한다 — 단계 차례를 보며 `CharacterLODSettings` 가 손으로 읽는다. */
+    REFLECT()
+    struct SW_API CharacterLODSettingsFileShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, Name = "Level" )
+        vector<CharacterLODLevelRule> _listLevel{};
+    };
+
     /**
      * @struct CharacterLODSettings
      * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/characterlod.xml`):

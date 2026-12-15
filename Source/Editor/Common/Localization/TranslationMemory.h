@@ -12,12 +12,39 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 번역 메모리 파일의 `<entry source text>` 한 줄입니다. */
+    REFLECT()
+    struct TranslationMemoryEntryShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _source{};
+        PROPERTY( Required )
+        string _text{};
+    };
+
+    /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries>`)의 모양입니다. 항목 목록은 원문마다 손으로 읽는다. */
+    REFLECT()
+    struct TranslationMemoryFileShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _culture{};
+        PROPERTY( HandRead )
+        vector<TranslationMemoryEntryShape> _entries{};
+    };
+
     /** @brief 번역 메모리에서 찾은 것입니다. */
     struct TranslationMemoryMatch
     {

@@ -28,7 +28,7 @@ namespace sw
             /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
             [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
-                auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context, { "bodyShape" } );
+                auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
                 if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
                 const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다

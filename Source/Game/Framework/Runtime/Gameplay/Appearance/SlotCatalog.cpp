@@ -46,7 +46,7 @@ namespace sw
             }
             bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
-                SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, XMLSourceText{ _sourceName, {} }, context, { "slots" } )._value;
+                SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, XMLSourceText{ _sourceName, {} }, context )._value;
                 AppearanceXMLUtil::readNameList( node, "slots", occupancy._listSlot, context );
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _sourceName );

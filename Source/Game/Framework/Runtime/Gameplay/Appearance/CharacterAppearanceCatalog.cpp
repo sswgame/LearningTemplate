@@ -208,7 +208,7 @@ namespace sw
             static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, string_view sourceName )
             {
                 // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
-                (void)GameDataXML::overlayProperties( node, outDef, XMLSourceText{ sourceName, {} }, context, { "id", "tags" } );
+                (void)GameDataXML::overlayProperties( node, outDef, XMLSourceText{ sourceName, {} }, context );
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags, context, sourceName );
                 using Element                          = XMLCatalogElement<PresetReader>;
                 static constexpr Element kArrElement[] = {

@@ -79,6 +79,15 @@ namespace sw
         string          _name{};
         VoxelBlockIndex _index{ kVoxelAirBlock };                          ///< 카탈로그가 붙인다(읽은 순서)
         int32           _arrFaceTile[kVoxelFaceCount]{ 0, 0, 0, 0, 0, 0 }; ///< `tile` 하나 또는 `top` · `bottom` · `side` 셋을 손으로 읽는다
+        // 면 타일 속성 넷은 서로 배타라(`tile` 하나 또는 나머지 셋) 카탈로그가 손으로 읽어 `_arrFaceTile` 에 편다. 아래 칸은 그 속성 이름의 선언이다.
+        PROPERTY( HandRead )
+        int32 _tile{ 0 };
+        PROPERTY( HandRead )
+        int32 _top{ 0 };
+        PROPERTY( HandRead )
+        int32 _bottom{ 0 };
+        PROPERTY( HandRead )
+        int32 _side{ 0 };
         PROPERTY()
         SRGBColor _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< `r,g,b,a` 네 성분을 모두 적는다
         PROPERTY( Min = 0.0 )

@@ -1152,7 +1152,8 @@ SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
 /** @brief [WesternSurvivalTest] 사냥 무기 조각의 모르는 크기는 오류이고 그 아이템을 넣지 않는다. 조각 없는 아이템은 먹지도 입지도 못한다 */
 SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
 {
-    SW_EXPECT_LOG( "WesternCatalog.HuntWeaponSizesUnknownSize" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // `sizes` 는 `WesternAnimalSize` 목록 칸이다
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     sw::ItemCatalog broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<ItemCatalog><Item id="tiny"><WesternHuntWeapon sizes="Tiny"/></Item></ItemCatalog>)", "WesternTest" ) );

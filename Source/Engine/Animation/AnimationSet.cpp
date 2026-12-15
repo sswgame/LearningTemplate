@@ -173,7 +173,9 @@ namespace sw
             return false;
         // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 사슬의 다른 세트는 따로 알린다.
         ValidationContext issues( sourceLabel );
-        if ( XMLReadUtil::hasOnlyKnownNames( root, { "formatVersion" }, { AnimationSetInternal::kClipName }, issues ) == false )
+        // 루트 속성(`formatVersion` 은 공용 머리)과 자식 원소는 루트 모양(`AnimationSetRootParams`)의 칸 이름만 받는다.
+        const bool bRootRead = XMLFields::readProperties<AnimationSetRootParams>( root, issues )._bValid;
+        if ( XMLFields::hasOnlyFieldChildren<AnimationSetRootParams>( root, issues ) == false || bRootRead == false )
             return issues.report();
 
         vector<string> listSeen;

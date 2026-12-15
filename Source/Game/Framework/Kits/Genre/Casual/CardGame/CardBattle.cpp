@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardBattle.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -17,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -25,21 +25,6 @@ namespace sw
     {
         struct CardBattleInternal
         {
-            [[nodiscard]] static bool parseEffectKind( string_view text, CardBattleEffectKind& outKind )
-            {
-                if ( StringUtil::equals( text, "Damage" ) )
-                    outKind = CardBattleEffectKind::Damage;
-                else if ( StringUtil::equals( text, "Block" ) )
-                    outKind = CardBattleEffectKind::Block;
-                else if ( StringUtil::equals( text, "Draw" ) )
-                    outKind = CardBattleEffectKind::Draw;
-                else if ( StringUtil::equals( text, "Energy" ) )
-                    outKind = CardBattleEffectKind::Energy;
-                else
-                    return false;
-                return true;
-            }
-
             /** @brief 원소의 쉼표 목록 속성 @p pAttribute(`종류:양`)를 읽습니다. 읽을 수 없는 칸이 있으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, ValidationContext& context, vector<CardBattleEffect>& outListEffect )
             {
@@ -47,9 +32,11 @@ namespace sw
                 XMLReadUtil::forEachNamedNumber( node.getAttributeText( pAttribute ), 0, XMLReadUtil::MissingValue::Reject,
                                                  [&]( string_view token, string_view kindName, int32 amount, bool bAmount )
                 {
-                    CardBattleEffect effect;
-                    const bool       bKind = parseEffectKind( kindName, effect._kind );
-                    effect._amount         = amount;
+                    CardBattleEffect                     effect;
+                    const optional<CardBattleEffectKind> kind  = tryParseEnum<CardBattleEffectKind>( kindName );
+                    const bool                           bKind = kind.has_value();
+                    effect._kind                               = kind.value_or( effect._kind ); // 읽지 못하면 아래에서 오류로 버린다
+                    effect._amount                             = amount;
                     // 이 목록은 칸 읽기(readProperties)를 거치지 않으므로 `_amount` 의 `PROPERTY( Min )` 을 여기서 본다. 음수 공격은 상대 방어를 채운다.
                     const bool bParsed = bKind && bAmount;
                     if ( bParsed && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
@@ -104,14 +91,14 @@ namespace sw
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context, { "effects" } );
+        auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context );
         const bool bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
         return bRead && bEffects && GameDataXML::addUnique( def, context, *this );
     }
 
     bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context, { "intents" } );
+        auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context );
         const bool bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
         return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
     }

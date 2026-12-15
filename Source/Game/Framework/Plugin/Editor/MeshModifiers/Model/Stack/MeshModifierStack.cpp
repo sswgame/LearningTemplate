@@ -304,7 +304,7 @@ namespace sw::editor
                 entryParams._bWorldSpace    = modifier.isWorldSpace() ? SW_TRUE : SW_FALSE;
                 StringBuilder<constant::buffer::kMax256> sourceBuilder;
                 sourceBuilder.appendFormat( "mesh modifier '%#'", typeID );
-                if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view(), { "type", "params", "extra" } ) == false )
+                if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view() ) == false )
                     return false;
                 modifier.setName( entryParams._name );
                 modifier.setSpaceReference( entryParams._spaceReference );

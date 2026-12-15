@@ -72,8 +72,9 @@ namespace sw
         PROPERTY()
         hashed_string _prompt{}; ///< 안내 문구 키(지역화 테이블의 키)
         PROPERTY()
-        hashed_string  _montage{};                 ///< 이 단계가 시작될 때 하는 쪽의 애니메이터(`SkeletalAnimatorComponent`)가 한 번 재생하는 상태 · 클립 이름. 비면 재생하지 않는다
-        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`). 비면 시작하지 않는다
+        hashed_string _montage{}; ///< 이 단계가 시작될 때 하는 쪽의 애니메이터(`SkeletalAnimatorComponent`)가 한 번 재생하는 상태 · 클립 이름. 비면 재생하지 않는다
+        PROPERTY( HandRead, Name = "pairedAnimation" )
+        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`). 비면 시작하지 않는다. `;` 목록이라 카탈로그가 손으로 푼다
         PROPERTY()
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()
@@ -108,8 +109,11 @@ namespace sw
         PROPERTY( Required )
         hashed_string              _id{};
         vector<InteractionStepDef> _listStep;
-        TagContainer               _requiredTags;  ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
-        TagContainer               _forbiddenTags; ///< 하는 쪽이 하나라도 가지면 안 되는 태그(기절)
+        // 태그 목록은 계층 이름 검사와 함께 카탈로그가 손으로 읽는다(`readTags`).
+        PROPERTY( HandRead )
+        TagContainer _requiredTags{}; ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
+        PROPERTY( HandRead )
+        TagContainer _forbiddenTags{}; ///< 하는 쪽이 하나라도 가지면 안 되는 태그(기절)
         PROPERTY( Name = "alignment" )
         hashed_string _alignmentMarker{}; ///< 하는 쪽이 맞춰 설 마커 이름. 모션 워핑에 쓰며 소켓과 마커 에셋의 이름이다
         PROPERTY( Min = 0.0, Units = m )
@@ -152,7 +156,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        TagContainer  _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low)
+        PROPERTY( HandRead )
+        TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low). 카탈로그가 손으로 읽는다(`readTags`)
         PROPERTY( Units = m )
         float3 _offset{}; ///< 오브젝트 로컬 위치
         PROPERTY( Min = -360.0, Max = 360.0 )

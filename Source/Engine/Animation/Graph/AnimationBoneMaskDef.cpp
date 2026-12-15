@@ -109,8 +109,9 @@ namespace sw
             context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
             return context.report();
         }
-        const XMLNode root = doc.getRoot( "AnimationBoneMaskDef" );
-        if ( root.isValid() == false || XMLReadUtil::hasOnlyKnownNames( root, {}, { "roots", "bones" }, context ) == false )
+        const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
+        const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskFileShape>( root, context )._bValid;
+        if ( bShape == false || XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( root, context ) == false )
         {
             context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
             return context.report();

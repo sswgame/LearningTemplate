@@ -25,10 +25,15 @@ namespace sw
     class XMLNode;
 
     /** @brief 선행 조건 하나입니다. 그 스킬이 이 랭크 이상이어야 합니다. */
+    REFLECT()
     struct SkillRequirement
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _skillID{};
-        int32         _rank{ 1 };
+        PROPERTY()
+        int32 _rank{ 1 };
     };
 } // namespace sw
 
@@ -47,8 +52,9 @@ namespace sw
         PROPERTY()
         hashed_string _ability{}; ///< 랭크 1 부터 주는 어빌리티 id. 게임이 `AbilitySystemComponent` 에 부여한다
         PROPERTY()
-        string                   _name{};            ///< 적지 않으면 id
-        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"` 는 손으로 푼다
+        string _name{}; ///< 적지 않으면 id
+        PROPERTY( HandRead, Name = "requires" )
+        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"` 는 `스킬:랭크` 목록 글이라 카탈로그가 손으로 푼다
         StatBlock                _statsPerRank{};    ///< `<Stats …/>`
         PROPERTY( Min = 1 )
         int32 _maxRank{ 1 };

@@ -39,8 +39,31 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "max_screen_size", Required, Min = 0.0 )
-        float32               _maxScreenSize{ 0.0f };
-        vector<hashed_string> _listRemovedBone; ///< `<remove><item>` 자식(칸이 아니다)
+        float32 _maxScreenSize{ 0.0f };
+        PROPERTY( HandRead, Name = "remove" )
+        vector<hashed_string> _listRemovedBone; ///< `<remove><item>` 자식 원소라 `SkeletonBoneLOD` 가 손으로 읽는다
+    };
+
+    /** @brief 본 LOD 파일의 `<coreBones><bone name>` 한 줄입니다. */
+    REFLECT()
+    struct SW_API SkeletonBoneLODCoreBone
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
+    /** @brief 본 LOD 파일 루트의 모양입니다. 받는 자식 원소(`coreBones` · `levels`)를 칸으로 선언한다 — 줄마다 `SkeletonBoneLOD` 가 손으로 읽는다. */
+    REFLECT()
+    struct SW_API SkeletonBoneLODFileShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        vector<SkeletonBoneLODCoreBone> _coreBones{};
+        PROPERTY( HandRead )
+        vector<SkeletonBoneLODLevel> _levels{};
     };
 } // namespace sw
 

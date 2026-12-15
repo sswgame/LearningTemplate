@@ -219,7 +219,7 @@ namespace sw
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
         using Internal     = MonsterCollectorCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<MonsterSpeciesDef>( node, context, { "stats", "evYield" } );
+        auto [def, bValid] = XMLFields::readProperties<MonsterSpeciesDef>( node, context );
         if ( def._listType.empty() || def._listType.size() > 2 )
         {
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );

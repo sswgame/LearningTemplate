@@ -24,15 +24,15 @@ namespace sw
         {
             /** @brief 동작 원소 @p node 의 칸을 그 동작의 칸 구조체로 읽습니다. 구조체에 없는 칸은 오류로 보고서에 쌓인다. */
             template <typename TParams>
-            static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
+            static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName )
             {
-                TParams params = GameDataXML::readDef<TParams>( node, XMLSourceText{ sourceName, {} }, context, listHandRead )._value;
+                TParams params = GameDataXML::readDef<TParams>( node, XMLSourceText{ sourceName, {} }, context )._value;
                 return params;
             }
 
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
-                AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, XMLSourceText{ sourceName, {} }, context, { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
+                AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                 outCondition._bNegate           = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target            = params._target;                    // 태그 조건에서만 쓰는 선택 이름
                 const utf8* pBodyShape          = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
@@ -195,7 +195,7 @@ namespace sw
             [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
-                const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, sourceName, { "value" } );
+                const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, sourceName );
                 outAction._kind    = AppearanceRuleActionKind::MaterialValue;
                 outAction._target  = params._target;
                 outAction._part    = params._part;
@@ -206,7 +206,7 @@ namespace sw
             }
             [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
             {
-                const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, sourceName, { "parent", "offset", "rotation" } );
+                const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, sourceName );
                 outAction._kind   = AppearanceRuleActionKind::OverrideSocket;
                 outAction._name   = params._name;
                 AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );

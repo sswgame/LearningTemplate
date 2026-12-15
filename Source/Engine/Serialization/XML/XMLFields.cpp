@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -41,12 +42,6 @@ namespace sw
                     sequence.clear( pContainer );
                 return bValid;
             }
-
-            static bool isHandRead( string_view attribute, std::initializer_list<string_view> listHandRead )
-            {
-                return VectorUtil::containsIf( listHandRead, [attribute]( string_view handRead )
-                { return hashed_string::matchesWrittenName( attribute, handRead ); } );
-            }
         };
     } // namespace
 } // namespace sw
@@ -56,6 +51,34 @@ namespace sw
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
         return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
+    }
+
+    static_assert( XMLFields::kArrCommonHeaderName[1] == string_view{ DataInheritance::kBaseAttribute }, "the common header list names the DataInheritance base attribute" );
+
+    bool XMLFields::isCommonHeaderName( string_view name )
+    {
+        return VectorUtil::containsIf( kArrCommonHeaderName, [name]( string_view header )
+        { return hashed_string::matchesWrittenName( name, header ); } );
+    }
+
+    bool XMLFields::isFieldName( const TypeInfo& typeInfo, const utf8* pName )
+    {
+        const string_view name{ pName != nullptr ? pName : "" };
+        return VectorUtil::containsIf( typeInfo.getPropertiesWithBase(), [name]( const PropertyInfo& prop )
+        { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
+    }
+
+    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
+    {
+        bool bKnown = true;
+        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        {
+            if ( isFieldName( typeInfo, child.getName() ) )
+                continue;
+            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
+            bKnown = false;
+        }
+        return bKnown;
     }
 
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )
@@ -70,20 +93,19 @@ namespace sw
     }
 
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                    std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
+                                    AcceptAttributeFunction pfnHandRead )
     {
         SW_ASSERT( pDefaults != nullptr && "XMLFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readAttributes( node, pInstance, pDefaults, typeInfo, context, listHandRead, pfnHandRead );
+        return readAttributes( node, pInstance, pDefaults, typeInfo, context, pfnHandRead );
     }
 
-    bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, std::initializer_list<string_view> listHandRead,
-                                       AcceptAttributeFunction pfnHandRead )
+    bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnHandRead )
     {
-        return readAttributes( node, pInstance, nullptr, typeInfo, context, listHandRead, pfnHandRead );
+        return readAttributes( node, pInstance, nullptr, typeInfo, context, pfnHandRead );
     }
 
     bool XMLFields::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                    std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
+                                    AcceptAttributeFunction pfnHandRead )
     {
         using Internal = XMLFieldsInternal;
         // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다).
@@ -110,7 +132,7 @@ namespace sw
         {
             const utf8* const pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
             const string_view attributeName{ pAttributeName };
-            const bool        bHandRead = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( pAttributeName ) );
+            const bool        bHandRead = pfnHandRead != nullptr && pfnHandRead( pAttributeName );
             if ( bHandRead )
                 continue;
             const PropertyInfo* pFound = nullptr;
@@ -118,15 +140,20 @@ namespace sw
             {
                 if ( hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
-                pFound                 = &listProperty[propIndex];
-                listWritten[propIndex] = 1;
+                pFound = &listProperty[propIndex];
+                // `PROPERTY( HandRead )` 칸은 이름만 이 형식의 칸으로 받는다. 값 · 기본값 되돌리기 · 범위는 주인의 손 코드가 맡는다.
+                listWritten[propIndex] = pFound->_metadata->_bHandRead == SW_TRUE ? uint8{ 0 } : uint8{ 1 };
             }
+            if ( pFound == nullptr && isCommonHeaderName( attributeName ) )
+                continue;
             if ( pFound == nullptr )
             {
                 context.addError( "XMLFields.UnknownField", "<%# %#=...> is not a field of %#", pElement, attributeName, typeInfo._name.c_str() );
                 bOk = false;
                 continue;
             }
+            if ( pFound->_metadata->_bHandRead == SW_TRUE )
+                continue;
             const utf8* const pValue = attribute.getValue() != nullptr ? attribute.getValue() : "";
             // 목록 칸은 속성 하나에 낱말을 잇는다(`days="Mon, Tue"`, `times="60, 120"`) — 데이터가 쓰는 구분자를 모두 받는다.
             const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( *pFound, serializeContext );
@@ -154,9 +181,9 @@ namespace sw
             {
                 const PropertyInfo& prop          = listProperty[propIndex];
                 const string&       attributeName = listAttributeName[propIndex];
-                const bool          bHandRead     = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() ) );
+                const bool          bHandRead     = pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() );
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead;
+                const bool          bAlreadyRead  = listWritten[propIndex] != 0 || bHandRead || prop._metadata->_bHandRead == SW_TRUE;
                 const bool          bList         = prop._bIsContainer == SW_TRUE && bOptional == false;
                 if ( bAlreadyRead || bList )
                     continue;
@@ -214,10 +241,10 @@ namespace sw
     }
 
     bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                             std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
+                                             AcceptAttributeFunction pfnHandRead )
     {
         ValidationContext context( sourceName );
-        const bool        bRead = readProperties( node, pInstance, pDefaults, typeInfo, context, listHandRead, pfnHandRead );
+        const bool        bRead = readProperties( node, pInstance, pDefaults, typeInfo, context, pfnHandRead );
         (void)context.report();
         return bRead;
     }
@@ -229,8 +256,9 @@ namespace sw
         {
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
-            const bool bList     = prop._bIsContainer == SW_TRUE && bOptional == false;
-            if ( bList || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+            // 손 읽기 칸은 글 꼴도 주인 것이라 손 쓰기가 맡는다. 반사 글로 쓰면 손 읽기가 그 글을 못 읽는다.
+            const bool bNotAttribute = ( prop._bIsContainer == SW_TRUE && bOptional == false ) || prop._metadata->_bHandRead == SW_TRUE;
+            if ( bNotAttribute || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
                 continue;
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;

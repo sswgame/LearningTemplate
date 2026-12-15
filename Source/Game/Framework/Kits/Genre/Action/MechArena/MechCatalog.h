@@ -132,6 +132,8 @@ namespace sw
         PROPERTY()
         hashed_string       _rank{}; ///< "S", "A", "B", "C" 같은 랭크 표기(게임이 정한다)
         vector<MechModeDef> _listMode{};
+        PROPERTY( Name = "speed", Min = 0.0 )
+        optional<float32> _singleModeSpeed{}; ///< `<Mode>` 없이 무기를 바로 단 기체의 속도(`<Mech speed>`). 형태가 있으면 적지 않는다
         PROPERTY( Name = "hp", Min = 1.0 )
         float32 _maxHealth{ 1000.0f };
         PROPERTY( Min = 0.1 )

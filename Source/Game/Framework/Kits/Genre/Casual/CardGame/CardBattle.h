@@ -63,8 +63,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                   _name{};
-        vector<CardBattleEffect> _listEffect{};
+        string _name{};
+        PROPERTY( HandRead, Name = "effects" )
+        vector<CardBattleEffect> _listEffect{}; ///< `종류:양` 목록 글이라 카탈로그가 손으로 푼다
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
         PROPERTY()
@@ -98,8 +99,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string                   _name{};
-        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
+        string _name{};
+        PROPERTY( HandRead, Name = "intents" )
+        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block, `종류:양` 목록 글이라 카탈로그가 손으로 푼다)
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
     };

@@ -119,9 +119,23 @@ namespace sw
         TileSetRootParams();
     };
 
-    /** @brief `<Tile>` · `<RuleTile>` 의 칸입니다. 그림(`cell` · `frames` · `fps`)은 서로 배타라 손으로 읽는다(`TileSetAsset::parseVisual`). */
+    /** @brief 브러시 · 규칙의 그림 칸입니다. `cell` 과 `frames` · `fps` 는 서로 배타라 `TileSetAsset::parseVisual` 이 손으로 읽는다. */
     REFLECT()
-    struct SW_API TileBrushParams
+    struct SW_API TileVisualParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        int32 _cell{ 0 };
+        PROPERTY( HandRead )
+        string _frames{};
+        PROPERTY( HandRead )
+        float32 _fps{ 0.0f };
+    };
+
+    /** @brief `<Tile>` · `<RuleTile>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */
+    REFLECT()
+    struct SW_API TileBrushParams : public TileVisualParams
     {
         REFLECT_BODY();
 
@@ -137,9 +151,9 @@ namespace sw
         string _outside{};
     };
 
-    /** @brief `<RuleTile><Rule pattern>` 의 칸입니다. 그림은 브러시와 같이 손으로 읽는다. */
+    /** @brief `<RuleTile><Rule pattern>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */
     REFLECT()
-    struct SW_API TileRuleParams
+    struct SW_API TileRuleParams : public TileVisualParams
     {
         REFLECT_BODY();
 

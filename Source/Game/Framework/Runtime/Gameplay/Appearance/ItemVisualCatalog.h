@@ -57,8 +57,9 @@ namespace sw
         vector<AppearanceDamageStageDef> _listDamageStage{}; ///< 임계값 오름차순
         vector<BodyChannelLayerDef>      _listBodyChannel{}; ///< 입고 있는 동안 몸 채널에 얹는 층(`<BodyChannel>` — 가슴 조임 · 어깨 폭 · 굽 높이). 뼈 이름은 모른다
         vector<ItemVisualBodyVariant>    _listBodyVariant{}; ///< 몸마다 다른 외형(`<ForBody>`)
-        TagContainer                     _tags{};            ///< 외형 규칙이 참조하는 태그(`Helmet.FullFace`, `Sleeve.Long`). 형상 변경이면 보이는 외형의 태그를 쓴다
-        hashed_string                    _id{};
+        PROPERTY( HandRead )
+        TagContainer  _tags{}; ///< 외형 규칙이 참조하는 태그(`Helmet.FullFace`, `Sleeve.Long`). 형상 변경이면 보이는 외형의 태그를 쓴다. `AppearanceXMLUtil::readTags` 가 손으로 읽는다
+        hashed_string _id{};
         PROPERTY()
         hashed_string _occupancy{}; ///< `SlotCatalog` 의 슬롯 점유 그룹. 비어 있으면 자기 슬롯만 차지한다
         PROPERTY()

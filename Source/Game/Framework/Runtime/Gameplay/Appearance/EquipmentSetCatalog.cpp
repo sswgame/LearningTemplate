@@ -23,7 +23,7 @@ namespace sw
 
             [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
             {
-                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, XMLSourceText{ sourceName, {} }, context, { "items" } )._value; // 오류는 보고서에 쌓인다
+                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
@@ -87,7 +87,7 @@ namespace sw
                 }
                 bool readComplete( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, _source, context, { "slots" } )._value;
+                    EquipmentSetCompleteParams complete = GameDataXML::readDef<EquipmentSetCompleteParams>( node, _source, context )._value;
                     _set._completeVisual                = complete._visual;
                     AppearanceXMLUtil::readNameList( node, "slots", _set._listCompleteSlot, context );
                     if ( _set._completeVisual.empty() || _set._listCompleteSlot.empty() )

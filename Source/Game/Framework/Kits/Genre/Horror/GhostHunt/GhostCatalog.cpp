@@ -2,11 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
 
-#include "Core/String/StringUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -62,34 +61,15 @@ namespace sw
 
     bool GhostCatalog::loadFurniture( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<GhostFurnitureDef> furnitureRead = XMLFields::readProperties<GhostFurnitureDef>( node, context, { "search" } );
-        GhostFurnitureDef&                    furniture     = furnitureRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                                  bValid        = furnitureRead._bValid;
-        // 뒤지는 방법은 적었으면 그것만 된다(적지 않으면 둘 다). 모르는 이름은 오류다.
-        const string_view search = node.getAttributeText( "search" );
-        if ( search.empty() == false )
+        auto [furniture, bValid] = XMLFields::readProperties<GhostFurnitureDef>( node, context );
+        // 뒤지는 방법은 적었으면 그것만 된다(적지 않으면 둘 다). 모르는 이름은 목록 칸 읽기가 오류로 남긴다.
+        const bool bSearchWritten = node.findAttribute( XMLFields::getFieldAttributeName( furniture, furniture._listSearch ).c_str() ) != nullptr;
+        if ( bSearchWritten && bValid )
         {
-            furniture._bVacuum = false;
-            furniture._bShake  = false;
-            StringUtil::forEachToken( search, XMLReadUtil::kListSeparators, [&]( string_view token )
-            {
-                if ( StringUtil::equals( token, string_view( "Vacuum" ) ) )
-                {
-                    furniture._bVacuum = true;
-                }
-                else if ( StringUtil::equals( token, string_view( "Shake" ) ) )
-                {
-                    furniture._bShake = true;
-                }
-                else
-                {
-                    context.addError( "GhostCatalog.FurnitureUnknownSearchMode", "furniture '%#' has an unknown search mode '%#' (Vacuum, Shake)", furniture._id.c_str(), token );
-                    bValid = false;
-                }
-            } );
+            furniture._bVacuum = VectorUtil::contains( furniture._listSearch, GhostSearchMode::Vacuum );
+            furniture._bShake  = VectorUtil::contains( furniture._listSearch, GhostSearchMode::Shake );
             // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다.
-            const bool bNoSearchMode = furniture._bVacuum == false && furniture._bShake == false;
-            if ( bValid && bNoSearchMode )
+            if ( furniture._listSearch.empty() )
             {
                 context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
                 bValid = false;

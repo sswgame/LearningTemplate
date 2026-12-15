@@ -203,7 +203,7 @@ namespace sw
 
         for ( XMLNode child = node.findChild( "Encounter" ); child; child = child.findNextSibling( "Encounter" ) )
         {
-            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, {}, &ScheduleCondition::isConditionAttribute );
+            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, &ScheduleCondition::isConditionAttribute );
             if ( bEncounterRead == false )
             {
                 bValid = false;

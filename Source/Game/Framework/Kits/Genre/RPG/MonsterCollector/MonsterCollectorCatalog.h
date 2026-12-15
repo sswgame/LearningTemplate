@@ -133,8 +133,11 @@ namespace sw
         vector<hashed_string>       _listType{};  ///< 1~2개
         vector<MonsterLearnEntry>   _listLearn{}; ///< 레벨 오름차순
         vector<MonsterEvolutionDef> _listEvolution{};
-        int32                       _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
-        int32                       _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
+        // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
+        PROPERTY( HandRead, Name = "stats" )
+        int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
+        PROPERTY( HandRead, Name = "evYield" )
+        int32 _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
         PROPERTY( Min = 1, Max = 255 )
         int32 _catchRate{ 45 }; ///< 1..255
         PROPERTY( Min = 1 )

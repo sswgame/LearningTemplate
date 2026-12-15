@@ -13,8 +13,6 @@
 
 #include "Foundation/Reflection/TypeFqn.h"
 
-#include <initializer_list>
-
 namespace sw
 {
     struct PropertyInfo;
@@ -45,6 +43,33 @@ namespace sw
     {
         /** @brief 속성 이름을 다른 읽기가 맡는지 답하는 함수입니다(`XMLNode::AcceptNameFunction` 과 같은 모양). */
         using AcceptAttributeFunction = bool ( * )( const utf8* pName );
+        /**
+         * @brief 어느 형식의 칸도 아니지만 모든 원소 · 객체가 적을 수 있는 공용 머리 이름입니다. 칸 읽기(`readProperties` · `JSONFields`)가 모르는 이름으로 보지 않는다.
+         * @details 판(`formatVersion`, AssetXMLFormat), 부모(`_base`, DataInheritance), 항목 열쇠(`id`), 판별(`kind`, 설정 항목의 형식 고르기)은
+         *          형식을 고르거나 펼치는 쪽이 칸 읽기 앞에서 읽는다. 형식마다 칸을 더하면 같은 이름을 형식 수만큼 적게 된다. 칸이 같은 이름이면 칸이 먼저다.
+         */
+        static constexpr string_view kArrCommonHeaderName[] = { "formatVersion", "_base", "id", "kind" };
+        /** @brief @p name 이 공용 머리 이름(`kArrCommonHeaderName`)이면 true 입니다. */
+        [[nodiscard]] static bool isCommonHeaderName( string_view name );
+        /** @brief @p pName 이 @p typeInfo 의 칸 이름(`getAttributeName`)이면 true 입니다. */
+        [[nodiscard]] static bool isFieldName( const TypeInfo& typeInfo, const utf8* pName );
+        /** @brief `isFieldName` 의 타입 지정 버전입니다. 한 원소를 두 스키마로 읽을 때 서로의 칸을 넘기는 `AcceptAttributeFunction`(`&XMLFields::isFieldName<TDef>`)으로 쓴다. */
+        template <typename TDef>
+        [[nodiscard]] static bool isFieldName( const utf8* pName )
+        {
+            return isFieldName( *TDef::StaticType(), pName );
+        }
+        /**
+         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 칸 이름(`getAttributeName`)인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
+         * @details 손으로 읽는 XML 형식도 받는 자식 이름을 반사 칸(목록 칸 · `PROPERTY( HandRead )` 칸)으로 선언한다. 속성은 `readProperties` 가 본다.
+         */
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
+        /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
+        template <typename TDef>
+        [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, ValidationContext& context )
+        {
+            return hasOnlyFieldChildren( node, *TDef::StaticType(), context );
+        }
         /** @brief 칸 @p prop 의 속성 이름입니다(`readProperties` 의 이름 규칙 — 직접 적은 `Name` 은 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗀다). */
         static string getAttributeName( const PropertyInfo& prop );
         /**
@@ -67,23 +92,22 @@ namespace sw
          *          적지 않은 칸이 지금 값을 지켜야 하면(물려받기 · 부르는 쪽이 정한 기본값) `overlayProperties` 다.
          *          `PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
-         *          @p listHandRead 의 속성은 부르는 쪽이 따로 읽으므로 모르는 이름으로 보지 않는다(색 · 이름 목록처럼 칸 하나로 담지 않는 값).
-         *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성처럼 다른 읽기가 맡는 이름)을 답한다.
+         *          손으로 읽는 속성은 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언한다(읽기는 그 이름을 받고 값은 건너뛴다). 공용 머리(`kArrCommonHeaderName`)도 받는다.
+         *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성 · 능력치 이름 표처럼 다른 읽기가 맡는 이름)을 답한다.
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
         [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
+                                                  AcceptAttributeFunction pfnHandRead = nullptr );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
          */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listHandRead = {},
-                                                                      AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnHandRead = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, listHandRead, pfnHandRead );
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnHandRead );
             return result;
         }
         /**
@@ -92,13 +116,12 @@ namespace sw
          *          적은 칸을 가르려고 두 벌에 읽기(머티리얼 렌더 상태). 새 값을 읽는 곳은 `readProperties` 다.
          */
         [[nodiscard]] static bool overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context,
-                                                     std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
+                                                     AcceptAttributeFunction pfnHandRead = nullptr );
         /** @brief `overlayProperties` 의 타입 지정 버전입니다. */
         template <typename TDef>
-        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {},
-                                                     AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, ValidationContext& context, AcceptAttributeFunction pfnHandRead = nullptr )
         {
-            return overlayProperties( node, &inoutDef, *TDef::StaticType(), context, listHandRead, pfnHandRead );
+            return overlayProperties( node, &inoutDef, *TDef::StaticType(), context, pfnHandRead );
         }
         /**
          * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
@@ -106,15 +129,14 @@ namespace sw
          *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
          */
         [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                                           std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
+                                                           AcceptAttributeFunction pfnHandRead = nullptr );
         /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`readProperties<TDef>` 와 같은 꼴). */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
-                                                                               AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, AcceptAttributeFunction pfnHandRead = nullptr )
         {
             PropertyReadResult<TDef> result{};
             const TDef               defaults{};
-            result._bValid = readPropertiesAndReport( node, &result._value, &defaults, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
+            result._bValid = readPropertiesAndReport( node, &result._value, &defaults, *TDef::StaticType(), sourceName, pfnHandRead );
             return result;
         }
         /**
@@ -144,6 +166,6 @@ namespace sw
     private:
         /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다). */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead );
+                                                  AcceptAttributeFunction pfnHandRead );
     };
 } // namespace sw

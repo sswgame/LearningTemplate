@@ -101,21 +101,21 @@ namespace sw
          * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readAttribute` 를 부르고 속성 이름표를 따로 들지 않는다.
          */
         template <typename TDef>
-        [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node )
         {
             PropertyReadResult<TDef> result{};
             const TDef               defaults{};
-            result._bValid = readProperties( node, &result._value, &defaults, *TDef::StaticType(), listHandRead );
+            result._bValid = readProperties( node, &result._value, &defaults, *TDef::StaticType() );
             return result;
         }
         /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
         template <typename TDef>
-        bool overlayProperties( const XMLNode& node, TDef& inoutDef, std::initializer_list<string_view> listHandRead = {} )
+        bool overlayProperties( const XMLNode& node, TDef& inoutDef )
         {
             const TDef current = inoutDef; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
-            return readProperties( node, &inoutDef, &current, *TDef::StaticType(), listHandRead );
+            return readProperties( node, &inoutDef, &current, *TDef::StaticType() );
         }
-        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead );
+        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief 테이블에 없는 속성마다 오류를 남깁니다. */
         template <size_t Count>
         void reportUnknownAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count] )

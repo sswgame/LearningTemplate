@@ -100,7 +100,7 @@ namespace sw
             /** @brief 머티리얼 값 원소(`<Material name value part section>`) 하나를 읽습니다. 값은 스칼라 · 벡터 네 모양이다(`readShaderValue`). */
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, string_view sourceName )
             {
-                AppearanceMaterialValueDef value = GameDataXML::readDef<AppearanceMaterialValueDef>( node, XMLSourceText{ sourceName, {} }, context, { "value" } )._value;
+                AppearanceMaterialValueDef value = GameDataXML::readDef<AppearanceMaterialValueDef>( node, XMLSourceText{ sourceName, {} }, context )._value;
                 AppearanceXMLUtil::readShaderValue( node, "value", value._value, context, sourceName );
                 return value;
             }
@@ -109,7 +109,7 @@ namespace sw
             static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, string_view sourceName, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
-                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, XMLSourceText{ sourceName, {} }, context, { "groups" } );
+                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, XMLSourceText{ sourceName, {} }, context );
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 AppearanceXMLUtil::readNameList( node, "groups", section._listGroup, context );
@@ -382,7 +382,7 @@ namespace sw
                 bool readPart( const XMLNode& node, ValidationContext& context )
                 {
                     // 에셋은 종류가 속성을 정하고, 배치 · 충격 · 깃발은 적었는지가 기본값을 가른다.
-                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, _source, context, { "socket", "offset", "rotation", "deforms", "breakable", "impulse" } );
+                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, _source, context );
                     if ( bPartRead == false )
                         return true;
                     if ( part._name.empty() || _visual.findPart( part._name ) != nullptr )
@@ -541,7 +541,7 @@ namespace sw
             static void readVisual( const XMLNode& node, ItemVisualDef& outVisual, ValidationContext& context, const XMLSourceText& source )
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)GameDataXML::overlayProperties( node, outVisual, source, context, { "id", "tags" } );
+                (void)GameDataXML::overlayProperties( node, outVisual, source, context );
                 AppearanceXMLUtil::readTags( node, "tags", outVisual._tags, context, source._path );
                 // 부품을 먼저 모두 읽는다(표 순서). 상태와 피해 단계가 파일 안의 순서와 상관없이 부품을 가리킬 수 있게 하기 위해서다.
                 using Element                          = XMLCatalogElement<VisualReader>;

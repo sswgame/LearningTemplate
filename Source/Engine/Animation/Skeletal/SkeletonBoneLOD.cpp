@@ -112,27 +112,28 @@ namespace sw
     bool SkeletonBoneLOD::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        if ( XMLReadUtil::hasOnlyKnownNames( root, {}, { "coreBones", "levels" }, context ) == false )
+        const bool bShape = XMLFields::readProperties<SkeletonBoneLODFileShape>( root, context )._bValid;
+        if ( XMLFields::hasOnlyFieldChildren<SkeletonBoneLODFileShape>( root, context ) == false || bShape == false )
             return false;
         const XMLNode coreBones = root.findChild( "coreBones" );
         for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
         {
-            hashed_string name;
-            const bool    bName        = XMLReadUtil::readAttribute( bone, "name", Requirement::Required, context, name );
-            const bool    bBoneElement = bone.isNamed( "bone" ) && XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context );
-            if ( bBoneElement == false || bName == false )
+            const PropertyReadResult<SkeletonBoneLODCoreBone> boneRead     = bone.isNamed( "bone" ) ? XMLFields::readProperties<SkeletonBoneLODCoreBone>( bone, context )
+                                                                                                    : PropertyReadResult<SkeletonBoneLODCoreBone>{};
+            const bool                                        bBoneElement = boneRead._bValid && XMLFields::hasOnlyFieldChildren<SkeletonBoneLODCoreBone>( bone, context );
+            if ( bBoneElement == false )
             {
                 context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
                 return false;
             }
-            _listCoreBone.push_back( name );
+            _listCoreBone.push_back( boneRead._value._name );
         }
         const XMLNode levels = root.findChild( "levels" );
         size_t        levelIndex{ 0 };
         for ( XMLNode level = levels.isValid() ? levels.findChild() : XMLNode{}; level.isValid(); level = level.findNextSibling(), ++levelIndex )
         {
             auto [entry, bEntryRead] = level.isNamed( "level" ) ? XMLFields::readProperties<SkeletonBoneLODLevel>( level, context ) : PropertyReadResult<SkeletonBoneLODLevel>{};
-            if ( bEntryRead == false || XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, context ) == false )
+            if ( bEntryRead == false || XMLFields::hasOnlyFieldChildren<SkeletonBoneLODLevel>( level, context ) == false )
             {
                 context.addError( "SkeletonBoneLOD.BoneLODLevelsHolds", "<levels> holds only <level> elements" );
                 return false;

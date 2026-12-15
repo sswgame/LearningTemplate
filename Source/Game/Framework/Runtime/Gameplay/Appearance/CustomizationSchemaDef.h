@@ -77,7 +77,9 @@ namespace sw
          * @details 둘 다 비어 있으면 주인의 모든 구간이다. 염색은 `dyeable="false"` 구간을 늘 건너뛴다. 외형에 없는 이름은 로드 오류다(`Appearance.SectionTagUnknown`).
          *          한 구간 안의 마스크 염색 채널(`channel`)은 그대로 쓴다 — 별칭은 어느 구간에 채널을 거는지만 고른다(오른눈 · 왼눈 홍채를 따로 칠하는 이색증도 이 길이다).
          */
+        PROPERTY( HandRead, Name = "include" )
         vector<hashed_string> _listInclude{};
+        PROPERTY( HandRead, Name = "exclude" )
         vector<hashed_string> _listExclude{};
 
         bool isMaterialDrive() const { return _kind == CustomizationDriveKind::MaterialScalar || _kind == CustomizationDriveKind::MaterialColor || _kind == CustomizationDriveKind::DyeChannel; }
@@ -95,6 +97,9 @@ namespace sw
     struct SW_GAME_API CustomizationParamEntryParams
     {
         REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        string _default{}; ///< 종류마다 꼴이 달라(수 · 색 · 이름) `readParameter` 가 손으로 푼다
 
         PROPERTY( Required )
         hashed_string _name{};
@@ -173,6 +178,8 @@ namespace sw
         optional<float32> _min{};
         PROPERTY()
         optional<float32> _max{};
+        PROPERTY( HandRead, Name = "options" )
+        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지 보며 손으로 푼다)
     };
 } // namespace sw
 

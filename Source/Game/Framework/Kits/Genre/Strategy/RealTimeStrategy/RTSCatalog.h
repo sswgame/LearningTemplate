@@ -41,6 +41,14 @@ namespace sw
         None
     };
 
+    /** @brief 공격할 수 있는 대상입니다(`<Unit targets="Ground,Air">`). */
+    ENUM()
+    enum class RTSAttackTarget : uint8
+    {
+        Ground,
+        Air,
+    };
+
     /** @brief 유닛, 건물, 자원 정의 하나입니다. */
     REFLECT()
     struct RTSUnitDef
@@ -99,8 +107,10 @@ namespace sw
         bool _bDepot{ false }; ///< 일꾼이 자원을 내려놓는 곳이다
         PROPERTY()
         bool _bAir{ false };
-        bool _bTargetsGround{ true };
-        bool _bTargetsAir{ false };
+        PROPERTY( Name = "targets" )
+        vector<RTSAttackTarget> _listTarget{}; ///< 적었으면 그것만 공격한다(비면 지상). 읽기가 아래 두 깃발을 만든다
+        bool                    _bTargetsGround{ true };
+        bool                    _bTargetsAir{ false };
         PROPERTY()
         bool _bExtractor{ false }; ///< 가스 간헐천 위에 짓는다
 

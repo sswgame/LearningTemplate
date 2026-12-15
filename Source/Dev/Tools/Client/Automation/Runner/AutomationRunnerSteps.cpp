@@ -255,14 +255,14 @@ namespace sw
 
             static expected<void> validateExpect( const AutomationStep& step )
             {
-                return step.readProperties<AutomationExpectParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } ).and_then( [&]( const AutomationExpectParams& )
+                return step.readProperties<AutomationExpectParams>().and_then( [&]( const AutomationExpectParams& )
                 { return validateWatchComparison( step ); } );
             }
 
             /** @brief `WaitUntil` 입니다. 그 프레임에 혼자 있는지는 준비 함수(`AutomationRunnerEngineSteps::prepareWaitUntil`)가 시나리오 전체를 보고 확인합니다. */
             static expected<void> validateWaitUntil( const AutomationStep& step )
             {
-                const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } );
+                const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 const uint32 timeoutCount = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( step.findAttribute( "timeout" ) != nullptr ? 1u : 0u ) +

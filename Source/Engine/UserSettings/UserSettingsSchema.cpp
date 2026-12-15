@@ -183,9 +183,9 @@ namespace sw
              * @details 값으로 돌려준다 — 출력 인자로 받으면 부르는 쪽이 먼저 넣은 칸(표시 순서)을 읽은 값이 덮어썼다.
              */
             template <typename T>
-            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild, std::initializer_list<string_view> listHandRead = {} )
+            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild )
             {
-                auto [def, bOk] = XMLFields::readProperties<T>( node, context, listHandRead );
+                auto [def, bOk] = XMLFields::readProperties<T>( node, context );
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( pChild != nullptr && child.isNamed( pChild ) )
@@ -211,7 +211,7 @@ namespace sw
              */
             [[nodiscard]] static bool readSetting( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingDef& outDef )
             {
-                auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option", { "target", "enabledWhen", "platforms" } );
+                auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option" );
                 outDef          = std::move( def );
                 outDef._order   = order;
                 for ( XMLNode optionNode = node.findChild( "Option" ); optionNode.isValid(); optionNode = optionNode.findNextSibling( "Option" ) )

@@ -64,7 +64,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
-        hashed_string         _group{};
+        hashed_string _group{};
+        PROPERTY( Name = "bones" )
         vector<hashed_string> _listBone{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _minWeight{ 0.5f };
@@ -101,10 +102,15 @@ namespace sw
 namespace sw
 {
     /** @brief 연산 인자 하나(이름 = 수)입니다. */
+    REFLECT()
     struct SW_API FitArgument
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _name{};
-        float32       _value{ 0.0f };
+        PROPERTY()
+        float32 _value{ 0.0f };
     };
 } // namespace sw
 
@@ -121,8 +127,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _outer{};
         PROPERTY( Required )
-        hashed_string       _operator{};
-        vector<FitArgument> _listArgument{};
+        hashed_string _operator{};
+        PROPERTY( HandRead, Name = "args" )
+        vector<FitArgument> _listArgument{}; ///< `이름=수` 목록 글이라 `FitTables` 가 손으로 푼다
 
         /** @brief 인자 값입니다. 이 상호작용이 적지 않은 인자면 비어 있습니다(연산자가 프로필 값으로 대신한다). */
         [[nodiscard]] optional<float32> findArgument( const hashed_string& name ) const;

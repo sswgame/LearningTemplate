@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -23,6 +24,14 @@ namespace sw
         {
             static constexpr const utf8* kArrPilotStatName[kSRPGPilotStatCount]   = { "shooting", "melee", "reaction", "awaken", "defense" };
             static constexpr const utf8* kArrPilotGrowthName[kSRPGPilotStatCount] = { "growShooting", "growMelee", "growReaction", "growAwaken", "growDefense" };
+
+            /** @brief 파일럿 능력치 · 성장치 속성(`kArrPilotStatName` · `kArrPilotGrowthName`)이면 true 입니다. 칸 읽기가 이 이름을 `readPilotStats` 몫으로 넘긴다. */
+            static bool isPilotStatName( const utf8* pName )
+            {
+                const auto isNamed = [pName]( const utf8* pStat )
+                { return XMLNode::isSameName( pName, pStat ); };
+                return VectorUtil::containsIf( kArrPilotStatName, isNamed ) || VectorUtil::containsIf( kArrPilotGrowthName, isNamed );
+            }
 
             /** @brief 토큰 하나를 이동 비용으로 읽습니다. `-` 는 들어갈 수 없음(-1)이고, 숫자는 0 이상이어야 합니다. */
             [[nodiscard]] static bool parseMoveCost( string_view token, int32& outCost )
@@ -142,7 +151,7 @@ namespace sw
 
     bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context, { "cost" } );
+        auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
         bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
                  bValid;
         return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
@@ -150,7 +159,7 @@ namespace sw
 
     bool SRPGCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<SRPGWeaponDef> weaponRead = XMLFields::readProperties<SRPGWeaponDef>( node, context, { "pattern" } );
+        PropertyReadResult<SRPGWeaponDef> weaponRead = XMLFields::readProperties<SRPGWeaponDef>( node, context );
         SRPGWeaponDef&                    def        = weaponRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                              bValid     = weaponRead._bValid;
         if ( def.isMap() )
@@ -187,7 +196,7 @@ namespace sw
     bool SRPGCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
         using Internal                           = SRPGCatalogInternal;
-        PropertyReadResult<SRPGUnitDef> unitRead = XMLFields::readProperties<SRPGUnitDef>( node, context, { "aptitude", "developsTo" } );
+        PropertyReadResult<SRPGUnitDef> unitRead = XMLFields::readProperties<SRPGUnitDef>( node, context );
         SRPGUnitDef&                    def      = unitRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                            bValid   = unitRead._bValid;
         bValid                                   = XMLReadUtil::readIntArray( node, "aptitude", Requirement::Optional, Internal::kMoveTypeShape, context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
@@ -211,7 +220,7 @@ namespace sw
     bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
     {
         using Internal     = SRPGCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction", "growAwaken", "growDefense" } );
+        auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, &Internal::isPilotStatName );
         bValid             = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
         bValid             = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _pilotCatalog );

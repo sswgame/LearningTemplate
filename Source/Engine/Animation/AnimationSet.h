@@ -55,6 +55,16 @@ namespace sw
         AnimationSetClipParams(); // `AnimationClip` · `RetargetProfile` 이 완전한 .cpp 에서 짓는다
     };
 
+    /** @brief 셋 파일 루트(`<AnimationSet>`)의 모양입니다. 받는 자식 원소(`<clip>`)를 칸으로 선언한다 — 줄마다 이름 겹침 · 사슬을 보며 `AnimationSet` 이 손으로 읽는다. */
+    REFLECT()
+    struct SW_API AnimationSetRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, Name = "clip" )
+        vector<AnimationSetClipParams> _listClip{};
+    };
+
     /**
      * @struct AnimationSetEntry
      * @brief 펼친 셋의 한 줄입니다(이름은 소문자 — 애니메이터의 클립 이름 규칙).

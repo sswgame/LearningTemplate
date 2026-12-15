@@ -125,7 +125,7 @@ namespace sw
         // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
         if ( outConfig._kind == Internal::kKindFCM )
         {
-            const auto [fcm, bRead] = JSONFields::readProperties<FCMPushEntry>( entry, "push provider fcm", { "kind" } );
+            const auto [fcm, bRead] = JSONFields::readProperties<FCMPushEntry>( entry, "push provider fcm" );
             if ( bRead == false || fcm._serviceAccountEnvironment.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
             outConfig._serviceAccountEnvironment = fcm._serviceAccountEnvironment;
@@ -135,7 +135,7 @@ namespace sw
         }
         if ( outConfig._kind != Internal::kKindAPNS )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._kind } );
-        const auto [apns, bRead] = JSONFields::readProperties<APNSPushEntry>( entry, "push provider apns", { "kind" } );
+        const auto [apns, bRead] = JSONFields::readProperties<APNSPushEntry>( entry, "push provider apns" );
         const bool bEmpty        = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
         if ( bRead == false || bEmpty )
             return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );

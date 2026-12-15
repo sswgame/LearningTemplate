@@ -49,7 +49,7 @@ namespace sw
 
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
-                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, XMLSourceText{ sourceName, {} }, context, { "path" } );
+                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, XMLSourceText{ sourceName, {} }, context );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
@@ -83,7 +83,7 @@ namespace sw
             static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, string_view sourceName )
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)GameDataXML::overlayProperties( node, outProfile, XMLSourceText{ sourceName, {} }, context, { "id" } );
+                (void)GameDataXML::overlayProperties( node, outProfile, XMLSourceText{ sourceName, {} }, context );
                 // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
                 using Element                          = XMLCatalogElement<ProfileReader>;
                 static constexpr Element kArrElement[] = {

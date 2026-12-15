@@ -61,6 +61,8 @@ namespace sw
         int32 _level{ 0 };
         PROPERTY( Name = "lanes", Min = 1, Max = 16 )
         int32 _laneCount{ 7 };
+        PROPERTY( HandRead )
+        float32 _baseBpm{ 0.0f }; ///< 적지 않으면 0 박의 BPM 이라(변속 표를 읽은 뒤에야 안다) 차트가 손으로 읽는다
     };
 } // namespace sw
 
@@ -72,10 +74,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 0 )
-        int32 _lane{ 0 };
+        PROPERTY( Required, HandRead )
+        int32 _lane{ 0 }; ///< 상한이 차트의 레인 수라 차트가 손으로 읽는다
         PROPERTY( Required, Min = 0.0 )
         float32 _beat{ 0.0f };
+        PROPERTY()
+        optional<float32> _endBeat{}; ///< 적으면 롱노트의 끝 박이다
     };
 } // namespace sw
 

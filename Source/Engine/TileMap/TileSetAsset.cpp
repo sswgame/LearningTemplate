@@ -177,7 +177,7 @@ namespace sw
             /** @brief `<RuleTile>` 안의 `<Rule>` 하나를 읽어 @p inoutBrush 에 더합니다. */
             static bool readRule( TileBrush& inoutBrush, const XMLNode& ruleNode, ValidationContext& context )
             {
-                auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context, { "cell", "frames", "fps" } );
+                auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context );
                 if ( bRulePropertiesRead == false )
                     return false;
                 TileRule rule{};
@@ -195,7 +195,7 @@ namespace sw
             /** @brief `<Tile>`(@p bRuleTile 이 false) 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
             static bool parseBrush( const XMLNode& node, bool bRuleTile, const XMLSourceText& source, ValidationContext& context, TileBrush& outBrush )
             {
-                auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context, { "cell", "frames", "fps" } );
+                auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context );
                 if ( bParamsRead == false || params._name.empty() )
                     return false;
                 TileBrush&        brush = outBrush;

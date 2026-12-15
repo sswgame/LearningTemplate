@@ -98,20 +98,19 @@ namespace sw
         };
     } // namespace
 
-    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                     std::initializer_list<string_view> listHandRead )
+    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
     {
         SW_ASSERT( pDefaults != nullptr && "JSONFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, listHandRead );
+        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, {} );
     }
 
-    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead )
+    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
     {
-        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, listHandRead );
+        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
     }
 
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey )
+                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnHandRead )
     {
         if ( object.isObject() == false )
         {
@@ -133,7 +132,8 @@ namespace sw
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
+            const bool bOtherReader = pfnHandRead != nullptr && pfnHandRead( key.c_str() );
+            if ( bOtherReader || VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
             { return object.matchesKey( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
@@ -148,15 +148,20 @@ namespace sw
                 pOutListIgnoredKey->push_back( string( ignoredBuilder.view() ) );
                 continue;
             }
+            if ( propIndex >= listProperty.size() && XMLFields::isCommonHeaderName( key ) )
+                continue;
             if ( propIndex >= listProperty.size() )
             {
                 SW_LOG_ERROR_ID( "JSONFields.UnknownField", "%#: '%#' is not a field of %#", sourceName, key, typeInfo._name.c_str() );
                 bOk = false;
                 continue;
             }
-            const PropertyInfo& prop  = listProperty[propIndex];
-            const JSONValue     field = object.get( key );
-            listWritten[propIndex]    = 1;
+            const PropertyInfo& prop = listProperty[propIndex];
+            // `PROPERTY( HandRead )` 칸은 키만 이 형식의 칸으로 받고 값은 주인의 손 코드가 읽는다(`XMLFields::readProperties` 와 같은 규칙).
+            if ( prop._metadata->_bHandRead == SW_TRUE )
+                continue;
+            const JSONValue field  = object.get( key );
+            listWritten[propIndex] = 1;
             // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 오류 글에 값을 실으면 로그에 비밀이 남는다.
             const optional<bool> secretRead = field.readSecretField( prop._typeName, prop.getRawPointer( pInstance ) );
             if ( secretRead.has_value() )
@@ -250,7 +255,7 @@ namespace sw
         for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
         {
             const string& keyName   = listKeyName[propIndex];
-            const bool    bHandRead = VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
+            const bool    bHandRead = listProperty[propIndex]._metadata->_bHandRead == SW_TRUE || VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
                { return hashed_string::matchesWrittenName( keyName, handRead ); } );
             if ( listWritten[propIndex] != 0 || bHandRead )
                 continue;

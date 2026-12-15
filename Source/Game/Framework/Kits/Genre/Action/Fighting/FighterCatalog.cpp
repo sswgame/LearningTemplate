@@ -24,42 +24,6 @@ namespace sw
     {
         struct FighterCatalogInternal
         {
-            /** @brief "Standing,Crouching,Airborne,Stance" 를 비트로 읽습니다. 문자열이 비면 @p inoutMask 를 그대로 둡니다(스키마 초기값). 모르는 낱말은 오류입니다. */
-            [[nodiscard]] static bool readPostureMask( string_view text, ValidationContext& context, const hashed_string& moveID, uint8& inoutMask )
-            {
-                if ( text.empty() )
-                    return true;
-                uint8 mask   = 0;
-                bool  bValid = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    if ( StringUtil::equals( token, "Standing" ) )
-                    {
-                        mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Standing ) ) );
-                    }
-                    else if ( StringUtil::equals( token, "Crouching" ) )
-                    {
-                        mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Crouching ) ) );
-                    }
-                    else if ( StringUtil::equals( token, "Airborne" ) )
-                    {
-                        mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Airborne ) ) );
-                    }
-                    else if ( StringUtil::equals( token, "Stance" ) )
-                    {
-                        mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Stance ) ) );
-                    }
-                    else
-                    {
-                        context.addError( "FighterCatalog.MoveUnknownPostureStanding", "move '%#' has an unknown posture '%#' (Standing, Crouching, Airborne, Stance)", moveID.c_str(), string( token ) );
-                        bValid = false;
-                    }
-                } );
-                if ( bValid )
-                    inoutMask = mask;
-                return bValid;
-            }
-
             /** @brief 반드시 적는 커맨드 속성 @p pName 을 읽습니다. 없거나 읽지 못하면 오류입니다. */
             [[nodiscard]] static bool readRequiredCommand( const InputCommandParser& parser, const XMLNode& node, const utf8* pName, ValidationContext& context,
                                                            InputCommand& outCommand )
@@ -85,7 +49,7 @@ namespace sw
                 const utf8* pMoveID = XMLReadUtil::findRequiredID( node, context );
                 if ( pMoveID == nullptr )
                     return false;
-                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context, { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
+                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context );
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
@@ -94,16 +58,30 @@ namespace sw
                     context.addError( "FighterCatalog.MoveNoFrameData", "move '%#' has no frame data in the MoveCatalog", pMoveID );
                     return false;
                 }
-                move._frame       = *pFrame;
-                move._frame._id   = hashed_string( pMoveID );
-                bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
-                move._command._id = move._frame._id;
-                bValid            = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
-                bValid            = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                move._frame             = *pFrame;
+                move._frame._id         = hashed_string( pMoveID );
+                bValid                  = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
+                move._command._id       = move._frame._id;
+                bValid                  = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
+                bValid                  = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                const bool bFromWritten = node.findAttribute( XMLFields::getFieldAttributeName( move, move._listFrom ).c_str() ) != nullptr;
+                if ( bFromWritten && move._listFrom.empty() )
+                {
+                    context.addError( "FighterCatalog.MoveFromEmpty", "move '%#' has an empty from list (Standing, Crouching, Airborne, Stance)", pMoveID );
+                    bValid = false;
+                }
                 if ( move._stance.empty() == false )
+                {
                     move._postureMask = static_cast<uint8>( 1u << static_cast<uint32>( FighterPosture::Stance ) );
-                else
-                    bValid = readPostureMask( node.getAttributeText( "from" ), context, move._frame._id, move._postureMask ) && bValid;
+                }
+                else if ( move._listFrom.empty() == false )
+                {
+                    move._postureMask = 0;
+                    for ( const FighterPosture posture : move._listFrom )
+                    {
+                        move._postureMask = static_cast<uint8>( move._postureMask | EnumUtil::bit<uint32>( posture ) );
+                    }
+                }
                 const string_view breakButtons = node.getAttributeText( "breakButtons" );
                 if ( breakButtons.empty() == false )
                 {
@@ -221,7 +199,7 @@ namespace sw
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
-                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context, { "sidestep", "sidestepDown", "jump" } );
+                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
                 bValid                 = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
                 bValid                 = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
                 bValid                 = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;

@@ -49,10 +49,9 @@ namespace sw
              * @details 모르는 자식은 @p context 에 적는다. 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
              */
             template <typename TParams, size_t ChildCount>
-            [[nodiscard]] static PropertyReadResult<TParams> readElement( const XMLNode& element, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount],
-                                                                          std::initializer_list<string_view> listHandRead = {} )
+            [[nodiscard]] static PropertyReadResult<TParams> readElement( const XMLNode& element, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount] )
             {
-                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context, listHandRead );
+                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context );
                 result._bValid                     = element.reportUnknownChildren( arrChild, context ) && result._bValid;
                 return result;
             }
@@ -321,11 +320,10 @@ namespace sw
             context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
             return false;
         }
-        bool             bValid = XMLReadUtil::hasOnlyKnownNames( root, { "entry" }, { "parameters", "nodes", "links", "bone_masks", "layers", "comments" }, context );
-        optional<string> entry;
-        bValid     = root.readAttribute( "entry", Requirement::Optional, entry, context ) && bValid;
-        _entryNode = entry.value_or( string{} );
-        bValid     = parseParameters( root, context ) && bValid;
+        const PropertyReadResult<AnimationGraphRootParams> rootRead = XMLFields::readProperties<AnimationGraphRootParams>( root, context );
+        bool                                               bValid   = XMLFields::hasOnlyFieldChildren<AnimationGraphRootParams>( root, context ) && rootRead._bValid;
+        _entryNode                                                  = rootRead._value._entry; // 적지 않으면 빈 글(첫 노드)이다
+        bValid                                                      = parseParameters( root, context ) && bValid;
         // 진입 대조는 노드가 다 읽힌 뒤에만 한다(깨진 노드를 가리키면 같은 원인이 두 번 나온다).
         const bool bNodesValid = loadNodes( root, context );
         bValid                 = bNodesValid && ( validateEntryNode( context ) && bValid );

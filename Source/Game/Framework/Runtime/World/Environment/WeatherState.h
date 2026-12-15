@@ -31,10 +31,15 @@ namespace sw
     struct MaterialParameterCollectionDef;
 
     /** @brief 계절 하나의 가중치입니다. */
+    REFLECT()
     struct WeatherSeasonWeight
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _season{};
-        float32       _weight{ 0.0f };
+        PROPERTY()
+        float32 _weight{ 0.0f };
     };
 } // namespace sw
 
@@ -47,8 +52,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string               _id{};
-        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< 비면 모든 계절에 `_weight` — `seasons="Spring:3,Summer:1"` 은 손으로 푼다
+        hashed_string _id{};
+        PROPERTY( HandRead, Name = "seasons" )
+        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< 비면 모든 계절에 `_weight` — `seasons="Spring:3,Summer:1"` 은 `계절:가중치` 목록 글이라 손으로 푼다
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };

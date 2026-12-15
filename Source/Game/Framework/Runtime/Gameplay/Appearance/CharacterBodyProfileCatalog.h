@@ -111,6 +111,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( HandRead, Name = "path" )
         vector<float2> _listPathPoint{}; ///< UV 경로(출처 → 끝) — 속성 `path` 의 글을 읽개가 푼다
         PROPERTY( Required )
         hashed_string _name{};

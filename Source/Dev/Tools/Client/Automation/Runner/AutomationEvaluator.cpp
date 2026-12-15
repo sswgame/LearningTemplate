@@ -280,7 +280,7 @@ namespace sw
         else if ( step.findAttribute( "isAsset" ) != nullptr )
         {
             // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
-            const expected<string> asset = step.readProperties<TParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } ).transform( []( const TParams& params )
+            const expected<string> asset = step.readProperties<TParams>().transform( []( const TParams& params )
             { return params._isAsset.get(); } );
             if ( asset.has_value() == false )
             {

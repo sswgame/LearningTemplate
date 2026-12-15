@@ -169,8 +169,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _answer{};
         PROPERTY()
-        FlagName                       _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
-        vector<SurvivalHorrorClueLink> _listRequiredLink{};
+        FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
+        PROPERTY( HandRead, Name = "links" )
+        vector<SurvivalHorrorClueLink> _listRequiredLink{}; ///< `단서-단서` 목록 글이라 카탈로그가 손으로 푼다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };

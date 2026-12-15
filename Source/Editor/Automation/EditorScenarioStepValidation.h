@@ -106,6 +106,8 @@ namespace sw::editor
         string _mark{};
         PROPERTY()
         float2 _anchor{ 0.5f, 0.5f };
+        PROPERTY()
+        optional<bool> _release{}; ///< 적었는지가 뜻이다(`EditorHover release="true"`)
     };
 
     /** @brief `EditorText` 의 인자입니다. */

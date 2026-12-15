@@ -34,7 +34,7 @@
 
 namespace sw
 {
-    /** @brief `Intent` 의 인자입니다. `yaw` · `pitch` 는 적지 않으면 폰의 지금 값을 그대로 둡니다(적었는지가 뜻이라 손으로 읽습니다). */
+    /** @brief `Intent` 의 인자입니다. `yaw` · `pitch` 는 적지 않으면 폰의 지금 값을 그대로 둡니다(적었는지가 뜻이라 optional 칸이다). */
     REFLECT()
     struct ControlIntentStepParams
     {
@@ -46,6 +46,10 @@ namespace sw
         float2 _move{};
         PROPERTY()
         float32 _up{ 0.0f };
+        PROPERTY()
+        optional<Radians> _yaw{}; ///< 글은 도(데이터 파일의 `Radians` 칸과 같다)
+        PROPERTY()
+        optional<Radians> _pitch{};
         PROPERTY()
         string _buttons{}; ///< 버튼 이름을 쉼표로 잇는다
         PROPERTY( Min = 1, Max = 36000 )
@@ -68,18 +72,6 @@ namespace sw
     {
         struct ControlAutomationStepsInternal
         {
-            /** @brief 있으면 각(글은 도 — 데이터 파일의 `Radians` 칸과 같다)으로 읽습니다. 속성이 없으면 빈 값, 형식이 틀리면 그 글이 대상인 오류입니다. */
-            [[nodiscard]] static expected<optional<Radians>> readAngle( const AutomationStep& step, string_view name )
-            {
-                const string* pValue = step.findAttribute( name );
-                if ( pValue == nullptr )
-                    return optional<Radians>{};
-                float32 value = 0.0f;
-                if ( StringUtil::parseFloat( StringUtil::trim( string_view{ *pValue } ), value ) )
-                    return optional<Radians>{ Radians::fromDegrees( value ) };
-                return unexpected( Error{ ErrorKind::InvalidArgument, "yaw and pitch must be numbers", *pValue } );
-            }
-
             /** @brief 대상 고르기 규칙(`AutomationTarget` — `Name` · `Name[N]`)으로 찾은 오브젝트입니다. 없으면 실패를 적고 nullptr 입니다. */
             static GameObject* findObject( IAutomationStepContext& runner, const AutomationStep& step, const string& objectName )
             {
@@ -94,16 +86,10 @@ namespace sw
 
             static expected<void> validateIntentStep( const AutomationStep& step )
             {
-                const expected<ControlIntentStepParams> read = step.readProperties<ControlIntentStepParams>( { "yaw", "pitch" } );
+                const expected<ControlIntentStepParams> read = step.readProperties<ControlIntentStepParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 const ControlIntentStepParams& params = *read;
-                for ( const string_view name : { string_view{ "yaw" }, string_view{ "pitch" } } )
-                {
-                    const expected<optional<Radians>> angle = readAngle( step, name );
-                    if ( angle.has_value() == false )
-                        return unexpected( angle.error() );
-                }
                 // 이동 길이는 1 이하다(`ControlIntent::_move`) — 선 · 파일은 넘는 값을 거절하므로 시나리오도 받지 않는다.
                 if ( params._move._x * params._move._x + params._move._y * params._move._y <= 1.0f + MathUtil::kEpsilon )
                     return {};
@@ -113,7 +99,7 @@ namespace sw
             /** @brief 폰을 기록 조종자로 `frames` 틱 동안 몰고 원래 조종자에게 돌려준다. 버튼은 첫 틱에 발동 + 내내 누름. */
             static bool runIntentStep( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const ControlIntentStepParams params  = step.readValidatedProperties<ControlIntentStepParams>( { "yaw", "pitch" } );
+                const ControlIntentStepParams params  = step.readValidatedProperties<ControlIntentStepParams>();
                 GameObject*                   pObject = findObject( runner, step, params._pawn );
                 if ( pObject == nullptr )
                     return true;
@@ -125,15 +111,11 @@ namespace sw
                     runner.recordFailure( step, message.view() );
                     return true;
                 }
-                ControlIntent                     intent{};
-                const expected<optional<Radians>> yaw   = readAngle( step, "yaw" );
-                const expected<optional<Radians>> pitch = readAngle( step, "pitch" );
-                if ( yaw.has_value() == false || pitch.has_value() == false )
-                    return false;
+                ControlIntent intent{};
                 intent._move         = params._move;
                 intent._moveUp       = params._up;
-                intent._controlYaw   = yaw->value_or( Radians::fromRadians( pPawn->getIntent()._controlYaw ) ).radians(); // 적지 않으면 지금 바라보는 쪽을 둔다
-                intent._controlPitch = pitch->value_or( Radians::fromRadians( pPawn->getIntent()._controlPitch ) ).radians();
+                intent._controlYaw   = params._yaw.value_or( Radians::fromRadians( pPawn->getIntent()._controlYaw ) ).radians(); // 적지 않으면 지금 바라보는 쪽을 둔다
+                intent._controlPitch = params._pitch.value_or( Radians::fromRadians( pPawn->getIntent()._controlPitch ) ).radians();
                 string_view rest     = params._buttons;
                 while ( rest.empty() == false )
                 {

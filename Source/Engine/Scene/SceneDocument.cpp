@@ -403,7 +403,7 @@ namespace sw
         }
 
         // 씬 · 씬 오브젝트의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
-        auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName, { "formatVersion" } );
+        auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName );
         if ( bRootParamsRead == false )
             return false;
         _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;

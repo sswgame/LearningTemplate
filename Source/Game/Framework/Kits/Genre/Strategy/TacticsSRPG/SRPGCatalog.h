@@ -93,7 +93,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        int32  _arrMoveCost[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. 음수이면 들어갈 수 없다
+        PROPERTY( HandRead, Name = "cost" )
+        int32 _arrMoveCost[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. 음수이면 들어갈 수 없다(`-` 를 받아 손으로 읽는다)
         PROPERTY( Name = "defense" )
         int32 _defenseBonus{ 0 }; ///< 받는 쪽의 방어력 보정(%)
         PROPERTY( Name = "evasion" )
@@ -114,8 +115,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string       _name{};
-        vector<int2> _listMapOffset{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치)
+        string _name{};
+        PROPERTY( HandRead, Name = "pattern" )
+        vector<int2> _listMapOffset{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치, `x,y x,y` 글이라 손으로 읽는다)
         PROPERTY( Min = 0 )
         int32 _minRange{ 1 };
         PROPERTY( Min = "_minRange" )
@@ -149,10 +151,15 @@ namespace sw
 namespace sw
 {
     /** @brief 개발 분기 하나입니다. 기체 레벨이 @p _requiredLevel 이상이면 @p _unitID 로 바꿀 수 있습니다. */
+    REFLECT()
     struct SRPGDevelopTarget
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _unitID{};
-        int32         _requiredLevel{ 1 };
+        PROPERTY()
+        int32 _requiredLevel{ 1 };
     };
 } // namespace sw
 
@@ -169,8 +176,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "weapons" )
-        vector<hashed_string>     _listWeaponID{};
-        vector<SRPGDevelopTarget> _listDevelop{};
+        vector<hashed_string> _listWeaponID{};
+        PROPERTY( HandRead, Name = "developsTo" )
+        vector<SRPGDevelopTarget> _listDevelop{}; ///< `기체:레벨` 목록 글이라 손으로 읽는다
         PROPERTY( Min = 1 )
         int32 _hp{ 3000 };
         PROPERTY( Min = 0 )
@@ -183,7 +191,8 @@ namespace sw
         int32 _mobility{ 0 }; ///< 운동성이다. 회피에 쓴다(명중률에서 빼는 %p)
         PROPERTY()
         SRPGUnitSize _size{ SRPGUnitSize::M };
-        int32        _arrAptitude[kSRPGMoveTypeCount]{ constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32> }; ///< 지형 적성(%)이다. 0 이면 그 영역에 들어갈 수 없다
+        PROPERTY( HandRead, Name = "aptitude" )
+        int32 _arrAptitude[kSRPGMoveTypeCount]{ constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32> }; ///< 지형 적성(%)이다. 0 이면 그 영역에 들어갈 수 없다
         PROPERTY()
         SRPGMoveKind _moveType{ SRPGMoveKind::Ground };
     };
