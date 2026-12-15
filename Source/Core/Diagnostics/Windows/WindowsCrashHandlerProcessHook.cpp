@@ -275,6 +275,7 @@ namespace sw
                     // 시한마다 진척 수를 보고, 그동안 한 걸음도 나아가지 않았을 때만 버린다(바쁜 기계의 긴 덤프는 끝까지 쓴다).
                     s_pendingCrash = crash;
                     SetEvent( s_hReportRequested );
+                    static_assert( uint64( CrashHandler::kMaxReportDeadlineSeconds ) * constant::time::kMillisecondsPerSecond <= MAXDWORD, "the deadline in milliseconds must fit a DWORD" );
                     const DWORD deadlineMs     = static_cast<DWORD>( handler.getReportDeadlineSeconds() * constant::time::kMillisecondsPerSecond );
                     uint32      seenProgress   = handler.getProgress();
                     bool        bReportStalled = false;

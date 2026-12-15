@@ -349,12 +349,12 @@ namespace sw
         // 자주 보는 칸은 맨 위에 — 받는 쪽 목록 화면이 컨텍스트를 풀지 않고 보인다.
         // 값을 먼저 꺼낸다 — 루트에 칸을 더하면 루트의 멤버 저장소가 옮겨 가 앞서 받은 핸들(context)이 낡는다.
         const string reason      = context.get( "reason" ).asString();
-        const string buildID     = context.get( "BuildID" ).asString();
-        const string build       = context.get( "Build" ).asString();
-        const string platform    = context.get( "Platform" ).asString();
-        const string rhi         = context.get( "RHI" ).asString();
-        const string gpu         = context.get( "GPU" ).asString();
-        const string logFileText = context.get( CrashContextTable::kLogFileKey ).asString();
+        const string buildID     = context.get( CrashContextTable::getKeyName( CrashContextKey::BuildID ) ).asString();
+        const string build       = context.get( CrashContextTable::getKeyName( CrashContextKey::Build ) ).asString();
+        const string platform    = context.get( CrashContextTable::getKeyName( CrashContextKey::Platform ) ).asString();
+        const string rhi         = context.get( CrashContextTable::getKeyName( CrashContextKey::RHI ) ).asString();
+        const string gpu         = context.get( CrashContextTable::getKeyName( CrashContextKey::GPU ) ).asString();
+        const string logFileText = context.get( CrashContextTable::getKeyName( CrashContextKey::LogFile ) ).asString();
         // 컨텍스트 파일은 지난 실행이 쓴 글이라 `LogFile` 이 아무 파일이나 가리킬 수 있다. 크래시(로그) 폴더 아래 파일만 읽어 올린다.
         AbsolutePath fixedLogPath;
         bool         bCarryLog = true;
