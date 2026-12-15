@@ -677,9 +677,9 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     {
         rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
-    for ( int32 hop = 0; hop < 3; ++hop )
+    for ( int32 hop = 0; hop < 5; ++hop )
     {
-        (void)rig._router.poll(); // 주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 창의 답이 와야 해시 줄에 맡긴다
+        (void)rig._router.poll(); // 주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 창 → 주소 창 → 계정 창의 답이 와야 해시 줄에 맡긴다
     }
     vector<LoginCompletion> listImmediate;
     rig._service.takeCompletions( listImmediate );
