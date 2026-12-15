@@ -186,16 +186,25 @@ namespace sw
      */
     struct RateAccumulator
     {
+        /** @brief 쌓인 몫의 절댓값 상한(2^24)입니다. 이보다 크면 float32 에서 1 을 빼도 값이 바뀌지 않아 `while ( takeOne() )` 이 끝나지 않는다. */
+        static constexpr float32 kMaxFraction = 16777216.0f;
+
         float32 _fraction{ 0.0f }; /**< 아직 정수가 되지 않은 몫 */
 
         constexpr RateAccumulator() = default;
 
-        /** @brief @p amount(비율 × 시간)를 쌓습니다. NaN · 무한이면 멈춥니다(쌓인 몫이 영영 NaN 이 되어 `takeOne` 이 다시 참이 되지 않는다). */
+        /**
+         * @brief @p amount(비율 × 시간)를 쌓습니다. NaN · 무한이거나 합이 ±`kMaxFraction` 을 넘으면 멈춥니다.
+         * @details NaN 은 쌓인 몫을 영영 NaN 으로 만들고, 상한 밖은 `takeOne` 이 값을 못 줄이며 유한한 두 값의 합이 무한이 될 수도 있다(`StepCount::advance` 와 같은 규칙).
+         */
         constexpr void add( float32 amount )
         {
             if ( MathUtil::isFinite( amount ) == false )
                 internal::reportOutOfRange( "Countdown", "RateAccumulator::add needs a finite amount" );
-            _fraction += amount;
+            const float32 sum = _fraction + amount;
+            if ( ( -kMaxFraction <= sum && sum <= kMaxFraction ) == false )
+                internal::reportOutOfRange( "Countdown", "RateAccumulator::add went past 2^24 - takeOne could no longer subtract one" );
+            _fraction = sum;
         }
 
         /** @brief 쌓인 양이 1 이상이면 하나를 빼고 true 를 반환합니다. */
@@ -210,6 +219,7 @@ namespace sw
         /** @brief 쌓인 양의 정수 부분을 모두 빼서 반환합니다. 음수는 0 쪽으로 자릅니다. */
         constexpr int32 takeWhole()
         {
+            // 0 쪽 자르기가 계약이라 반올림하는 `roundToIntClamped` 를 쓰지 않는다. `add` 가 몫을 ±2^24 안에 두어 int32 변환이 정의된다.
             const int32 whole = static_cast<int32>( _fraction );
             _fraction -= static_cast<float32>( whole );
             return whole;

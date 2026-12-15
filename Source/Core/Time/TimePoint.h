@@ -9,6 +9,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/CalendarDate.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include <limits>
@@ -44,11 +45,11 @@ namespace sw
         static constexpr TimePoint min() noexcept { return TimePoint{ std::numeric_limits<int64>::min() }; }
         static constexpr TimePoint max() noexcept { return TimePoint{ std::numeric_limits<int64>::max() }; }
 
-        /** @brief 초로 내림한 값입니다(JWT 의 `iat` · `exp`, 인증서 검증 시각). 유닉스 시각에만 있다(단조 시각의 초는 뜻이 없다). */
+        /** @brief 초로 내림한 값입니다(JWT 의 `iat` · `exp`, 인증서 검증 시각). 1970 앞의 음수도 내린다(-1 ms 는 -1 초). 유닉스 시각에만 있다(단조 시각의 초는 뜻이 없다). */
         template <typename TTag = TClockTag, std::enable_if_t<std::is_same_v<TTag, UnixClockTag>, int> = 0>
         constexpr int64 toSeconds() const noexcept
         {
-            return _count / constant::time::kMillisecondsPerSecond;
+            return CalendarDate::floorDivide( _count, constant::time::kMillisecondsPerSecond );
         }
 
         friend constexpr bool operator==( TimePoint left, TimePoint right ) noexcept { return left._count == right._count; }

@@ -706,7 +706,8 @@ namespace sw
         }
         const uint32 guestCount = static_cast<uint32>( _listGuest.size() );
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).
-        io.check( 0.0f <= _arrival._fraction && 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
+        io.check( 0.0f <= _arrival._fraction && _arrival._fraction <= RateAccumulator::kMaxFraction ); // 상한 밖은 `takeOne` 이 1 을 못 빼 도착 고리가 끝나지 않는다
+        io.check( 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
         io.check( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
         io.check( ThemeParkInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
     }

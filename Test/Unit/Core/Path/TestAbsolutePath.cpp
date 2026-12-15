@@ -29,6 +29,12 @@ SW_TEST_CASE( AbsolutePathTest, WindowsShapes )
     SW_EXPECT_TRUE( AbsolutePath::isStrictAbsolute( "//server/share" ) );
     SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "\\foo" ) );
     SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "///x" ) );
+    // 장치 이름 공간은 파일 경로가 아니다(원시 디스크가 쓰기 문까지 가지 않게). 이름이 `.` 으로 시작하는 서버는 받는다.
+    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "//./PhysicalDrive0" ) );
+    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "\\\\.\\PhysicalDrive0" ) );
+    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "//?/C:/x" ) );
+    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "//." ) );
+    SW_EXPECT_TRUE( AbsolutePath::isStrictAbsolute( "//.hidden/share" ) );
 
     const optional<AbsolutePath> path = AbsolutePath::tryMake( "C:\\Work\\Out" );
     SW_REQUIRE_TRUE( path.has_value() );
@@ -64,7 +70,15 @@ SW_TEST_CASE( AbsolutePathTest, ResolveJoinsRelativeToTheGivenBase )
     SW_EXPECT_EQUAL( expected, relative->str() );
     SW_EXPECT_TRUE( AbsolutePath::tryResolve( base->str(), *base ) == base ); // 절대면 그대로
     SW_EXPECT_FALSE( AbsolutePath::tryResolve( "", *base ).has_value() );
+#if defined( SW_PLATFORM_POSIX )
+    const optional<AbsolutePath> colonName = AbsolutePath::tryResolve( "C:foo", *base ); // POSIX 에는 드라이브가 없어 `:` 가 든 이름이다
+    SW_REQUIRE_TRUE( colonName.has_value() );
+    SW_EXPECT_EQUAL( string( "/work/C:foo" ), colonName->str() );
+#elif defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_FALSE( AbsolutePath::tryResolve( "C:foo", *base ).has_value() ); // 드라이브 상대
+#else
+    #error "Unsupported platform"
+#endif
 }
 
 SW_TEST_CASE( AbsolutePathTest, ResolveCollapsesDotSegments )

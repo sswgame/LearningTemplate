@@ -18,9 +18,10 @@ namespace sw::editor
     /** @brief 트리 훑기가 찾은 파일 하나입니다. 도장은 나열이 함께 준 값이라 파일마다 다시 묻지 않는다. */
     struct EditorContentFile
     {
-        string   _path;          ///< 디스크 경로(대소문자 그대로)
-        FileStat _fileStat{};    ///< 파일의 크기 · 쓰기 시각
-        FileStat _sidecarStat{}; ///< 곁 서술(`<파일>.meta`)의 크기 · 쓰기 시각. 없으면 0 이다
+        string   _path;               ///< 디스크 경로(대소문자 그대로)
+        FileStat _fileStat{};         ///< 파일의 크기 · 쓰기 시각
+        FileStat _sidecarStat{};      ///< 곁 서술(`<파일>.meta`)의 크기 · 쓰기 시각. 없으면 0 이다
+        bool     _bReadOnly{ false }; ///< 쓰기 권한 없는 파일이면 true(나열이 준 값 — 목록이 파일마다 상태를 다시 묻지 않는다)
     };
 
     /**
@@ -53,6 +54,11 @@ namespace sw::editor
         [[nodiscard]] static bool isDataXMLPath( string_view path );
         /** @brief @p folder(디스크 경로, 하위까지) 아래 원본 곁 서술(`.meta`)입니다 — 파일 없이 서술만 있는 원본을 찾는 쪽(`AssetSourceLocator`)이 쓴다. */
         [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath );
+        /**
+         * @brief @p folder(디스크 경로) 아래 목록 파일을 나열이 준 도장 · 읽기 전용 비트와 함께 더합니다(`collectFiles` 와 같은 거르기, 곁 서술 도장은 `_sidecarStat`).
+         * @return 폴더가 없거나 끝까지 읽지 못했으면 false 입니다(모은 데까지는 남는다).
+         */
+        [[nodiscard]] static bool collectListedFiles( const AbsolutePath& folder, ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
         /** @brief @p folder(디스크 경로) 아래 폴더입니다. */
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
         /**

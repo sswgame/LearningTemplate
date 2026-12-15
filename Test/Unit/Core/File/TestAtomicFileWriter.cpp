@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 SW_TEST_FILE_BEGIN( TestAtomicFileWriter )
 
 // AtomicFileWriter — 조각으로 이어 쓰고 머리를 나중에 덮은 뒤 바꿔 끼우기, commit 없이 끝나면 원본이 그대로이고 임시 파일이 남지 않는다.
@@ -60,6 +62,21 @@ SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text == "original" );
     SW_EXPECT_EQUAL( countFiles( path.getParent() ), size_t{ 1 } );
+}
+
+/** @brief [AtomicFileWriterTest] int64 파일 오프셋 끝을 넘는 0 구간은 감겨 앞쪽에 쓰지 않고 거절한다. 쓰던 파일은 그대로 이어 쓸 수 있다. */
+SW_TEST_CASE( AtomicFileWriterTest, ZeroRunPastTheOffsetLimitIsRejected )
+{
+    const sw::AbsolutePath path = sw::test::makeScratchPath( "zeros.bin" );
+    sw::AtomicFileWriter   writer;
+    SW_REQUIRE_TRUE( writer.open( path ).has_value() );
+    const uint8 arrBody[3]{ 'a', 'b', 'c' };
+    SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
+    const sw::expected<void> rejected = writer.appendZeros( std::numeric_limits<uint64>::max() );
+    SW_REQUIRE_FALSE( rejected.has_value() );
+    SW_EXPECT_TRUE( rejected.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_EQUAL( writer.getSize(), static_cast<uint64>( 3 ) );
+    SW_REQUIRE_TRUE( writer.commit().has_value() );
 }
 
 SW_TEST_FILE_END()

@@ -674,9 +674,9 @@ namespace sw
         _pState->_registry.queueBeginPlay( handle );
     }
 
-    ComponentPoolEntry* GameObjectManager::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )
+    ComponentPoolEntry* GameObjectManager::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
-        return _pState->_registry.getOrCreateComponentPoolEntry( pTypeInfo, typeSize );
+        return _pState->_registry.getOrCreateComponentPoolEntry( pTypeInfo, typeSize, alignment );
     }
 
     void GameObjectManager::registerTypedComponent( Component* pComp )

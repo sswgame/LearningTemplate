@@ -413,9 +413,11 @@ namespace sw
         listWideChar.push_back( L'\0' );
 
         SHFILEOPSTRUCTW operation{};
-        operation.wFunc  = FO_DELETE;
-        operation.pFrom  = listWideChar.data();
-        operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
+        operation.wFunc = FO_DELETE;
+        operation.pFrom = listWideChar.data();
+        // FOF_NOCONFIRMATION 은 모든 대화상자에 "모두 예" 라 휴지통이 못 받는 항목(네트워크 드라이브 · 휴지통 크기를 넘는 파일)을 묻지 않고 영구 삭제한다.
+        // FOF_WANTNUKEWARNING 이 그 경우만 다시 묻게 해, "아니요" 는 옮기지 않은 채 중단(`fAnyOperationsAborted`)으로 돌아온다.
+        operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NOERRORUI | FOF_SILENT;
         return SHFileOperationW( &operation ) == 0 && operation.fAnyOperationsAborted == FALSE;
 #elif defined( SW_PLATFORM_LINUX )
         const string homeTrash = PlatformFileUtilInternal::findTrashFolder();
@@ -466,34 +468,6 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-    }
-
-    int64 PlatformFileUtil::tellPosition( FILE* pFile )
-    {
-        if ( pFile == nullptr )
-            return kInvalidOffset;
-
-#if defined( SW_PLATFORM_WINDOWS )
-        return _ftelli64( pFile );
-#elif defined( SW_PLATFORM_POSIX )
-        return static_cast<int64>( ftello( pFile ) );
-#else
-    #error "Unsupported platform"
-#endif
-    }
-
-    int64 PlatformFileUtil::getOpenFileSizeAndRewind( FILE* pFile )
-    {
-        if ( seekTo( pFile, 0, SEEK_END ) == false )
-            return kInvalidOffset;
-
-        const int64 size = tellPosition( pFile );
-
-        // 크기를 읽었어도 처음으로 되돌리지 못하면 호출하는 쪽이 엉뚱한 위치에서 읽는다. 그래서 실패로 본다.
-        if ( seekTo( pFile, 0, SEEK_SET ) == false )
-            return kInvalidOffset;
-
-        return size;
     }
 
     NativeFileHandle PlatformFileUtil::openNativeFileForRead( const DiskPath& filePath )

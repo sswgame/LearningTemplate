@@ -72,12 +72,6 @@ namespace sw
          */
         constexpr int32 consumeScaled( GameSeconds frameTime, float32 timeScale, int32 maxStepCount ) { return accumulate( frameTime.count(), timeScale, maxStepCount ); }
 
-        /** @brief 초를 이 타이머의 스텝 수로 바꿉니다. 반올림하며 최소 @p minSteps 입니다(장치의 지연 · 간격). 스텝 크기를 타이머가 쥐므로 시계와 다른 스텝으로 셀 수 없습니다. */
-        [[nodiscard]] int32 secondsToSteps( float32 seconds, int32 minSteps ) const
-        {
-            return MathUtil::max( minSteps, MathUtil::roundToInt<int32>( seconds / _step ) );
-        }
-
         constexpr void reset() { _accumulator = 0.0f; }
         /** @brief 한 스텝의 길이입니다 — 스텝 안에서 흘리는 시간은 이 형식이라 프레임 시간(`GameSeconds`)과 섞이지 않습니다. */
         constexpr StepSeconds getStep() const { return StepSeconds{ _step }; }

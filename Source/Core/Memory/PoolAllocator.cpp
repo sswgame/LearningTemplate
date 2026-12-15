@@ -4,35 +4,48 @@
 
 #include "Core/Memory/Memory.h"
 
+#include <algorithm>
+#include <functional>
+
 namespace sw
 {
-    PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, bool bThreadSafe )
-        : _blockSize{ roundBlockSize( blockSize ) }
+#if defined( SW_DO_CHECKS )
+    namespace
+    {
+        constexpr uint32 kInitialChunkTableCapacity = 16; ///< 검사 구성 청크 시작 표의 첫 칸 수. 차면 두 배로 키운다
+    } // namespace
+#endif
+
+    PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, bool bThreadSafe, size_t alignment )
+        : _alignment{ normalizeAlignment( alignment ) }
+        , _blockSize{ roundUp( blockSize < sizeof( FreeNode ) ? sizeof( FreeNode ) : blockSize, normalizeAlignment( alignment ) ) }
         , _pChunkList{ nullptr }
         , _pFreeList{ nullptr }
+#if defined( SW_DO_CHECKS )
+        , _ppChunkStart{ nullptr }
+        , _chunkCount{ 0 }
+        , _chunkCapacity{ 0 }
+#endif
         , _spinLock{}
         , _blocksPerChunk{ blocksPerChunk }
         , _bThreadSafe{ bThreadSafe }
     {
-    }
-
-    size_t PoolAllocator::roundBlockSize( size_t blockSize )
-    {
-        const size_t atLeastNode = blockSize < sizeof( FreeNode ) ? sizeof( FreeNode ) : blockSize;
-        // 16바이트 배수로 올림한다
-        return ( atLeastNode + 15u ) & ~size_t{ 15 };
+        SW_ASSERT( ( _alignment & ( _alignment - 1 ) ) == 0 && "PoolAllocator: alignment must be a power of two" );
     }
 
     PoolAllocator::~PoolAllocator()
     {
         clear();
+#if defined( SW_DO_CHECKS )
+        sw::Memory::free( _ppChunkStart );
+#endif
     }
 
     void PoolAllocator::allocateChunk()
     {
-        const size_t chunkHeaderSize = ( sizeof( Chunk ) + 15u ) & ~size_t{ 15 };
+        const size_t chunkHeaderSize = getChunkHeaderSize();
         const size_t allocSize       = chunkHeaderSize + ( _blockSize * _blocksPerChunk );
-        void*        pRaw            = sw::Memory::allocateAligned( allocSize, 16 );
+        void*        pRaw            = sw::Memory::allocateAligned( allocSize, _alignment );
         if ( pRaw == nullptr )
         {
             // 메모리 부족
@@ -44,6 +57,9 @@ namespace sw
         _pChunkList       = pNewChunk;
 
         uint8* pData = reinterpret_cast<uint8*>( pNewChunk ) + chunkHeaderSize;
+#if defined( SW_DO_CHECKS )
+        insertChunkStart( pData );
+#endif
         for ( uint32 index = 0; index < _blocksPerChunk; ++index )
         {
             FreeNode* pNode = reinterpret_cast<FreeNode*>( pData + ( index * _blockSize ) );
@@ -89,22 +105,10 @@ namespace sw
             lock.lock();
 
 #if defined( SW_DO_CHECKS )
-        bool         bValidChunk     = false;
-        const size_t chunkHeaderSize = ( sizeof( Chunk ) + 15u ) & ~size_t{ 15 };
-        const size_t chunkSize       = chunkHeaderSize + ( _blockSize * _blocksPerChunk );
-        for ( Chunk* pChunk = _pChunkList; pChunk != nullptr; pChunk = pChunk->_pNext )
-        {
-            const uint8* pStart  = reinterpret_cast<const uint8*>( pChunk ) + chunkHeaderSize;
-            const uint8* pEnd    = reinterpret_cast<const uint8*>( pChunk ) + chunkSize;
-            const uint8* pTarget = reinterpret_cast<const uint8*>( pBlock );
-            if ( pStart <= pTarget && pTarget < pEnd )
-            {
-                bValidChunk = true;
-                break;
-            }
-        }
-        SW_ASSERT( bValidChunk && "PoolAllocator::free: Pointer does not belong to any allocated chunk!" );
-        if ( bValidChunk == false )
+        // 청크 안이고 블록 경계에 선 주소여야 한다. 블록 가운데를 넣으면 자유 목록이 두 블록에 걸친 노드를 내준다.
+        const bool bOwnedBlock = isOwnedBlockStart( pBlock );
+        SW_ASSERT( bOwnedBlock && "PoolAllocator::free: Pointer is not a block start of any allocated chunk!" );
+        if ( bOwnedBlock == false )
             return;
 
         // 이미 자유 목록에 있는 블록인가. 두 번 넣으면 `_pNext` 가 자기 자신을 가리켜 목록이 자기 자신으로 도는 고리가
@@ -141,5 +145,46 @@ namespace sw
 
         _pChunkList = nullptr;
         _pFreeList  = nullptr;
+#if defined( SW_DO_CHECKS )
+        _chunkCount = 0; // 표 자리는 남겨 다음 청크가 다시 쓴다
+#endif
     }
+
+#if defined( SW_DO_CHECKS )
+    bool PoolAllocator::isOwnedBlockStart( const void* pBlock ) const
+    {
+        const uint8* const  pTarget = static_cast<const uint8*>( pBlock );
+        uint8* const* const pBegin  = _ppChunkStart;
+        uint8* const* const pEnd    = _ppChunkStart + _chunkCount;
+        // 시작이 pTarget 보다 큰 첫 청크의 바로 앞 청크가 후보다
+        uint8* const* const pAfter = std::upper_bound( pBegin, pEnd, pTarget, std::less<>{} ); // 다른 블록의 포인터끼리는 `std::less` 만 순서를 보장한다
+        if ( pAfter == pBegin )
+            return false;
+        const uint8* const pStart  = *( pAfter - 1 );
+        const size_t       offset  = static_cast<size_t>( pTarget - pStart );
+        const bool         bInside = offset < _blockSize * _blocksPerChunk;
+        return bInside && offset % _blockSize == 0;
+    }
+
+    void PoolAllocator::insertChunkStart( uint8* pStart )
+    {
+        if ( _chunkCount == _chunkCapacity )
+        {
+            const uint32 newCapacity = _chunkCapacity == 0 ? kInitialChunkTableCapacity : _chunkCapacity * 2u;
+            uint8**      ppGrown     = static_cast<uint8**>( sw::Memory::allocate( sizeof( uint8* ) * newCapacity ) );
+            SW_ASSERT( ppGrown != nullptr && "PoolAllocator: out of memory for the chunk table" );
+            if ( ppGrown == nullptr )
+                return; // 검사 표만 못 키웠다 - 이 청크의 반납은 단언으로 알린다
+            sw::Memory::copy( ppGrown, _ppChunkStart, sizeof( uint8* ) * _chunkCount );
+            sw::Memory::free( _ppChunkStart );
+            _ppChunkStart  = ppGrown;
+            _chunkCapacity = newCapacity;
+        }
+        uint8** const ppEnd = _ppChunkStart + _chunkCount;
+        uint8** const ppAt  = std::upper_bound( _ppChunkStart, ppEnd, pStart, std::less<>{} );
+        std::move_backward( ppAt, ppEnd, ppEnd + 1 );
+        *ppAt = pStart;
+        ++_chunkCount;
+    }
+#endif
 } // namespace sw

@@ -1139,22 +1139,6 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     SW_EXPECT_TRUE( empty.has_value() == false && empty.error().kind() == ErrorKind::ExternalFailure );
 }
 
-/**
- * @brief [FileTest] 열린 파일의 크기를 재면 오프셋이 처음으로 돌아온다 — 읽던 자리와 상관없이 전체 크기다
- */
-SW_TEST_CASE( FileTest, OpenFileSizeRewindsToTheStart )
-{
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "SwOpenFileSizeTest" ).join( "five.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "12345" ).has_value() );
-
-    FILE* pFile = sw::PlatformFileUtil::openFile( path, "rb" );
-    SW_REQUIRE_NOT_NULL( pFile );
-    SW_EXPECT_TRUE( sw::PlatformFileUtil::seekTo( pFile, 3, SEEK_SET ) ); // 읽던 자리를 흉내 낸다
-    SW_EXPECT_EQUAL( int64{ 5 }, sw::PlatformFileUtil::getOpenFileSizeAndRewind( pFile ) );
-    SW_EXPECT_EQUAL( int64{ 0 }, sw::PlatformFileUtil::tellPosition( pFile ) );
-    (void)std::fclose( pFile );
-}
-
 namespace
 {
     void ignoreDeviceReadForTest( void*, size_t )

@@ -534,9 +534,9 @@ namespace sw
          * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 슬롯을 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
          *          `onEndPlay` · `onUnregister` · `onDestroy` 에서 붙인 컴포넌트는 이미 비운 목록에 남아 파괴되지 않고, 버킷에 해제된 소유자를 가리킨 채
          *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentTo`)가 생성 전에
-         *          이 함수를 지나므로 여기 하나에서 막는다.
+         *          이 함수를 지나므로 여기 하나에서 막는다. 풀과 힙 모두 @p alignment(`alignof( T )`)를 지킨다.
          */
-        ComponentStorage allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize );
+        ComponentStorage allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
         /**
          * @brief 막 만든 컴포넌트를 이 오브젝트에 붙입니다. 소유자, 풀, 이름, 기본값, 목록, primary 캐시, 등록, 틱 표시를 처리합니다.
          * @details 이 오브젝트가 삭제 예정이면 컴포넌트를 삭제 예정으로 시작한다(목록과 버킷에 넣기 전에). 오브젝트와 함께 파괴되며, 순회에 보이지 않는다
@@ -678,7 +678,7 @@ namespace sw
         if constexpr ( HasStaticType_v<T> )
             pTypeInfo = T::StaticType();
 
-        const ComponentStorage storage = allocateComponentStorage( pTypeInfo, sizeof( T ) );
+        const ComponentStorage storage = allocateComponentStorage( pTypeInfo, sizeof( T ), alignof( T ) );
         if ( storage._pMemory == nullptr )
             return nullptr;
 

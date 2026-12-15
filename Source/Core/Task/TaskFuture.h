@@ -534,7 +534,7 @@ namespace sw
                         bDone = true;
                 }
                 if ( bDone )
-                    pContext->_promise.setValue( pContext->_listResult );
+                    pContext->_promise.setValue( std::move( pContext->_listResult ) ); // 마지막 결과다 — 남은 쓰는 쪽이 없어 복사하지 않고 넘긴다
             } );
         }
 

@@ -41,7 +41,6 @@
     "Source/Core/Math/SH9Color.cpp": {"float": 6},
     "Source/Core/Math/ValueNoise.cpp": {"integer": 1},
     "Source/Core/Memory/Memory.cpp": {"minus-one": 1, "integer": 2},
-    "Source/Core/Memory/PoolAllocator.cpp": {"integer": 7},
     "Source/Core/Memory/PoolAllocator.h": {"integer": 2},
     "Source/Core/Process/Posix/PosixProcess.cpp": {"integer": 8},
     "Source/Core/Process/Process.cpp": {"integer": 1},

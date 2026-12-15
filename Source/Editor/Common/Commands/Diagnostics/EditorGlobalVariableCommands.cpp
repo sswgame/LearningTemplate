@@ -120,8 +120,11 @@ namespace sw::editor
         EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
         {
             // 프리셋 파일에 테스트용 변수가 들어 있어도 그 값은 적용하지 않는다.
-            if ( info._bTestOnly == false )
-                info.setValueFromString( pValue );
+            if ( info._bTestOnly )
+                return;
+            // 옛 프리셋의 enum 숫자가 지금 열거자가 아니거나 칸에 담기지 않으면 거절된다. 조용히 넘기지 않고 알린다.
+            if ( info.setValueFromString( pValue ) == false )
+                SW_LOG_WARNING_ID( "EditorGlobalVariables.PresetValueRejected", "프리셋 값을 적용하지 않았다: %# = '%#' (%# 형식이 받지 않는 값)", info._name, pValue, info.getTypeName() );
         } );
         return true;
     }
@@ -161,7 +164,10 @@ namespace sw::editor
         if ( doc.parse( text, "global variable undo" ) == false )
             return false;
         EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
-        { info.setValueFromString( pValue ); } );
+        {
+            if ( info.setValueFromString( pValue ) == false )
+                SW_LOG_WARNING_ID( "EditorGlobalVariables.UndoValueRejected", "되돌리기 값을 적용하지 않았다: %# = '%#'", info._name, pValue );
+        } );
         return true;
     }
 

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
 #include "Core/Time/FrameClock.h"
 #include "Core/Time/IClock.h"
 
@@ -194,6 +195,22 @@ SW_TEST_CASE( FrameClockTest, UnscaledDeltaIgnoresTheTimeScale )
     const FrameTime fast = timeline.advance( 4.0f, RealSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 0.1f, fast._unscaledDeltaTime.count(), 1e-6f ); // 최대 델타로 자른 값, 배율은 곱하지 않는다
     SW_EXPECT_NEAR( 0.4f, fast._deltaTime.count(), 1e-5f );
+}
+
+/** @brief [FrameClockTest] 자식 역할: 0 고정 스텝 정책을 건다. 멈춰야 한다(단언만이면 단언 없는 구성이 앞 정책 0 을 남겨 시간이 멈췄다). */
+SW_TEST_CHILD_ROLE( FrameClockTest, ZeroPolicyChild )
+{
+    FrameClock timeline;
+    timeline.configure( FrameClockParams{ 0.1f, 0.0f, 6 } );
+    SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/** @brief [FrameClockTest] 0 이하 시간 정책은 모든 구성에서 까닭을 남기고 프로세스를 멈춘다(0 이 아닌 종료 코드) */
+SW_TEST_CASE( FrameClockTest, ZeroPolicyStopsTheProcess, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+{
+    const test::ChildRunResult child = test::runChildRole( "FrameClockTest.ZeroPolicyChild", {}, Duration::fromSeconds( 120 ) );
+    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "FrameClock needs positive time policy values" ), child.getOutputTail() );
 }
 
 SW_TEST_FILE_END()

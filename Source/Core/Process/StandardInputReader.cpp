@@ -37,6 +37,7 @@ namespace sw
         if ( _thread.joinable() )
             return;
         _readLoopDone.store( 0, std::memory_order_release );
+        _endOfInput.store( 0 ); // 앞 실행이 입력 끝을 봤어도 다시 띄운 읽기는 처음부터 읽는다
         _thread = sw::thread( ThreadCreationKey{}, &StandardInputReader::readLoop, this );
     }
 
@@ -58,8 +59,12 @@ namespace sw
             _thread.join();
         }
         // 버퍼도 놓는다 — 엔진 종료의 누수 보고(기동 뒤 기준선)보다 먼저 멈추는 쪽이 읽고 남긴 용량을 늘어난 메모리로 찍지 않게.
-        vector<string>{}.swap( _listLine );
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            vector<string>{}.swap( _listLine );
+        }
         string{}.swap( _partialLine );
+        _pendingHighSurrogate = 0;
     }
 
     void StandardInputReader::pollLines( vector<string>& outListLine )

@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/Countdown.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -211,6 +212,47 @@ SW_TEST_CASE( CountdownTest, RateAccumulatorCarriesTheFractionAcrossSteps )
     SW_EXPECT_TRUE( MathUtil::abs( costTotal - 17 ) <= 1 );
     cost.reset();
     SW_EXPECT_NEAR( 0.0f, cost.getFraction(), 1.0e-6f );
+}
+
+/** @brief [CountdownTest] 자식 역할: 비율 누적기에 2^24 를 넘게 쌓는다. 멈춰야 한다(넘긴 뒤에는 `takeOne` 이 1 을 빼도 값이 그대로라 고리가 끝나지 않는다). */
+SW_TEST_CHILD_ROLE( CountdownTest, RateAccumulatorPastLimitChild )
+{
+    RateAccumulator accumulator;
+    accumulator.add( RateAccumulator::kMaxFraction );
+    accumulator.add( 2.0f );
+    SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/** @brief [CountdownTest] 비율 누적기가 2^24 를 넘는 합을 받으면 까닭을 남기고 프로세스를 멈춘다(0 이 아닌 종료 코드) */
+SW_TEST_CASE( CountdownTest, RateAccumulatorPastLimitStopsTheProcess, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+{
+    const test::ChildRunResult child = test::runChildRole( "CountdownTest.RateAccumulatorPastLimitChild", {}, Duration::fromSeconds( 120 ) );
+    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "RateAccumulator::add went past 2^24" ), child.getOutputTail() );
+}
+
+/**
+ * @brief [CountdownTest] 비율 누적기는 상한(2^24)까지 받고 정수 부분을 0 쪽으로 잘라 뺀다 - 상한 안에서는 1 을 빼면 값이 줄어 하나씩 빼기가 끝난다
+ * @details 상한을 넘는 `add` 는 멈춘다(위 자식 역할 테스트). 여기서는 상한 바로 아래 · 위 끝 · 음수가 정의된 결과를 내는지 본다.
+ */
+SW_TEST_CASE( CountdownTest, RateAccumulatorStaysWithinTheExactFloatRange )
+{
+    RateAccumulator atLimit;
+    atLimit.add( RateAccumulator::kMaxFraction );
+    SW_EXPECT_EQUAL( 16777216, atLimit.takeWhole() );
+    SW_EXPECT_EQUAL( 0.0f, atLimit.getFraction() );
+
+    RateAccumulator large;
+    large.add( 1000000.75f ); // 2 진수로 정확하다
+    SW_EXPECT_TRUE( large.takeOne() );
+    SW_EXPECT_EQUAL( 999999.75f, large.getFraction() ); // 상한 안에서는 1 을 빼면 값이 바뀐다
+    SW_EXPECT_EQUAL( 999999, large.takeWhole() );
+    SW_EXPECT_EQUAL( 0.75f, large.getFraction() );
+
+    RateAccumulator negative;
+    negative.add( -2.5f );
+    SW_EXPECT_EQUAL( -2, negative.takeWhole() ); // 0 쪽으로 자른다
+    SW_EXPECT_EQUAL( -0.5f, negative.getFraction() );
 }
 
 SW_TEST_FILE_END()

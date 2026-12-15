@@ -29,8 +29,8 @@ namespace sw::editor
                 return PathText::isPathUnderRoot( s_leftoverFolder.str(), path, RootInclusion::IncludeRoot );
             }
 
-            /** @brief 폴더 하나를 하위까지 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
-            [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+            /** @brief 폴더 하나를 @p depth 만큼 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
+            [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
             {
                 const AbsolutePath folderPath = folder;
                 if ( FileUtil::isFolder( folderPath ) == false )
@@ -44,12 +44,12 @@ namespace sw::editor
                     if ( entry._bFolder || isLeftoverScratch( entry._path ) )
                         return true;
                     if ( EditorContentScan::isListedFile( entry._path ) )
-                        outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {} } );
+                        outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
                     else
                         mapSidecarStat.emplace( string( entry._path.substr( 0, entry._path.size() - AssetMeta::kExtension.size() ) ), entry._fileStat );
                     return true;
                 };
-                const bool bListed = FileUtil::forEachFolderEntry( folderPath, ScanDepth::Recursive, collectEntry );
+                const bool bListed = FileUtil::forEachFolderEntry( folderPath, depth, collectEntry );
                 if ( bListed == false )
                     SW_LOG_WARNING_ID( "EditorContentScan.FolderUnreadable", "Content folder '%#' could not be walked - the list is incomplete", folder.str() );
                 for ( size_t index = firstFile; index < outListFile.size(); ++index )
@@ -128,10 +128,15 @@ namespace sw::editor
 
     bool EditorContentScan::collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
     {
-        bool bListed = contentRoot.empty() || EditorContentScanInternal::collectFolderFiles( contentRoot, outListFile, stopToken );
+        bool bListed = contentRoot.empty() || EditorContentScanInternal::collectFolderFiles( contentRoot, ScanDepth::Recursive, outListFile, stopToken );
         if ( scratchFolder.empty() == false && FileUtil::isFolder( scratchFolder ) )
-            bListed = EditorContentScanInternal::collectFolderFiles( scratchFolder, outListFile, stopToken ) && bListed;
+            bListed = EditorContentScanInternal::collectFolderFiles( scratchFolder, ScanDepth::Recursive, outListFile, stopToken ) && bListed;
         return bListed;
+    }
+
+    bool EditorContentScan::collectListedFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+    {
+        return EditorContentScanInternal::collectFolderFiles( folder, depth, outListFile, stopToken );
     }
 
     bool EditorContentScan::collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
@@ -144,7 +149,7 @@ namespace sw::editor
         for ( const AbsolutePath& root : listRoot )
         {
             if ( FileUtil::isFolder( root ) ) // 원본 트리를 빼고 받은 체크아웃에는 없다
-                bListed = EditorContentScanInternal::collectFolderFiles( root, outListFile, stopToken ) && bListed;
+                bListed = EditorContentScanInternal::collectFolderFiles( root, ScanDepth::Recursive, outListFile, stopToken ) && bListed;
         }
         return bListed;
     }

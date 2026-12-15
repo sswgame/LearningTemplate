@@ -98,23 +98,26 @@ namespace sw
 
         // copy · move 는 헤더 인라인이다. Engine 모듈 함수로 두면 인라인되지 않아, 몇 바이트를 옮기는 핫 패스(vector · fixed_string · formatInto)마다
         // 모듈 경계 호출이 되고 고정 길이 복사도 펼쳐지지 않는다.
-        /** @brief pSource 에서 pDestination 로 size 바이트를 복사합니다. 어느 포인터가 nullptr 이거나 size 가 0 이면 아무것도 하지 않습니다. */
+        /**
+         * @brief pSource 에서 pDestination 로 size 바이트를 복사합니다. size 가 0 이면 아무것도 하지 않습니다(빈 버퍼의 nullptr 도 받는다).
+         * @details size 가 0 이 아닌데 포인터가 nullptr 이면 부른 쪽의 결함이다. 조용히 건너뛰면 복사했다고 믿은 값이 빈 채로 남아 다른 곳에서 터진다. 검사 구성에서 단언한다.
+         */
         static void* copy( void* pDestination, const void* pSource, size_t size ) noexcept
         {
-            const bool bNothingToCopy = pDestination == nullptr || pSource == nullptr || size == 0;
-            if ( bNothingToCopy )
+            if ( size == 0 )
                 return pDestination;
+            SW_ASSERT( pDestination != nullptr && pSource != nullptr );
             return std::memcpy( pDestination, pSource, size );
         }
-        /** @brief 겹칠 수 있는 영역 pSource 에서 pDestination 로 size 바이트를 옮깁니다(memmove). nullptr · 0 은 `copy` 와 같습니다. */
+        /** @brief 겹칠 수 있는 영역 pSource 에서 pDestination 로 size 바이트를 옮깁니다(memmove). size 0 · nullptr 규칙은 `copy` 와 같습니다. */
         static void* move( void* pDestination, const void* pSource, size_t size ) noexcept
         {
-            const bool bNothingToMove = pDestination == nullptr || pSource == nullptr || size == 0;
-            if ( bNothingToMove )
+            if ( size == 0 )
                 return pDestination;
+            SW_ASSERT( pDestination != nullptr && pSource != nullptr );
             return std::memmove( pDestination, pSource, size );
         }
-        /** @brief pDestination 의 size 바이트를 value 로 채웁니다. */
+        /** @brief pDestination 의 size 바이트를 value 로 채웁니다. size 0 · nullptr 규칙은 `copy` 와 같습니다. */
         static void* set( void* pDestination, uint8 value, size_t size );
         /** @brief 비밀(키 · 비밀번호)을 0 으로 덮습니다. `set` 과 달리 곧 버릴 메모리여도 컴파일러가 이 쓰기를 지우지 못합니다. */
         static void secureZero( void* pDestination, size_t size );

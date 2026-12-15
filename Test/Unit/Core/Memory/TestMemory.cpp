@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/PoolAllocator.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <mutex>
@@ -46,6 +47,27 @@ SW_TEST_CASE( MemoryTest, LowLevelMemoryAllocAndAlignment )
     SW_EXPECT_EQUAL( 0, sw::Memory::compare( aligned64, kSamplePattern, 32 ) );
 
     sw::Memory::free( aligned64 ); // 정렬 블록도 해제 길은 하나다
+}
+
+/**
+ * @brief [MemoryTest] 16 보다 작은 정렬 요청도 헤더가 있는 구성에서는 16 정렬 주소를 준다 - 바로 앞의 `alignas( 16 )` 헤더가 8 mod 16 주소에 놓이지 않는다
+ */
+SW_TEST_CASE( MemoryTest, SmallAlignmentKeepsTheHeaderAligned )
+{
+    if ( sw::Memory::getAllocationHeaderSize() == 0 )
+        return; // 배포 구성은 헤더가 없어 요청 정렬만 지킨다
+    sw::vector<void*> listBlock;
+    for ( size_t size = 1; size <= 64; ++size )
+    {
+        void* pBlock = sw::Memory::allocateAligned( size, 8 );
+        SW_REQUIRE_NOT_NULL( pBlock );
+        SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( pBlock ) % 16u );
+        listBlock.push_back( pBlock );
+    }
+    for ( void* pBlock : listBlock )
+    {
+        sw::Memory::free( pBlock );
+    }
 }
 
 /**
@@ -187,6 +209,57 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
         SW_REQUIRE_NOT_NULL( pBlock );
         SW_EXPECT_TRUE( ( reinterpret_cast<uintptr_t>( pBlock ) % 16u ) == 0 );
     }
+}
+
+/**
+ * @brief [MemoryTest] 풀은 받은 정렬(16 보다 큰 것)로 블록을 내준다 - `alignas( 32 )` 컴포넌트 · AVX 타입이 어긋난 주소에 지어지지 않는다
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorHonoursLargerAlignment )
+{
+    struct alignas( 64 ) WideBlock
+    {
+        float32 _arrValue[16];
+    };
+    sw::TypedPoolAllocator<WideBlock> typedPool( 4, false );
+    sw::PoolAllocator                 pool{ 40, 4, false, 32 }; // 블록 크기도 정렬의 배수로 올린다
+    for ( uint32 index = 0; index < 12; ++index )
+    {
+        WideBlock* pWide = typedPool.create();
+        SW_REQUIRE_NOT_NULL( pWide );
+        SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( pWide ) % 64u );
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( pBlock ) % 32u );
+    }
+    typedPool.clear();
+    pool.clear();
+}
+
+/**
+ * @brief [MemoryTest] 검사 구성의 풀은 블록 가운데 주소 · 남의 주소를 반납받지 않는다(청크 시작 표를 이분 탐색해 블록 경계를 본다)
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
+{
+    if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
+        return; // 가로채기가 없는 구성은 단언이 멈춘다
+    sw::PoolAllocator pool{ 32, 4, false };
+    sw::vector<void*> listBlock;
+    for ( uint32 index = 0; index < 9; ++index ) // 청크 셋 - 표가 정렬돼 있어야 가운데 청크도 찾는다
+    {
+        listBlock.push_back( pool.allocate() );
+    }
+    uint8 foreign[32]{};
+    {
+        const sw::test::ScopedAssertCapture capture;
+        pool.free( static_cast<uint8*>( listBlock[4] ) + 8 ); // 블록 가운데
+        pool.free( foreign );                                 // 어느 청크도 아니다
+        SW_EXPECT_EQUAL( 2u, capture.getCount() );
+    }
+    for ( void* pBlock : listBlock )
+    {
+        pool.free( pBlock ); // 경계에 선 주소는 모두 받는다
+    }
+    SW_EXPECT_TRUE( pool.allocate() != nullptr );
 }
 
 /**

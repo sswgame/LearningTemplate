@@ -74,7 +74,13 @@ namespace sw
         if ( PathRules::hasDrivePrefix( path ) )
             return path.size() >= 3 && PathRules::isSeparator( path[2] ); // `C:foo` 는 드라이브 상대다
         // UNC: 구분자 둘 뒤에 서버 이름이 온다. 구분자 하나(`\foo`)는 드라이브 없는 루트라 거절한다.
-        return path.size() >= 3 && PathRules::isSeparator( path[0] ) && PathRules::isSeparator( path[1] ) && PathRules::isSeparator( path[2] ) == false;
+        const bool bNetworkShare = path.size() >= 3 && PathRules::isSeparator( path[0] ) && PathRules::isSeparator( path[1] ) && PathRules::isSeparator( path[2] ) == false;
+        if ( bNetworkShare == false )
+            return false;
+        // 서버 이름이 `.` · `?` 이면 장치 이름 공간(`\\.\PhysicalDrive0` · `\\?\`)이라 파일 경로가 아니다. 받으면 원시 디스크가 쓰기 문까지 간다.
+        // OS 가 돌려준 경로의 `\\?\` 접두는 `WindowsFileSystemInternal::toUTF8` 이 떼므로 이 입구로 오지 않는다.
+        const bool bDeviceServerName = ( path[2] == '.' || path[2] == '?' ) && ( path.size() == 3 || PathRules::isSeparator( path[3] ) );
+        return bDeviceServerName == false;
 #else
     #error "Unsupported platform"
 #endif
@@ -99,10 +105,16 @@ namespace sw
         if ( text.empty() )
             return nullopt;
         const bool bAbsolute = isStrictAbsolute( text );
-        // 절대도 상대도 아닌 모양 - 드라이브 상대(`C:foo`)와 드라이브 없는 루트(`/foo` · `\foo`, Windows).
+        // 절대도 상대도 아닌 모양 - 드라이브 상대(`C:foo`, Windows)와 드라이브 없는 루트(`/foo` · `\foo`, Windows).
+#if defined( SW_PLATFORM_WINDOWS )
         const bool bDriveRelative = text.size() >= 2 && text[1] == ':';
-        const bool bRootless      = PathRules::isSeparator( text[0] );
-        const bool bHalfRooted    = bDriveRelative || bRootless;
+#elif defined( SW_PLATFORM_POSIX )
+        const bool bDriveRelative = false; // POSIX 에는 드라이브가 없어 `a:foo` 는 이름이다
+#else
+    #error "Unsupported platform"
+#endif
+        const bool bRootless   = PathRules::isSeparator( text[0] );
+        const bool bHalfRooted = bDriveRelative || bRootless;
         if ( bAbsolute == false && bHalfRooted )
             return nullopt;
         string joined;

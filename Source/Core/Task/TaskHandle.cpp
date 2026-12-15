@@ -93,13 +93,16 @@ namespace sw
         }
 
         /**
-         * @brief `pFrom` 에서 후속 목록을 따라가면 `pTarget` 에 닿는지 깊이 우선으로 찾습니다.
-         * @details 방문 집합이 있어 다이아몬드가 겹쳐도 노드마다 한 번만 봅니다(O(노드 + 간선)). 이미 끝난 후속은 따라가지 않습니다 —
-         *          후속이 끝났다면 그 선행(`pFrom` 쪽)도 끝나 있어, 그 길로는 `pTarget` 을 기다리게 만드는 일이 없습니다.
-         *          순회하는 노드는 모두 살아 있습니다: `pFrom` 은 부르는 쪽의 핸들이 쥐고, 그 후속은 선행의 목록이 참조를 쥐며(`runBefore` 의
-         *          `retain`), 목록은 노드가 풀로 돌아갈 때만 비워집니다. 이 그래프는 사이클이 없다는 불변식이 지켜지므로(간선을 걸 때마다 이 검사를
-         *          거친다) `pFrom` 으로 되돌아오는 길은 없고, 그래서 `pFrom` 을 방문 집합에 넣지 않는다.
-         *          흔한 경우(`pFrom` 이 방금 만든 후속 — 후속이 없다)는 힙 할당 없이 끝난다.
+         * @brief `pFrom` 의 완료를 기다리는 간선을 따라가면 `pTarget` 에 닿는지 깊이 우선으로 찾습니다.
+         * @details 간선은 셋이다: 후속 목록, `whenAny` 트리거의 숨은 후속, 자식 → 부모(부모는 자식이 모두 끝나야 완료된다, `_pParent`).
+         *          부모 간선을 같은 순회에 넣어야 `부모.runBefore( X )` 뒤 `X.runBefore( 자식 )` 같은 간접 사이클도 잡힌다.
+         *          방문 집합이 있어 다이아몬드가 겹쳐도 노드마다 한 번만 봅니다(O(노드 + 간선)). 끝난 노드는 더 기다리게 만들 수 없어 따라가지 않습니다.
+         *          순회하는 노드는 모두 살아 있습니다. `pFrom` 은 부르는 쪽의 핸들이 쥐고, 후속은 선행의 목록이 참조를 쥐며(`runBefore` 의 `retain`,
+         *          목록은 노드가 풀로 돌아갈 때만 비워진다), 부모는 끝나지 않은 자식이 참조를 쥔다(`createTaskNode` 의 `retain`).
+         *          완료 경로가 `_pParent` 를 비우는 순간과 겹치면 그 간선이 끊긴 것으로 읽는데, 끝난 자식은 기다림을 만들지 못하므로 맞는 답이다.
+         *          이 그래프는 사이클이 없다는 불변식이 지켜지므로(간선을 걸 때마다 이 검사를 거친다) `pFrom` 으로 되돌아오는 길은 없고,
+         *          그래서 `pFrom` 을 방문 집합에 넣지 않는다. 본문 밖에서 방금 만든 후속은 후속도 부모도 없어 힙 할당 없이 끝나지만,
+         *          본문 안에서 만든 후속은 부모(와 그 조상)의 후속 그래프를 훑고 목록을 할당한다.
          */
         bool canReachThroughSuccessors( TaskNode* pFrom, const TaskNode* pTarget )
         {
@@ -115,6 +118,9 @@ namespace sw
                 // `whenAny` 트리거의 숨은 간선(트리거 → 후속)도 간선이다 — 목록에 없어도 기다림을 만든다.
                 if ( pNode->_pAnyOfSuccessor != nullptr )
                     listSuccessor.push_back( pNode->_pAnyOfSuccessor );
+                TaskNode* const pParent = pNode->_pParent.load( std::memory_order_acquire );
+                if ( pParent != nullptr )
+                    listSuccessor.push_back( pParent );
                 for ( TaskNode* pSuccessor : listSuccessor )
                 {
                     if ( pSuccessor == pTarget )
@@ -129,23 +135,6 @@ namespace sw
                 pNode = listPending.back();
                 listPending.pop_back();
             }
-        }
-
-        /**
-         * @brief `pNode` 가 `pAncestor` 의 (손자 포함) 자식이면 true 입니다 — 본문 안에서 만든 태스크 사슬을 `_pParent` 로 거슬러 오릅니다.
-         * @details 부모는 자식이 모두 끝나야 완료되므로 "자식 → 부모" 가 후속 목록에 없는 숨은 간선입니다. `부모.runBefore( 자식 )` 은 자식이 부모의 완료를 기다리는데
-         *          부모는 그 자식의 완료를 기다리는 사이클이라 걸면 `waitAll` 이 멈춥니다. 후속 목록으로는 보이지 않아 이 사슬을 따로 봅니다.
-         *          사슬 노드는 자식이 참조를 쥐고 있어(`createTaskNode` 의 `retain`) 자식이 끝나지 않은 동안 살아 있다. 부르는 쪽이 `pNode` 가 아직 끝나지 않았음을 확인한 뒤에 부른다.
-         *          (완료 경로가 `_pParent` 를 비우는 순간과 겹치면 사슬이 거기서 끊기고 "아니다" 로 답한다 — 끝난 노드는 새 간선이 기다림을 만들지 못하므로 맞는 답이다.)
-         */
-        bool isDescendantOf( const TaskNode* pNode, const TaskNode* pAncestor )
-        {
-            for ( const TaskNode* pParent = pNode->_pParent.load( std::memory_order_acquire ); pParent != nullptr; pParent = pParent->_pParent.load( std::memory_order_acquire ) )
-            {
-                if ( pParent == pAncestor )
-                    return true;
-            }
-            return false;
         }
     } // namespace
 
@@ -170,14 +159,13 @@ namespace sw
             // 검사와 붙이기를 한 잠금 안에서 한다 — 동시에 걸린 `A→B` 와 `B→A` 가 서로를 못 보고 둘 다 통과하지 않게.
             ScopedLock<mutex> lock{ _pNode->_pPool->getDependencyMutex() };
 
-            // 사이클: 자기 자신이거나, 후속에서 후속 목록을 따라 이 태스크에 닿는다. 둘 중 하나가 이미 끝났다면 새 간선이 기다림을
-            // 만들지 못하므로(끝난 선행은 목록이 닫혀 간선이 붙지 않고, 끝난 후속은 다시 돌지 않는다) 사이클이 아니다.
+            // 사이클: 자기 자신이거나, 대상의 완료를 기다리는 간선(후속 · 숨은 후속 · 자식 → 부모)을 따라 이 태스크에 닿는다. 대상이 이 태스크의 본문 안에서
+            // 만든 자식이면 부모 간선으로 닿는다. 둘 중 하나가 이미 끝났다면 새 간선이 기다림을 만들지 못하므로(끝난 선행은 목록이 닫혀 간선이 붙지 않고,
+            // 끝난 후속은 다시 돌지 않는다) 사이클이 아니다.
             const bool bSelf              = _pNode == pTargetNode;
             const bool bBothPending       = isNodeCompleted( _pNode ) == false && isNodeCompleted( pTargetNode ) == false;
             const bool bTargetReachesThis = bSelf == false && bBothPending && canReachThroughSuccessors( pTargetNode, _pNode );
-            // 대상이 이 태스크의 본문 안에서 만든 자식이면, 이 태스크는 대상의 완료를 기다리는데 대상은 이 태스크의 완료를 기다리게 된다.
-            const bool bTargetIsDescendant = bSelf == false && bBothPending && isDescendantOf( pTargetNode, _pNode );
-            bCycle                         = bSelf || bTargetReachesThis || bTargetIsDescendant;
+            bCycle                        = bSelf || bTargetReachesThis;
             if ( bCycle == false )
             {
                 // 의존 수를 먼저 올린다. 목록에 붙인 뒤에 올리면, 그 사이에 이 태스크가 끝나 수를 내려 대상이 너무 일찍 돌 수 있다.

@@ -7,6 +7,7 @@
  *          서버 종료 신호는 반영 가능한 원인 열거형이 필요해 `Foundation/Process/ShutdownSignal.h`에 둡니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
@@ -188,8 +189,11 @@ namespace sw
          * @brief @p inoutBuffer 에 끝난 줄이 있으면 떼어 @p outLine 에 담고(개행 문자는 뺀다) true 입니다. CRLF 는 개행 하나다.
          * @details 버퍼 끝의 `\r` 은 다음 조각이 `\n` 일 수 있어 @p bEndOfStream 이 아니면 보류한다(조각 경계의 CRLF 가 빈 줄을 만들지 않는다).
          *          @p bEndOfStream 이면 개행 없이 남은 마지막 줄도 꺼낸다(`echo -n quit | server` 의 마지막 명령). 자식 출력과 표준 입력(`StandardInputReader`)이 이 함수 하나로 나눈다.
+         *          개행 없이 `kMaxBufferedLineBytes` 를 넘은 조각은 그 자리(UTF-8 글자 경계)에서 잘라 한 줄로 낸다.
          */
         [[nodiscard]] static bool takeBufferedLine( string& inoutBuffer, bool bEndOfStream, string& outLine );
+        /** @brief 개행을 기다리며 쌓는 줄 조각의 상한(1 MiB)입니다. 개행을 보내지 않는 자식 · 입력이 버퍼를 끝없이 키우지 않게 한다. */
+        static constexpr size_t kMaxBufferedLineBytes = constant::memory::kBytesPerMegabyte;
 
         /**
          * @brief 프로세스가 끝나기를 기다리고 종료 코드를 반환합니다.

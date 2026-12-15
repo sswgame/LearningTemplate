@@ -770,6 +770,52 @@ namespace sw
                     return InputKind::Pipe;
                 return InputKind::File;
             }
+
+            /** @brief 콘솔에 친 글자를 되돌려 보여 줍니다. 입력 레코드를 직접 읽으면 콘솔이 메아리를 하지 않는다. 표준 출력이 콘솔이 아니면(돌림) 실패하고 메아리만 빠진다. */
+            static void echo( HANDLE hOutput, const utf16* pText, DWORD count )
+            {
+                DWORD written = 0;
+                (void)WriteConsoleW( hOutput, pText, count, &written, nullptr );
+            }
+
+            /**
+             * @brief 키 입력 하나(@p character)를 줄 조각 @p inoutLine 에 엮습니다. Enter 는 개행, Backspace 는 이 줄의 마지막 글자 지우기, 글자 없는 키(화살표 · Shift)는 버린다.
+             * @details 서로게이트 쌍은 두 레코드로 온다. 앞 절반은 @p inoutPendingHigh 에 두었다가 뒤 절반과 이어 바꾼다(따로 바꾸면 쌍이 깨진다).
+             */
+            static void appendConsoleCharacter( utf16 character, string& inoutLine, utf16& inoutPendingHigh, HANDLE hOutput )
+            {
+                if ( character == 0 )
+                    return;
+                if ( character == L'\r' )
+                {
+                    inoutLine.push_back( '\n' );
+                    echo( hOutput, L"\r\n", 2 );
+                    return;
+                }
+                if ( character == L'\b' )
+                {
+                    const bool bLineHasCharacter = inoutLine.empty() == false && inoutLine.back() != '\n';
+                    if ( bLineHasCharacter )
+                    {
+                        inoutLine.resize( StringUtil::backOffToUTF8CharacterStart( inoutLine.data(), inoutLine.size() - 1 ) );
+                        echo( hOutput, L"\b \b", 3 );
+                    }
+                    return;
+                }
+                utf16        arrUnits[3]{};
+                const size_t prefixCount   = inoutPendingHigh != 0 ? 1 : 0;
+                arrUnits[0]                = inoutPendingHigh;
+                arrUnits[prefixCount]      = character;
+                inoutPendingHigh           = 0;
+                const size_t completeCount = StringUtil::findUTF16CompleteLength( arrUnits, prefixCount + 1 );
+                if ( completeCount < prefixCount + 1 )
+                    inoutPendingHigh = arrUnits[completeCount];
+                if ( completeCount == 0 )
+                    return;
+                arrUnits[completeCount] = L'\0';
+                inoutLine += StringUtil::utf16ToUTF8( arrUnits );
+                echo( hOutput, arrUnits, static_cast<DWORD>( completeCount ) );
+            }
         };
     } // namespace
 
@@ -793,36 +839,28 @@ namespace sw
                 }
                 case WindowsStandardInputReaderInternal::InputKind::Console:
                 {
-                    // 입력 레코드가 오면 신호가 선다. 키 누름이 아닌 레코드(포커스 · 마우스 · 창 크기)는 버리고, 키가 있을 때만 줄 읽기로 간다 —
-                    // ReadConsoleW 는 Enter 까지 막히므로, 키를 친 뒤의 멈춤은 그 줄이 끝날 때까지 늦어진다(서버 종료는 정상 종료 요청이 먼저 온다).
+                    // Enter 까지 막히는 ReadConsoleW 를 쓰지 않는다. 그 읽기는 `stop` 의 취소가 듣지 않아 Enter 없이 두면 종료가 5 초 뒤 치명 오류로 멈췄다.
+                    // 신호가 선 뒤 쌓인 입력 레코드만 읽어 줄을 직접 엮으므로 막히지 않고, 멈춤 요청은 대기 시한(100 ms)마다 본다.
                     if ( WaitForSingleObject( hInput, 100 ) != WAIT_OBJECT_0 )
                         continue;
-                    INPUT_RECORD record{};
-                    DWORD        peeked = 0;
-                    if ( PeekConsoleInputW( hInput, &record, 1, &peeked ) == FALSE || peeked == 0 )
-                        continue;
-                    if ( record.EventType != KEY_EVENT || record.Event.KeyEvent.bKeyDown == FALSE )
-                    {
-                        (void)ReadConsoleInputW( hInput, &record, 1, &peeked );
-                        continue;
-                    }
-                    // 조각마다 따로 바꾸므로 조각 끝에 걸린 서로게이트 쌍의 앞 절반은 다음 조각 앞으로 넘긴다(따로 바꾸면 쌍이 깨진다).
-                    utf16        arrBuffer[256];
-                    const size_t prefixCount = _pendingHighSurrogate != 0 ? 1 : 0;
-                    arrBuffer[0]             = _pendingHighSurrogate;
-                    _pendingHighSurrogate    = 0;
-                    DWORD readCount          = 0;
-                    if ( ReadConsoleW( hInput, arrBuffer + prefixCount, static_cast<DWORD>( SW_COUNT_OF( arrBuffer ) - 1 - prefixCount ), &readCount, nullptr ) == FALSE )
+                    INPUT_RECORD arrRecord[64];
+                    DWORD        recordCount = 0;
+                    if ( ReadConsoleInputW( hInput, arrRecord, static_cast<DWORD>( SW_COUNT_OF( arrRecord ) ), &recordCount ) == FALSE )
                     {
                         bEndOfInput = true;
                         break;
                     }
-                    const size_t totalCount    = prefixCount + readCount;
-                    const size_t completeCount = StringUtil::findUTF16CompleteLength( arrBuffer, totalCount );
-                    if ( completeCount < totalCount )
-                        _pendingHighSurrogate = arrBuffer[completeCount];
-                    arrBuffer[completeCount] = L'\0';
-                    _partialLine += StringUtil::utf16ToUTF8( arrBuffer );
+                    const HANDLE hOutput = GetStdHandle( STD_OUTPUT_HANDLE );
+                    for ( DWORD recordIndex = 0; recordIndex < recordCount; ++recordIndex )
+                    {
+                        const INPUT_RECORD& record = arrRecord[recordIndex];
+                        if ( record.EventType != KEY_EVENT || record.Event.KeyEvent.bKeyDown == FALSE )
+                            continue; // 포커스 · 마우스 · 창 크기 · 키 뗌
+                        for ( WORD repeatIndex = 0; repeatIndex < record.Event.KeyEvent.wRepeatCount; ++repeatIndex )
+                        {
+                            WindowsStandardInputReaderInternal::appendConsoleCharacter( record.Event.KeyEvent.uChar.UnicodeChar, _partialLine, _pendingHighSurrogate, hOutput );
+                        }
+                    }
                     break;
                 }
                 case WindowsStandardInputReaderInternal::InputKind::Pipe:
@@ -870,7 +908,7 @@ namespace sw
 
     void StandardInputReader::cancelReadPlatform()
     {
-        // 막히는 것은 파이프 읽기뿐이다 — 콘솔은 대기 시한마다 멈춤 요청을 보고, 파일 읽기는 막히지 않는다.
+        // 막히는 것은 파이프 읽기뿐이다. 콘솔은 쌓인 입력 레코드만 읽고 대기 시한마다 멈춤 요청을 보며, 파일 읽기는 막히지 않는다.
         const HANDLE hInput = GetStdHandle( STD_INPUT_HANDLE );
         if ( WindowsStandardInputReaderInternal::classify( hInput ) == WindowsStandardInputReaderInternal::InputKind::Pipe )
             (void)CancelIoEx( hInput, nullptr ); // 걸린 읽기가 없으면 ERROR_NOT_FOUND 다 — `stop` 이 읽기 스레드가 끝날 때까지 다시 부른다

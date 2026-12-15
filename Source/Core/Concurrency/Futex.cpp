@@ -8,6 +8,7 @@
     #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     // Android 커널은 Linux 라 futex 시스템 호출이 있다 — 주소 대기가 없는 웹의 폴백에 묶지 않는다(Godot 의 OS_Android 도 OS_Unix 를 물려받는다).
+    #include <cerrno>
     #include <linux/futex.h>
     #include <sys/syscall.h>
     #include <sys/time.h>
@@ -81,7 +82,8 @@ namespace sw
         timeout.tv_sec     = static_cast<time_t>( timeoutMilli / constant::time::kMillisecondsPerSecond );
         timeout.tv_nsec    = ( timeoutMilli % constant::time::kMillisecondsPerSecond ) * constant::time::kNanosecondsPerMillisecond;
         const int64 result = syscall( SYS_futex, reinterpret_cast<uint32*>( &word ), FUTEX_WAIT_PRIVATE, expected, &timeout, nullptr, 0 );
-        return result == 0 || word.load( std::memory_order_acquire ) != expected;
+        // 시한이 다한 때만 false 다. 신호(EINTR)로 일찍 깨거나 값이 이미 달랐으면(EAGAIN) 깨어난 것으로 답한다(Windows `WaitOnAddress` 와 같이 부르는 쪽이 값을 다시 본다).
+        return result == 0 || errno != ETIMEDOUT;
 #elif defined( SW_PLATFORM_WEB )
         FutexFallbackInternal::Bucket& bucket = FutexFallbackInternal::getBucketOf( &word );
         std::unique_lock<std::mutex>   lock{ bucket._mutex };

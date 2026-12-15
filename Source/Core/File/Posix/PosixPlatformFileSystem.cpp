@@ -161,6 +161,7 @@ namespace sw
                             status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
                             status._size       = static_cast<uint64>( info.st_size );
                             status._writeTicks = toTicks( info.st_mtim );
+                            status._bReadOnly  = status._kind == FileKind::File && ( info.st_mode & S_IWUSR ) == 0; // `queryStatus` 와 같은 규칙
                         }
                     }
                     if ( visit( pContext, string_view{ pName }, status ) == false )
@@ -550,6 +551,11 @@ namespace sw
         PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
         closedir( pDir );
         return true;
+    }
+
+    bool PlatformFileSystem::isLastErrorTransientLock()
+    {
+        return false; // 이름 바꾸기는 연 파일 때문에 지지 않는다 — 남은 실패(EISDIR · EACCES · EXDEV …)는 다시 해도 같다
     }
 
     string PlatformFileSystem::describeLastError()

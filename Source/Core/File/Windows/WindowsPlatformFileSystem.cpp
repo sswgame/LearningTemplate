@@ -632,10 +632,11 @@ namespace sw
             status._kind       = ( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Folder : FileKind::File;
             status._size       = ( static_cast<uint64>( data.nFileSizeHigh ) << 32 ) | data.nFileSizeLow;
             status._writeTicks = WindowsFileSystemInternal::toTicks( data.ftLastWriteTime );
+            status._bReadOnly  = status._kind == FileKind::File && ( data.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0;
             status._bLink      = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && WindowsFileSystemInternal::isLinkTag( data.dwReserved0 );
             if ( status._bLink && status._kind == FileKind::File )
             {
-                string linkPath{ folder }; // 나열이 준 크기 · 시각은 링크 자체의 것이다 — 가리키는 파일에 묻는다
+                string linkPath{ folder }; // 나열이 준 크기 · 시각 · 속성은 링크 자체의 것이다 — 가리키는 파일에 묻는다
                 linkPath.push_back( '/' );
                 linkPath.append( name );
                 FileStatus target{};
@@ -643,6 +644,7 @@ namespace sw
                 {
                     status._size       = target._size;
                     status._writeTicks = target._writeTicks;
+                    status._bReadOnly  = target._bReadOnly;
                 }
             }
             if ( visit( pContext, name, status ) == false )
@@ -651,6 +653,12 @@ namespace sw
 
         FindClose( find );
         return true;
+    }
+
+    bool PlatformFileSystem::isLastErrorTransientLock()
+    {
+        const DWORD code = GetLastError();
+        return code == ERROR_SHARING_VIOLATION || code == ERROR_ACCESS_DENIED || code == ERROR_LOCK_VIOLATION;
     }
 
     string PlatformFileSystem::describeLastError()

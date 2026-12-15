@@ -662,6 +662,28 @@ SW_TEST_CASE( CommandLineTest, StageGlobalVariablesCountAsProvided )
 }
 
 /**
+ * @brief `initialize` 를 다시 부르면 앞 `parse` 의 보류 `gv_` 값과 단계 변수도 비운다 - 몇 번을 불러도 같은 표다.
+ */
+SW_TEST_CASE( CommandLineTest, InitializeClearsPendingAndStageGlobals )
+{
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    utf8* argv[] = {
+        const_cast<utf8*>( "Tool.exe" ),
+        const_cast<utf8*>( "-gv_notDeclaredYet=3" ),
+    };
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    commandManager.setStageGlobalVariables( { "gv_displayOutput" } );
+    sw::string pendingValue;
+    SW_REQUIRE_TRUE( commandManager.findPendingGlobalValue( "gv_notDeclaredYet", pendingValue ) );
+
+    commandManager.initialize();
+    SW_EXPECT_FALSE( commandManager.findPendingGlobalValue( "gv_notDeclaredYet", pendingValue ) );
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
+    SW_EXPECT_TRUE( commandManager.collectPendingGlobalNames().empty() );
+}
+
+/**
  * @brief 목록 인자는 되풀이한 값을 적은 순서대로 모은다 — 글 목록과 디스크 경로 목록(받을 때 절대화).
  */
 SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )

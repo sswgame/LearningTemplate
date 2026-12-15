@@ -502,6 +502,22 @@ SW_TEST_CASE( ProcessTest, BufferedLineReturnsUnterminatedTailAtEnd )
 }
 
 /**
+ * @brief 개행 없이 상한을 넘은 조각은 상한의 글자 경계에서 잘라 한 줄로 낸다 - 개행을 보내지 않는 자식 · 입력이 버퍼를 끝없이 키우지 않는다
+ */
+SW_TEST_CASE( ProcessTest, BufferedLineIsCutAtTheLimit )
+{
+    const size_t kLimit = sw::Process::kMaxBufferedLineBytes;
+    sw::string   buffer( kLimit - 1, 'a' );
+    buffer += "\xEA\xB0\x80"; // 상한에 걸친 3 바이트 글자(U+AC00)
+    buffer += "tail";
+    sw::string line;
+    SW_REQUIRE_TRUE( sw::Process::takeBufferedLine( buffer, false, line ) );
+    SW_EXPECT_EQUAL( kLimit - 1, line.size() ); // 글자 가운데를 자르지 않는다
+    SW_EXPECT_EQUAL( sw::string( "\xEA\xB0\x80tail" ), buffer );
+    SW_EXPECT_FALSE( sw::Process::takeBufferedLine( buffer, false, line ) ); // 상한 아래의 나머지는 개행을 기다린다
+}
+
+/**
  * @brief 검색 경로의 빈 칸 · `.` · 상대 칸은 건너뛰고 절대 경로 칸만 본다(작업 폴더에 심은 실행 파일이 먼저 돌지 않는다). 두 플랫폼이 같은 규칙이다
  */
 SW_TEST_CASE( ProcessTest, SearchPathSkipsEmptyAndRelativeEntries )

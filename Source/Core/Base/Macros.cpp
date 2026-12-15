@@ -137,11 +137,14 @@ namespace sw::internal
         /** @brief 지금까지 가로챈 단언 수. */
         std::atomic<uint32> s_capturedAssertCount{ 0 };
 
-        /** @brief "이 자리 늘 무시" 로 고른 자리(파일 · 줄)입니다. 넘치면 가장 오래된 자리를 덮는다. */
+        /**
+         * @brief "이 자리 늘 무시" 로 고른 자리(파일 · 줄)입니다. 넘치면 가장 오래된 자리를 덮는다.
+         * @details 파일 글은 복사해 둔다. `__FILE__` 포인터를 들면 핫 리로드로 그 DLL 이 내려간 뒤 다음 단언의 비교가 풀린 메모리를 읽는다.
+         */
         struct IgnoredAssertSite
         {
-            const utf8* _pFile{ nullptr };
-            int32       _line{ 0 };
+            utf8  _arrFile[constant::file::kMaxPathSize]{};
+            int32 _line{ 0 };
         };
 
         /** @brief 대화상자 상태입니다. 잠금은 대화상자가 떠 있는 동안 다른 스레드의 단언을 줄 세운다. */
@@ -165,7 +168,7 @@ namespace sw::internal
         /** @brief 같은 자리인가 — 파일 리터럴 주소는 번역 단위마다 다를 수 있어 글로 비교한다. */
         bool isSameSite( const IgnoredAssertSite& site, const utf8* pFile, int32 line )
         {
-            return site._line == line && site._pFile != nullptr && pFile != nullptr && std::strcmp( site._pFile, pFile ) == 0;
+            return site._line == line && pFile != nullptr && std::strcmp( site._arrFile, pFile ) == 0;
         }
     } // namespace
 
@@ -263,9 +266,12 @@ namespace sw::internal
             {
                 if ( isIgnoredAssertSiteRemembered() == false )
                     return false; // 설정이 "기억하지 않음" 이면 이번만 넘긴다 — 다음에 같은 자리에서 다시 묻는다
+                const size_t fileLength = pFile != nullptr ? std::strlen( pFile ) : constant::file::kMaxPathSize;
+                if ( fileLength >= constant::file::kMaxPathSize )
+                    return false; // 칸에 담지 못하는 자리는 기억하지 않는다(다음에 다시 묻는다)
                 IgnoredAssertSite& site = state._arrIgnoredSite[state._ignoredSiteCount % AssertDialogState::kMaxIgnoredSiteCount];
-                site._pFile             = pFile;
-                site._line              = line;
+                std::memcpy( site._arrFile, pFile, fileLength + 1 );
+                site._line = line;
                 ++state._ignoredSiteCount;
                 return false;
             }

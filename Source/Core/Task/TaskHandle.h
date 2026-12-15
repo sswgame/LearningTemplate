@@ -49,8 +49,6 @@ namespace sw
         /** @brief 빈 핸들입니다(노드 없음). */
         constexpr TaskHandle() = default;
 
-        /** @brief TaskNode 포인터로 핸들을 만들고 참조 카운트를 올립니다. */
-        explicit TaskHandle( TaskNode* pNode );
         TaskHandle( const TaskHandle& other );
         TaskHandle( TaskHandle&& other ) noexcept;
         ~TaskHandle();
@@ -76,14 +74,12 @@ namespace sw
          * @return 의존이 성립했으면 true(이 태스크가 이미 끝나 바로 채워진 경우 포함). 새 간선이 사이클을 만들거나(자기 자신 포함)
          *         빈 핸들이 있으면 false 이고 아무것도 걸지 않습니다. 사이클은 `Task.DependencyCycle` Error 로그도 남깁니다 — 걸었다면
          *         후속의 의존 수가 영영 0 이 되지 않아 `waitAll` 이 멈춥니다. 검사는 Release 에서도 합니다.
-         * @details 사이클 검사는 후속(`targetTask`)에서 후속 목록을 따라 이 태스크에 닿는지 봅니다. 비용은 후속 아래로 아직 안 끝난
-         *          노드 수에 비례합니다(방문 집합이 있어 노드마다 한 번). 방금 만든 후속에는 후속이 없어 거의 공짜입니다. 검사와 걸기는
-         *          한 잠금(풀마다 하나) 안에서 하므로 서로 반대 방향으로 동시에 거는 두 스레드도 둘 다 통과하지 못합니다.
-         *          끝난 노드는 따라가지 않습니다(끝난 쪽은 새 간선이 기다림을 만들지 못합니다).
-         * @note 자식 → 부모 완료 기다림(본문 안에서 만든 태스크는 부모가 그 완료를 기다린다)은 후속 목록의 간선이 아니지만 `_pParent` 사슬로 따로 봅니다:
-         *       `부모.runBefore( 자식 · 손자 )` 는 사이클이라 거부합니다. 사슬 확인은 대상의 조상만 보므로 `부모.runBefore( X )`, `X.runBefore( 자식 )` 처럼 둘 이상의
-         *       간선을 지나는 간접 사이클은 후속 목록을 따라가는 검사가 `자식 → 부모` 를 지나지 못해 놓칩니다.
-         *       간선은 같은 풀(= 같은 `TaskSubsystem`)의 태스크끼리만 겁니다 — 검사와 걸기를 지키는 잠금이 풀마다 하나라 다른 풀 사이의 반대 방향 간선은
+         * @details 사이클 검사는 후속(`targetTask`)에서 그 완료를 기다리는 간선을 따라 이 태스크에 닿는지 봅니다. 간선은 후속 목록과 자식 → 부모
+         *          (본문 안에서 만든 태스크는 부모가 그 완료를 기다린다, `_pParent`)이라 `부모.runBefore( 자식 · 손자 )` 도, `부모.runBefore( X )` 뒤
+         *          `X.runBefore( 자식 )` 같은 간접 사이클도 거부합니다. 비용은 후속 아래로 아직 안 끝난 노드 수에 비례합니다(방문 집합이 있어 노드마다 한 번).
+         *          본문 밖에서 방금 만든 후속은 후속도 부모도 없어 거의 공짜이고, 본문 안에서 만든 후속은 부모 쪽 그래프까지 훑습니다. 검사와 걸기는 한 잠금(풀마다 하나) 안에서 하므로 서로 반대 방향으로 동시에 거는 두 스레드도
+         *          둘 다 통과하지 못합니다. 끝난 노드는 따라가지 않습니다(끝난 쪽은 새 간선이 기다림을 만들지 못합니다).
+         * @note 간선은 같은 풀(= 같은 `TaskSubsystem`)의 태스크끼리만 겁니다 — 검사와 걸기를 지키는 잠금이 풀마다 하나라 다른 풀 사이의 반대 방향 간선은
          *       동시 정확성을 보증하지 못해 `Task.DependencyCrossPool` Error 로 거부합니다.
          *       `whenAny` 의 트리거 → 후속 연결은 후속 목록의 간선이 아니다(트리거가 후속의 의존 수를 직접 내린다 — 입력 중 하나만 후속을 풀어야 해서
          *       목록 간선으로 두면 나머지 입력이 내리는 수를 완료 순서에 맞춰 보정해야 한다). 대신 트리거 노드의 숨은 후속 칸(`TaskNode::_pAnyOfSuccessor`)을
@@ -133,6 +129,10 @@ namespace sw
         void submit();
 
     private:
+        /** @brief 노드의 참조 하나를 넘겨받아 핸들을 만듭니다(참조 수를 올리지 않는다, 매니저 전용). */
+        explicit TaskHandle( TaskNode* pNode );
+
+    private:
         TaskNode* _pNode{ nullptr };
     };
 
@@ -147,13 +147,6 @@ namespace sw
         friend class TaskSubsystem;
 
         constexpr TaskStageHandle() = default;
-        /**
-         * @brief 노드의 참조 하나를 넘겨받아 핸들을 만듭니다(매니저 전용).
-         * @details `TaskHandle` 처럼 침입형 참조 계수이고 노드는 매니저의 풀에서 옵니다(렌더 그래프는 프레임마다 레벨 수만큼 스테이지를
-         *          만듭니다). 그래서 프레임이 안정된 상태에서는 스테이지를 디스패치해도 힙을 건드리지 않습니다.
-         */
-        explicit TaskStageHandle( StageNode* pNode ) noexcept
-            : _pNode{ pNode } {}
         TaskStageHandle( const TaskStageHandle& other );
         TaskStageHandle( TaskStageHandle&& other ) noexcept;
         TaskStageHandle& operator=( const TaskStageHandle& other );
@@ -163,6 +156,15 @@ namespace sw
         bool isValid() const { return _pNode != nullptr; }
 
         TaskStageHandle& addTask( const TaskHandle& task );
+
+    private:
+        /**
+         * @brief 노드의 참조 하나를 넘겨받아 핸들을 만듭니다(매니저 전용).
+         * @details `TaskHandle` 처럼 침입형 참조 계수이고 노드는 매니저의 풀에서 옵니다(렌더 그래프는 프레임마다 레벨 수만큼 스테이지를
+         *          만듭니다). 그래서 프레임이 안정된 상태에서는 스테이지를 디스패치해도 힙을 건드리지 않습니다.
+         */
+        explicit TaskStageHandle( StageNode* pNode ) noexcept
+            : _pNode{ pNode } {}
 
     private:
         StageNode* _pNode{ nullptr };

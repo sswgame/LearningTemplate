@@ -107,8 +107,7 @@ namespace sw
         optional<AbsolutePath> found;
         (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, rule]( const FolderEntry& entry )
         {
-            const bool bReadOnlyFile = entry._bFolder == false && FileUtil::isReadOnlyFile( entry.makePath() );
-            if ( bReadOnlyFile && rule( entry._path ) )
+            if ( entry._bReadOnly && rule( entry._path ) ) // 나열이 준 읽기 전용 비트다 — 파일마다 상태를 다시 묻지 않는다
             {
                 found = entry.makePath();
                 return false;

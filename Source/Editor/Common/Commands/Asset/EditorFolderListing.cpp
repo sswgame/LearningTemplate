@@ -31,7 +31,8 @@ namespace sw::editor
                 atomic<uint64> _scanCount{ 0 }; ///< `collectChildFolders` 가 디스크를 읽은 횟수. `getChildFolderScanCount` 가 반환한다
             };
 
-            static void appendFolderListingEntry( vector<EditorFolderListingEntry>& outList, const AbsolutePath& path, bool bIsFolder, const AssetPaths& assetPaths )
+            /** @brief 항목 하나를 더합니다. @p bReadOnly 는 나열이 준 읽기 전용 비트다(파일마다 상태를 다시 묻지 않는다, 폴더는 false). */
+            static void appendFolderListingEntry( vector<EditorFolderListingEntry>& outList, const AbsolutePath& path, bool bIsFolder, bool bReadOnly, const AssetPaths& assetPaths )
             {
                 EditorFolderListingEntry item;
                 item._absolutePath = path;
@@ -40,7 +41,7 @@ namespace sw::editor
                 if ( item._bIsFolder == false )
                 {
                     item._extension = PathText::getExtension( item._name );
-                    item._bReadOnly = FileUtil::isReadOnlyFile( item._absolutePath );
+                    item._bReadOnly = bReadOnly;
                 }
 
                 // 에셋 id(소문자) — 콘텐츠 루트 아래와 작업 도메인(실행 뿌리 아래 `scratch/`)을 한 규칙으로 푼다(`AssetPaths::toAssetID`, 대소문자는 OS 규칙).
@@ -49,6 +50,19 @@ namespace sw::editor
                     item._relativePath = PathText::normalizePath( item._name ).str();
 
                 outList.push_back( std::move( item ) );
+            }
+
+            /** @brief 훑은 파일들을 항목으로 더합니다. 멈춤 요청이면 그만 더한다. */
+            static void appendListedFiles( vector<EditorFolderListingEntry>& outList, const vector<EditorContentFile>& listFile, const AssetPaths& assetPaths, const StopToken& stopToken )
+            {
+                for ( const EditorContentFile& file : listFile )
+                {
+                    if ( stopToken.isStopRequested() )
+                        return;
+                    const optional<AbsolutePath> path = AbsolutePath::tryMake( file._path ); // 절대 폴더에서 훑은 경로라 늘 만들어진다
+                    if ( path.has_value() )
+                        appendFolderListingEntry( outList, *path, false, file._bReadOnly, assetPaths );
+                }
             }
 
             /**
@@ -69,8 +83,8 @@ namespace sw::editor
                 if ( FileUtil::isFolder( mirrorAbs ) == false )
                     return false;
 
-                vector<AbsolutePath> listOutput;
-                (void)EditorContentScan::collectFiles( mirrorAbs, {}, listOutput, fileDepth, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
+                vector<EditorContentFile> listOutput;
+                (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
                 if ( fileDepth == ScanDepth::TopOnly )
                 {
                     vector<string> listOwnID;
@@ -91,15 +105,10 @@ namespace sw::editor
                     for ( size_t index = 0; index < listOutputFolder.size(); ++index )
                     {
                         if ( listOwnerIndex[index] != AssetIdentityRules::kNoImportedSource )
-                            (void)EditorContentScan::collectFiles( listOutputFolder[index], {}, listOutput, ScanDepth::Recursive, stopToken );
+                            (void)EditorContentScan::collectListedFiles( listOutputFolder[index], ScanDepth::Recursive, listOutput, stopToken );
                     }
                 }
-                for ( const AbsolutePath& output : listOutput )
-                {
-                    if ( stopToken.isStopRequested() )
-                        break;
-                    appendFolderListingEntry( outList, output, false, assetPaths );
-                }
+                appendListedFiles( outList, listOutput, assetPaths, stopToken );
                 return listOutput.empty() == false;
             }
         };
@@ -116,22 +125,19 @@ namespace sw::editor
             return;
 
         // 워커(`EditorFolderListingJob`)에서 돈다 — 경로 상태는 부른 쪽이 넘긴 @p assetPaths 다(읽기만 한다).
-        vector<AbsolutePath> listFolder;
-        vector<AbsolutePath> listFile;
+        vector<AbsolutePath>      listFolder;
+        vector<EditorContentFile> listFile;
         // 표시용 목록이다(폴더는 위에서 확인했다) — 도중에 멈춘 목록은 collect 가 경로와 함께 알리고, 모은 데까지 보인다.
         (void)EditorContentScan::collectFolders( folderAbs, listFolder, ScanDepth::TopOnly );
-        (void)EditorContentScan::collectFiles( folderAbs, {}, listFile, fileDepth, stopToken );
+        (void)EditorContentScan::collectListedFiles( folderAbs, fileDepth, listFile, stopToken );
 
         for ( const AbsolutePath& folder : listFolder )
         {
-            EditorFolderListingInternal::appendFolderListingEntry( outList, folder, true, assetPaths );
+            EditorFolderListingInternal::appendFolderListingEntry( outList, folder, true, false, assetPaths );
         }
-        for ( const AbsolutePath& file : listFile )
-        {
-            if ( stopToken.isStopRequested() )
-                return;
-            EditorFolderListingInternal::appendFolderListingEntry( outList, file, false, assetPaths );
-        }
+        EditorFolderListingInternal::appendListedFiles( outList, listFile, assetPaths, stopToken );
+        if ( stopToken.isStopRequested() )
+            return;
         const bool bOutputsAppended = EditorFolderListingInternal::appendOutputCandidates( assetPaths, folderAbs, fileDepth, outList, stopToken );
         // 곁 파일(텍스처 형식 변형 · 파생 데이터, `SW_ASSET_COMPANION`)은 원본 에셋의 일부라 따로 보이지 않는다. 보이면 썸네일 · 열기가 이 플랫폼이 못 읽는
         // 형식(ASTC · ETC2 를 데스크톱 D3D12)을 텍스처로 만들다 실패했다(언리얼 콘텐츠 브라우저도 플랫폼 파생 데이터를 에셋으로 보이지 않는다).

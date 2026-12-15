@@ -6,7 +6,7 @@
  *          설정으로 노출하는 이유는 두 가지입니다. 프로젝트마다 시뮬레이션 주기가 다르고, 고정 스텝에는 프레임당 상한이
  *          반드시 필요하기 때문입니다. 상한이 없으면 느린 프레임이 더 많은 스텝을 부르고, 그래서 더 느려지는 악순환(고정 스텝
  *          스파이럴)에 빠져 영원히 따라잡지 못합니다.
- *          기본값은 Core 가 정하지 않습니다. 값을 가진 쪽(엔진의 `EngineConfig`)이 만들 때 넘기고, `configure` 에 0 이하 값을 주면 단언하고 앞 정책을 그대로 둔다(폴백하지 않는다 — 범위는 설정 로드가 먼저 본다).
+ *          기본값은 Core 가 정하지 않습니다. 값을 가진 쪽(엔진의 `EngineConfig`)이 만들 때 넘기고, `configure` 에 0 이하 값을 주면 모든 구성에서 치명 오류로 멈춘다(폴백하지 않는다, 범위는 설정 로드가 먼저 본다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -66,7 +66,7 @@ namespace sw
         /** @brief @p params 를 정책으로 두고 @p clock 으로 경과를 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않는다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         FrameClock( const FrameClockParams& params, const IClock& clock );
 
-        /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 합니다(설정 로드가 `Min` 으로 이미 본다 — 여기서 다른 값으로 바꾸지 않는다). */
+        /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 하고 아니면 멈춥니다(설정 로드가 `Min` 으로 이미 본다, 여기서 다른 값으로 바꾸지 않는다). */
         void configure( const FrameClockParams& params );
         /** @brief 정책을 받았으면 true 입니다. */
         bool isConfigured() const { return _params._fixedDeltaTime > 0.0f; }
