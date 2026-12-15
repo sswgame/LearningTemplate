@@ -665,10 +665,11 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
 {
     static constexpr const utf8* kCharacter      = "\xEA\xB0\x80"; // U+AC00, 3 바이트
     static constexpr size_t      kCharacterBytes = 3;
-    string                       longName;
-    for ( int32 index = 0; index < 30; ++index )
+    // 1 바이트 머리 뒤에 3 바이트 글자 70 개(211 바이트, UTF-16 71 단위). 두 플랫폼의 바이트 상한(63 · 15)이 글자 가운데에 걸리고 Windows 의 64 단위 칸도 넘는다.
+    string longName = "a";
+    for ( int32 index = 0; index < 70; ++index )
     {
-        longName += kCharacter; // 90 바이트 - 두 플랫폼의 상한(63 · 15 바이트)을 넘는다
+        longName += kCharacter;
     }
     atomic<bool> bNamed{ false };
     atomic<bool> bWholeCharacters{ false };
@@ -679,7 +680,7 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
             utf8 arrName[128]{};
             bNamed.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
             const string_view name{ arrName };
-            bWholeCharacters.store( name.empty() == false && name.size() % kCharacterBytes == 0 && string_view( longName ).substr( 0, name.size() ) == name );
+            bWholeCharacters.store( name.size() > 1 && ( name.size() - 1 ) % kCharacterBytes == 0 && string_view( longName ).substr( 0, name.size() ) == name );
         } };
     }
     SW_EXPECT_TRUE( bNamed.load() );

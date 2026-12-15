@@ -257,17 +257,10 @@ namespace sw
             {
                 if ( text.empty() )
                     return GlobalVariableStringOps::parseValue( info, text );
-                if ( GlobalVariableInternal::s_pathBaseFolder.has_value() == false )
-                {
-                    if ( AbsolutePath::isStrictAbsolute( text ) == false )
-                        return false; // 기준을 정하기 전에는 상대 경로를 풀 곳이 없다
-                    // 절대 꼴이어도 뿌리 위로 나가는 `..`(`/..` · `C:/../x`)는 만들지 못한다
-                    const optional<AbsolutePath> made = AbsolutePath::tryMake( text );
-                    if ( made.has_value() == false )
-                        return false;
-                    return GlobalVariableStringOps::parseValue( info, made->str() );
-                }
-                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseFolder );
+                // 기준을 정하기 전에는 상대 경로를 풀 곳이 없어 엄격한 절대 경로만 받는다(`tryMake` 가 상대 경로를 거절한다). 두 길 모두 뿌리 위로 나가는
+                // `..`(`/..` · `C:/../x`)는 빈 값이라 결과 검사는 아래 하나다.
+                const optional<AbsolutePath>& baseFolder = GlobalVariableInternal::s_pathBaseFolder;
+                const optional<AbsolutePath>  resolved   = baseFolder.has_value() ? AbsolutePath::tryResolve( text, *baseFolder ) : AbsolutePath::tryMake( text );
                 if ( resolved.has_value() == false )
                     return false;
                 return GlobalVariableStringOps::parseValue( info, resolved->str() );
