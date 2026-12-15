@@ -22,8 +22,8 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Height", MeshModifierParamKind::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Hump", "Hump height; negative makes a dent", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Hump", "Radius of the hump", "m" ) ) },
-            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Hump", "Center of the hump in modifier space", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Hump", "Radius of the hump", "m" ) ) },
+            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Center ).withLayout( "Hump", "Center of the hump in modifier space", "m" ) ) }
         {
         }
 

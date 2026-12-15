@@ -21,8 +21,8 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Angle", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Twist", "Total twist angle from bottom to top", "deg" ) )
         },
-            _lowerParam{ addParam( MeshModifierParamDef{ "Lower Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Limits", "Start of the twisted range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( MeshModifierParamDef{ "Upper Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Limits", "End of the twisted range along the main axis (1 = top)" ) ) }
+            _lowerParam{ addParam( MeshModifierParamDef{ "Lower Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::LowerLimit ).withLayout( "Limits", "Start of the twisted range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( MeshModifierParamDef{ "Upper Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::UpperLimit ).withLayout( "Limits", "End of the twisted range along the main axis (1 = top)" ) ) }
         {
         }
 

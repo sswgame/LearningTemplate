@@ -29,6 +29,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -262,8 +263,13 @@ namespace sw
          * @details 주 상태 기계는 그대로 돌고, 그래프 레이어를 다시 만듭니다(`setGraphLayerWeight` 로 정한 가중치는 그래프 값으로 돌아갑니다). 그래프를 그 자리에서 읽습니다(동기 API).
          */
         void setLinkedLayer( string_view slot, string_view graphPath );
-        /** @brief 클립을 미리 읽어 둡니다(게임 스레드). 워커의 전이는 읽어 둔 클립만 찾습니다. */
+        /** @brief 셋의 클립 @p clipName 을 미리 읽어 둡니다(게임 스레드). 워커의 전이는 읽어 둔 클립만 찾습니다. 클립 이름은 셋의 이름뿐이다(경로는 `preloadClipFile`). */
         bool preloadClip( const hashed_string& clipName );
+        /**
+         * @brief 셋을 거치지 않고 클립 파일 @p clipAssetID 를 이름 @p clipName 으로 읽어 둡니다(에디터 클립 미리보기가 고른 파일). 그 뒤 `crossfade( clipName )` 이 이 클립을 튼다.
+         * @details 이름과 경로를 글 모양(`/` 가 있는지)으로 가르지 않으려고 입구를 나눈다 — 셋 이름은 `preloadClip`, 파일은 이 함수다(언리얼은 시퀀스 에셋을 직접, 슬롯은 이름으로 튼다).
+         */
+        bool preloadClipFile( const hashed_string& clipName, const AssetID& clipAssetID );
         /**
          * @brief 시작 때 요청한 클립(그래프가 이름 붙인 것과 시작 상태)을 아직 읽는 중이면 true 입니다. 그동안 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤
          *        나타난다), 다 읽히면 그래프를 짓고 미뤄 둔 시작 재생을 합니다(씬 프레임의 도착 단계, `SkeletalMeshComponent::pollReadyToAppear`).
@@ -311,7 +317,7 @@ namespace sw
          */
         void setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight );
         /**
-         * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표, 이름에 '/' 가 있으면 그 경로). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
+         * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
          * @details 시퀀서 애니메이션 구간도 이 규칙으로 클립을 푼다 — 가져온 클립 파일은 내용 해시 이름이라 손으로 적는 시퀀스는 셋의 클립 이름을 쓴다.
          */
         string makeClipPath( const hashed_string& clipName ) const;

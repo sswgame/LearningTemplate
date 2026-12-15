@@ -549,7 +549,18 @@ class ToolPolicy:
             return False
         if rule.get("newFileOnly") and os.path.exists(str(self._tool_input.get("file_path", ""))):
             return False
+        if rule.get("jsonMarker") and not self.has_json_marker(rule["jsonMarker"]):
+            return False
         return "stemTables" not in rule or self._table.find_stem_hit(self.target_path(), rule["stemTables"]) is not None
+
+    def has_json_marker(self, key: str) -> bool:
+        """고칠 파일이 루트 객체에 칸 @p key 를 든 JSON 인가(생성물 표지 `_generated`). 파일 이름이 아니라 내용으로 가른다. 없거나 읽지 못하면 아니다."""
+        try:
+            with open(str(self._tool_input.get("file_path", "")), encoding="utf-8") as file:
+                root = parse_json(file.read())
+        except (OSError, ValueError):
+            return False
+        return isinstance(root, dict) and key in root
 
     def covered_tokens(self) -> set[str]:
         """CodeGraph 호출이 보여 준 파일 — 질의 · 명령에 적은 낱말과 응답에 나온 소스 파일 이름(소문자, 확장자 뗀 것도)."""

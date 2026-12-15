@@ -59,6 +59,13 @@ namespace sw
         PROPERTY()
         RenderPassCapability _requiredCapabilities{ RenderPassCapability::None };
 
+        /**
+         * @brief 백버퍼를 지우는 색입니다(화면 사각형 바깥 · 풀에 없는 출력, `FrameRenderState::_clearColor`). 화면 신호라 적은 값 그대로 쓴다(sRGB 를 풀지 않는다).
+         * @details 어느 첨부의 클리어 색을 빌리지 않는다 — 그 첨부 이름이 없는 파이프라인이 앞 파이프라인의 색을 들었다(유니티 카메라 배경색 자리).
+         */
+        PROPERTY()
+        float4 _backBufferClearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
+
         /** @brief 그래프가 쓰는 임시 어태치먼트와 논리 어태치먼트입니다. */
         PROPERTY()
         vector<RenderPassAttachment> _listAttachment;

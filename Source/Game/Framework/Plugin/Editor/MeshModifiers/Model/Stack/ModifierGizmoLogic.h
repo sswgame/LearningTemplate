@@ -11,20 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
-
 namespace sw::editor
 {
-    /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. */
-    enum class ModifierRangeKind : uint8
-    {
-        None,
-        Radius,     ///< 중심 둘레 구(Float)
-        LowerLimit, ///< 주축 위 비율 하한 평면(Float, [0,1])
-        UpperLimit, ///< 주축 위 비율 상한 평면(Float, [0,1])
-        Center,     ///< 모디파이어 공간 점(Vector3)
-        Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
-    };
+    struct MeshModifierBounds;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -65,13 +54,6 @@ namespace sw::editor
         static float3 computeDirectionVector( uint32 axisIndex, float32 angleDegree );
         /** @brief 2 차원 격자(점 번호 = x + countX · y)에서 @p axisIndex 축으로 마주 보는 점 번호입니다. Z 축이나 범위 밖이면 비어 있습니다. */
         [[nodiscard]] static optional<int32> findMirrorIndex2D( int32 index, int32 countX, int32 countY, uint32 axisIndex );
-        /**
-         * @brief 매개변수 정의가 뷰포트에서 무엇으로 그려지는지 정합니다.
-         * @details 정의의 `_pHint` 에 낱말(radius · lower limit · upper limit · center · direction, 대소문자 무시)이 있으면 그것이 먼저고,
-         *          없으면 이름(`Radius` · `Lower Limit` · `Upper Limit` · `Center` · `Direction`)이 같은지 본다. 종류가 맞지 않으면 None 이다
-         *          (Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3).
-         */
-        static ModifierRangeKind computeRangeKind( const MeshModifierParamDef& def );
         /**
          * @brief 기즈모 오일러 각(@p eulerDegree, 기준 = Rz · Ry · Rx · 모디파이어)에 기준 공간 축 @p axisIndex 둘레 증분 회전 @p deltaDegree 를 건 결과의 오일러 각입니다.
          * @details 새 회전 = 축 회전(delta) · 지금 회전이다(회전 고리는 기준 공간 축을 그린다). 결과 행렬을 같은 순서의 오일러 각으로 다시 푼다.

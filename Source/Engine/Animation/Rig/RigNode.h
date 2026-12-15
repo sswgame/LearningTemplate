@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
@@ -290,6 +291,26 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 출력 이름을 푼 자리입니다(`RigOutputPin::find`). */
+    struct RigOutputPinRef
+    {
+        uint32 _pin{ 0 };     ///< 핀 표의 줄 번호
+        uint32 _element{ 0 }; ///< 번호 핀의 원소 번호(번호 없는 핀은 0)
+    };
+
+    /**
+     * @brief 노드 출력 핀 하나입니다. 노드 종류마다 정적 배열 하나로 두고, 이름 풀이는 `find` 한 곳이 한다(언리얼 애니메이션 노드의 출력 핀 표 자리).
+     * @details `_bIndexed` 핀은 `<이름>_<번호>`(0 부터, 자릿수 제한 없음)로 목록 원소 하나를 가리킨다(발 디딤의 `foot_offset_<발>`).
+     */
+    struct RigOutputPin
+    {
+        string_view _name{};
+        bool        _bIndexed{ false };
+
+        /** @brief @p output 이 가리키는 핀과 원소입니다. 표에 없는 이름 · 번호가 아닌 꼬리면 값이 없다(원소 수 검사는 노드가 한다). */
+        [[nodiscard]] SW_API static optional<RigOutputPinRef> find( span<const RigOutputPin> listPin, string_view output );
+    };
+
     /**
      * @class RigNode
      * @brief 노드 하나입니다. 데이터(파라미터)와 실행 상태(스프링 입자, 부모 바꾸기 오프셋 등)를 함께 보관합니다. 에셋이 원형을 가지고 인스턴스가 복제합니다.
@@ -330,14 +351,9 @@ namespace sw
         /**
          * @brief 이름 붙은 출력 값을 읽습니다(마지막 평가의 상태 — 발 디딤의 골반 · 발 높이 등). 모르는 출력이면 false 입니다.
          * @details 시나리오 감시 · 진단이 게임 스레드에서 읽는다. 평가는 워커에서 돌므로 노드는 출력 값을 게임 스레드 준비 단계(`prepare`)에서 지난 평가의 상태로부터
-         *          옮겨 두고 그 사본만 돌려준다 — 워커가 쓰는 칸을 게임 스레드가 직접 읽지 않는다.
+         *          옮겨 두고 그 사본만 돌려준다 — 워커가 쓰는 칸을 게임 스레드가 직접 읽지 않는다. 이름은 노드의 핀 표(`getOutputPins`)로 푼다.
          */
-        [[nodiscard]] virtual bool getOutputValue( const hashed_string& output, float32& outValue ) const
-        {
-            (void)output;
-            (void)outValue;
-            return false;
-        }
+        [[nodiscard]] bool getOutputValue( const hashed_string& output, float32& outValue ) const;
 
         const hashed_string& getName() const { return _common._name; }
         float32              getWeight() const { return _common._weight; }
@@ -354,6 +370,15 @@ namespace sw
         [[nodiscard]] bool parseCommon( RigXMLReader& reader );
 
     protected:
+        /** @brief 이 노드 종류의 출력 핀 표입니다. 출력이 없는 노드는 빈 표다. */
+        virtual span<const RigOutputPin> getOutputPins() const { return {}; }
+        /** @brief 푼 핀 @p ref 의 값입니다. 번호 핀의 원소가 범위 밖이면 false 입니다. */
+        virtual bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const
+        {
+            (void)ref;
+            (void)outValue;
+            return false;
+        }
         /** @brief 노드가 받는 조절 값입니다. @p value 는 `setControl` 이 유한한 수만 넘긴다. 모르는 조절이면 false 입니다. */
         virtual bool applyControl( const hashed_string& control, float32 value )
         {

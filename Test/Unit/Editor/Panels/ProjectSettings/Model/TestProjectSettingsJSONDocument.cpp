@@ -94,20 +94,26 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, AddedObjectItemCopiesTheKeys )
 }
 
 /**
- * @brief [ProjectSettingsJSONDocumentTest] 도구가 만든 파일(`*.generated.json`)은 읽기 전용이다 — 고쳐도 다음 생성이 덮는다
+ * @brief [ProjectSettingsJSONDocumentTest] 도구가 만든 파일(루트에 `_generated` 칸)은 읽기 전용이다 — 고쳐도 다음 생성이 덮는다. 파일 이름은 보지 않는다
+ * @details 결함: 파일 이름 꼬리(`.generated.json`)로 갈라, 표지 없이 그 이름을 단 손 파일은 고칠 수 없고 다른 이름의 생성물은 고칠 수 있었다.
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
 {
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/AssetReferenceFields.generated.json" ), "{\"a\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Table.json" ), "{\"_generated\":\"tool\",\"a\":1}" ).has_value() );
     SW_EXPECT_TRUE( document.isReadOnly() );
-    const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
     SW_EXPECT_FALSE( document.setLeafText( value, "2" ) );
     SW_EXPECT_FALSE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
     AssetWriter writer;
     SW_EXPECT_FALSE( document.saveDocument( writer ) );
+
+    CommandStack                handStack{ kTestLimit };
+    ProjectSettingsJSONDocument handWritten{ handStack };
+    SW_REQUIRE_TRUE( handWritten.openText( ProcessRoots::get()._project.join( "Config/Dev/Hand.generated.json" ), "{\"a\":1}" ).has_value() );
+    SW_EXPECT_FALSE( handWritten.isReadOnly() ); // 이름만 그런 파일은 고칠 수 있다
 }
 
 /**

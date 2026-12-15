@@ -242,20 +242,20 @@ namespace sw
             /**
              * @brief 출력: `speed`(지난 평가의 가장 빠른 입자 속도, m/s, 부품 교체 · 순간이동 뒤의 튐), `offset`(입자가 애니메이션 자세에서 가장 멀리 벗어난 거리, m. 사슬이 쉬는지).
              */
-            [[nodiscard]] bool getOutputValue( const hashed_string& output, float32& outValue ) const override
+            span<const RigOutputPin> getOutputPins() const override
             {
-                const string_view name = output.c_str();
-                if ( name == "speed" )
-                {
-                    outValue = _outputSpeed;
-                    return true;
-                }
-                if ( name == "offset" )
-                {
-                    outValue = _outputOffset;
-                    return true;
-                }
-                return false;
+                // 줄 차례가 `readOutput` 의 핀 번호다.
+                static constexpr RigOutputPin kArrPin[] = {
+                    { "speed" },
+                    { "offset" },
+                };
+                return kArrPin;
+            }
+
+            bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
+            {
+                outValue = ref._pin == 0 ? _outputSpeed : _outputOffset;
+                return true;
             }
 
         private:

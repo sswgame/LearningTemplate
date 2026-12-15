@@ -592,7 +592,7 @@ namespace sw
          * @brief `_clearColor` 를 sRGB 로 적은 배경색으로 보고, 선형 장면 색을 담는 첨부(톤맵 · 화면 부호화 앞)를 지울 때 선형으로 풀어 쓴다(`getOps`).
          * @details 적는 색 규칙(`Color`)의 파이프라인 쪽 경계다. 유니티 URP 가 카메라 배경색(sRGB)을 선형 색 타깃을 지울 때 푸는 자리다.
          *          끈 첨부는 적은 값 그대로 지운다: 데이터 첨부(노멀 · 속도 · 마스크)와 이미 화면 신호(sRGB)를 담는 톤맵 뒤 첨부(TonemapColor 류)다.
-         *          백버퍼 클리어 색(`FrameRenderState::_clearColor`)은 SceneColor 선언의 적은 값을 그대로 받는다(화면 신호라 풀지 않는다).
+         *          백버퍼 클리어 색은 첨부가 아니라 파이프라인 칸 `RenderPipelineDesc::_backBufferClearColor` 다(화면 신호라 풀지 않는다).
          */
         PROPERTY()
         uint8 _bClearColorSRGB : 1;

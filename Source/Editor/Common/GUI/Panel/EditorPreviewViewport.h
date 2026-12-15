@@ -18,6 +18,8 @@
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
+
 namespace sw
 {
     class GameObject;
@@ -145,8 +147,11 @@ namespace sw::editor
          */
         void drawAxisIndicator() const;
 
-        /** @brief 환경 프리셋(방향광, 바닥)을 @p scene 에 오브젝트로 스폰하고 만든 수를 반환합니다. 테스트가 창 없이 부릅니다. */
-        static uint32 spawnEnvironment( Scene& scene, const EditorPreviewEnvironment& environment );
+        /**
+         * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰하고 만든 수를 반환합니다. 씬이 없으면 0 입니다.
+         * @details 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
+         */
+        uint32 spawnEnvironment( const EditorPreviewEnvironment& environment );
 
     private:
         /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */
@@ -167,6 +172,7 @@ namespace sw::editor
         float32            _orbitPitch;
         float32            _fieldOfViewY;
         optional<SceneKey> _sceneKey; ///< 그리는 미리보기 씬. 씬이 없으면 비어 있다
+        GameObjectHandle   _floor;    ///< `spawnEnvironment` 가 놓은 바닥(없으면 빈 핸들)
         uint32             _targetID;
         uint32             _submittedFrameCount;
         uint8              _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)

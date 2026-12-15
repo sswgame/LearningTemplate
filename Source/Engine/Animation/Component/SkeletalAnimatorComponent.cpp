@@ -17,6 +17,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -1010,15 +1011,19 @@ namespace sw
 
     string SkeletalAnimatorComponent::makeClipPath( const hashed_string& clipName ) const
     {
-        // '/' 가 든 이름은 클립 파일의 콘텐츠 경로다 — 셋을 거치지 않는다(미리보기 창이 고른 파일).
-        if ( StringUtil::contains( clipName.c_str(), "/" ) )
-        {
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "%#%#", StringUtil::toLower( clipName.c_str() ), AnimationClip::kExtension );
-            return string( builder.view() );
-        }
         const string* const pClipPath = _animationSet != nullptr ? _animationSet->findClipPath( clipName ) : nullptr;
         return pClipPath != nullptr ? *pClipPath : string{};
+    }
+
+    bool SkeletalAnimatorComponent::preloadClipFile( const hashed_string& clipName, const AssetID& clipAssetID )
+    {
+        if ( clipName.empty() || clipAssetID.isEmpty() )
+            return false;
+        SharedAssetRef<AnimationClip> clip = SharedAssetCache<AnimationClip>::acquire( clipAssetID.view() );
+        if ( clip == nullptr )
+            return false;
+        _mapClip.insert_or_assign( clipName, std::move( clip ) ); // 같은 이름으로 다른 파일을 고르면 바꾼다
+        return true;
     }
 
     bool SkeletalAnimatorComponent::preloadClip( const hashed_string& clipName )

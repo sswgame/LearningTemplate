@@ -499,6 +499,26 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
     SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Nobody" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
+// 출력 핀 표의 이름 풀이: 번호 핀은 꼬리 전체를 수로 읽는다(결함: 마지막 한 글자만 읽어 `foot_offset_12` 가 둘째 발이 됐다). 수가 아닌 꼬리 · 표에 없는 이름은 값이 없다.
+SW_TEST_CASE( RigOutputPinTest, FindReadsTheWholeElementNumber )
+{
+    static constexpr RigOutputPin kArrPin[] = {
+        {     "pelvis"},
+        {"foot_offset", true},
+    };
+    const optional<RigOutputPinRef> pelvis = RigOutputPin::find( kArrPin, "pelvis" );
+    SW_REQUIRE_TRUE( pelvis.has_value() );
+    SW_EXPECT_EQUAL( pelvis->_pin, 0u );
+    const optional<RigOutputPinRef> foot = RigOutputPin::find( kArrPin, "foot_offset_12" );
+    SW_REQUIRE_TRUE( foot.has_value() );
+    SW_EXPECT_EQUAL( foot->_pin, 1u );
+    SW_EXPECT_EQUAL( foot->_element, 12u );
+    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset_" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset_x" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "foot_offset" ).has_value() );
+    SW_EXPECT_FALSE( RigOutputPin::find( kArrPin, "pelvis_0" ).has_value() );
+}
+
 // 접촉 대상 + 2 본 IK: 엉덩이에서 +Z 로 쏜 광선이 벽에 닿으면 발이 벽 앞(법선 × surface_offset)에 붙는다. 닿지 않으면 애니메이션 그대로다.
 SW_TEST_CASE_F( RigIKTest, ContactTargetPutsTheEndOnTheSurface )
 {

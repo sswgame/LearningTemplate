@@ -11,6 +11,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
@@ -72,7 +73,7 @@ namespace sw::editor
 
     const AnimationClip* AnimationClipPreviewViewModel::findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath )
     {
-        return animator.findClip( hashed_string( PathText::removeExtension( clipPath ) ) ); // '/' 가 든 이름은 파일 경로다(`SkeletalAnimatorComponent::makeClipPath`)
+        return animator.findClip( hashed_string( PathText::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
     }
 
     void AnimationClipPreviewViewModel::syncBody( Scene* pScene, string_view clipPath )
@@ -123,7 +124,7 @@ namespace sw::editor
         // 클립은 공유 저장소에 키 이름으로 있어 폴더가 묶음이 아니다 — 고른 파일 하나를 경로로 재생한다.
         const string         stem{ PathText::removeExtension( PathText::getFileNamePart( clipPath ) ) };
         const hashed_string  clipName{ PathText::removeExtension( clipPath ) };
-        const AnimationClip* pClip = animator.preloadClip( clipName ) ? animator.findClip( clipName ) : nullptr;
+        const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;
         if ( pClip == nullptr )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;

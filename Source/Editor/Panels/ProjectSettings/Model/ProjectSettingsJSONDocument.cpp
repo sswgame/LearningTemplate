@@ -19,8 +19,11 @@ namespace sw::editor
     {
         struct ProjectSettingsJSONDocumentInternal
         {
-            /** @brief 도구가 다시 쓰는 파일의 끝 이름입니다 — 손으로 고친 값은 다음 생성이 덮는다. */
-            static constexpr const utf8* kGeneratedSuffix = ".generated.json";
+            /**
+             * @brief 도구가 다시 쓰는 파일이 루트 객체에 적는 표지 칸입니다(값은 그 생성기) — 손으로 고친 값은 다음 생성이 덮는다.
+             * @details 파일 이름 꼬리로 가르지 않는다. 생성기(`Scripts/generators/asset_reference_field_list.py` 의 `GENERATED_MARKER`)와 훅(`no-hand-edit-generated`)이 같은 칸을 본다.
+             */
+            static constexpr const utf8* kGeneratedMarker = "_generated";
             /** @brief 줄바꿈 없이 한 줄로 쓰는 들여쓰기 값입니다(`JSONWriter` 의 음수 들여쓰기). */
             static constexpr int32 kSingleLineIndent = -1;
 
@@ -221,11 +224,12 @@ namespace sw::editor
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
             return unexpected( Error{ ErrorKind::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
-        _absolutePath     = absolutePath;
-        _indent           = Internal::detectIndent( text );
-        _bTrailingNewLine = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
-        _readOnlyReason   = StringUtil::endsWith( absolutePath.str(), Internal::kGeneratedSuffix ) ? ProjectSettingsReadOnlyReason::Generated : ProjectSettingsReadOnlyReason::None;
-        _sourceText       = string( text );
+        _absolutePath         = absolutePath;
+        _indent               = Internal::detectIndent( text );
+        _bTrailingNewLine     = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
+        const bool bGenerated = document.getRoot().isObject() && document.getRoot().has( Internal::kGeneratedMarker );
+        _readOnlyReason       = bGenerated ? ProjectSettingsReadOnlyReason::Generated : ProjectSettingsReadOnlyReason::None;
+        _sourceText           = string( text );
         (void)appendNode( document.getRoot(), {} ); // 첫 노드가 루트(`kRootNode`)다
         size_t     sourcePosition = 0;
         const bool bRecorded      = recordSourceSpans( kRootNode, sourcePosition );

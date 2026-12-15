@@ -27,7 +27,7 @@ namespace sw::editor
             _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Distance between rings", "m" ) ) },
             _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, { 0.0f, 1000.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "How fast rings travel outward; 0 freezes them", "m/s" ) ) },
             _dampingParam{ addParam( MeshModifierParamDef{ "Damping", MeshModifierParamKind::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "How fast rings fade with distance; 0 means no fading" ) ) },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kFarDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Maximum reach of the ripple; 0 means unlimited", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kFarDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Range", "Maximum reach of the ripple; 0 means unlimited", "m" ) ) }
         {
         }
 

@@ -211,10 +211,17 @@ namespace sw
              * @brief 출력: `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 팔이 닿지 않으면 0 보다 크다).
              * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
              */
-            [[nodiscard]] bool getOutputValue( const hashed_string& output, float32& outValue ) const override
+            span<const RigOutputPin> getOutputPins() const override
             {
-                if ( string_view( output.c_str() ) != "reach_error" )
-                    return false;
+                static constexpr RigOutputPin kArrPin[] = {
+                    { "reach_error" },
+                };
+                return kArrPin;
+            }
+
+            bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
+            {
+                (void)ref; // 핀이 하나다
                 outValue = _outputReachError;
                 return true;
             }
@@ -604,52 +611,56 @@ namespace sw
              *        `foot_offset_<번호>`(`feet` 순서의 발 높이 보정), `ground_hits`(땅에 닿은 발 수), `leg_lift`(체형의 다리 길이로 골반을 옮긴 높이), `rest_leg_lift`(같은 비를 쉬는 자세 엉덩 높이에 건 값 — 흔들리지 않는다, 1인칭 눈높이),
              *        `sole_gap`(가장 낮은 발목 - (땅 + 레퍼런스 발목 높이 + 굽), 미터, 음수면 땅에 묻힘), `sole_gap_peak`(최근 1 ~ 2 초 `sole_gap` 절댓값의 최댓값으로 걷기 한 주기를 덮는다).
              */
-            [[nodiscard]] bool getOutputValue( const hashed_string& output, float32& outValue ) const override
+            span<const RigOutputPin> getOutputPins() const override { return kArrOutputPin; }
+
+            bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
-                static constexpr string_view kFootPrefix = "foot_offset_";
-                const string_view            name        = output.c_str();
-                if ( name == "pelvis_offset" )
+                switch ( static_cast<OutputPin>( ref._pin ) )
                 {
-                    outValue = _outputPelvisOffset;
-                    return true;
+                    case OutputPin::PelvisOffset:
+                    {
+                        outValue = _outputPelvisOffset;
+                        return true;
+                    }
+                    case OutputPin::FootLift:
+                    {
+                        outValue = _outputFootLift;
+                        return true;
+                    }
+                    case OutputPin::GroundHits:
+                    {
+                        outValue = static_cast<float32>( _outputHitCount );
+                        return true;
+                    }
+                    case OutputPin::LegLift:
+                    {
+                        outValue = _outputLegLift;
+                        return true;
+                    }
+                    case OutputPin::RestLegLift:
+                    {
+                        outValue = _outputRestLegLift;
+                        return true;
+                    }
+                    case OutputPin::SoleGap:
+                    {
+                        outValue = _outputSoleGap;
+                        return true;
+                    }
+                    case OutputPin::SoleGapPeak:
+                    {
+                        outValue = _outputSoleGapPeak;
+                        return true;
+                    }
+                    case OutputPin::FootOffset:
+                    {
+                        if ( ref._element >= _listFoot.size() )
+                            return false;
+                        outValue = _listFoot[ref._element]._outputOffset;
+                        return true;
+                    }
                 }
-                if ( name == "foot_lift" )
-                {
-                    outValue = _outputFootLift;
-                    return true;
-                }
-                if ( name == "ground_hits" )
-                {
-                    outValue = static_cast<float32>( _outputHitCount );
-                    return true;
-                }
-                if ( name == "leg_lift" )
-                {
-                    outValue = _outputLegLift;
-                    return true;
-                }
-                if ( name == "rest_leg_lift" )
-                {
-                    outValue = _outputRestLegLift;
-                    return true;
-                }
-                if ( name == "sole_gap" )
-                {
-                    outValue = _outputSoleGap;
-                    return true;
-                }
-                if ( name == "sole_gap_peak" )
-                {
-                    outValue = _outputSoleGapPeak;
-                    return true;
-                }
-                if ( name.size() != kFootPrefix.size() + 1 || name.substr( 0, kFootPrefix.size() ) != kFootPrefix )
-                    return false;
-                const uint32 footIndex = static_cast<uint32>( name.back() - '0' );
-                if ( footIndex >= _listFoot.size() )
-                    return false;
-                outValue = _listFoot[footIndex]._outputOffset;
-                return true;
+                return false;
             }
 
         private:
@@ -677,6 +688,30 @@ namespace sw
             }
 
         private:
+            /** @brief 출력 핀 번호입니다(`kArrOutputPin` 의 줄 차례와 같다). */
+            enum class OutputPin : uint32
+            {
+                PelvisOffset,
+                FootLift,
+                GroundHits,
+                LegLift,
+                RestLegLift,
+                SoleGap,
+                SoleGapPeak,
+                FootOffset,
+            };
+            static constexpr RigOutputPin kArrOutputPin[] = {
+                { "pelvis_offset" },
+                { "foot_lift" },
+                { "ground_hits" },
+                { "leg_lift" },
+                { "rest_leg_lift" },
+                { "sole_gap" },
+                { "sole_gap_peak" },
+                { "foot_offset", true },
+            };
+            static_assert( SW_COUNT_OF( kArrOutputPin ) == static_cast<uint32>( OutputPin::FootOffset ) + 1, "출력 핀 표와 열거자가 같은 차례다" );
+
             RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             struct Foot
             {

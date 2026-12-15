@@ -39,18 +39,8 @@ namespace sw::editor
             return nullptr;
 
         // 레지스트리의 규칙(역할 · 우선순위) 하나로 고른다. 프레임마다 세 번(뷰포트 update · draw, 게임 스레드의 뷰 카메라) 불리는 곳이라
-        // 씬 전체를 돌며 오브젝트마다 `getComponent<CameraComponent>()` 를 묻지 않는다.
-        CameraComponent* pBest = pObjectManager->getCameraRegistry().selectCamera( CameraRole::Viewport );
-        if ( pBest != nullptr )
-            return pBest;
-
-        GameObject* pNamed = pObjectManager->findGameObjectByName( hashed_string( EditorCameraInternal::kEditorCameraObjectName ) );
-        if ( pNamed == nullptr )
-            return nullptr;
-        CameraComponent* pNamedCam = pNamed->getComponent<CameraComponent>();
-        if ( pNamedCam == nullptr || pNamedCam->getRole() != CameraRole::Viewport )
-            return nullptr;
-        return pNamedCam;
+        // 씬 전체를 돌며 오브젝트마다 `getComponent<CameraComponent>()` 를 묻지 않는다. 오브젝트 이름으로 다시 찾지 않는다 — 같은 이름의 다른 오브젝트를 집는다.
+        return pObjectManager->getCameraRegistry().selectCamera( CameraRole::Viewport );
     }
 
     CameraComponent* EditorCamera::ensure( Scene* pScene )

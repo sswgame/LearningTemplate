@@ -171,6 +171,20 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
+    enum class ModifierRangeKind : uint8
+    {
+        None,
+        Radius,     ///< 중심 둘레 구(Float)
+        LowerLimit, ///< 주축 위 비율 하한 평면(Float, [0,1])
+        UpperLimit, ///< 주축 위 비율 상한 평면(Float, [0,1])
+        Center,     ///< 모디파이어 공간 점(Vector3)
+        Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
     /**
      * @brief 매개변수 하나의 선언입니다. 모디파이어 생성자가 `addParam` 으로 냅니다.
      * @details `_pHint` 뒤의 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
@@ -182,20 +196,47 @@ namespace sw::editor
 
         const utf8*                   _pName{ nullptr }; ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
         MeshModifierParamKind         _kind{ MeshModifierParamKind::Float };
-        MeshModifierParamRange        _range{};                           ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
-        float3                        _default{ 0.0f, 0.0f, 0.0f };       ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
-        uint32                        _stride{ 1 };                       ///< NumberList 의 항목 하나 원소 수
-        const utf8*                   _pHint{ nullptr };                  ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
-        const utf8*                   _pGroup{ nullptr };                 ///< 패널의 접히는 구역 이름(영문). 없으면 구역 없이 맨 위에 둡니다
-        const utf8*                   _pTooltip{ nullptr };               ///< 입력칸 툴팁(영문 한 줄)
-        const utf8*                   _pUnit{ nullptr };                  ///< 값 뒤에 붙여 보일 단위(예: "deg", "m")
-        const MeshModifierListColumn* _pColumn{ nullptr };                ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
-        uint32                        _columnCount{ 0 };                  ///< `_pColumn` 원소 수
-        const utf8*                   _pRequiredComponentHint{ nullptr }; ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
-        const utf8*                   _pAssetFilterHint{ nullptr };       ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
+        MeshModifierParamRange        _range{};                              ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
+        float3                        _default{ 0.0f, 0.0f, 0.0f };          ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
+        uint32                        _stride{ 1 };                          ///< NumberList 의 항목 하나 원소 수
+        const utf8*                   _pHint{ nullptr };                     ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
+        const utf8*                   _pGroup{ nullptr };                    ///< 패널의 접히는 구역 이름(영문). 없으면 구역 없이 맨 위에 둡니다
+        const utf8*                   _pTooltip{ nullptr };                  ///< 입력칸 툴팁(영문 한 줄)
+        const utf8*                   _pUnit{ nullptr };                     ///< 값 뒤에 붙여 보일 단위(예: "deg", "m")
+        const MeshModifierListColumn* _pColumn{ nullptr };                   ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
+        uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
+        const utf8*                   _pRequiredComponentHint{ nullptr };    ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
+        const utf8*                   _pAssetFilterHint{ nullptr };          ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
+        ModifierRangeKind             _rangeKind{ ModifierRangeKind::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
         /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
         size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
+        /** @brief 범위 시각화 종류가 값 종류와 맞으면 true 입니다(Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3). `addParam` 이 본다. */
+        bool hasAcceptedRangeKind() const
+        {
+            switch ( _rangeKind )
+            {
+                case ModifierRangeKind::Radius:
+                case ModifierRangeKind::LowerLimit:
+                case ModifierRangeKind::UpperLimit:
+                    return _kind == MeshModifierParamKind::Float;
+                case ModifierRangeKind::Center:
+                    return _kind == MeshModifierParamKind::Vector3;
+                case ModifierRangeKind::Direction:
+                    return _kind == MeshModifierParamKind::Float || _kind == MeshModifierParamKind::Vector3;
+                case ModifierRangeKind::None:
+                    return true;
+            }
+            return false;
+        }
+
+        /** @brief 뷰포트 범위 시각화 종류를 넣은 사본을 냅니다. */
+        MeshModifierParamDef withRange( ModifierRangeKind rangeKind ) const
+        {
+            MeshModifierParamDef def = *this;
+            def._rangeKind           = rangeKind;
+            return def;
+        }
 
         /** @brief 구역 · 툴팁 · 단위를 넣은 사본을 냅니다. */
         MeshModifierParamDef withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit = nullptr ) const
