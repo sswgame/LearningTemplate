@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/ModuleObjectRegistrar.h"
 
@@ -21,7 +22,7 @@ namespace sw::editor
 
     /**
      * @struct MeshModifierRegistration
-     * @brief 모디파이어 종류 하나의 등록 항목입니다. 모듈을 올릴 때 목록에 오르고(`attach`) 내리기 전에 빠집니다(`detach`).
+     * @brief 모디파이어 종류 하나의 등록 항목입니다. 모듈을 올릴 때 목록에 오르고(`attach`, 등록을 소유하는 구독을 든다) 내리기 전에 그 구독을 놓아 빠집니다(`detach`).
      * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectRegistrar`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
      */
     struct MeshModifierRegistration final : ModuleObjectRegistrar
@@ -37,6 +38,9 @@ namespace sw::editor
 
         void attach( const ISubsystemLocator& scope ) override;
         void detach( const ISubsystemLocator& scope ) override;
+
+    private:
+        Subscription _subscription; ///< 목록에 오른 등록. 목록이 먼저 사라지면(종료) 구독이 무효가 되어 놓을 것이 없다
     };
 } // namespace sw::editor
 

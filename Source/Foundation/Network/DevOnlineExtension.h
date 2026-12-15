@@ -36,14 +36,8 @@ namespace sw
         }
         /** @brief 값이 등록되었는가 — 개발 전용 값이 들어와도 되는 구성인지 묻는 쪽(배포가 거절할 개발 제공자 검사)이 씁니다. */
         static bool isRegistered() { return TValue::getDevOnline().get() != nullptr; }
-        /** @brief 값을 겁니다(정적 등록자가 부른다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 false 입니다. */
-        static bool attach( const TValue* pValue )
-        {
-            RegistrationSlot<const TValue>& slot = TValue::getDevOnline();
-            return slot.setLogged( pValue, "Dev online option", slot.getListName() ) == RegistrationResult::Added;
-        }
-        /** @brief 건 값을 뗍니다(건 이미지가 내려갈 때). */
-        static void detach( const TValue* pValue ) { (void)TValue::getDevOnline().reset( pValue ); }
+        /** @brief 값을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return TValue::getDevOnline().bind( pValue, "Dev online option" ); }
     };
 } // namespace sw
 
@@ -60,9 +54,9 @@ namespace sw
 #if defined( SW_SHIPPING )
     #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value ) [[maybe_unused]] static constexpr const auto* s_devOnlineShippingUnused##Type = &( Value )
 #else
-    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                                                               \
-        const ::sw::StaticRegistrar<const Type*> s_devOnlineRegistrar##Type                                                               \
-        {                                                                                                                                 \
-            &( Value ), &::sw::DevOnlineExtension<Type>::attach, &::sw::DevOnlineExtension<Type>::detach, ::sw::SourceLocation::current() \
+    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                         \
+        const ::sw::StaticRegistrar<const Type*> s_devOnlineRegistrar##Type                         \
+        {                                                                                           \
+            &( Value ), &::sw::DevOnlineExtension<Type>::subscribe, ::sw::SourceLocation::current() \
         }
 #endif

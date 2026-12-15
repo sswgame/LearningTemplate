@@ -267,8 +267,8 @@ namespace sw
 
         /** @brief @p enumFqn 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
         static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );
-        /** @brief 항목을 올립니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
-        static bool registerOrStop( const OnlineProtocolEntry* pEntry );
+        /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
+        [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 
     private:
         const utf8*                                 _pName;

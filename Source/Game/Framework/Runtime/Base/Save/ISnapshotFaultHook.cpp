@@ -21,13 +21,8 @@ namespace sw
         return SnapshotFaultHookInternal::getSlot().get();
     }
 
-    bool ISnapshotFaultHook::attach( ISnapshotFaultHook* pFaultHook )
+    Subscription ISnapshotFaultHook::subscribe( ISnapshotFaultHook* pFaultHook )
     {
-        return SnapshotFaultHookInternal::getSlot().setLogged( pFaultHook, "Snapshot fault hook", "SnapshotFaultHook" ) == RegistrationResult::Added;
-    }
-
-    void ISnapshotFaultHook::detach( ISnapshotFaultHook* pFaultHook )
-    {
-        (void)SnapshotFaultHookInternal::getSlot().reset( pFaultHook );
+        return SnapshotFaultHookInternal::getSlot().bind( pFaultHook, "Snapshot fault hook" );
     }
 } // namespace sw

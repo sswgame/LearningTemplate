@@ -10,37 +10,23 @@
 namespace sw
 {
     GameFeatureSubsystem::GameFeatureSubsystem()
-        : _mutex{}
-        , _registration{ "GameFeatureSubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registration{ "GameFeatureSubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
     }
 
-    bool GameFeatureSubsystem::registerEntry( const GameFeatureRegistration* pRegistration )
+    Subscription GameFeatureSubsystem::subscribeEntry( const GameFeatureRegistration* pRegistration )
     {
         const auto getName = []( const GameFeatureRegistration& registration )
         { return registration._pName; };
         const auto hasActivate = []( const GameFeatureRegistration& registration )
         { return registration._pActivate != nullptr; };
         if ( validateRegistration( pRegistration, "Game feature", getName, hasActivate ) == false )
-            return false;
-        RegistrationResult result = RegistrationResult::Added;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            result = _registration.add( pRegistration, pRegistration->_pName ); // 잠금은 잎이다 — 거절 로그는 놓은 뒤에 쓴다
-        }
-        reportRegistrationRejected( result, "Game feature", pRegistration->_pName );
-        return result == RegistrationResult::Added;
-    }
-
-    void GameFeatureSubsystem::unregisterEntry( const GameFeatureRegistration* pRegistration )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        (void)_registration.remove( pRegistration ); // 등록되어 있지 않은 기능을 빼는 것은 할 일이 없다
+            return {};
+        return _registration.addSubscribed( pRegistration, "Game feature", pRegistration->_pName );
     }
 
     const GameFeatureRegistration* GameFeatureSubsystem::findFeature( string_view name ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
         return _registration.findByName( name );
     }
 

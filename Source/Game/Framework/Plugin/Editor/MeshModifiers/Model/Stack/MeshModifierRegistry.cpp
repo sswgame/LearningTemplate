@@ -63,19 +63,19 @@ namespace sw::editor
         , _pDisplayName{ pDisplayName }
         , _pCategory{ pCategory }
         , _pCreateFn{ pCreateFn }
+        , _subscription{}
     {
     }
 
     void MeshModifierRegistration::attach( const ISubsystemLocator& scope )
     {
-        (void)getSubsystemFrom<MeshModifierRegistrySubsystem>( scope )._listRegistration.addLogged( this, "Mesh modifier id", _pID );
+        _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받는다
+        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( scope )._listRegistration.addSubscribed( this, "Mesh modifier id", _pID );
     }
 
-    void MeshModifierRegistration::detach( const ISubsystemLocator& scope )
+    void MeshModifierRegistration::detach( const ISubsystemLocator& /*scope*/ )
     {
-        MeshModifierRegistrySubsystem* const pRegistrations = findSubsystemFrom<MeshModifierRegistrySubsystem>( &scope ); // 종료 때는 표가 먼저 내려갔을 수 있다
-        if ( pRegistrations != nullptr )
-            (void)pRegistrations->_listRegistration.remove( this ); // 거절된 중복 등록은 목록에 없다
+        _subscription.reset(); // 거절된 중복 등록은 빈 구독이고, 종료 때 표가 먼저 내려갔으면 구독이 이미 무효다
     }
 } // namespace sw::editor
 

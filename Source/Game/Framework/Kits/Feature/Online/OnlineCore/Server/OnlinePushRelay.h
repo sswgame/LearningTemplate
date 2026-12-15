@@ -194,8 +194,8 @@ namespace sw
             return TMessageTypes::write( outBody, body );
         }
 
-        /** @brief 항목을 올립니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
-        static bool registerOrStop( const OnlinePushRelayEntry* pEntry );
+        /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
+        [[nodiscard]] static Subscription subscribeOrStop( const OnlinePushRelayEntry* pEntry );
 
     private:
         const utf8*                                  _pName;

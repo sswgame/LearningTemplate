@@ -1,5 +1,5 @@
 // GameFeatureTest: 게임 기능 범위(켜고 끄면 등록이 남지 않음, 두 범위를 차례로 켜도 앞 것이 새지 않음, 범위 밖으로 건 것은 해제 검사가 잡음(음성 대조)),
-// 등록부로 기능 켜기(겹친 이름 · 모르는 이름 · 진 켜기 거절), 카탈로그 선언 규칙(미니게임 목록 · 팩 데이터)(nogpu).
+// 등록부로 기능 켜기(겹친 이름 · 모르는 이름 · 진 켜기 거절), 등록 구독(놓으면 빠짐), 카탈로그 선언 규칙(미니게임 목록 · 팩 데이터)(nogpu).
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -327,8 +327,10 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     GameFeatureSubsystem&                registry = game::getSubsystem<GameFeatureSubsystem>();
     static const GameFeatureRegistration s_feature{ "TestGameFeature", &activateTestFeature };
     static const GameFeatureRegistration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
-    SW_REQUIRE_TRUE( registry.registerEntry( &s_feature ) );
-    SW_REQUIRE_TRUE( registry.registerEntry( &s_failing ) );
+    const Subscription                   feature = registry.subscribeEntry( &s_feature );
+    const Subscription                   failing = registry.subscribeEntry( &s_failing );
+    SW_REQUIRE_TRUE( feature.isActive() );
+    SW_REQUIRE_TRUE( failing.isActive() );
     GameFeatureScopeFixture fixture;
     TestOwnedService::s_destroyedCount = 0;
     {
@@ -345,8 +347,25 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     SW_EXPECT_FALSE( fixture.makeScope( "failing" )->activateFeatures( { hashed_string( "TestFailingGameFeature" ) } ) );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOwnedService>() ); // 진 범위가 사라지며 거뒀다
     SW_EXPECT_TRUE( fixture.makeScope( "empty" )->activateFeatures( {} ) );
-    registry.unregisterEntry( &s_failing );
-    registry.unregisterEntry( &s_feature );
+}
+
+/** @brief [GameFeatureTest] 등록 구독: 구독한 기능은 이름으로 찾고, 같은 이름의 둘째 등록은 빈 구독이며, 첫 구독을 놓으면 빠진다 */
+SW_TEST_CASE( GameFeatureTest, SubscriptionOwnsRegistration )
+{
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
+    GameFeatureSubsystem                 registry;
+    static const GameFeatureRegistration s_first{ "TestSubscribedFeature", &activateTestFeature };
+    static const GameFeatureRegistration s_twin{ "testsubscribedfeature", &activateFailingTestFeature };
+    Subscription                         first = registry.subscribeEntry( &s_first );
+    SW_REQUIRE_TRUE( first.isActive() );
+    SW_EXPECT_TRUE( registry.findFeature( "TestSubscribedFeature" ) == &s_first );
+
+    const Subscription twin = registry.subscribeEntry( &s_twin ); // 이름은 대소문자를 가리지 않아 겹친다
+    SW_EXPECT_FALSE( twin.isActive() );
+    SW_EXPECT_TRUE( registry.findFeature( "TestSubscribedFeature" ) == &s_first );
+
+    first.reset();
+    SW_EXPECT_NULL( registry.findFeature( "TestSubscribedFeature" ) );
 }
 
 /** @brief [GameFeatureTest] 카탈로그 선언: 미니게임 목록 규칙은 적었지만 아무도 읽지 않은 종류를 알려 주고, 팩 데이터 규칙(게임 범위)은 따로 적을 목록이 없다 */

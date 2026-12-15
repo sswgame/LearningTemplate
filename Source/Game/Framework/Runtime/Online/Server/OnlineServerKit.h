@@ -530,7 +530,7 @@ namespace sw
     public:
         explicit OnlineServerKitRegistrar( const utf8* pName, SourceLocation site = SourceLocation::current() )
             : _factory{ pName, &OnlineServerKitRegistrar::create }
-            , _registrar{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::registerEntry, &NamedEntryRegistry<OnlineServerKitFactory>::unregisterEntry, site }
+            , _registrar{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
         {
         }
 

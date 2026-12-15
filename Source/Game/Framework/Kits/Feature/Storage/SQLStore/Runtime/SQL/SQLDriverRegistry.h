@@ -57,7 +57,7 @@ namespace sw
     public:
         explicit SQLDriverRegistration( ISQLDriver& driver, SourceLocation site = SourceLocation::current() )
             : _entry{ &driver }
-            , _registrar{ &_entry, &SQLDriverRegistry::registerEntry, &SQLDriverRegistry::unregisterEntry, site }
+            , _registrar{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
         {
         }
 

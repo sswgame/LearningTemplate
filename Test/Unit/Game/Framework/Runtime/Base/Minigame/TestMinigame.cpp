@@ -134,7 +134,8 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     }
     GameFeatureSubsystem                 features;
     static const GameFeatureRegistration s_testFeature{ "TestFeature", &activateTestFeature };
-    SW_REQUIRE_TRUE( features.registerEntry( &s_testFeature ) );
+    const Subscription                   testFeature = features.subscribeEntry( &s_testFeature );
+    SW_REQUIRE_TRUE( testFeature.isActive() );
 
     MinigameDefinition definition;
     SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( kValidXML, "arcade.minigame.xml", definition ) );
@@ -147,7 +148,6 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)",
                                                                "x.minigame.xml", broken ) );
     SW_EXPECT_FALSE( broken.validate( features, "x.minigame.xml" ) );
-    features.unregisterEntry( &s_testFeature );
 }
 
 /** @brief [MinigameTest] 가상 커서 레이어와 그 스틱을 묶은 레이어를 함께 켜는 정의는 거절하고, 커서 레이어만 켜는 정의는 받는다 */

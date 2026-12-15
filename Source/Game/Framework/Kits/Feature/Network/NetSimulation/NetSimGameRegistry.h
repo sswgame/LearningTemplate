@@ -58,7 +58,7 @@ namespace sw
     public:
         NetSimGameRegistrar( const utf8* pName, unique_ptr<INetSimGame> ( *pfnCreate )(), SourceLocation site = SourceLocation::current() )
             : _entry{ string( pName ), pfnCreate }
-            , _registrar{ &_entry, &NetSimGameRegistry::registerEntry, &NetSimGameRegistry::unregisterEntry, site }
+            , _registrar{ &_entry, &NetSimGameRegistry::subscribeEntry, site }
         {
         }
 
