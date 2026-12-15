@@ -95,22 +95,23 @@ namespace sw
 
         /**
          * @brief 채우는 함수로 정책을 새로 떠 원자 사본으로 내보냅니다. 게임 스레드 전용(Debug 단언)입니다.
-         * @details 엔진이 명령줄이 든 뒤(렌더러 · 셰이더 캐시 기동 전) 한 번, 그 뒤 프레임마다 패킷을 짓기 시작할 때(`RenderFrameSettings::capture`) 부른다. 등록 · 해제도 한 번 내보낸다.
+         * @details 엔진이 명령줄이 든 뒤(렌더러 · 셰이더 캐시 기동 전) 한 번, 그 뒤 프레임마다 패킷을 짓기 시작할 때(`RenderFrameSettings::capture`) 부른다. 붙일 때도 한 번 내보낸다.
          *          렌더러의 프레임 경로는 패킷에 실린 그 프레임 값(`RenderFrameSettings::_diagnostics`)을 읽고, 이 사본은 패킷 밖 소비자(bindless 검사 · 셰이더 컴파일)가 읽는다.
          */
         static void publish();
 
-        /** @brief 채우는 함수를 붙입니다. 이미 붙어 있으면 false 이고 오류를 남깁니다. */
-        [[nodiscard]] static bool registerProvider( RenderDiagnosticsProvider provider );
-        /** @brief @p provider 가 붙어 있으면 뗍니다. */
-        static void unregisterProvider( RenderDiagnosticsProvider provider );
+        /**
+         * @brief 채우는 함수를 붙이고 그 붙임을 소유하는 구독을 돌려줍니다. 이미 붙어 있으면 오류를 남기고 빈 구독입니다. 붙이면 한 번 내보낸다.
+         * @details 구독이 풀리면 칸만 비운다. 내보낸 사본은 다음 `publish`(다음 프레임의 `RenderFrameSettings::capture`)가 기본값으로 바꾼다. 사본은 값이라 뗀 이미지를 가리키지 않는다.
+         */
+        [[nodiscard]] static Subscription subscribeProvider( RenderDiagnosticsProvider provider );
 
     private:
         static RenderDiagnosticsPolicy loadPublished();
     };
 
-    /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 떼지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( RenderDiagnosticsRegistrar, RenderDiagnosticsProvider, &RenderDiagnostics::registerProvider, &RenderDiagnostics::unregisterProvider );
+    /** @brief `SW_RENDER_DIAGNOSTICS_PROVIDER` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
+    SW_DEFINE_STATIC_REGISTRAR( RenderDiagnosticsRegistrar, RenderDiagnosticsProvider, &RenderDiagnostics::subscribeProvider );
 } // namespace sw
 
 /** @brief 진단 정책을 채우는 함수를 붙입니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */

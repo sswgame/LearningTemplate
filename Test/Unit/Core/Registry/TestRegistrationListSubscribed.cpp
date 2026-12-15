@@ -154,6 +154,24 @@ SW_TEST_CASE( RegistrationListTest, SlotBindSubscriptionClearsTheSlot )
     SW_EXPECT_TRUE( slot.getGeneration() != boundGeneration );
 }
 
+/** @brief [RegistrationListTest] 함수 형식 칸(`RegistrationSlot<void( X& )>`)도 `bind` 로 걸고 구독이 풀리면 빈다 — 렌더 진단 · 렌더 설정 덮기 창구가 이 꼴이다 */
+SW_TEST_CASE( RegistrationListTest, FunctionSlotBindSubscriptionClearsTheSlot )
+{
+    struct FunctionItem
+    {
+        static void fill( int32& inoutValue ) { inoutValue = 7; }
+    };
+    RegistrationSlot<void( int32& )> slot{ "Test.SubscribedFunctionSlot" };
+    Subscription                     subscription = slot.bind( &FunctionItem::fill, "Test slot function" );
+    SW_REQUIRE_TRUE( subscription.isActive() );
+    SW_REQUIRE_TRUE( slot.get() == &FunctionItem::fill );
+    int32 value = 0;
+    slot.get()( value );
+    SW_EXPECT_EQUAL( 7, value );
+    subscription.reset();
+    SW_EXPECT_TRUE( slot.get() == nullptr );
+}
+
 /** @brief [RegistrationListTest] 칸에 둘째 항목을 `bind` 하면 거절 로그와 빈 구독이고, 먼저 건 항목이 남는다 */
 SW_TEST_CASE( RegistrationListTest, SlotBindRejectsASecondItem )
 {

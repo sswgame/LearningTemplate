@@ -73,14 +73,9 @@ namespace sw
         return WaterBodyComponentInternal::getPreviewSlot().get();
     }
 
-    bool IWaterSurfacePreview::attach( IWaterSurfacePreview* pPreview )
+    Subscription IWaterSurfacePreview::subscribe( IWaterSurfacePreview* pPreview )
     {
-        return WaterBodyComponentInternal::getPreviewSlot().setLogged( pPreview, "Water surface preview", "WaterSurfacePreview" ) == RegistrationResult::Added;
-    }
-
-    void IWaterSurfacePreview::detach( IWaterSurfacePreview* pPreview )
-    {
-        (void)WaterBodyComponentInternal::getPreviewSlot().reset( pPreview );
+        return WaterBodyComponentInternal::getPreviewSlot().bind( pPreview, "Water surface preview" );
     }
 
     WaterBodyComponent::WaterBodyComponent()

@@ -22,14 +22,9 @@ namespace sw
         return ObjectValidationInternal::getValidatorSlot().getDevRequired();
     }
 
-    bool IObjectValidator::attach( const IObjectValidator* pValidator )
+    Subscription IObjectValidator::subscribe( const IObjectValidator* pValidator )
     {
-        return ObjectValidationInternal::getValidatorSlot().setLogged( pValidator, "Object validator", "ObjectValidator" ) == RegistrationResult::Added;
-    }
-
-    void IObjectValidator::detach( const IObjectValidator* pValidator )
-    {
-        (void)ObjectValidationInternal::getValidatorSlot().reset( pValidator );
+        return ObjectValidationInternal::getValidatorSlot().bind( pValidator, "Object validator" );
     }
 
     // 입구(`ObjectValidation`)는 개발 구성에서만 여기로 온다 — `find` 가 창구 없이 돌아오지 않는다.

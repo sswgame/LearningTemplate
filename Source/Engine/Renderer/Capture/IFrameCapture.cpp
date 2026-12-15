@@ -22,13 +22,8 @@ namespace sw
         return pFactory != nullptr ? pFactory->_pCreate( pDevice, mainPool, pipeline ) : nullptr;
     }
 
-    bool IFrameCapture::attach( const Factory* pFactory )
+    Subscription IFrameCapture::subscribe( const Factory* pFactory )
     {
-        return FrameCaptureSlotInternal::getFactorySlot().setLogged( pFactory, "Frame capture", "FrameCapture" ) == RegistrationResult::Added;
-    }
-
-    void IFrameCapture::detach( const Factory* pFactory )
-    {
-        (void)FrameCaptureSlotInternal::getFactorySlot().reset( pFactory );
+        return FrameCaptureSlotInternal::getFactorySlot().bind( pFactory, "Frame capture" );
     }
 } // namespace sw

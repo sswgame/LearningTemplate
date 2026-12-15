@@ -16,30 +16,32 @@
 
 namespace sw
 {
-    bool TickBatchRegistrySubsystem::registerEntry( Entry& entry )
+    Subscription TickBatchRegistrySubsystem::subscribeEntry( Entry& entry )
     {
         // 물려받은 형식은 조상의 모드로 돌므로 올릴 것이 없다(결함이 아니라 로그하지 않는다). 타입 · 함수가 빈 다른 줄은 아래 검사가 결함으로 알린다.
         if ( entry._bInheritsTick )
-            return false;
+            return {};
         const auto isComplete = []( const Entry& candidate )
         { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };
         if ( validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
-            return false;
+            return {};
+        Subscription subscription;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            (void)_listEntry.addLogged( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 할 일이 없다
+            subscription = _listEntry.addSubscribed( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
         }
-        _generation.fetch_add( 1, std::memory_order_acq_rel );
-        return true;
+        if ( subscription.isActive() )
+            _generation.fetch_add( 1, std::memory_order_acq_rel );
+        return subscription;
     }
 
-    void TickBatchRegistrySubsystem::unregisterEntry( Entry& entry )
+    void TickBatchRegistrySubsystem::releaseEntry( Entry* pEntry )
     {
         bool bRemoved = false;
         {
             ScopedLock<mutex> lock{ _mutex };
-            bRemoved = _listEntry.remove( &entry );
+            bRemoved = _listEntry.remove( pEntry );
         }
         if ( bRemoved )
             _generation.fetch_add( 1, std::memory_order_acq_rel );

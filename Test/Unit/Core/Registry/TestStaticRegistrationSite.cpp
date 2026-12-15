@@ -26,13 +26,12 @@ namespace
     /** @brief 이 테스트만의 정적 등록 표입니다(이름 필수). */
     struct DuplicateProbeRegistry
     {
-        static bool add( const DuplicateProbe* pProbe ) { return getList().addLogged( pProbe, "Duplicate probe", pProbe->_pName ) == RegistrationResult::Added; }
-        static void remove( const DuplicateProbe* pProbe ) { (void)getList().remove( pProbe ); }
+        static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().addSubscribed( pProbe, "Duplicate probe", pProbe->_pName ); }
 
         static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion, true )
     };
 
-    SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove );
+    SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::subscribe );
 } // namespace
 
 /**
@@ -45,12 +44,8 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateRegistrarChild )
     SW_EXPECT_TRUE( collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
     const DuplicateProbe                         first{ "probe" };
     const DuplicateProbe                         second{ "probe" };
-    const StaticRegistrar<const DuplicateProbe*> firstRegistrar{
-        &first, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation{ "first_site.cpp", 10 }
-    };
-    const StaticRegistrar<const DuplicateProbe*> secondRegistrar{
-        &second, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation{ "second_site.cpp", 20 }
-    };
+    const StaticRegistrar<const DuplicateProbe*> firstRegistrar{ &first, &DuplicateProbeRegistry::subscribe, SourceLocation{ "first_site.cpp", 10 } };
+    const StaticRegistrar<const DuplicateProbe*> secondRegistrar{ &second, &DuplicateProbeRegistry::subscribe, SourceLocation{ "second_site.cpp", 20 } };
     const vector<string> listRejected = collectRejectedStaticRegistrations();
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRejected.size() ) );
     SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
@@ -91,14 +86,14 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     const DuplicateProbe                      immediate{ "immediate" };
     const DuplicateProbe                      deferred{ "deferred" };
     {
-        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation::current() };
+        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::subscribe, SourceLocation::current() };
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
         SW_EXPECT_TRUE( chain.getHead() == nullptr );
 
         optional<StaticRegistrar<const DuplicateProbe*>> deferredRegistrar;
         {
             const ModuleImageLoadScope imageLoadScope;
-            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove, SourceLocation::current() );
+            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::subscribe, SourceLocation::current() );
         }
         SW_EXPECT_FALSE( ModuleImageLoadScope::isActive() );
         ModuleObjectRegistrar* const pTaken = chain.takeAll();
@@ -139,10 +134,10 @@ SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
     const size_t         before = collectRejectedStaticRegistrations().size();
     const DuplicateProbe first{ "runtime" };
     const DuplicateProbe second{ "runtime" };
-    SW_EXPECT_TRUE( DuplicateProbeRegistry::add( &first ) );
-    SW_EXPECT_FALSE( DuplicateProbeRegistry::add( &second ) );
+    const Subscription   firstBinding = DuplicateProbeRegistry::subscribe( &first );
+    SW_EXPECT_TRUE( firstBinding.isActive() );
+    SW_EXPECT_FALSE( DuplicateProbeRegistry::subscribe( &second ).isActive() );
     SW_EXPECT_EQUAL( before, collectRejectedStaticRegistrations().size() );
-    DuplicateProbeRegistry::remove( &first );
 }
 
 SW_TEST_FILE_END()

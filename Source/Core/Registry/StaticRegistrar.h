@@ -280,14 +280,15 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief 기능의 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안이나 주인 클래스 안). @p TItem 을 받아 @p pRegister 로 올리고 @p pUnregister 로 내린다(`StaticRegistrar`).
- * @details 등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::Registrar s_registrar{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
+ * @brief 기능의 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안이나 주인 클래스 안). @p TItem 을 받아 올리고, 떼거나 사라질 때 내린다(`StaticRegistrar`).
+ * @details 뒤 인자는 등록을 소유하는 구독을 돌려주는 함수 하나(`SubscribeFunction`)다. 옛 꼴인 올리기 · 내리기 함수 쌍도 받는다(사용처가 모두 옮겨지면 지운다).
+ *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::Registrar s_registrar{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
  */
-#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pRegister, pUnregister )                        \
+#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, ... )                                           \
     struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                             \
     {                                                                                                     \
         explicit RegistrarType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) \
-            : ::sw::StaticRegistrar<TItem>{ item, pRegister, pUnregister, site }                          \
+            : ::sw::StaticRegistrar<TItem>{ item, __VA_ARGS__, site }                                     \
         {                                                                                                 \
         }                                                                                                 \
     }

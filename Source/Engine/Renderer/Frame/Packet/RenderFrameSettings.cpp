@@ -124,13 +124,8 @@ namespace sw
         return settings;
     }
 
-    bool RenderFrameSettings::registerOverride( RenderFrameSettingsOverride settingsOverride )
+    Subscription RenderFrameSettings::subscribeOverride( RenderFrameSettingsOverride settingsOverride )
     {
-        return getOverrideSlot().setLogged( settingsOverride, "Render frame settings override", "RenderFrameSettingsOverride" ) == RegistrationResult::Added;
-    }
-
-    void RenderFrameSettings::unregisterOverride( RenderFrameSettingsOverride settingsOverride )
-    {
-        (void)getOverrideSlot().reset( settingsOverride );
+        return getOverrideSlot().bind( settingsOverride, "Render frame settings override" );
     }
 } // namespace sw

@@ -54,6 +54,7 @@
         "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h|PasswordHashAdmission": "LoginLogic 의 private 안쪽 형식이라 밖에서는 이름부터 쓸 수 없다. 시도 제한이 남았을 때만 optional 로 돌려주므로 이동이 필요하다(PassKey 는 이동을 막는다)"
     },
     "_staticOwner": {
+        "Source/Engine/Graphics/Debug/RenderDiagnostics.h|RenderDiagnostics": "정책 게시 창구 — 채우는 함수 칸과 게임 스레드가 내보낸 원자 사본을 든다. 정책(RenderDiagnosticsPolicy)은 8 바이트 원자 복사 값이라 게시 칸을 들지 않는다(언리얼 콘솔 변수의 렌더 스레드 사본 자리)",
         "Source/Engine/Serialization/Layout/LayoutSerializer.h|LayoutSerializer": "스키마 해석기 — 스키마(LayoutSchema)는 생성 코드가 상수 초기화로 두는 칸 표이고, 함수는 그 표 · 객체 · 비트 스트림(BitWriter · BitReader) 셋을 함께 걷는다. 한 타입의 값을 다루는 일이 아니다(언리얼 FNetSerializer · FRepLayout 의 직렬화 함수 자리)",
         "Source/Engine/Asset/Image/DDSFormat.h|DDSFormat": "DDS 명세 상수와 DXGI 번호 표의 주인 — 줄(DDSFormatRow)은 표의 값이고 자기 번호(키)를 모른다. 표 줄에 DDSFormat 상수(kDXGIASTC4x4Unorm · kEngineDXGI*)가 들어가 줄 타입 안에 둘 수 없다(ShaderTargetFormatTable 과 같은 까닭)",
         "Source/Engine/Animation/Rig/RigIKSolver.h|RigIKSolver": "IK 알고리즘 모음 — 입력은 포즈 버퍼(RigPoseBuffer, 저장소) 위의 사슬 · 목표이고 풀이 공간(RigSolveSpace)은 인자 하나일 뿐이다. 풀이기를 포즈 버퍼나 풀이 공간 멤버로 합치지 않는다(언리얼 FABRIK · TwoBoneIK 도 애니메이션 노드 쪽 알고리즘 함수다)",

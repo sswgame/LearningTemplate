@@ -43,14 +43,9 @@ namespace sw
         return FileServeContentSourceInternal::getMountSlot().getDevRequired();
     }
 
-    bool IFileServeMount::attach( const IFileServeMount* pMount )
+    Subscription IFileServeMount::subscribe( const IFileServeMount* pMount )
     {
-        return FileServeContentSourceInternal::getMountSlot().setLogged( pMount, "Fileserve mount", "FileServeMount" ) == RegistrationResult::Added;
-    }
-
-    void IFileServeMount::detach( const IFileServeMount* pMount )
-    {
-        (void)FileServeContentSourceInternal::getMountSlot().reset( pMount );
+        return FileServeContentSourceInternal::getMountSlot().bind( pMount, "Fileserve mount" );
     }
 
     FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )

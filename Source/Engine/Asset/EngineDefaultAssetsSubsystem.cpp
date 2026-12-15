@@ -33,14 +33,15 @@ namespace sw
         {
             if ( pRegistrar->_pIsNeeded != nullptr && pRegistrar->_pIsNeeded() == false )
                 continue; // 이 프로세스가 쓰지 않는 값이다. 칸이 비어 있어 부르면 멈춘다
-            shared_ptr<const void> pValue = pRegistrar->_pLoad( *_defaultAssets );
-            if ( pValue == nullptr || pRegistrar->_slot.setLogged( pValue.get(), "Engine default settings", moduleName ) != RegistrationResult::Added )
+            shared_ptr<const void> pValue  = pRegistrar->_pLoad( *_defaultAssets );
+            Subscription           binding = pValue != nullptr ? pRegistrar->_slot.bind( pValue.get(), "Engine default settings" ) : Subscription{};
+            if ( binding.isActive() == false )
             {
                 SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine startup settings of '%#' could not be loaded (the reason is logged above)", moduleName );
                 bAllLoaded = false;
                 continue;
             }
-            _listLoadedSettings.push_back( LoadedSettings{ pRegistrar, std::move( pValue ), string{ moduleName } } );
+            _listLoadedSettings.push_back( LoadedSettings{ pRegistrar, std::move( pValue ), string{ moduleName }, std::move( binding ) } );
         }
         return bAllLoaded;
     }
@@ -49,21 +50,17 @@ namespace sw
     {
         for ( size_t index = _listLoadedSettings.size(); index > 0; --index )
         {
-            const LoadedSettings& loaded = _listLoadedSettings[index - 1];
+            LoadedSettings& loaded = _listLoadedSettings[index - 1];
             if ( string_view{ loaded._moduleName } != moduleName )
                 continue;
-            (void)loaded._pRegistrar->_slot.reset( loaded._pValue.get() ); // 건 값이므로 뗀다
+            loaded._binding.reset(); // 지우기는 뒤 줄을 당겨 대입하고 대입은 값부터 바꾼다. 값을 놓기 전에 칸에서 먼저 뗀다
             _listLoadedSettings.erase( _listLoadedSettings.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
     }
 
     void EngineDefaultAssetsSubsystem::releaseAllDefaultSettings()
     {
-        for ( const LoadedSettings& loaded : _listLoadedSettings )
-        {
-            (void)loaded._pRegistrar->_slot.reset( loaded._pValue.get() );
-        }
-        _listLoadedSettings.clear();
+        _listLoadedSettings.clear(); // 줄마다 걸기(`_binding`)가 값보다 먼저 풀린다
     }
 
     SubsystemInitResult EngineDefaultAssetsSubsystem::initializeSubsystem()

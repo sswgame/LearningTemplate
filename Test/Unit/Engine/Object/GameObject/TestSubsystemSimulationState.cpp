@@ -177,16 +177,13 @@ namespace
     /** @brief 테스트 동안만 등록 줄을 올립니다. */
     struct ScopedSubsystemRegistration
     {
-        const SceneSubsystemRegistration* _pRegistration;
+        Subscription _binding;
 
         explicit ScopedSubsystemRegistration( const SceneSubsystemRegistration& registration )
-            : _pRegistration{ &registration }
+            : _binding{ SceneSubsystemRegistry::subscribeEntry( &registration ) }
         {
-            const bool bAdded = SceneSubsystemRegistry::registerEntry( _pRegistration );
-            SW_ASSERT( bAdded );
-            (void)bAdded;
+            SW_ASSERT( _binding.isActive() );
         }
-        ~ScopedSubsystemRegistration() { SceneSubsystemRegistry::unregisterEntry( _pRegistration ); }
     };
 
     SceneSubsystemRegistration makeProbeLine( uint32 version )

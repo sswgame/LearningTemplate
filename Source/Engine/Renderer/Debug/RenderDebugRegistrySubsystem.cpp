@@ -322,14 +322,9 @@ namespace sw
         return pFactory != nullptr ? pFactory->_pCreate() : nullptr;
     }
 
-    bool IRenderDebugChecks::attach( const Factory* pFactory )
+    Subscription IRenderDebugChecks::subscribe( const Factory* pFactory )
     {
-        return RenderDebugRegistryInternal::getDebugChecksSlot().setLogged( pFactory, "Render debug checks", "RenderDebugChecks" ) == RegistrationResult::Added;
-    }
-
-    void IRenderDebugChecks::detach( const Factory* pFactory )
-    {
-        (void)RenderDebugRegistryInternal::getDebugChecksSlot().reset( pFactory );
+        return RenderDebugRegistryInternal::getDebugChecksSlot().bind( pFactory, "Render debug checks" );
     }
 
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( RenderDebugRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RenderDebugRegistrySubsystem ) );

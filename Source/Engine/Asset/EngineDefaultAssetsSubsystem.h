@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -50,12 +51,13 @@ namespace sw
         /** @brief @p moduleName 이 건 기본 설정을 칸에서 떼고 놓습니다. 모듈을 내리기 전에 부른다(값의 소멸 코드가 그 이미지에 있다). */
         void releaseDefaultSettings( string_view moduleName );
 
-        /** @brief 읽어 칸에 건 기본 설정 하나입니다. */
+        /** @brief 읽어 칸에 건 기본 설정 하나입니다. 지우면 칸에서 떼고 값을 놓는다. */
         struct LoadedSettings
         {
             const EngineDefaultSettingsRegistrar* _pRegistrar;
             shared_ptr<const void>                _pValue;
             string                                _moduleName;
+            Subscription                          _binding; ///< 칸 걸기. 값보다 뒤에 두어 값을 놓기 전에 칸에서 뗀다
         };
         /** @brief 읽어 칸에 건 기본 설정들입니다(진단 · 테스트가 모두 읽었는지 본다). */
         const vector<LoadedSettings>& getLoadedSettings() const { return _listLoadedSettings; }

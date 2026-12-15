@@ -20,13 +20,8 @@ namespace sw
         return VoiceDecoderInternal::getSlot().get();
     }
 
-    bool IVoiceDecoder::attach( IVoiceDecoder* pDecoder )
+    Subscription IVoiceDecoder::subscribe( IVoiceDecoder* pDecoder )
     {
-        return VoiceDecoderInternal::getSlot().setLogged( pDecoder, "Voice decoder", "VoiceDecoder" ) == RegistrationResult::Added;
-    }
-
-    void IVoiceDecoder::detach( IVoiceDecoder* pDecoder )
-    {
-        (void)VoiceDecoderInternal::getSlot().reset( pDecoder );
+        return VoiceDecoderInternal::getSlot().bind( pDecoder, "Voice decoder" );
     }
 } // namespace sw
