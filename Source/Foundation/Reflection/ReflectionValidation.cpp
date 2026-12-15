@@ -373,13 +373,8 @@ namespace sw
         return ReflectionValidationInternal::getNameCheckSlot().getDevRequired();
     }
 
-    bool IPropertyNameCheck::attach( const IPropertyNameCheck* pCheck )
+    Subscription IPropertyNameCheck::subscribe( const IPropertyNameCheck* pCheck )
     {
-        return ReflectionValidationInternal::getNameCheckSlot().setLogged( pCheck, "Property name check", "PropertyNameCheck" ) == RegistrationResult::Added;
-    }
-
-    void IPropertyNameCheck::detach( const IPropertyNameCheck* pCheck )
-    {
-        (void)ReflectionValidationInternal::getNameCheckSlot().reset( pCheck );
+        return ReflectionValidationInternal::getNameCheckSlot().bind( pCheck, "Property name check" );
     }
 } // namespace sw

@@ -151,8 +151,10 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
     TickBatchRegistrySubsystem::Entry moverEntry{ &TickModeMoverTestComponent::StaticType, &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange,
                                                   TickMode::Batch };
     TickBatchRegistrySubsystem::Entry mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
-    SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( moverEntry ) );
-    SW_REQUIRE_TRUE( tickBatchRegistry.registerEntry( mainEntry ) );
+    const Subscription                moverBinding = tickBatchRegistry.subscribeEntry( moverEntry ); // 함수 끝(씬이 사라진 뒤)에 등록을 지운다
+    const Subscription                mainBinding  = tickBatchRegistry.subscribeEntry( mainEntry );
+    SW_REQUIRE_TRUE( moverBinding.isActive() );
+    SW_REQUIRE_TRUE( mainBinding.isActive() );
 
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
     services._pTickBatchRegistry   = &tickBatchRegistry;
@@ -185,8 +187,6 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         reference.run( 6 );
         SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
     }
-    tickBatchRegistry.unregisterEntry( mainEntry );
-    tickBatchRegistry.unregisterEntry( moverEntry );
 }
 
 /**
@@ -232,13 +232,21 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
     SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
-    SW_EXPECT_TRUE( registry.registerEntry( declared ) );
+    Subscription declaredBinding = registry.subscribeEntry( declared );
+    SW_EXPECT_TRUE( declaredBinding.isActive() );
+    const uint32 generationAfterAdd = registry.getGeneration();
 
     TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
     SW_EXPECT_TRUE( inherited._bInheritsTick );
-    SW_EXPECT_FALSE( registry.registerEntry( inherited ) );
+    SW_EXPECT_FALSE( registry.subscribeEntry( inherited ).isActive() );
+    SW_EXPECT_FALSE( registry.subscribeEntry( declared ).isActive() ); // 이미 오른 줄은 먼저 받은 구독이 쥔다
     SW_EXPECT_EQUAL( 1u, registry.getRegisteredCount() );
-    registry.unregisterEntry( declared );
+    SW_EXPECT_EQUAL( generationAfterAdd, registry.getGeneration() );
+
+    // 구독을 풀면 그 줄이 빠지고 세대가 오른다(일괄 목록이 다시 지어진다).
+    declaredBinding.reset();
+    SW_EXPECT_EQUAL( 0u, registry.getRegisteredCount() );
+    SW_EXPECT_TRUE( registry.getGeneration() != generationAfterAdd );
 }
 
 SW_TEST_CASE( TickModesTest, DeferredQueueMergesThreadBuffersByKey )

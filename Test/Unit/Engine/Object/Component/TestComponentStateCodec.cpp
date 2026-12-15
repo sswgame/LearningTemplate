@@ -195,12 +195,12 @@ SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     const ComponentStateCodec first  = ComponentStateCodecTestUtil::makeCodec();
     const ComponentStateCodec second = ComponentStateCodecTestUtil::makeCodec();
-    SW_EXPECT_TRUE( NamedEntryRegistry<ComponentStateCodec>::registerEntry( &first ) );
-    SW_EXPECT_FALSE( NamedEntryRegistry<ComponentStateCodec>::registerEntry( &second ) );
+    const Subscription        firstBinding = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &first );
+    SW_EXPECT_TRUE( firstBinding.isActive() );
+    SW_EXPECT_FALSE( NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &second ).isActive() );
     SW_EXPECT_TRUE( ComponentStateCodec::getEntries().findByName( ComponentStateCodecTestUtil::kProbeName ) == &first );
     SW_EXPECT_TRUE( ComponentStateCodec::add( &second ) ); // 게임 인스턴스 길은 이름 없이 올라 겹침을 보지 않는다
     ComponentStateCodec::remove( &second );
-    NamedEntryRegistry<ComponentStateCodec>::unregisterEntry( &first );
 }
 
 SW_TEST_FILE_END()

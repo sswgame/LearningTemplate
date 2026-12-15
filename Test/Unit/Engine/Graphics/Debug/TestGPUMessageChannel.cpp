@@ -136,7 +136,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
         "test.hlsl"
     };
     SW_EXPECT_FALSE( mismatched.isConsistent() );
-    SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::registerEntry( &mismatched ) );
+    SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &mismatched ).isActive() );
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90003u ) == nullptr );
 }
 
@@ -156,7 +156,8 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
         { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
-    SW_EXPECT_TRUE( NamedEntryRegistry<GPUMessageFormat>::registerEntry( &added ) );
+    Subscription addedBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &added );
+    SW_EXPECT_TRUE( addedBinding.isActive() );
     SW_EXPECT_EQUAL( before + 1u, GPUMessageFormat::getRegisteredCount() );
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
 
@@ -168,14 +169,15 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
         { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
-    SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::registerEntry( &duplicate ) );
+    {
+        const Subscription duplicateBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &duplicate );
+        SW_EXPECT_FALSE( duplicateBinding.isActive() );
+        SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
+    }
+    // 거절된 둘째의 구독이 풀려도 먼저 것은 남는다(같은 이름의 다른 객체는 건드리지 않는다).
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
 
-    // 거절된 둘째를 빼도 먼저 것은 남는다(같은 이름의 다른 객체는 건드리지 않는다).
-    NamedEntryRegistry<GPUMessageFormat>::unregisterEntry( &duplicate );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-
-    NamedEntryRegistry<GPUMessageFormat>::unregisterEntry( &added );
+    addedBinding.reset();
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == nullptr );
     SW_EXPECT_EQUAL( before, GPUMessageFormat::getRegisteredCount() );
 }

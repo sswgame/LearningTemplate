@@ -86,10 +86,12 @@ namespace sw
         // Subsystem — 세울 것이 없다(줄은 모듈을 올리는 길이 붙인다).
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 줄 하나를 등록합니다. 세대를 올립니다. 같은 함수의 줄이 둘 오를 수 있으며(정적 등록자와 테스트의 지역 줄), 각자 자기 줄만 지웁니다. 타입이 비었거나 Batch 줄의 함수가 비었으면 false 입니다. */
-        [[nodiscard]] bool registerEntry( Entry& entry ) SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 자기 줄의 등록을 지웁니다(모듈 해제). 오르지 않은 줄이면 아무것도 하지 않습니다. 세대를 올립니다. */
-        void unregisterEntry( Entry& entry ) SW_EXCLUDES_LOCK( _mutex );
+        /**
+         * @brief 줄 하나를 등록하고 그 등록을 소유하는 구독을 돌려줍니다. 올리면 세대를 올립니다. 구독이 풀리면 그 줄만 지우고 세대를 올립니다(모듈 해제).
+         * @details 같은 함수의 줄이 둘 오를 수 있다(정적 등록자와 테스트의 지역 줄). 물려받은 줄 · 타입이 빈 줄 · 함수가 빈 Batch 줄 · 이미 오른 줄이면 빈 구독입니다.
+         *          구독은 잠금 밖에서 푼다(해제가 `_mutex` 를 잡는다).
+         */
+        [[nodiscard]] Subscription subscribeEntry( Entry& entry ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief @p pType 컴포넌트의 모드과 일괄 함수입니다. 나중에 오른 줄이 먼저다(테스트의 지역 줄이 정적 등록을 덮는다).
          * @details 함수는 정확히 @p pType 의 줄에서만 온다. 모드는 @p pType 부터 조상으로 올라가 처음 등록된 타입의 것이고, 아무도 없으면 Batch 다.
@@ -101,9 +103,15 @@ namespace sw
         uint32 getRegisteredCount() SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutex                              _mutex;
-        RegistrationList<Entry> _listEntry SW_GUARDED_BY( _mutex ){ "TickBatchRegistrySubsystem" };
-        atomic<uint32>                     _generation{ 0 };
+        /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 줄을 빼고, 뺐으면 세대를 올린다. */
+        void releaseEntry( Entry* pEntry ) SW_EXCLUDES_LOCK( _mutex );
+
+    private:
+        mutex          _mutex;
+        atomic<uint32> _generation{ 0 };
+        /** @brief 등록 줄입니다. 해제가 `_mutex` · `_generation` 을 쓰므로 그 둘보다 뒤에 두어 먼저 닫는다. */
+        RegistrationList<Entry> _listEntry SW_GUARDED_BY( _mutex ){ "TickBatchRegistrySubsystem",
+                                                                    SW_DELEGATE_METHOD( RegistrationList<Entry>::ReleaseFunction, &TickBatchRegistrySubsystem::releaseEntry, this ) };
 
         SW_SUBSYSTEM_SLOT( TickBatchRegistrySubsystem, Required );
     };

@@ -433,10 +433,13 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     const ActionRegistrar    firstAction{ &s_firstAction };
-    SW_EXPECT_FALSE( ActionRegistry::registerEntry( &s_secondAction ) ); // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다 — 손으로 올린다
-    SW_EXPECT_TRUE( ActionRegistry::find( "Test.Duplicate" ) == &s_firstAction );
-    SW_EXPECT_FALSE( ActionRegistry::isRegistered( &s_secondAction ) );
-    ActionRegistry::unregisterEntry( &s_secondAction );
+    {
+        // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다. 손으로 올린다
+        const Subscription secondBinding = ActionRegistry::subscribeEntry( &s_secondAction );
+        SW_EXPECT_FALSE( secondBinding.isActive() );
+        SW_EXPECT_TRUE( ActionRegistry::find( "Test.Duplicate" ) == &s_firstAction );
+        SW_EXPECT_FALSE( ActionRegistry::isRegistered( &s_secondAction ) );
+    } // 거절된 구독은 빈 구독이라 풀려도 먼저 것을 건드리지 않는다
     SW_EXPECT_TRUE( ActionRegistry::isRegistered( &s_firstAction ) );
 
     static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };

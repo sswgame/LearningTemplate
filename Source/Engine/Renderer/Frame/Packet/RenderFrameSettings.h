@@ -87,14 +87,12 @@ namespace sw
          * @details 패킷을 짓기 시작할 때(`RenderPacketBuilder::beginPacket`)와 렌더러 기동(`FrameRendererSubsystem`) 때 부른다.
          */
         [[nodiscard]] SW_API static RenderFrameSettings capture();
-        /** @brief 덮는 함수를 붙입니다. 이미 붙어 있으면 false 이고 오류를 남깁니다. */
-        [[nodiscard]] SW_API static bool registerOverride( RenderFrameSettingsOverride settingsOverride );
-        /** @brief @p settingsOverride 가 붙어 있으면 뗍니다. */
-        SW_API static void unregisterOverride( RenderFrameSettingsOverride settingsOverride );
+        /** @brief 덮는 함수를 붙이고 그 붙임을 소유하는 구독을 돌려줍니다. 이미 붙어 있으면 오류를 남기고 빈 구독입니다. */
+        [[nodiscard]] SW_API static Subscription subscribeOverride( RenderFrameSettingsOverride settingsOverride );
     };
 
     /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( RenderFrameSettingsOverrideRegistrar, RenderFrameSettingsOverride, &RenderFrameSettings::registerOverride, &RenderFrameSettings::unregisterOverride );
+    SW_DEFINE_STATIC_REGISTRAR( RenderFrameSettingsOverrideRegistrar, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
 } // namespace sw
 
 /**

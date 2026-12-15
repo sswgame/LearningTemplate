@@ -37,14 +37,18 @@ namespace
         TickBatchRegistrySubsystem::Entry  _intervalEntry{ makeDeclaredTickEntry<TickIntervalTestComponent, kIntervalBatchScopeName>() };
         TickBatchRegistrySubsystem::Entry  _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
         GameObjectManager                  _manager;
+        Subscription                       _intervalBinding; ///< 매니저보다 뒤에 두어 매니저보다 먼저 등록을 지운다
+        Subscription                       _mainBinding;
         vector<TickIntervalTestComponent*> _listComponent;
         uint32                             _frame = 0;
 
         TickIntervalRig( bool bBatchPath, bool bMainMode )
             : _manager{ makeServices( _batchRegistry ) }
+            , _intervalBinding{ _batchRegistry.subscribeEntry( _intervalEntry ) }
+            , _mainBinding{ _batchRegistry.subscribeEntry( _mainEntry ) }
         {
-            SW_EXPECT_TRUE( _batchRegistry.registerEntry( _intervalEntry ) );
-            SW_EXPECT_TRUE( _batchRegistry.registerEntry( _mainEntry ) );
+            SW_EXPECT_TRUE( _intervalBinding.isActive() );
+            SW_EXPECT_TRUE( _mainBinding.isActive() );
             _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
             for ( uint32 index = 0; index < kObjectCount; ++index )
             {
@@ -56,12 +60,6 @@ namespace
                 _listComponent.push_back( pComponent );
             }
             _manager.beginPlay();
-        }
-
-        ~TickIntervalRig()
-        {
-            _batchRegistry.unregisterEntry( _intervalEntry );
-            _batchRegistry.unregisterEntry( _mainEntry );
         }
 
         TickIntervalRig( const TickIntervalRig& )            = delete;

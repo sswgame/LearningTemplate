@@ -47,17 +47,11 @@ namespace sw
         getPublishedPolicy().store( policy, std::memory_order_release );
     }
 
-    bool RenderDiagnostics::registerProvider( RenderDiagnosticsProvider provider )
+    Subscription RenderDiagnostics::subscribeProvider( RenderDiagnosticsProvider provider )
     {
-        const bool bAdded = getProviderSlot().setLogged( provider, "Render diagnostics provider", "RenderDiagnosticsProvider" ) == RegistrationResult::Added;
-        if ( bAdded )
+        Subscription binding = getProviderSlot().bind( provider, "Render diagnostics provider" );
+        if ( binding.isActive() )
             publish(); // 기동 전 읽기가 채우는 쪽의 값을 보게 한다(명령줄 값은 엔진이 기동에서 다시 내보낸다)
-        return bAdded;
-    }
-
-    void RenderDiagnostics::unregisterProvider( RenderDiagnosticsProvider provider )
-    {
-        if ( getProviderSlot().reset( provider ) )
-            getPublishedPolicy().store( RenderDiagnosticsPolicy{}, std::memory_order_release ); // 떼인 쪽의 값을 남기지 않는다 — 기본값으로
+        return binding;
     }
 } // namespace sw
