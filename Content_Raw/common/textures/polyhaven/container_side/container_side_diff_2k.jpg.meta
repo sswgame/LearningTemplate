@@ -1,6 +1,6 @@
 <AssetMeta _guid="2df5f18ba88e8c15bcd87aed99143a2e" _source="container_side_diff_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="62f812b88026f397d0b0f05f0c9c197d" />

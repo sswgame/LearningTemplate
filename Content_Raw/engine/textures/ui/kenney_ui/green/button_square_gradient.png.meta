@@ -1,6 +1,6 @@
 <AssetMeta _guid="588153a6b7b5a78bbaacfedd1873cacf" _source="button_square_gradient.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="b9e3722d0df516005c27effc7ae371d5" />

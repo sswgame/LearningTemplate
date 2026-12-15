@@ -1,6 +1,6 @@
 <AssetMeta _guid="1fef8e0b208cb4cb42582803c309df16" _source="mark_exclamation_pointer_b.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="279cd0302b0d2fd9ef3371220ab05b41" />

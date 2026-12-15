@@ -1,7 +1,7 @@
 <AssetMeta _guid="baa155fbc38a56d9bdb50dbace1f373e" _source="red_brick_rough.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Roughness""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""red_brick_normal.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;red_brick_normal.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="33b45258b228501801f2a72ae6dde89e" />

@@ -1,7 +1,7 @@
 <AssetMeta _guid="5d963377137b21524a6baa010da9662a" _source="asphalt_02_rough.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Roughness""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""asphalt_02_normal.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;asphalt_02_normal.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="8a3e356f9f61bbd203894597d7ef607a" />

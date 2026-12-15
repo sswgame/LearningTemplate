@@ -1,6 +1,6 @@
 <AssetMeta _guid="d33c08f9b38ccdbea517ddc97d89a3a8" _source="slash_03.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="7b968285940b1d5e1d00ae0583416a89" />

@@ -1,7 +1,7 @@
 <AssetMeta _guid="f367a45a1ebafa5bfd337e902c8032d5" _source="t_regular_male_roughness.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Roughness""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""t_regular_male_normal.png""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_regular_male_normal.png&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

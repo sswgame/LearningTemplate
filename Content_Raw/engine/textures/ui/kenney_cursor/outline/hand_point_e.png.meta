@@ -1,6 +1,6 @@
 <AssetMeta _guid="4c8519d35a542125022e4e0ace6d6016" _source="hand_point_e.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="6f3230af06d3400c8502a0ff51341746" />

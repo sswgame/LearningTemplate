@@ -1,6 +1,6 @@
 <AssetMeta _guid="25f477aa36eea0be32b871353efcbdda" _source="playstation_stick_l_up.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="61438cd802ff913bb11abd2857711d16" />

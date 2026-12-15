@@ -1,6 +1,6 @@
 <AssetMeta _guid="a45c1bf18ea25656e8552422eca77eb5" _source="bark_normaltree.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

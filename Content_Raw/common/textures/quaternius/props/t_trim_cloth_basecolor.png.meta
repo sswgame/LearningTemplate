@@ -1,6 +1,6 @@
 <AssetMeta _guid="47715d9692a297d27d1a16c30c0866d5" _source="t_trim_cloth_basecolor.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

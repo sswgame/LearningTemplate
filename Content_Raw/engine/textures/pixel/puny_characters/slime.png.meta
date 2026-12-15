@@ -1,6 +1,6 @@
 <AssetMeta _guid="07d1c943fe463ccb54939bf7c6a2eb84" _source="slime.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""PixelArt""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="4812be15dd4b4ca8ed2f810093c87642" />

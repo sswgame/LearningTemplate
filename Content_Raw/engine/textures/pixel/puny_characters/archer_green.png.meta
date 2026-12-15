@@ -1,6 +1,6 @@
 <AssetMeta _guid="e8a60df08131e5fc29469c5b71e10549" _source="archer_green.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""PixelArt""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="131944d5ea8dbd1442fdd92f922277e8" />

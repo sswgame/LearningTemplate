@@ -1,6 +1,6 @@
 <AssetMeta _guid="aeccde4d5e326bf2e1408fadabbc623c" _source="metal_plate_normal.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Normal""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f3b10bd63e155010137ee7685654e062" />

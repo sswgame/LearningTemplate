@@ -1,6 +1,6 @@
 <AssetMeta _guid="9226a71ccb114fcdd01cabfa2c203cd9" _source="button_round_depth_gloss.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="097896773b28c4b327dc075a1ffce573" />

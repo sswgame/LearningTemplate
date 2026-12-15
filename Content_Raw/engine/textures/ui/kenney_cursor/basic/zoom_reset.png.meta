@@ -1,6 +1,6 @@
 <AssetMeta _guid="2ba18032c4bd975abe65997807856740" _source="zoom_reset.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="0943db16ee17f54ea7d62714b6fd231b" />

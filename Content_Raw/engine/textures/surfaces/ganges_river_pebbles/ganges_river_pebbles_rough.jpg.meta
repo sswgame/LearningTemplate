@@ -1,7 +1,7 @@
 <AssetMeta _guid="49fadc5b4faa2c26282e6b8776049e71" _source="ganges_river_pebbles_rough.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Roughness""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""ganges_river_pebbles_normal.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;ganges_river_pebbles_normal.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="a8326a38f0e41d45b13d5a5a09acc778" />

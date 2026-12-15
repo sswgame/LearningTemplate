@@ -1,6 +1,6 @@
 <AssetMeta _guid="e50987b3881829f597b9de907f1c7c0a" _source="brown_mud_leaves_01_albedo.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="10914b9991d26e39a108766518682b33" />

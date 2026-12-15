@@ -1,6 +1,6 @@
 <AssetMeta _guid="4f743d390e79c4a34644966f1a882ac6" _source="dungeon_colormap.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="generateMips" _value="false" />
 	</_listImportOverride>
 	<_listOutput>

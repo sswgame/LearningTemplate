@@ -1,6 +1,6 @@
 <AssetMeta _guid="ec5edbedd0af15e46eed1bbccc5feca7" _source="t_regular_female_dark_basecolor.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

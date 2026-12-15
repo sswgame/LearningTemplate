@@ -1,7 +1,8 @@
 <AssetMeta _guid="0081b433b3c24398cdd2389753a45f51" _source="concrete_floor_worn_001_arm_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""ORM""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""concrete_floor_worn_001_nor_gl_2k.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource"
+		                     _value="&quot;&quot;concrete_floor_worn_001_nor_gl_2k.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="481ca81d63cb83e9fe3876f845a7fe69" />

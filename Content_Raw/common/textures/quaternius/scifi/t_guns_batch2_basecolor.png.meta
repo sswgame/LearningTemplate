@@ -1,6 +1,6 @@
 <AssetMeta _guid="f7dd09434e513ec804da25b5928920b5" _source="t_guns_batch2_basecolor.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

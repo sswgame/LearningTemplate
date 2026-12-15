@@ -1,6 +1,6 @@
 <AssetMeta _guid="1ac2b8ca53ced4a9675d476faf41bc50" _source="tool_pickaxe.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="aea28d465f04179e5ec249b44976dcf7" />

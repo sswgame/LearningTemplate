@@ -1,7 +1,7 @@
 <AssetMeta _guid="92558947c83df0bddd7871f961868ec8" _source="t_trim_cloth_orm.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""ORM""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""t_trim_cloth_normal.png""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_trim_cloth_normal.png&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="3acc92ce3f47cce79b1bb0d60ae5e352" />

@@ -1,6 +1,6 @@
 <AssetMeta _guid="9a479d466629a167304f63136525e3cd" _source="pathrocks_diffuse.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

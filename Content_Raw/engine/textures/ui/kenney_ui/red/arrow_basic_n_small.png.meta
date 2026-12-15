@@ -1,6 +1,6 @@
 <AssetMeta _guid="ff2569222625205d716bec28e341f4f0" _source="arrow_basic_n_small.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="aafab7651acaf93f514577c4178ec8a6" />

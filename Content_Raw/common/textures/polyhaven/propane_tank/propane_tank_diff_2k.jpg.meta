@@ -1,6 +1,6 @@
 <AssetMeta _guid="feaad561748291b5781e91f1e11fe7f1" _source="propane_tank_diff_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="ce69eb162d567359a938db5c7f920e30" />

@@ -1,6 +1,6 @@
 <AssetMeta _guid="164885d554b9f34eb17217b29b2423f5" _source="suburban_colormap.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="generateMips" _value="false" />
 	</_listImportOverride>
 	<_listOutput>

@@ -1,7 +1,7 @@
 <AssetMeta _guid="68546bc742f3b45ffc1b19dccebe14fe" _source="container_side_arm_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""ORM""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""container_side_nor_gl_2k.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;container_side_nor_gl_2k.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="52ccfaf4aea95569b8eee798140efcfb" />

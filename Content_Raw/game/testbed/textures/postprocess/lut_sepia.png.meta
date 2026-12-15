@@ -1,6 +1,6 @@
 <AssetMeta _guid="6f2eba39229d530734e991796d4344c5" _source="lut_sepia.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""LUT""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;LUT&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f3b35f531321ec84ddb5d9374c0742a3" />

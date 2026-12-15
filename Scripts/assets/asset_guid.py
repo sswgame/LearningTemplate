@@ -385,22 +385,26 @@ def split_source(source: str) -> tuple[str, str] | None:
 
 def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_source: str = "", outputs: Outputs = (), remaps: Remaps = ()) -> str:
     """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 칸을 쓰지 않는다(`SkipIfEmpty`). `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
-    from xml.sax.saxutils import quoteattr  # 쓸 때만 — saxutils 는 urllib.request · http · email 까지 불러와 린트 assets 규칙의 import 를 키웠다
+    from assets.rewrite_localization import escape_xml, wrap_long_line   # 쓸 때만 — 린트 assets 규칙의 import 를 키우지 않는다
+
+    def quote_attribute(value: str) -> str:
+        return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
+
     address = split_source(old_source) if old_source else None
-    head =f"<AssetMeta _guid={quoteattr(guid)} _source={quoteattr((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
+    head =f"<AssetMeta _guid={quote_attribute(guid)} _source={quote_attribute((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
     if not overrides and not outputs and not remaps:
         return head + " />"
     blocks = ""
     if overrides:
-        items = "".join(f"\t\t<AssetImportOverride _key={quoteattr(key)} _value={quoteattr(value)} />\n" for key, value in overrides)
+        items = "".join(f"\t\t<AssetImportOverride _key={quote_attribute(key)} _value={quote_attribute(value)} />\n" for key, value in overrides)
         blocks += f"\t<_listImportOverride>\n{items}\t</_listImportOverride>\n"
     if outputs:
-        items = "".join(f"\t\t<AssetImportOutput _name={quoteattr(name)} _guid={quoteattr(output_guid)} />\n" for name, output_guid in outputs)
+        items = "".join(f"\t\t<AssetImportOutput _name={quote_attribute(name)} _guid={quote_attribute(output_guid)} />\n" for name, output_guid in outputs)
         blocks += f"\t<_listOutput>\n{items}\t</_listOutput>\n"
     if remaps:
-        items = "".join(f"\t\t<AssetMaterialRemap _slot={quoteattr(slot)} _material={quoteattr(material)} />\n" for slot, material in remaps)
+        items = "".join(f"\t\t<AssetMaterialRemap _slot={quote_attribute(slot)} _material={quote_attribute(material)} />\n" for slot, material in remaps)
         blocks += f"\t<_listMaterialRemap>\n{items}\t</_listMaterialRemap>\n"
-    return f"{head}>\n{blocks}</AssetMeta>"
+    return "\n".join(wrap_long_line(line) for line in f"{head}>\n{blocks}</AssetMeta>".split("\n"))
 
 
 def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:

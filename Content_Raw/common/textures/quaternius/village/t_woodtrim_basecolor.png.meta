@@ -1,6 +1,6 @@
 <AssetMeta _guid="c4eb4afafb309fb5d06209d2e91b4be7" _source="t_woodtrim_basecolor.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>

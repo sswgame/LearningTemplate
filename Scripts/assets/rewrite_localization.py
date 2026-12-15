@@ -65,7 +65,7 @@ def compute_source_hash(text: str) -> int:
     return value or 1
 
 
-def _escape(text: str, attribute: bool) -> str:
+def escape_xml(text: str, attribute: bool) -> str:
     """pugixml `text_output_escaped` 과 같다: 속성은 `"` 와 32 미만 글자를, 본문은 `>` 와 탭 · 줄바꿈 밖의 32 미만 글자를 더 바꾼다."""
     list_part = []
     for character in text:
@@ -85,7 +85,7 @@ def _escape(text: str, attribute: bool) -> str:
     return "".join(list_part)
 
 
-def _wrap_long_line(line: str) -> str:
+def wrap_long_line(line: str) -> str:
     """`wrapLongElementLines` 의 한 줄: 120 바이트를 넘고 속성이 둘 이상인 여는 태그는 첫 속성 뒤의 속성을 한 줄에 하나씩, 첫 속성 열에 맞춰 내린다."""
     indent_length = len(line) - len(line.lstrip("\t "))
     is_open_tag = line[indent_length:indent_length + 1] == "<" and line[indent_length + 1:indent_length + 2] not in ("/", "!", "?", "")
@@ -118,22 +118,22 @@ def _wrap_long_line(line: str) -> str:
 
 def write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
     """표 문서 하나의 글(머리 줄 없이). 항목은 (속성 목록, 출처 목록)이고 출처가 있으면 `<origins><item>` 자식을 단다."""
-    list_line = [f'<{root_name} culture="{_escape(culture, True)}">']
+    list_line = [f'<{root_name} culture="{escape_xml(culture, True)}">']
     if not list_entry:
         list_line.append("\t<entries />")
     else:
         list_line.append("\t<entries>")
         for list_attribute, list_origin in list_entry:
-            head = "\t\t<entry" + "".join(f' {name}="{_escape(value, True)}"' for name, value in list_attribute)
+            head = "\t\t<entry" + "".join(f' {name}="{escape_xml(value, True)}"' for name, value in list_attribute)
             if not list_origin:
                 list_line.append(head + " />")
                 continue
             list_line += [head + ">", "\t\t\t<origins>"]
-            list_line += [f"\t\t\t\t<item>{_escape(origin, False)}</item>" if origin else "\t\t\t\t<item />" for origin in list_origin]
+            list_line += [f"\t\t\t\t<item>{escape_xml(origin, False)}</item>" if origin else "\t\t\t\t<item />" for origin in list_origin]
             list_line += ["\t\t\t</origins>", "\t\t</entry>"]
         list_line.append("\t</entries>")
     list_line.append(f"</{root_name}>")
-    return "".join(_wrap_long_line(line) + "\n" for line in list_line)
+    return "".join(wrap_long_line(line) + "\n" for line in list_line)
 
 
 def _split_header(path: Path) -> tuple[str, ElementTree.Element]:

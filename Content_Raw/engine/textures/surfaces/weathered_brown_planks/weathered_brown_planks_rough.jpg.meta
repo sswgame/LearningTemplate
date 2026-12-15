@@ -1,7 +1,8 @@
 <AssetMeta _guid="477103bf21b7a9287789a017f29508f7" _source="weathered_brown_planks_rough.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Roughness""' />
-		<AssetImportOverride _key="normalRoughnessSource" _value='""weathered_brown_planks_normal.jpg""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
+		<AssetImportOverride _key="normalRoughnessSource"
+		                     _value="&quot;&quot;weathered_brown_planks_normal.jpg&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="d343f45c1fd37be02471cce5ace69b5c" />

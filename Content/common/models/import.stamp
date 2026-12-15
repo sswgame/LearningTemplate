@@ -1,6 +1,6 @@
 SWMODELIMPORT 0
 < raw/common/models
-c0ba012b83c9c388 875eb18b7b3e239e kaykit/knight.glb
+f3c58b5d7af12356 875eb18b7b3e239e kaykit/knight.glb
 @ raw/common/models/kaykit/knight.clips.json
 5c999810a36ed890 8c90cbfddc361d8a kaykit/knight_cape_chain.glb
 @ raw/common/models/kaykit/knight_cape_chain.clips.json
@@ -10,19 +10,19 @@ af05a34a81554eb4 b2cf32597a5cf0a4 kaykit/knight_merge_shield_round.glb
 @ raw/common/models/kaykit/knight_merge_shield_round.clips.json
 2cf1b529f73975ae 553a9547b4382b16 kaykit/knight_merge_sword.glb
 @ raw/common/models/kaykit/knight_merge_sword.clips.json
-023743f51f0213f3 48c48fc64dcec3ae kaykit/rogue.glb
+91db5ee80ba03517 48c48fc64dcec3ae kaykit/rogue.glb
 @ raw/common/models/kaykit/rogue.clips.json
-1cc07598cd48797d c2c86eb032f92ff6 kaykit/skeleton_axe.glb
+f4614f82a3fc8481 c2c86eb032f92ff6 kaykit/skeleton_axe.glb
 @ raw/common/models/kaykit/skeleton_axe.clips.json
-a432916d26cd2df3 d662de8d5bc49493 kaykit/skeleton_blade.glb
+b8df7dbe4a7bb317 d662de8d5bc49493 kaykit/skeleton_blade.glb
 @ raw/common/models/kaykit/skeleton_blade.clips.json
-b6cc475b3d41b14c 8bf113683fd6db6f kaykit/skeleton_minion.glb
+e15a1acf895ca672 8bf113683fd6db6f kaykit/skeleton_minion.glb
 @ raw/common/models/kaykit/skeleton_minion.clips.json
-c9ffdafb43cec7e6 ceac6ec18f1ac7b6 kaykit/skeleton_rogue.glb
+66f6921116085094 ceac6ec18f1ac7b6 kaykit/skeleton_rogue.glb
 @ raw/common/models/kaykit/skeleton_rogue.clips.json
-d94be70376b8a10c 2e66c1a41c1c77d2 kaykit/skeleton_shield_small_a.glb
+00bd24f79c93cb32 2e66c1a41c1c77d2 kaykit/skeleton_shield_small_a.glb
 @ raw/common/models/kaykit/skeleton_shield_small_a.clips.json
-44a0cdd948daa19c d40f2001cd1c739e kaykit/skeleton_warrior.glb
+7f6c949c9bf7c6a2 d40f2001cd1c739e kaykit/skeleton_warrior.glb
 @ raw/common/models/kaykit/skeleton_warrior.clips.json
 dd491959a07b2b26 8527f98a511dbe50 kaykit/ubc_cape_chain.glb
 @ raw/common/models/kaykit/ubc_cape_chain.clips.json

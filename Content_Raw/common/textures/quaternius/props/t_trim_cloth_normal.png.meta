@@ -1,6 +1,6 @@
 <AssetMeta _guid="e66e850c9edab912825de2fa1829d566" _source="t_trim_cloth_normal.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Normal""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="245d6893a4ee5a72da3f4f9603e537d9" />

@@ -1,6 +1,6 @@
 <AssetMeta _guid="2ccb242684dd2d67ba005ddbec0c6956" _source="tool_watering_can.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="b650398acbceb88bac78ec9746855444" />

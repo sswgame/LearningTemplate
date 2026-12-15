@@ -1,6 +1,6 @@
 <AssetMeta _guid="49f6d51bb6a6e576db4df296ec58e3e2" _source="gauntlet_default.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""UI""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="cb607936c964234ca3bda427a2b80557" />

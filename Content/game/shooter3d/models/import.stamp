@@ -1,40 +1,40 @@
 SWMODELIMPORT 0
 < raw/game/shooter3d/models
-2b9c9fc191ca3b89 8e9350436131c6b6 kaykit_dungeon/barrel_large.glb
+716ae6d67f53ff55 8e9350436131c6b6 kaykit_dungeon/barrel_large.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrel_large.clips.json
-1dc5dbaac3d45b71 558f1738c29cee00 kaykit_dungeon/barrel_small.glb
+1a4720162401088d 558f1738c29cee00 kaykit_dungeon/barrel_small.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrel_small.clips.json
-79c66bd7682b4e2c 3f469a41e9c99150 kaykit_dungeon/barrier.glb
+a7a7d01947bff352 3f469a41e9c99150 kaykit_dungeon/barrier.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrier.clips.json
-dca4931474c16a80 73cb84a18daf63e7 kaykit_dungeon/barrier_column.glb
+0ff35969fd1c779e 73cb84a18daf63e7 kaykit_dungeon/barrier_column.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrier_column.clips.json
-410c9cdf27dd9b99 138bd462f21f7d42 kaykit_dungeon/barrier_corner.glb
+f1164c53668be905 138bd462f21f7d42 kaykit_dungeon/barrier_corner.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrier_corner.clips.json
-88fd6b0c20a7eb40 02ddfa696bbba64c kaykit_dungeon/barrier_half.glb
+c1c43c11cb33355e 02ddfa696bbba64c kaykit_dungeon/barrier_half.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/barrier_half.clips.json
-f8f0a1e163afcbfd 0449cca55c4d2580 kaykit_dungeon/box_large.glb
+f2a466db3066a801 0449cca55c4d2580 kaykit_dungeon/box_large.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/box_large.clips.json
-3ac18dfb0d591929 392ec345fb3c9aae kaykit_dungeon/box_small.glb
+b408124ab8edc775 392ec345fb3c9aae kaykit_dungeon/box_small.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/box_small.clips.json
-a298ae68d8f5cc37 7fdeca0d8465b695 kaykit_dungeon/column.glb
+d64d2e8382ec3d13 7fdeca0d8465b695 kaykit_dungeon/column.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/column.clips.json
-491eb5864f84215d 185cdc1a600f7c18 kaykit_dungeon/crates_stacked.glb
+f5feb867058b96e1 185cdc1a600f7c18 kaykit_dungeon/crates_stacked.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/crates_stacked.clips.json
-fb4586ad3f6087ff cfa19c91512c93af kaykit_dungeon/floor_tile_large.glb
+d8c08beea0b628ab cfa19c91512c93af kaykit_dungeon/floor_tile_large.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/floor_tile_large.clips.json
-b6d7d2aa1e77dfed 9259f7418ee71cbd kaykit_dungeon/floor_tile_small.glb
+eb34c3af0b387c91 9259f7418ee71cbd kaykit_dungeon/floor_tile_small.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/floor_tile_small.clips.json
-e41907c4a1dc66ac b8ec5ce6bae54eab kaykit_dungeon/keg.glb
+a9419154d57638d2 b8ec5ce6bae54eab kaykit_dungeon/keg.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/keg.clips.json
-543b1f894252138d 3d35ff1258d0b53c kaykit_dungeon/pillar.glb
+7d22cea143dabcb1 3d35ff1258d0b53c kaykit_dungeon/pillar.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/pillar.clips.json
-654dccbb68cabfe2 36d6ff87a02ef324 kaykit_dungeon/wall.glb
+ba8d38deea94f198 36d6ff87a02ef324 kaykit_dungeon/wall.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/wall.clips.json
-6342907e41ca3730 b9fffb805304a2d1 kaykit_dungeon/wall_broken.glb
+9134dc5a01435a2e b9fffb805304a2d1 kaykit_dungeon/wall_broken.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/wall_broken.clips.json
-b51b1536f3757151 cff3b1c2573762e6 kaykit_dungeon/wall_corner.glb
+8c9b9e7f1f8461ed cff3b1c2573762e6 kaykit_dungeon/wall_corner.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/wall_corner.clips.json
-0734cd15d43d6425 ee7380cee3857463 kaykit_dungeon/wall_doorway.glb
+83ff720a51d91159 ee7380cee3857463 kaykit_dungeon/wall_doorway.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/wall_doorway.clips.json
-c60e0c62c2fae58d 94e802d7b8cc624f kaykit_dungeon/wall_half.glb
+02e09931f805a2b1 94e802d7b8cc624f kaykit_dungeon/wall_half.glb
 @ raw/game/shooter3d/models/kaykit_dungeon/wall_half.clips.json

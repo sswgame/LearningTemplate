@@ -1,6 +1,6 @@
 <AssetMeta _guid="480724021c88b94ca35adb12b165303e" _source="t_eye_brown.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value='""Color""' />
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
 	</_listImportOverride>
 	<_listOutput>
