@@ -16,6 +16,7 @@
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -451,7 +452,7 @@ namespace sw
     {
         if ( initialize() == false )
             return SubsystemInitResult::Failed;
-        // 쿠킹(씬 · 팩)은 배포 구성에서도 소스를 읽는다 — 팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다.
+        // 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 베이크, 등록 줄의 `CommandletContent::Source`)과 에디터는 늘 소스를 읽는다. 팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다.
         // 개발 구성도 `-cooked-content` 면 배포와 같은 길(쿠킹한 팩만)을 읽는다 — 배포 읽기 경로를 배포 빌드 없이 돌려 본다.
         ContentSource source = kBuildContentSource;
         if ( engine::isEveryEngineSubsystemBound() )
@@ -462,10 +463,18 @@ namespace sw
                 bool bGiven = false;
                 return commandLine.getArgument( argument, bGiven ) && bGiven;
             };
-            const bool bCookGiven = isGiven( CommandLineArgument::COOK_SCENES ) || isGiven( CommandLineArgument::COOK_PACKS ) || isGiven( CommandLineArgument::COOK_ALL );
-            if ( bCookGiven )
+            // 에디터는 작업 줄이 아니다 — 원본 `raw/…` 를 임포트하고 `Content/` 에 쓰므로 같은 규칙을 여기서 함께 본다.
+            const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || isGiven( CommandLineArgument::ENABLE_EDITOR );
+            const bool bCookedGiven = isGiven( CommandLineArgument::COOKED_CONTENT );
+            if ( bReadsSource && bCookedGiven )
+            {
+                // 쿠킹본 정책에서는 원본 뿌리(`raw/…`)를 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.
+                SW_LOG_ERROR_ID( "AssetManager.CookedContentWithSourceTask", "-cooked-content 은 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이나 에디터와 함께 줄 수 없다 - 둘 중 하나만 준다" );
+                return SubsystemInitResult::Failed;
+            }
+            if ( bReadsSource )
                 source = ContentSource::Source;
-            else if ( isGiven( CommandLineArgument::COOKED_CONTENT ) )
+            else if ( bCookedGiven )
                 source = ContentSource::Cooked;
         }
         // 쿠킹한 콘텐츠는 팩만 읽는다(낱개 파일을 읽지 않는다) — 마운트가 지면(패치 서명 · 사슬 분기 · 신뢰 키) 팩 0 개로 이어 가면 그 뒤 읽기가 모두 "없음" 이 된다.

@@ -14,7 +14,6 @@ namespace sw
     ObjectIDAllocatorSubsystem::ObjectIDAllocatorSubsystem()
         : _objectIDs{}
         , _componentIDs{}
-        , _objectNameInternCount{ 0 }
     {
     }
 

@@ -71,6 +71,17 @@ namespace sw
         Direct,     ///< 원본을 그대로 연다. 복사 · 모듈 폴더 감시 · 리로드가 없고, 작업이 끝날 때까지 원본 DLL 을 다시 링크할 수 없다(단위 테스트 · 쿠킹 · 도구. 언리얼 커맨드릿에 라이브 코딩이 없는 것과 같다)
     };
 
+    /**
+     * @brief 작업이 읽는 콘텐츠입니다. 콘텐츠 정책은 에셋 매니저가 기동 때 이 값으로 고른다(`CommandletRegistration::findRequiredContent`).
+     * @details 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이 쿠킹본 정책(`-cooked-content`)에서 돌면 원본 뿌리(`raw/…`)를 못 읽고 템플릿 · 입력을 팩의 사본에서 읽는다.
+     *          그래서 둘을 함께 주면 기동이 멈춘다(언리얼 커맨드릿도 쿠킹 데이터로 돌지 않는다).
+     */
+    enum class CommandletContent : uint8
+    {
+        Any,    ///< 콘텐츠 정책을 묻지 않는다(도움말 · 단위 테스트 · 문서 · 자식 App 을 띄우는 작업 · 팩만 다루는 작업)
+        Source, ///< 소스 트리를 읽는다. 청해지면 정책은 소스이고, 쿠킹본 정책과 함께 주면 기동이 멈춘다
+    };
+
     /** @brief 엔진 작업의 우선순위입니다(작을수록 먼저). 순서는 한 곳에서 읽히게 여기 둔다 — 새 작업은 사이 값을 고른다. */
     namespace CommandletPriority
     {
@@ -128,6 +139,7 @@ namespace sw
         CommandletHost _host;     ///< 도는 호스트 — 그 밖의 호스트에 청해지면 기동이 실패한다
         /** @brief 이 작업이 모듈을 여는 방법입니다. 작업이 띄운 자식 App 이 모듈을 다시 지을 수 있으면 `ShadowCopy` 다(원본을 쥔 부모가 자식의 링크를 막는다). */
         ModuleOpenMode            _moduleOpenMode;
+        CommandletContent         _content; ///< 이 작업이 읽는 콘텐츠
         CommandletRequestFunction _pIsRequested;
         CommandletRunFunction     _pRun;
 
@@ -153,6 +165,13 @@ namespace sw
         [[nodiscard]] static bool isAnyRequested( const CommandLine& commandLine );
         /** @brief 이 명령줄로 설 모듈 호스트의 여는 방법입니다. 청해진 작업 가운데 우선순위가 가장 앞선 것(`selectAndRun` 이 고를 것)의 값이고, 없으면 `ShadowCopy` 입니다. */
         [[nodiscard]] static ModuleOpenMode findModuleOpenMode( const CommandLine& commandLine );
+        /**
+         * @brief @p listRegistration 가운데 청해진 작업이 하나라도 소스를 읽으면 `Source`, 아니면 `Any` 입니다.
+         * @details 고른 하나만이 아니라 청해진 모두를 본다. 에디터 모듈 작업은 고른 작업과 따로 엔진이 선 뒤에 돈다(`EditorModuleCommandlet::runRequested`).
+         */
+        [[nodiscard]] static CommandletContent findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine );
+        /** @brief 등록된 작업으로 `findRequiredContent` 합니다. */
+        [[nodiscard]] static CommandletContent findRequiredContent( const CommandLine& commandLine );
     };
 } // namespace sw
 
@@ -167,7 +186,8 @@ namespace sw
  * @param priority 작을수록 먼저 고른다(`CommandletPriority`)
  * @param host `CommandletHost` 의 값 이름(`Client` · `DedicatedServer` · `Any`)
  * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
+ * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, pIsRequested, pRun )                                                                                                  \
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                                         \
     SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::CommandletHost::host, ::sw::ModuleOpenMode::moduleOpen, \
-                            pIsRequested, pRun )
+                            ::sw::CommandletContent::content, pIsRequested, pRun )

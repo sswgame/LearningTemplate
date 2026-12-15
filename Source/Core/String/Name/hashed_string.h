@@ -386,6 +386,19 @@ namespace sw
          */
         [[nodiscard]] static DeclaredNameTable* findDeclaredNameTable( uint32 domainKey ) noexcept;
 
+        /** @brief 풀의 이름 칸 수입니다. 다 차면 그 뒤의 새 이름이 모두 None 이 된다. */
+        static constexpr uint32 kCapacity = hashed_string::kChunkSize * hashed_string::kMaxChunks;
+        /** @brief 번호 이름(`Bullet_7`, 이름을 유일하게 만드는 쪽이 지은 것)이 풀에 새로 넣을 수 있는 수입니다. 나머지 1/4 은 에셋 경로 · 태그 · 프로퍼티 이름 몫이다. */
+        static constexpr uint32 kNumberedNameBudget = kCapacity / 4 * 3;
+        /**
+         * @brief 번호 이름 하나를 풀에 새로 넣겠다고 몫에서 셉니다. 몫이 찼으면 세지 않고 false 이고, 부르는 쪽이 멈춘다(언리얼 FNamePool 도 차면 멈춘다).
+         * @details 몫은 풀과 같이 프로세스에 하나이고 확인과 세기가 원자 연산 하나다. 오브젝트 id 공간(엔진 · 엔진 없는 매니저마다 하나)이 세면 공간마다 3/4 를 받아
+         *          합이 풀을 넘는다. 풀을 비우면 0 으로 돌아간다.
+         */
+        [[nodiscard]] static bool tryClaimNumberedName() noexcept;
+        /** @brief 번호 이름 몫에서 센 수입니다(진단 · 테스트). */
+        static uint32 getNumberedNameCount() noexcept;
+
         /**
          * @struct ScopedPoolMemoryTag
          * @brief 스코프 동안 이 스레드의 할당을 이름 풀의 태그(`MemoryTag::EngineMisc`)로 셉니다.
@@ -522,6 +535,7 @@ namespace sw
 
         HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[HashedStringPool::kMaxDeclaredNameTableCount];       ///< `HashedStringPool::findDeclaredNameTable`
         atomic<uint32>                      _arrDeclaredNameDomainKey[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
+        atomic<uint32>                      _numberedNameCount{ 0 };                                                   ///< `HashedStringPool::tryClaimNumberedName`
 
         /** @brief intern 테이블 생성자입니다(0번 청크와 미리 정의된 이름을 미리 적재합니다). */
         AllocationInfo()
@@ -581,6 +595,7 @@ namespace sw
                 _listLargeAllocation = vector<MemoryBlock>{};
 
                 _entryCount.store( 0, std::memory_order_release );
+                _numberedNameCount.store( 0, std::memory_order_release );
             }
             for ( HashedStringPool::DeclaredNameTable& table : _arrDeclaredNameTable )
             {

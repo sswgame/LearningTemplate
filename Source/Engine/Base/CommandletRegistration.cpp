@@ -18,6 +18,19 @@ namespace sw
             {
                 return ( static_cast<uint8>( host ) & static_cast<uint8>( thisHost ) ) != 0;
             }
+
+            /** @brief 등록된 줄을 등록 순서(우선순위 순)로 모읍니다. */
+            static vector<const CommandletRegistration*> collectEntries()
+            {
+                const RegistrationList<const CommandletRegistration>& registrations = CommandletRegistration::getEntries();
+                vector<const CommandletRegistration*>                 listTask;
+                listTask.reserve( registrations.getCount() );
+                for ( uint32 index = 0; index < registrations.getCount(); ++index )
+                {
+                    listTask.push_back( registrations.getAt( index ) );
+                }
+                return listTask;
+            }
         };
     } // namespace
 
@@ -92,13 +105,21 @@ namespace sw
 
     CommandletResult CommandletRegistration::runRequested( CommandletContext& context )
     {
-        const RegistrationList<const CommandletRegistration>& registrations = getEntries();
-        vector<const CommandletRegistration*>                 listTask;
-        listTask.reserve( registrations.getCount() );
-        for ( uint32 index = 0; index < registrations.getCount(); ++index )
+        return selectAndRun( CommandletInternal::collectEntries(), context, CommandletLeakBaseline::Capture );
+    }
+
+    CommandletContent CommandletRegistration::findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
+    {
+        for ( const CommandletRegistration* pTask : listRegistration )
         {
-            listTask.push_back( registrations.getAt( index ) );
+            if ( pTask->_content == CommandletContent::Source && pTask->_pIsRequested( commandLine ) )
+                return CommandletContent::Source;
         }
-        return selectAndRun( listTask, context, CommandletLeakBaseline::Capture );
+        return CommandletContent::Any;
+    }
+
+    CommandletContent CommandletRegistration::findRequiredContent( const CommandLine& commandLine )
+    {
+        return findRequiredContent( CommandletInternal::collectEntries(), commandLine );
     }
 } // namespace sw

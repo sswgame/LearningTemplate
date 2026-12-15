@@ -210,7 +210,7 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, &MaterialGraphCommandletInternal::isRequested, &MaterialGraphCommandletInternal::run );
+    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, Source, &MaterialGraphCommandletInternal::isRequested, &MaterialGraphCommandletInternal::run );
 
     bool MaterialGraphGeneratedPaths::makeGeneratedPaths( string_view graphID, MaterialGraphGeneratedPaths& outPaths )
     {

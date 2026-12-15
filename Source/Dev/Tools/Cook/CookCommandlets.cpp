@@ -439,8 +439,10 @@ namespace sw
     } // namespace
 
     // 서버가 돌지 않는 작업(셰이더 쿠킹 · 판정)도 여기서 올린다 — 서버에 주면 조용히 넘어가지 않고 거절된다(`CommandletHost::Client`).
-    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, Client, Direct, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
-    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, Client, Direct, &CookCommandletsInternal::isVerifyShadersRequested, &CookCommandletsInternal::runVerifyShadersTask );
-    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, Any, Direct, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
-    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, Any, Direct, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
+    // 쿠킹 · 셰이더 판정은 소스를 읽는다(팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다). 패치 만들기는 구운 팩끼리만 본다.
+    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, Client, Direct, Source, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
+    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, Client, Direct, Source, &CookCommandletsInternal::isVerifyShadersRequested,
+                   &CookCommandletsInternal::runVerifyShadersTask );
+    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, Any, Direct, Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
+    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, Any, Direct, Source, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
 } // namespace sw

@@ -46,7 +46,7 @@ namespace sw
     // 배포에도 있는 헤드리스 작업. 쿠킹 · 테스트 · 문서 · 에디터 모듈 작업 같은 개발 작업은 DevTools 가 자기 자리에서 올린다(`Dev/Tools/Cook/CookCommandlets.cpp` · `Dev/Tools/Diagnostics/DevCommandlets.cpp` ·
     // `Dev/Tools/Host/EditorModuleHeadlessSession.cpp`).
     using HeadlessInternal = HeadlessSubsystemInternal;
-    SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, Any, Direct, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
+    SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, Any, Direct, Any, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
 } // namespace sw
 
 namespace sw
