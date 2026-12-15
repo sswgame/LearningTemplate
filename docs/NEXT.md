@@ -5,17 +5,10 @@
 ## 00. 진행 중인 물결(2026-12-06)
 
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
-  - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
-  - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
+  - 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
 - Content 배치 재설계 남은 것(게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다.
 - 이름 판정 제거 남은 것(파일 · 이름 글로 종류나 동작을 짐작하는 코드를 선언으로 바꾼다):
-  - 게임 런타임: 2-9 외형 선택 파일의 "없음" 판정, 2-11 의도 트랙 kind(w-namegame).
-  - 파서: 5-1 파서 계약, 3-8 생성 FQN 상수, 4-4 의 `PROPERTY( HandRead )` 키(w-nameparser).
-  - ctest · 골든: 3-10 ctest 라벨 · 속성(`Test/Integration` CMake, `changed_tests.py` · `gpu_scope.py` · `linux_verify.py`), 4-6 `.golden.json` 에 시나리오 경로.
-  - 에셋 경로: 2-5 에셋 종류를 `AssetTypeRegistry` 로 묻기, 3-2 동반 경로, 4-3 도메인 판정.
-  - 카탈로그: 2-6 열거 글 사다리 6 파일, 4-4 손 이름 목록(HandRead 키 뒤).
-  - 애니메이션: 3-5 클립 이름과 경로, 3-6 리그 출력 핀 표, 4-4 의 `AnimationSet.cpp`.
-  - 작은 것: 2-8 언어 코드 죽은 줄, 2-12 `MeshModifierParamDef` 범위 종류, 3-4 `FrameRenderer` 클리어 색, 3-9 플랫폼 constexpr, 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨), 4-2 편집기 핸들.
+  - 카탈로그: 2-6 열거 글 사다리 6 파일, 4-4 손 이름 목록(`PROPERTY( HandRead )` 로 만든다. `AnimationSet.cpp` 포함).
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
 
@@ -24,7 +17,10 @@
 다. 최상위 이동(폴더별 병렬)
 
 라. 정적 등록 · 서브시스템 단일화
-- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 43 곳 · DelegateSlot 23 · MulticastDelegate 82 · SubscriptionList 115 · RegistrationSlot 19)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
+- 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다). 합치는 것은 셋이고 차례대로 한다.
+  1. 함께: (R1) 등록 결과를 `Subscription` 으로 돌려주는 꼴을 옛 꼴 옆에 세운다 — `RegistrationList` · `NamedEntryRegistry` · `RegistrationSlot` · `StaticRegistrar` · `ModuleEntryRegistrar`. (M) 모듈 알림 다섯 벌 가운데 `TypeRegistry` 의 셋과 `onModuleImagesChanged` 를 `ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase, … )` 하나로 옮긴다. (E) `EngineRegistrationList` 의 손 사슬 둘을 `RegistrationChain` 으로 바꾼다.
+  2. 사용처를 폴더별로 옮긴다(Core·Foundation / Engine / Game / Dev / Editor). `_bRegistered` 장부와 `attach`/`detach` 짝이 0 이 된다. 레지스트리가 자기 `mutex` 를 들면 구독은 잠금 밖에서 놓는다.
+  3. 옛 꼴을 지워 컴파일되지 않게 하고 CommonStructures 와 금지 이름 표를 갱신한다. 검증은 모듈 리로드 시나리오(`playreload` · `devfeaturereload`)와 종료 누수 0.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
@@ -57,7 +53,6 @@
 ## 3. 단일화
 
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
-- HousingLayout 류 배치 제외 칸을 찾는다.
 
 ## 4. 리플레이
 
