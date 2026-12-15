@@ -223,7 +223,12 @@ namespace sw
             using TPlain = std::remove_const_t<TInterface>;
             static_assert( std::is_base_of_v<Subsystem, std::remove_const_t<TOwner>>, "SubsystemCollection::exposeMember needs the owning subsystem" );
             Subsystem* const pOwner = findOwner( Hash::computeTypeKey<std::remove_const_t<TOwner>>() );
-            SW_ASSERT( pOwner == static_cast<const Subsystem*>( &owner ) );
+            // 단언만 두면 배포 구성에서 주인 없는 칸(빌린 칸)으로 걸려 주인이 지워진 뒤 매달린다. 모든 구성에서 멈춘다.
+            if ( pOwner != static_cast<const Subsystem*>( &owner ) )
+            {
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                return false; // 단언 가로채기를 건 테스트만 여기 닿는다
+            }
             if ( findOwnEntry( Hash::computeTypeKey<TPlain>() ) != nullptr || findOwnEntry( Hash::computeTypeKey<const TPlain>() ) != nullptr )
                 return false;
             return registerEntry( Hash::computeTypeKey<TInterface>(), const_cast<TPlain*>( &member ), pOwner, kModuleVisibilityOf<TPlain> );

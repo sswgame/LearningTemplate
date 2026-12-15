@@ -41,8 +41,10 @@ namespace sw
         _buildPolicy = policy;
         _listArgument.clear();
         _mapArgument.clear();
+        _mapPendingGlobal.clear();
         _listOriginalArgument.clear();
         _listParseError.clear();
+        _listStageGlobal.clear();
         _listArgument.reserve( kEnumCount<CommandLineArgument> );
 
 // 줄마다 단언을 펼치지 않고 함수 하나(`assertRegistrationOrder`)를 부른다 — 단언은 서식 버퍼를 지역에 두고, 최적화하지 않는 Debug 는 펼친 줄마다 따로 자리를 잡아

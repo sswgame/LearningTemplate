@@ -103,13 +103,19 @@ namespace sw
         /** @brief 실수 배율을 곱한 길이입니다(가장 가까운 나노초로 반올림). 정수 `operator*` 와 겹치지 않게 이름을 따로 둔다(`d * 2` 가 모호해진다). */
         [[nodiscard]] constexpr Duration scaledBy( float64 factor ) const noexcept { return fromUnits( static_cast<float64>( _nanoseconds ) * factor, 1 ); }
 
+        // 합 · 차 · 곱은 범위를 보지 않는다(int64 나노초는 약 292 년, 넘으면 부호 있는 넘침이다). 코드 안 상수와 시계 경과에만 쓰고, 바깥 데이터의 수는 범위를 보는
+        // `fromKeyUnit` 으로 받는다. 핫 경로(프레임 시간 · 시한 계산)라 포화 검사를 넣지 않는다.
         friend constexpr Duration operator+( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds + right._nanoseconds }; }
         friend constexpr Duration operator-( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds - right._nanoseconds }; }
         friend constexpr Duration operator-( Duration value ) noexcept { return Duration{ -value._nanoseconds }; }
         friend constexpr Duration operator*( Duration value, int64 scale ) noexcept { return Duration{ value._nanoseconds * scale }; }
         friend constexpr Duration operator*( int64 scale, Duration value ) noexcept { return Duration{ value._nanoseconds * scale }; }
-        friend constexpr Duration operator/( Duration value, int64 divisor ) noexcept { return Duration{ value._nanoseconds / divisor }; }
-        constexpr Duration&       operator+=( Duration other ) noexcept
+        friend constexpr Duration operator/( Duration value, int64 divisor ) noexcept
+        {
+            SW_ASSERT( divisor != 0 );
+            return Duration{ value._nanoseconds / divisor };
+        }
+        constexpr Duration& operator+=( Duration other ) noexcept
         {
             _nanoseconds += other._nanoseconds;
             return *this;

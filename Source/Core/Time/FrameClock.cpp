@@ -30,12 +30,14 @@ namespace sw
 
     void FrameClock::configure( const FrameClockParams& params )
     {
-        // 설정 로드가 범위(Min)를 이미 본다. 다른 값으로 몰래 바꾸면 틀린 설정이 조용히 다른 정책이 된다 — 계약 위반은 단언한다.
+        // 설정 로드가 범위(Min)를 이미 본다. 틀린 값은 모든 구성에서 멈춘다. 단언만 두면 단언 없는 구성이 앞 정책(처음이면 0)을 남겨 델타 0 으로 시간이 멈춘다.
+        // 시계 층(층 2)은 로그 아래라 아래 층 치명 오류를 쓴다(`FixedStepTimer::requireValidPolicy` 와 같다).
         const bool bValid = params._maxFrameDeltaTime > 0.0f && params._fixedDeltaTime > 0.0f && params._maxFixedStepPerFrame > 0;
-        // 시계 층(층 2)은 로그 아래라 `SW_ENSURE` 대신 아래 층 단언을 쓴다 — 단언과 빠져나가기가 같은 변수를 본다.
-        SW_LOW_LEVEL_ASSERT( bValid, "FrameClock needs positive time policy values (EngineConfig range checks should have rejected these)" );
         if ( bValid == false )
-            return;
+        {
+            SW_LOW_LEVEL_FATAL( "FrameClock needs positive time policy values (max delta %f, fixed step %f, max steps %u) - EngineConfig range checks should have rejected these",
+                                static_cast<float64>( params._maxFrameDeltaTime ), static_cast<float64>( params._fixedDeltaTime ), params._maxFixedStepPerFrame );
+        }
         _params = params;
         // 한 프레임에 받는 시간을 스텝 상한만큼에서 자른다 — 넘친 시간을 남겨 다음 프레임이 더 많은 스텝을 요구하는 악순환(고정 스텝 스파이럴)을 막는다.
         _stepTimer = FixedStepTimer( params._fixedDeltaTime, params._fixedDeltaTime * static_cast<float32>( params._maxFixedStepPerFrame ) );

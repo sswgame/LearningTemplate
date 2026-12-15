@@ -317,6 +317,25 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DuplicateAddSubsystemStops )
     SW_EXPECT_TRUE( scope.find<ScopeProbeSubsystem>() == &first );
 }
 
+/**
+ * @brief [SubsystemCollectionLookupTest] 이 컬렉션이 소유하지 않은 서브시스템의 멤버를 `exposeMember` 로 걸면 멈춘다(배포 구성도 같은 길). 가로채기를 건 테스트에서는 한 번 세고 걸지 않는다
+ * @details 단언만 두면 배포 구성에서 주인 없는 칸으로 걸려 주인이 지워진 뒤에도 남아 매달린 포인터가 된다.
+ */
+SW_TEST_CASE( SubsystemCollectionLookupTest, ExposeMemberOfForeignOwnerStops )
+{
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive == false )
+        return; // 가로채기가 없는 구성에서는 reportFatal 이 프로세스를 끝낸다
+    SubsystemCollection        scope;
+    ScopeCatalogOwnerSubsystem foreignOwner; // 이 컬렉션이 소유하지 않는다
+    {
+        const test::ScopedAssertCapture capture;
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+        SW_EXPECT_FALSE( scope.exposeMember( foreignOwner, foreignOwner.getCatalog() ) );
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    }
+    SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == nullptr );
+}
+
 /** @brief [SubsystemCollectionLookupTest] const 로 건 객체는 const 로 찾는 쪽만 찾고, 같은 타입은 const 든 아니든 두 칸이 되지 않는다. */
 SW_TEST_CASE( SubsystemCollectionLookupTest, ConstBindingIsFoundOnlyAsConst )
 {

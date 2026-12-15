@@ -241,7 +241,7 @@ namespace sw
          *               기본은 이 빌드의 정책이고, 테스트만 다른 정책(배포)을 넘긴다.
          * @details 등록 순서는 그 파일의 줄 순서이고, `CommandLineArgument` 열거 멤버도 같은 파일에서 같은 순서로 만들어집니다.
          *          그래서 열거값이 곧 `_listArgument` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
-         *          만들지도 해시하지도 않습니다. 표를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
+         *          만들지도 해시하지도 않습니다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `gv_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
          *          `addArgument` 로 넣어 둔 커스텀 인자는 함께 사라집니다.
          */
         void initialize( const CommandLineBuildPolicy& policy = CommandLineBuildPolicy::current() );

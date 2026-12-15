@@ -13,6 +13,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
 
 namespace sw
 {
@@ -73,8 +74,9 @@ namespace sw
         static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
 
     public:
-        static constexpr uint64 kWriting      = ~0ull; ///< 쓰는 중인 칸의 순번
-        static constexpr uint32 kReadAttempts = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
+        static constexpr uint64 kWriting        = ~0ull; ///< 쓰는 중인 칸의 순번
+        static constexpr uint32 kReadAttempts   = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
+        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` 이 `cpuPause` 로 도는 횟수. 넘으면 차례를 내준다
 
         /** @brief (단일 쓰기) 앞 순번 + 1 을 번호로 @p value 를 씁니다. */
         void write( const T& value )
@@ -111,8 +113,19 @@ namespace sw
          */
         void writeRetrying( const T& value )
         {
+            // 쥔 쪽이 선점돼 오래 쥐면 빈 고리가 그 코어를 빼앗는다. 잠깐 쉬며 돌다가 그 뒤로는 차례를 내준다.
+            uint32 spinCount = 0;
             while ( tryWriteWithoutWaiting( value ) == false )
             {
+                if ( spinCount < kWriteSpinCount )
+                {
+                    sw::cpuPause();
+                    ++spinCount;
+                }
+                else
+                {
+                    ThreadUtil::yield();
+                }
             }
         }
         /** @brief (여러 쓰기) 부르는 쪽이 쥔 잠금(링의 `_writerLock`)이 쓰기를 한 줄로 세운 채 @p sequence 로 씁니다. */

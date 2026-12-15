@@ -213,4 +213,28 @@ SW_TEST_CASE( CountdownTest, RateAccumulatorCarriesTheFractionAcrossSteps )
     SW_EXPECT_NEAR( 0.0f, cost.getFraction(), 1.0e-6f );
 }
 
+/**
+ * @brief [CountdownTest] 비율 누적기는 상한(2^24)까지 받고 정수 부분을 0 쪽으로 잘라 뺀다 - 상한 안에서는 1 을 빼면 값이 줄어 하나씩 빼기가 끝난다
+ * @details 상한을 넘는 `add` 는 멈춘다(치명 오류라 프로세스 안에서 재지 못한다). 여기서는 상한 바로 아래 · 위 끝 · 음수가 정의된 결과를 내는지 본다.
+ */
+SW_TEST_CASE( CountdownTest, RateAccumulatorStaysWithinTheExactFloatRange )
+{
+    RateAccumulator atLimit;
+    atLimit.add( RateAccumulator::kMaxFraction );
+    SW_EXPECT_EQUAL( 16777216, atLimit.takeWhole() );
+    SW_EXPECT_EQUAL( 0.0f, atLimit.getFraction() );
+
+    RateAccumulator large;
+    large.add( 1000000.75f ); // 2 진수로 정확하다
+    SW_EXPECT_TRUE( large.takeOne() );
+    SW_EXPECT_EQUAL( 999999.75f, large.getFraction() ); // 상한 안에서는 1 을 빼면 값이 바뀐다
+    SW_EXPECT_EQUAL( 999999, large.takeWhole() );
+    SW_EXPECT_EQUAL( 0.75f, large.getFraction() );
+
+    RateAccumulator negative;
+    negative.add( -2.5f );
+    SW_EXPECT_EQUAL( -2, negative.takeWhole() ); // 0 쪽으로 자른다
+    SW_EXPECT_EQUAL( -0.5f, negative.getFraction() );
+}
+
 SW_TEST_FILE_END()

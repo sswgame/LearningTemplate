@@ -270,7 +270,7 @@ namespace sw
             int32 count = 0;
             for ( const auto& element : list )
             {
-                count += element.*Member == value ? 1 : 0;
+                count += std::invoke( Member, element ) == value ? 1 : 0; // 다른 `…By` 와 같이 멤버 함수 키도 받는다
             }
             return count;
         }
@@ -298,7 +298,7 @@ namespace sw
             {
                 for ( size_t previous = 0; previous < index; ++previous )
                 {
-                    if ( list[previous].*Member == list[index].*Member )
+                    if ( std::invoke( Member, list[previous] ) == std::invoke( Member, list[index] ) )
                         return &list[index];
                 }
             }
