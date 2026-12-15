@@ -128,6 +128,8 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     SkeletalAnimatorComponent*                 pVictim         = pVictimObject->addComponent<SkeletalAnimatorComponent>();
     PairedAnimationComponent*                  pPaired         = pAttackerObject->addComponent<PairedAnimationComponent>();
     SW_REQUIRE_TRUE( pAttacker != nullptr && pVictim != nullptr && pPaired != nullptr );
+    test::PairedAnimationTestRig::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
+    test::PairedAnimationTestRig::useAnimationSet( *pVictim );
     pPaired->setPairedAnimationDef( def );
     pPaired->setRole( "Attacker" );
     manager.mergePendingAdds();
@@ -195,6 +197,25 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
     window._pClip = &sampleClip;
     SW_EXPECT_FALSE( pWarping->beginWindow( window ) );
     SW_EXPECT_EQUAL( 1u, pWarping->getOpenWindowCount() );
+}
+
+/**
+ * @brief [PairedAnimationSessionTest] 애니메이터의 클립 이름은 셋의 이름뿐이다 — 경로 모양 이름(`/`)이 셋을 건너 파일을 읽지 않고, 파일은 `preloadClipFile` 로만 읽는다
+ * @details 결함: 이름에 `/` 가 있으면 경로로 보고 파일을 읽어, 셋 이름과 경로가 글 모양 하나로 갈렸다. 변이: 그 갈래를 되살리면 첫 단언이 진다.
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, AnimatorClipNamesAreSetNamesOnly )
+{
+    test::ScopedScratchDomain domain;
+    (void)test::PairedAnimationTestRig::writeAssets( domain );
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pAnimator != nullptr );
+    const hashed_string pathName( test::ScopedScratchDomain::makeID( "paired/attacker" ).view() );
+    SW_EXPECT_FALSE( pAnimator->preloadClip( pathName ) ); // 셋이 없다
+    SW_EXPECT_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
+    SW_EXPECT_TRUE( pAnimator->findClip( hashed_string( "preview" ) ) != nullptr );
+    test::PairedAnimationTestRig::useAnimationSet( *pAnimator );
+    SW_EXPECT_TRUE( pAnimator->preloadClip( hashed_string( "victim" ) ) );
 }
 
 SW_TEST_FILE_END()

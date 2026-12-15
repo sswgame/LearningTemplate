@@ -23,7 +23,6 @@ namespace sw
     {
         /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이 · G버퍼 알베도는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
         static constexpr const utf8* kSwapchain         = "Swapchain";
-        static constexpr const utf8* kSceneColor        = "SceneColor";
         static constexpr const utf8* kSceneDepth        = "SceneDepth";
         static constexpr const utf8* kShadowMap         = "ShadowMap";
         static constexpr const utf8* kLocalShadowMap    = "LocalShadowMap";
@@ -33,7 +32,6 @@ namespace sw
         static constexpr const utf8* kGBufferCustomData = "GBufferCustomData";
 
         hashed_string _swapchain{ AttachmentNames::kSwapchain };
-        hashed_string _sceneColor{ AttachmentNames::kSceneColor };
         hashed_string _sceneDepth{ AttachmentNames::kSceneDepth };
         hashed_string _shadowMap{ AttachmentNames::kShadowMap };
         /// 점광 · 스폿 그림자 아틀라스 — 첨부 이름이 곧 역할 이름(`g_LocalShadowMapIndex`)이다. 그림자 캐시 층도 복원 드로우 동안 이 이름으로 건다.

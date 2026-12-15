@@ -257,6 +257,28 @@ namespace sw
         return true;
     }
 
+    optional<RigOutputPinRef> RigOutputPin::find( span<const RigOutputPin> listPin, string_view output )
+    {
+        for ( uint32 pinIndex = 0; pinIndex < listPin.size(); ++pinIndex )
+        {
+            const RigOutputPin& pin = listPin[pinIndex];
+            if ( pin._bIndexed == false )
+            {
+                if ( output == pin._name )
+                    return RigOutputPinRef{ pinIndex, 0 };
+                continue;
+            }
+            // `<이름>_<번호>` — 꼬리 전체를 수로 읽는다(한 글자만 보면 열째 발부터 틀린 원소를 가리킨다).
+            const bool bPrefixed = output.size() > pin._name.size() + 1 && output.substr( 0, pin._name.size() ) == pin._name && output[pin._name.size()] == '_';
+            if ( bPrefixed == false )
+                continue;
+            int32 element = 0;
+            if ( StringUtil::parseInt( output.substr( pin._name.size() + 1 ), element ) && element >= 0 )
+                return RigOutputPinRef{ pinIndex, static_cast<uint32>( element ) };
+        }
+        return nullopt;
+    }
+
     RigNode::RigNode()
         : _common{}
         , _typeName{}
@@ -269,6 +291,12 @@ namespace sw
         if ( MathUtil::isFinite( value ) == false )
             return false;
         return applyControl( control, value );
+    }
+
+    bool RigNode::getOutputValue( const hashed_string& output, float32& outValue ) const
+    {
+        const optional<RigOutputPinRef> ref = RigOutputPin::find( getOutputPins(), output.view() );
+        return ref.has_value() && readOutput( *ref, outValue );
     }
 
     bool RigNode::parseCommon( RigXMLReader& reader )

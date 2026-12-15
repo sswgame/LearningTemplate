@@ -57,6 +57,8 @@ TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
 FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
 # 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값은 이미 이름이나 표가 뜻을 말한다.
 COUNTED_PLACE = "code"
+# 스크립트가 짓는 C++ 데이터 표(이름 꼬리 `.generated.` 로 가르지 않는다 — 그 이름의 손 파일이 래칫을 비켜 간다). 생성기를 더하면 여기에 적는다.
+GENERATED_DATA_FILES = frozenset({"Source/Engine/Renderer/Lighting/LTCTableData.generated.inl"})   # Scripts/content_baking/make_ltc_table.py
 # 흔한 수학 값 — 0 · 1 · 2 · 절반은 이름이 뜻을 더하지 않는다(`kHalf = 0.5f` 는 별칭이다). 0.25 · 10 · 100 은 넣지 않는다: 튜닝과 섞인다.
 COMMON_FLOAT = frozenset({0.0, 1.0, 2.0, 0.5})
 ALL_BITS_HEX = re.compile(r"0[xX](?:F|f)+[uUlL]*$")
@@ -97,7 +99,7 @@ def classify_place(relative: str, line: str, in_call: bool = False) -> str:
     @p in_call 은 줄이 아직 닫히지 않은 괄호 안(여러 줄에 걸친 호출 인자)에서 시작한다는 뜻이다. 그 안의 `{ … },` 줄은 이름 붙은 표의 행이 아니라
     호출에 넘기는 중괄호 목록이라 일반 코드로 센다(`beginHeaderTable( "##id", { { "Weight", flags, 0.6f }, … } )` 의 0.6f 가 빠져 기준선이 거짓으로 줄었다).
     """
-    if ".gen." in relative or "/Generated/" in relative or ".generated." in relative:
+    if ".gen." in relative or "/Generated/" in relative or relative in GENERATED_DATA_FILES:
         return "generated"
     if is_test_path(relative):
         return "test"

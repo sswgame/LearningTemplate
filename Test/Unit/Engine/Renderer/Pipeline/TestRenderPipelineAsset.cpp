@@ -437,6 +437,24 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, role ) ); // 지오메트리 스테이지를 쓰는 패스가 없다
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 백버퍼 클리어 색은 파이프라인 칸이다 — 적지 않으면 기본값, 적으면 그 값이고, 어느 첨부 이름에도 기대지 않는다
+ * @details 결함: 렌더러가 `SceneColor` 이름의 첨부 클리어 색을 빌려, 그 이름이 없는 파이프라인(디퍼드)은 앞에 고른 파이프라인의 색을 그대로 들었다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, BackBufferClearColorIsAPipelineField )
+{
+    using Util                 = ComputePassTestUtil;
+    const string_view kRootEnd = "><_listAttachment>";
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>A</item>", "<item>B</item>" ) ) );
+    SW_EXPECT_NEAR( asset.getDesc()._backBufferClearColor._x, 0.12f, 0.0f );
+    string written = Util::makeXML( Util::withShader(), "<item>A</item>", "<item>B</item>" );
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( written, kRootEnd, " _backBufferClearColor=\"0.5,0.25,0,1\"" ) );
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, written ) );
+    SW_EXPECT_NEAR( asset.getDesc()._backBufferClearColor._x, 0.5f, 0.0f );
+    SW_EXPECT_NEAR( asset.getDesc()._backBufferClearColor._y, 0.25f, 0.0f );
+}
+
 /** @brief [RenderPipelineAssetTest] 엔진 파이프라인이 모두 렌더 패스를 합쳐 검증을 통과한다. 디퍼드 반투명은 섞는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
 {

@@ -15,6 +15,8 @@
 
 #include "Engine/Graphics/Material/MaterialDef.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
+
 namespace sw
 {
     class Material;
@@ -97,14 +99,15 @@ namespace sw::editor
         const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 사본의 이름 · 셰이더를 입력란에 옮깁니다. */
         void syncNameBuffers();
-        /** @brief @p pScene 의 구입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] static MeshComponent* findPreviewSubject( Scene* pScene );
+        /** @brief @p pScene 에 `populateScene` 이 놓은 구입니다. 씬이나 구가 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
+        [[nodiscard]] MeshComponent* findPreviewSubject( Scene* pScene ) const;
 
     private:
         shared_ptr<Material>        _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
         string                      _name;
         string                      _shaderPath;
         string                      _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
+        GameObjectHandle            _previewSubject;           ///< `populateScene` 이 놓은 구(이름으로 다시 찾지 않는다 — 같은 이름의 다른 오브젝트를 집지 않게)
         float32                     _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
         uint8                       _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다
         const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)

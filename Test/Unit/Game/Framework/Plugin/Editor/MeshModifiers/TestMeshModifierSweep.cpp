@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
@@ -172,6 +173,26 @@ SW_TEST_CASE( MeshModifierSweepTest, BendWithoutAnAngleIsIdentity )
     MeshModifierMesh mesh = MeshModifierSweepTestUtil::makeGridMesh();
     stack.apply( mesh, MeshModifierEvaluation{} );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( mesh, MeshModifierSweepTestUtil::makeGridMesh() ) );
+}
+
+// 범위 시각화 종류는 선언이 적는다(`withRange`) — 이름 · 힌트 글로 짐작하지 않는다. 값 종류와 맞지 않는 종류는 선언이 받지 않는다.
+SW_TEST_CASE( MeshModifierSweepTest, RangeKindIsDeclaredNotGuessed )
+{
+    MeshModifierStack stack;
+    MeshModifierSweepTestUtil::makeStack( stack, "bend" );
+    vector<ModifierRangeKind> listKind;
+    for ( const MeshModifierParamDef& def : stack.findModifier( 0 )->getParamDefs() )
+    {
+        listKind.push_back( def._rangeKind );
+    }
+    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::Direction ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::LowerLimit ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::UpperLimit ) );
+
+    const MeshModifierParamDef named{ "Radius", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } };
+    SW_EXPECT_TRUE( named._rangeKind == ModifierRangeKind::None ); // 이름이 `Radius` 여도 선언하지 않으면 그리지 않는다
+    SW_EXPECT_FALSE( named.withRange( ModifierRangeKind::Center ).hasAcceptedRangeKind() ); // 중심은 Vector3 다
+    SW_EXPECT_TRUE( named.withRange( ModifierRangeKind::Radius ).hasAcceptedRangeKind() );
 }
 
 // 비틀기는 주축을 도는 회전이라 주축 좌표와 축에서의 거리가 그대로다.

@@ -41,7 +41,7 @@ namespace sw::editor
         /**
          * @brief @p projectRoot 의 `Config/` 아래 모든 JSON 가운데 @p listTyped(반사 형식 페이지)가 들지 않은 파일을 표 페이지로 모읍니다(먼저 비운다). 순서는 경로 사전순입니다.
          * @details 린트 · 격리 · 환경 표와 C++ 가 직접 읽는 개발 표처럼 에디터가 형식으로 읽지 않는 설정도 고칠 수 있게 한다 — `_typeName` 이 비어 범용 JSON 페이지(`ProjectSettingsJSONDocument`)로 연다
-         *          (Godot ProjectSettings 가 형식 없는 값을 칸으로 고치는 자리). 도구가 만든 `*.generated.json` 도 목록에 들되 읽기 전용이다.
+         *          (Godot ProjectSettings 가 형식 없는 값을 칸으로 고치는 자리). 도구가 만든 표(루트에 `_generated` 칸)도 목록에 들되 읽기 전용이다.
          * @return 폴더를 훑지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListEntry );

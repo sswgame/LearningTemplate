@@ -27,7 +27,7 @@ namespace sw::editor
             _point2Param{ addParam( MeshModifierParamDef{ "Point 2", MeshModifierParamKind::Vector3, kPositionRange, float3{ -1.0f, 0.33f, 0.0f } }.withLayout( "Curve", "Second control point of the Bezier curve" ) ) },
             _point3Param{ addParam( MeshModifierParamDef{ "Point 3", MeshModifierParamKind::Vector3, kPositionRange, float3{ 0.0f, 1.0f, 0.0f } }.withLayout( "Curve", "End point of the Bezier curve" ) ) },
             _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "How far points are pulled toward the curve (1 = onto it)" ) ) },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "Distance from the curve within which points are attracted", "m" ) ) },
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Attraction", "Distance from the curve within which points are attracted", "m" ) ) },
             _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamKind::Float, { 0.01f, 10.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "Exponent shaping how the pull fades with distance" ) ) }
         {
         }

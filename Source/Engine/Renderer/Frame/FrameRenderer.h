@@ -579,9 +579,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 6) 어태치먼트 · PSO
         // ------------------------------------------------------------------------------
-        /** @brief 어태치먼트 클리어 색을 찾습니다. */
-        [[nodiscard]] bool tryGetAttachmentClearColor( string_view attachmentName, float4& outClearColor ) const;
-
         /** @brief 이번 프레임에 그리는 뷰들의 보기 모드를 비트 집합으로 모읍니다(주 시점은 늘 들어갑니다). */
         uint32 collectFrameViewModeMask() const;
         /** @brief `setViewMode` · `setSceneViewMode` 가 받을 모드인지 봅니다. 보기 모드가 아니거나 그릴 수 없으면 @p pCaller 이름으로 오류를 남기고 false 입니다. */

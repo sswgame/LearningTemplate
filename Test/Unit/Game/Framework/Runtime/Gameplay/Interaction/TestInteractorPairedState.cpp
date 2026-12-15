@@ -101,6 +101,8 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     pChest->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.0f, 1.0f } );
     SkeletalAnimatorComponent* pVictim = pChest->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_TRUE( pAttacker != nullptr && pVictim != nullptr && pInteractor != nullptr );
+    test::PairedAnimationTestRig::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
+    test::PairedAnimationTestRig::useAnimationSet( *pVictim );
     InteractionDef def;
     def._id           = hashed_string( "takedown" );
     def._maxDistance  = 5.0f;

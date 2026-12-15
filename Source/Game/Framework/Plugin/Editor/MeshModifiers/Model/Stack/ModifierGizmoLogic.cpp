@@ -1,59 +1,16 @@
 /**
  * @file ModifierGizmoLogic.cpp
- * @brief 모디파이어 뷰포트 편집의 순수 계산(레이 거리 · 교점 · 끌기 이동량 · 범위 사각형 · 매개변수 분류)을 구현합니다.
+ * @brief 모디파이어 뷰포트 편집의 순수 계산(레이 거리 · 교점 · 끌기 이동량 · 범위 사각형)을 구현합니다.
  */
 #include "pch.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
+
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
 #include <cmath>
-
-namespace sw::editor
-{
-    namespace
-    {
-        struct ModifierGizmoLogicInternal
-        {
-            /** @brief 낱말 표의 한 줄입니다. 힌트에서 찾을 낱말과 이름 규칙이 같다. */
-            struct RangeWord
-            {
-                const utf8*       _pWord;
-                ModifierRangeKind _kind;
-            };
-
-            // "lower limit" · "upper limit" 이 "limit" 보다, "center" 가 짧은 낱말보다 먼저 맞도록 긴 것부터 둔다
-            static constexpr RangeWord kArrRangeWord[] = {
-                {"lower limit", ModifierRangeKind::LowerLimit},
-                {"upper limit", ModifierRangeKind::UpperLimit},
-                {  "direction",  ModifierRangeKind::Direction},
-                {     "radius",     ModifierRangeKind::Radius},
-                {     "center",     ModifierRangeKind::Center},
-            };
-
-            /** @brief 종류가 이 그리기에 맞는지 봅니다. */
-            static bool isKindAccepted( ModifierRangeKind rangeKind, MeshModifierParamKind paramKind )
-            {
-                switch ( rangeKind )
-                {
-                    case ModifierRangeKind::Radius:
-                    case ModifierRangeKind::LowerLimit:
-                    case ModifierRangeKind::UpperLimit:
-                        return paramKind == MeshModifierParamKind::Float;
-                    case ModifierRangeKind::Center:
-                        return paramKind == MeshModifierParamKind::Vector3;
-                    case ModifierRangeKind::Direction:
-                        return paramKind == MeshModifierParamKind::Float || paramKind == MeshModifierParamKind::Vector3;
-                    case ModifierRangeKind::None:
-                        return false;
-                }
-                return false;
-            }
-        };
-    } // namespace
-} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -238,26 +195,5 @@ namespace sw::editor
             angleZ = MathUtil::atan2( -r01, r11 );
         }
         return float3{ MathUtil::toDegree( angleX ), MathUtil::toDegree( angleY ), MathUtil::toDegree( angleZ ) };
-    }
-
-    ModifierRangeKind ModifierGizmoLogic::computeRangeKind( const MeshModifierParamDef& def )
-    {
-        using Internal = ModifierGizmoLogicInternal;
-        if ( def._pHint != nullptr )
-        {
-            for ( const Internal::RangeWord& word : Internal::kArrRangeWord )
-            {
-                if ( StringUtil::contains( def._pHint, word._pWord, TextCase::IgnoreCase ) )
-                    return Internal::isKindAccepted( word._kind, def._kind ) ? word._kind : ModifierRangeKind::None;
-            }
-        }
-        if ( def._pName == nullptr )
-            return ModifierRangeKind::None;
-        for ( const Internal::RangeWord& word : Internal::kArrRangeWord )
-        {
-            if ( StringUtil::equals( def._pName, word._pWord, TextCase::IgnoreCase ) )
-                return Internal::isKindAccepted( word._kind, def._kind ) ? word._kind : ModifierRangeKind::None;
-        }
-        return ModifierRangeKind::None;
     }
 } // namespace sw::editor

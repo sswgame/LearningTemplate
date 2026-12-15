@@ -17,7 +17,7 @@ namespace sw
         CommandLineBuildPolicy policy{};
         policy._bShipping       = build::kShipping ? SW_TRUE : SW_FALSE;
         policy._bWithServerCode = build::kWithServerCode ? SW_TRUE : SW_FALSE;
-        policy._bAndroid        = string_view( build::kPlatformName ) == "Android" ? SW_TRUE : SW_FALSE;
+        policy._bAndroid        = build::kAndroid ? SW_TRUE : SW_FALSE;
         return policy;
     }
 

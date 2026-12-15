@@ -21,11 +21,12 @@ namespace sw::editor
             : MeshModifier()
             , _radiusParam{
                   addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
+                                .withRange( ModifierRangeKind::Radius )
                                 .withLayout( "Roll", "Radius of the roll cylinder (0 = no change)", "m" ) )
         },
             _startParam{ addParam( MeshModifierParamDef{ "Start", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Where rolling begins along the main axis (0 = bottom, 1 = top)" ) ) },
             _turnsParam{ addParam( MeshModifierParamDef{ "Turns", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Number of full turns rolled up (0 = no change)" ) ) },
-            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Side the mesh rolls toward, around the main axis", "deg" ) ) }
+            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Roll", "Side the mesh rolls toward, around the main axis", "deg" ) ) }
         {
         }
 

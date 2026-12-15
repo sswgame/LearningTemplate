@@ -22,8 +22,8 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Bubble", "Push along the normal; negative pulls in", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Bubble", "Radius of the affected sphere", "m" ) ) },
-            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Bubble", "Center of the bubble in modifier space", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Bubble", "Radius of the affected sphere", "m" ) ) },
+            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Center ).withLayout( "Bubble", "Center of the bubble in modifier space", "m" ) ) }
         {
         }
 

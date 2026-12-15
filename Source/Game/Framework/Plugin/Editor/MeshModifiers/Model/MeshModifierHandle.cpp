@@ -109,7 +109,7 @@ namespace sw::editor
                 float3              center{ 0.0f, 0.0f, 0.0f };
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    if ( ModifierGizmoLogic::computeRangeKind( modifier.getParamDefs()[index] ) == ModifierRangeKind::Center )
+                    if ( modifier.getParamDefs()[index]._rangeKind == ModifierRangeKind::Center )
                     {
                         center = modifier.getVector3( index );
                         break;
@@ -120,7 +120,7 @@ namespace sw::editor
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     const MeshModifierParamDef& def = modifier.getParamDefs()[index];
-                    switch ( ModifierGizmoLogic::computeRangeKind( def ) )
+                    switch ( def._rangeKind )
                     {
                         case ModifierRangeKind::Radius:
                         {

@@ -340,9 +340,8 @@ namespace sw
         }
 #endif
 
-        float4 sceneColorClear;
-        if ( tryGetAttachmentClearColor( AttachmentNames::kSceneColor, sceneColorClear ) )
-            _state._clearColor = sceneColorClear;
+        // 백버퍼 클리어 색은 파이프라인 칸 하나다 — 첨부 이름으로 찾으면 그 이름이 없는 파이프라인(디퍼드)은 앞 파이프라인의 색을 그대로 들었다.
+        _state._clearColor = _pipelineResource.getDesc()._backBufferClearColor;
 
         // 파이프라인 패스 설정(셰이더, 진입점, 블렌드, 퍼뮤테이션)으로 PSO 를 다시 만든다.
         releasePassResources();
@@ -1310,20 +1309,6 @@ namespace sw
             SW_LOG_INFO_ID( "FrameRenderer.XKB", "[RenderTargets]   %#  %#x%#  %# KB", name.c_str(), attachment._width, attachment._height, kilobytes );
         }
 #endif
-    }
-
-    bool FrameRenderer::tryGetAttachmentClearColor( string_view attachmentName, float4& outClearColor ) const
-    {
-        const hashed_string name = hashed_string::findInterned( attachmentName ); // 첨부 이름은 로드 때 intern 됐다 — 요청 글을 표에 넣지 않는다
-        for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
-        {
-            if ( name.empty() == false && attachment._name == name )
-            {
-                outClearColor = attachment._clearColor;
-                return attachment._loadOp == RHIRenderPassLoadOp::Clear;
-            }
-        }
-        return false;
     }
 
     void FrameRenderer::publishRenderTargets() const

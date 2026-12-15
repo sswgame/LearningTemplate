@@ -71,6 +71,14 @@ namespace sw::build
     inline constexpr bool kStaticModules = false;
 #endif
     static_assert( kShipping == false || kStaticModules, "a shipping build links its modules statically (SW_STATIC_MODULES)" );
+#if defined( SW_PLATFORM_ANDROID )
+    /** @brief Android 빌드면 true 입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
+    inline constexpr bool kAndroid = true;
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
+    inline constexpr bool kAndroid = false;
+#else
+    #error "Unsupported platform"
+#endif
 
     // 진단 기본값. 구성마다 켜고 끄는 진단을 파일마다 따로 고르지 않고 여기서 정한다(언리얼 `Build.h` 의 `STATS` · `ENABLE_LOW_LEVEL_MEM_TRACKER` 자리).
     /**

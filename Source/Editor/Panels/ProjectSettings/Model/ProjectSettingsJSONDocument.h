@@ -25,7 +25,7 @@ namespace sw::editor
     enum class ProjectSettingsReadOnlyReason : uint8
     {
         None,               ///< 고칠 수 있다
-        Generated,          ///< 도구가 만든 파일(`*.generated.json`) — 고쳐도 다음 생성이 덮는다
+        Generated,          ///< 도구가 만든 파일(루트에 `_generated` 칸) — 고쳐도 다음 생성이 덮는다
         LayoutNotPreserved, ///< 원문에서 노드 범위를 찾지 못했고(겹친 키 등) 다시 쓴 글도 원문과 다르다 — 저장하면 파일 모양이 바뀌므로 고치지 않는다
     };
 
@@ -84,7 +84,7 @@ namespace sw::editor
      * @details 읽은 글과 지금 트리를 쓴 글이 다르면 바뀐 것이다. 쓰기는 VS Code 의 settings.json 편집(jsonc-parser `modify`)처럼 바뀐 범위만 고친다 —
      *          바뀌지 않은 노드는 원문 글, 바뀐 말단은 그 값 글만, 원소를 더하거나 뺀 컨테이너는 원문의 구분자(쉼표 · 줄바꿈 · 들여쓰기)를 다시 쓴다.
      *          손으로 맞춘 한 줄 객체도 고친 값 밖은 바이트까지 그대로다(`ProjectSettingsJSONDocumentTest.EveryConfigFileRoundTrips` · `HandLayoutIsKeptOnEdit`).
-     *          새로 더한 컨테이너만 파일의 들여쓰기(첫 들여쓴 줄의 칸 수, 없으면 한 줄)로 쓴다. 도구가 만든 파일(`*.generated.json`)은 읽기 전용이다.
+     *          새로 더한 컨테이너만 파일의 들여쓰기(첫 들여쓴 줄의 칸 수, 없으면 한 줄)로 쓴다. 도구가 만든 파일(루트에 `_generated` 칸)은 읽기 전용이다.
      */
     class ProjectSettingsJSONDocument
     {

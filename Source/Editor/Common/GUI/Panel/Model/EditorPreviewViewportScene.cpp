@@ -60,6 +60,7 @@ namespace sw::editor
         , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
         , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
         , _sceneKey{}
+        , _floor{}
         , _targetID{ 0 }
         , _submittedFrameCount{ 0 }
         , _bFreeCamera{ SW_FALSE }
@@ -82,7 +83,7 @@ namespace sw::editor
             return false;
         _sceneKey   = sceneManager.getPreviewSceneKey( _pScene );
         _bOwnsScene = SW_TRUE;
-        (void)spawnEnvironment( *_pScene, environment ); // 환경이 없어도 씬은 그려진다(키 라이트 폴백)
+        (void)spawnEnvironment( environment ); // 환경이 없어도 씬은 그려진다(키 라이트 폴백)
 
         _targetID = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
@@ -113,6 +114,7 @@ namespace sw::editor
         _pScene              = nullptr;
         _bOwnsScene          = SW_FALSE;
         _sceneKey            = nullopt;
+        _floor               = GameObjectHandle{};
         _submittedFrameCount = 0;
     }
 
@@ -241,20 +243,20 @@ namespace sw::editor
     bool EditorPreviewViewport::hasFloor() const
     {
         const GameObjectManager* pManager = _pScene != nullptr ? _pScene->getObjectManager() : nullptr;
-        return pManager != nullptr && pManager->findGameObjectByName( hashed_string( "PreviewFloor" ) ) != nullptr;
+        return pManager != nullptr && pManager->resolveGameObject( _floor ) != nullptr;
     }
 
     void EditorPreviewViewport::setFloorVisible( bool bVisible )
     {
         GameObjectManager* pManager = _pScene != nullptr ? _pScene->getObjectManager() : nullptr;
-        GameObject*        pFloor   = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( "PreviewFloor" ) ) : nullptr;
+        GameObject*        pFloor   = pManager != nullptr ? pManager->resolveGameObject( _floor ) : nullptr;
         if ( pFloor != nullptr && pFloor->isActive() != bVisible )
             pFloor->setActive( bVisible );
     }
 
-    uint32 EditorPreviewViewport::spawnEnvironment( Scene& scene, const EditorPreviewEnvironment& environment )
+    uint32 EditorPreviewViewport::spawnEnvironment( const EditorPreviewEnvironment& environment )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
+        GameObjectManager* pManager = _pScene != nullptr ? _pScene->getObjectManager() : nullptr;
         if ( pManager == nullptr )
             return 0;
         uint32 spawnedCount = 0;
@@ -280,6 +282,7 @@ namespace sw::editor
                 pFloor->setMeshID( "Plane" );
                 pFloor->setLocalPosition( float3{ 0.0f, environment._floorHeight, 0.0f } );
                 pFloor->setLocalScale( float3{ environment._floorSize, 1.0f, environment._floorSize } );
+                _floor = pFloorObject->getHandle();
                 ++spawnedCount;
             }
         }

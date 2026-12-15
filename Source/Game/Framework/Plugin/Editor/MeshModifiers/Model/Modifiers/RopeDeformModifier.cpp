@@ -22,6 +22,7 @@ namespace sw::editor
             : PathFollowModifier( PathModifierUtil::PathSpace::World, "Spline object the rope follows" )
             , _radiusParam{
                   addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
+                                .withRange( ModifierRangeKind::Radius )
                                 .withLayout( "Shape", "Cross-section scale of the rope" ) )
         },
             _radiusCurveParam{ addParam( MeshModifierParamDef{ "Radius Curve", MeshModifierParamKind::Curve, kFactorRange, float3{ 1.0f, 1.0f, 0.0f } }.withLayout( "Shape", "Radius multiplier along the rope (0 = start, 1 = end)" ) ) },

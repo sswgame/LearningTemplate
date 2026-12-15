@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -593,6 +594,8 @@ namespace sw::editor
 
     uint32 MeshModifier::addParam( const MeshModifierParamDef& def )
     {
+        if ( def.hasAcceptedRangeKind() == false )
+            reportFatalError( "모디파이어 매개변수 '%#' 의 범위 종류를 그 값 종류로는 그릴 수 없다", def._pName );
         _listParamDef.push_back( def );
         MeshModifierParamValue value{};
         MeshModifierInternal::makeDefaultValue( def, value );

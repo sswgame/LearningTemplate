@@ -31,6 +31,7 @@ namespace sw::editor
         , _name{}
         , _shaderPath{}
         , _previewMaterialPath{}
+        , _previewSubject{}
         , _previewRedMinusBlue{ 0.0f }
         , _bPreviewDrawn{ SW_FALSE }
     {
@@ -153,6 +154,7 @@ namespace sw::editor
         MeshComponent*     pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setMeshID( "Sphere" );
+        _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewMaterialPath.clear(); // 새 씬의 구에는 아직 머티리얼이 없다
     }
 
@@ -188,10 +190,10 @@ namespace sw::editor
         _shaderPath = _material->getShaderPath().c_str();
     }
 
-    MeshComponent* MaterialViewModel::findPreviewSubject( Scene* pScene )
+    MeshComponent* MaterialViewModel::findPreviewSubject( Scene* pScene ) const
     {
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( kPreviewSubjectName ) ) : nullptr;
+        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _previewSubject ) : nullptr;
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 
