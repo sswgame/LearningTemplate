@@ -131,6 +131,21 @@ namespace sw
             return static_cast<float64>( std::numeric_limits<T>::lowest() ) <= value && value < static_cast<float64>( std::numeric_limits<T>::max() ) + 1.0;
         }
 
+        /**
+         * @brief 정수 값이 정수 형식 T 에 담기면 true 입니다. 정수끼리 견준다(float64 로 견주면 2^53 위의 경계 · int64 max · uint64 의 위쪽 절반이 틀린다).
+         * @param bAboveInt64 값이 int64 상한을 넘는 uint64 이고 그 비트가 @p value 에 담겼으면 true 입니다.
+         */
+        template <typename T>
+        [[nodiscard]] bool isInIntegerRange( const int64 value, const bool bAboveInt64 )
+        {
+            if ( bAboveInt64 )
+                return std::is_unsigned_v<T> && sizeof( T ) == sizeof( uint64 );
+            if constexpr ( std::is_signed_v<T> )
+                return static_cast<int64>( std::numeric_limits<T>::lowest() ) <= value && value <= static_cast<int64>( std::numeric_limits<T>::max() );
+            else
+                return 0 <= value && static_cast<uint64>( value ) <= static_cast<uint64>( std::numeric_limits<T>::max() );
+        }
+
         /** @brief 바꾸기 전에 원본 값을 한 꼴로 읽어 둔 것입니다 — 숫자거나 글이거나 둘 다 아니거나. 읽기(`read` · `readBuiltin`)와 바꾸기(`convertToBuiltin` · `readEnum`)가 이 타입의 일이다. */
         class ReflectSourceValue
         {
@@ -141,6 +156,7 @@ namespace sw
                 , _intValue{ 0 }
                 , _bNumber{ SW_FALSE }
                 , _bInteger{ SW_FALSE }
+                , _bAboveInt64{ SW_FALSE }
                 , _bText{ SW_FALSE }
             {
             }
@@ -153,7 +169,7 @@ namespace sw
             {
                 if ( _bText )
                     return target.tryParseText( _text, outValue );
-                return _bInteger && target.tryParseText( to_string( _intValue ), outValue );
+                return _bInteger && target.tryParseText( formatInteger(), outValue );
             }
 
             /** @brief 내장 타입 값 하나를 숫자 · 글로 읽습니다. 숫자도 글도 아닌 타입(벡터 · 핸들 · 행렬)은 글로만 씁니다. */
@@ -172,7 +188,10 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    out.setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
+                    if constexpr ( std::is_unsigned_v<T> )
+                        out.setUnsignedNumber( static_cast<uint64>( value ) );
+                    else
+                        out.setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
                 }
                 else if constexpr ( std::is_floating_point_v<T> )
                 {
@@ -222,7 +241,7 @@ namespace sw
                 else if constexpr ( std::is_integral_v<T> )
                 {
                     const bool bIntegerNumber = source._bNumber != SW_FALSE && source._bInteger != SW_FALSE;
-                    if ( bIntegerNumber == false || isInIntegerRange<T>( source._floatValue ) == false )
+                    if ( bIntegerNumber == false || isInIntegerRange<T>( source._intValue, source._bAboveInt64 == SW_TRUE ) == false )
                         return false;
                     outValue = TaskValue{ static_cast<T>( source._intValue ) };
                     return true;
@@ -239,7 +258,7 @@ namespace sw
                     if ( source._bText )
                         outValue = TaskValue{ string( source._text ) };
                     else if ( source._bNumber )
-                        outValue = TaskValue{ source._bInteger ? to_string( source._intValue ) : to_string( source._floatValue ) };
+                        outValue = TaskValue{ source._bInteger ? source.formatInteger() : to_string( source._floatValue ) };
                     else
                         return false;
                     return true;
@@ -312,7 +331,7 @@ namespace sw
                     int64 count{ 0 };
                     if ( source._bNumber )
                     {
-                        if ( source._bInteger == SW_FALSE )
+                        if ( source._bInteger == SW_FALSE || source._bAboveInt64 == SW_TRUE )
                             return false;
                         count = source._intValue;
                     }
@@ -355,11 +374,22 @@ namespace sw
 
             void setNumber( const float64 value, const bool bInteger, const int64 intValue )
             {
-                _bNumber    = SW_TRUE;
-                _floatValue = value;
-                _intValue   = intValue;
-                _bInteger   = bInteger ? SW_TRUE : SW_FALSE;
+                _bNumber     = SW_TRUE;
+                _floatValue  = value;
+                _intValue    = intValue;
+                _bInteger    = bInteger ? SW_TRUE : SW_FALSE;
+                _bAboveInt64 = SW_FALSE;
             }
+
+            /** @brief uint64 정수를 읽어 둡니다. int64 상한을 넘으면 비트를 `_intValue` 에 담고 `_bAboveInt64` 로 표시한다. */
+            void setUnsignedNumber( const uint64 value )
+            {
+                setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
+                _bAboveInt64 = value > static_cast<uint64>( std::numeric_limits<int64>::max() ) ? SW_TRUE : SW_FALSE;
+            }
+
+            /** @brief 정수 값의 10 진 글입니다. int64 상한을 넘는 uint64 는 부호 없이 쓴다. */
+            string formatInteger() const { return _bAboveInt64 == SW_TRUE ? to_string( static_cast<uint64>( _intValue ) ) : to_string( _intValue ); }
 
             /**
              * @brief 실수 하나를 숫자로 읽어 둡니다. 무한대 · NaN 은 숫자로 읽지 않고(정수 변환이 정의되지 않는다), int64 범위 밖의 유한값은 정수가 아닌 숫자로만 둡니다.
@@ -370,10 +400,15 @@ namespace sw
                 constexpr float64 kInt64Bound = 9223372036854775808.0;
                 if ( std::isfinite( value ) == false )
                     return;
+                constexpr float64 kUint64Bound = 18446744073709551616.0;
                 if ( -kInt64Bound <= value && value < kInt64Bound )
                 {
                     const int64 intValue = static_cast<int64>( value );
                     setNumber( value, value == static_cast<float64>( intValue ), intValue );
+                }
+                else if ( kInt64Bound <= value && value < kUint64Bound )
+                {
+                    setUnsignedNumber( static_cast<uint64>( value ) ); // 2^63 위의 float64 는 모두 정수다
                 }
                 else
                 {
@@ -386,10 +421,13 @@ namespace sw
             {
                 const string_view trimmed = StringUtil::trim( _text );
                 int64             intValue{ 0 };
+                uint64            unsignedValue{ 0 };
                 float64           floatValue{ 0.0 };
                 bool              boolValue{ false };
                 if ( StringUtil::parseInt64( trimmed, intValue ) )
                     setNumber( static_cast<float64>( intValue ), true, intValue );
+                else if ( StringUtil::parseUint64( trimmed, unsignedValue ) )
+                    setUnsignedNumber( unsignedValue );
                 else if ( StringUtil::parseDouble( trimmed, floatValue ) )
                     setFloatNumber( floatValue );
                 else if ( StringUtil::tryParseBool( trimmed, boolValue ) )
@@ -400,9 +438,10 @@ namespace sw
             string  _text;
             float64 _floatValue;
             int64   _intValue;
-            uint8   _bNumber  : 1;
-            uint8   _bInteger : 1; ///< 정수 타입에서 왔다(또는 소수부가 없다) — 정수 타입으로 바꿀 수 있다
-            uint8   _bText    : 1;
+            uint8   _bNumber     : 1;
+            uint8   _bInteger    : 1; ///< 정수 타입에서 왔다(또는 소수부가 없다) — 정수 타입으로 바꿀 수 있다
+            uint8   _bAboveInt64 : 1; ///< 정수가 int64 상한을 넘는 uint64 다(비트는 `_intValue` 에 담긴다)
+            uint8   _bText       : 1;
         };
 
         struct ReflectValueInternal

@@ -166,6 +166,35 @@ SW_TEST_CASE( ReflectionInvokeTest, IntegerConversionRejectsTwoToThe63IntoInt64 
 }
 
 /**
+ * @brief [ReflectionInvokeTest] 64 비트 정수의 경계값은 정수끼리 견줘 받는다 — int64 max, uint64 의 위쪽 절반(값 · 글), 범위 밖은 거절한다
+ * @details float64 로 견주면 int64 max 가 2^63 으로 올라 거절되고, uint64 2^63 위의 값은 어느 정수로도 넘어가지 않았다.
+ */
+SW_TEST_CASE( ReflectionInvokeTest, IntegerConversionKeepsSixtyFourBitBounds )
+{
+    constexpr int64  kInt64Max  = std::numeric_limits<int64>::max();
+    constexpr uint64 kUint64Max = std::numeric_limits<uint64>::max();
+    sw::TaskValue    value;
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( kInt64Max ), sw::ReflectBuiltinIndex::kint64, value ) );
+    SW_REQUIRE_NOT_NULL( value.getPointer<int64>() );
+    SW_EXPECT_EQUAL( kInt64Max, *value.getPointer<int64>() );
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::makeText( "9223372036854775807" ), sw::ReflectBuiltinIndex::kint64, value ) );
+    SW_EXPECT_EQUAL( kInt64Max, *value.getPointer<int64>() );
+
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( kUint64Max ), sw::ReflectBuiltinIndex::kuint64, value ) );
+    SW_REQUIRE_NOT_NULL( value.getPointer<uint64>() );
+    SW_EXPECT_EQUAL( kUint64Max, *value.getPointer<uint64>() );
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::makeText( "18446744073709551615" ), sw::ReflectBuiltinIndex::kuint64, value ) );
+    SW_EXPECT_EQUAL( kUint64Max, *value.getPointer<uint64>() );
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( kUint64Max ), sw::ReflectBuiltinIndex::kstring, value ) );
+    SW_REQUIRE_NOT_NULL( value.getPointer<sw::string>() );
+    SW_EXPECT_EQUAL( sw::string( "18446744073709551615" ), *value.getPointer<sw::string>() );
+
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( kUint64Max ), sw::ReflectBuiltinIndex::kint64, value ) );
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( int64{ -1 } ), sw::ReflectBuiltinIndex::kuint64, value ) );
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::makeText( "18446744073709551616" ), sw::ReflectBuiltinIndex::kuint64, value ) );
+}
+
+/**
  * @brief [ReflectionInvokeTest] 넘길 수 없는 인자는 부르지 않고 이유를 돌려준다(조용히 0 이나 깎은 값으로 부르지 않는다)
  */
 SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )
