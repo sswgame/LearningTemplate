@@ -4,6 +4,7 @@
 #include "Core/Base/StdHeaders.h"
 
 #include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
@@ -601,4 +602,7 @@ namespace sw
         }
         return true;
     }
+
+    /** @brief 입력 맵 에셋 종류입니다(스키마 테스트 · 종류 판정이 이 줄로 파일을 가르고 읽는다). */
+    SW_ASSET_TYPE( InputMap, InputMap::kAssetType.withLoader( AssetTypeLoader::of<InputMap>() ) );
 } // namespace sw

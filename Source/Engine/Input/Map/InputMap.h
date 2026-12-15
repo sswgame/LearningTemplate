@@ -27,6 +27,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
@@ -189,6 +190,13 @@ namespace sw
         using ActionCallbackDelegate   = Delegate<void()>;
         using PhaseCallbackDelegate    = Delegate<void( ActionPhase )>;
         using Vector2DCallbackDelegate = Delegate<void( float2 )>;
+
+        /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
+            { ".input.xml", AssetSuffixRole::Plain },
+        };
+        /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMapAsset.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
+        static constexpr AssetTypeDef kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         InputMap();
 

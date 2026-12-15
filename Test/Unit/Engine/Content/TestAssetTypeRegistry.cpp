@@ -9,6 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
+#include "Engine/Content/IAssetKindSource.h"
+#include "Unit/Engine/Content/ScopedScratchPack.h"
 
 SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
 
@@ -313,6 +315,30 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixTableGivesStemAndCompanionPath )
     SW_EXPECT_EQUAL( string( "a/b.navtest" ), def.makeCompanionPath( "a/b.companiontest.bin", listFileRole, ".navtest" ) );
     SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.companiontest", listFileRole, ".navtest" ).empty() );
     SW_EXPECT_TRUE( def.makeCompanionPath( "a/b.prefab.bin", listFileRole, ".navtest" ).empty() );
+}
+
+/**
+ * @brief [AssetTypeRegistryTest] 팩이 선언한 에셋의 사본(`scratch/…`)은 `declareCopy` 로 원본 선언을 잇고, `removeCopies` 로 빠지는지 검증
+ * @details 시나리오 사본은 팩 밖이고 GUID 도 달라 매니페스트가 답하지 못한다(`AutomationScratchWorkspace::prepare` 가 원본 선언을 넘긴다). 음성 대조: 넘기지 않으면 사본은 그 종류가 아니다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, CopyInheritsThePackDeclaration )
+{
+    const test::ScopedScratchPack pack;
+    SW_REQUIRE_TRUE( pack.declareData( { { "assetkindcopytest", "data/a.xml" } } ) );
+    const AssetTypeDef kind     = AssetTypeDef::makePackData( "assetkindcopytest", {} );
+    const string       sourceID = test::ScopedScratchDomain::makeID( "data/a.xml" ).str();
+    constexpr string_view kCopyRoot = "scratch/assetkindcopytest";
+    constexpr string_view kCopyID   = "scratch/assetkindcopytest/a.xml";
+
+    IAssetKindSource&    kindSource = engine::getSubsystem<IAssetKindSource>();
+    AssetKindDeclaration declaration;
+    SW_REQUIRE_TRUE( kindSource.tryFindDeclaration( sourceID, declaration ) );
+    SW_EXPECT_FALSE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
+
+    kindSource.declareCopy( kCopyID, declaration );
+    SW_EXPECT_TRUE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
+    kindSource.removeCopies( kCopyRoot );
+    SW_EXPECT_FALSE( AssetTypeRegistry::isDeclaredAs( kCopyID, kind ) );
 }
 
 SW_TEST_FILE_END()

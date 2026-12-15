@@ -11,6 +11,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
@@ -74,6 +75,11 @@ namespace sw::editor
     {
         _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
+    }
+
+    bool AbilityCatalogEditModel::isDocumentPath( string_view assetPath )
+    {
+        return AssetRefBase::isPathOfTarget( assetPath, AbilityCatalog::kAssetType );
     }
 
     bool AbilityCatalogEditModel::load( string_view text, DataInheritanceSource* pInheritanceSource )

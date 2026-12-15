@@ -144,7 +144,7 @@ namespace sw::editor
 
     bool InputMapViewModel::isDocumentPath( string_view assetPath )
     {
-        return StringUtil::endsWith( assetPath, kMapSuffix, TextCase::IgnoreCase ) || InputMapSourceList::isSettingsFile( assetPath );
+        return InputMap::kAssetType.findSuffix( assetPath ) != nullptr || InputMapSourceList::isSettingsFile( assetPath );
     }
 
     string InputMapViewModel::getDefaultDocument()
