@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
@@ -21,7 +22,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 /**
  * @file AbilitySystemComponent.cpp
@@ -498,8 +498,8 @@ namespace sw
     {
         Component::onRegister( manager );
         // 모듈 내림은 이 컴포넌트만 듣는다(기반 가상 함수로 모든 컴포넌트를 훑지 않는다 — 언리얼 `FCoreUObjectDelegates` 구독 자리).
-        _moduleUnloadingSubscription = game::getSubsystem<TypeRegistry>().subscribeModuleUnloading(
-            SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &AbilitySystemComponent::onModuleUnloading, this ) );
+        _moduleUnloadingSubscription = game::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+            ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &AbilitySystemComponent::onModuleUnloading, this ) );
     }
 
     void AbilitySystemComponent::onUnregister( GameObjectManager& manager )

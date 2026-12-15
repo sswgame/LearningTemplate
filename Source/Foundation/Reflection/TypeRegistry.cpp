@@ -845,36 +845,6 @@ namespace sw
         rebuildAffected( listType );
     }
 
-    Subscription TypeRegistry::subscribeModuleUnloading( const ModuleUnloadingDelegate& delegate )
-    {
-        return _moduleUnloading.add( delegate );
-    }
-
-    void TypeRegistry::publishModuleUnloading( string_view moduleName )
-    {
-        _moduleUnloading.broadcast( moduleName );
-    }
-
-    Subscription TypeRegistry::subscribeModuleTypesRegistered( const ModuleUnloadingDelegate& delegate )
-    {
-        return _moduleTypesRegistered.add( delegate );
-    }
-
-    void TypeRegistry::publishModuleTypesRegistered( string_view moduleName )
-    {
-        _moduleTypesRegistered.broadcast( moduleName );
-    }
-
-    Subscription TypeRegistry::subscribeModuleObjectsDetached( const ModuleUnloadingDelegate& delegate )
-    {
-        return _moduleObjectsDetached.add( delegate );
-    }
-
-    void TypeRegistry::publishModuleObjectsDetached( string_view moduleName )
-    {
-        _moduleObjectsDetached.broadcast( moduleName );
-    }
-
     void TypeRegistry::unregisterTypesByModule( string_view moduleName )
     {
         UniqueLock<shared_mutex> lock{ _mutex };

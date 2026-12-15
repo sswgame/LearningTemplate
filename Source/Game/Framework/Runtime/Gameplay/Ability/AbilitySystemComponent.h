@@ -497,7 +497,7 @@ namespace sw
         void onOwnedTagChanged( TagID tag, int32 newCount );
         /**
          * @brief 모듈 @p moduleName 을 내리기 전에 그 모듈 타입(`getTypeInfo` 의 모듈 이름)의 어빌리티 · 어트리뷰트 세트와, 그 모듈의 실행 계산을 쓰는 이펙트를 놓습니다.
-         * @details 모듈 내림 알림(`TypeRegistry::subscribeModuleUnloading`, 등록된 동안 구독)이 부른다. 모듈을 다시 올리면 `_abilitySetID` 가 어빌리티를 다시 준다.
+         * @details 모듈 내림 알림(`ModulePhase::Unloading`, 등록된 동안 구독)이 부른다. 모듈을 다시 올리면 `_abilitySetID` 가 어빌리티를 다시 준다.
          *          게임이 건 델리게이트는 게임이 든 구독이 게임과 함께 푼다.
          */
         void onModuleUnloading( string_view moduleName );

@@ -33,6 +33,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -223,7 +224,13 @@ namespace sw::engine
     class SW_API EngineRegistrationList
     {
     public:
-        EngineRegistrationList();
+        /** @brief 상수 초기화입니다(`getGlobal` 의 함수 정적이 정적 등록자보다 늦게 서도 빈 사슬로 서 있다). */
+        constexpr EngineRegistrationList()
+            : _slotChain{}
+            , _subsystemChain{}
+            , _pLinkedScope{ nullptr }
+        {
+        }
         EngineRegistrationList( const EngineRegistrationList& )            = delete;
         EngineRegistrationList& operator=( const EngineRegistrationList& ) = delete;
 
@@ -274,9 +281,9 @@ namespace sw::engine
         friend struct EngineSubsystemSlotRegistration;
         friend struct EngineSubsystemRegistration;
 
-        const EngineSubsystemSlotRegistration* _pSlotHead;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
-        const EngineSubsystemRegistration*     _pSubsystemHead; ///< 공장 등록(나중에 단 것이 앞)
-        const ISubsystemLocator*               _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
+        RegistrationChain<const EngineSubsystemSlotRegistration> _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
+        RegistrationChain<const EngineSubsystemRegistration>     _subsystemChain; ///< 공장 등록(나중에 단 것이 앞)
+        const ISubsystemLocator*                                 _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
     };
 
     /** @brief 등록 줄이 쓰는 타입별 함수입니다. */

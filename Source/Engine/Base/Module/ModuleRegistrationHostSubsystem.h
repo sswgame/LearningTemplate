@@ -8,9 +8,11 @@
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameHostLoop::fillModuleSubsystemScope`)
  *          게임 모듈이 호스트 전용 서비스는 못 보고 모듈이 공개한 구현(암호 제공자 …)만 찾게 한다. 에디터 모듈의 창구(`getHostModuleLocator`)는 거기에 더해
  *          호스트 모듈에 보인다고 스스로 선언한 서브시스템(`SubsystemModuleVisibility::HostModules` — 개발 도구의 HUD · 리로드 집계 …)을 엔진 범위부터 상위로 찾는다.
+ *          모듈이 오르내리는 단계 알림(`subscribeModulePhase`)도 여기 하나다. 모듈 타입의 인스턴스를 든 쪽(UI · 어빌리티 · 에디터 · 개발 명령 색인)이 단계마다 구독한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -19,6 +21,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -26,6 +29,28 @@ namespace sw
     class ModuleSubsystemRegistrar;
     struct EnumRegistrar;
     struct TypeRegistrar;
+
+    /**
+     * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::registerModuleTypes` · `engine::unregisterModuleTypes`)이 보낸다.
+     * @details 언리얼 `FModuleManager::OnModulesChanged` 가 모듈 이름과 바뀐 까닭을 함께 넘기는 자리다. 단계마다 구독 목록이 따로라 받는 쪽은 제 단계만 듣는다.
+     */
+    enum class ModulePhase : uint8
+    {
+        TypesRegistered, ///< 타입 · 모듈 서브시스템 · 등록 줄이 모두 올랐다. 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다
+        Unloading,       ///< 모듈을 내리기 직전이다(타입 · 코드가 아직 있다). 모듈 타입의 인스턴스를 든 쪽이 타입의 모듈 이름으로 자기 것을 놓는다
+        ObjectsDetached, ///< 등록 줄을 한 차례(`ModuleObjectRegistrar::getDetachPass`) 뗐다. 그 줄로 인스턴스를 만든 쪽이 목록의 세대 번호와 맞춰 거둔다
+        ImagesChanged,   ///< 모듈 이미지가 오르거나 내려 빌드 id 가 바뀌었다. 빌드 id 를 적어 두는 쪽(텔레메트리)이 다시 적는다
+        Count,
+    };
+
+    /** @brief `ModuleRegistrationHostSubsystem::publishModulePhase` 를 부를 수 있다는 열쇠입니다. 모듈을 올리고 내리는 길(`ModuleRegistrarHeads.cpp`)만 물려받아 낸다. */
+    class ModulePhasePublishKey final : public PassKey
+    {
+        friend class KeyIssuer<ModulePhasePublishKey>;
+
+    private:
+        ModulePhasePublishKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다(집합체면 아무나 `{}` 로 만든다)
+    };
 
     /**
      * @class ModuleRegistrationHostSubsystem
@@ -36,6 +61,8 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "ModuleRegistrationHostSubsystem";
+        /** @brief 단계 알림의 모양입니다. 인자는 그 단계를 지나는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
+        using ModulePhaseDelegate = Delegate<void( string_view moduleName )>;
 
         /**
          * @param processScope 프로세스 범위 — 범위 사슬의 뿌리입니다(엔진 기동 단계보다 오래 산다).
@@ -73,12 +100,14 @@ namespace sw
         /** @brief `findThisBuildID` 의 16 자리 16진 글입니다. 없으면 빈 글입니다. */
         static string findThisBuildIDText();
         /**
-         * @brief 모듈 이미지가 오르내려 빌드 id 가 바뀌었다는 알림입니다. 빌드 id 를 적어 두는 쪽(크래시 문맥 · 텔레메트리)이 제 초기화에서 구독한다.
-         * @details 모듈을 올리는 길은 다른 서브시스템의 초기화 안에서도 돈다(Reflection 이 호스트 라이브러리를 올린다) — 그 자리에서 받을 쪽을 찾으면 선언하지 않은
-         *          의존이라 기동이 멈춘다. 이 호스트는 공용 범위라 기동 단계보다 먼저 서므로, 받을 쪽이 구독하고 올리는 길은 알리기만 한다.
+         * @brief 모듈이 단계 @p phase 를 지날 때의 알림을 받습니다. 구독이 사라지면 뗍니다. 모듈을 올리고 내리는 스레드에서만 불린다.
+         * @details 받는 쪽은 모듈 이름(데이터)으로 자기 것을 고르고 코드 주소로 고르지 않는다. 모듈을 올리는 길은 다른 서브시스템의 초기화 안에서도 돈다
+         *          (Reflection 이 호스트 라이브러리를 올린다). 그 자리에서 받을 쪽을 찾으면 선언하지 않은 의존이라 기동이 멈추므로, 받을 쪽이 제 초기화에서 구독하고
+         *          올리는 길은 알리기만 한다. 이 호스트는 공용 범위라 기동 단계 · 모듈 범위의 구독자보다 오래 산다.
          */
-        MulticastDelegate<void()>& onModuleImagesChanged() { return _moduleImagesChanged; }
-        void                       notifyModuleImagesChanged() { _moduleImagesChanged.broadcast(); }
+        [[nodiscard]] Subscription subscribeModulePhase( ModulePhase phase, const ModulePhaseDelegate& delegate );
+        /** @brief 구독자에게 모듈 @p moduleName 이 단계 @p phase 를 지났다고 알립니다. 열쇠는 모듈을 올리고 내리는 길만 낸다. */
+        void publishModulePhase( const ModulePhasePublishKey& key, ModulePhase phase, string_view moduleName );
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
         const utf8* getSubsystemName() const override { return kSubsystemName; }
@@ -130,13 +159,16 @@ namespace sw
         void* findForModule( uint64 typeHash, ModuleLocatorKind kind ) const;
 
     private:
-        SubsystemCollection*                                  _pProcessScope;       ///< 프로세스 범위(엔진보다 오래 산다)
-        SubsystemCollection*                                  _pEngineScope;        ///< 엔진 범위(엔진 기동 단계)
-        SubsystemHostMask                                     _hostMask;            ///< 자식 서브시스템을 세울 호스트 종류
-        MulticastDelegate<void()>                             _moduleImagesChanged; ///< 모듈 이미지가 오르내렸다(`notifyModuleImagesChanged`)
-        unordered_map<string, HeadRecord>                     _mapHead;             ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
-        unordered_map<string, vector<ModuleObjectRegistrar*>> _mapAttachedObject;   ///< 모듈 이름 → 붙인 모듈 객체 등록자
-        MountedLocator                                        _mountedLocator;      ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
-        MountedLocator                                        _hostModuleLocator;   ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
+        SubsystemCollection*                                  _pProcessScope;                                                 ///< 프로세스 범위(엔진보다 오래 산다)
+        SubsystemCollection*                                  _pEngineScope;                                                  ///< 엔진 범위(엔진 기동 단계)
+        SubsystemHostMask                                     _hostMask;                                                      ///< 자식 서브시스템을 세울 호스트 종류
+        MulticastDelegate<void( string_view )>                _arrPhaseSubscriber[static_cast<uint32>( ModulePhase::Count )]; ///< 단계마다의 구독자(`subscribeModulePhase`)
+        unordered_map<string, HeadRecord>                     _mapHead;                                                       ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
+        unordered_map<string, vector<ModuleObjectRegistrar*>> _mapAttachedObject;                                             ///< 모듈 이름 → 붙인 모듈 객체 등록자
+        MountedLocator                                        _mountedLocator;                                                ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
+        MountedLocator                                        _hostModuleLocator;                                             ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
+
+        // GameFramework(어빌리티 · 온라인 서버)도 단계 알림을 구독해 칸을 `GameVisible` 로 건다(등록 줄은 .cpp).
+        SW_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, Required );
     };
 } // namespace sw

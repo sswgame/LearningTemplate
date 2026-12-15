@@ -20,6 +20,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
@@ -61,7 +62,6 @@
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScale.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
@@ -318,8 +318,8 @@ namespace sw
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );
         // 모듈을 내리기 전에 그 모듈 타입의 화면을 닫는다(타입의 모듈 이름으로 고른다 — 코드 주소가 아니다).
-        _moduleUnloadingSubscription = engine::getSubsystem<TypeRegistry>().subscribeModuleUnloading(
-            SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &UISubsystem::onModuleUnloadingNotification, this ) );
+        _moduleUnloadingSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+            ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &UISubsystem::onModuleUnloadingNotification, this ) );
         return SubsystemInitResult::Succeeded;
     }
 

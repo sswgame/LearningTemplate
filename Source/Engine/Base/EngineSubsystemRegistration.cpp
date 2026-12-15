@@ -80,9 +80,8 @@ namespace sw::engine
         , _pfnRegisterBorrowed{ pfnRegisterBorrowed }
         , _requirement{ requirement }
         , _visibility{ visibility }
-        , _pNext{ list._pSlotHead }
+        , _pNext{ list._slotChain.pushFront( this ) }
     {
-        list._pSlotHead = this;
     }
 
     EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, span<const uint64> listAfterHash,
@@ -94,9 +93,8 @@ namespace sw::engine
         , _pAfterNames{ pAfterNames }
         , _pfnFactory{ pfnFactory }
         , _memoryTag{ memoryTag }
-        , _pNext{ list._pSubsystemHead }
+        , _pNext{ list._subsystemChain.pushFront( this ) }
     {
-        list._pSubsystemHead = this;
     }
 
     EngineSubsystemFactoryScope::EngineSubsystemFactoryScope( SubsystemCollection& scope, const EngineSubsystemRegistration& record )
@@ -123,13 +121,6 @@ namespace sw::engine
                           _record._pTypeName, _record._pAfterNames, pLookup );
     }
 
-    EngineRegistrationList::EngineRegistrationList()
-        : _pSlotHead{ nullptr }
-        , _pSubsystemHead{ nullptr }
-        , _pLinkedScope{ nullptr }
-    {
-    }
-
     EngineRegistrationList& EngineRegistrationList::getGlobal()
     {
         static EngineRegistrationList s_list;
@@ -141,7 +132,7 @@ namespace sw::engine
         // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
         if ( _pLinkedScope != nullptr )
             return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::AlreadyLinked, nullptr };
-        for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = EngineRegistrationListInternal::locate( &subsystems, pRecord->_typeHash );
             pRecord->_pSlot->_pOwner = EngineRegistrationListInternal::findOwner( &subsystems, pRecord->_typeHash );
@@ -157,7 +148,7 @@ namespace sw::engine
     {
         if ( _pLinkedScope != &subsystems )
             return; // 묶지 못한 범위(두 번째 엔진)는 앞 엔진의 칸을 비우지 않는다
-        for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = nullptr;
             pRecord->_pSlot->_pOwner = nullptr;
@@ -167,7 +158,7 @@ namespace sw::engine
 
     bool EngineRegistrationList::isHostOnlySubsystem( uint64 typeHash ) const
     {
-        for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( pRecord->_typeHash == typeHash )
                 return pRecord->_visibility == EngineSubsystemVisibility::HostOnly;
@@ -178,7 +169,7 @@ namespace sw::engine
     const utf8* EngineRegistrationList::findMissingRequiredSubsystem() const
     {
         const utf8* pMissing = nullptr;
-        for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             const bool bMissing      = pRecord->_requirement == Requirement::Required && pRecord->_pSlot->_pBound == nullptr;
             const bool bFirstMissing = bMissing && ( pMissing == nullptr || EngineRegistrationListInternal::isNameBefore( pRecord->_pTypeName, pMissing ) );
@@ -190,7 +181,7 @@ namespace sw::engine
 
     void EngineRegistrationList::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
     {
-        for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             void* const pService  = pRecord->_pSlot->_pBound;
             const bool  bVisible  = bGameModuleOnly == false || pRecord->_visibility == EngineSubsystemVisibility::GameVisible;
@@ -208,7 +199,7 @@ namespace sw::engine
     {
         outListOrder.clear();
         vector<const EngineSubsystemRegistration*> listRecord;
-        for ( const EngineSubsystemRegistration* pRecord = _pSubsystemHead; pRecord != nullptr; pRecord = pRecord->_pNext )
+        for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( pRecord->_stage == stage )
                 listRecord.push_back( pRecord );
@@ -220,7 +211,7 @@ namespace sw::engine
             const EngineSubsystemRegistration& record = *listRecord[recordIndex];
             for ( const uint64 afterHash : record._listAfterHash )
             {
-                const EngineSubsystemRegistration* const pAfter = EngineRegistrationListInternal::findSubsystem( _pSubsystemHead, afterHash );
+                const EngineSubsystemRegistration* const pAfter = EngineRegistrationListInternal::findSubsystem( _subsystemChain.getHead(), afterHash );
                 if ( pAfter == nullptr )
                 {
                     return unexpected( Error{ ErrorKind::NotFound, "an engine subsystem is built after a type that has no registration (SW_ENGINE_SUBSYSTEM)", record._pTypeName }

@@ -12,7 +12,7 @@
 #include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
-#include "Foundation/Reflection/TypeRegistry.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 
 namespace sw::editor
 {
@@ -32,9 +32,10 @@ namespace sw::editor
 
     SubsystemInitResult EditorModuleUnloadSubsystem::initializeSubsystem()
     {
-        TypeRegistry& types              = editor::getSubsystem<TypeRegistry>();
-        _registrationRemovedSubscription = types.subscribeModuleObjectsDetached( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &EditorModuleUnloadSubsystem::onModuleObjectsDetached, this ) );
-        _moduleUnloadingSubscription     = types.subscribeModuleUnloading( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &EditorModuleUnloadSubsystem::onModuleUnloading, this ) );
+        using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
+        ModuleRegistrationHostSubsystem& host = editor::getSubsystem<ModuleRegistrationHostSubsystem>();
+        _registrationRemovedSubscription      = host.subscribeModulePhase( ModulePhase::ObjectsDetached, SW_DELEGATE_METHOD( PhaseDelegate, &EditorModuleUnloadSubsystem::onModuleObjectsDetached, this ) );
+        _moduleUnloadingSubscription          = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &EditorModuleUnloadSubsystem::onModuleUnloading, this ) );
         return SubsystemInitResult::Succeeded;
     }
 

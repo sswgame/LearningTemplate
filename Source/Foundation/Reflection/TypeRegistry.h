@@ -8,7 +8,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
-#include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -32,8 +31,6 @@ namespace sw
     {
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Reflection; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        /** @brief `subscribeModuleUnloading` 의 알림 모양입니다. 인자는 내려가는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
-        using ModuleUnloadingDelegate = Delegate<void( string_view moduleName )>;
         // ------------------------------------------------------------------------------
         // 1) 수명: 모듈별 등록과 해제, 복제 금지
         // ------------------------------------------------------------------------------
@@ -58,31 +55,6 @@ namespace sw
          *          `SW_SHIPPING` 가드를 기억해야 하고, 잊은 곳은 Shipping 빌드에서야 깨진다(`b206e2a26`). 레지스트리 연산이라 구성과 무관하게 맞다.
          */
         void unregisterTypesByModule( string_view moduleName );
-        /**
-         * @brief 모듈을 내리기 직전(그 모듈의 타입 · 코드가 아직 살아 있을 때)의 알림을 받습니다. 구독이 사라지면 뗍니다.
-         * @details 모듈 타입의 인스턴스를 든 쪽(UI 화면 · 어빌리티 · 편집기 기본값)이 타입의 모듈 이름(데이터)으로 자기 것을 골라 놓는다 —
-         *          컴포넌트를 지우는 `destroyComponentsOfModule` 과 같은 규칙이다(언리얼은 클래스의 패키지로 다시 만든다). 코드 주소로 고르지 않는다.
-         *          `engine::unregisterModuleTypes` 가 타입을 걷기 전에 부른다(`publishModuleUnloading`). 모듈을 올리고 내리는 스레드에서만 불린다.
-         */
-        [[nodiscard]] Subscription subscribeModuleUnloading( const ModuleUnloadingDelegate& delegate );
-        /** @brief 구독자에게 @p moduleName 이 내려간다고 알립니다(`engine::unregisterModuleTypes`). */
-        void publishModuleUnloading( string_view moduleName );
-        /**
-         * @brief 모듈의 타입 · 모듈 서브시스템 · 등록 줄이 모두 오른 뒤의 알림을 받습니다(`subscribeModuleUnloading` 의 짝). 구독이 사라지면 뗍니다.
-         * @details 모듈 타입을 훑어 무언가를 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 그 모듈의 타입만 더한다. 핫 리로드는 내림 알림 뒤 이 알림이 다시 온다.
-         *          언리얼이 모듈을 올린 뒤 그 패키지의 클래스를 훑는 자리다. `engine::registerModuleTypes` 가 부른다. 모듈을 올리고 내리는 스레드에서만 불린다.
-         */
-        [[nodiscard]] Subscription subscribeModuleTypesRegistered( const ModuleUnloadingDelegate& delegate );
-        /** @brief 구독자에게 @p moduleName 의 타입이 올랐다고 알립니다(`engine::registerModuleTypes`). */
-        void publishModuleTypesRegistered( string_view moduleName );
-        /**
-         * @brief 모듈의 등록 줄을 한 차례(`ModuleObjectRegistrar::getDetachPass`) 뗀 뒤의 알림을 받습니다(그 모듈의 코드가 아직 살아 있을 때). 구독이 사라지면 뗍니다.
-         * @details 등록 줄로 인스턴스를 만든 쪽(에디터 패널 · 팝업 · 확장 서브시스템)이 목록의 세대 번호(`RegistrationList::getGeneration`)와 맞춰 빠진 줄의 인스턴스를 거둔다.
-         *          목록이 빼는 자리에서 전역 신호를 쏘던 것을 대신한다 — 신호는 모듈 범위의 이 서브시스템이 들고, 바뀜 판단은 받는 쪽이 번호로 한다.
-         */
-        [[nodiscard]] Subscription subscribeModuleObjectsDetached( const ModuleUnloadingDelegate& delegate );
-        /** @brief 구독자에게 @p moduleName 의 등록 줄을 한 차례 뗐다고 알립니다(`engine::unregisterModuleTypes` 의 떼기). */
-        void publishModuleObjectsDetached( string_view moduleName );
         /**
          * @brief 호스트의 모든 타입 공급자(엔진, GameFramework, 킷, 게임 모듈)가 등록을 끝냈다고 기록합니다. 기동 단계 `ModuleLoadStage` 가 부릅니다.
          * @details 씬을 읽는 쪽(`SceneSubsystem::requestLoadFuture`, `SceneCooker::cookAllScenes`)은 이 뒤에만 읽는다. 그 전에 읽으면 아직 올라오지
@@ -364,12 +336,6 @@ namespace sw
         /** @brief 다시 등록되어 물러난 묶음입니다(옛 정보 사본이 가리킬 수 있어 지우지 않는다). */
         vector<unique_ptr<TypeEditorMetadataSet>> _listRetiredTypeEditorMetadata SW_GUARDED_BY( _mutex );
         vector<unique_ptr<EnumEditorMetadata>> _listRetiredEnumEditorMetadata    SW_GUARDED_BY( _mutex );
-        /** @brief 모듈 내림 알림 구독자입니다(`subscribeModuleUnloading`). 모듈을 올리고 내리는 스레드만 만진다. */
-        MulticastDelegate<void( string_view )> _moduleUnloading;
-        /** @brief 모듈 타입 오름 알림 구독자입니다(`subscribeModuleTypesRegistered`). 모듈을 올리고 내리는 스레드만 만진다. */
-        MulticastDelegate<void( string_view )> _moduleTypesRegistered;
-        /** @brief 등록 줄 떼기 알림 구독자입니다(`subscribeModuleObjectsDetached`). 모듈을 올리고 내리는 스레드만 만진다. */
-        MulticastDelegate<void( string_view )> _moduleObjectsDetached;
         /** @brief 모든 타입 공급자가 등록을 끝냈는지 나타냅니다(`markAllModuleTypesRegistered`). 기동 스레드가 쓰고 씬을 읽는 쪽이 읽습니다. */
         atomic<bool> _bAllModuleTypesRegistered;
         /** @brief 상속 캐시를 비운 타입 수의 누계입니다(`getInheritedCacheInvalidations`). 잠금 안에서 더하고 아무 데서나 읽는다. */

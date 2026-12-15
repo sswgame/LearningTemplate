@@ -49,7 +49,7 @@ namespace sw
      *          재생하고, 닫기는 `Close` 가 끝난 뒤에 실제로 지운다(그동안 화면은 입력과 포커스를 받지 않는다).
      *
      *          타입: 엔진 밖(키트 · 게임) 모듈의 화면 클래스는 `REFLECT( Abstract )` 를 붙이고 `getTypeInfo()` 를 자기 `StaticType()` 으로 재정의한다(위젯 · 뷰모델과 같은 규칙).
-     *          그 모듈을 내릴 때 UI 가 타입의 모듈 이름으로 그 화면을 닫는다(`TypeRegistry::subscribeModuleUnloading`). 엔진 화면 클래스는 재정의하지 않아도 된다(엔진은 내려가지 않는다).
+     *          그 모듈을 내릴 때 UI 가 타입의 모듈 이름으로 그 화면을 닫는다(`ModulePhase::Unloading`). 엔진 화면 클래스는 재정의하지 않아도 된다(엔진은 내려가지 않는다).
      */
     REFLECT( Abstract )
     class SW_API UIScreen

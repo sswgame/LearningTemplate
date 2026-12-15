@@ -358,7 +358,7 @@ namespace sw
 
         /**
          * @brief 클래스(`UIScreen::getTypeInfo`)나 위젯(`Widget::getTypeInfo`)이 @p moduleName 의 타입인 화면을 그 자리에서 닫습니다. 닫은 화면 수를 반환합니다.
-         * @details 모듈을 내리기 전의 알림(`TypeRegistry::subscribeModuleUnloading`)이 부른다. 문서로 연 기본 화면은 다음 update 가 다시 연다(새 이미지의 위젯 타입으로).
+         * @details 모듈을 내리기 전의 알림(`ModulePhase::Unloading`)이 부른다. 문서로 연 기본 화면은 다음 update 가 다시 연다(새 이미지의 위젯 타입으로).
          *          뷰모델은 게임이 소유해 게임과 함께 사라지고, 사라질 때 바인딩이 놓는다 — 여기서 볼 것이 없다.
          */
         uint32 closeScreensOfModule( string_view moduleName );
@@ -367,7 +367,7 @@ namespace sw
         friend class UIOwnedScreen; ///< 소유한 화면을 닫는다(`ownScreen`)
         friend class UIScreen;      ///< 자기를 닫는다(`UIScreen::close`)
 
-        /** @brief 모듈 내림 알림(`TypeRegistry::subscribeModuleUnloading`)입니다 — `closeScreensOfModule` 을 부릅니다. */
+        /** @brief 모듈 내림 알림(`ModulePhase::Unloading`)을 받아 `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
         /** @brief `UIScreenDocuments::instantiate` 로 넘깁니다(템플릿 `openScreen` 이 이 헤더에서 문서 묶음의 정의를 보지 않게). */
         unique_ptr<Widget> instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );

@@ -195,13 +195,17 @@ namespace sw
         void   emitSceneSummaryLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
+        /** @brief 모듈 이미지가 오르내렸다는 알림(`ModulePhase::ImagesChanged`)을 받아 `refreshBuildID` 를 부릅니다. 빌드 id 는 모든 모듈을 접어 모듈 이름은 쓰지 않는다. */
+        void onModuleBuildChanged( string_view /*moduleName*/ ) { refreshBuildID(); }
+
+    private:
         mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
         TelemetrySchema                     _schema;
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
         ConsentLink<bool>                   _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
-        Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModuleRegistrationHostSubsystem::onModuleImagesChanged` → `refreshBuildID`)
+        Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<string> _listBreadcrumb      SW_GUARDED_BY( _mutex ); ///< 고리 — `_breadcrumbHead` 가 가장 오래된 자리
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)

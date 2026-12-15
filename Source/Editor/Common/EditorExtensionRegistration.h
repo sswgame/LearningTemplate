@@ -47,7 +47,7 @@ namespace sw::editor
      * @brief 한 종류의 등록 목록입니다. 공용 `RegistrationList` 그대로 — (순서, id) 사전순, id 필수, 중복 거절, 세대 번호(`getGeneration`).
      * @details 정적 초기화 순서는 번역 단위 사이에서 정해지지 않으므로 등록 순서가 아니라 `_order` 가 표시 순서를 정한다. 인스턴스를 만들어 두는 매니저(패널 · 인스펙터 ·
      *          팝업 · 커맨드)는 자기가 맞춘 세대와 다르면 다시 맞춘다 — 빠짐을 알리는 전역 신호는 없다. 모듈을 내릴 때는 떼기 차례마다
-     *          `TypeRegistry::subscribeModuleObjectsDetached` 가 맞출 때를 알린다(그 모듈의 코드가 살아 있을 때).
+     *          `ModulePhase::ObjectsDetached` 알림이 맞출 때를 알린다(그 모듈의 코드가 살아 있을 때).
      */
     using EditorExtensionRegistrationList = RegistrationList<const EditorExtensionRegistration>;
 } // namespace sw::editor
@@ -72,7 +72,7 @@ namespace sw::editor
      * @class EditorExtensionRegistrar
      * @brief 확장의 코드 파일에 정적 객체로 두면, 그 모듈을 올릴 때 항목을 등록하고(`attach`) 내리기 전에 뺍니다(`detach`).
      * @details 만들 때는 링크 때 목록에만 달린다(`ModuleObjectRegistrar`) — 핫 리로드가 새 이미지를 먼저 올려도 옛 이미지의 같은 id 와 부딪히지 않는다.
-     *          빼면 목록의 세대가 오르고, 떼기 차례가 끝날 때(`TypeRegistry::subscribeModuleObjectsDetached`) 에디터가 그 줄로 만든 인스턴스를 거둔다 — 코드 주소로 고르지 않는다.
+     *          빼면 목록의 세대가 오르고, 떼기 차례가 끝날 때(`ModulePhase::ObjectsDetached`) 에디터가 그 줄로 만든 인스턴스를 거둔다 — 코드 주소로 고르지 않는다.
      *          EditorModule 과 확장 모듈은 DLL 이므로 소스의 오브젝트 파일이 모두 링크된다. 아무도 참조하지 않는 등록자도 버려지지 않는다.
      *          직접 쓰지 말고 `SW_EDITOR_PANEL` 같은 종류별 매크로를 쓴다. 붙은 뒤 `TRegistration::onAttached`, 빼기 전에 `TRegistration::onDetaching` 을 부른다.
      */
