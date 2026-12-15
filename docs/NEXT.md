@@ -7,9 +7,15 @@
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
   - Cooked 정책 개발 실행은 raw/… 를 못 읽는다. 임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조한다.
-  - 팩 목록: 전체 다시 임포트 뒤 AssetReferenceFields.json 의 TextureImportConfig `_bMayMatchNothing` 을 false 로 바꾼다.
 - Content 배치 재설계 남은 것(게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다.
-- 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
+- 이름 판정 제거 남은 것(파일 · 이름 글로 종류나 동작을 짐작하는 코드를 선언으로 바꾼다):
+  - 게임 런타임: 2-9 외형 선택 파일의 "없음" 판정, 2-11 의도 트랙 kind(w-namegame).
+  - 파서: 5-1 파서 계약, 3-8 생성 FQN 상수, 4-4 의 `PROPERTY( HandRead )` 키(w-nameparser).
+  - ctest · 골든: 3-10 ctest 라벨 · 속성(`Test/Integration` CMake, `changed_tests.py` · `gpu_scope.py` · `linux_verify.py`), 4-6 `.golden.json` 에 시나리오 경로.
+  - 에셋 경로: 2-5 에셋 종류를 `AssetTypeRegistry` 로 묻기, 3-2 동반 경로, 4-3 도메인 판정.
+  - 카탈로그: 2-6 열거 글 사다리 6 파일, 4-4 손 이름 목록(HandRead 키 뒤).
+  - 애니메이션: 3-5 클립 이름과 경로, 3-6 리그 출력 핀 표, 4-4 의 `AnimationSet.cpp`.
+  - 작은 것: 2-8 언어 코드 죽은 줄, 2-12 `MeshModifierParamDef` 범위 종류, 3-4 `FrameRenderer` 클리어 색, 3-9 플랫폼 constexpr, 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨), 4-2 편집기 핸들.
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
 
@@ -29,7 +35,6 @@
 - 그림을 본다: `camerashake`, 메시 모디파이어 노이즈(`engine/automation/editor/meshmodifiers`), RigIK 방향 -q(`engine/automation/editor/rigdebugpanel` · `kaykitrig`), TAA(`taalinegrid`) · 구름 기록 칸(`skyclouds`), 픽셀 마을 `walk_Down`(`pixeltown_slice`). `-gv_transientAliasing=0` 을 붙여 비교해 TAA 출력의 앨리어싱 제외를 지울지 정한다.
 - 웹 · Android 링크를 `cmake --preset Web-Release`(`Android-Release`) 뒤 `cmake --build --preset` 으로 본다.
 - 네 백엔드 체인을 `-scenario-backends=all -rhi-validation` 으로 돌리고 장치 소실 · 창 크기 · 되읽기, 종료 로그 `RHI.AllocationLeak` 0 을 본다.
-- `App --cook-shaders -wgpu -cooked-dir=<폴더> -unattended` 가 exit 0 인지 본다(머티리얼 셰이더 24 개가 `MATERIAL_TEXTURE_COUNT` 없이 져 w-wgpucook 이 고친다).
 - 데스크톱 WebGPU(Dawn) 로 시나리오 체인과 `py -3 -m Scripts web-package-check` 를 돌려 PSO 생성 오류(`WebGPU.ShaderBindingUnreadable` · `WebGPU.StorageTexelFormatUnknown` · `WebGPU.StageBindingMismatch`)와 바인드 그룹 · 동적 오프셋 검증 오류가 0 인지 본다. 그룹 0 을 명시 레이아웃 · 동적 오프셋으로 바꿨다.
 - vector 복사를 잰다: `Ninja-Release-NoChecks` 빌드에서 `App --test --test-run-disabled --test-filter=ContainerBenchTest.*` 를 5 번 돌려 줄마다 중앙값을 본다(잡음 10 %). `VectorCopyCost` 의 vector<uint32> 65536 복사가 STL 보다 느리면(지난 값 8.5M 대 6.1M ns/1000) 환경 변수 `MIMALLOC_PURGE_DELAY=-1`(되돌림 끔, mimalloc 3.5.3 기본 1000 ms)을 주고 다시 잰다. 그래서 빨라지면 해제 뒤 새 블록의 첫 쓰기 페이지 폴트가 원인이니 되돌림 지연을 기동 설정으로 둔다. `SmallVectorCopyCost` 가 STL 보다 느리면 small_vector size · capacity 를 4 바이트로 좁힌다(좁히는 변환 약 50 곳, 빌드하며).
 - 쓰기 입구 비용을 잰다: `App -scenario=engine/automation/editor/saveroundtripcatalog.scenario.xml -EnableEditor -unattended` 를 Tracy(또는 VS 성능 프로파일러 샘플링)로 떠서 `FileWriteTarget::open`(쓰기마다 폴더 핸들 열기 + 실제 경로 읽기)과 `AutomationScratchWorkspace` 의 `allowWrite`(`canReach` · `isUnder` 의 `resolveRealPath` 최대 4 번) 몫을 본다. 걸리면 지킬 뿌리의 실제 경로를 쓰기 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
