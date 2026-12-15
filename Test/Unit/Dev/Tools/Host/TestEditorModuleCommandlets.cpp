@@ -1,8 +1,11 @@
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
+
+#include "Engine/Base/CommandletRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -73,6 +76,29 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EmptyTableSucceeds )
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule;
     SW_EXPECT_TRUE( EditorModuleCommandlet::runTable( {}, commandLine, editorModule ) );
+}
+
+/**
+ * @brief [EditorModuleCommandletsTest] 원본 임포트 · 대조 · 글 수집은 소스를 읽는 작업으로 등록돼 쿠킹본 정책(`-cooked-content`)과 함께 기동하지 않는다
+ * @details 변이: 에디터 모듈 작업 줄을 `Any` 로 두면 `--import-models -cooked-content` 가 쿠킹본 정책으로 서고 원본 `raw/…` 를 읽지 못한다(첫 단언이 진다).
+ */
+SW_TEST_CASE( EditorModuleCommandletsTest, EditorToolsRequireSourceContent )
+{
+    const AbsolutePath baseFolder      = test::makeScratchPath( "base" );
+    const auto         computeContent = [&baseFolder]( const utf8* pArgument )
+    {
+        CommandLine commandLine;
+        commandLine.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
+        commandLine.parse( pArgument != nullptr ? 2 : 1, argv, baseFolder );
+        return CommandletRegistration::findRequiredContent( commandLine );
+    };
+    SW_EXPECT_TRUE( computeContent( "--import-models" ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( computeContent( "--check-textures" ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( computeContent( "--gather-text" ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( computeContent( "--cook-all" ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( computeContent( "--test" ) == CommandletContent::Any );
+    SW_EXPECT_TRUE( computeContent( nullptr ) == CommandletContent::Any );
 }
 
 /** @brief [EditorModuleCommandletsTest] 에디터 모듈 세션은 부르는 작업이 없으면 모듈을 올리지 않는다(헤드리스 실행 한 번에 많아야 한 번 올린다) */

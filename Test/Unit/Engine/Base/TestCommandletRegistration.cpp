@@ -50,8 +50,8 @@ namespace
 SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 {
     using Util = CommandletTestUtil;
-    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isFirstRequested, &Util::runFirst };
-    const CommandletRegistration        second{ "Second", 20, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isSecondRequested, &Util::runSecondAndFail };
+    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
+    const CommandletRegistration        second{ "Second", 20, CommandletHost::Any, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isSecondRequested, &Util::runSecondAndFail };
     const CommandletRegistration* const arrTask[] = { &first, &second };
     CommandLine                         commandLine;
 
@@ -85,8 +85,8 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 {
     using Util = CommandletTestUtil;
-    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isFirstRequested, &Util::runFirst };
-    const CommandletRegistration        clientOnly{ "ClientOnly", 20, CommandletHost::Client, ModuleOpenMode::Direct, &Util::isSecondRequested, &Util::runSecondAndFail };
+    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
+    const CommandletRegistration        clientOnly{ "ClientOnly", 20, CommandletHost::Client, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isSecondRequested, &Util::runSecondAndFail };
     const CommandletRegistration* const arrTask[] = { &first, &clientOnly };
     CommandLine                         commandLine;
 
@@ -105,6 +105,26 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     CommandletContext clientContext{ commandLine, clientState, false };
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletResult::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
+}
+
+/**
+ * @brief [CommandletTest] 청해진 작업 가운데 하나라도 소스를 읽으면 소스가 필요하다 — 고른 하나만 보지 않는다
+ * @details 변이: 우선순위가 앞선 작업의 값만 보면 첫 경우가 `Any` 가 되어 쿠킹본 정책에서 소스 작업(에디터 모듈 작업)이 돈다.
+ */
+SW_TEST_CASE( CommandletTest, AnyRequestedSourceTaskRequiresSourceContent )
+{
+    using Util = CommandletTestUtil;
+    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, CommandletContent::Any, &Util::isFirstRequested, &Util::runFirst };
+    const CommandletRegistration        sourceTask{ "SourceTask", 20, CommandletHost::Any, ModuleOpenMode::Direct, CommandletContent::Source, &Util::isSecondRequested, &Util::runSecondAndFail };
+    const CommandletRegistration* const arrTask[] = { &first, &sourceTask };
+    CommandLine                         commandLine;
+
+    Util::reset( true, true );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Source );
+    Util::reset( true, false );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
+    Util::reset( false, false );
+    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
 }
 
 SW_TEST_FILE_END()
