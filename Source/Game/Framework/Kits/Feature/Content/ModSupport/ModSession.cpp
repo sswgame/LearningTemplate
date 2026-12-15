@@ -55,7 +55,8 @@ namespace sw
              * @brief 모드 팩 색인(`assetindex.xml`)이 모드 자기 에셋만 담는지 봅니다 — 경로는 `mods/<id>/` 아래 팩에 든 파일이고, GUID 는 이미 풀리는 것(기본 · 다른 모드)이 아니어야 한다.
              * @details 색인은 GUID → 경로를 바꾸므로, 검사 없이 받으면 모드가 밝히지 않은 덮어쓰기(`<Override>` 밖)로 기본 에셋을 자기 파일로 돌릴 수 있다.
              */
-            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath )
+            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
+                                              vector<string>& outListClaimedGUID )
             {
                 vector<uint8> bytes;
                 if ( reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), bytes ) == false )
@@ -82,6 +83,18 @@ namespace sw
                                          packPath, entry._path );
                         return false;
                     }
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( entry._guid ) );
+                }
+                // 정체성 넘김(`from` → `to`)도 GUID 를 차지한다. 이미 풀리는 GUID 를 넘기면 밝히지 않은 덮어쓰기다.
+                for ( const AssetIdentityRedirect& redirect : index->_listRedirect )
+                {
+                    if ( AssetIndex::resolve( redirect._from ).has_value() )
+                    {
+                        SW_LOG_ERROR_ID( "ModSession.IndexRedirectsAsset", "Mod pack '%#': index forwards the known GUID '%#' - a mod replaces an existing asset only by a declared <Override>",
+                                         packPath, redirect._from.toString() );
+                        return false;
+                    }
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( redirect._from ) );
                 }
                 return true;
             }
@@ -263,6 +276,15 @@ namespace sw
             return false;
         request._installFolder = getInstallFolder();
         request._buildFolder   = ProcessRoots::get()._saved.join( ModSessionInternal::kInstallFolderName );
+        // 클라이언트 코드가 없는 빌드가 전용 서버다. 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
+        request._role = build::kWithClientCode ? ModSessionRole::Local : ModSessionRole::DedicatedServer;
+        ModAllowList allowList;
+        if ( request._role == ModSessionRole::DedicatedServer )
+        {
+            if ( ModAllowList::loadFile( request._installFolder.join( ModAllowList::kFileName ), allowList ) == false )
+                return false;
+            request._pAllowList = &allowList;
+        }
         return apply( token, request, settings );
     }
 
@@ -277,6 +299,11 @@ namespace sw
         _bApplied = 1;
         if ( request._listEnabledID.empty() )
             return true;
+        if ( request._role == ModSessionRole::DedicatedServer && request._pAllowList == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ModSession.NoAllowList", "A dedicated server mounts mods only from an allow list (%#), and none was given", ModAllowList::kFileName );
+            return false;
+        }
 
         vector<ModManifest> listManifest;
         vector<size_t>      listOrder;
@@ -286,15 +313,27 @@ namespace sw
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
         vector<AbsolutePath>   listPackPath;
         vector<ModDigestEntry> listEntry;
+        // 검사는 마운트 전이라 `AssetIndex::resolve` 가 다른 모드의 GUID 를 보지 못한다. 두 모드가 같은 GUID 를 차지하면 색인을 다시 지을 때 뒤 팩이 말없이 이긴다.
+        unordered_set<string> uniqueClaimedGUID;
         for ( const size_t manifestIndex : listOrder )
         {
             const ModManifest& manifest = listManifest[manifestIndex];
             AbsolutePath       packPath;
             ModDigestEntry     entry;
-            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash ) == false )
+            vector<string>     listClaimedGUID;
+            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash, listClaimedGUID ) == false )
             {
                 release();
                 return false;
+            }
+            for ( const string& guid : listClaimedGUID )
+            {
+                if ( uniqueClaimedGUID.insert( guid ).second == false )
+                {
+                    SW_LOG_ERROR_ID( "ModSession.GUIDClaimedTwice", "Mod '%#' claims asset GUID '%#', which another enabled mod already claims", manifest._id, guid );
+                    release();
+                    return false;
+                }
             }
             entry._id      = manifest._id;
             entry._version = manifest._version;
@@ -551,7 +590,7 @@ namespace sw
         return true;
     }
 
-    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash )
+    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash, vector<string>& outListClaimedGUID )
     {
         FileStat packStat{};
         if ( FileUtil::getFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
@@ -628,7 +667,7 @@ namespace sw
             }
             if ( entryPath == AssetPackIndex::kFileName )
             {
-                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath ) == false )
+                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath, outListClaimedGUID ) == false )
                     return false;
                 continue;
             }

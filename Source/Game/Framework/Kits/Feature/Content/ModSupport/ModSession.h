@@ -2,7 +2,7 @@
  * @file ModSession.h
  * @brief 한 게임 세션의 모드 구성입니다 — 시작 때 한 번 검증 · 마운트 · 캐시 갱신하고, 세션이 끝날 때 뗀다. 실행 중에 켜고 끄지 않는다.
  * @details 흐름: 모드 폴더(`<설치 폴더>/<id>/`)의 매니페스트를 읽고(`ModManifest`) 순서를 정하고(`ModResolver`), 팩을 검사하고(경로 · 크기 · 항목 수 · 덮어쓰기),
- *          허용 목록이 있으면 대조하고(서버, `ModAllowList`), 엔진 팩 VFS 에 패치 팩으로 기본 팩 위에 올리고(`PackManager::mountPatchPack`), 층을 밝힌 모드의
+ *          전용 서버는 허용 목록과 대조하고(`ModAllowList`, 없으면 거절), 엔진 팩 VFS 에 패치 팩으로 기본 팩 위에 올리고(`PackManager::mountPatchPack`), 층을 밝힌 모드의
  *          층 뿌리(`mods/<id>/layer`)를 엔진 덮어쓰기 층 목록 끝에 더한 뒤(`AssetLayers` — 모드 순서대로, 뒤가 나중에 얹는다) 덮어쓰거나 층을 얹은 에셋을 쥔
  *          캐시를 다시 읽힌다(`AssetManager::reloadChangedPaths`). 하나라도 실패하면 이 세션은 모드 없이 서지 않고 실패를 돌려준다 — 서버와 다른 구성으로 조용히 돌지 않는다.
  *
@@ -31,13 +31,24 @@ namespace sw
     struct ModSupportSettings;
     struct ProcessRoots;
 
+    /**
+     * @brief 모드 세션을 여는 프로세스의 자리입니다. 전용 서버는 운영자의 허용 목록 없이 모드를 올리지 않는다.
+     * @details 리슨 서버 · 클라이언트 · 싱글은 같은 구성 해시로 대조한다(`ModSetDigest::foldWireVersion`). 전용 서버만 남의 모드를 받아 주는 자리라 목록이 필수다.
+     */
+    enum class ModSessionRole : uint8
+    {
+        Local,
+        DedicatedServer,
+    };
+
     /** @struct ModSessionRequest @brief 한 세션에 켤 모드와 그 자리입니다. */
     struct ModSessionRequest
     {
-        AbsolutePath        _installFolder;         ///< 모드 설치 폴더(절대 경로). 모드마다 `<id>/mod.xml` 과 `<id>/content.pack`(또는 개발 구성의 `<id>/content/`)
-        AbsolutePath        _buildFolder;           ///< 소스 모드(`content/`)를 묶은 팩을 둘 폴더(절대 경로). 개발 구성만 쓴다
-        vector<string>      _listEnabledID;         ///< 켤 모드 id(순서는 보지 않는다 — `ModResolver`)
-        const ModAllowList* _pAllowList{ nullptr }; ///< 서버의 허용 목록. 클라이언트 · 싱글은 없다(nullptr)
+        AbsolutePath        _installFolder;                 ///< 모드 설치 폴더(절대 경로). 모드마다 `<id>/mod.xml` 과 `<id>/content.pack`(또는 개발 구성의 `<id>/content/`)
+        AbsolutePath        _buildFolder;                   ///< 소스 모드(`content/`)를 묶은 팩을 둘 폴더(절대 경로). 개발 구성만 쓴다
+        vector<string>      _listEnabledID;                 ///< 켤 모드 id(순서는 보지 않는다 — `ModResolver`)
+        const ModAllowList* _pAllowList{ nullptr };         ///< 허용 목록. 전용 서버는 반드시 있어야 하고(`apply` 가 거절한다), 그 밖은 없어도 된다
+        ModSessionRole      _role{ ModSessionRole::Local }; ///< 세션을 여는 프로세스의 자리
     };
 
     /**
@@ -111,8 +122,10 @@ namespace sw
         /**
          * @brief 팩을 검사하고 내용 해시를 구합니다(크기 · 도메인 없음 · 항목 수 · 항목 크기 · 경로 꼴 · 모드 접두 또는 밝힌 덮어쓰기 · 밝힌 덮어쓰기와 층이 모두 들었고 기본 에셋이 있음).
          * @details 층 폴더(`mods/<id>/layer/`)의 항목은 밝힌 층이어야 한다 — 엔진 층은 그 뿌리 아래 파일이면 무엇이든 얹으므로, 밝히지 않은 층 파일은 정책(`<Overridable>`)을 지나지 않고 기본 에셋을 바꾼다.
+         *          팩 색인이 차지하는 GUID(줄 · 정체성 넘김의 `from`)는 @p outListClaimedGUID 에 참조 글로 더한다. 모드끼리의 겹침은 `apply` 가 모든 팩을 본 뒤 거절한다.
          */
-        [[nodiscard]] static bool validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash );
+        [[nodiscard]] static bool validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash,
+                                                vector<string>& outListClaimedGUID );
 
     private:
         AssetManager&          _assets;

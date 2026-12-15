@@ -3,7 +3,9 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -39,6 +41,20 @@ namespace sw
             return false;
         outList = std::move( list );
         return true;
+    }
+
+    bool ModAllowList::loadFile( const AbsolutePath& path, ModAllowList& outList )
+    {
+        string           text;
+        const ReadResult read = FileUtil::readOptionalTextFile( path, text );
+        if ( read == ReadResult::Missing )
+        {
+            SW_LOG_ERROR_ID( "ModAllowList.Missing", "A dedicated server mounts mods only from its allow list, and '%#' is missing", path.str() );
+            return false;
+        }
+        if ( read == ReadResult::Invalid )
+            return false; // 읽기가 이유를 남겼다
+        return parseXMLText( text, path.str(), outList );
     }
 
     bool ModAllowList::readMod( const XMLNode& node, ValidationContext& context )

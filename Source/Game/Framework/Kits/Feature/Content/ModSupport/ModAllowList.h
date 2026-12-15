@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreFwd.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
@@ -43,11 +44,15 @@ namespace sw
     struct SW_KIT_API ModAllowList
     {
         static constexpr const utf8* kRootElement = "ModAllowList";
+        /** @brief 전용 서버가 모드 설치 폴더에서 읽는 목록 파일 이름입니다(`ModSession::applyForGame`). 설치 폴더 쓰기 권한이 곧 운영자다. */
+        static constexpr const utf8* kFileName = "allowlist.xml";
 
         vector<ModDigestEntry> _listEntry;
 
         /** @brief 목록 글을 읽습니다. 모르는 원소 · 빠진 칸 · 틀린 id · 판 · 해시(16 진수 16 자리) · 같은 id 두 번이면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );
+        /** @brief 목록 파일 @p path 를 읽습니다. 없거나 읽지 못하거나 글이 틀리면 이유를 오류로 남기고 false 입니다(없는 목록을 빈 목록 · 열린 목록으로 접지 않는다). */
+        [[nodiscard]] static bool loadFile( const AbsolutePath& path, ModAllowList& outList );
 
         /** @brief 구성 @p digest 의 모든 모드가 id · 판 · 내용 해시까지 목록에 있으면 true 입니다. 아니면 첫 모드의 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] bool validateDigest( const ModSetDigest& digest ) const;
