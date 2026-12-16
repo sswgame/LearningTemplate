@@ -29,7 +29,8 @@ from common.log_lines import count_id, payloads, problem_lines, read_log
 from network_sessions.process_session import DEFAULT_PRESET, USER_DATA_ROOT_ENVIRONMENT, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
-CTEST_ITEMS = (CtestItem(("telemetry-session", "run"), 400),)
+_RUN_ITEM = CtestItem(("telemetry-session", "run"), 400)
+CTEST_ITEMS = (_RUN_ITEM,)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"
 _CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON: sent · folder
@@ -110,7 +111,8 @@ def _write_fake_crash_report(reports_folder: Path) -> Path:
     return bundle
 
 
-def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str]) -> Path:
+def _run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str], problems: list[str]) -> Path:
+    """게임을 한 번 띄워 끝낸다. 기다린 줄이 오지 않거나 명령을 받기 전에 끝났으면 @p problems 에 더한다(찍기만 하면 판정이 통과로 끝났다)."""
     client = group.start(f"run{index}", [
         app_exe,
         app_arguments.flag("unattended"),
@@ -122,7 +124,7 @@ def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe:
     # 프레임 루프에 들면 게임 인스턴스 · 동의 설정 연결이 서 있고, 루프가 표준 입력 줄을 개발 콘솔로 넘긴다.
     for log_id in (_CRASH_SENT_ID, _MAIN_LOOP_ID):
         if not client.wait_for_log(log_id, _TIMEOUT_SECONDS):
-            print(f"[telemetry-session] FAIL: run {index} logged no {log_id} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
+            problems.append(f"run {index} logged no {log_id} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
             client.stop()
             return client.log
     if consent:
@@ -131,16 +133,17 @@ def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe:
             client.send("settings.apply telemetry.crashReports=send")
             client.send("settings.apply telemetry.enabled=true")
         except OSError:
-            print(f"[telemetry-session] FAIL: run {index} exited before it took the commands (log: {client.log})")
+            problems.append(f"run {index} exited before it took the commands (log: {client.log})")
         # 동의 줄은 session.start 를 기록한 뒤에 나온다(`TelemetrySubsystem::setConsent` 의 미룬 로그) — 그 뒤 종료가 스풀 파일을 닫아 보낸다.
         if not client.wait_for_log(_CONSENT_GIVEN_ID, _TIMEOUT_SECONDS):
-            print(f"[telemetry-session] FAIL: run {index} logged no {_CONSENT_GIVEN_ID} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
+            problems.append(f"run {index} logged no {_CONSENT_GIVEN_ID} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
     client.stop()
     return client.log
 
 
 def _run(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("telemetry-session", argument.preset, "TelemetryLocalRun", clean=True) as group:
+    run_problems: list[str] = []
+    with MultiProcessSession("telemetry-session", argument.preset, "TelemetryLocalRun", clean=True, budget_seconds=_RUN_ITEM.session_seconds) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -159,17 +162,18 @@ def _run(argument: argparse.Namespace) -> int:
         list_log: list[Path] = []
         bundle: Path | None = None
         try:
-            list_log.append(_run_once(argument, group, app_exe, port, 1, True, environment))
+            list_log.append(_run_once(group, app_exe, port, 1, True, environment, run_problems))
             sent = payloads(read_log(list_log[0]), _CRASH_SENT_ID)
             if not sent:
                 return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {list_log[0]})")
             bundle = _write_fake_crash_report(Path(sent[0]["folder"]))
-            list_log.append(_run_once(argument, group, app_exe, port, 2, False, environment))
+            list_log.append(_run_once(group, app_exe, port, 2, False, environment, run_problems))
         finally:
             server.shutdown()
             if bundle is not None:
                 shutil.rmtree(bundle, ignore_errors=True)
-    return report("telemetry-session", find_run_problems(sink, [read_log(log) for log in list_log]), list_log, "telemetry spool file and queued crash bundle reached the loopback sink over HTTP")
+    return report("telemetry-session", run_problems + find_run_problems(sink, [read_log(log) for log in list_log]), list_log,
+                  "telemetry spool file and queued crash bundle reached the loopback sink over HTTP")
 
 
 class TelemetrySessionCommand(Command):

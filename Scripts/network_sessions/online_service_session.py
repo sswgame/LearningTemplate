@@ -40,10 +40,9 @@ _TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 
 _SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
-CTEST_ITEMS = (
-    CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,)),
-    CtestItem(("online-service-session", "people"), 900, _PEOPLE_SCENARIOS),
-)
+_RUN_ITEM = CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,))
+_PEOPLE_ITEM = CtestItem(("online-service-session", "people"), 900, _PEOPLE_SCENARIOS)
+CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
@@ -73,7 +72,7 @@ def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: lis
 
 def _run(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun") as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun", budget_seconds=_RUN_ITEM.session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -97,7 +96,7 @@ def _run(argument: argparse.Namespace) -> int:
 
 def _run_people(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people") as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/people", budget_seconds=_PEOPLE_ITEM.session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

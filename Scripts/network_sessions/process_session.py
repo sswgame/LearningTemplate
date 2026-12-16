@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
 import subprocess
@@ -45,8 +46,10 @@ class ChildProcess:
     같은 묶음의 다른 프로세스가 뜻밖에 끝나면(`find_lost_peer`) 기다리기는 곧바로 그친다 — 상대가 죽은 실행은 어차피 졌는데 남은 쪽이 제 시한(몇 분)을 다 쓰지 않게 한다.
     """
 
-    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = (), scenario: str = "") -> None:
+    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = (), scenario: str = "",
+                 deadline: float = math.inf) -> None:
         self.name = name
+        self.deadline = deadline                 # 묶음의 마감(monotonic 초) — 기다림은 저마다의 시한과 이것 가운데 이른 쪽에서 그친다
         self.process = process
         self.log = log
         self.report_path = report_path
@@ -91,7 +94,7 @@ class ChildProcess:
 
     def wait_for_log(self, log_id: str, timeout_seconds: float, count: int = 1, *, while_running: ChildProcess | None = None) -> bool:
         """로그에 id 가 @p log_id 인 줄이 @p count 개 나오면 참, 이 프로세스(또는 @p while_running)가 먼저 끝나거나 묶음의 다른 프로세스가 뜻밖에 끝나거나 시간을 넘기면 거짓."""
-        return wait_until(lambda: self.count_log(log_id) >= count, timeout_seconds, poll_seconds=_POLL_SECONDS,
+        return wait_until(lambda: self.count_log(log_id) >= count, self.clamp_to_deadline(timeout_seconds), poll_seconds=_POLL_SECONDS,
                           stop=lambda: any(process.process.poll() is not None for process in (self, while_running) if process is not None) or self.find_lost_peer() is not None)
 
     def scenario_report(self) -> dict:
@@ -129,9 +132,13 @@ class ChildProcess:
             problems.append(f"{self.name} log: ... {len(list_unhandled) - _UNHANDLED_LOG_SHOWN} more unhandled line(s) in {self.report_path}")
         return problems
 
+    def clamp_to_deadline(self, timeout_seconds: float) -> float:
+        """@p timeout_seconds 를 묶음 마감까지 남은 초로 자른다(0 아래로는 내리지 않는다)."""
+        return max(0.0, min(timeout_seconds, self.deadline - time.monotonic()))
+
     def wait(self, timeout_seconds: float) -> bool:
-        """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간을 넘기면 죽이고 거짓."""
-        deadline = time.monotonic() + timeout_seconds
+        """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간(또는 묶음 마감)을 넘기면 죽이고 거짓."""
+        deadline = time.monotonic() + self.clamp_to_deadline(timeout_seconds)
         while time.monotonic() < deadline:
             try:
                 self.process.wait(timeout=_POLL_SECONDS)
@@ -141,6 +148,9 @@ class ChildProcess:
             if self.lost_peer is not None:
                 self.stop(quit_line=False, timeout_seconds=10)
                 return False
+        if self.process.poll() is not None:
+            return True   # 마감이 지나 남은 시간이 0 이어도 이미 끝난 프로세스는 끝난 것이다
+        print(f"{self.name}: {timeout_seconds:g} 초 시한 또는 묶음 마감에 닿아 프로세스 트리를 끝낸다 (log: {self.log})")
         self.stop_requested = True
         kill_process_tree(self.process)   # 세션 자식이 띄운 자손도 남기지 않는다
         self.process.wait()
@@ -169,10 +179,12 @@ class MultiProcessSession:
     - `tag`      : 메시지 머리(`[login-connect-session]`).
     - `preset`   : 실행 파일을 찾는 빌드 프리셋(`build/<프리셋>/Bin`).
     - `out_name` : 로그 · 설정을 쓰는 폴더(`Saved/<out_name>`). `clean` 이면 비우고 시작한다.
+    - `budget_seconds` : 묶음 전체의 마감(초, 보통 그 ctest 항목의 `CtestItem.session_seconds`). 기다림마다 시한을 따로 두면 합이 ctest TIMEOUT 을 넘었다.
     """
 
-    def __init__(self, tag: str, preset: str, out_name: str, *, clean: bool = False) -> None:
+    def __init__(self, tag: str, preset: str, out_name: str, *, budget_seconds: float, clean: bool = False) -> None:
         self.tag = tag
+        self.deadline = time.monotonic() + budget_seconds
         self.preset = preset
         self.bin_dir = get_bin_dir(preset)
         self.out_dir = get_project_root() / "Saved" / out_name
@@ -231,7 +243,7 @@ class MultiProcessSession:
         self._list_log_file.append(log_file)
         process = spawn_process(list_argument, cwd=self.bin_dir, environment={**os.environ, **environment},
                                 stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
-        child = ChildProcess(name, process, log, report_path, self._list_process, scenario)
+        child = ChildProcess(name, process, log, report_path, self._list_process, scenario, self.deadline)
         self._list_process.append(child)
         return child
 
