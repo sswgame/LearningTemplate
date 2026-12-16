@@ -336,6 +336,7 @@ namespace sw
             if ( _generation == 0 )
                 _generation = 1;
             _phase = StreamConnectionPhase::Free;
+            _sendQueue.clear(); // 걸린 작업이 모두 돌아온 뒤다 — 닫을 때 비우면 OS 가 아직 읽는 보내기 버퍼(IOCP `WSASend`)를 놓는다
         }
 
     protected:
@@ -360,13 +361,16 @@ namespace sw
             _bAwaitingHandshake = bHandshakeTimed ? SW_TRUE : SW_FALSE;
         }
 
-        /** @brief 소켓을 닫았음을 적습니다. 처음 정한 닫기 사유를 지키고 큐를 버린다. 플랫폼은 소켓을 닫은 직후 부른다. */
+        /**
+         * @brief 소켓을 닫았음을 적습니다. 처음 정한 닫기 사유를 지킨다. 플랫폼은 소켓을 닫은 직후 부른다.
+         * @details 보낼 줄은 여기서 비우지 않는다. 닫아도 걸린 `WSASend` 는 취소 완료가 돌아올 때까지 OS 가 그 버퍼를 읽을 수 있어, 비우면 놓은 메모리를 읽는다.
+         *          닫힌 연결은 더 쌓지 않으므로(`canQueueSendLocked`) 줄은 슬롯을 비울 때(`freeLocked` — 걸린 작업이 0 일 때만) 놓는다.
+         */
         void markClosedLocked( StreamCloseReason reason )
         {
             if ( _closeReason == StreamCloseReason::None )
                 _closeReason = reason;
             _phase = StreamConnectionPhase::Closed;
-            _sendQueue.clear();
         }
 
         StreamCloseReason getCloseReasonLocked() const { return _closeReason; }

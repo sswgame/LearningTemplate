@@ -62,6 +62,21 @@ namespace sw
     #error "Unsupported platform"
 #endif
             static NativeSocket toNative( uint64 socketHandle ) { return static_cast<NativeSocket>( socketHandle ); }
+
+            /**
+             * @brief 자식 프로세스에 물려주지 않는 소켓을 엽니다. 만들 때 함께 정한다 — 만든 뒤 따로 끄면 그 사이 다른 스레드가 띄운 자식(`Process::execute`)이 물려받는다.
+             * @details Windows 는 `WSA_FLAG_NO_HANDLE_INHERIT`(`socket()` 의 기본인 겹친 I/O 깃발도 함께), POSIX 는 `SOCK_CLOEXEC` 다(epoll 전송의 `accept4` · `socket` 과 같다).
+             */
+            static NativeSocket openNonInherited( NetAddressFamily family, int32 type, int32 protocol )
+            {
+#if defined( SW_PLATFORM_WINDOWS )
+                return WSASocketW( NativeSocketAddress::toNativeFamily( family ), type, protocol, nullptr, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT );
+#elif defined( SW_PLATFORM_POSIX )
+                return socket( NativeSocketAddress::toNativeFamily( family ), type | SOCK_CLOEXEC, protocol );
+#else
+    #error "Unsupported platform"
+#endif
+            }
         };
     } // namespace
 } // namespace sw
@@ -91,7 +106,7 @@ namespace sw
         // Windows 의 SO_REUSEADDR 는 커널이 나눠 주는 포트 공유가 아니다. 서버 설정 검사도 같은 상수를 본다
         if ( sharing == UDPPortSharing::ReusePort && kbCanShareUDPPort == false )
             return kInvalidSocket;
-        const PlatformSocketUtilInternal::NativeSocket native = socket( NativeSocketAddress::toNativeFamily( family ), SOCK_DGRAM, IPPROTO_UDP );
+        const PlatformSocketUtilInternal::NativeSocket native = PlatformSocketUtilInternal::openNonInherited( family, SOCK_DGRAM, IPPROTO_UDP );
         if ( native == PlatformSocketUtilInternal::kNativeInvalid )
             return kInvalidSocket;
 #if defined( SW_PLATFORM_POSIX )
@@ -365,22 +380,14 @@ namespace sw
     {
         if ( initialize() == false )
             return kInvalidSocket;
-#if defined( SW_PLATFORM_WINDOWS )
-        constexpr int32 kStreamType = SOCK_STREAM;
-#elif defined( SW_PLATFORM_POSIX )
-        constexpr int32 kStreamType = SOCK_STREAM | SOCK_CLOEXEC; // 자식 프로세스(exec)에 소켓을 물려주지 않는다
-#else
-    #error "Unsupported platform"
-#endif
-        const PlatformSocketUtilInternal::NativeSocket native = socket( NativeSocketAddress::toNativeFamily( to._family ), kStreamType, IPPROTO_TCP );
+        const PlatformSocketUtilInternal::NativeSocket native = PlatformSocketUtilInternal::openNonInherited( to._family, SOCK_STREAM, IPPROTO_TCP );
         if ( native == PlatformSocketUtilInternal::kNativeInvalid )
             return kInvalidSocket;
         const uint64 handle = static_cast<uint64>( native );
 #if defined( SW_PLATFORM_WINDOWS )
         u_long     nonBlocking = 1;
-        const bool bOk         = ioctlsocket( native, static_cast<int32>( FIONBIO ), &nonBlocking ) == 0 &&
-                         SetHandleInformation( reinterpret_cast<HANDLE>( native ), HANDLE_FLAG_INHERIT, 0 ) != 0; // 자식 프로세스에 물려주지 않는다
-        const auto isPending = []()
+        const bool bOk         = ioctlsocket( native, static_cast<int32>( FIONBIO ), &nonBlocking ) == 0; // 물려주지 않기는 만들 때 정했다(`openNonInherited`)
+        const auto isPending   = []()
         { return WSAGetLastError() == WSAEWOULDBLOCK; };
 #elif defined( SW_PLATFORM_POSIX )
         const int32 flags     = fcntl( native, F_GETFL, 0 );
