@@ -39,7 +39,8 @@ KINDS = ("minus-one", "float", "integer", "hex")
 
 # 단항 `-1`(뺄셈 `x - 1` 은 아니다): 앞이 여는 괄호 · 쉼표 · 대입 · 비교 · return · 삼항 · 중괄호 · 논리 연산(`&& -1 <= x`)이다.
 MINUS_ONE = re.compile(r"(?:(?<=[(,=<>?:{\[])|(?<=&&)|(?<=\|\|)|(?<=return)|(?<=\breturn ))\s*-\s*1\b(?![.\deEfFxX'])")
-FLOAT = re.compile(r"(?<![\w.])\d+\.\d*(?:[eE][+-]?\d+)?[fF]?(?![\w.])|(?<![\w.])\d+[eE][+-]?\d+[fF]?(?![\w.])")
+# 셋째 갈래는 정수부 없는 실수(`.35f`) — 앞의 `.` 는 수의 일부라 앞 글자(낱말 · `.`)만 막는다
+FLOAT = re.compile(r"(?<![\w.])\d+\.\d*(?:[eE][+-]?\d+)?[fF]?(?![\w.])|(?<![\w.])\d+[eE][+-]?\d+[fF]?(?![\w.])|(?<![\w.])\.\d+(?:[eE][+-]?\d+)?[fF]?(?![\w.])")
 HEX = re.compile(r"(?<![\w.])0[xX][0-9A-Fa-f']+[uUlL]*(?![\w.])")
 # 앞이 `\` 면 문자 상수의 탈출(`L'\0'` — strip_code 는 접두 붙은 문자 상수를 지우지 못한다)이라 수가 아니다.
 INTEGER = re.compile(r"(?<![\w.'\\])\d[\d']+[uUlL]*(?![\w.'])")
@@ -218,6 +219,7 @@ class MagicLiteralsRule(LintRule):
 
         assert counted_values("x = 0.0f + 1.0 * 2.0f - 0.5f;") == [], "common math floats (0 · 1 · 2 · 0.5) are not counted"
         assert counted_values("x = speed * 0.35f;") == ["0.35f"], "a tuning float is counted"
+        assert counted_values("x = speed * .35f + .5f;") == [".35f"], "정수부 없는 실수도 센다(0.5 꼴은 흔한 값이라 빠진다)"
         assert counted_values("m = v & 0xFFFFFFFFu; n = w & 0xFF;") == [], "all-bits masks are not counted"
         assert counted_values("m = v & 0x7F;") == ["0x7F"], "a partial mask is counted"
         assert counted_values("x = ( a << 16 ) | ( b >> 24 ); y <<= 8;") == [], "shift widths are not counted"

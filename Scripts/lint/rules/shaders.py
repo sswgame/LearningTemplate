@@ -210,7 +210,8 @@ def evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_d
     if kill_index < 0:
         return None
     rest = body[kill_index:]
-    rest = rest[rest.find("(") + 1:] if rest.startswith(("clip", "SW_APPEARANCE_CLIP")) or rest[:1].isalpha() else rest
+    # 버리기 자신은 건너뛴다. `discard` 는 괄호 없는 문장이라 낱말만 — 뒤의 첫 `(` 까지 건너뛰면 `discard; … .Sample(` 의 미분 읽기를 삼킨다
+    rest = rest[len("discard"):] if re.match(r"discard\b", rest) else rest[rest.find("(") + 1:] if rest[:1].isalpha() else rest
     derivative = DERIVATIVE_PATTERN.search(rest)
     late_call = next((call.group(1) for call in CALL_PATTERN.finditer(rest) if call.group(1) in set_derivative and call.group(1) != name), None)
     if not (derivative or late_call):
@@ -338,6 +339,8 @@ class KillOrderPart(RulePart):
         assert find_problems([("a.hlsl", good)]) == [], find_problems([("a.hlsl", good)])
         assert len(find_problems([("a.hlsl", direct)])) == 1
         assert find_problems([("a.hlsl", level)]) == []  # 밉을 적은 읽기는 미분을 쓰지 않는다
+        discard = level.replace("SampleLevel( g_Sampler, uv, 0.0f )", "Sample( g_Sampler, uv )")
+        assert len(find_problems([("a.hlsl", discard)])) == 1, "discard 뒤의 첫 괄호가 미분 읽기여도 잡는다"
         assert find_problems([("a.hlsl", "// clip( x ); g.Sample( s, uv );\nfloat f() { return 1.0f; }\n")]) == []
         # 요약 + 판정 캐시(증분)가 전체 판정과 같다 — 처음(캐시 없음), 그대로(본문을 읽지 않는다), 버리기 함수를 고친 뒤(그 이름을 부르는 함수만 다시 판정).
         map_source = {"a.hlsl": helper + killer, "b.hlsl": "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    Appearance::clipDither( 0.5f, uv );\n    return readAlbedo( uv );\n}\n",
