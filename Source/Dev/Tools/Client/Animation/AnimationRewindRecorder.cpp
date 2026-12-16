@@ -319,6 +319,7 @@ namespace sw
 
     AnimationRewindRecorder::AnimationRewindRecorder()
         : _listTrack{}
+        , _mapTrackIndex{}
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
         , _window{ AnimationRewindInternal::kDefaultWindow }
@@ -381,13 +382,15 @@ namespace sw
 
     AnimationRewindTrack& AnimationRewindRecorder::acquireTrack( const Component& target, AnimationRewindKind kind )
     {
-        const ComponentHandle handle = target.getHandle();
-        if ( AnimationRewindTrack* pFound = VectorUtil::findBy<&AnimationRewindTrack::_target>( _listTrack, handle ) )
-            return *pFound;
+        const ComponentHandle handle  = target.getHandle();
+        const auto            foundIt = _mapTrackIndex.find( handle );
+        if ( foundIt != _mapTrackIndex.end() )
+            return _listTrack[foundIt->second];
         AnimationRewindTrack track{};
         track._target = handle;
         track._kind   = kind;
         track._label  = ( target.getOwner() != nullptr ) ? string( target.getOwner()->getName().c_str() ) : string( "(no owner)" );
+        _mapTrackIndex.emplace( handle, static_cast<uint32>( _listTrack.size() ) );
         _listTrack.push_back( std::move( track ) );
         return _listTrack.back();
     }
@@ -456,8 +459,20 @@ namespace sw
                 --track._count;
             }
         }
+        const size_t trackCountBefore = _listTrack.size();
         VectorUtil::removeIf( _listTrack, []( const AnimationRewindTrack& track )
         { return track._count == 0; } );
+        if ( _listTrack.size() != trackCountBefore )
+            rebuildTrackIndex();
+    }
+
+    void AnimationRewindRecorder::rebuildTrackIndex()
+    {
+        _mapTrackIndex.clear();
+        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( _listTrack.size() ); ++trackIndex )
+        {
+            _mapTrackIndex.emplace( _listTrack[trackIndex]._target, trackIndex );
+        }
     }
 
     void AnimationRewindRecorder::setScrubTime( float64 time )
@@ -490,7 +505,8 @@ namespace sw
 
     const AnimationRewindTrack* AnimationRewindRecorder::findTrack( const ComponentHandle& target ) const
     {
-        return VectorUtil::findBy<&AnimationRewindTrack::_target>( _listTrack, target );
+        const auto foundIt = _mapTrackIndex.find( target );
+        return foundIt != _mapTrackIndex.end() ? &_listTrack[foundIt->second] : nullptr;
     }
 
     uint64 AnimationRewindRecorder::getByteCount() const
@@ -512,6 +528,7 @@ namespace sw
     void AnimationRewindRecorder::clear()
     {
         _listTrack.clear();
+        _mapTrackIndex.clear();
         _bScrubbing = SW_FALSE;
     }
 
@@ -533,6 +550,7 @@ namespace sw
         outFrame._boneCount        = boneCount;
         outFrame._translationRange = translationRange;
         outFrame._scaleRange       = bScaled ? scaleRange : 0.0f;
+        outFrame._bHasScale        = bScaled;
         outFrame._poseByte.clear();
         outFrame._poseByte.reserve( static_cast<size_t>( boneCount ) *
                                     ( AnimationRewindInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindInternal::kScaleBytes : 0u ) ) );
@@ -563,9 +581,10 @@ namespace sw
     void AnimationRewindRecorder::decodePose( const AnimationRewindFrame& frame, Pose& outPose )
     {
         outPose.resize( frame._boneCount );
-        const bool   bScaled   = frame._scaleRange > 0.0f;
+        // 스케일을 실었는지는 표지로 안다. 모든 스케일이 0 이면 범위도 0 이라, 범위로 가르면 보폭을 14 바이트로 읽어 뒤 본이 어긋난다.
+        const bool   bScaled   = frame._bHasScale;
         const uint32 boneBytes = AnimationRewindInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindInternal::kScaleBytes : 0u );
-        if ( frame._poseByte.size() < static_cast<size_t>( boneBytes ) * frame._boneCount )
+        if ( frame._poseByte.size() != static_cast<size_t>( boneBytes ) * frame._boneCount )
             return;
         // 길이는 위에서 맞췄다 — 뼈마다 적은 순서대로 읽는다(중괄호 초기화는 왼쪽부터 평가한다).
         ByteReader reader( frame._poseByte.data(), frame._poseByte.size() );

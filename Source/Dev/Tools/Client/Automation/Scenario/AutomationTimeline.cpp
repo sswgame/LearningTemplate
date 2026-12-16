@@ -119,6 +119,8 @@ namespace sw
                 return "scheduledWait";
             case AutomationFrameKind::SimulationOnly:
                 return "simulationOnly";
+            case AutomationFrameKind::Count:
+                break;
         }
         return "";
     }

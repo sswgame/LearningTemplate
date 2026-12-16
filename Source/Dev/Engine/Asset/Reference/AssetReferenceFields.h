@@ -257,6 +257,8 @@ namespace sw
         uint32 rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<AssetReferenceRewriteRule>& listRule ) const;
 
     private:
+        /** @brief 빈 값(`load` 의 `StagedRead` 가 만든 새 값)에 칸 목록 · 정체성 규칙 · 생성 표를 읽습니다. 하나라도 틀리면 false 이고 `load` 는 옛 값을 그대로 둔다. */
+        [[nodiscard]] bool loadFresh( const AbsolutePath& projectRoot );
         /** @brief 생성 표(`kGeneratedFile`)의 칸 이름을 더합니다. 없거나 꼴이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadGeneratedProperties( const AbsolutePath& projectRoot );
         /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */

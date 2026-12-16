@@ -565,12 +565,12 @@ namespace sw
             AutomationRunner&                 runner = asRunner( context );
             const AutomationScreenshotParams& params = step.readValidatedProperties<AutomationScreenshotParams>();
             const AbsolutePath                path   = runner.resolveOutputPath( params._file );
-            (void)FileUtil::tryRemoveFile( path ); // 지난 실행의 이미지를 읽지 않게 지운다
             if ( path.empty() )
             {
                 SW_LOG_ERROR_ID( "Automation.ScreenshotPathNotAbsolute", "Screenshot '%#' was not taken: the output path is not absolute", params._file );
                 return true;
             }
+            (void)FileUtil::tryRemoveFile( path ); // 지난 실행의 이미지를 읽지 않게 지운다
             // 렌더 정착 사진은 그 프레임의 측정값으로 노출을 맞춘다. 정착 조건의 노출 오차는 컷 뒤 0 에서 시작해 컷 뒤에 도착한 텍스처가 바꾼 목표를 보지 못하고,
             // 남은 적응량이 에셋 캐시 상태(앞 실행이 남긴 것)를 따라 사진마다 ±1~3 단계 갈렸다(유니티 HDRP 그래픽 테스트의 Fixed 노출 적응과 같은 자리).
             const PacketScreenshotExposure exposure = params._stability == AutomationScreenshotStability::Render ? PacketScreenshotExposure::Instant : PacketScreenshotExposure::AsDrawn;
@@ -594,7 +594,6 @@ namespace sw
         /** @brief 종료 시한을 겁니다. @p bClose 면 창 닫기도 요청합니다(`CloseWindow`). 시한을 읽지 못하면(핫 리로드로 바뀐 단계) 오류로 끝나도록 false 입니다. */
         [[nodiscard]] static bool startExitDeadline( AutomationRunner& runner, const AutomationStep& step, bool bClose )
         {
-            string         error;
             const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._within : step.readValidatedProperties<AutomationExpectExitWithinParams>()._within;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
             runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWall( within );

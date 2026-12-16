@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -23,6 +24,7 @@ namespace sw
         StepRan,        ///< 단계가 하나 이상 돈 프레임
         ScheduledWait,  ///< 돌 단계 없이 그리며 흘린 프레임 — `<AdvanceSimulation render="true">` 와 그리지 않는 진행의 그리는 끝 프레임이다
         SimulationOnly, ///< 그리지 않고 진행한 프레임(`SimulationOnlyFrameCounterSubsystem` — `<AdvanceSimulation>`). 대기와 같이 단계 앞 대기에 쌓인다
+        Count,          ///< 끝 표식(종류의 수)이라 종류가 아니다
     };
 
     /** @brief 프레임 종류 하나의 합계입니다. */
@@ -68,7 +70,7 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationTimeline
     {
     public:
-        static constexpr uint32 kFrameKindCount  = 6;
+        static constexpr uint32 kFrameKindCount  = static_cast<uint32>( kEnumCount<AutomationFrameKind> ); // 종류를 더하면 칸 수가 따라온다
         static constexpr uint32 kSlowestWaitKeep = 5;
 
         AutomationTimeline();

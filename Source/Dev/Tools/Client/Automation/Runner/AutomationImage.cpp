@@ -49,6 +49,41 @@ namespace sw
                 outValue = static_cast<uint32>( value );
                 return true;
             }
+
+            /** @brief PPM 헤더가 정한 화소 자리입니다(`_offset` 부터 `_pixelBytes` 바이트). */
+            struct PpmLayout
+            {
+                uint32 _width{ 0 };
+                uint32 _height{ 0 };
+                size_t _offset{ 0 };
+                size_t _pixelBytes{ 0 };
+            };
+
+            [[nodiscard]] static expected<PpmLayout> readLayout( const uint8* pData, size_t size )
+            {
+                PpmLayout  layout;
+                size_t     cursor       = 2;
+                uint32     maxValue     = 0;
+                const bool bNotPpmMagic = pData == nullptr || size < 2 || pData[0] != 'P' || pData[1] != '6';
+                if ( bNotPpmMagic )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "not a binary PPM (P6)" } );
+                const bool bBrokenPpmHeader = readHeaderNumber( pData, size, cursor, layout._width ) == false || readHeaderNumber( pData, size, cursor, layout._height ) == false ||
+                                              readHeaderNumber( pData, size, cursor, maxValue ) == false || layout._width == 0 || layout._height == 0 || maxValue != 255 || cursor >= size;
+                if ( bBrokenPpmHeader )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
+                // 헤더 끝의 공백 하나 — 공백이 아니면(`255X`) 그 바이트를 화소로 읽어야 할지 알 수 없다.
+                const uint8 terminator  = pData[cursor];
+                const bool  bWhitespace = terminator == ' ' || terminator == '\t' || terminator == '\r' || terminator == '\n';
+                if ( bWhitespace == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
+                ++cursor;
+                const uint64 pixelBytes = static_cast<uint64>( layout._width ) * layout._height * 3u;
+                if ( size - cursor < pixelBytes )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM is shorter than its header says" } );
+                layout._offset     = cursor;
+                layout._pixelBytes = static_cast<size_t>( pixelBytes );
+                return layout;
+            }
         };
     } // namespace
 } // namespace sw
@@ -60,36 +95,28 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "could not read the image file", path.str() } );
-        return parsePpm( bytes.data(), bytes.size() );
+        const expected<AutomationImageMetricInternal::PpmLayout> layout = AutomationImageMetricInternal::readLayout( bytes.data(), bytes.size() );
+        if ( layout.has_value() == false )
+            return unexpected( layout.error() );
+        // 읽은 버퍼를 그대로 화소 칸으로 넘긴다 — 사진 하나(수 MB)를 두 벌 들지 않는다.
+        bytes.erase( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( layout->_offset ) );
+        bytes.resize( layout->_pixelBytes );
+        AutomationImage image;
+        image._width   = layout->_width;
+        image._height  = layout->_height;
+        image._listRGB = std::move( bytes );
+        return image;
     }
 
     expected<AutomationImage> AutomationImage::parsePpm( const uint8* pData, size_t size )
     {
-        using Internal          = AutomationImageMetricInternal;
-        size_t     cursor       = 2;
-        uint32     width        = 0;
-        uint32     height       = 0;
-        uint32     maxValue     = 0;
-        const bool bNotPpmMagic = pData == nullptr || size < 2 || pData[0] != 'P' || pData[1] != '6';
-        if ( bNotPpmMagic )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a binary PPM (P6)" } );
-        const bool bBrokenPpmHeader = Internal::readHeaderNumber( pData, size, cursor, width ) == false || Internal::readHeaderNumber( pData, size, cursor, height ) == false ||
-                                      Internal::readHeaderNumber( pData, size, cursor, maxValue ) == false || width == 0 || height == 0 || maxValue != 255 || cursor >= size;
-        if ( bBrokenPpmHeader )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
-        // 헤더 끝의 공백 하나 — 공백이 아니면(`255X`) 그 바이트를 화소로 읽어야 할지 알 수 없다.
-        const uint8 terminator  = pData[cursor];
-        const bool  bWhitespace = terminator == ' ' || terminator == '\t' || terminator == '\r' || terminator == '\n';
-        if ( bWhitespace == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
-        ++cursor;
-        const uint64 pixelBytes = static_cast<uint64>( width ) * height * 3u;
-        if ( size - cursor < pixelBytes )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM is shorter than its header says" } );
+        const expected<AutomationImageMetricInternal::PpmLayout> layout = AutomationImageMetricInternal::readLayout( pData, size );
+        if ( layout.has_value() == false )
+            return unexpected( layout.error() );
         AutomationImage image;
-        image._width  = width;
-        image._height = height;
-        image._listRGB.assign( pData + cursor, pData + cursor + pixelBytes );
+        image._width  = layout->_width;
+        image._height = layout->_height;
+        image._listRGB.assign( pData + layout->_offset, pData + layout->_offset + layout->_pixelBytes );
         return image;
     }
 

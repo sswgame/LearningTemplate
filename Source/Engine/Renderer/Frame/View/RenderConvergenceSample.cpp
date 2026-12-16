@@ -68,6 +68,14 @@ namespace sw
         const optional<float32>& getMaxHistoryShare() const { return _maxHistoryShare; }
         /** @brief 렌더 스레드도 읽는다(갱신기의 정착 판정). 싣지 않았으면 0 이다 — 실을 수 있는 값은 0 보다 크다(`configureRealtimeGI`). */
         float32 getMaxGIError() const { return BitUtil::bitsToFloat( _maxGIErrorBits.load( std::memory_order_relaxed ) ); }
+        /** @brief (게임 스레드) 실은 GI 문턱입니다. 싣지 않았으면(비트 0) 비어 있다 — 다른 문턱과 같이 "없음" 을 값과 가른다. */
+        optional<float32> findMaxGIError() const
+        {
+            const uint32 bits = _maxGIErrorBits.load( std::memory_order_relaxed );
+            if ( bits == 0 )
+                return nullopt;
+            return BitUtil::bitsToFloat( bits );
+        }
 
     private:
         SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;
@@ -203,6 +211,11 @@ namespace sw
     optional<float32> RenderConvergenceSample::getMaxHistoryShareThreshold()
     {
         return engine::getSubsystem<RenderConvergenceStatusSubsystem>().getMaxHistoryShare();
+    }
+
+    optional<float32> RenderConvergenceSample::getMaxGIErrorThreshold()
+    {
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().findMaxGIError();
     }
 
     optional<uint32> RenderConvergenceSample::getMinStillFramesThreshold()

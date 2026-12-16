@@ -20,6 +20,8 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
+
 namespace sw
 {
     namespace
@@ -38,7 +40,8 @@ namespace sw
                     writer.addLine( "target", "none (no SRPG cursor in the active scene)" );
                     return;
                 }
-                const SRPGGameModeComponent* const pDirector = static_cast<const SRPGGameModeComponent*>( pCursor->findGameMode( *pManager ) );
+                // 커서가 찾는 디렉터는 기반 형식이다 — 다른 게임 모드가 서 있으면 형식으로 거른다.
+                const SRPGGameModeComponent* const pDirector = castTo<SRPGGameModeComponent>( pCursor->findGameMode( *pManager ) );
                 if ( pDirector == nullptr )
                 {
                     writer.addLine( "target", "none (the cursor has no SRPG game mode)" );

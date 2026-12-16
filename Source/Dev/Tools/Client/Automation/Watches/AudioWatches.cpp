@@ -5,31 +5,16 @@
  */
 #include "pch.h"
 
-#include "Core/Log/LogOnce.h"
-#include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Subsystem/SubsystemCollection.h"
-
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
-#include "Engine/Audio/Component/AudioListenerComponent.h"
-#include "Engine/Audio/Component/AudioReverbZoneComponent.h"
-#include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 // Engine/Audio/Scene/SceneAudioSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw

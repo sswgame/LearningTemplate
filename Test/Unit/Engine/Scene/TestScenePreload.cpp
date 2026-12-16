@@ -17,6 +17,28 @@ SW_TEST_FILE_BEGIN( TestScenePreload )
 
 using namespace sw;
 
+/**
+ * @brief [SceneManagerTest] 로드 요청의 답을 읽으면 답 전은 Loading, 빈 답(읽기 실패 · 밀려남)은 Failed, 활성 씬의 답은 Active 다
+ * @details 시나리오 `LoadScene` 은 이 판정으로 실패한 로드를 시한까지 붙잡지 않고 바로 끝낸다. 변이: 빈 답을 Loading 으로 보면 둘째 단언이 진다(실패가 시한까지 기다렸다).
+ */
+SW_TEST_CASE( SceneManagerTest, LoadProgressReportsAFailedLoadAtOnce )
+{
+    SceneSubsystem           sceneManager;
+    TaskPromise<SceneHandle> failedLoad{};
+    const TaskFuture<SceneHandle> failedFuture = failedLoad.getFuture();
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( failedFuture ) == SceneLoadProgress::Loading );
+    failedLoad.setValue( SceneHandle{} );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( failedFuture ) == SceneLoadProgress::Failed );
+
+    Scene* const pScene = sceneManager.createEmptyActiveScene( "Active" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    TaskPromise<SceneHandle> activeLoad{};
+    const TaskFuture<SceneHandle> activeFuture = activeLoad.getFuture();
+    activeLoad.setValue( SceneHandle{ pScene->getHandleSerial() } );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( activeFuture ) == SceneLoadProgress::Active );
+    sceneManager.shutdownSubsystem();
+}
+
 /** @brief [SceneManagerTest] 월드 플레이 알림은 바뀔 때만 한 번씩 오고, 구독을 놓으면 오지 않는다(활성 씬이 없어도 온다) */
 SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
 {

@@ -21,6 +21,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 초기화된 UI 시스템입니다(없거나 초기화 전이면 nullptr). 아래 UI 감시 값이 모두 이것으로 고른다. */
+        const UISubsystem* findReadyUI()
+        {
+            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
+            return pUI != nullptr && pUI->isInitialized() ? pUI : nullptr;
+        }
+
         /**
          * @brief 감시 값 `UI.MarkerVisible` 입니다. 대상 오브젝트의 위젯 컴포넌트(목표 마커 포함)가 화면 마커로 지금 보이면 1 입니다.
          * @details 보임은 마커 내용 위젯의 가시성이다(`applyPlacement` 가 숨길 때 접는다) — 카메라 밖 · 최대 거리 밖 · 코드가 숨김 · 목표가 닫힘이 모두 0 이다.
@@ -43,16 +50,16 @@ namespace sw
         [[nodiscard]] bool tryGetDeferredGlyphs( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
-            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
+            const UISubsystem* pUI = findReadyUI();
             outValue               = pUI != nullptr ? static_cast<float64>( pUI->getPaintState().getDeferredGlyphCount() ) : 0.0;
-            return pUI != nullptr && pUI->isInitialized();
+            return pUI != nullptr;
         }
 
         /** @brief 지금 UI 뷰포트를 읽습니다(초기화 전이면 false). 아래 화면 대응 감시 값이 함께 쓴다. */
         [[nodiscard]] bool tryGetViewport( UIViewport& outViewport )
         {
-            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
-            if ( pUI == nullptr || pUI->isInitialized() == false )
+            const UISubsystem* pUI = findReadyUI();
+            if ( pUI == nullptr )
                 return false;
             outViewport = pUI->getViewport();
             return true;
@@ -189,7 +196,7 @@ namespace sw
         [[nodiscard]] bool tryGetHUDHidden( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
-            const UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
+            const UISubsystem* pUI = findReadyUI();
             if ( pUI == nullptr )
                 return false;
             outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;

@@ -14,6 +14,8 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/IPropertyNameCheck.h"
+
 namespace sw
 {
     class ValidationContext;
@@ -55,8 +57,9 @@ namespace sw
          * @brief `NameSource` 가 적힌 프로퍼티 @p prop 의 값(@p pInstance 안)이 출처의 표에 있는지 봅니다. 모르는 출처 · 이름 칸이 아닌 형식 · 표에 없는 이름은 오류입니다.
          * @details 이름을 지우는 고침은 출처가 빈 이름을 받고(`PropertyNameEmpty::Allowed`) 칸이 `Required` 가 아닌 한 칸에만 적는다 — 그 밖에서 지우면 오류 하나가
          *          다른 오류(빈 이름 · 필수 칸 빠짐)로 바뀔 뿐이다. `ReflectionValidation` 이 엔진 창구 `IPropertyNameCheck` 로 부른다(이 파일의 .cpp 가 건다).
+         *          출처 표는 @p inoutCache(검증 한 번의 표)에서 찾고, 없으면 `_pCollect` 로 모아 둔다.
          */
-        static void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context );
+        static void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache );
     };
 
     /** @brief 이름 표 출처 하나를 올리는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

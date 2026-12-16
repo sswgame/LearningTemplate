@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -12,6 +13,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Window/IWindowTitleTarget.h"
 
@@ -73,6 +75,12 @@ namespace sw
 
             static bool isSecret( string_view name )
             {
+                // 비밀로 등록한 전역 변수(`GlobalVariableType::Secret`)는 이름과 무관하게 가린다 — 이름 조각만 보면 조각이 없는 비밀(`-gv_loginKey=…`)이
+                // 재현 명령(보고 · 행 덤프 · 로그)에 평문으로 남는다. 조각 표는 등록하지 않은 인자(실행 인자 · 키트 옵션)의 그물로 남긴다.
+                GlobalVariableManager* const    pVariables = engine::findSubsystem<GlobalVariableManager>();
+                const GlobalVariableInfo* const pVariable  = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
+                if ( pVariable != nullptr && pVariable->_type == GlobalVariableType::Secret )
+                    return true;
                 const string lower = StringUtil::toLower( name );
                 for ( const string_view fragment : kArrSecretFragment )
                 {
@@ -242,8 +250,8 @@ namespace sw
 
         AutomationRunTitleInput input;
         const bool              bScenario    = pRunStatus != nullptr;
-        const string            scenarioName = bScenario ? pRunStatus->_scenarioName : string{};
-        const string            stepKind     = bScenario ? pRunStatus->_stepKind : string{};
+        const string_view       scenarioName = bScenario ? string_view{ pRunStatus->_scenarioName } : string_view{}; // 프레임마다 부른다 — 복사하지 않는다
+        const string_view       stepKind     = bScenario ? string_view{ pRunStatus->_stepKind } : string_view{};
         const uint32            stepNumber   = bScenario ? pRunStatus->_stepNumber : 0u;
         const uint32            frame        = bScenario ? pRunStatus->_frame : _frame;
         const bool              bBench       = bScenario == false && _benchSummary.empty() == false;

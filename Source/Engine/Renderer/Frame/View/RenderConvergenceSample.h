@@ -58,6 +58,7 @@ namespace sw
         [[nodiscard]] static optional<uint32>  getMinStillFramesThreshold();
         [[nodiscard]] static optional<float32> getMaxExposureErrorThreshold();
         [[nodiscard]] static optional<float32> getMaxHistoryShareThreshold();
+        [[nodiscard]] static optional<float32> getMaxGIErrorThreshold();
         /**
          * @brief TAA 정착 조건(`RenderTemporalAccumulation`)입니다 — TAA 를 돌리지 않으면 해당 없음, 카메라 정지 프레임이 @p minStillFrames 이상이고 지터가 바퀴의 처음(위상 0)이면 준비됨,
          *        아니면 진행 중(진척은 정지 프레임 수).

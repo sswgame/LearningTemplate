@@ -149,10 +149,18 @@ namespace sw
      */
     struct SplineRoadPreviewState
     {
-        uint32                  _lastRevision{ 0 };           ///< 마지막으로 지은 스플라인 곡선 번호
-        const TerrainComponent* _pLayerTerrain{ nullptr };    ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
-        uint32                  _layerTerrainGeneration{ 0 }; ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
-        bool                    _bReportedMissing{ false };   ///< 짓지 못한 까닭을 한 번 알렸다
+        /** @brief 짓지 못한 까닭입니다. 까닭마다 한 번 알린다 — 깃발 하나를 함께 쓰면 앞 까닭을 알린 뒤 다른 까닭이 묻혔다. */
+        enum class Problem : uint8
+        {
+            None,
+            SplineMissing, ///< 같은 오브젝트에 스플라인이 없다
+            ShapeUnusable, ///< 곡선 · 폭 · 간격 · 뱅크 점으로 메시를 짓지 못한다
+        };
+
+        uint32                  _lastRevision{ 0 };                ///< 마지막으로 지은 스플라인 곡선 번호
+        const TerrainComponent* _pLayerTerrain{ nullptr };         ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
+        uint32                  _layerTerrainGeneration{ 0 };      ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
+        Problem                 _reportedProblem{ Problem::None }; ///< 마지막으로 알린 까닭(지으면 None)
     };
 
     /**

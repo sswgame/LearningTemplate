@@ -9,6 +9,7 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Hash/Hash.h"
 
 namespace sw
 {
@@ -44,6 +45,8 @@ namespace sw
             return lhs._objectID == rhs._objectID && lhs._componentID == rhs._componentID;
         }
         friend constexpr bool operator!=( ComponentHandle lhs, ComponentHandle rhs ) noexcept { return ( lhs == rhs ) == false; }
+        /** @brief 해시 표 키의 해시입니다(`DefaultHash` 가 부른다, 프로세스 안에서만 쓴다). 두 id 를 섞는다 — 작은 연속 번호끼리 xor 하면 겹친다. */
+        [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _objectID, _componentID ); }
 
     private:
         uint64 _objectID{ 0 };

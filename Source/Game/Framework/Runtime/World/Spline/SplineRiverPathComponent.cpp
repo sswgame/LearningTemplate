@@ -75,14 +75,17 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bHasPushed : 1; ///< 한 번이라도 넘겼다
         PROPERTY( Transient )
-        uint8 _bReportedMissing : 1; ///< 물 · 스플라인이 없다는 오류를 남겼다
+        uint8 _bReportedSourceMissing : 1; ///< 물 · 스플라인이 없다는 오류를 남겼다
+        PROPERTY( Transient )
+        uint8 _bReportedCurveUnusable : 1; ///< 곡선을 쓸 수 없다는 오류를 남겼다(까닭마다 깃발을 따로 두어 한 까닭이 다른 까닭을 묻지 않는다)
     };
 
     SplineRiverPathComponent::SplineRiverPathComponent()
         : _lastRevision{ 0 }
         , _lastWaterPosition{}
         , _bHasPushed{ SW_FALSE }
-        , _bReportedMissing{ SW_FALSE }
+        , _bReportedSourceMissing{ SW_FALSE }
+        , _bReportedCurveUnusable{ SW_FALSE }
     {
         setCanEverTick( true );
     }
@@ -139,9 +142,9 @@ namespace sw
         const bool          bHasSource = pWater != nullptr && pSpline != nullptr;
         if ( bHasSource == false )
         {
-            if ( _bReportedMissing == false )
+            if ( _bReportedSourceMissing == false )
             {
-                _bReportedMissing = true;
+                _bReportedSourceMissing = true;
                 SW_LOG_ERROR_ID( "SplineRiverPathComponent.WaterBodyComponentSplineComponentBothRequired", "A WaterBodyComponent and a SplineComponent are both required on the same object - the river path is not driven" );
             }
             return false;
@@ -155,17 +158,18 @@ namespace sw
         sampleRiverPoints( pSpline->getWorldPath(), waterPosition, _sampleSpacing, listPoint );
         if ( listPoint.size() < 2 )
         {
-            if ( _bReportedMissing == false )
+            if ( _bReportedCurveUnusable == false )
             {
-                _bReportedMissing = true;
+                _bReportedCurveUnusable = true;
                 SW_LOG_ERROR_ID( "SplineRiverPathComponent.SplineNoUsableCurve", "The spline has no usable curve (needs two control points) or the sample spacing is not above 0 - the river path is not driven" );
             }
             return false;
         }
-        _bReportedMissing  = false;
-        _lastRevision      = pSpline->getPathRevision();
-        _lastWaterPosition = waterPosition;
-        _bHasPushed        = true;
+        _bReportedSourceMissing = false;
+        _bReportedCurveUnusable = false;
+        _lastRevision           = pSpline->getPathRevision();
+        _lastWaterPosition      = waterPosition;
+        _bHasPushed             = true;
         pWater->setRiverPathFromSource( listPoint );
         return true;
     }

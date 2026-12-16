@@ -61,6 +61,7 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScale.cpp`). */
@@ -493,6 +494,18 @@ namespace sw
     const vector<unique_ptr<UIScreen>>& UISubsystem::getScreens() const
     {
         return _screens->getScreens();
+    }
+
+    const UIScreen* UISubsystem::findTopOpenScreen( const TypeInfo& type ) const
+    {
+        const vector<unique_ptr<UIScreen>>& listScreen = _screens->getScreens();
+        for ( auto iter = listScreen.rbegin(); iter != listScreen.rend(); ++iter )
+        {
+            const UIScreen* const pScreen = iter->get();
+            if ( pScreen->isClosing() == false && isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
+                return pScreen;
+        }
+        return nullptr;
     }
 
     string UISubsystem::makeLayoutDump() const

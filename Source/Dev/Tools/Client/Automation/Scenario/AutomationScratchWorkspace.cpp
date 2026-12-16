@@ -105,9 +105,7 @@ namespace sw
                     return {};
                 const string_view path = target.getPath().str();
                 // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
-                StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
-                if ( wrapped.view().find( "/../" ) != string_view::npos )
+                if ( PathText::hasParentComponent( path ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
                 // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
                 // 글만 보면 사본 · Saved 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.

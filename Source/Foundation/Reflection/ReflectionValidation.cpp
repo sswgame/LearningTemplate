@@ -76,6 +76,13 @@ namespace sw
                 return type.hasValidator() || hasRegisteredValidator( type, registry, uniqueVisited );
             }
 
+            /** @brief 검증 한 번 동안만 드는 답입니다 — 타입마다 `hasAnyValidator`, 출처마다 이름 표(`PropertyNameListCache`). */
+            struct PassCache
+            {
+                unordered_map<const TypeInfo*, bool> _mapHasAny;
+                PropertyNameListCache                _mapNameList;
+            };
+
             /** @brief `hasAnyValidator` 를 검증 한 번 안에서 타입마다 한 번만 구합니다. 원소마다 내려갈 때 타입 그래프를 다시 걷지 않는다. */
             static bool hasAnyValidatorCached( const TypeInfo& type, const TypeRegistry& registry, unordered_map<const TypeInfo*, bool>& inoutMapHasAny )
             {
@@ -171,12 +178,12 @@ namespace sw
 
             /**
              * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`)
-             * @param inoutMapHasAny 이 검증 한 번의 `hasAnyValidator` 답이다(`hasAnyValidatorCached`)
+             * @param inoutPass 이 검증 한 번의 답(`hasAnyValidatorCached` · 이름 칸 출처 표)이다
              */
             static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry,
-                                    unordered_map<const TypeInfo*, bool>& inoutMapHasAny )
+                                    PassCache& inoutPass )
             {
-                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidatorCached( type, registry, inoutMapHasAny );
+                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidatorCached( type, registry, inoutPass._mapHasAny );
                 if ( pInstance == nullptr || bHasAny == false )
                     return 0;
                 if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
@@ -193,7 +200,7 @@ namespace sw
                     if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                     {
                         context.setScope( type._fullyQualifiedName, prop._name );
-                        IPropertyNameCheck::find()->validateProperty( prop, pInstance, context ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
+                        IPropertyNameCheck::find()->validateProperty( prop, pInstance, context, inoutPass._mapNameList ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
                     }
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
@@ -203,14 +210,14 @@ namespace sw
                         continue;
                     if ( prop._bIsContainer == SW_FALSE )
                     {
-                        validate( *pNested, pValue, context, bReadOnly, depth + 1, registry, inoutMapHasAny );
+                        validate( *pNested, pValue, context, bReadOnly, depth + 1, registry, inoutPass );
                         continue;
                     }
                     const ISequenceContainerWrapper* pSequence    = prop._containerWrapper->asSequence();
                     const size_t                     elementCount = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
-                        validate( *pNested, pSequence->getElementConst( pValue, elementIndex ), context, bReadOnly, depth + 1, registry, inoutMapHasAny );
+                        validate( *pNested, pSequence->getElementConst( pValue, elementIndex ), context, bReadOnly, depth + 1, registry, inoutPass );
                     }
                 }
 
@@ -357,15 +364,15 @@ namespace sw
 
     uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
     {
-        unordered_map<const TypeInfo*, bool> mapHasAny;
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound(), mapHasAny );
+        ReflectionValidationInternal::PassCache pass;
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound(), pass );
     }
 
     ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
     {
-        ValidationContext                    context;
-        unordered_map<const TypeInfo*, bool> mapHasAny;
-        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound(), mapHasAny );
+        ValidationContext                       context;
+        ReflectionValidationInternal::PassCache pass;
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound(), pass );
         return context;
     }
 

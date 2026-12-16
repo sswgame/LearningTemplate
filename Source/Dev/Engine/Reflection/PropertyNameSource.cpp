@@ -77,7 +77,7 @@ namespace sw
         return true;
     }
 
-    void PropertyNameSource::validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context )
+    void PropertyNameSource::validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache )
     {
         const hashed_string&      sourceName = prop._metadata->_nameSource;
         const PropertyNameSource* pSource    = NamedEntryRegistry<PropertyNameSource>::find( sourceName.view() );
@@ -96,8 +96,11 @@ namespace sw
             return;
         }
 
-        vector<hashed_string> listName;
-        pSource->_pCollect( listName );
+        // 출처 표는 검증 한 번 안에서 한 번만 모은다 — 오브젝트 하나에 같은 출처의 칸이 여럿이다(셰이프마다 재질 · 강체의 프로필).
+        const auto [itCached, bFirst]         = inoutCache.try_emplace( sourceName );
+        const vector<hashed_string>& listName = itCached->second;
+        if ( bFirst )
+            pSource->_pCollect( itCached->second );
         const void* pValue = prop.getRawPointer( pInstance );
         if ( bSingle )
         {
@@ -118,9 +121,9 @@ namespace sw
         class PropertyNameCheck final : public IPropertyNameCheck
         {
         public:
-            void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context ) const override
+            void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache ) const override
             {
-                PropertyNameSource::validateProperty( prop, pInstance, context );
+                PropertyNameSource::validateProperty( prop, pInstance, context, inoutCache );
             }
         };
 

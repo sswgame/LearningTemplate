@@ -1038,6 +1038,16 @@ namespace sw
         return nullptr;
     }
 
+    SceneLoadProgress SceneSubsystem::readLoadProgress( const TaskFuture<SceneHandle>& future ) const
+    {
+        if ( future.isReady() == false )
+            return SceneLoadProgress::Loading;
+        const Scene* const pLoaded = resolveScene( future.get() );
+        if ( pLoaded == nullptr )
+            return SceneLoadProgress::Failed;
+        return pLoaded == _pActiveScene ? SceneLoadProgress::Active : SceneLoadProgress::Loaded;
+    }
+
     GameObjectManager* SceneSubsystem::findActiveObjectManager() const
     {
         return _pActiveScene != nullptr ? _pActiveScene->getObjectManager() : nullptr;

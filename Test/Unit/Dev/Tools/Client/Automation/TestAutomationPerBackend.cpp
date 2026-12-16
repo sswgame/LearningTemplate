@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -191,6 +192,20 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
     SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", { "-gv_firstScene=x" } ).empty() );
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/isolation.scenario.xml", listNone ).empty() );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 프로세스 시한은 자식이 맡은 목록으로 잰다 — 나눠서 한 단계만 맡은 자식은 체인 전체보다 짧고, 맡은 목록의 단계마다 몫을 더한다
+ * @details 변이: 체인 전체(`params._scenarioPath`)로 한 번 재어 모든 자식에게 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
+ */
+SW_TEST_CASE( AutomationPerBackendTest, KillTimeoutFollowsEachChildsOwnStages )
+{
+    const sw::Duration isolation = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/isolation.scenario.xml" );
+    const sw::Duration present   = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/windowpresent.scenario.xml" );
+    const sw::Duration chain     = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml" );
+    SW_EXPECT_TRUE( isolation > sw::Duration::zero() );
+    SW_EXPECT_TRUE( isolation < chain );
+    SW_EXPECT_TRUE( chain == isolation + present );
 }
 
 SW_TEST_FILE_END()

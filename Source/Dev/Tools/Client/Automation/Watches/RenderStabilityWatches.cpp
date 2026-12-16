@@ -109,10 +109,10 @@ namespace sw
         /** @brief 조건 `RenderRealtimeGI` 입니다(`RenderConvergenceSample::evaluateRealtimeGI`). */
         AutomationReadiness getRealtimeGIReadiness()
         {
-            const float32 maxError = RenderConvergenceSample::readMaxGIError();
-            if ( maxError <= 0.0f )
+            const optional<float32> maxError = RenderConvergenceSample::getMaxGIErrorThreshold();
+            if ( maxError.has_value() == false )
                 return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return RenderConvergenceSample::readPublished().evaluateRealtimeGI( maxError );
+            return RenderConvergenceSample::readPublished().evaluateRealtimeGI( *maxError );
         }
 
         /** @brief 조건 `RenderHistoryConvergence` 입니다(`RenderConvergenceSample::evaluateHistoryConvergence` — 볼륨 구름 · 볼륨 안개의 고정 비율 기록). */

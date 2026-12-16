@@ -8,7 +8,7 @@
  *          부모가 그 보고의 `records[]`(`<Record>`)를 시나리오마다 백엔드 사이에 견주고(`findRecordMismatches`), 하나라도 다르면 실행이 실패(10)다. 언리얼 자동화의 결정성 대조 자리다.
  *          자식 창은 2 열 바둑판으로 놓아(`-WinTile` · `-WinTileColumns`, 칸 간격은 자식 창이 제 틀 두께로 정한다, 넘겨받은 인자에 `-WinX` · `-WinTile` 이 있으면 두지 않는다) 백엔드마다 화면이 겹치지 않고 한 번에 보인다.
  *          자식마다 실행 뿌리(`<이 실행 뿌리>/<백엔드>`, `ProcessRoots::_run`, 환경 `SW_RUN_ROOT`)를 비워 준다. 자식의 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본)가 모두 그 아래다.
- *          자식은 로그가 정지 시한(`AutomationTimeLimits::kProcessStall`) 넘게 자라지 않거나 프로세스 시한(`kProcessKillSeconds` × 체인의 단계 수)을 넘기면 죽이고 시간 초과(12)로 센다.
+ *          자식은 로그가 정지 시한(`AutomationTimeLimits::kProcessStall`) 넘게 자라지 않거나 프로세스 시한(`kProcessKillSeconds` × 그 자식이 맡은 단계 수, `computeProcessKillTimeout`)을 넘기면 죽이고 시간 초과(12)로 센다.
  *          종료 코드: 하나라도 실패면 표 순서로 첫 실패 백엔드의 코드, 아니면 하나라도 통과면 0, 모두 건너뜀이면 13. 이 기계에서 못 도는 백엔드(77)는 건너뜀으로 센다.
  */
 #pragma once
@@ -21,6 +21,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @enum AutomationBackendSplit @brief 체인의 시나리오를 백엔드에 어떻게 나눠 줄지입니다(`-scenario-backend-split=independent|all`).
      * @details Independent 는 판정이 백엔드에 달린 시나리오만 모두에게 주고, All 은 모든 시나리오를 돌아가며 하나에게 준다 — 그림 · 기록 대조는 모든 백엔드를 도는
@@ -91,6 +93,12 @@ namespace sw
          *          @p listGivenArgument 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
          */
         static vector<string> makeLaunchArguments( string_view scenarioList, const vector<string>& listGivenArgument );
+
+        /**
+         * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
+         * @details 자식마다 제 목록으로 잰다. 나눌 때(`assignScenarios`) 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
+         */
+        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList );
 
         /** @brief 원본 인자에서 부모가 자식마다 다시 정하는 인자(백엔드 목록 · 로그 파일 · 보고 · 백엔드 선택)를 뺀 목록입니다. */
         static vector<string> filterPassThroughArguments( const vector<string>& listOriginalArgument );

@@ -36,6 +36,9 @@ namespace sw
 
         /** @brief 고칠 프로퍼티가 있으면 true 입니다. */
         bool isValid() const noexcept { return _propertyName.empty() == false; }
+
+        bool operator==( const ValidationPropertyEdit& other ) const { return _propertyName == other._propertyName && _valueText == other._valueText && _description == other._description; }
+        bool operator!=( const ValidationPropertyEdit& other ) const { return ( *this == other ) == false; }
     };
 
     /** @brief 검증 결과 하나입니다. */
@@ -50,6 +53,15 @@ namespace sw
         uint32                 _line{ 0 };                     ///< 출처 안의 줄(1 부터, 0 은 모름). `report` 가 `출처:줄:` 로 낸다
         const utf8*            _pLogID{ nullptr };             ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
         LogLevel               _severity{ LogLevel::Warning }; ///< `addError` 는 Error, `addWarning` 은 Warning 만 적는다(`report` 가 이 수준으로 로그를 낸다)
+
+        /** @brief 모든 칸이 같으면 true 입니다. 로그 id 는 글자로 견준다(같은 id 도 번역 단위마다 주소가 다를 수 있다). 결과 표가 같은 결과로 바꾸는 검증을 바뀜으로 세지 않으려고 쓴다. */
+        bool operator==( const ValidationIssue& other ) const
+        {
+            const bool bSameLogID = _pLogID == other._pLogID || ( _pLogID != nullptr && other._pLogID != nullptr && string_view{ _pLogID } == string_view{ other._pLogID } );
+            return bSameLogID && _fix == other._fix && _message == other._message && _sourceLabel == other._sourceLabel && _typeName == other._typeName &&
+                   _propertyName == other._propertyName && _sourceID == other._sourceID && _line == other._line && _severity == other._severity;
+        }
+        bool operator!=( const ValidationIssue& other ) const { return ( *this == other ) == false; }
     };
 } // namespace sw
 

@@ -69,7 +69,6 @@
     "Source/Dev/Game/Gameplay/Ability/AbilityDebugSections.cpp": {"integer": 1},
     "Source/Dev/Game/Gameplay/Ability/AbilityDevCommands.cpp": {"minus-one": 1},
     "Source/Dev/Game/Gameplay/Interaction/InteractionDebugSections.cpp": {"integer": 1},
-    "Source/Dev/Game/Gameplay/Zone/ZoneDebugSections.cpp": {"integer": 1},
     "Source/Dev/Tools/Automation/Watches/EnvironmentWatches.cpp": {"minus-one": 1, "float": 1},
     "Source/Dev/Tools/Automation/Watches/MaterialWatches.cpp": {"minus-one": 1},
     "Source/Dev/Tools/Client/Animation/AnimationRewindRecorder.cpp": {"float": 3, "integer": 1},

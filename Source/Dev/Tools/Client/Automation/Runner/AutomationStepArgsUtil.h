@@ -37,8 +37,8 @@ namespace sw
         /** @brief 수 비교 하나입니다. */
         struct NumberComparison
         {
-            string     _text{}; ///< 데이터에 적힌 기대값 글(실패 메시지)
-            float32    _expected{ 0.0f };
+            string     _text{};            ///< 데이터에 적힌 기대값 글(실패 메시지)
+            float64    _expected{ 0.0 };   ///< 감시 값(float64)과 같은 정밀도로 읽는다 — float32 로 읽으면 `equals="0.1"` 이 0.1 과 같지 않다
             float32    _tolerance{ 0.0f }; ///< `near` 의 허용 폭
             NumberRule _rule{ NumberRule::Equals };
         };
@@ -100,7 +100,7 @@ namespace sw
 
         /**
          * @brief 변수의 지금 값이 @p expected 와 같은지 @p outMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
-         * @return @p expected 를 변수의 타입으로 읽지 못하면 false 입니다(enum 은 숫자만 받는다).
+         * @return @p expected 를 변수의 타입으로 읽지 못하면 false 입니다(enum 은 명령줄과 같이 열거자 이름으로 읽는다 — `GlobalVariableInfo::tryParseEnumValue`).
          */
         [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outMatched );
 

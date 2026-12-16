@@ -77,4 +77,31 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
     SW_EXPECT_TRUE_MSG( issueLog.getIssueCount() == 0, "Object results remain in the table after the scene was cleared" );
 }
 
+/**
+ * @brief [SceneValidationIssuesTest] 출처 하나를 바꾸거나 지울 때 다른 출처의 결과를 훑지 않고, 같은 결과로 바꾸면 번호가 오르지 않는다
+ * @details 씬 언로드는 오브젝트마다 `removeSource` 를 부른다 — 표 전체를 훑으면 오브젝트 M 개에 결과 K 개면 M×K 다. 변이: 출처 색인 없이 목록을 훑으면 훑은 수가 결과 수만큼 늘고,
+ *          같은 결과를 바꿈으로 세면 인스펙터가 프레임마다 다시 검증할 때 맵 검사 패널이 프레임마다 목록을 다시 모은다.
+ */
+SW_TEST_CASE( SceneValidationIssuesTest, ReplacingOneSourceLeavesTheOthersUnscanned )
+{
+    sw::ValidationIssueLog issueLog;
+    constexpr uint64       kSourceCount = 1000;
+    for ( uint64 sourceID = 1; sourceID <= kSourceCount; ++sourceID )
+    {
+        issueLog.replaceIssues( sourceID, makeIssues( sourceID ) );
+    }
+    SW_REQUIRE_EQUAL( static_cast<uint32>( kSourceCount ), issueLog.getIssueCount() );
+
+    const uint64 scannedBefore  = issueLog.getScannedIssueCount().get();
+    const uint32 revisionBefore = issueLog.getRevision();
+    issueLog.removeSource( kSourceCount + 1 ); // 없는 출처
+    issueLog.replaceIssues( 7, makeIssues( 7 ) ); // 같은 결과
+    SW_EXPECT_EQUAL( revisionBefore, issueLog.getRevision() );
+    SW_EXPECT_TRUE( issueLog.getScannedIssueCount().get() - scannedBefore <= 1 ); // 같은 결과를 견준 출처 7 의 결과 하나뿐이다
+
+    issueLog.removeSource( 7 );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kSourceCount - 1 ), issueLog.getIssueCount() );
+    SW_EXPECT_TRUE( issueLog.getRevision() != revisionBefore );
+}
+
 SW_TEST_FILE_END()

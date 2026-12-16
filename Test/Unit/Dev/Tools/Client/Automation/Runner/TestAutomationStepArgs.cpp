@@ -61,4 +61,26 @@ SW_TEST_CASE( AutomationStepArgsTest, NumbersKeepTheirExponent )
     SW_EXPECT_EQUAL( string( "1.5e+20" ), AutomationStepArgsUtil::formatNumber( 1.5e20 ) );
 }
 
+/**
+ * @brief [AutomationStepArgsTest] 수 비교의 기대값은 감시 값과 같은 float64 로 읽는다 — `equals="0.1"` 은 0.1 과 같고 `atMost="0.1"` 의 경계도 0.1 을 받는다
+ * @details 변이: 기대값을 float32 로 읽으면 0.1f 를 넓힌 0.10000000149… 와 견줘 `equals` 가 진다.
+ */
+SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDouble )
+{
+    const auto matches = []( const utf8* pRule, float64 value )
+    {
+        AutomationStep step{};
+        step._kind = "Expect";
+        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
+        step._listAttribute.push_back( AutomationAttribute{ pRule, "0.1" } );
+        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, 0.0f );
+        string                                                   rule;
+        return comparison.has_value() && AutomationStepArgsUtil::matchesNumber( *comparison, value, rule );
+    };
+    SW_EXPECT_TRUE( matches( "equals", 0.1 ) );
+    SW_EXPECT_TRUE( matches( "atLeast", 0.1 ) );
+    SW_EXPECT_TRUE( matches( "atMost", 0.1 ) );
+    SW_EXPECT_FALSE( matches( "equals", 0.2 ) );
+}
+
 SW_TEST_FILE_END()

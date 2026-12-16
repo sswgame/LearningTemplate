@@ -36,19 +36,11 @@ namespace sw
             /** @brief 맨 위의 상점 화면입니다(닫는 중 제외). 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
             {
-                const UISubsystem* pUI = game::findSubsystem<UISubsystem>();
-                if ( pUI != nullptr )
-                {
-                    const vector<unique_ptr<UIScreen>>& listScreen = pUI->getScreens();
-                    for ( auto iter = listScreen.rbegin(); iter != listScreen.rend(); ++iter )
-                    {
-                        const ShopScreen* pShop = castTo<ShopScreen>( iter->get() );
-                        if ( pShop != nullptr && pShop->isClosing() == false )
-                            return pShop;
-                    }
-                }
-                outValue.setText( "no shop screen is open" );
-                return nullptr;
+                const UISubsystem* const pUI   = game::findSubsystem<UISubsystem>();
+                const ShopScreen* const  pShop = pUI != nullptr ? castTo<ShopScreen>( pUI->findTopOpenScreen( *ShopScreen::StaticType() ) ) : nullptr;
+                if ( pShop == nullptr )
+                    outValue.setText( "no shop screen is open" );
+                return pShop;
             }
 
             /** @brief 감시 값 `Shop.PurchaseCount` 입니다. 열린 상점 화면에서 끝난 구매 수(성공 · 실패 모두)입니다. */
