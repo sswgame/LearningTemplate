@@ -219,6 +219,8 @@ namespace sw::editor
             window._scrollY            = ImGui::GetScrollY();
             window._viewHeight         = ImGui::GetWindowHeight();
             window._bSkipOffscreenRows = _bSkipOffscreenRows;
+            if ( allowsSceneEdits() == false )
+                HierarchyViewModel::get().endRename(); // 편집이 막힌 동안은 이름 칸을 그리지 않는다 — 열어 둔 채 두면 플레이를 멈춘 뒤 옛 칸이 다시 열린다
             gatherViewState( HierarchyViewModel::get(), _filterBuffer.view(), window, _state );
             if ( _state._bRenameStarted != 0 )
             {

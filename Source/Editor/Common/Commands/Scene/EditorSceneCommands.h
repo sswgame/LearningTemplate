@@ -28,6 +28,13 @@ namespace sw::editor
 {
     class EditorTransaction;
 
+    /** @brief 에디터 숨김(`EditorSceneCommands::setHiddenInEditor`)이 닿는 범위입니다. */
+    enum class EditorHiddenScope : uint8
+    {
+        WithChildren, ///< 자손까지(하이어라키 눈 토글)
+        ObjectOnly,   ///< 그 오브젝트만(데이터 레이어 — 자손은 레이어가 따로 기록한다)
+    };
+
     /**
      * @class EditorSceneCommands
      * @brief GameObject 의 생성, 복제, 부모 변경, 삭제, 이름 변경을 트랜잭션과 함께 수행합니다.
@@ -82,11 +89,11 @@ namespace sw::editor
          */
         static Component* addComponent( EditorTransaction& transaction, GameObject* pObject, const hashed_string& typeName );
         /**
-         * @brief 오브젝트를 에디터에서만 숨기거나 보입니다. 자식 오브젝트도 함께 처리합니다.
+         * @brief 오브젝트를 에디터에서만 숨기거나 보입니다. @p scope 가 `WithChildren` 이면 자식 오브젝트도 함께 처리합니다.
          * @details 저장, 되돌리기, 씬 dirty 에는 남지 않는다. 언리얼과 유니티의 눈 아이콘에 해당한다.
          *          그 오브젝트들의 메시 렌더 상태를 dirty 로 표시해 다음 프레임 수집에 반영한다.
          */
-        static void setHiddenInEditor( GameObject* pObject, bool bHidden );
+        static void setHiddenInEditor( GameObject* pObject, bool bHidden, EditorHiddenScope scope );
         /** @brief 소유 오브젝트에서 컴포넌트를 제거합니다. */
         static bool destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject, Component* pComp );
         /** @brief 워크스페이스 선택을 바꿉니다. */

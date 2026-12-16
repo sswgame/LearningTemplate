@@ -589,7 +589,7 @@ namespace sw::editor
         return stats;
     }
 
-    void EditorSceneCommands::setHiddenInEditor( GameObject* pObject, bool bHidden )
+    void EditorSceneCommands::setHiddenInEditor( GameObject* pObject, bool bHidden, EditorHiddenScope scope )
     {
         if ( pObject == nullptr )
             return;
@@ -599,11 +599,13 @@ namespace sw::editor
             if ( pComponent != nullptr && isA<MeshComponent>( pComponent ) )
                 static_cast<MeshComponent*>( pComponent )->markRenderStateDirty();
         }
+        if ( scope == EditorHiddenScope::ObjectOnly )
+            return;
         vector<GameObject*> listChild;
         pObject->getChildren( listChild );
         for ( GameObject* pChild : listChild )
         {
-            setHiddenInEditor( pChild, bHidden );
+            setHiddenInEditor( pChild, bHidden, scope );
         }
     }
 

@@ -9,11 +9,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_set.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 namespace sw
 {
+    class GameObject;
     class Scene;
 } // namespace sw
 
@@ -56,12 +57,23 @@ namespace sw::editor
         /** @brief 씬이 열릴 때 레이어가 켜질지 정합니다. 되돌리기 한 단계와 씬 dirty 를 남깁니다(`EditorSceneSettingsCommands::apply`). */
         void setLayerInitiallyActive( const string& name, bool bInitiallyActive );
 
+        /**
+         * @brief 레이어를 감출 때 @p listObject 와 그 자손 가운데 보이던 오브젝트만 에디터에서 숨기고 그 id 를 @p outListHiddenID 에 담습니다(비우고 채운다).
+         * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 이미 숨긴 오브젝트를 기록하지 않아야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
+         *          (언리얼 액터의 `bHiddenEd` 와 `bHiddenEdLayer` 가 따로인 것과 같은 구분).
+         */
+        static void hideForLayer( const vector<GameObject*>& listObject, vector<uint64>& outListHiddenID );
+        /** @brief 레이어가 숨긴 오브젝트 @p listHiddenByLayer 만 다시 보입니다(자손은 각자 기록에 있다). */
+        static void showForLayer( const vector<GameObject*>& listHiddenByLayer );
+
     private:
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
         void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow ) const;
+        /** @brief 감춘 레이어 가운데 하나라도 @p objectID 를 숨겼으면 true 입니다. */
+        [[nodiscard]] bool isHiddenByAnyLayer( uint64 objectID ) const;
 
     private:
-        unordered_set<string> _uniqueHiddenLayer; ///< 편집 중에 감춘 레이어
-        uint64                _sceneGeneration;   ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
+        unordered_map<string, vector<uint64>> _mapLayerHidden;  ///< 편집 중에 감춘 레이어와 그 레이어가 숨긴 오브젝트 id
+        uint64                                _sceneGeneration; ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
 } // namespace sw::editor
