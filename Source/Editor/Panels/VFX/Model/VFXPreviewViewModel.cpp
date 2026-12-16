@@ -106,6 +106,12 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::saveDocument( AssetWriter& writer )
     {
+        // 편집 사본을 열지 못하면 원문이 빈 글이다. 그대로 쓰면 효과 파일이 빈 글로 덮인다.
+        if ( isEditable() == false )
+        {
+            _status = "The effect has no editable copy - it is not saved";
+            return false;
+        }
         if ( _loadedDiskPath.empty() || writer.writeText( _loadedDiskPath, _pDocument->getText() ) != AssetWriteResult::Written )
         {
             _status = "The effect could not be saved - see the log";
@@ -339,11 +345,23 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::pollFileChanged()
     {
-        const uint64 serial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
-        if ( _loadedDiskPath.empty() || serial == _seenContentSerial )
+        if ( _loadedDiskPath.empty() )
+            return false;
+        return pollContentChange( _loadedDiskPath, editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial(), _seenContentSerial, _loadedContentHash );
+    }
+
+    bool VFXPreviewViewModel::pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash )
+    {
+        if ( serial == inoutSeenSerial )
             return false; // 감시가 아무 변경도 알리지 않았다
-        _seenContentSerial = serial;
-        return updateContentHash( _loadedDiskPath, _loadedContentHash );
+        const expected<uint64> hash = ContentHash::computeFile( diskPath );
+        if ( hash.has_value() == false )
+            return false; // 쓰는 중이라 못 읽었다. 번호를 남겨 두어야 다음 틱이 다시 본다
+        inoutSeenSerial = serial;
+        if ( *hash == inoutHash )
+            return false;
+        inoutHash = *hash;
+        return true;
     }
 
     bool VFXPreviewViewModel::updateContentHash( const DiskPath& diskPath, uint64& inoutHash )
