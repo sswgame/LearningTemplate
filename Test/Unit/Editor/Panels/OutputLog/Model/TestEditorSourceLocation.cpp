@@ -1,0 +1,33 @@
+// EditorSourceLocationTest — 로그 행이 가리킨 경로로 IDE 명령을 짓는다. 경로는 로그 본문에서 온 바깥 글이다.
+#include "pch.h"
+
+#include "Core/Process/Process.h"
+
+#include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestEditorSourceLocation )
+
+using namespace sw;
+using namespace sw::editor;
+
+/**
+ * @brief [EditorSourceLocationTest] 경로에 `%` 가 있으면 명령을 짓지 않는다. 기본 템플릿이 `cmd /c` 라 따옴표 안의 `%이름%` 도 펼쳐져 로그 본문이 명령 줄을 바꿨다
+ */
+SW_TEST_CASE( EditorSourceLocationTest, PercentInThePathIsRejected )
+{
+    constexpr string_view          kTemplate = "cmd /c code -g \"{file}:{line}\"";
+    const expected<ProcessCommand> plain     = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
+    SW_REQUIRE_TRUE( plain.has_value() );
+    SW_EXPECT_TRUE( plain->_listArgument.back() == "Source/a b.cpp:7" );
+
+    const expected<ProcessCommand> expanded = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
+    SW_REQUIRE_FALSE( expanded.has_value() );
+    SW_EXPECT_TRUE( expanded.error().kind() == ErrorKind::InvalidArgument );
+
+    SW_EXPECT_FALSE( EditorSourceLocation::makeOpenCommand( "", EditorSourceLocation{ "a.cpp", 1 } ).has_value() );
+    SW_EXPECT_FALSE( EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{} ).has_value() );
+}
+
+SW_TEST_FILE_END()

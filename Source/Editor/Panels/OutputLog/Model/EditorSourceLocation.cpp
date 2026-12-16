@@ -114,11 +114,14 @@ namespace sw::editor
         return true;
     }
 
-    ProcessCommand EditorSourceLocation::makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location )
+    expected<ProcessCommand> EditorSourceLocation::makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location )
     {
         vector<string> listToken = StringUtil::splitQuotedTokens( commandTemplate );
         if ( listToken.empty() || location._file.empty() )
-            return {};
+            return unexpected( Error{ ErrorKind::NotFound, "no command template (Editor/General IDE open command in Preferences) or no file" } );
+        // 경로는 로그 본문에서 뽑은 바깥 글이다. cmd 는 따옴표 안의 `%이름%` 도 펼치므로(기본 템플릿이 `cmd /c`) 인용으로 막지 못한다.
+        if ( location._file.find( '%' ) != string::npos )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the file path has '%', which cmd expands even inside quotes", location._file } );
         const string line = to_string( location._line );
         for ( string& token : listToken )
         {
@@ -147,18 +150,18 @@ namespace sw::editor
 
     bool EditorSourceLocation::openInIDE( const EditorSourceLocation& location )
     {
-        const ProcessCommand command = makeOpenCommand( getOpenCommandTemplate(), location );
-        if ( command._executable.empty() )
+        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), location );
+        if ( command.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: no command template (Editor/General IDE open command in Preferences) or no file." );
+            SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: %#", command.error() );
             return false;
         }
-        if ( Process::launchDetached( command ).has_value() == false )
+        if ( Process::launchDetached( *command ).has_value() == false )
         {
-            SW_LOG_WARNING_ID( "EditorLog.OpenIDEFailedLaunch", "Open in IDE: failed to launch '%#'", command.toCommandLine() );
+            SW_LOG_WARNING_ID( "EditorLog.OpenIDEFailedLaunch", "Open in IDE: failed to launch '%#'", command->toCommandLine() );
             return false;
         }
-        SW_LOG_INFO_ID( "EditorLog.OpenIDE", "Open in IDE: %#", command.toCommandLine() );
+        SW_LOG_INFO_ID( "EditorLog.OpenIDE", "Open in IDE: %#", command->toCommandLine() );
         return true;
     }
 
