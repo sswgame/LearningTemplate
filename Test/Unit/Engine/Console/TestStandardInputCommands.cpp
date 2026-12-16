@@ -56,4 +56,25 @@ SW_TEST_CASE( StandardInputCommandsTest, OversizedAndTrailingLinesAreReported )
     SW_EXPECT_TRUE( listQuit.empty() );
 }
 
+/**
+ * @brief [StandardInputCommandsTest] 쌓인 줄이 넘쳐도 넘친 뒤쪽의 종료 명령은 버리지 않는다 — 앞 줄을 다 돈 뒤 종료한다
+ * @details 변이: 넘친 줄을 통째로 버리면 종료 요청이 사라져 마지막 호출이 false 다.
+ */
+SW_TEST_CASE( StandardInputCommandsTest, QuitBeyondPendingLimitIsKept )
+{
+    vector<string> listLine( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
+    listLine.back()                              = string( "stop" );
+    const StandardInputCommandDelegate onCommand = SW_DELEGATE_LAMBDA( StandardInputCommandDelegate, []( string_view ) {} );
+
+    SW_EXPECT_LOG( "StandardInput.LinesDropped" );
+    SW_EXPECT_LOG( "App.QuitRequested" );
+    bool bQuit = false;
+    while ( listLine.empty() == false && bQuit == false )
+    {
+        bQuit = StandardInputCommands::dispatchLines( listLine, onCommand );
+    }
+    SW_EXPECT_TRUE( bQuit );
+    SW_EXPECT_TRUE( listLine.empty() );
+}
+
 SW_TEST_FILE_END()
