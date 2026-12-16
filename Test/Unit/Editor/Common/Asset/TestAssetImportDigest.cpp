@@ -217,6 +217,33 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
 }
 
 /**
+ * @brief [AssetImportDigestTest] 원본 트리(`Content_Raw`)가 없는 체크아웃의 전체 임포트가 커밋한 결과와 장부 줄을 지우지 않는지 검증
+ * @details 장부 폴더를 되찾는 길이 모든 줄을 원본이 사라진 줄로 읽으면 산출물과 장부가 통째로 지워진다. 원본을 되돌린 뒤 대조가 깨끗하면 장부 줄이 남은 것이다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, MissingSourceTreeKeepsCommittedResults )
+{
+    const AbsolutePath root = makeContentRoot( "AssetImportDigestNoSourceTree" );
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.src" ), "a" ) );
+    const FakeThingImporter importer;
+    const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+    } );
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_REQUIRE_EQUAL( 1u, importer.getImportCount() );
+
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetIdentityRules::makeImportSourceRoot( root ) ).has_value() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a.out" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a/side.txt" ) ) );
+
+    SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "pack/things/a.src" ), "a" ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() ); // 장부 줄이 지워졌으면 "스탬프에 없습니다"
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
  * @brief [AssetImportDigestTest] 원본을 지워도 임포터가 자기 결과라고 답하지 않은 파일(같은 이름 폴더의 손 데이터)은 남는지 검증
  */
 SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNotOwn )
