@@ -2,6 +2,8 @@
 
 #include "Foundation/Network/Replication/NetInterestGrid.h"
 
+#include <cmath>
+
 namespace sw
 {
     NetInterestGrid::NetInterestGrid()
@@ -13,9 +15,11 @@ namespace sw
 
     expected<void> NetInterestGrid::initialize( float32 cellSize, float32 enterRadius, float32 leaveRadius )
     {
-        const bool bBadValue = cellSize <= 0.0f || enterRadius < 0.0f || leaveRadius < 0.0f;
+        // NaN 은 모든 비교가 거짓이라 `<= 0` 으로는 걸러지지 않는다 — 유한한지 먼저 본다(무한 반경은 격자 전체를 훑는다)
+        const bool bFinite   = std::isfinite( cellSize ) && std::isfinite( enterRadius ) && std::isfinite( leaveRadius );
+        const bool bBadValue = bFinite == false || cellSize <= 0.0f || enterRadius < 0.0f || leaveRadius < 0.0f;
         if ( bBadValue )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "cell size must be positive and radii must not be negative" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "cell size must be positive and radii must not be negative (all finite)" } );
         // 나가는 반경을 들어오는 반경으로 올려 받지 않는다 — 히스테리시스가 없는 설정은 설정 결함이다.
         if ( leaveRadius < enterRadius )
             return unexpected( Error{ ErrorKind::InvalidArgument, "leave radius is smaller than enter radius" } );
