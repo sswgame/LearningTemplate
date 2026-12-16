@@ -5,7 +5,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
@@ -68,17 +67,9 @@ namespace sw
                 if ( Process::tryReadEnvironmentNonEmpty( "PATH", pathEnvString ) == false )
                     return {};
 
-                // 빈 항목은 현재 폴더다(POSIX PATH 규칙) — 빈 토큰을 남겨 "." 로 읽는다.
-                for ( const string_view dir : StringUtil::split( pathEnvString, ":" ) )
-                {
-                    const optional<AbsolutePath> folder = AbsolutePath::tryResolve( dir.empty() ? string_view( "." ) : dir, FileUtil::getCurrentPath() );
-                    if ( folder.has_value() == false )
-                        continue;
-                    const AbsolutePath candidate = folder->join( pName );
-                    if ( isExecutableFile( candidate.str() ) )
-                        return candidate.str();
-                }
-                return {};
+                // 프로세스 띄우기와 같은 PATH 찾기다. 빈 · 상대 항목(작업 폴더 기준)은 건너뛰어 작업 폴더에 놓인 `zenity` 하나가 대화상자 대신 실행되지 않는다.
+                return ProcessCommand::findInSearchPath( pName, pathEnvString, []( const string& path )
+                { return isExecutableFile( path ); } );
             }
 
             /** @brief 쓸 수 있는 다이얼로그 도구(zenity, kdialog 등)를 찾아 그 백엔드를 반환합니다. */
@@ -211,8 +202,12 @@ namespace sw
                 cmd += " --title=";
                 cmd += shellQuote( dialogTitle( params ) );
 
+                // 여러 경로는 줄바꿈으로 가른다. `|` 는 리눅스 파일 이름에 흔히 들 수 있어 한 경로가 둘로 쪼개진다(kdialog `--separate-output` 과 같은 구분자).
                 if ( bMulti )
-                    cmd += " --multiple --separator='|'";
+                {
+                    cmd += " --multiple --separator=";
+                    cmd += shellQuote( "\n" );
+                }
 
                 if ( params._initialFolder.empty() == false )
                 {
@@ -239,11 +234,11 @@ namespace sw
                 return cmd;
             }
 
-            /** @brief zenity · yad 의 출력(구분자 `|`)을 경로 목록으로 바꿉니다. */
+            /** @brief zenity · yad 의 출력(구분자 줄바꿈, `buildGtkStyleCommand`)을 경로 목록으로 바꿉니다. */
             [[nodiscard]] static bool collectGtkStyleOutput( string_view output, bool bMulti, vector<string>& outListPath )
             {
                 if ( bMulti )
-                    splitPaths( output, '|', outListPath );
+                    splitPaths( output, '\n', outListPath );
                 else
                     outListPath.push_back( PathText::normalizeSeparators( output ) );
                 return outListPath.empty() == false;
