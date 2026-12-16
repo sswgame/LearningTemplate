@@ -67,7 +67,7 @@ namespace sw
             static constexpr ConfigFileID<RetentionSettings> kConfigFile{ kDevConfigFile, "_savedCleanup" };
 
             PROPERTY( Required, Min = 0 )
-            int64 _minAgeSeconds{ 0 }; ///< 이보다 최근에 바뀐 것은 지우지 않는다 — 나란히 도는 프로세스의 것일 수 있다. 음수면 방금 쓴 것까지 지운다
+            int64 _minAgeSeconds{ 0 }; ///< 이보다 최근에 바뀐 것은 지우지 않는다 — 나란히 도는 프로세스의 것일 수 있다. 0 이면 방금 쓴 것까지 지운다(음수는 `Min` 이 거절한다)
             PROPERTY( Required )
             string _trashFolder; ///< 버릴 것을 먼저 옮기는 자리 — 지우기는 뒤에서, 다음 기동이 남은 것을 이어 지운다
             PROPERTY( Required )

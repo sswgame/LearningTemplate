@@ -484,7 +484,6 @@ namespace sw
     void ModuleHotReloadManager::markGraphBroken( string_view reason )
     {
         _bReloadGraphBroken = SW_TRUE;
-        (void)reason;
         SW_LOG_ERROR_ID( "ModuleHotReloadManager.ReloadGraphBrokenRestart2", "Reload graph broken (%#) — restart the process; further hot reloads are disabled",
                          reason );
     }
