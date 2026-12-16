@@ -3,6 +3,8 @@
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -232,6 +234,8 @@ namespace sw::editor
 
     bool TileMapViewModel::paintStrokeCells()
     {
+        if ( _layer == PaintLayer::Warp )
+            return paintWarpCells( _listStrokeCell, _warpTarget.c_str(), _warpTx, _warpTy, _bErase != SW_FALSE );
         bool bEdited = false;
         for ( const int2& strokeCell : _listStrokeCell )
         {
@@ -605,10 +609,10 @@ namespace sw::editor
             case PaintLayer::Warp:
             {
                 // 빈 대상은 같은 맵 워프다(`TileWarpParams::_map`). 대상이 비었다고 지우면 집어 온 같은 맵 워프를 칠할 때 도리어 지워졌다.
-                if ( _bErase == false )
-                    return paintWarp( x, y, _warpTarget.c_str(), _warpTx, _warpTy );
-                return VectorUtil::removeIf( _map._listWarp, [x, y]( const TileMapXMLData::Warp& warp )
-                { return warp._tileX == x && warp._tileY == y; } ) > 0;
+                const vector<int2> listCell{
+                    int2{ x, y }
+                };
+                return paintWarpCells( listCell, _warpTarget.c_str(), _warpTx, _warpTy, _bErase != SW_FALSE );
             }
         }
         return true;
@@ -632,40 +636,63 @@ namespace sw::editor
                 {    int2{ 0, 0 },     int2{ 0, lastY }},
             };
             TileMapViewModel::collectRectCells( arrCorner[edge][0], arrCorner[edge][1], _map._width, _map._height, _listStrokeCell );
-            bool bEdited = false;
-            for ( const int2& cell : _listStrokeCell )
-            {
-                bEdited = paintWarp( cell._x, cell._y, preset._target.c_str(), preset._tileX, preset._tileY ) || bEdited;
-            }
-            return bEdited;
+            return paintWarpCells( _listStrokeCell, preset._target.c_str(), preset._tileX, preset._tileY, false );
         } );
     }
 
-    bool TileMapViewModel::paintWarp( int32 x, int32 y, const utf8* pTargetMap, int32 targetX, int32 targetY )
+    bool TileMapViewModel::paintWarpCells( const vector<int2>& listCell, const utf8* pTargetMap, int32 targetX, int32 targetY, bool bErase )
     {
-        uint8&     walkable = _map.getFlagLayer( TileFlagLayer::Walkable )[getIndexOf( x, y )];
-        const bool bOpened  = walkable == 0;
-        walkable            = 1;
-        for ( TileMapXMLData::Warp& warp : _map._listWarp )
+        if ( bErase )
         {
-            if ( warp._tileX != x || warp._tileY != y )
+            unordered_set<size_t> uniqueErasedCell;
+            for ( const int2& cell : listCell )
+            {
+                if ( isInBounds( cell._x, cell._y ) )
+                    uniqueErasedCell.insert( getIndexOf( cell._x, cell._y ) );
+            }
+            return VectorUtil::removeIf( _map._listWarp, [this, &uniqueErasedCell]( const TileMapXMLData::Warp& warp )
+            { return isInBounds( warp._tileX, warp._tileY ) && uniqueErasedCell.count( getIndexOf( warp._tileX, warp._tileY ) ) > 0; } ) > 0;
+        }
+        unordered_map<size_t, size_t> mapCellWarp; // 셀 번호 → 워프 번호. 같은 셀이 둘이면 앞 것(목록을 앞에서 훑던 것과 같다)
+        for ( size_t warpIndex = 0; warpIndex < _map._listWarp.size(); ++warpIndex )
+        {
+            const TileMapXMLData::Warp& warp = _map._listWarp[warpIndex];
+            if ( isInBounds( warp._tileX, warp._tileY ) )
+                mapCellWarp.emplace( getIndexOf( warp._tileX, warp._tileY ), warpIndex );
+        }
+        vector<uint8>& listWalkable = _map.getFlagLayer( TileFlagLayer::Walkable );
+        bool           bEdited      = false;
+        for ( const int2& cell : listCell )
+        {
+            if ( isInBounds( cell._x, cell._y ) == false )
                 continue;
-            const bool bSameTarget = string_view( warp._targetMap ) == string_view( pTargetMap ) && warp._targetTileX == targetX && warp._targetTileY == targetY;
+            const size_t tileIndex  = getIndexOf( cell._x, cell._y );
+            bEdited                 = listWalkable[tileIndex] == 0 || bEdited;
+            listWalkable[tileIndex] = 1;
+            const auto found        = mapCellWarp.find( tileIndex );
+            if ( found == mapCellWarp.end() )
+            {
+                TileMapXMLData::Warp warpItem{};
+                warpItem._tileX       = cell._x;
+                warpItem._tileY       = cell._y;
+                warpItem._targetMap   = pTargetMap;
+                warpItem._targetTileX = targetX;
+                warpItem._targetTileY = targetY;
+                mapCellWarp.emplace( tileIndex, _map._listWarp.size() );
+                _map._listWarp.push_back( std::move( warpItem ) );
+                bEdited = true;
+                continue;
+            }
+            TileMapXMLData::Warp& warp        = _map._listWarp[found->second];
+            const bool            bSameTarget = string_view( warp._targetMap ) == string_view( pTargetMap ) && warp._targetTileX == targetX && warp._targetTileY == targetY;
             if ( bSameTarget )
-                return bOpened;
+                continue;
             warp._targetMap   = pTargetMap;
             warp._targetTileX = targetX;
             warp._targetTileY = targetY;
-            return true;
+            bEdited           = true;
         }
-        TileMapXMLData::Warp warpItem{};
-        warpItem._tileX       = x;
-        warpItem._tileY       = y;
-        warpItem._targetMap   = pTargetMap;
-        warpItem._targetTileX = targetX;
-        warpItem._targetTileY = targetY;
-        _map._listWarp.push_back( std::move( warpItem ) );
-        return true;
+        return bEdited;
     }
 
     int32 TileMapViewModel::getPaintLayerIndex() const

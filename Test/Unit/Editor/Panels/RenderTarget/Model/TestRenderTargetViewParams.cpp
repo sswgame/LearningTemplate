@@ -124,6 +124,32 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     SW_EXPECT_EQUAL( 0u, histogram._countedCount );
 }
 
+/**
+ * @brief [RenderTargetViewSettingsTest] 큰 값에서도 범위 폭이 0 이 되지 않는다 — 같은 값만 든 HDR 타깃(모두 1000)의 분포는 한 칸에 모이고 버려지는 값이 없다.
+ *        결함이면 절대 폭(1e-6)이 반올림에 묻혀 폭이 0 이 되고, 칸 배율이 무한이라 NaN 을 정수로 바꾼다
+ */
+SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
+{
+    RenderTargetViewParams viewParams;
+    viewParams.setValueRange( 1000.0f, 1000.0f );
+    SW_EXPECT_TRUE( viewParams._rangeHigh > viewParams._rangeLow );
+    viewParams.setValueRange( -4096.0f, -4096.0f );
+    SW_EXPECT_TRUE( viewParams._rangeHigh > viewParams._rangeLow );
+
+    const float32     arrPixel[8]{ 1000.0f, 0.0f, 0.0f, 1.0f, 1000.0f, 0.0f, 0.0f, 1.0f };
+    vector<uint8>     byte;
+    RHITextureMipSpan layout{};
+    makeRow( arrPixel, 2, byte, layout );
+    viewParams          = RenderTargetViewParams{};
+    viewParams._channel = RenderTargetChannel::Red;
+    RenderTargetHistogram histogram;
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams ) );
+    SW_EXPECT_TRUE( histogram._high > histogram._low );
+    SW_EXPECT_EQUAL( 2u, histogram._countedCount );
+    SW_EXPECT_EQUAL( 0u, histogram._skippedCount );
+    SW_EXPECT_EQUAL( 2u, histogram._arrBucket[0] );
+}
+
 SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndMipExtentStaysPositive )
 {
     RenderTargetViewParams viewParams;
