@@ -218,7 +218,7 @@ namespace sw
          */
         [[nodiscard]] Subscription registerSessionTarget( int32 connectionID, const TypeInfo& type, void* pInstance );
         /**
-         * @brief 대상의 주인 클라이언트에게 `Client` 함수를 부릅니다. 채널은 함수의 `Reliable` 이 정합니다. 클라이언트에서도 같은 id 의 대상이 받습니다.
+         * @brief 대상의 주인 클라이언트에게 `Client` 함수를, 연결된 모든 클라이언트에게 `Multicast` 함수를 부릅니다. 채널은 함수의 `Reliable` 이 정합니다. 클라이언트에서도 같은 id 의 대상이 받습니다.
          * @return 대상이 없거나, 그 이름의 `Client` 함수가 없거나, 인자가 그 타입으로 바뀌지 않거나, 보내지 못하면 오류를 남기고 false 입니다
          */
         [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArgument );
