@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.git import run_git  # noqa: E402
 from lint import lint_rule  # noqa: E402
 from lint.index_cache import get_dirty_files, get_working_tree_key  # noqa: E402
-from lint.lint_rule import LintRule, SourceFile, find_orphan_tables, find_rules, inspect_files  # noqa: E402
+from lint.lint_rule import LintRule, SourceFile, find_orphan_tables, find_rules, import_rule_classes, inspect_files  # noqa: E402
 from lint.lint_scope import LintScope, clear_read_cache, read_checkout_changes  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -93,6 +93,24 @@ class LintRuleTest(unittest.TestCase):
         map_rule = find_rules(PROJECT_ROOT)
         self.assertGreater(len(map_rule), 0)
         self.assertEqual(find_orphan_tables(PROJECT_ROOT), [])
+
+    def test_rule_modules_are_read_by_type_not_by_text(self) -> None:
+        """`class X(lint_rule.LintRule):` 처럼 글 모양이 달라도 규칙이고, 규칙이 없는 모듈(도우미를 rules/ 에 둔 것)은 멈춘다."""
+        with tempfile.TemporaryDirectory() as folder:
+            package = Path(folder) / "probe_rules"
+            package.mkdir()
+            (package / "aliased.py").write_text(
+                "from lint import lint_rule\n\nclass AliasedRule(lint_rule.LintRule):\n    id, group, blocks, why_not_type = 'aliased', '모양', 'x', 'y'\n", encoding="utf-8")
+            (package / "helper.py").write_text("def helper() -> int:\n    return 1\n", encoding="utf-8")
+            sys.path.insert(0, folder)
+            try:
+                self.assertEqual([rule_class.__name__ for rule_class in import_rule_classes(["probe_rules.aliased"])], ["AliasedRule"])
+                with self.assertRaises(SystemExit):
+                    import_rule_classes(["probe_rules.aliased", "probe_rules.helper"])
+            finally:
+                sys.path.remove(folder)
+                for name in [name for name in sys.modules if name.startswith("probe_rules")]:
+                    del sys.modules[name]
 
     def test_declared_file_selection(self) -> None:
         class DeclaredRule(WordRule):

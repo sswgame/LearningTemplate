@@ -165,8 +165,8 @@ class DocsShapeRule(LintRule):
                 "shapes": find_document_shape_problems(file.path, file.text, table["_shapes"].get(file.path, {}))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        if not found:
-            return []   # 볼 문서가 없으면 저장소 목록(git ls-files)을 만들지 않는다(layers 와 같은 길)
+        if not found and not scope.list_removed:
+            return []   # 볼 문서 · 지운 파일이 없으면 저장소 목록(git ls-files)을 만들지 않는다(layers 와 같은 길)
         table = self.table
         list_repo = list_repo_files(self.root)   # git ls-files 한 번(캐시), 정렬된 목록
 
@@ -180,6 +180,8 @@ class DocsShapeRule(LintRule):
         for path, value in found.items():
             list_problem += value["shapes"]
             list_problem += find_reference_problems(path, value["references"], list_repo, get_heading_list, table["_links"]["skip"])
+        if not scope.whole_repo:
+            list_problem += self.find_unchanged_document_problems(scope, found, list_repo, get_heading_list)
         index = table["_links"]["index"]
         if scope.whole_repo or any(path == index["document"] or path.startswith(index["folder"]) for path in found):
             if index["document"] in found:
@@ -190,8 +192,34 @@ class DocsShapeRule(LintRule):
             list_problem += find_index_problems(index["document"], index_references, list_repo, index["folder"])
         return list_problem
 
+    def find_unchanged_document_problems(self, scope: LintScope, found: Mapping[str, object], list_repo: Sequence[str],
+                                         get_heading_list: Callable[[str], list[str]]) -> list[str]:
+        """
+        커밋 훅: 이 커밋이 지운 파일 · 고친 문서(절 머리)를 가리키는 스테이지 밖 문서의 낡은 가리킴. 바뀌지 않은 문서는 범위에 없어, 파일을 지우거나
+        절 이름을 바꾼 커밋이 다른 문서의 가리킴을 낡게 만들어도 묶음 검증(`--all`)까지 지나갔다. 가리키는 쪽 문서는 대상 줄기 낱말이 든 것만 연다.
+        """
+        set_target = {*scope.list_removed, *found}
+        if not set_target:
+            return []
+        list_stem = sorted({posixpath.basename(target).split(".")[0] for target in set_target})
+
+        def is_affected(target: str) -> bool:
+            folder = target.rstrip("/") + "/"
+            return target in set_target or any(removed.startswith(folder) for removed in scope.list_removed)
+
+        list_problem: list[str] = []
+        for path in list_repo:
+            if path in found or not self.selects(path):
+                continue
+            text = read_text(self.root / path)
+            if text is None or not any(stem in text for stem in list_stem):
+                continue
+            list_reference = [reference for reference in scan_document(path, text, self.table["_links"]["roots"])[0] if is_affected(reference[2])]
+            list_problem += find_reference_problems(path, list_reference, list_repo, get_heading_list, self.table["_links"]["skip"])
+        return list_problem
+
     def self_check(self) -> None:
-        shapes = {"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
+        shapes ={"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
         assert find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
             "docs/NEXT.md:3: agents 로(DocsShape.json _shapes)",
             "docs/NEXT.md:4: 커밋으로(DocsShape.json _shapes)"]

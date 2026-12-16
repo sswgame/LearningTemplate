@@ -247,7 +247,9 @@ class LintRule(abc.ABC):
     def find_exception_reach(self, table: str) -> list[str] | None:
         """
         예외 표(`ExceptionTable`)에서 바뀐 줄이 닿는 파일. 키가 경로(`경로` · `경로|무엇` · 폴더 앞머리)인 줄은 그 파일 · 폴더의 판정만 바꾼다 — 표 한 줄에
-        저장소 전체를 돌지 않는다. 경로가 아닌 키(이름 · 낱말)가 새 판에 있거나 칸 모양이 바뀌었으면 None(저장소 전체). 옛 판에만 있던 줄은 경로가 없어도 된다.
+        저장소 전체를 돌지 않는다. 경로가 아닌 키(이름 · 낱말)가 바뀌었거나(더하든 지우든) 칸 모양이 바뀌었으면 None(저장소 전체). 옛 판에만 있던 경로 키는
+        지운 파일의 줄이라 닿을 파일이 없어도 된다. 지운 이름 키는 그 이름을 쓰던 파일을 다시 막는데 어느 파일인지 키로 알 수 없다 — 그래서 경로 모양(`/` 를 품었다)이
+        아닌 지운 키는 저장소 전체다.
         """
         try:
             new, *list_old = [json.loads(text) for text in [read_text(self.root / table), *read_parent_texts(self.root, table)]]
@@ -270,7 +272,7 @@ class LintRule(abc.ABC):
         for key in set_key:
             prefix = key.split("|")[0]
             list_match = [path for path in list_repo if path == prefix or (prefix.endswith("/") and path.startswith(prefix)) or path.startswith(prefix + "/")]
-            if not list_match and key in set_new_key:
+            if not list_match and (key in set_new_key or "/" not in prefix):
                 return None
             set_path.update(list_match)
         return sorted(set_path)
@@ -290,13 +292,29 @@ class LintRule(abc.ABC):
         return list_path
 
 
+def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
+    """
+    규칙 모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 하나가 아닌 모듈은 멈춘다(규칙 하나 = 파일 하나).
+    글 모양(`(LintRule):`)으로 고르면 `class X(lint_rule.LintRule):` · 규칙을 물려받은 클래스가 조용히 빠진다 — 모듈 속성의 형식으로 본다.
+    """
+    list_rule_class: list[type[LintRule]] = []
+    list_bad: list[str] = []
+    for module_name in list_module:
+        module = importlib.import_module(module_name)
+        list_class = [value for value in vars(module).values()
+                      if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
+        if len(list_class) != 1:
+            list_bad.append(f"{module_name}({len(list_class)} 개)")
+        list_rule_class += list_class
+    if list_bad:
+        sys.exit(f"[lint] 규칙 모듈은 LintRule 하위 클래스를 하나 둔다(도우미는 lint/ 에 둔다): {', '.join(list_bad)}")
+    return list_rule_class
+
+
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
     """id → 규칙. `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스를 모은다(차례는 갈래 · id). id 가 겹치거나 갈래가 표에 없으면 멈춘다."""
-    for path in sorted(RULES_FOLDER.glob("*.py")):
-        if "(LintRule):" in path.read_text(encoding="utf-8"):
-            importlib.import_module(f"lint.rules.{path.stem}")
-    list_rule = [rule_class(root) for rule_class in LintRule.__subclasses__() if rule_class.__module__.startswith("lint.rules.")]
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
     list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS]
     list_bad += [rule_id for rule_id, count in collections.Counter(rule.id for rule in list_rule).items() if count > 1]
     if list_bad:

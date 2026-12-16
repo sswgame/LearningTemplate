@@ -201,7 +201,9 @@ class Baseline:
             self.lower(actual, {path for path in self.files if (project_root / path).is_file()})
         else:
             for path in list_accept:
-                relative = Path(path).resolve().relative_to(project_root.resolve()).as_posix()
+                # 상대 경로는 저장소 뿌리 기준이다 — 지금 폴더(`py -3 -m Scripts` 를 다른 폴더에서 부를 때)로 풀면 relative_to 가 저장소 밖이라 멈추거나 다른 파일을 집는다
+                given = Path(path)
+                relative = (given if given.is_absolute() else project_root / given).resolve().relative_to(project_root.resolve()).as_posix()
                 list_relative = [relative]
                 if (project_root / relative).is_dir():   # 폴더면 그 아래에서 센 파일과 기준선에 있던 파일 모두
                     prefix = "" if relative == "." else relative.rstrip("/") + "/"

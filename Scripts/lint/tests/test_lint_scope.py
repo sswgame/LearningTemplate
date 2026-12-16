@@ -88,6 +88,13 @@ class ProbeRule(LintRule):
     tables = ("Baseline",)
 
 
+class ProbeExceptionRule(LintRule):
+    id = "probe-exception"
+    group = "모양"
+    blocks = why_not_type = "테스트"
+    tables = ("",)
+
+
 class TableReachTest(unittest.TestCase):
     def test_changed_table_rows_reach_only_their_files(self) -> None:
         """기준선 줄 · 이름 이력의 옛 이름이 바뀌면 그 줄이 닿는 파일만, 가를 수 없으면 None(저장소 전체)."""
@@ -126,6 +133,16 @@ class TableReachTest(unittest.TestCase):
             self.assertEqual(names.find_table_reach(banned), [banned, "Old/OldD.h", "b.h", "c.h"], "더한 옛 이름이 글 · 경로에 든 파일(표 자신은 규칙이 고르지 않는다)")
             write(banned, {"_comment": "t", "_bannedNames": {"OldB": "NewB", "OldA": "NewA"}})
             self.assertIsNone(names.find_table_reach(banned), "남은 이름의 차례가 바뀌면 저장소 전체")
+
+            exceptions = ProbeExceptionRule(root)
+            table = exceptions.get_table()
+            write(table, {"_comment": "t", "_names": {"OldName": "까닭"}, "_paths": {"a.h": "까닭", "gone/x.h": "까닭"}})
+            git("add", ".")
+            git("commit", "-qm", "exceptions")
+            write(table, {"_comment": "t", "_names": {"OldName": "까닭"}, "_paths": {"a.h": "까닭"}})
+            self.assertEqual(exceptions.find_table_reach(table), [], "지운 파일의 경로 줄은 닿을 파일이 없다")
+            write(table, {"_comment": "t", "_names": {}, "_paths": {"a.h": "까닭", "gone/x.h": "까닭"}})
+            self.assertIsNone(exceptions.find_table_reach(table), "지운 이름 줄은 그 이름을 쓰던 파일을 모르니 저장소 전체")
 
 
 if __name__ == "__main__":

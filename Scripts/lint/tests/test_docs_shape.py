@@ -1,7 +1,7 @@
 """
 docs-shape 의 문서 가리킴 검사 — 마크다운 링크 · 절 앵커, 백틱 경로, NEXT 절 가리킴, 건너뛸 꼴.
 
-실행: python -X utf8 Scripts/lint/tests/test_docs_shape.py. 저장소를 읽지 않는다.
+실행: python -X utf8 Scripts/lint/tests/test_docs_shape.py. 저장소를 읽지 않는다(커밋 훅 사례는 저장소 목록 · 문서 읽기가 가짜다).
 """
 
 from __future__ import annotations
@@ -9,10 +9,13 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.docs_shape import exists_in, find_index_problems, find_reference_problems, scan_document  # noqa: E402
+from lint.lint_scope import LintScope  # noqa: E402
+from lint.rules import docs_shape  # noqa: E402
+from lint.rules.docs_shape import DocsShapeRule, exists_in, find_index_problems, find_reference_problems, scan_document  # noqa: E402
 
 ROOTS = ("Source/", "Scripts/", "Config/", "docs/", ".claude/")
 SKIPS = ("[*?<>{}$]", "\\.\\.\\.|…")
@@ -65,6 +68,22 @@ class DocLinkTest(unittest.TestCase):
 
     def test_heading_list_skips_code_blocks(self) -> None:
         self.assertEqual(scan_document("a.md", "# 하나\n```\n# 주석\n```\n## 둘 ##\n", ROOTS)[1], ["하나", "둘"])
+
+    def test_commit_hook_checks_unchanged_documents_for_the_change(self) -> None:
+        """커밋이 파일을 지우거나 문서 절 이름을 바꾸면, 스테이지 밖 문서의 그 가리킴도 커밋 훅이 본다(다른 가리킴 · 다른 문서는 보지 않는다)."""
+        map_text = {"docs/agents/Testing.md": "`Scripts/gone.py` `Scripts/old.py` [NEXT](../NEXT.md) \"결함 수정\"\n", "docs/Other.md": "`Scripts/lint/lint.py`\n"}
+        rule = DocsShapeRule(Path("."))
+        rule.__dict__["table"] = {"_links": {"roots": list(ROOTS), "skip": list(SKIPS), "index": {"document": "AGENTS.md", "folder": "docs/agents/"}}, "_shapes": {}}
+        repo = sorted(["docs/NEXT.md", "docs/agents/Testing.md", "docs/Other.md", "Scripts/lint/lint.py"])
+        with mock.patch.object(docs_shape, "list_repo_files", return_value=repo), \
+                mock.patch.object(docs_shape, "read_text", side_effect=lambda path: map_text.get(Path(path).as_posix().removeprefix("./"))):
+            list_problem = rule.evaluate(LintScope((), ("Scripts/gone.py",), False), {})
+            self.assertEqual(len(list_problem), 1, list_problem)
+            self.assertIn("`Scripts/gone.py`", list_problem[0])
+            renamed = {"docs/NEXT.md": {"references": [], "heading": ["할 일"], "shapes": []}}
+            list_problem = rule.evaluate(LintScope(("docs/NEXT.md",), (), False), renamed)
+            self.assertEqual(len(list_problem), 1, list_problem)
+            self.assertIn("\"결함 수정\"", list_problem[0])
 
 
 if __name__ == "__main__":

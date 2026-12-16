@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 import tempfile
@@ -117,6 +118,18 @@ class BaselineTest(unittest.TestCase):
             baseline.path = "b.json"
             baseline.write(Path(folder))
             self.assertEqual(json.loads(text)["_files"], Baseline("b.json", read_table(Path(folder), "b.json")).files)
+
+    def test_accept_resolves_relative_paths_from_the_project_root(self) -> None:
+        """`--accept Source/A.cpp` 는 지금 폴더가 저장소 뿌리가 아니어도 저장소 뿌리 기준이다."""
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as elsewhere:
+            root = Path(folder)
+            (root / "Source").mkdir()
+            (root / "Source" / "A.cpp").write_text("x\n", encoding="utf-8")
+            baseline = self.make({})
+            baseline.path = "b.json"
+            with contextlib.chdir(elsewhere):
+                baseline.update(root, {"Source/A.cpp": {"float": 3}}, ["Source/A.cpp"])
+            self.assertEqual({"Source/A.cpp": {"float": 3}}, baseline.files)
 
 
 if __name__ == "__main__":
