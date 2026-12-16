@@ -187,6 +187,30 @@ namespace sw
         void receiveValue( int32 value ) { _shownValue = value; }
     };
 
+    /** @brief 이름(`hashed_string`) 인자를 받는 서버 함수 — 클라이언트 글을 이름 풀에 영영 넣으므로 등록이 거절해야 합니다. */
+    REFLECT()
+    struct RemoteCallTestNameArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _calledCount{ 0 };
+
+        FUNCTION( Server, Reliable, Validate )
+        void pick( hashed_string name )
+        {
+            (void)name;
+            ++_calledCount;
+        }
+        /** @brief `pick` 의 검증 짝 — 인자 꼴만 거절되게 짝은 맞춘다. */
+        FUNCTION()
+        bool validatePick( hashed_string name ) const
+        {
+            (void)name;
+            return true;
+        }
+    };
+
     /** @brief 서버가 연결된 모든 클라이언트에게 부르는 함수(`Multicast`)를 가진 대상입니다. */
     REFLECT()
     struct RemoteCallTestBroadcast
@@ -484,6 +508,18 @@ SW_TEST_CASE( RemoteCallTest, MulticastReachesEveryClient )
     const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSent.size() );
     SW_EXPECT_TRUE( listSent[0]._connectionID != listSent[1]._connectionID );
+}
+
+/**
+ * @brief [RemoteCallTest] 서버 함수는 이름(`hashed_string`) 인자를 받지 않는다 — 받은 글마다 전역 이름 풀이 영영 자란다(클라이언트가 고르는 메모리)
+ * @details 음성 대조: 이름도 글 인자로 실으므로 계약 검사가 지나가 등록이 붙는다.
+ */
+SW_TEST_CASE( RemoteCallTest, ServerFunctionRefusesNameArgument )
+{
+    RemoteCallServer           server;
+    RemoteCallTestNameArgument target;
+    SW_EXPECT_LOG( "RemoteCall.ServerNameArgument" );
+    SW_EXPECT_FALSE( server.registerTarget( kAvatarID, *RemoteCallTestNameArgument::StaticType(), &target, 1 ).isActive() );
 }
 
 /** @brief [RemoteCallTest] 계약을 어긴 타입(검증 짝 없음 · 인자 있는 서버 함수의 검증 없음 · 실을 수 없는 인자)은 등록되지 않는다 — 실행 중에 부를 수 없는 함수를 발견하지 않는다. */

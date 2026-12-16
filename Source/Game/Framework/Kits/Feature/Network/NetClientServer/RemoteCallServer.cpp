@@ -108,6 +108,15 @@ namespace sw
                     const bool                         bWire = kind == RemoteCallWire::ArgumentKind::Enum
                                                                  ? game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
                                                                  : kind != RemoteCallWire::ArgumentKind::None;
+                    // 서버가 받는 이름 인자(`hashed_string`)는 받은 글을 전역 이름 풀에 넣는다 — 풀은 지우지 않으므로 클라이언트가 고른 글마다 메모리가 영영 는다.
+                    const bool bInternedFromClient = function._metadata->_netRole == FunctionNetRole::Server && parameter._pType->_builtinIndex == ReflectBuiltinIndex::khashed_string;
+                    if ( bInternedFromClient )
+                    {
+                        SW_LOG_ERROR_ID( "RemoteCall.ServerNameArgument", "Remote function %#::%# takes hashed_string %# - a Server function takes a string (or an enum) so client text is not interned forever",
+                                         type._name.c_str(), function._name.c_str(), parameter._name.c_str() );
+                        bValid = false;
+                        continue;
+                    }
                     if ( bWire )
                         continue;
                     SW_LOG_ERROR_ID( "RemoteCall.ParameterNotWire", "Remote function %#::%# takes '%#' %# - remote arguments must be a string, number, bool or enum",
