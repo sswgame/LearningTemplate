@@ -122,7 +122,8 @@ namespace sw
         [[nodiscard]] bool sendFocusEvent( bool bFocused ) override;
         /**
          * @brief 창 관리자가 적는 `_NET_FRAME_EXTENTS`(EWMH)입니다. 아직 없으면(띄우기 전) `_NET_REQUEST_FRAME_EXTENTS` 로 청하고 그 속성의 `PropertyNotify` 를 잠깐 기다린다(GLFW 와 같은 길).
-         * @details EWMH 창 관리자가 없으면(`_NET_SUPPORTING_WM_CHECK` 없음) 틀을 알 길이 없어 오류다 — 창 관리자 없는 X 서버의 틀 0 과 EWMH 를 모르는 창 관리자의 틀을 가르지 못한다.
+         * @details EWMH 창 관리자가 없으면(`_NET_SUPPORTING_WM_CHECK` 없음, Xvfb 등) 틀이 없어 두께 0 으로 true 다. 청하는 길(`_NET_REQUEST_FRAME_EXTENTS`)을 내놓지 않는 창 관리자도
+         *          두께 0 으로 true 다(칸 배치에만 쓰는 값이다). 창이 아직 없을 때만 false 다.
          */
         [[nodiscard]] bool tryGetFrameExtents( WindowFrameExtents& outExtents ) const override;
         [[nodiscard]] bool canPlaceWindow() const override { return true; }

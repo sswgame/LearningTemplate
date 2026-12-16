@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -69,6 +70,22 @@ namespace sw
         constexpr Duration kClipboardIncrIdle = Duration::fromSeconds( 10 );
         /** @brief 동시에 보내는 INCR 건의 상한입니다. 건마다 글 전체를 복사해 들므로, 요청을 거듭 보내는 상대가 메모리를 끝없이 늘리지 못하게 한다. */
         constexpr size_t kClipboardIncrMaxTransfers = 8;
+
+        struct X11ErrorInternal
+        {
+            /**
+             * @brief 프로세스의 X 프로토콜 오류 처리기입니다. 기본 처리기(`_XDefaultError`)는 오류를 찍고 `exit(1)` 한다 — 먼저 닫힌 상대 창에 보낸 답(클립보드 INCR · XDND 의
+             *        BadWindow) 하나로 엔진이 끝난다. 남기고 이어 간다(GLFW · SDL 도 같은 처리기를 건다). GLX 컨텍스트가 잠깐 거는 처리기는 앞 처리기(이것)를 되돌린다(`GLXPlatformContext`).
+             * @details 처리기 안에서는 요청을 만드는 Xlib 호출을 하지 않는다(Xlib `XSetErrorHandler` 규약). 숫자만 남긴다.
+             *          출처: https://www.x.org/releases/current/doc/libX11/libX11/libX11.html#Using_the_Default_Error_Handlers
+             */
+            static int onXError( Display* /*pDisplay*/, XErrorEvent* pEvent )
+            {
+                SW_LOG_WARNING_ONCE_ID( "X11Window.ProtocolError", "X 프로토콜 오류 %#(요청 %#.%#, 자원 %#)를 무시하고 잇는다 - 프로세스마다 한 번 남긴다", static_cast<uint32>( pEvent->error_code ),
+                                        static_cast<uint32>( pEvent->request_code ), static_cast<uint32>( pEvent->minor_code ), static_cast<uint64>( pEvent->resourceid ) );
+                return 0;
+            }
+        };
 
         struct X11ClipboardWait
         {
@@ -279,7 +296,10 @@ namespace sw
     {
         // 두 번째 부름은 이미 만든 잠금을 보고 1 을 돌려준다(libX11 src/locking.c 의 `if (_Xglobal_lock) return 1;`). 부르는 곳(주 창 · 스플래시 initialize)은 모두 기동 스레드다.
         if ( XInitThreads() != 0 )
+        {
+            (void)XSetErrorHandler( &X11ErrorInternal::onXError ); // 기본 처리기는 오류 하나에 프로세스를 끝낸다. 주 창 · 스플래시가 모두 여기를 지난다
             return true;
+        }
         SW_LOG_ERROR_ID( "X11Window.XlibThreadsFailed", "XInitThreads failed - Xlib cannot be used from several threads" );
         return false;
     }
@@ -775,10 +795,10 @@ namespace sw
                 unsigned long  itemCount{ 0 };
                 unsigned long  bytesAfter{ 0 };
                 unsigned char* pData{ nullptr };
-                const int32    result = XGetWindowProperty( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, 0, kXdndMaxListWords, kDeletePropertyAfterRead, AnyPropertyType,
-                                                            &type, &format, &itemCount, &bytesAfter, &pData );
-                const bool     bRead  = result == 0 && pData != nullptr;
-                if ( bRead && format == kTextPropertyFormat )
+                const int32    result        = XGetWindowProperty( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, 0, kXdndMaxListWords, kDeletePropertyAfterRead, AnyPropertyType,
+                                                                   &type, &format, &itemCount, &bytesAfter, &pData );
+                const bool     bPropertyRead = result == 0 && pData != nullptr;
+                if ( bPropertyRead && format == kTextPropertyFormat )
                 {
                     (void)WindowFileDropEvent::parseURIList( string_view( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) ), drop._listPath );
                     bRead = true;
