@@ -149,9 +149,10 @@ namespace sw
         }
         const string*        pTarget = step.findAttribute( "target" );
         const string*        pKey    = step.findAttribute( "key" );
-        AutomationWatchQuery query   = AutomationWatchQuery::make( context.findActiveObjectManager(), pTarget != nullptr ? string_view{ *pTarget } : string_view{},
-                                                                 pKey != nullptr ? string_view{ *pKey } : string_view{} );
-          query._pLogCounter = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
+        const string_view    target  = pTarget != nullptr ? string_view{ *pTarget } : string_view{};
+        const string_view    key     = pKey != nullptr ? string_view{ *pKey } : string_view{};
+        AutomationWatchQuery query   = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
+        query._pLogCounter           = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
         StringBuilder<constant::buffer::kMax256> subject;
         subject.append( string_view{ watchName } );
         if ( pTarget != nullptr && pKey != nullptr )
