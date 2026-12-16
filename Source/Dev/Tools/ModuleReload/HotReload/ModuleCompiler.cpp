@@ -17,9 +17,53 @@
 
 namespace sw
 {
+    ModuleBuildProcessSlot::ModuleBuildProcessSlot()
+        : _mutex{}
+        , _pProcess{ nullptr }
+    {
+    }
+
+    ModuleBuildProcessSlot::~ModuleBuildProcessSlot() = default;
+
+    void ModuleBuildProcessSlot::publish( unique_ptr<Process> process, const StopToken& stopToken )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _pProcess = std::move( process );
+        // 취소는 정지 요청을 먼저 올리고 칸을 본다 — 칸이 비어 있던 사이에 온 취소는 여기서 본다.
+        if ( _pProcess != nullptr && stopToken.isStopRequested() )
+            (void)_pProcess->terminate( 1 ); // 끝나지 않았어도 `waitAndRelease` 가 기다린다
+    }
+
+    void ModuleBuildProcessSlot::terminate()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        if ( _pProcess != nullptr )
+            (void)_pProcess->terminate( 1 ); // 이미 끝난 프로세스면 false 다 — 기다리는 쪽이 종료 코드를 받는다
+    }
+
+    Process* ModuleBuildProcessSlot::getProcess() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _pProcess.get();
+    }
+
+    expected<int32> ModuleBuildProcessSlot::waitAndRelease()
+    {
+        Process* const pProcess = getProcess();
+        if ( pProcess == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no build process was running" } );
+        // 잠금 밖에서 기다린다. 칸은 이 스레드만 비우므로 기다리는 동안 프로세스가 살고, `terminate` 는 그 사이에도 끊는다(`Process::terminate` 는 `waitForExit` 과 겹쳐도 된다).
+        expected<int32> waited = pProcess->waitForExit();
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _pProcess.reset();
+        }
+        return waited;
+    }
+
     ModuleCompiler::ModuleCompiler( ModuleBuildWatch* pBuildWatch )
         : _pBuildWatch{ pBuildWatch }
-        , _pCurrentProcess{ nullptr }
+        , _currentProcess{}
         , _workerThread{}
         , _buildTimer{}
         , _targetName{}
@@ -96,11 +140,8 @@ namespace sw
         if ( _bIsCompiling.load( std::memory_order_relaxed ) == false )
             return;
 
-        _workerThread.request_stop(); // 빌드 스레드가 결과를 "취소" 로 적는다
-
-        ScopedLock<mutex> lock{ _mutex };
-        if ( _pCurrentProcess != nullptr )
-            _pCurrentProcess->terminate( 1 );
+        _workerThread.request_stop(); // 빌드 스레드가 결과를 "취소" 로 적는다. 아직 칸에 넣지 않은 빌드는 넣을 때 이 요청을 본다
+        _currentProcess.terminate();
     }
 
     float32 ModuleCompiler::getElapsedTimeSec() const
@@ -135,8 +176,9 @@ namespace sw
 
     void ModuleCompiler::relayBuildOutput()
     {
-        string outputLine;
-        while ( _pCurrentProcess != nullptr && _pCurrentProcess->readOutputLine( outputLine ) )
+        string         outputLine;
+        Process* const pProcess = _currentProcess.getProcess();
+        while ( pProcess != nullptr && pProcess->readOutputLine( outputLine ) )
         {
             if ( outputLine.empty() )
                 continue;
@@ -158,17 +200,8 @@ namespace sw
 
     bool ModuleCompiler::recordBuildResult( const string& targetDisplayName, const StopToken& stopToken )
     {
-        expected<int32> waited = unexpected( Error{ ErrorKind::NotFound, "no build process was running" } );
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            if ( _pCurrentProcess != nullptr )
-            {
-                waited = _pCurrentProcess->waitForExit();
-                _pCurrentProcess.reset();
-            }
-        }
-
-        const float64 durationSec = _buildTimer.getElapsed().toSeconds();
+        const expected<int32> waited      = _currentProcess.waitAndRelease();
+        const float64         durationSec = _buildTimer.getElapsed().toSeconds();
 
         if ( waited.has_value() == false )
             SW_LOG_ERROR_ID( "ModuleCompiler.BuildWaitFailed", "Could not wait for the build process (target: %#): %#", targetDisplayName.c_str(), waited.error() );
@@ -239,11 +272,7 @@ namespace sw
             return;
         }
 
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            _pCurrentProcess = std::move( pProcess );
-        }
-
+        _currentProcess.publish( std::move( pProcess ), stopToken );
         relayBuildOutput();
         const bool bSucceeded = recordBuildResult( targetDisplayName, stopToken );
         // 매니저에는 리로드할 모듈 이름을 넘긴다 — 빌드 대상(`SWGame_<게임>`)으로 넘기면 모듈 표에 없어 교체가 걸리지 않았다(playreload 170 초 대기).

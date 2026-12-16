@@ -2,9 +2,12 @@
 // App 이 ModuleManager 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive`) — Server 는 이 스위트를 돌리지 않는다.
 #include "pch.h"
 
+#include "Core/Concurrency/StopToken.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
@@ -15,6 +18,7 @@
 #include "Engine/Config/GameSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadLogic )
 
@@ -222,6 +226,61 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_TRUE( FileUtil::exists( original ) );
     ModuleShadowCopy::removeArtifacts( original );
     SW_EXPECT_FALSE( FileUtil::exists( original ) );
+}
+
+namespace
+{
+    /** @brief 빌드 칸 테스트의 재료입니다. */
+    struct BuildProcessSlotTestUtil
+    {
+        /** @brief 끊지 않으면 테스트 시한(30 초)보다 오래 도는 자식을 띄웁니다. 끊겼으면 종료 코드가 0 이 아니다. */
+        static unique_ptr<Process> launchLongChild()
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            const ProcessCommand command = ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "120" } );
+#elif defined( SW_PLATFORM_POSIX )
+            const ProcessCommand command = ProcessCommand::fromSearchPath( "sleep", { "120" } );
+#else
+    #error "Unsupported platform"
+#endif
+            unique_ptr<Process> pProcess = make_unique<Process>();
+            SW_EXPECT_TRUE( pProcess->launch( command ) );
+            return pProcess;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 빌드를 띄운 뒤 칸에 넣기 전에 온 취소는 넣을 때 그 빌드를 끊는다
+ * @details 변이: 넣을 때 정지 요청을 보지 않으면 취소가 빈 칸을 보고 지나가 빌드가 끝까지 돌고(종료가 그만큼 막힌다) 종료 코드가 0 이다 — 이 케이스는 시한을 넘겨 진다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, CancelBeforePublishEndsTheBuild )
+{
+    StopSource stop;
+    stop.requestStop();
+    ModuleBuildProcessSlot slot;
+    slot.publish( BuildProcessSlotTestUtil::launchLongChild(), stop.getToken() );
+    const expected<int32> waited = slot.waitAndRelease();
+    SW_REQUIRE_TRUE( waited.has_value() );
+    SW_EXPECT_TRUE( *waited != 0 );
+    SW_EXPECT_NULL( slot.getProcess() );
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 빌드 스레드가 기다리는 동안에도 취소가 빌드를 끊는다
+ * @details 변이: 잠금을 쥔 채 기다리면 취소가 그 잠금에 막혀 빌드가 끝날 때까지 돌아오지 않는다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, TerminateReachesAWaitingBuild )
+{
+    ModuleBuildProcessSlot slot;
+    slot.publish( BuildProcessSlotTestUtil::launchLongChild(), StopToken{} );
+    expected<int32> waited = sw::unexpected( Error{ ErrorKind::NotFound, "not waited" } );
+    sw::thread      waiter( ThreadTestAccess::getKey(), [&slot, &waited]()
+    { waited = slot.waitAndRelease(); } );
+    slot.terminate();
+    waiter.join();
+    SW_REQUIRE_TRUE( waited.has_value() );
+    SW_EXPECT_TRUE( *waited != 0 );
 }
 
 /** @brief [ModuleHotReloadLogicTest] 게임 모듈 이름은 지금 고른 게임의 빌드 대상(SWGame_<게임>)으로 바뀌고, 그 밖의 대상은 그대로다 — 모듈 이름 그대로는 ninja 에 없는 대상이었다 */

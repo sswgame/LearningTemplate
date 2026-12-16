@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -22,6 +23,34 @@ namespace sw
 
     class ModuleBuildWatch;
     class Process;
+    class StopToken;
+
+    /**
+     * @class ModuleBuildProcessSlot
+     * @brief 빌드 스레드가 띄운 빌드 프로세스 하나의 칸과 그 취소입니다. 빌드 스레드가 넣고 기다리며, 다른 스레드(에디터 UI · 종료)가 `terminate` 로 끊는다.
+     * @details 기다리기는 잠금 밖에서 한다 — 잠근 채 기다리면 취소가 빌드가 끝날 때까지 잠금에 막힌다. 칸을 비우는 것은 기다린 빌드 스레드뿐이라 기다리는 동안 프로세스는 산다.
+     */
+    class ModuleBuildProcessSlot
+    {
+    public:
+        ModuleBuildProcessSlot();
+        ~ModuleBuildProcessSlot();
+        ModuleBuildProcessSlot( const ModuleBuildProcessSlot& )            = delete;
+        ModuleBuildProcessSlot& operator=( const ModuleBuildProcessSlot& ) = delete;
+
+        /** @brief 띄운 @p process 를 칸에 둡니다. 그 전에 취소가 왔으면(@p stopToken) 곧바로 끊는다 — 띄우기와 넣기 사이의 취소는 칸이 비어 `terminate` 가 놓쳤다. */
+        void publish( unique_ptr<Process> process, const StopToken& stopToken );
+        /** @brief 칸의 프로세스를 끊습니다(없으면 아무 일도 없다). 어느 스레드에서나 부른다. */
+        void terminate();
+        /** @brief 칸의 프로세스입니다(없으면 nullptr). 칸을 채우고 비우는 빌드 스레드만 부른다. */
+        [[nodiscard]] Process* getProcess() const;
+        /** @brief 칸의 프로세스가 끝나기를 잠금 밖에서 기다린 뒤 칸을 비우고 종료 코드를 돌려줍니다. 빌드 스레드만 부른다. */
+        [[nodiscard]] expected<int32> waitAndRelease();
+
+    private:
+        mutable mutex                 _mutex;
+        unique_ptr<Process> _pProcess SW_GUARDED_BY( _mutex );
+    };
 
     /**
      * @class ModuleCompiler
@@ -96,13 +125,13 @@ namespace sw
 
     private:
         /// @brief 빌드 시작 · 끝을 받을 핫 리로드의 빌드 감시입니다(없으면 빌드만 한다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.
-        ModuleBuildWatch*   _pBuildWatch;
-        unique_ptr<Process> _pCurrentProcess;
-        sw::thread          _workerThread;
-        Stopwatch           _buildTimer;
-        string _targetName  SW_GUARDED_BY( _mutex );
-        mutable mutex       _mutex;
-        atomic<BuildState>  _buildState;
+        ModuleBuildWatch*      _pBuildWatch;
+        ModuleBuildProcessSlot _currentProcess; ///< 지금 도는 빌드(취소가 끊는다)
+        sw::thread             _workerThread;
+        Stopwatch              _buildTimer;
+        string _targetName     SW_GUARDED_BY( _mutex );
+        mutable mutex          _mutex;
+        atomic<BuildState>     _buildState;
         /// @brief 실행 중인 바이너리를 다시 링크하려다 막혔는지 여부입니다(핫 리로드로는 해결할 수 없습니다).
         atomic<uint8>   _bBlockedByLoadedBinary;
         atomic<int32>   _lastExitCode;
