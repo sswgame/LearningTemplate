@@ -24,6 +24,7 @@ from verify.verify_record import (  # noqa: E402
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from common.run_process import run_process  # noqa: E402
+from common.git import run_git_or_raise  # noqa: E402
 
 
 class VerifyRecordTest(unittest.TestCase):
@@ -168,7 +169,7 @@ class VerifyRecordTest(unittest.TestCase):
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / ".git").mkdir()
+            run_git_or_raise(["init", "--quiet"], cwd=root)   # 훅 폴더를 `git rev-parse` 로 묻는다 — 빈 `.git` 폴더로는 저장소가 아니다
             self.assertTrue(install_pre_commit_hook(root))
             script = (root / ".git" / "hooks" / "pre-push").read_text(encoding="utf-8")
         self.assertIn('/../Scripts"\n', script)   # 입구 하나(`<python> <저장소>/Scripts <명령>`)
