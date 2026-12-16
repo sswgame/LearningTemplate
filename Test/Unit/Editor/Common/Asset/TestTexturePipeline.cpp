@@ -379,4 +379,22 @@ SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
+/**
+ * @brief [TexturePipelineTest] 머리가 적은 크기가 한 변 상한을 넘는 이미지는 디코드하기 전에 거절하는지 검증
+ * @details 머리 크기는 원본이 정한다. 확인 없이 디코드하면 수백 바이트 파일 하나가 수 GB 를 할당한다(여기는 데이터가 없어 고치기 전에도 디코드가 지지만 그때는 다른 로그 id 다).
+ */
+SW_TEST_CASE( TexturePipelineTest, OversizedImageHeaderIsRefusedBeforeDecoding )
+{
+    // PNG 서명 + IHDR(너비 20000 · 높이 1 · 8 비트 RGBA, CRC 는 stb 가 보지 않는다) + 빈 IDAT 머리(머리 훑기가 거기서 멈춘다). 한 변이 `kMaxDimension2D`(16384)를 넘는다.
+    const uint8 arrPNG[] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0x4E, 0x20, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'I', 'D', 'A', 'T' };
+    int32       width  = 0;
+    int32       height = 0;
+    SW_EXPECT_LOG( "RawImageData.ImageTooLarge" );
+    SW_EXPECT_FALSE( RawImageData::tryReadImageSize( arrPNG, sizeof( arrPNG ), width, height ) );
+    RawImageData image;
+    SW_EXPECT_FALSE( RawImageData::loadImageFromMemory( arrPNG, sizeof( arrPNG ), image ) );
+    vector<uint16> listSample;
+    SW_EXPECT_FALSE( RawImageData::loadGray16FromMemory( arrPNG, sizeof( arrPNG ), listSample, width, height ) );
+}
+
 SW_TEST_FILE_END()

@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -54,6 +55,29 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    bool RawImageData::tryReadImageSize( const uint8* pBuffer, size_t bufferSize, int32& outWidth, int32& outHeight )
+    {
+        const bool bReadable = pBuffer != nullptr && 0 < bufferSize && bufferSize <= static_cast<size_t>( MathUtil::kMaxInt32 ); // stb 는 길이를 int 로 받는다
+        int32      width     = 0;
+        int32      height    = 0;
+        int32      channels  = 0;
+        if ( bReadable == false || stbi_info_from_memory( pBuffer, static_cast<int32>( bufferSize ), &width, &height, &channels ) == 0 )
+        {
+            SW_LOG_ERROR_ID( "RawImageData.ImageHeaderUnreadable", "이미지 머리를 읽지 못했습니다(%# 바이트): %#", static_cast<uint64>( bufferSize ), bReadable ? stbi_failure_reason() : "empty or too large" );
+            return false;
+        }
+        const int32 maxSide = static_cast<int32>( constant::texture::kMaxDimension2D );
+        const bool  bInSize = 0 < width && width <= maxSide && 0 < height && height <= maxSide;
+        if ( bInSize == false )
+        {
+            SW_LOG_ERROR_ID( "RawImageData.ImageTooLarge", "이미지가 %#x%# 입니다 - 한 변은 1..%# 이어야 합니다", width, height, maxSide );
+            return false;
+        }
+        outWidth  = width;
+        outHeight = height;
+        return true;
+    }
+
     bool RawImageData::loadImage( const DiskPath& filePath, RawImageData& outImage )
     {
         vector<uint8> bytes;
@@ -88,6 +112,8 @@ namespace sw::editor
         int32 width    = 0;
         int32 height   = 0;
         int32 channels = 0;
+        if ( tryReadImageSize( pBuffer, bufferSize, width, height ) == false )
+            return false;
 
         uint8* pDecoded = stbi_load_from_memory(
             pBuffer,
@@ -133,9 +159,11 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "RawImageData.ImageBufferEmptyLarger", "Image buffer is empty or larger than stb_image can address (%# bytes).", bufferSize );
             return false;
         }
-        int32   width    = 0;
-        int32   height   = 0;
-        int32   channels = 0;
+        int32 width    = 0;
+        int32 height   = 0;
+        int32 channels = 0;
+        if ( tryReadImageSize( pBuffer, bufferSize, width, height ) == false )
+            return false;
         uint16* pDecoded = stbi_load_16_from_memory( pBuffer, static_cast<int32>( bufferSize ), &width, &height, &channels, 1 );
         if ( pDecoded == nullptr )
         {
@@ -164,6 +192,8 @@ namespace sw::editor
         int32       width     = 0;
         int32       height    = 0;
         int32       channels  = 0;
+        if ( tryReadImageSize( pBuffer, bufferSize, width, height ) == false )
+            return false;
         if ( stbi_is_hdr_from_memory( pBuffer, byteCount ) != 0 )
         {
             float32* pDecoded = stbi_loadf_from_memory( pBuffer, byteCount, &width, &height, &channels, 4 );

@@ -79,6 +79,17 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadSplatSource", "Failed to read splat source '%#'", path.str() );
                     return false;
                 }
+                // 스플랫은 레이어 가중치 상한이 더 작다 — 머리로 크기를 먼저 보고 넘으면 디코드하지 않는다(디코드 · 복사가 RGBA 두 벌을 잡는다).
+                int32 width  = 0;
+                int32 height = 0;
+                if ( RawImageData::tryReadImageSize( bytes.data(), bytes.size(), width, height ) == false )
+                    return false;
+                const bool bWithinLayerWeights = static_cast<uint32>( width ) <= LayerWeightsAsset::kMaxResolution && static_cast<uint32>( height ) <= LayerWeightsAsset::kMaxResolution;
+                if ( bWithinLayerWeights == false )
+                {
+                    SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXMost", "Splat source '%#' is %#x%# - at most %# per side", path.str(), width, height, LayerWeightsAsset::kMaxResolution );
+                    return false;
+                }
                 if ( RawImageData::loadImageFromMemory( bytes.data(), bytes.size(), outImage ) == false )
                     return false;
                 if ( outImage._sourceChannelCount != RawImageData::kChannelCount )

@@ -44,6 +44,13 @@ namespace sw::editor
         /** @brief @p source 의 R 채널을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
         [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 targetChannel );
 
+        /**
+         * @brief 이미지 머리만 읽어 크기를 봅니다(디코드하지 않는다). 아래 디코드 셋이 먼저 부른다.
+         * @return 머리를 읽지 못했거나 한 변이 `constant::texture::kMaxDimension2D` 를 넘으면 오류를 남기고 false 입니다. 머리의 크기는 원본이 정하므로 믿지 않는다 —
+         *         확인 없이 디코드하면 작은 파일 하나가 수 GB 를 할당한다.
+         */
+        [[nodiscard]] static bool tryReadImageSize( const uint8* pBuffer, size_t bufferSize, int32& outWidth, int32& outHeight );
+
         // 에디터에서 소스 이미지(PNG/JPG/TGA/BMP)를 RGBA 버퍼로 디코딩하는 유틸리티입니다(stb_image 를 감쌉니다).
         /**
          * @brief 파일 경로의 이미지를 읽어 4채널(RGBA) 버퍼로 디코딩합니다. 원본 채널 수는 `RawImageData::_sourceChannelCount` 에 채웁니다.
