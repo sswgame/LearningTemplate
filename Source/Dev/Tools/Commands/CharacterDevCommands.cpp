@@ -93,7 +93,6 @@ namespace sw
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
             static DevCommandResult runMoveTo( const vector<string>& listArgument )
             {
-                string                      replyText;
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( toString( found.error() ) );
@@ -102,8 +101,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "'%#' has no navmesh agent", listArgument[0] );
-                    replyText.assign( reply.view() );
-                    return DevCommandFailure::make( replyText );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 float3 destination{};
                 if ( listArgument.size() == 4 )
@@ -111,7 +109,11 @@ namespace sw
                     const bool bParsed = StringUtil::parseFloat( listArgument[1], destination._x ) && StringUtil::parseFloat( listArgument[2], destination._y ) &&
                                          StringUtil::parseFloat( listArgument[3], destination._z );
                     if ( bParsed == false )
-                        return DevCommandFailure::make( replyText );
+                        return DevCommandFailure::invalidArguments();
+                }
+                else if ( listArgument.size() != 2 )
+                {
+                    return DevCommandFailure::invalidArguments(); // 좌표 둘은 오브젝트 이름이 아니다 — 이름 찾기로 넘기지 않는다
                 }
                 else
                 {
@@ -123,16 +125,14 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> reply;
                         reply.appendFormat( "'%#' has no scene component", listArgument[1] );
-                        replyText.assign( reply.view() );
-                        return DevCommandFailure::make( replyText );
+                        return DevCommandFailure::make( reply.view() );
                     }
                     destination = pScene->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
                 StringBuilder<constant::buffer::kMax128> reply;
                 reply.appendFormat( "moving %#", listArgument[0] );
-                replyText.assign( reply.view() );
-                return DevCommandReply::ok( replyText );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
         };
     } // namespace

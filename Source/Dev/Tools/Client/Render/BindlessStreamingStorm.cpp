@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
@@ -14,18 +15,16 @@ namespace sw
     /**
      * @brief `-gv_stressTestBindlessChurn=N`: 프레임마다 bindless 텍스처 번호 N 개를 놓고 N 개를 새로 등록합니다(장면 S4, 스트리밍 폭주). 0 이면 끈다.
      * @details 번호는 GPU 펜스가 지난 뒤에야 다시 나가므로(Vulkan · DX12) 표는 대략 N × (앞서가는 프레임 수 + 1) 칸을 함께 쓴다. N 은 가장 작은 표(Vulkan 텍스처 4096, DX12 는 SRV · UAV 합 32768)를 보고 준다.
-     *          예: N = 500 으로 스무 프레임이면 등록 · 해제가 각각 1 만이다.
+     *          예: N = 500 으로 스무 프레임이면 등록 · 해제가 각각 1 만이다. 상한은 가장 큰 표(DX12 힙)다 — 넘는 값은 표가 차서 멈추기 전에 번호 목록만 크게 잡는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestBindlessChurn, 0, "프레임마다 bindless 텍스처 번호 N 개를 놓고 새로 등록한다 (0=끔, 스트리밍 폭주 S4)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestBindlessChurn, 0, "프레임마다 bindless 텍스처 번호 N 개를 놓고 새로 등록한다 (0=끔, 스트리밍 폭주 S4)", 0,
+                                   static_cast<int32>( shaderslot::bindless::kDx12DescriptorHeapSize ) );
 
     void BindlessStreamingStorm::service( IRHIDevice& device )
     {
-        IRHIDevice* const pFactory = &device;
-        if ( pFactory == nullptr )
-            return;
         for ( const RHITextureSRVIndex index : _listIndex )
         {
-            pFactory->unregisterBindlessTexture( index );
+            device.unregisterBindlessTexture( index );
         }
         _listIndex.clear();
         if ( gv_stressTestBindlessChurn <= 0 )
@@ -47,7 +46,7 @@ namespace sw
         _listIndex.reserve( count );
         for ( uint32 at = 0; at < count; ++at )
         {
-            const RHITextureSRVIndex index = pFactory->registerBindlessTexture( _texture._texture );
+            const RHITextureSRVIndex index = device.registerBindlessTexture( _texture._texture );
             if ( index == kInvalidDescriptorIndex )
                 break; // 표가 찼다 — 공통 입구가 이유를 남겼다
             _listIndex.push_back( index );
@@ -57,12 +56,11 @@ namespace sw
 
     void BindlessStreamingStorm::release( IRHIDevice* pDevice )
     {
-        IRHIDevice* const pFactory = pDevice;
-        if ( pFactory != nullptr )
+        if ( pDevice != nullptr )
         {
             for ( const RHITextureSRVIndex index : _listIndex )
             {
-                pFactory->unregisterBindlessTexture( index );
+                pDevice->unregisterBindlessTexture( index );
             }
         }
         _listIndex.clear();

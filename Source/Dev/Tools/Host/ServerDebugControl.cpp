@@ -68,7 +68,7 @@ namespace sw
     };
 
     /** @brief `-gv_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`gv_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_debugChannelPort, 0, "디버그 채널 포트 (0=끄기, 루프백 전용, 토큰 필요)" );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_debugChannelPort, 0, "디버그 채널 포트 (0=끄기, 루프백 전용, 토큰 필요)", 0, constant::network::kMaxPort );
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, gv_debugChannelToken, "", "디버그 채널 접속 토큰" );
     /**
      * @brief `-gv_serverStartPaused=1`: 첫 틱을 돌기 전에 멈춘 채로 기동합니다(서버 디버깅 S7 되감기).

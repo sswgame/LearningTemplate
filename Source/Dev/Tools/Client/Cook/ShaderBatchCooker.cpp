@@ -259,8 +259,13 @@ namespace sw
             /** @brief 쿠커 폴더 @p binFolder 에서 @p manifest 에 없는 파일(바이너리 · 옛 스탬프)을 지우고 수를 @p ioRemovedCount 에 더합니다. 하나라도 못 지우면 false 입니다(그 파일이 남아 판정이 진다). */
             [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binFolder, const ShaderReflectionLibrary::EntryMap& manifest, uint32& ioRemovedCount )
             {
+                // 매니페스트를 방금 쓴 폴더다 — 목록을 못 읽으면 옛 바이너리가 남아 배포 팩에 실리므로 실패로 센다.
                 vector<AbsolutePath> listFile;
-                (void)FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ); // 폴더가 없으면 지울 것도 없다
+                if ( FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.CouldNotListBinaries", "옛 셰이더 바이너리를 지우려고 폴더를 훑지 못했다: %#", binFolder.str() );
+                    return false;
+                }
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
@@ -706,9 +711,10 @@ namespace sw
         if ( scope == ShaderCookScope::Sample )
         {
             vector<AbsolutePath> listExisting;
-            (void)FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive ); // 폴더가 없으면 빈 목록이다
+            // 폴더가 없으면 빈 스테이징이다. 있는데 다 훑지 못했으면 빈 것으로 보지 않는다(남은 쿠킹본을 표본이 지운다).
+            const bool                           bListed              = FileUtil::isFolder( cookedDir ) == false || FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive );
             const expected<ShaderCookSampleRule> rule                 = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
-            const bool                           bFreshFolderWithRule = cookedDir.empty() == false && listExisting.empty() && rule.has_value();
+            const bool                           bFreshFolderWithRule = cookedDir.empty() == false && bListed && listExisting.empty() && rule.has_value();
             if ( bFreshFolderWithRule == false )
             {
                 if ( rule.has_value() == false )
