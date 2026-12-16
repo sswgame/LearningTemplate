@@ -67,9 +67,12 @@ namespace sw::editor
     private:
         struct PrefabDefault;
 
+        /** @brief 동시에 들고 있는 프리팹 원형 수의 한도입니다. 원형마다 씬 밖 매니저 하나라 넘으면 가장 오래 묻지 않은 것부터 내린다. */
+        static constexpr size_t kMaxPrefabDefaultCount = 16;
+
         unique_ptr<GameObjectManager>     _pManager;
         vector<const TypeInfo*>           _listType;
         vector<Component*>                _listDefault;
-        vector<unique_ptr<PrefabDefault>> _listPrefabDefault; ///< 프리팹마다 씬 밖에 펼친 원형
+        vector<unique_ptr<PrefabDefault>> _listPrefabDefault; ///< 프리팹마다 씬 밖에 펼친 원형(최근에 물은 것이 뒤)
     };
 } // namespace sw::editor

@@ -19,6 +19,8 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
+#include <algorithm>
+
 namespace sw::editor
 {
     /** @brief 프리팹 하나의 씬 밖 원형입니다. 에셋이 바뀌면(다시 읽음) 매니저째 새로 짓는다. */
@@ -75,18 +77,21 @@ namespace sw::editor
         const shared_ptr<const PrefabAsset> pAsset = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
         if ( pAsset == nullptr || pAsset->isValid() == false )
             return nullptr;
-        PrefabDefault* pEntry = nullptr;
-        for ( const unique_ptr<PrefabDefault>& pCandidate : _listPrefabDefault )
+        // 원형마다 씬 밖 매니저 하나를 든다. 최근에 물은 것을 뒤로 옮기고, 한도를 넘으면 가장 오래 묻지 않은 원형부터 내린다(인스펙터가 프리팹을 오가도 매니저가 쌓이지 않게).
+        const auto itFound = std::find_if( _listPrefabDefault.begin(), _listPrefabDefault.end(), [prefabPath]( const unique_ptr<PrefabDefault>& pCandidate )
+        { return string_view{ pCandidate->_prefabPath } == prefabPath; } );
+        if ( itFound != _listPrefabDefault.end() )
         {
-            if ( pCandidate->_prefabPath == prefabPath )
-                pEntry = pCandidate.get();
+            std::rotate( itFound, itFound + 1, _listPrefabDefault.end() );
         }
-        if ( pEntry == nullptr )
+        else
         {
+            if ( _listPrefabDefault.size() >= kMaxPrefabDefaultCount )
+                _listPrefabDefault.erase( _listPrefabDefault.begin() );
             _listPrefabDefault.push_back( make_unique<PrefabDefault>() );
-            pEntry              = _listPrefabDefault.back().get();
-            pEntry->_prefabPath = string( prefabPath );
+            _listPrefabDefault.back()->_prefabPath = string( prefabPath );
         }
+        PrefabDefault* const pEntry = _listPrefabDefault.back().get();
         if ( pEntry->_pAsset != pAsset )
         {
             // 원형은 씬 밖 매니저에 펼친다(언리얼 CDO 처럼 월드에 들지 않아 틱 · 계층 · 저장에 보이지 않는다).

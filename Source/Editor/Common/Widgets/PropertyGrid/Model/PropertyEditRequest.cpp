@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
 
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
@@ -49,12 +50,15 @@ namespace sw::editor
                 const SerializeContext& context  = SerializeContext::getDefault( SerializePurpose::Authoring );
                 size_t                  ordinal  = 0;
                 bool                    bStopped = false;
-                const auto              visit    = [&]( const void* pKey, TContainer* pValue )
+                // 키 글 버퍼는 한 번 만들어 항목마다 비워 쓴다. 항목마다 힙 글을 지으면 큰 맵의 찾기 한 번이 항목 수만큼 할당한다.
+                StringBuilder<constant::buffer::kMax8192> keyText;
+                const auto                                visit = [&]( const void* pKey, TContainer* pValue )
                 {
                     if ( bStopped )
                         return;
-                    const string keyText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
-                    bStopped             = fn( ordinal++, string_view{ keyText }, pValue );
+                    keyText.clear();
+                    ValueSerializer::valueToText( keyText, ValueAddress{ pKey }, prop._keyTypeName, context );
+                    bStopped = fn( ordinal++, keyText.view(), pValue );
                 };
                 if constexpr ( std::is_const_v<TContainer> )
                 {
