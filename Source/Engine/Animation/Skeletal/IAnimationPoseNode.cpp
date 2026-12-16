@@ -93,10 +93,11 @@ namespace sw
     MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis )
         : _pInput{ &input }
         , _axis{ axis }
-        , _scratchPose{}
         , _listModel{}
-        , _listReferenceModel{}
         , _listMirroredModel{}
+        , _listFrameOffset{}
+        , _listCachedReferenceModel{}
+        , _listCachedMirrored{}
     {
     }
 
@@ -121,19 +122,28 @@ namespace sw
         params._pSampler->samplePose( *_pInput, time, inoutPose );
         const vector<int32>& listParent = skeleton.getParentIndices();
         inoutPose.computeModelSpace( listParent, _listModel );
-        _scratchPose.setToReference( skeleton );
-        _scratchPose.computeModelSpace( listParent, _listReferenceModel );
 
         // 축에 수직인 면으로 비추기 — 두 번 곱해(S M S) 회전 행렬식이 양으로 남는다.
-        const float3   reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
-        const float4x4 reflect = float4x4::makeScale( reflectScale );
+        const float3            reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
+        const float4x4          reflect            = float4x4::makeScale( reflectScale );
+        const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
+        const bool              bOffsetsFresh      = _listCachedReferenceModel == listReferenceModel && _listCachedMirrored == listMirrored;
+        if ( bOffsetsFresh == false )
+        {
+            // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽). 레퍼런스 · 짝 표가 바뀔 때만 구한다.
+            _listFrameOffset.resize( boneCount );
+            for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+            {
+                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverse();
+            }
+            _listCachedReferenceModel = listReferenceModel;
+            _listCachedMirrored       = listMirrored;
+        }
         _listMirroredModel.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const uint32 sourceIndex = listMirrored[boneIndex];
-            // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽).
-            const float4x4 frameOffset    = _listReferenceModel[boneIndex] * ( reflect * _listReferenceModel[sourceIndex] * reflect ).inverse();
-            _listMirroredModel[boneIndex] = frameOffset * ( reflect * _listModel[sourceIndex] * reflect );
+            const uint32 sourceIndex      = listMirrored[boneIndex];
+            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * ( reflect * _listModel[sourceIndex] * reflect );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {

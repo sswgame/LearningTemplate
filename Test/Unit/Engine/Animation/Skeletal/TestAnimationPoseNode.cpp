@@ -308,6 +308,79 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
 }
 
 /**
+ * @brief [AnimationPoseNodeTest] 미러 노드가 아껴 둔 레퍼런스 차이는 스켈레톤의 레퍼런스가 바뀌면 다시 구한다 — 같은 노드로 다른 체형을 평가해도 새 노드와 같은 포즈다
+ * @details 변이: 차이 캐시를 짝 표만으로 견주면 둘째 스켈레톤(오른팔 레퍼런스를 돌린 체형)이 첫 스켈레톤의 차이를 써서 새 노드와 다른 포즈가 나온다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheReferenceChanges )
+{
+    const Skeleton first = Util::makeArmSkeleton();
+    Skeleton       second;
+    (void)second.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)second.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    BoneTransform turnedRight = test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } );
+    turnedRight._rotation     = quaternion::makeFromAxisAngle( float3{ 1.0f, 0.0f, 0.0f }, 0.7f ); // 짝의 본 축이 거울상이 아니다
+    (void)second.addBone( hashed_string( "arm_r" ), 0, turnedRight );
+    (void)second.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+
+    SkeletonMirrorTable table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    vector<uint32> listMirrored;
+    SW_REQUIRE_TRUE( table.buildBoneMap( first, listMirrored, "arms" ) );
+
+    const Util::FixedPlayable clip( 1.0f );
+    Util::RecordingSampler    sampler;
+    AnimationParameterSet     parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
+    AnimationPoseParams params;
+    params._pSampler      = &sampler;
+    params._pParameter    = &parameter;
+    params._pMirroredBone = &listMirrored;
+
+    const MirrorPoseNode reused( clip, AnimationMirrorAxis::X );
+    params._pSkeleton = &first;
+    sampler._pose.setToReference( first );
+    Pose pose;
+    pose.setToReference( first );
+    SW_REQUIRE_TRUE( reused.evaluatePose( params, 0.0f, pose ) );
+
+    params._pSkeleton = &second;
+    sampler._pose.setToReference( second );
+    pose.setToReference( second );
+    SW_REQUIRE_TRUE( reused.evaluatePose( params, 0.0f, pose ) );
+    const MirrorPoseNode fresh( clip, AnimationMirrorAxis::X );
+    Pose                 expected;
+    expected.setToReference( second );
+    SW_REQUIRE_TRUE( fresh.evaluatePose( params, 0.0f, expected ) );
+    for ( uint32 boneIndex = 0; boneIndex < second.getBoneCount(); ++boneIndex )
+    {
+        SW_EXPECT_TRUE( Util::isSameRotation( expected.getBoneTransform( boneIndex )._rotation, pose.getBoneTransform( boneIndex )._rotation ) );
+        SW_EXPECT_NEAR( 0.0f, ( expected.getBoneTransform( boneIndex )._translation - pose.getBoneTransform( boneIndex )._translation ).getLength(), 1.0e-5f );
+    }
+    SW_EXPECT_TRUE( Util::isSameRotation( turnedRight._rotation, pose.getBoneTransform( 2u )._rotation ) ); // 레퍼런스를 넣으면 레퍼런스가 나온다
+}
+
+/**
+ * @brief [SkeletonTest] 스켈레톤은 같은 이름의 본을 둘 받지 않는다 — 이름이 본을 찾는 열쇠라 뒤 본은 리그 · 클립 트랙에서 찾을 수 없다. 레퍼런스 모델 공간은 붙인 본만 쌓인다
+ * @details 변이: `Skeleton::addBone` 의 이름 검사를 빼면 둘째 `arm_l` 이 붙고 글 읽기도 통과해 단언이 진다.
+ */
+SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
+{
+    Skeleton skeleton = Util::makeArmSkeleton();
+    SW_EXPECT_FALSE( skeleton.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 0.0f, 0.0f, 1.0f } ) ).has_value() );
+    SW_EXPECT_EQUAL( 4u, skeleton.getBoneCount() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, skeleton.getReferenceModel().size() );
+    SW_EXPECT_NEAR( 1.0f, skeleton.getReferenceModel()[3].getTranslation()._y, 1.0e-6f );
+
+    SW_EXPECT_LOG( "Skeleton.SkeletonBoneRejected" );
+    Skeleton loaded;
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_listBone>
+        <SkeletonBone _name="root" _parentIndex="-1"><_referencePose _translation="0,0,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
+        <SkeletonBone _name="root" _parentIndex="0"><_referencePose _translation="0,1,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
+        </_listBone><_listAttachment /></Skeleton>)",
+                                                  "repeated.skeleton.xml" ) );
+}
+
+/**
  * @brief [AnimationPoseNodeTest] 미러 표의 없는 본 · 자기 짝 · 두 번 쓴 본은 오류다
  */
 SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )

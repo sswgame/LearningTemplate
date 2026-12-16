@@ -264,6 +264,8 @@ namespace sw
         const SkeletonBone& getBone( uint32 boneIndex ) const { return _listBone[boneIndex]; }
         /** @brief 본마다 부모 인덱스입니다(`Pose::computeModelSpace` 의 입력). */
         const vector<int32>& getParentIndices() const { return _listParentIndex; }
+        /** @brief 레퍼런스 포즈의 본마다 모델 공간 행렬입니다. 레퍼런스 포즈가 바뀔 때만 다시 쌓으므로 매 프레임 쓰는 쪽(미러 · 보폭)이 포즈를 다시 만들지 않는다. */
+        const vector<float4x4>& getReferenceModel() const { return _listReferenceModel; }
         /** @brief 임포트가 적은 본 부착 메시 표입니다. */
         const vector<SkeletonAttachment>& getAttachments() const { return _listAttachment; }
         /** @brief 이름의 소켓입니다. 없으면 nullptr 입니다. */
@@ -329,12 +331,16 @@ namespace sw
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );
         /** @brief 본 고치기 하나를 기준 포즈와 클립 규칙에 겁니다. 모르는 본이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
+        /** @brief `_listReferenceModel` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */
+        void rebuildReferenceModel();
 
     private:
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )
         vector<SkeletonBone> _listBone{};
         /** @brief 본마다 부모 인덱스입니다. `_listBone` 에서 다시 만들므로 파일에 적지 않습니다. */
         vector<int32> _listParentIndex;
+        /** @brief 레퍼런스 포즈의 모델 공간입니다(`getReferenceModel`). `addBone` 이 쌓고 본 고치기 뒤 `rebuildReferenceModel` 이 다시 쌓습니다. */
+        vector<float4x4> _listReferenceModel;
         /** @brief n 번째 칸이 앞 n + 1 개 본의 배치 지문입니다(`getHierarchyHash`). `addBone` 이 채웁니다. */
         vector<uint64> _listHierarchyHash;
         PROPERTY( Required, Tooltip = "Meshes the import found under bones (read only, the base for socket files)" )

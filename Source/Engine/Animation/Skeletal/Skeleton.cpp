@@ -55,6 +55,7 @@ namespace sw
 
     Skeleton::Skeleton()
         : _listParentIndex{}
+        , _listReferenceModel{}
         , _listHierarchyHash{}
         , _listClipRule{}
         , _listBasePath{}
@@ -71,6 +72,9 @@ namespace sw
         const int32 boneCount = static_cast<int32>( _listBone.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
+        // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
+        if ( findBoneIndex( name ).has_value() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a bone with this name already exists", name.c_str() } );
 
         SkeletonBone bone{};
         bone._name          = name;
@@ -78,6 +82,8 @@ namespace sw
         bone._referencePose = referencePose;
         _listBone.push_back( bone );
         _listParentIndex.push_back( parentIndex );
+        const float4x4 local = referencePose.toMatrix();
+        _listReferenceModel.push_back( parentIndex < 0 ? local : local * _listReferenceModel[static_cast<uint32>( parentIndex )] );
         const string_view nameText = name.c_str();
         // 앞 본까지의 지문에 이어 접는다. 이름은 길이 없이 바이트로 접는다 — 값이 임포트한 메시(`MeshSkinBinding::_layoutHash`)에 남아 있어 바꾸면 다시 임포트해야 한다.
         Hasher hasher{ _listHierarchyHash.empty() ? Hash::kSeed64 : _listHierarchyHash.back() };
@@ -88,13 +94,18 @@ namespace sw
 
     void Skeleton::computeReferenceInverseBinds( vector<float4x4>& outListInverseBind ) const
     {
-        Pose referencePose;
-        referencePose.setToReference( *this );
-        referencePose.computeModelSpace( _listParentIndex, outListInverseBind );
+        outListInverseBind = _listReferenceModel;
         for ( float4x4& model : outListInverseBind )
         {
             model = model.inverse();
         }
+    }
+
+    void Skeleton::rebuildReferenceModel()
+    {
+        Pose referencePose;
+        referencePose.setToReference( *this );
+        referencePose.computeModelSpace( _listParentIndex, _listReferenceModel );
     }
 
     uint64 Skeleton::getHierarchyHash( uint32 boneCount ) const
@@ -120,6 +131,7 @@ namespace sw
     {
         _listBone.clear();
         _listParentIndex.clear();
+        _listReferenceModel.clear();
         _listHierarchyHash.clear();
         _listAttachment.clear();
         _listSocket.clear();
@@ -210,20 +222,16 @@ namespace sw
         {
             bValid = applyBoneOverride( boneOverride, sourceLabel ) && bValid;
         }
+        rebuildReferenceModel(); // 고친 본의 자손까지 모델 공간이 바뀐다 — 아래 `addBone` 이 이어 붙이기 전에 다시 쌓는다
         const bool bScalesByPelvis = VectorUtil::containsIf( variant._listBoneOverride, []( const SkeletonBoneOverride& boneOverride )
         { return boneOverride._translationMode == RetargetTranslationMode::ScaleByPelvisHeight; } );
         if ( bValid && bScalesByPelvis )
         {
             // 골반 높이 비 — 리타깃(`PoseRetargeter`)과 같은 값이다. 변형의 변형은 부모의 비에 곱해 맨 위 기준을 지킨다.
-            const optional<uint32> pelvisBone = findBoneIndex( variant._pelvisBone );
-            vector<float4x4>       listBaseModel;
-            vector<float4x4>       listModel;
-            Pose                   pose;
-            pose.setToReference( base );
-            pose.computeModelSpace( base.getParentIndices(), listBaseModel );
-            pose.setToReference( *this );
-            pose.computeModelSpace( getParentIndices(), listModel );
-            const bool bPelvisValid = pelvisBone.has_value() && MathUtil::abs( listBaseModel[*pelvisBone].getTranslation()._y ) > MathUtil::kEpsilon;
+            const optional<uint32>  pelvisBone    = findBoneIndex( variant._pelvisBone );
+            const vector<float4x4>& listBaseModel = base.getReferenceModel();
+            const vector<float4x4>& listModel     = getReferenceModel();
+            const bool              bPelvisValid  = pelvisBone.has_value() && MathUtil::abs( listBaseModel[*pelvisBone].getTranslation()._y ) > MathUtil::kEpsilon;
             if ( bPelvisValid == false )
             {
                 SW_LOG_ERROR_ID( "Skeleton.VariantPelvisInvalid", "Skeleton variant '%#': ScaleByPelvisHeight needs _pelvisBone, a bone above the origin in the base (got '%#')", sourceLabel, variant._pelvisBone.c_str() );
@@ -355,9 +363,10 @@ namespace sw
         _bPartial = bPartial;
         for ( const SkeletonBone& bone : listLoadedBone )
         {
-            if ( addBone( bone._name, bone._parentIndex, bone._referencePose ).has_value() == false )
+            const expected<int32> added = addBone( bone._name, bone._parentIndex, bone._referencePose );
+            if ( added.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "Skeleton.SkeletonBoneMustName", "Skeleton '%#': bone '%#' must name an earlier bone as its parent", sourceLabel, bone._name.c_str() );
+                SW_LOG_ERROR_ID( "Skeleton.SkeletonBoneRejected", "Skeleton '%#': %# (a bone names an earlier bone as its parent and a name no other bone has)", sourceLabel, added.error() );
                 return false;
             }
         }
