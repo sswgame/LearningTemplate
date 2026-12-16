@@ -629,6 +629,31 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
 }
 
+/**
+ * @brief [MaterialGraphCompilerTest] 하위 그래프 노드의 링크 · 값 이름은 하위 그래프의 GraphInput 핀과 대조한다
+ * @details 변이: 하위 그래프 노드를 이름 검사에서 빼기만 하면 틀린 핀 이름(`Scael`)에 건 링크 · 값이 말없이 빠지고 컴파일이 성공한다.
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphPinNamesAreChecked )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    subgraphID = test::ScopedScratchDomain::makeID( "pins.matgraph.xml" ).str();
+    string                          subNodes   = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
+    subNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=In.Out", "Name=Same" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pins.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
+
+    string nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Sub", "Subgraph", "Scale=Two.Out,Scael=Two.Out", "Scal=3" ) );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Sub.Same" ) );
+    MaterialGraphDef graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
+    graph._listNode[1]._subgraph = subgraphID;
+
+    MaterialGraphCompileResult result;
+    SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, result ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( result, "UnknownPin", "Sub" ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( result, "UnknownValue", "Sub" ) );
+}
+
 /** @brief [MaterialGraphCompilerTest] 그래프 변형은 `_base` 와 열쇠로 부모 노드의 값만 바꾼다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
 {
@@ -665,6 +690,23 @@ SW_TEST_CASE( MaterialGraphCompilerTest, GeneratedPathsFollowGraphPath )
     SW_EXPECT_EQUAL( string( "game/x/materials/a/b.gen.material" ), paths._materialPath );
     SW_EXPECT_LOG( "MaterialGraph.PathNotInMaterials" );
     SW_EXPECT_FALSE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/maps/b.matgraph.xml", paths ) );
+}
+
+/**
+ * @brief [MaterialGraphCompilerTest] 줄기가 겹치는 두 그래프(`a/b` 와 `a_b`)는 한 갱신에서 뒤의 것이 거절된다. 같은 그래프를 다시 잡는 것은 된다
+ * @details 변이: 겹침을 보지 않으면 두 그래프가 같은 `a_b_<해시>.hlsl` 자리를 써서 쓸 때마다 서로의 셰이더를 옛 것으로 지운다.
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, OverlappingStemsAreRejected )
+{
+    SW_EXPECT_LOG( "MaterialGraph.GeneratedStemCollision" );
+    MaterialGraphGeneratedPaths nested;
+    MaterialGraphGeneratedPaths flat;
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", nested ) );
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    unordered_map<string, string> mapStemOwner;
+    SW_EXPECT_TRUE( MaterialGraphGeneratedPaths::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
+    SW_EXPECT_TRUE( MaterialGraphGeneratedPaths::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
+    SW_EXPECT_FALSE( MaterialGraphGeneratedPaths::claimStem( mapStemOwner, flat, "game/x/materials/a_b.matgraph.xml" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 저장소의 생성물은 그래프와 같다 — 다르면 `App --refresh-material-graphs` 로 다시 쓴다(그래프를 손으로 고치고 생성하지 않은 것이다) */

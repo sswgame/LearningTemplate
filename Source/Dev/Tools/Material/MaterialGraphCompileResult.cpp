@@ -1023,7 +1023,6 @@ namespace sw
                     _bEmissive = node.findLink( "Emissive" ) != nullptr || node.findValue( "Emissive" ) != nullptr;
                 }
 
-                /** @brief 하위 그래프 노드를 펼칩니다(언리얼 Material Function 처럼 호출이 아니라 펼침이다 — 칸 · 순열이 머티리얼 하나로 모인다). */
                 /** @brief 하위 그래프 · 층 노드가 가리키는 그래프(`_subgraph`)를 읽습니다. 경로 없음 · 순환 · 읽기 실패 · 하위 그래프가 아님은 문제를 남기고 false 입니다. */
                 [[nodiscard]] bool loadSubgraph( const MaterialGraphNodeDef& node, string_view scope, MaterialGraphDef& outGraph )
                 {
@@ -1058,6 +1057,10 @@ namespace sw
                     return true;
                 }
 
+                /**
+                 * @brief 하위 그래프 노드를 펼칩니다(언리얼 Material Function 처럼 호출이 아니라 펼침이다 — 칸 · 순열이 머티리얼 하나로 모인다).
+                 * @details 핀은 하위 그래프의 GraphInput 이 정하므로 노드의 링크 · 값 이름은 여기서 그 핀과 대조한다(`validateNodes` 는 파일을 읽지 않아 보지 못한다).
+                 */
                 void emitSubgraph( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, string_view scope, NodeResult& outResult )
                 {
                     MaterialGraphDef subgraph;
@@ -1065,13 +1068,15 @@ namespace sw
                         return;
                     const MaterialGraphNodeKind* pInputKind = MaterialGraphNodeRegistry::find( "GraphInput" );
                     vector<NamedValue>           listArgument;
+                    vector<string>               listPinName;
                     bool                         bAllRead = true;
                     for ( const MaterialGraphNodeDef& inner : subgraph._listNode )
                     {
                         if ( inner._kind != pInputKind->getName() )
                             continue;
-                        const string                 pinName = readSettingText( *pInputKind, inner, "Name" );
-                        const MaterialGraphValueKind type    = MaterialGraphNodeRegistry::parseValueType( readSettingText( *pInputKind, inner, "Type" ) );
+                        const string pinName = readSettingText( *pInputKind, inner, "Name" );
+                        listPinName.push_back( pinName );
+                        const MaterialGraphValueKind type = MaterialGraphNodeRegistry::parseValueType( readSettingText( *pInputKind, inner, "Type" ) );
                         if ( static_cast<uint32>( type ) < 1 || static_cast<uint32>( type ) > 4 )
                         {
                             report( scope, inner._name, "BadValue", "GraphInput type must be float, float2, float3 or float4" );
@@ -1096,6 +1101,34 @@ namespace sw
                         listArgument.push_back( NamedValue{
                             pinName, Value{ std::move( expression ), type }
                         } );
+                    }
+                    // 하위 그래프에 없는 핀에 건 링크 · 값은 펼치면 아무도 읽지 않는다 — 이름을 틀리면 말없이 빠졌다.
+                    const auto hasPin = [&listPinName]( string_view pin )
+                    {
+                        for ( const string& pinName : listPinName )
+                        {
+                            if ( pinName == pin )
+                                return true;
+                        }
+                        return false;
+                    };
+                    for ( const MaterialGraphLink& link : node._listLink )
+                    {
+                        if ( hasPin( link._pin ) )
+                            continue;
+                        string message{ "subgraph has no input pin '" };
+                        message.append( link._pin ).append( "'" );
+                        report( scope, node._name, "UnknownPin", std::move( message ) );
+                        bAllRead = false;
+                    }
+                    for ( const MaterialGraphValue& value : node._listValue )
+                    {
+                        if ( hasPin( value._name ) )
+                            continue;
+                        string message{ "subgraph has no input named '" };
+                        message.append( value._name ).append( "'" );
+                        report( scope, node._name, "UnknownValue", std::move( message ) );
+                        bAllRead = false;
                     }
                     if ( bAllRead == false )
                         return;

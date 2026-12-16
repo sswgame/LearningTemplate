@@ -238,6 +238,18 @@ namespace sw
         return true;
     }
 
+    bool MaterialGraphGeneratedPaths::claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphGeneratedPaths& paths, string_view graphID )
+    {
+        string stemKey = paths._shadersFolder;
+        stemKey.append( "/" ).append( paths._stem );
+        const auto [ownerIt, bClaimed] = inoutMapStemOwner.emplace( std::move( stemKey ), string{ graphID } );
+        if ( bClaimed || ownerIt->second == graphID )
+            return true;
+        SW_LOG_ERROR_ID( "MaterialGraph.GeneratedStemCollision", "머티리얼 그래프 '%#' 와 '%#' 가 같은 생성 셰이더 줄기 '%#' 를 쓴다 - 서로의 셰이더를 지우게 되므로 한쪽 이름을 바꾼다", ownerIt->second, graphID,
+                         paths._stem );
+        return false;
+    }
+
     MaterialGraphGeneratedPaths MaterialGraphGeneratedPaths::makePreviewPaths( const MaterialGraphGeneratedPaths& paths )
     {
         MaterialGraphGeneratedPaths preview;
@@ -297,7 +309,7 @@ namespace sw
         return bCurrent;
     }
 
-    bool MaterialGraphGeneratedPaths::refreshGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, uint32* pOutChangedCount )
+    bool MaterialGraphGeneratedPaths::refreshGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount )
     {
         MaterialGraphDef graph;
         if ( graph.loadFromAsset( AssetID{ graphID } ) == false )
@@ -305,7 +317,7 @@ namespace sw
         if ( MaterialGraphCompileResult::isSubgraph( graph ) )
             return true; // 쓰는 그래프를 컴파일할 때 함께 검사된다
         MaterialGraphGeneratedPaths paths;
-        if ( makeGeneratedPaths( graphID, paths ) == false )
+        if ( makeGeneratedPaths( graphID, paths ) == false || claimStem( inoutMapStemOwner, paths, graphID ) == false )
             return false;
         MaterialGraphCompileResult result;
         if ( MaterialGraphCompileResult::compile( graph, graphID, result ) == false )
@@ -328,9 +340,10 @@ namespace sw
     bool MaterialGraphGeneratedPaths::refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount )
     {
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
-        MaterialGraphNodeLibrary packKinds;
-        bool                     bAllRefreshed = packKinds.loadAll( contentRoot );
-        vector<AbsolutePath>     listFile;
+        MaterialGraphNodeLibrary      packKinds;
+        bool                          bAllRefreshed = packKinds.loadAll( contentRoot );
+        vector<AbsolutePath>          listFile;
+        unordered_map<string, string> mapStemOwner;
         if ( FileUtil::isFolder( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphDef::kExtension, listFile ) == false )
             return false;
         for ( const AbsolutePath& filePath : listFile )
@@ -342,7 +355,7 @@ namespace sw
                 bAllRefreshed = false;
                 continue;
             }
-            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), mode, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }
