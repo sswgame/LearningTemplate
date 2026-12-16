@@ -20,6 +20,8 @@ namespace sw
         , _clock{ clock }
         , _mutex{}
         , _listItem{}
+        , _queuedBytes{ 0 }
+        , _maxQueuedBytes{ StreamLimit::kDefaultMaxQueuedSendBytes }
         , _stop{}
         , _bManualPoll{ SW_FALSE }
         , _timerThread{}
@@ -40,6 +42,10 @@ namespace sw
             return false;
         _stop        = StopSource{};
         _bManualPoll = settings._ioThreadCount == 0 ? SW_TRUE : SW_FALSE;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _maxQueuedBytes = settings._maxQueuedSendBytes;
+        }
         if ( _bManualPoll == SW_FALSE )
             _timerThread = sw::thread( FoundationThreadAccess::getKey(), &DelayedStreamTransport::runTimer, this );
         return true;
@@ -56,6 +62,7 @@ namespace sw
             // 아직 지연 중인 보내기는 버린다 — 전송을 내리면 연결이 모두 닫힌다.
             ScopedLock<mutex> lock{ _mutex };
             _listItem.clear();
+            _queuedBytes = 0;
         }
         if ( _pInner != nullptr )
             _pInner->shutdown();
@@ -70,8 +77,11 @@ namespace sw
         item._handle  = handle;
         item._bytes.assign( pData, static_cast<size_t>( size ) );
         ScopedLock<mutex> lock{ _mutex };
+        if ( _queuedBytes + size > _maxQueuedBytes )
+            return StreamSendResult::QueueFull; // 지연 중인 줄이 상한이다 — 안쪽의 상한은 지연 뒤에야 걸린다
+        _queuedBytes += size;
         _listItem.push_back( std::move( item ) );
-        return StreamSendResult::Queued; // 한계: 안쪽 줄의 물금 · 가득 참은 지연이 끝난 뒤에야 안다(머리말)
+        return StreamSendResult::Queued; // 한계: 안쪽 줄의 물금은 지연이 끝난 뒤에야 안다(머리말)
     }
 
     void DelayedStreamTransport::close( StreamConnectionHandle handle, StreamCloseMode mode )
@@ -108,6 +118,7 @@ namespace sw
                     break;
                 item = std::move( _listItem.front() );
                 _listItem.pop_front();
+                _queuedBytes -= static_cast<int64>( item._bytes.size() );
             }
             if ( item._bClose == SW_TRUE )
                 _pInner->close( item._handle, item._closeMode );

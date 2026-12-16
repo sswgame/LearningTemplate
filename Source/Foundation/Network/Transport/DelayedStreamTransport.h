@@ -4,7 +4,8 @@
  * @details 서버 사이 링크의 개발 흉내다(언리얼 `PktLag` 자리). 캐시 연결은 서버 설정 `ServerCacheEntry::_linkDelay` 가 0 보다 크면 이것으로 감싼다(`CacheEndpoint.cpp`).
  *          양쪽이 각자 전송을 이것으로 감싸면 왕복에 지연의 두 배가 더해진다.
  *          UDP 쪽 흉내(`NetEmulationTransport`)는 데이터그램용이라 TCP 스트림에는 이것이 같은 일을 한다. 지연은 보내는 쪽에서만 걸고 받는 쪽은 안쪽 전송의 콜백 그대로다.
- *          한계: `send` 는 안쪽 전송에 아직 쌓지 않은 채 `Queued` 를 반환한다 — 보낼 줄 물금(`QueuedAboveHighWatermark`) · `QueueFull` 은 이 층에서 알 수 없다.
+ *          한계: `send` 는 안쪽 전송에 아직 쌓지 않은 채 `Queued` 를 반환한다 — 보낼 줄 물금(`QueuedAboveHighWatermark`)은 이 층에서 알 수 없다.
+ *          지연 중인 바이트는 설정의 `_maxQueuedSendBytes` 를 넘지 않는다(넘으면 `QueueFull`). 안쪽의 상한은 지연 뒤에야 걸려 그 사이 줄이 끝없이 늘지 않게 이 층도 같은 상한을 센다.
  *          `_ioThreadCount == 0`(루프백처럼 부르는 쪽이 `pollIO` 를 도는 전송)이면 타이머 스레드를 두지 않고 `pollIO` 가 때가 된 것을 안쪽에 넘긴다 — 안쪽이 한 스레드 전용이라서다.
  *          그래서 처리량이 아니라 지연(왕복 시간) 측정에만 쓴다. 한 연결의 순서는 지켜진다(지연이 고정이고 보낸 순서대로 안쪽에 넘긴다).
  */
@@ -61,7 +62,9 @@ namespace sw
         Duration           _delay;
         const IClock&      _clock;
         mutex              _mutex;
-        deque<DelayedItem> _listItem; ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
+        deque<DelayedItem> _listItem;       ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
+        int64              _queuedBytes;    ///< `_listItem` 의 바이트 합(`_mutex` 아래)
+        int64              _maxQueuedBytes; ///< `initialize` 가 설정의 `_maxQueuedSendBytes` 로 정한다
         StopSource         _stop;
         uint8              _bManualPoll;
         sw::thread         _timerThread;
