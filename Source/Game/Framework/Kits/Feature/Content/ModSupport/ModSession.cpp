@@ -584,7 +584,11 @@ namespace sw
         PackStorageSettings storage;
         const bool          bBuilt = storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, builtPath, settings, storage );
         if ( bBuilt == false )
+        {
+            // 팩 쓰기는 임시에 써서 바꿔 끼우지만, 바꿔 끼운 뒤의 압축 다시 쓰기 · 요약이 지면 다 쓴 팩이 이 세션 목록 밖에 남는다(release 가 지우지 못한다).
+            (void)FileUtil::tryRemoveFile( builtPath );
             return false;
+        }
         _listBuiltPackPath.push_back( builtPath );
         outPackPath = builtPath;
         return true;
