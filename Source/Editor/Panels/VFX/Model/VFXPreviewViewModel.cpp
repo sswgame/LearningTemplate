@@ -320,6 +320,8 @@ namespace sw::editor
         _seenContentSerial = staged._contentSerial;
         VFXPreviewViewModelInternal::fillRows( *staged._pEffect, _listEmitterRow );
         _previewEffectPath.clear(); // 다음 `syncEffect` 가 새 효과를 건다
+        _selectedEmitter = nullopt; // 고름 · 격리는 앞 효과의 방출기 번호다(래그돌 미리보기가 고른 바디를 비우는 것과 같다)
+        _soloEmitter     = kNoSolo;
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 효과의 사본이 새 경로에 저장되지 않게 한다.
         if ( staged._bTextRead == SW_FALSE )
         {

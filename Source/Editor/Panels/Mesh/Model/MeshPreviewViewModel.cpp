@@ -47,7 +47,8 @@ namespace sw::editor
     void MeshPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _previewMeshPath.clear(); // 다음 `syncSubject` 가 새 문서의 메시를 걸고 카메라를 다시 맞춘다
-        _bFramed = SW_FALSE;
+        _bFramed   = SW_FALSE;
+        _lodChoice = kAutoLOD; // 고른 단계는 앞 메시의 것이다 — 새 메시에 그 단계가 없을 수 있다
     }
 
     void MeshPreviewViewModel::populateScene( Scene& scene )
