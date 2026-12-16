@@ -8,6 +8,7 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportVrm.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -252,6 +253,21 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword/materials/steel.material" ) ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
+ * @brief [ModelImportSectionsTest] 스킨 없는 VRM 은 표정이 있어도 얼굴 리그 파일을 쓰지 않고, 그래서 구간 프리팹도 그 파일을 가리키지 않는지 검증
+ * @details 아바타 파일은 스킨드 모델만 쓴다. 프리팹이 따로 판정하면 쓰지 않은 `.facial.xml` 을 가리키는 FacialAnimationComponent 가 들어간다.
+ */
+SW_TEST_CASE( ModelImportSectionsTest, UnskinnedVrmHasNoFacialRig )
+{
+    ModelImportResult result{};
+    result._avatar._listExpression.emplace_back();
+    result._bSkinned = SW_FALSE;
+    SW_EXPECT_FALSE( ModelImportVrm::writesFacialRig( result ) );
+    SW_EXPECT_FALSE( ModelImportVrm::writesSpringRig( result ) );
+    result._bSkinned = SW_TRUE;
+    SW_EXPECT_TRUE( ModelImportVrm::writesFacialRig( result ) );
 }
 
 SW_TEST_FILE_END()
