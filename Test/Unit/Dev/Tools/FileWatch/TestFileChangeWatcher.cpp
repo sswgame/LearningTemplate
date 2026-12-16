@@ -55,6 +55,8 @@ namespace
         void push( FileWatcherAction action, string_view filename ) { pushChange( action, _folderPath.str(), filename ); }
         /** @brief OS 버퍼가 넘친 모양입니다(Windows 워커가 받은 바이트가 0 일 때 내는 것과 같다). */
         void pushOverflow() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }
+        /** @brief 워커가 OS 오류로 감시를 잃은 모양입니다(지워진 루트 · 읽기 실패). */
+        void loseWatch() { reportWatchLost( "test lost the watch" ); }
 
     private:
         vector<FakeWatcher*>& _listOpen; ///< 테스트가 든 열린 감시자 목록(닫히면 nullptr)
@@ -309,6 +311,34 @@ SW_TEST_CASE( FileChangeWatcherTest, RescanAfterOverflowMatchesDisk )
 
     SW_EXPECT_TRUE_MSG( isSameSet( receiver._uniqueSetFile, listDiskFiles( root ) ), "after the overflow the receiver's file set differs from the disk" );
     SW_EXPECT_EQUAL( kGroup, receiver._modifiedCount ); // 고친 파일만 Modified — 그대로인 파일은 다시 알리지 않는다
+}
+
+/**
+ * @brief [FileChangeWatcherTest] 감시를 잃은 루트는 같은 폴더의 새 감시에 나눠 주지 않는다 — 새 감시자를 띄워 변경을 받는다
+ * @details 변이: 죽은 루트를 다시 쓰면 두 번째 감시가 오류 없이 빈 구독처럼 되어(감시자가 없다) 핫 리로드가 조용히 꺼진다. 감시자 수가 1 에 머물러 진다.
+ */
+SW_TEST_CASE( FileChangeWatcherTest, LostRootIsNotReused )
+{
+    SW_EXPECT_LOG( "FileWatch.WatchLost" );
+    SW_EXPECT_LOG( "FileChangeWatcher.WatchingStopped" );
+    const AbsolutePath folder = makeFolder( "Lost" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    ServiceFixture     fixture;
+    Receiver           first;
+    const Subscription firstWatch = fixture._service.watch( folder, ScanDepth::Recursive, {}, first.makeDelegate() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
+    fixture.runUntilIdle();
+    fixture._listOpen[0]->loseWatch();
+    fixture.runUntilIdle(); // 잃은 것을 알아채고 감시자를 내린다
+    SW_EXPECT_NULL( fixture._listOpen[0] );
+
+    Receiver           later;
+    const Subscription laterWatch = fixture._service.watch( folder, ScanDepth::Recursive, {}, later.makeDelegate() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listOpen.size() );
+    SW_REQUIRE_TRUE( fixture._listOpen[1] != nullptr );
+    fixture._listOpen[1]->push( FileWatcherAction::Modified, "a.txt" );
+    fixture.runUntilIdle();
+    SW_EXPECT_TRUE( later._listName == vector<string>{ "a.txt" } );
 }
 
 /**

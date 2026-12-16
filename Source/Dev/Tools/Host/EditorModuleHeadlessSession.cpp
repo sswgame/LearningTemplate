@@ -252,6 +252,12 @@ namespace sw
                 const bool bNothingAsked = bGatherText == false && bCheckText == false && bExportPo == false && importPoPath.empty();
                 if ( bNothingAsked )
                     return true; // 꺼서 준 인자(`--gather-text=false`)뿐이다 — 할 일이 없다
+                // 쓰는 실행과 대조만 하는 실행은 하나만 고른다. 둘 다 주면 하나를 말없이 버리게 된다(CI 의 대조가 쓰기로 바뀌거나 쓰기가 빠진다).
+                if ( bGatherText && bCheckText )
+                {
+                    SW_LOG_ERROR_ID( "App.GatherAndCheckTextTogether", "--gather-text 와 --check-text 를 함께 주었다 - 쓰는 실행과 대조만 하는 실행 가운데 하나만 준다" );
+                    return false;
+                }
 
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
                 {
@@ -322,7 +328,13 @@ namespace sw
                 commandLine.getArgument( kImportArgument, bImport );
                 commandLine.getArgument( kCheckArgument, bCheck );
                 if ( bImport == false && bCheck == false )
-                    return true;                       // 꺼서 준 인자다
+                    return true; // 꺼서 준 인자다
+                if ( bImport && bCheck )
+                {
+                    SW_LOG_ERROR_ID( "App.ImportAndCheckTogether", "%# 와 %# 를 함께 주었다 - 임포트와 대조만 하는 실행 가운데 하나만 준다", CommandLine::getArgumentSpelling( kImportArgument ),
+                                     CommandLine::getArgumentSpelling( kCheckArgument ) );
+                    return false;
+                }
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
                 {
                     SW_LOG_ERROR_ID( "App.AssetImportingNeedsEditor", "Asset importing needs the editor module, which a build with statically linked modules does not have - run it from a desktop Dev build." );
@@ -330,7 +342,7 @@ namespace sw
                 }
                 else
                 {
-                    const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다
+                    const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다(둘 다 준 것은 위에서 거절했다)
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
                     const LocalContentHashCacheScope hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
                     return editorModule.importAssets( kKind, mode );

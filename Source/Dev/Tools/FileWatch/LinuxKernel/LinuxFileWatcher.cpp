@@ -18,11 +18,14 @@
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
+#include <poll.h>
+
 namespace sw
 {
     namespace
     {
         constexpr uint32 kInotifyEventBufferSize = 64 * 1024;
+        constexpr int32  kPollWaitForever        = -1; ///< `poll` 시한 — 음수면 fd 가 준비될 때까지 기다린다(깨우기는 eventfd 가 한다)
         // IN_ATTRIB 는 mtime 만 바뀐 변경(`touch`, 시각을 지키는 복사)을 알린다. Windows 의 FILE_NOTIFY_CHANGE_ATTRIBUTES 에 해당한다.
         constexpr uint32 kInotifyMask = IN_CREATE | IN_DELETE | IN_MODIFY | IN_ATTRIB | IN_MOVED_FROM | IN_MOVED_TO | IN_CLOSE_WRITE | IN_DELETE_SELF | IN_MOVE_SELF;
     } // namespace
@@ -154,27 +157,29 @@ namespace sw
         ThreadCrashStack::initializeCurrentThread();
         alignas( inotify_event ) uint8 buffer[kInotifyEventBufferSize];
 
+        // poll 은 fd 번호에 상한이 없다 — select 의 `fd_set` 은 FD_SETSIZE(1024) 넘는 번호를 쓰면 스택을 넘어 쓴다(fd 가 많은 에디터 · 서버 프로세스).
+        pollfd arrPoll[2]{};
+        arrPoll[0].fd     = _wakeFd;
+        arrPoll[0].events = POLLIN;
+        arrPoll[1].fd     = _inotifyFd;
+        arrPoll[1].events = POLLIN;
         while ( _bIsWatching )
         {
-            fd_set readSet;
-            FD_ZERO( &readSet );
-            FD_SET( _inotifyFd, &readSet );
-            FD_SET( _wakeFd, &readSet );
-            const int32 maxFd = ( _inotifyFd > _wakeFd ) ? _inotifyFd : _wakeFd;
-
-            const int32 ready = select( maxFd + 1, &readSet, nullptr, nullptr, nullptr );
+            arrPoll[0].revents = 0;
+            arrPoll[1].revents = 0;
+            const int32 ready  = poll( arrPoll, 2, kPollWaitForever );
             if ( ready < 0 )
             {
                 if ( errno == EINTR )
                     continue;
                 fixed_string<constant::buffer::kMax256> reason;
-                reason.assignFormatTruncated( "select failed: %#", strerror( errno ) );
+                reason.assignFormatTruncated( "poll 이 실패했다: %#", strerror( errno ) );
                 reportWatchLost( reason.view() );
                 _bIsWatching = false;
                 return;
             }
 
-            if ( FD_ISSET( _wakeFd, &readSet ) )
+            if ( ( arrPoll[0].revents & POLLIN ) != 0 )
             {
                 uint64 value{ 0 };
                 (void)!read( _wakeFd, &value, sizeof( value ) );
@@ -182,7 +187,13 @@ namespace sw
                     break;
             }
 
-            if ( FD_ISSET( _inotifyFd, &readSet ) && readInotifyEvents( buffer, sizeof( buffer ) ) == false )
+            if ( ( arrPoll[1].revents & ( POLLERR | POLLNVAL ) ) != 0 )
+            {
+                reportWatchLost( "inotify 기술자가 오류를 알렸다" );
+                _bIsWatching = false;
+                return;
+            }
+            if ( ( arrPoll[1].revents & POLLIN ) != 0 && readInotifyEvents( buffer, sizeof( buffer ) ) == false )
             {
                 _bIsWatching = false;
                 return;

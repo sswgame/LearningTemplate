@@ -72,8 +72,7 @@ namespace sw
         EngineFrameExit exitCode = kEngineFrameRunning;
         (void)_listHook.broadcastUntil( [&exitCode]( const EngineFrameExit& observerExitCode )
         {
-            if ( observerExitCode != kEngineFrameRunning && exitCode == kEngineFrameRunning )
-                exitCode = observerExitCode;
+            exitCode = keepFirstExit( exitCode, observerExitCode );
             return false;
         }, FramePoint::FrameEnd, context );
         return exitCode;

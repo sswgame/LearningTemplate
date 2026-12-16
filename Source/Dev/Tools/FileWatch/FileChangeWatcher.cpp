@@ -384,6 +384,9 @@ namespace sw
         const ComparableDiskPath comparableFolder = PathText::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _listRoot )
         {
+            // 감시를 잃은 루트(`collectEvents` 가 감시자를 내렸다)는 나눠 주지 않는다 — 붙으면 새 감시가 오류 없이 변경을 받지 못한다. 새 감시자를 띄워 본다.
+            if ( root._pWatcher == nullptr )
+                continue;
             const bool bSameFolder = root._comparablePath == comparableFolder && ( root._depth == ScanDepth::Recursive || depth == ScanDepth::TopOnly );
             const bool bInsideTree = root._depth == ScanDepth::Recursive && comparableFolder.isAtOrUnderComponent( root._comparablePath );
             if ( bSameFolder || bInsideTree )

@@ -113,6 +113,12 @@ namespace sw
         /** @brief 창 닫힘 훅(`_onWindowClosed`)을 붙인 순서대로 부르다 처음으로 코드를 낸 훅에서 멈추고 그 코드를 돌려줍니다. 아무도 내지 않았으면 `kEngineFrameRunning` 입니다. */
         [[nodiscard]] EngineFrameExit notifyWindowClosed( const EngineFrameContext& context );
 
+        /**
+         * @brief 종료 코드 둘을 먼저 낸 쪽이 이기게 합칩니다. @p first 가 코드를 냈으면 그것, 아니면 @p next 입니다.
+         * @details 프레임 끝 훅 목록과, 훅 하나 안에서 여러 끝 조건(측정 · 클라이언트 몫 · 표준 입력 종료 낱말)을 모으는 쪽이 같은 규칙을 쓴다. 손으로 덮으면 측정 실패 코드가 정상 종료로 바뀐다.
+         */
+        [[nodiscard]] static EngineFrameExit keepFirstExit( const EngineFrameExit& first, const EngineFrameExit& next ) { return first != kEngineFrameRunning ? first : next; }
+
     private:
         /** @brief 훅 묶음의 칸 하나(프레임 시점)입니다. 묶음 하나가 멀티캐스트 항목 하나라 구독 하나로 떨어진다. */
         enum class FramePoint : uint8

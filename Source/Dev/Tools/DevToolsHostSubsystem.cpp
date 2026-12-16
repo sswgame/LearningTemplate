@@ -314,18 +314,13 @@ namespace sw
             pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
         if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
-        {
-            const EngineFrameExit clientExit = pClientPart->onFrameEnd();
-            if ( exitCode == kEngineFrameRunning )
-                exitCode = clientExit;
-        }
+            exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientPart->onFrameEnd() );
         // 파일 감시 — 프로세스의 감시(설정 · 데이터 폴더 · 에디터 에셋 · 모듈 빌드 스탬프)를 여기서 한 번 나눠 준다.
         _fileWatch.update( MonotonicClock::now() );
         _pContentFolderWatch->update(); // 기능 · 게임이 건 데이터 폴더 감시(외형 데이터 등)
-        // 부모 프로세스(에디터의 멀티 프로세스 재생)가 표준 입력으로 보낸 종료 낱말 — 정상 종료다.
-        if ( _pConsole != nullptr && _pConsole->pollStandardInputCommands() )
-            return ProcessExitCode::Passed;
-        return exitCode;
+        // 부모 프로세스(에디터의 멀티 프로세스 재생)가 표준 입력으로 보낸 줄 — 프레임마다 처리하고(종료 아닌 줄은 콘솔 명령), 종료 낱말은 정상 종료다. 먼저 낸 코드(측정 실패)를 덮지 않는다.
+        const bool bQuitRequested = _pConsole != nullptr && _pConsole->pollStandardInputCommands();
+        return EngineFrameHookList::keepFirstExit( exitCode, bQuitRequested ? EngineFrameExit{ ProcessExitCode::Passed } : kEngineFrameRunning );
     }
 
     EngineFrameExit DevToolsHostSubsystem::onWindowClosed( [[maybe_unused]] const EngineFrameContext& context )

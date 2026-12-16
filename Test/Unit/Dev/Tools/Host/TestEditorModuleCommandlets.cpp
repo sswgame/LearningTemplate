@@ -101,6 +101,27 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EditorToolsRequireSourceContent )
     SW_EXPECT_TRUE( computeContent( nullptr ) == CommandletContent::Any );
 }
 
+/**
+ * @brief [EditorModuleCommandletsTest] 쓰는 실행과 대조만 하는 실행을 함께 청하면 모듈을 올리기 전에 실패로 답한다(글 수집 · 원본 임포트)
+ * @details 변이: 둘 다 주면 대조가 이겨 수집 · 임포트가 말없이 빠졌다 — 실행은 성공하고 표는 낡은 채 남는다.
+ */
+SW_TEST_CASE( EditorModuleCommandletsTest, WriteAndCheckTogetherAreRejected )
+{
+    SW_EXPECT_LOG( "App.GatherAndCheckTextTogether" );
+    SW_EXPECT_LOG( "App.ImportAndCheckTogether" );
+    const AbsolutePath baseFolder = test::makeScratchPath( "base" );
+    const auto         runBoth    = [&baseFolder]( const utf8* pWrite, const utf8* pCheck )
+    {
+        CommandLine commandLine;
+        commandLine.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pWrite ), const_cast<utf8*>( pCheck ) };
+        commandLine.parse( 3, argv, baseFolder );
+        return EditorModuleCommandlet::runRequested( commandLine );
+    };
+    SW_EXPECT_FALSE( runBoth( "--gather-text", "--check-text" ) );
+    SW_EXPECT_FALSE( runBoth( "--import-models", "--check-models" ) );
+}
+
 /** @brief [EditorModuleCommandletsTest] 에디터 모듈 세션은 부르는 작업이 없으면 모듈을 올리지 않는다(헤드리스 실행 한 번에 많아야 한 번 올린다) */
 SW_TEST_CASE( EditorModuleCommandletsTest, EditorModuleSessionLoadsLazily )
 {
