@@ -47,6 +47,7 @@ namespace sw::editor
         : _overlayBars{}
         , _toolbarState{}
         , _canvasHeight{ 0.0f }
+        , _orientationCubeTopInset{ 0.0f }
         , _camera{}
         , _picker{}
         , _gizmo{}
@@ -240,10 +241,17 @@ namespace sw::editor
             _visualizerDrawList.gatherAll( visualizerArgs, _overlayBars._visualizerToggles );
             EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _listScreenBillboard );
 
-            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _overlayBars._bShowRuler );
+            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _overlayBars._bShowRuler, _overlayBars._viewDimension );
             pCanvasDrawList->PopClipRect();
 
             // 피킹과 호버는 기즈모보다 먼저 본다. ImGuizmo::IsOver · IsUsing 은 지난 프레임에 그린 기즈모의 상태다.
+            // 방향 큐브는 그리기 목록이라 ImGui 항목이 아니다 — 손잡이 위의 누름은 클릭 선택보다 먼저 받아 선택을 비우지 않는다(배치는 지난 프레임의 HUD 높이 아래다).
+            const float2                                      mousePosition{ ImGui::GetMousePos().x, ImGui::GetMousePos().y };
+            const EditorViewportGuides::OrientationCubeLayout cubeLayout = EditorViewportGuides::computeOrientationCube( canvasPosition, canvasSize, _orientationCubeTopInset, _camera.getRotation() );
+            const optional<uint32>                            cubeHandle = _overlayBars._bShowOrientationCube && bCanvasHovered ? cubeLayout.findHandleAt( mousePosition ) : nullopt;
+            const bool                                        bCubePress = cubeHandle.has_value() && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left );
+            if ( bCubePress )
+                _camera.orbitTo( cubeLayout._arrHandle[*cubeHandle]._targetRotation );
             const bool              bGizmoBusy = _gizmo.isMouseOverDrawnGizmo();
             EditorViewportPickInput pickInput{};
             pickInput._viewProj             = viewProj;
@@ -252,7 +260,7 @@ namespace sw::editor
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
             pickInput._viewDimension        = _overlayBars._viewDimension;
-            _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false, bGizmoBusy );
+            _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false && cubeHandle.has_value() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
@@ -280,8 +288,12 @@ namespace sw::editor
                 _hudModel.update( ImGui::GetIO().DeltaTime );
             const float32 hudBoxHeight = _overlayBars._bShowHUD ? _hudView.draw( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, topRightInset, _hudModel ) : topRightInset._y;
 
+            _orientationCubeTopInset = hudBoxHeight;
             if ( _overlayBars._bShowOrientationCube )
-                EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, hudBoxHeight, _camera );
+            {
+                const EditorViewportGuides::OrientationCubeLayout drawnCube = EditorViewportGuides::computeOrientationCube( canvasPosition, canvasSize, hudBoxHeight, _camera.getRotation() );
+                EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), drawnCube, mousePosition );
+            }
             pCanvasDrawList->PopClipRect();
 
             // 배치 고스트도 캔버스 안에만 그린다
@@ -303,10 +315,9 @@ namespace sw::editor
             EditorViewportPickHit hit{};
             _contextMenuObjectID = EditorViewportPicker::findObjectUnderMouse( pickInput, hit ) ? hit._objectID : 0;
 
-            Ray          mouseRay{};
-            const uint32 planeAxis        = _overlayBars._viewDimension == ViewDimension::Flat2D ? 2u : 1u; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
+            Ray mouseRay{}; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
             _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.inverse(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
-                                            EditorViewportRayPick::rayHitsAxisPlane( mouseRay, planeAxis, _contextMenuWorldPosition );
+                                            EditorViewportRayPick::rayHitsGround( mouseRay, _overlayBars._viewDimension, _contextMenuWorldPosition );
         }
 
         EditorContextMenuSubject subject{};

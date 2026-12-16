@@ -70,5 +70,9 @@ namespace sw::editor
          *          구한다. 카메라가 바닥 아래에 있을 때 드롭이 원점으로 튀지 않게 하기 위해서다. 교점의 축 성분은 정확히 0 이다.
          */
         static bool rayHitsAxisPlane( const Ray& ray, uint32 axisIndex, float3& outPoint );
+        /** @brief 보기 차원 @p dimension 의 바닥 축입니다 — 2D 는 Z(XY 평면), 3D 는 Y(XZ 평면)다. 자 · 애셋 드롭 · 맥락 메뉴 자리가 같은 바닥을 쓴다. */
+        static uint32 getGroundAxis( ViewDimension dimension ) { return dimension == ViewDimension::Flat2D ? 2u : 1u; }
+        /** @brief 레이와 보기 차원 @p dimension 의 바닥(`getGroundAxis` 축 = 0)의 교점입니다(`rayHitsAxisPlane`). */
+        static bool rayHitsGround( const Ray& ray, ViewDimension dimension, float3& outPoint ) { return rayHitsAxisPlane( ray, getGroundAxis( dimension ), outPoint ); }
     };
 } // namespace sw::editor

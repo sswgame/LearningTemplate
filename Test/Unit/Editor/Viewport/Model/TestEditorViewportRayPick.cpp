@@ -166,4 +166,22 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.0f, 0.0f, -10.0f }, sw::float3{ 0.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
 }
 
+/**
+ * @brief [EditorViewportRayPickTest] 바닥은 보기 차원이 정한다 — 2D 직교 카메라(+Z 를 보는 레이)는 Z = 0 에 닿고, 같은 레이로 3D 바닥(Y = 0)은 나란해 닿지 않는다.
+ *        결함이면 자가 2D 에서도 Y = 0 만 보아 아무 점도 잡지 못했다
+ */
+SW_TEST_CASE( EditorViewportRayPickTest, GroundFollowsTheViewDimension )
+{
+    using Internal          = EditorViewportRayPickTestInternal;
+    const sw::Ray flatRay   = Internal::makeRay( sw::float3{ 3.0f, 4.0f, -10.0f }, sw::float3{ 3.0f, 4.0f, 0.0f } );
+    sw::float3    hitPoint{};
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::rayHitsGround( flatRay, sw::ViewDimension::Flat2D, hitPoint ) );
+    SW_EXPECT_NEAR( 3.0f, hitPoint._x, 1e-4f );
+    SW_EXPECT_NEAR( 4.0f, hitPoint._y, 1e-4f );
+    SW_EXPECT_EQUAL( 0.0f, hitPoint._z );
+    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::rayHitsGround( flatRay, sw::ViewDimension::Scene3D, hitPoint ) );
+    SW_EXPECT_EQUAL( 2u, sw::editor::EditorViewportRayPick::getGroundAxis( sw::ViewDimension::Flat2D ) );
+    SW_EXPECT_EQUAL( 1u, sw::editor::EditorViewportRayPick::getGroundAxis( sw::ViewDimension::Scene3D ) );
+}
+
 SW_TEST_FILE_END()

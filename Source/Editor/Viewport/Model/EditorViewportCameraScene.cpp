@@ -5,7 +5,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -14,7 +13,6 @@
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
-#include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -30,6 +28,11 @@ namespace sw::editor
             static constexpr float32 kFrameDistancePerRadius = 2.5f;
             /** @brief 초점이 쓰는 물체 반지름(m)의 최솟값입니다. 점 같은 물체에서 거리가 0 이 되지 않게 한다. */
             static constexpr float32 kFrameRadiusMin = 0.1f;
+            /** @brief 직교 초점이 물체 반지름에 곱해 화면 높이를 정하는 비율입니다. 원근 초점(시야 60 도, 거리 2.5 r — 화면 높이 약 2.9 r)과 비슷한 여유다. */
+            static constexpr float32 kOrthoHeightPerRadius = 3.0f;
+            /** @brief 직교 화면 높이(월드 단위)의 범위입니다(휠 확대 · 초점이 함께 쓴다). */
+            static constexpr float32 kOrthoHeightMin = 0.5f;
+            static constexpr float32 kOrthoHeightMax = 1000.0f;
         };
     } // namespace
 } // namespace sw::editor
@@ -51,8 +54,6 @@ namespace sw::editor
         , _lastAppliedCameraID{ 0 }
         , _orbitDistance{ 8.0f }
         , _fovY{ 60.0f }
-        , _nearZ{ 0.1f }
-        , _farZ{ 1000.0f }
         , _orthoHeight{ 10.0f }
         , _bOrthographicView{ SW_FALSE }
         , _bFlownThisRightHold{ SW_FALSE }
@@ -188,6 +189,12 @@ namespace sw::editor
         _orbitDistance = MathUtil::max( MathUtil::max( radius, EditorViewportCameraInternal::kFrameRadiusMin ) * EditorViewportCameraInternal::kFrameDistancePerRadius,
                                         kOrbitDistanceMin );
         _position      = _orbitTarget - computeForward( _rotation ) * _orbitDistance;
+        // 직교 보기의 크기는 거리가 아니라 화면 높이가 정한다 — 거리만 바꾸면 큰 물체가 화면 밖에 남고 작은 물체는 점이 된다.
+        if ( _bOrthographicView == SW_TRUE )
+        {
+            using Internal = EditorViewportCameraInternal;
+            _orthoHeight   = MathUtil::clamp( MathUtil::max( radius, Internal::kFrameRadiusMin ) * Internal::kOrthoHeightPerRadius, Internal::kOrthoHeightMin, Internal::kOrthoHeightMax );
+        }
     }
 
     void EditorViewportCamera::resetToDefault()
@@ -225,26 +232,13 @@ namespace sw::editor
     void EditorViewportCamera::zoomOrthographic( float32 mouseWheel )
     {
         // 직교 보기에서는 휠이 확대와 축소다
-        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( 0.9f, mouseWheel ), 0.5f, 1000.0f );
+        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( 0.9f, mouseWheel ), EditorViewportCameraInternal::kOrthoHeightMin, EditorViewportCameraInternal::kOrthoHeightMax );
     }
 
     void EditorViewportCamera::orbitTo( const float3& rotation )
     {
         _rotation = rotation;
         _position = _orbitTarget - computeForward( _rotation ) * _orbitDistance;
-    }
-
-    void EditorViewportCamera::getViewMatrix( float32* pOutMatrix ) const
-    {
-        const float4x4 viewMat = float4x4::makeLookAt( _position, _position + computeForward( _rotation ), float3::Up );
-        EditorViewportProjection::storeGizmoMatrix( pOutMatrix, viewMat );
-    }
-
-    void EditorViewportCamera::getProjectionMatrix( float32* pOutMatrix, float32 aspect ) const
-    {
-        const float32  effectiveAspect = aspect > 0.001f ? aspect : 1.0f;
-        const float4x4 projMat         = float4x4::makePerspectiveFieldOfView( MathUtil::toRadian( _fovY ), effectiveAspect, _nearZ, _farZ );
-        EditorViewportProjection::storeGizmoMatrix( pOutMatrix, projMat );
     }
 
     void EditorViewportCamera::applyBookmark( const CameraBookmark& bookmark )

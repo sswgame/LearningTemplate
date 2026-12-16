@@ -14,7 +14,6 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -162,95 +161,84 @@ namespace sw::editor
     {
     }
 
-    void EditorViewportGuides::drawOrientationCube( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, float32 topInset,
-                                                    EditorViewportCamera& camera )
+    EditorViewportGuides::OrientationCubeLayout EditorViewportGuides::computeOrientationCube( const float2& canvasPosition, const float2& canvasSize, float32 topInset, const float3& cameraRotation )
+    {
+        OrientationCubeLayout layout{};
+        layout._center = float2{ canvasPosition._x + canvasSize._x - 45.0f, canvasPosition._y + topInset + 45.0f }; // HUD 박스 아래
+
+        const float32 pitchRad = MathUtil::toRadian( cameraRotation._x );
+        const float32 yawRad   = MathUtil::toRadian( cameraRotation._y );
+        const float3  forward{ MathUtil::sin( yawRad ) * MathUtil::cos( pitchRad ), -MathUtil::sin( pitchRad ), MathUtil::cos( yawRad ) * MathUtil::cos( pitchRad ) };
+        const float3  right{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
+        const float3  up{ right._y * forward._z - right._z * forward._y, right._z * forward._x - right._x * forward._z, right._x * forward._y - right._y * forward._x };
+
+        // 축 번호는 X · -X · Y · -Y · Z · -Z 차례다(`OrientationCubeHandle::_axisIndex`). 누르면 그 축에서 바라보는 회전이다.
+        const float3 arrDirection[kOrientationAxisCount] = {
+            float3{ 1.0f,  0.0f,  0.0f},
+            float3{-1.0f,  0.0f,  0.0f},
+            float3{ 0.0f,  1.0f,  0.0f},
+            float3{ 0.0f, -1.0f,  0.0f},
+            float3{ 0.0f,  0.0f,  1.0f},
+            float3{ 0.0f,  0.0f, -1.0f}
+        };
+        const float3 arrTarget[kOrientationAxisCount] = {
+            float3{  0.0f, -90.0f, 0.0f},
+            float3{  0.0f,  90.0f, 0.0f},
+            float3{ 89.0f,   0.0f, 0.0f},
+            float3{-89.0f,   0.0f, 0.0f},
+            float3{  0.0f, 180.0f, 0.0f},
+            float3{  0.0f,   0.0f, 0.0f}
+        };
+        for ( uint32 axisIndex = 0; axisIndex < kOrientationAxisCount; ++axisIndex )
+        {
+            const float3&          direction = arrDirection[axisIndex];
+            OrientationCubeHandle& handle    = layout._arrHandle[axisIndex];
+            handle._axisIndex                = axisIndex;
+            handle._targetRotation           = arrTarget[axisIndex];
+            handle._depth                    = direction.dot( forward );
+            handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * 0.78f, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * 0.78f };
+            handle._radius                   = handle._depth > 0.0f ? 6.5f : 4.5f;
+        }
+        // 깊이 오름차순 — 먼 것부터 그리고, 겹친 손잡이는 앞(나중) 것이 누름을 받는다.
+        VectorUtil::sort( layout._arrHandle, []( const OrientationCubeHandle& lhs, const OrientationCubeHandle& rhs )
+        { return lhs._depth < rhs._depth; } );
+        return layout;
+    }
+
+    optional<uint32> EditorViewportGuides::OrientationCubeLayout::findHandleAt( const float2& mousePosition ) const
+    {
+        constexpr float32 kHoverSlack = 2.0f;
+        for ( int32 handleIndex = static_cast<int32>( kOrientationAxisCount ) - 1; handleIndex >= 0; --handleIndex )
+        {
+            const OrientationCubeHandle& handle = _arrHandle[handleIndex];
+            if ( float2::getDistance( mousePosition, handle._position ) <= handle._radius + kHoverSlack )
+                return static_cast<uint32>( handleIndex );
+        }
+        return nullopt;
+    }
+
+    void EditorViewportGuides::drawOrientationCube( ImDrawList* pDrawList, const OrientationCubeLayout& layout, const float2& mousePosition )
     {
         if ( pDrawList == nullptr )
             return;
+        using Internal = EditorViewportGuidesInternal;
+        const ImVec2 center( layout._center._x, layout._center._y );
+        pDrawList->AddCircleFilled( center, kOrientationCubeRadius + 6.0f, EditorColorUtil::toImU32( Internal::kCubeBackground ) );
+        pDrawList->AddCircle( center, kOrientationCubeRadius + 6.0f, EditorColorUtil::toImU32( Internal::kCubeRing ), 0, 1.5f );
 
-        const float32     cubeCenterX = canvasPosition._x + canvasSize._x - 45.0f;
-        const float32     cubeCenterY = canvasPosition._y + topInset + 45.0f; // HUD 박스 아래
-        constexpr float32 cubeRadius  = 26.0f;
-
-        // 원형 배경
-        pDrawList->AddCircleFilled( ImVec2( cubeCenterX, cubeCenterY ), cubeRadius + 6.0f,
-                                    EditorColorUtil::toImU32( EditorViewportGuidesInternal::kCubeBackground ) );
-        pDrawList->AddCircle( ImVec2( cubeCenterX, cubeCenterY ), cubeRadius + 6.0f, EditorColorUtil::toImU32( EditorViewportGuidesInternal::kCubeRing ), 0,
-                              1.5f );
-
-        const float3& rotation = camera.getRotation();
-        const float32 pitchRad = MathUtil::toRadian( rotation._x );
-        const float32 yawRad   = MathUtil::toRadian( rotation._y );
-
-        const float3 forward{ MathUtil::sin( yawRad ) * MathUtil::cos( pitchRad ), -MathUtil::sin( pitchRad ),
-                              MathUtil::cos( yawRad ) * MathUtil::cos( pitchRad ) };
-        const float3 right{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
-        const float3 up{ right._y * forward._z - right._z * forward._y, right._z * forward._x - right._x * forward._z,
-                         right._x * forward._y - right._y * forward._x };
-
-        struct AxisItem
+        const Color            arrColor[kOrientationAxisCount] = { Internal::kAxisX, Internal::kAxisNegativeX, Internal::kAxisY, Internal::kAxisNegativeY, Internal::kAxisZ, Internal::kAxisNegativeZ };
+        const utf8* const      arrLabel[kOrientationAxisCount] = { "X", "-X", "Y", "-Y", "Z", "-Z" };
+        const optional<uint32> hovered                         = layout.findHandleAt( mousePosition );
+        for ( uint32 handleIndex = 0; handleIndex < kOrientationAxisCount; ++handleIndex )
         {
-            float3      _dir;
-            ImU32       _color;
-            const utf8* _pLabel;
-            float32     _depth;
-            float2      _screenOffset;
-            float3      _targetRot;
-        };
-
-        AxisItem arrAxis[6] = {
-            { float3{ 1.0f, 0.0f, 0.0f },         EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisX ),  "X", 0.0f, float2{},
-             float3{ 0.0f, -90.0f, 0.0f }},
-            {float3{ -1.0f, 0.0f, 0.0f }, EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisNegativeX ), "-X", 0.0f, float2{},
-             float3{ 0.0f, 90.0f, 0.0f } },
-            { float3{ 0.0f, 1.0f, 0.0f },         EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisY ),  "Y", 0.0f, float2{},
-             float3{ 89.0f, 0.0f, 0.0f } },
-            {float3{ 0.0f, -1.0f, 0.0f }, EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisNegativeY ), "-Y", 0.0f, float2{},
-             float3{ -89.0f, 0.0f, 0.0f }},
-            { float3{ 0.0f, 0.0f, 1.0f },         EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisZ ),  "Z", 0.0f, float2{},
-             float3{ 0.0f, 180.0f, 0.0f }},
-            {float3{ 0.0f, 0.0f, -1.0f }, EditorColorUtil::toImU32( EditorViewportGuidesInternal::kAxisNegativeZ ), "-Z", 0.0f, float2{},
-             float3{ 0.0f, 0.0f, 0.0f }  }
-        };
-
-        for ( uint32 axisIndex = 0; axisIndex < 6; ++axisIndex )
-        {
-            AxisItem&     ax   = arrAxis[axisIndex];
-            const float32 dotR = ax._dir._x * right._x + ax._dir._y * right._y + ax._dir._z * right._z;
-            const float32 dotU = ax._dir._x * up._x + ax._dir._y * up._y + ax._dir._z * up._z;
-            const float32 dotF = ax._dir._x * forward._x + ax._dir._y * forward._y + ax._dir._z * forward._z;
-
-            ax._depth        = dotF;
-            ax._screenOffset = float2{ dotR * cubeRadius * 0.78f, -dotU * cubeRadius * 0.78f };
-        }
-
-        // 깊이 오름차순으로 정렬해 먼 것부터 그린다
-        VectorUtil::sort( arrAxis,
-                          []( const AxisItem& a, const AxisItem& b )
-        { return a._depth < b._depth; } );
-
-        const ImVec2 mousePosition = ImGui::GetMousePos();
-
-        for ( uint32 axisIndex = 0; axisIndex < 6; ++axisIndex )
-        {
-            const AxisItem& ax = arrAxis[axisIndex];
-            const ImVec2    pt( cubeCenterX + ax._screenOffset._x, cubeCenterY + ax._screenOffset._y );
-
-            // 중심에서 뻗는 축 선
-            pDrawList->AddLine( ImVec2( cubeCenterX, cubeCenterY ), pt, ax._color, 1.8f );
-
-            // 원판 손잡이
-            const float32 handleRadius = ( ax._depth > 0.0f ) ? 6.5f : 4.5f;
-            const float32 distToMouse  = float2::getDistance( float2{ mousePosition.x, mousePosition.y }, float2{ pt.x, pt.y } );
-            const bool    bHovered     = ( distToMouse <= handleRadius + 2.0f );
-
-            pDrawList->AddCircleFilled( pt, handleRadius, bHovered ? EditorColorUtil::toImU32( EditorViewportGuidesInternal::kCubeHandleHovered ) : ax._color );
-
-            if ( ax._depth > -0.2f && ax._pLabel[0] != '-' )
-                pDrawList->AddText( ImVec2( pt.x - 3.5f, pt.y - 6.0f ), EditorColorUtil::toImU32( EditorViewportGuidesInternal::kCubeLabel ), ax._pLabel );
-
-            if ( bHovered && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
-                camera.orbitTo( ax._targetRot );
+            const OrientationCubeHandle& handle = layout._arrHandle[handleIndex];
+            const ImU32                  color  = EditorColorUtil::toImU32( arrColor[handle._axisIndex] );
+            const ImVec2                 point( handle._position._x, handle._position._y );
+            pDrawList->AddLine( center, point, color, 1.8f ); // 중심에서 뻗는 축 선
+            pDrawList->AddCircleFilled( point, handle._radius, hovered == optional<uint32>{ handleIndex } ? EditorColorUtil::toImU32( Internal::kCubeHandleHovered ) : color );
+            const utf8* const pLabel = arrLabel[handle._axisIndex];
+            if ( handle._depth > -0.2f && pLabel[0] != '-' )
+                pDrawList->AddText( ImVec2( point.x - 3.5f, point.y - 6.0f ), EditorColorUtil::toImU32( Internal::kCubeLabel ), pLabel );
         }
     }
 
@@ -286,7 +274,7 @@ namespace sw::editor
     }
 
     void EditorViewportGuides::processRulerTool( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float32* pView,
-                                                 const float32* pProj, bool bShowRuler )
+                                                 const float32* pProj, bool bShowRuler, ViewDimension dimension )
     {
         const bool bInvalidRulerInputs = pDrawList == nullptr || pView == nullptr || pProj == nullptr;
         if ( bInvalidRulerInputs )
@@ -301,11 +289,11 @@ namespace sw::editor
         float4x4 viewProj{};
         EditorViewportProjection::loadViewProjection( pView, pProj, viewProj );
 
-        // 마우스 아래 바닥(Y = 0)의 점이 자의 엔드포인트다.
+        // 마우스 아래 바닥(3D 는 Y = 0, 2D 는 Z = 0 — 격자 · 애셋 드롭과 같은 바닥)의 점이 자의 엔드포인트다. 2D 직교 카메라는 Y = 0 과 나란해 맞지 않았다.
         Ray    mouseRay{};
         float3 groundPt{};
         if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay ) &&
-             EditorViewportRayPick::rayHitsAxisPlane( mouseRay, 1, groundPt ) )
+             EditorViewportRayPick::rayHitsGround( mouseRay, dimension, groundPt ) )
         {
             if ( EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
             {
@@ -332,11 +320,20 @@ namespace sw::editor
 
                 const float3  delta = _rulerEndWorld - _rulerStartWorld;
                 const float32 dist  = delta.getLength();
+                const bool    b2D   = dimension == ViewDimension::Flat2D; // 바닥 안의 둘째 축: 2D 는 Y, 3D 는 Z
 
+                const float64                          deltaPlane = static_cast<float64>( b2D ? delta._y : delta._z );
                 fixed_string<constant::buffer::kMax64> arrDistText;
-                arrDistText.assignFormat( "%# m (dX: %#, dZ: %#)",
-                                          Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                                          Fmt( static_cast<float64>( delta._z ), Format().precision( 2 ) ) );
+                if ( b2D )
+                {
+                    arrDistText.assignFormat( "%# m (dX: %#, dY: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
+                                              Fmt( deltaPlane, Format().precision( 2 ) ) );
+                }
+                else
+                {
+                    arrDistText.assignFormat( "%# m (dX: %#, dZ: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
+                                              Fmt( deltaPlane, Format().precision( 2 ) ) );
+                }
 
                 const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - 16.0f );
                 pDrawList->AddRectFilled( ImVec2( mid.x - 4.0f, mid.y - 2.0f ), ImVec2( mid.x + 160.0f, mid.y + 18.0f ),
