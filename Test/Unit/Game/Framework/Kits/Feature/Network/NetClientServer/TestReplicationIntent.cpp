@@ -334,4 +334,32 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
     SW_EXPECT_EQUAL( 2u, *tick );
 }
 
+/**
+ * @brief [ReplicationIntentTest] 깨진 의도는 되풀이 입력으로 남지 않고, 한 연결이 거듭 보내면 서버가 그 연결을 끊는다
+ * @details 음성 대조: 깨진 바이트를 `_lastInput` 에 두면 새 입력이 없는 틱마다 같은 경고가 나고, 횟수를 세지 않으면 연결이 그대로 남는다.
+ */
+SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
+{
+    ReplicationIntentTestRig rig;
+    const uint8              arrGarbage[]{ 0xFF };
+    rig._server.beginTick( 10 );
+    ControlIntent         received;
+    bool                  bExact = false;
+    vector<MeleeHitClaim> listClaim;
+    SW_EXPECT_LOG( "ReplicationServer.ReplicationServerConnectionSentMalformed" ); // 연결마다 처음 한 번만 남긴다
+    SW_EXPECT_LOG( "ReplicationServer.MalformedIntentDisconnect" );
+    for ( uint32 tick = 1; tick <= ReplicationServer::kMaxMalformedIntentCount; ++tick )
+    {
+        SW_REQUIRE_TRUE( rig._client.sendInput( tick, span<const uint8>{ arrGarbage, sizeof( arrGarbage ) } ) );
+        rig.pollUntilDelivered();
+        SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, listClaim ) );
+        if ( tick == 1 )
+        {
+            // 새 입력이 없는 다음 틱은 깨진 바이트를 되풀이하지 않는다(받은 입력이 없는 것과 같다).
+            SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, tick, received, bExact, listClaim ) );
+        }
+    }
+    SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) != NetConnectionState::Connected );
+}
+
 SW_TEST_FILE_END()

@@ -161,6 +161,9 @@ namespace sw
     class SW_KIT_API ReplicationServer : public NetTableHandler<ReplicationServer, NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck, NetClientServerMessage::Input>
     {
     public:
+        /** @brief 한 연결이 보낸 깨진 의도가 이만큼이면 끊습니다. 한 번은 경고만 한다(전송 중 손상 · 판 어긋남을 바로 끊지 않는다). */
+        static constexpr uint32 kMaxMalformedIntentCount = 3;
+
         ReplicationServer();
 
         /**
@@ -247,7 +250,8 @@ namespace sw
             float32                          _inputBudget{ 0.0f };      ///< 지금 꺼낼 수 있는 입력 수(`accumulateInputBudget` 이 채우고 `popNextIntent` 가 쓴다)
             int32                            _snapshotBudgetBytes{ 0 }; ///< 이번 `sendSnapshots` 의 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
             uint32                           _ackedTick{ 0 };
-            vector<RelevantRecord>           _listLastRelevant{}; ///< 지난 스냅샷의 관련 복제 객체(id 오름차순). 휴면 복제 객체의 판단을 이어 간다
+            uint32                           _malformedIntentCount{ 0 }; ///< 읽지 못한 의도 수. `kMaxMalformedIntentCount` 에 닿으면 연결을 끊는다
+            vector<RelevantRecord>           _listLastRelevant{};        ///< 지난 스냅샷의 관련 복제 객체(id 오름차순). 휴면 복제 객체의 판단을 이어 간다
             uint8                            _bHasAck{ SW_FALSE };
             uint8                            _bHasInput{ SW_FALSE };
             uint8                            _bActive{ SW_FALSE };
@@ -272,6 +276,8 @@ namespace sw
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
         void               resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         [[nodiscard]] bool handleInput( ClientState& client, BitReader& reader );
+        /** @brief 읽지 못한 의도를 셉니다. 그 바이트는 되풀이 입력으로 남기지 않고, `kMaxMalformedIntentCount` 번째에 연결을 끊습니다. */
+        void rejectMalformedIntent( int32 connectionID, ClientState& client );
         /** @brief 지금 틱에 휴면인가입니다 — 깨어난 틱에서 `_dormancyTicks` 가 지났다. 틱이 뒤로 갔으면 깨어 있다고 본다. */
         bool isNetObjectDormant( const NetObjectState& netObject ) const;
         /** @brief 정책이 알린 복제 객체를 깨우고 이번 틱의 후보 목록(깨어 있는 것 · 전부)을 세웁니다(게임 스레드, 나눠 돌기 전). */
