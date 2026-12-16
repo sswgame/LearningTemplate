@@ -68,7 +68,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 패널이 그리는 프로세스 하나의 상태 복사본입니다. */
+    /** @brief 패널이 그리는 프로세스 하나의 상태입니다. 세션의 자식 프로세스가 들고, 패널 · 탭은 `getProcessStatus` 로 빌려 읽는다. */
     struct EditorNetPlayProcessStatus
     {
         string                  _label;
@@ -101,10 +101,11 @@ namespace sw::editor
         IEditorNetPlayProcesses( const IEditorNetPlayProcesses& )            = delete;
         IEditorNetPlayProcesses& operator=( const IEditorNetPlayProcesses& ) = delete;
 
-        virtual bool                       isRunning() const                                             = 0;
-        virtual EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const                  = 0;
-        [[nodiscard]] virtual bool         sendProcessCommand( int32 processIndex, string_view command ) = 0;
-        [[nodiscard]] virtual bool         requestObjectHashes( int32 processIndex, uint64 minTick )     = 0;
+        virtual bool isRunning() const = 0;
+        /** @brief 프로세스 @p processIndex 의 상태입니다. 다음 갱신(`update`)까지 빌려 쓰고 들고 있지 않는다. 없는 번호면 빈 상태입니다. */
+        virtual const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const                  = 0;
+        [[nodiscard]] virtual bool                sendProcessCommand( int32 processIndex, string_view command ) = 0;
+        [[nodiscard]] virtual bool                requestObjectHashes( int32 processIndex, uint64 minTick )     = 0;
     };
 } // namespace sw::editor
 
@@ -221,9 +222,12 @@ namespace sw::editor
         /** @brief 전용 서버 세션이면 서버의 디버그 채널 포트(루프백 TCP)입니다. 리슨 호스트 세션 · 멈춘 세션은 0 입니다(Inspector 탭이 붙는다). */
         uint16 getDebugChannelPort() const { return _debugChannelPort; }
         /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. 보기는 세션이 쥔 값을 가리킨다(사본을 만들지 않는다). */
-        string_view                getDebugChannelToken() const { return _debugChannelToken.reveal(); }
-        int32                      getProcessCount() const { return static_cast<int32>( _listProcess.size() ); }
-        EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const;
+        string_view getDebugChannelToken() const { return _debugChannelToken.reveal(); }
+        int32       getProcessCount() const { return static_cast<int32>( _listProcess.size() ); }
+        /** @brief 세션을 시작할 때마다 오르는 번호입니다. 세션별 기록(Profiler 탭의 시계열)이 세션이 바뀌었는지 본다 — 포트는 프리셋이 고정하면 세션마다 같다. */
+        uint32 getSessionSerial() const { return _sessionSerial; }
+        /** @brief 프로세스 @p processIndex 의 상태를 빌려줍니다(사본 없음 — 다음 `update` 까지 유효하다). 없는 번호면 빈 상태입니다. */
+        const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const;
         /** @brief 동기화 탭의 모델이 받는 창구(`IEditorNetPlayProcesses`)입니다. 세션이 그 인터페이스를 함께 상속하지 않는다(다중 상속 금지 — 린트 `cpp-style`). */
         IEditorNetPlayProcesses& getNetPlayProcesses() { return _processes; }
         /** @brief 패널 필터용 최근 줄입니다. `update` 가 채웁니다. */
@@ -303,10 +307,10 @@ namespace sw::editor
             {
             }
 
-            bool                       isRunning() const override { return _owner.isRunning(); }
-            EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const override { return _owner.getProcessStatus( processIndex ); }
-            [[nodiscard]] bool         sendProcessCommand( int32 processIndex, string_view command ) override { return _owner.sendProcessCommand( processIndex, command ); }
-            [[nodiscard]] bool         requestObjectHashes( int32 processIndex, uint64 minTick ) override { return _owner.requestObjectHashes( processIndex, minTick ); }
+            bool                              isRunning() const override { return _owner.isRunning(); }
+            const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const override { return _owner.getProcessStatus( processIndex ); }
+            [[nodiscard]] bool                sendProcessCommand( int32 processIndex, string_view command ) override { return _owner.sendProcessCommand( processIndex, command ); }
+            [[nodiscard]] bool                requestObjectHashes( int32 processIndex, uint64 minTick ) override { return _owner.requestObjectHashes( processIndex, minTick ); }
 
         private:
             EditorNetPlaySessionSubsystem& _owner;
@@ -319,14 +323,14 @@ namespace sw::editor
         vector<unique_ptr<ChildProcess>> _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
         unique_ptr<EditorNetPlayStopJob> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
         vector<EditorNetPlayLogLine>     _listLogLine;
-        vector<EditorNetPlayLogLine>     _listPollScratch;
         AbsolutePath                     _traceFolder;
         AbsolutePath                     _mergedTracePath;
         SecretText                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
         EditorNetPlayParams              _activePlayParams;  ///< 실행 중인 세션의 구성
         EditorNetPlayParams              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
         EditorNetPlayPresetStore         _presetStore;
-        Deadline                         _stopDeadline; ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
+        Deadline                         _stopDeadline;  ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
+        uint32                           _sessionSerial; ///< `start` 마다 오른다(`getSessionSerial`)
         uint16                           _port;
         uint16                           _debugChannelPort; ///< 전용 서버의 디버그 채널 TCP 포트. 채널이 없으면 0
         StopPhase                        _stopPhase;

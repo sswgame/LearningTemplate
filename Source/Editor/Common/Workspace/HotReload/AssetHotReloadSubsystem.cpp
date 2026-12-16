@@ -376,6 +376,8 @@ namespace sw::editor
         {
             VectorUtil::addUnique( listPendingPath, deferredPath );
         }
+        appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
+        _listOverwriteQuestion.clear();
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
@@ -849,6 +851,14 @@ namespace sw::editor
             // 지우지 못한 파일이 남으면 다시 거절된다 — 까닭은 지우기가 오류로 남겼다.
             if ( AssetImportDigestUtil::removeOverwriteTargets( question._listTarget ) )
                 requestSourceImport( question._relativePath, question._pfnImport );
+        }
+    }
+
+    void AssetHotReloadSubsystem::appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath )
+    {
+        for ( const OverwriteQuestion& question : listQuestion )
+        {
+            VectorUtil::addUnique( inoutListPath, question._relativePath );
         }
     }
 

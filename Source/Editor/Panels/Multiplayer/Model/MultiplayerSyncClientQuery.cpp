@@ -27,7 +27,7 @@ namespace sw::editor
 
     bool MultiplayerSyncClientQuery::requestClientHistory( IEditorNetPlayProcesses& processes, const EditorStateHashCompare& compare, int32 sourceIndex, int32 processIndex )
     {
-        const EditorNetPlayProcessStatus         status  = processes.getProcessStatus( processIndex );
+        const EditorNetPlayProcessStatus&        status  = processes.getProcessStatus( processIndex );
         const string&                            channel = compare.getHashChannel();
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "state.hashline %#", kClientHistoryTicks );
@@ -58,7 +58,7 @@ namespace sw::editor
                 _arrPendingProcess[sourceIndex] = constant::invalid_index::kInt32; // 세션이 끝났다 — 답이 올 곳이 없다
                 continue;
             }
-            const EditorNetPlayProcessStatus status = processes.getProcessStatus( processIndex );
+            const EditorNetPlayProcessStatus& status = processes.getProcessStatus( processIndex );
             if ( status._stateHashReportCount == _arrPendingReportCount[sourceIndex] )
             {
                 // 클라이언트는 잘못된 질문에 오류 줄로 답하고 그 답은 이력 답 수를 늘리지 않는다 - 상한 없이 기다리면 영원히 대기 상태로 남는다.
@@ -135,7 +135,7 @@ namespace sw::editor
                 _bObjectRequest = SW_FALSE; // 세션이 끝났다 - 답이 올 곳이 없다
                 return;
             }
-            const EditorNetPlayProcessStatus status = processes.getProcessStatus( processIndex );
+            const EditorNetPlayProcessStatus& status = processes.getProcessStatus( processIndex );
             if ( status._objectHashReportCount == _arrObjectPendingCount[sourceIndex] )
             {
                 bAllIn = false;

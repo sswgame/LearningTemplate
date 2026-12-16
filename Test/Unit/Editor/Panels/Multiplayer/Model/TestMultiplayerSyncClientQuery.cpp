@@ -22,9 +22,9 @@ namespace
         uint8                              _bRunning{ SW_TRUE };
         uint8                              _bSendFails{ SW_FALSE };
 
-        bool                       isRunning() const override { return _bRunning != SW_FALSE; }
-        EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const override { return _listStatus[static_cast<size_t>( processIndex )]; }
-        bool                       sendProcessCommand( int32 processIndex, string_view command ) override
+        bool                              isRunning() const override { return _bRunning != SW_FALSE; }
+        const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const override { return _listStatus[static_cast<size_t>( processIndex )]; }
+        bool                              sendProcessCommand( int32 processIndex, string_view command ) override
         {
             (void)processIndex;
             if ( _bSendFails != SW_FALSE )

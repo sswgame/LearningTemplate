@@ -223,16 +223,16 @@ namespace sw::editor
         outState._listProcess.resize( static_cast<size_t>( count ) );
         for ( int32 processIndex = 0; processIndex < count; ++processIndex )
         {
-            const EditorNetPlayProcessStatus status = session.getProcessStatus( processIndex );
-            MultiplayerProcessRow&           row    = outState._listProcess[static_cast<size_t>( processIndex )];
-            row._label                              = status._label;
-            row._lastLine                           = status._lastLine;
-            row._emulationReport                    = status._emulationReport;
-            row._emulationReportCount               = status._emulationReportCount;
-            row._processID                          = status._processID;
-            row._exitCode                           = status._exitCode;
-            row._bRunning                           = status._bRunning ? SW_TRUE : SW_FALSE;
-            row._bConnected                         = status._bConnected ? SW_TRUE : SW_FALSE;
+            const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
+            MultiplayerProcessRow&            row    = outState._listProcess[static_cast<size_t>( processIndex )];
+            row._label                               = status._label;
+            row._lastLine                            = status._lastLine;
+            row._emulationReport                     = status._emulationReport;
+            row._emulationReportCount                = status._emulationReportCount;
+            row._processID                           = status._processID;
+            row._exitCode                            = status._exitCode;
+            row._bRunning                            = status._bRunning ? SW_TRUE : SW_FALSE;
+            row._bConnected                          = status._bConnected ? SW_TRUE : SW_FALSE;
         }
         const EditorNetPlayPresetStore& store = session.getPresetStore();
         outState._listPresetName.resize( store.getPresets().size() );

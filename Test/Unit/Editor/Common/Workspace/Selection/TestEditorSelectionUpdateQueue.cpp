@@ -85,4 +85,43 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() ); // 선택을 고친 것도 기록이 아니다
 }
 
+/**
+ * @brief [EditorSelectionUpdateQueueTest] 여러 오브젝트를 한 번에 되살리면 모두 골라지고 선택은 한 번만 바뀐다. 한 오브젝트의 알림은 마지막 것이 이긴다
+ * @details 결함이면 되살린 알림마다 바꾸기로 골라 마지막 하나만 남고(오브젝트 수천 개를 되돌리면 알림 수만큼 선택이 바뀌는 제곱 비용),
+ *          같은 오브젝트를 지웠다 되살린 알림은 순서를 잃으면 되살린 것이 빠진다.
+ */
+SW_TEST_CASE( EditorSelectionUpdateQueueTest, BatchedRecreateSelectsAllOnce )
+{
+    sw::Scene        scene( "SelectionBatchProbe" );
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    sw::editor::EditorSelectionSubsystem selection;
+    selection.linkPreviewScope( scene, stack );
+
+    sw::GameObject* pFirst  = scene.getObjectManager()->createGameObject( sw::hashed_string( "First" ) );
+    sw::GameObject* pSecond = scene.getObjectManager()->createGameObject( sw::hashed_string( "Second" ) );
+    sw::GameObject* pThird  = scene.getObjectManager()->createGameObject( sw::hashed_string( "Third" ) );
+    sw::GameObject* pKept   = scene.getObjectManager()->createGameObject( sw::hashed_string( "Kept" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_REQUIRE_NOT_NULL( pThird );
+    SW_REQUIRE_NOT_NULL( pKept );
+    selection.selectObject( pKept, sw::SelectionMode::Replace );
+
+    sw::editor::EditorSelectionUpdateQueue updates;
+    updates.push( sw::CommandStack::ObjectEditEvent{ pFirst->getObjectID(), sw::ObjectEditKind::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pSecond->getObjectID(), sw::ObjectEditKind::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditKind::Destroyed } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditKind::Recreated } );
+    const uint64 revisionBefore = selection.getRevision();
+    updates.applyTo( selection );
+    SW_EXPECT_EQUAL( size_t{ 3 }, selection.getSelectedObjectCount() );
+    SW_EXPECT_TRUE( selection.hasObject( pFirst ) );
+    SW_EXPECT_TRUE( selection.hasObject( pSecond ) );
+    SW_EXPECT_TRUE( selection.hasObject( pThird ) );
+    SW_EXPECT_FALSE( selection.hasObject( pKept ) );
+    SW_EXPECT_EQUAL( revisionBefore + 1, selection.getRevision() );
+}
+
 SW_TEST_FILE_END()

@@ -74,7 +74,7 @@ namespace sw::editor
     /**
      * @class EditorNetProfilerHistory
      * @brief 멀티 프로세스 재생 세션의 프로세스마다 시계열을 듭니다. 게임(UI) 스레드에서만 씁니다.
-     * @details 세션이 새로 서면(포트가 바뀌면) 지운다. 세션이 멈추면 마지막 시계열을 그대로 둔다(멈춘 뒤에도 본다).
+     * @details 세션이 새로 서면(세션 번호가 바뀌면) 지운다. 세션이 멈추면 마지막 시계열을 그대로 둔다(멈춘 뒤에도 본다).
      */
     class EditorNetProfilerHistory
     {
@@ -83,6 +83,8 @@ namespace sw::editor
 
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 세션에 새로 온 보고를 표본으로 넣습니다. */
         void update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now );
+        /** @brief 세션 번호(`EditorNetPlaySessionSubsystem::getSessionSerial`)가 맞춰 둔 것과 다르면 시계열을 지우고 그 세션에 맞춥니다. */
+        void followSession( uint32 sessionSerial );
         /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
         void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
         void clear();
@@ -99,7 +101,7 @@ namespace sw::editor
     private:
         vector<EditorNetProfilerTrack> _listTrack;
         MonotonicNanoseconds           _lastQuery;
-        uint16                         _sessionPort;  ///< `_listTrack` 이 맞춰진 세션(포트)
-        uint8                          _bQueried : 1; ///< 이 세션에 한 번이라도 물었다
+        uint32                         _sessionSerial; ///< `_listTrack` 이 맞춰진 세션의 번호(포트는 고정 프리셋이면 세션마다 같다)
+        uint8                          _bQueried : 1;  ///< 이 세션에 한 번이라도 물었다
     };
 } // namespace sw::editor

@@ -42,30 +42,18 @@ namespace sw::editor
     /** @brief 자식 프로세스 하나입니다. 읽기 스레드가 로그 줄을 쌓고, 게임 스레드가 `update` 에서 꺼냅니다. */
     struct EditorNetPlaySessionSubsystem::ChildProcess
     {
-        Process                 _process{};
-        sw::thread              _reader{};
-        FutexBroadcast*         _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
-        mutex                   _mutex{};
-        vector<string>          _listPendingLine{}; ///< 읽기 스레드가 넣는다(_mutex)
-        string                  _label{};
-        string                  _lastLine{};
-        AbsolutePath            _tracePath{};
-        NetEmulationReport      _emulationReport{};         ///< 마지막 `net.emulation stats` 답(게임 스레드)
-        uint32                  _emulationReportCount{ 0 }; ///< 받은 보고 수(게임 스레드)
-        NetStatsReport          _statsReport{};             ///< 마지막 `net.stats` 답(게임 스레드)
-        uint32                  _statsReportCount{ 0 };     ///< 받은 `net.stats` 보고 수(게임 스레드)
-        vector<StateHashSample> _listStateHash{};           ///< 마지막 `state.hashline` 답(게임 스레드, Sync 탭)
-        uint32                  _stateHashReportCount{ 0 };
-        vector<SceneObjectHash> _listObjectHash{};    ///< 마지막 `state.objectline` 답의 오브젝트별 해시(게임 스레드, Sync 탭)
-        uint64                  _objectHashTick{ 0 }; ///< 그 답이 단 틱
-        uint32                  _objectHashReportCount{ 0 };
-        uint64                  _objectHashMinTick{ 0 };    ///< `requestObjectHashes` 가 바란 가장 이른 틱 — 이보다 이른 답은 받지 않고 다시 묻는다
-        uint32                  _objectHashRetryCount{ 0 }; ///< 그 요청에서 다시 물은 수(`kMaxObjectHashRetry` 에서 멈춘다)
-        atomic<int32>           _exitCode{ 0 };
-        atomic<uint32>          _exited{ 0 };    ///< 읽기 스레드가 파이프 끝을 봤다 — 1 이면 종료 코드를 거뒀고(`_exitCode`), 2 면 기다리지 못했다(까닭은 마지막 출력 줄)
-        int32                   _processID{ 0 }; ///< 띄울 때의 pid(회수한 뒤에도 패널에 보인다)
-        bool                    _bExitReported{ false };
-        bool                    _bConnected{ false }; ///< 클라이언트가 서버에 연결됐다는 줄을 남겼다
+        Process         _process{};
+        sw::thread      _reader{};
+        FutexBroadcast* _pActivity{ nullptr }; ///< 세션의 `_childActivity` — 읽기 스레드가 줄을 쌓거나 끝남을 적은 뒤 알린다(세션이 읽기 스레드보다 오래 산다)
+        mutex           _mutex{};
+        vector<string>  _listPendingLine{}; ///< 읽기 스레드가 넣는다(_mutex)
+        /// 패널이 읽는 상태(게임 스레드가 쓴다). `getProcessStatus` 는 이 칸을 빌려준다 — 프로세스마다 이력 수천 칸을 프레임마다 복사하지 않는다.
+        EditorNetPlayProcessStatus _status{};
+        uint64                     _objectHashMinTick{ 0 };    ///< `requestObjectHashes` 가 바란 가장 이른 틱 — 이보다 이른 답은 받지 않고 다시 묻는다
+        uint32                     _objectHashRetryCount{ 0 }; ///< 그 요청에서 다시 물은 수(`kMaxObjectHashRetry` 에서 멈춘다)
+        atomic<int32>              _exitCode{ 0 };
+        atomic<uint32>             _exited{ 0 }; ///< 읽기 스레드가 파이프 끝을 봤다 — 1 이면 종료 코드를 거뒀고(`_exitCode`), 2 면 기다리지 못했다(까닭은 마지막 출력 줄)
+        bool                       _bExitReported{ false };
     };
 } // namespace sw::editor
 
@@ -243,7 +231,6 @@ namespace sw::editor
         , _listStoppingProcess{}
         , _pStopJob{ make_unique<EditorNetPlayStopJob>() }
         , _listLogLine{}
-        , _listPollScratch{}
         , _traceFolder{}
         , _mergedTracePath{}
         , _debugChannelToken{}
@@ -251,6 +238,7 @@ namespace sw::editor
         , _pendingPlayParams{}
         , _presetStore{}
         , _stopDeadline{ Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ) }
+        , _sessionSerial{ 0 }
         , _port{ 0 }
         , _debugChannelPort{ 0 }
         , _stopPhase{ StopPhase::Idle }
@@ -404,17 +392,28 @@ namespace sw::editor
 
     SecretText EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( string_view token )
     {
-        StringBuilder<constant::buffer::kMax256> command;
-        command.appendFormat( "set gv_debugChannelToken %#", token );
-        return SecretText{ command.view() };
+        // 토큰 생성(`makeDebugChannelToken`)과 같이 크기를 먼저 잡은 힙 글에 짓고 지운다 — 고정 버퍼에 지으면 지우지 않은 사본이 스택에 남는다.
+        constexpr string_view kPrefix = "set gv_debugChannelToken ";
+        string                command;
+        command.reserve( kPrefix.size() + token.size() );
+        command += kPrefix;
+        command += token;
+        SecretText secret{ command };
+        StringUtil::wipeSecret( command );
+        return secret;
     }
 
     bool EditorNetPlaySessionSubsystem::launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath )
     {
+        if ( FileUtil::exists( executablePath ) == false )
+        {
+            SW_LOG_ERROR_ID( "NetPlay.ExecutableMissing", "%# 실행 파일이 없다: %#", label, executablePath.str() );
+            return false;
+        }
         unique_ptr<ChildProcess> pChild = make_unique<ChildProcess>();
         pChild->_pActivity              = &_childActivity;
-        pChild->_label                  = label;
-        pChild->_tracePath              = tracePath;
+        pChild->_status._label          = label;
+        pChild->_status._tracePath      = tracePath;
         if ( tracePath.empty() == false )
         {
             StringBuilder<constant::buffer::kMax256> traceArgument;
@@ -427,13 +426,14 @@ namespace sw::editor
         ProcessParams        params;
         params._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
         params._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
-        if ( FileUtil::exists( executablePath ) == false || pChild->_process.launch( command, params ) == false )
+        if ( pChild->_process.launch( command, params ) == false )
         {
             SW_LOG_ERROR_ID( "NetPlay.CouldNotLaunch", "Could not launch %#: %#", label, commandText );
             return false;
         }
-        pChild->_processID = pChild->_process.getProcessID();
-        SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_processID, commandText );
+        pChild->_status._processID = pChild->_process.getProcessID();
+        pChild->_status._bRunning  = true; // 끝남은 다음 `pollChildLines` 가 옮긴다
+        SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_status._processID, commandText );
         pChild->_reader = sw::thread( EditorThreadAccess::getKey(), &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
         _listProcess.push_back( std::move( pChild ) );
         return true;
@@ -485,8 +485,17 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", getEnumName( playParams._mode ), playParams._clientCount );
             return false;
         }
+        // 프리셋 파일 · 명령은 바깥 입력이다 — 손으로 고친 수만큼 프로세스를 띄우지 않는다(위젯 · 명령줄 읽기와 같은 상한).
+        const bool bOverLimit = playParams._clientCount > EditorNetPlayParams::kMaxPlayerCount || playParams._windowColumnCount > EditorNetPlayParams::kMaxPlayerCount;
+        if ( bOverLimit )
+        {
+            SW_LOG_ERROR_ID( "NetPlay.PlayerCountOverLimit", "플레이어 %# 명 · 창 열 %# 개는 시작하지 않는다 — 둘 다 %# 이하여야 한다", playParams._clientCount, playParams._windowColumnCount,
+                             EditorNetPlayParams::kMaxPlayerCount );
+            return false;
+        }
         if ( EditorNetPlaySessionSubsystemInternal::isWindowLayoutValid( playParams ) == false )
             return false;
+        ++_sessionSerial; // 고정 포트로 다시 선 세션도 다른 세션이다(`getSessionSerial`)
         _activePlayParams = playParams;
         _listLogLine.clear();
         _mergedTracePath      = {};
@@ -609,9 +618,9 @@ namespace sw::editor
             {
                 child._bExitReported = true;
                 if ( child._exited.load() == 1 )
-                    SW_LOG_WARNING_ID( "NetPlay.ExitedCodeDuringSession", "%# exited with code %# during the session - last line: %#", child._label, child._exitCode.load(), child._lastLine );
+                    SW_LOG_WARNING_ID( "NetPlay.ExitedCodeDuringSession", "%# exited with code %# during the session - last line: %#", child._status._label, child._exitCode.load(), child._status._lastLine );
                 else
-                    SW_LOG_WARNING_ID( "NetPlay.ExitedUnwaitedDuringSession", "%# stopped during the session and could not be waited for - last line: %#", child._label, child._lastLine );
+                    SW_LOG_WARNING_ID( "NetPlay.ExitedUnwaitedDuringSession", "%# stopped during the session and could not be waited for - last line: %#", child._status._label, child._status._lastLine );
             }
         }
         // 거두는 중인 프로세스의 줄도 옮긴다(끝날 때까지 나오는 줄 - 서버의 끊김 줄 등). 번호는 멈추기 전과 같다(목록을 통째로 옮겼다).
@@ -626,6 +635,11 @@ namespace sw::editor
 
     void EditorNetPlaySessionSubsystem::pollChildLines( ChildProcess& child, int32 processIndex )
     {
+        // 끝남은 읽기 스레드가 atomic 에 적는다. 상태 칸은 이 프레임 갱신에서만 옮긴다(`getProcessStatus` 는 사본 없이 이 칸을 빌려준다).
+        const uint32 exited     = child._exited.load();
+        child._status._bRunning = exited == 0;
+        if ( exited == 1 )
+            child._status._exitCode = child._exitCode.load(); // 2(기다리지 못함) · 0(돈다)은 종료 코드가 없다
         vector<string> listLine;
         {
             ScopedLock<mutex> lock{ child._mutex };
@@ -637,23 +651,23 @@ namespace sw::editor
             if ( line.rfind( EditorNetPlaySessionSubsystemInternal::kSourceLocationPrefix, 0 ) == 0 )
                 continue;
             // Profiler 탭의 주기 질의 응답은 보관만 한다. 0.5 초마다 프로세스 수만큼 오므로, 출력하면 Output Log 와 마지막 줄을 채운다.
-            if ( NetStatsReport::tryParseLine( line, child._statsReport ) )
+            if ( NetStatsReport::tryParseLine( line, child._status._statsReport ) )
             {
-                ++child._statsReportCount;
+                ++child._status._statsReportCount;
                 continue;
             }
             // Sync 탭이 물은 이력(한 줄)도 보관만 한다 — 수천 틱이 한 줄이라 Output Log 에 옮기지 않는다. 형식이 틀린 줄은 버리지 않고 로그로 넘긴다.
-            if ( StateHashHistorySubsystem::tryParseReportLine( line, child._listStateHash ) )
+            if ( StateHashHistorySubsystem::tryParseReportLine( line, child._status._listStateHash ) )
             {
-                ++child._stateHashReportCount;
+                ++child._status._stateHashReportCount;
                 continue;
             }
             // Sync 탭이 물은 오브젝트별 해시(한 줄)도 보관만 한다 — 오브젝트 수만큼 길다.
-            if ( SceneObjectHash::tryParseObjectReportLine( line, child._objectHashTick, child._listObjectHash ) )
+            if ( SceneObjectHash::tryParseObjectReportLine( line, child._status._objectHashTick, child._status._listObjectHash ) )
             {
                 // 바란 틱보다 이른 답(서버는 멈췄고 클라이언트가 아직 따라오는 중)은 답으로 세지 않고 다시 묻는다 — 비교는 두 쪽이 같은 틱이어야 한다.
                 // 상한에 닿으면 이른 답을 그대로 넘긴다: 비교가 "틱이 다르다" 로 실패해 드러난다(숨기지 않는다).
-                const bool                              bEarly = child._objectHashTick < child._objectHashMinTick && child._objectHashRetryCount < EditorNetPlaySessionSubsystem::kMaxObjectHashRetry;
+                const bool                              bEarly = child._status._objectHashTick < child._objectHashMinTick && child._objectHashRetryCount < EditorNetPlaySessionSubsystem::kMaxObjectHashRetry;
                 StringBuilder<constant::buffer::kMax64> hashCommand;
                 hashCommand.appendFormat( "%#\n", EditorNetPlaySessionSubsystem::kObjectHashCommand );
                 if ( bEarly && child._process.writeInput( hashCommand.view() ) )
@@ -662,7 +676,7 @@ namespace sw::editor
                     continue;
                 }
                 child._objectHashMinTick = 0;
-                ++child._objectHashReportCount;
+                ++child._status._objectHashReportCount;
                 continue;
             }
             // 자식의 로그 줄은 그 수준 · id 로 다시 쓴다 — 시나리오 · 게이트가 자식 줄도 id 로 센다(`ParsedLogLine` 이 쓰는 쪽과 같은 모양으로 읽는다).
@@ -673,19 +687,19 @@ namespace sw::editor
                 // id 는 정적 글자여야 한다(`LogEntry::_pID`) — intern 한 이름의 글자는 프로세스가 끝날 때까지 산다.
                 const utf8*    pID   = parsed._id.empty() ? "NetPlay.ChildOutput" : hashed_string( parsed._id ).c_str();
                 const LogLevel level = parsed._level == LogLevel::Error ? LogLevel::Warning : parsed._level;
-                SW_LOG_WRITE( level, pID, "[%#] %#", child._label, parsed._message );
+                SW_LOG_WRITE( level, pID, "[%#] %#", child._status._label, parsed._message );
                 if ( processIndex > 0 && parsed._id == SW_LOG_ID_NET_SESSION_CONNECTED )
-                    child._bConnected = true; // 0 번은 서버(전용 서버나 리슨 호스트)다
+                    child._status._bConnected = true; // 0 번은 서버(전용 서버나 리슨 호스트)다
                 else if ( processIndex > 0 && parsed._id == SW_LOG_ID_NET_SESSION_LOST_SERVER )
-                    child._bConnected = false; // 서버가 끊었다(합성 대조 거절 · 시한) — 붙은 수가 줄어야 시나리오가 끊김을 기다린다
+                    child._status._bConnected = false; // 서버가 끊었다(합성 대조 거절 · 시한) — 붙은 수가 줄어야 시나리오가 끊김을 기다린다
             }
             else
             {
-                SW_LOG_INFO_ID( "NetPlay.ChildOutput", "[%#] %#", child._label, line );
+                SW_LOG_INFO_ID( "NetPlay.ChildOutput", "[%#] %#", child._status._label, line );
             }
-            if ( NetEmulationReport::tryParseLine( line, child._emulationReport ) )
-                ++child._emulationReportCount;
-            child._lastLine = line;
+            if ( NetEmulationReport::tryParseLine( line, child._status._emulationReport ) )
+                ++child._status._emulationReportCount;
+            child._status._lastLine = line;
             _listLogLine.push_back( EditorNetPlayLogLine{ std::move( line ), processIndex } );
         }
     }
@@ -702,9 +716,8 @@ namespace sw::editor
         ChildProcess& child = *_listProcess[static_cast<size_t>( processIndex )];
         if ( child._exited.load() != 0 )
             return false;
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "%#\n", command );
-        return child._process.writeInput( line.view() );
+        // 줄을 스택 버퍼에 다시 짓지 않는다 — 명령이 디버그 채널 토큰일 때 지우지 않은 사본이 남는다.
+        return child._process.writeInput( command ) && child._process.writeInput( "\n" );
     }
 
     bool EditorNetPlaySessionSubsystem::requestObjectHashes( int32 processIndex, uint64 minTick )
@@ -722,39 +735,24 @@ namespace sw::editor
         int32 count = 0;
         for ( const unique_ptr<ChildProcess>& pChild : _listProcess )
         {
-            count += pChild->_bConnected ? 1 : 0;
+            count += pChild->_status._bConnected ? 1 : 0;
         }
         return count;
     }
 
-    EditorNetPlayProcessStatus EditorNetPlaySessionSubsystem::getProcessStatus( int32 processIndex ) const
+    const EditorNetPlayProcessStatus& EditorNetPlaySessionSubsystem::getProcessStatus( int32 processIndex ) const
     {
-        EditorNetPlayProcessStatus status;
+        static const EditorNetPlayProcessStatus s_noProcess{}; // 불변 — 없는 번호의 빈 상태
         if ( processIndex < 0 || processIndex >= getProcessCount() )
-            return status;
-        const ChildProcess& child     = *_listProcess[static_cast<size_t>( processIndex )];
-        status._label                 = child._label;
-        status._lastLine              = child._lastLine;
-        status._tracePath             = child._tracePath;
-        status._emulationReport       = child._emulationReport;
-        status._emulationReportCount  = child._emulationReportCount;
-        status._statsReport           = child._statsReport;
-        status._statsReportCount      = child._statsReportCount;
-        status._listStateHash         = child._listStateHash;
-        status._stateHashReportCount  = child._stateHashReportCount;
-        status._listObjectHash        = child._listObjectHash;
-        status._objectHashTick        = child._objectHashTick;
-        status._objectHashReportCount = child._objectHashReportCount;
-        status._processID             = child._processID;
-        status._bRunning              = child._exited.load() == 0;
-        status._bConnected            = child._bConnected;
-        if ( child._exited.load() == 1 )
-            status._exitCode = child._exitCode.load(); // 2(기다리지 못함) · 0(돈다)은 종료 코드가 없다
-        return status;
+            return s_noProcess;
+        return _listProcess[static_cast<size_t>( processIndex )]->_status;
     }
 
     void EditorNetPlaySessionSubsystem::requestStop()
     {
+        // 디버그 채널은 프로세스가 하나도 뜨지 않은 실패한 시작(`start` 의 첫 `launchChild`)에서도 내놓는다 — 쓰지 않을 토큰을 메모리에 남기지 않는다.
+        _debugChannelPort = 0;
+        _debugChannelToken.secureZero();
         if ( _listProcess.empty() )
             return;
         SW_ASSERT( _stopPhase == StopPhase::Idle ); // 거두는 중이면 `_listProcess` 는 비어 있다(`start` 가 거절한다)
@@ -764,13 +762,11 @@ namespace sw::editor
             ChildProcess& child  = *_listProcess[processIndex];
             child._bExitReported = true; // 끄는 중의 끝남은 알리지 않는다
             if ( child._exited.load() == 0 && child._process.writeInput( "quit\n" ) == false )
-                SW_LOG_WARNING_ID( "NetPlay.CouldNotSendQuit", "Could not send quit to %# - it is terminated after the timeout", child._label );
+                SW_LOG_WARNING_ID( "NetPlay.CouldNotSendQuit", "Could not send quit to %# - it is terminated after the timeout", child._status._label );
         }
         // 프로세스는 거둘 때까지 따로 둔다 - 이때부터 세션은 돌지 않는다(`isRunning` 거짓 · 명령을 보내지 않는다 · 디버그 채널을 내놓는다).
         _listStoppingProcess = std::move( _listProcess );
         _listProcess.clear();
-        _debugChannelPort = 0;
-        _debugChannelToken.secureZero();
         _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayParams._stopTimeout );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
@@ -798,11 +794,11 @@ namespace sw::editor
                 {
                     if ( pChild->_exited.load() == 0 )
                     {
-                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayParams._stopTimeout.toSeconds() );
+                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_status._label, _activePlayParams._stopTimeout.toSeconds() );
                         (void)pChild->_process.terminate( 1 ); // 죽으면 파이프가 닫혀 읽기 스레드가 끝난다
                     }
                     input._listReader.push_back( &pChild->_reader );
-                    input._listTraceSource.push_back( EditorNetPlayTraceSource{ pChild->_label, pChild->_tracePath } );
+                    input._listTraceSource.push_back( EditorNetPlayTraceSource{ pChild->_status._label, pChild->_status._tracePath } );
                 }
                 input._traceFolder = _traceFolder;
                 if ( placement == ExecutionPlacement::CallingThread )
@@ -860,7 +856,7 @@ namespace sw::editor
         }
         for ( [[maybe_unused]] const unique_ptr<ChildProcess>& pChild : _listStoppingProcess ) // Shipping 은 로그를 지워 안 쓴다
         {
-            SW_LOG_INFO_ID( "NetPlay.ChildExited", "%# exited with code %#", pChild->_label, pChild->_exitCode.load() );
+            SW_LOG_INFO_ID( "NetPlay.ChildExited", "%# exited with code %#", pChild->_status._label, pChild->_exitCode.load() );
         }
         _listStoppingProcess.clear();
         _mergedTracePath      = mergedTracePath;

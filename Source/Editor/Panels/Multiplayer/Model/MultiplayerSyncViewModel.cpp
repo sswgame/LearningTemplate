@@ -132,7 +132,7 @@ namespace sw::editor
                     if ( compare.readObjectsFromChannel( 0, serverTick, listServer ) == false )
                         return DevCommandFailure::make( compare.getLastError() );
                     // 클라이언트 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻는다(세션이 이른 답을 거르고 다시 묻는다) — 받은 답 수가 바뀐 뒤 이 명령을 다시 부른다.
-                    const EditorNetPlayProcessStatus status = pSession->getProcessStatus( 1 );
+                    const EditorNetPlayProcessStatus& status = pSession->getProcessStatus( 1 );
                     if ( status._objectHashReportCount == 0 || status._objectHashTick < serverTick )
                     {
                         if ( pSession->requestObjectHashes( 1, serverTick ) == false )
@@ -246,12 +246,12 @@ namespace sw::editor
         outState._listClient.resize( static_cast<size_t>( clientCount ) );
         for ( int32 clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {
-            const int32                      processIndex = clientIndex + 1;
-            const EditorNetPlayProcessStatus status       = session.getProcessStatus( processIndex );
-            MultiplayerSyncClientRow&        row          = outState._listClient[static_cast<size_t>( clientIndex )];
-            row._label                                    = status._label;
-            row._processIndex                             = processIndex;
-            row._bRunning                                 = status._bRunning ? SW_TRUE : SW_FALSE;
+            const int32                       processIndex = clientIndex + 1;
+            const EditorNetPlayProcessStatus& status       = session.getProcessStatus( processIndex );
+            MultiplayerSyncClientRow&         row          = outState._listClient[static_cast<size_t>( clientIndex )];
+            row._label                                     = status._label;
+            row._processIndex                              = processIndex;
+            row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;
             for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
             {
                 row._arrWaiting[sourceIndex] = _pClientQuery->isWaitingForHistory( sourceIndex, processIndex ) ? SW_TRUE : SW_FALSE;
