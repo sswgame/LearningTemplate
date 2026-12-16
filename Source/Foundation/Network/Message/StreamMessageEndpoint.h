@@ -171,6 +171,8 @@ namespace sw
         struct Event;
 
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
+        /** @brief 지금 전송입니다(꺼졌으면 nullptr). 표 잠금 아래에서 읽는다 — `shutdown` 이 같은 잠금 아래에서 놓는다. */
+        IStreamTransport* findTransport() const;
         /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드, 연결 잠금 안). 깨졌으면 false 를 반환합니다. */
         bool acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size );
         /** @brief 평문 바이트를 프레임으로 자릅니다(연결 잠금 안). 깨졌으면 false 를 반환합니다. */
@@ -188,6 +190,7 @@ namespace sw
     private:
         mutable mutex                                                _tableMutex;
         unordered_map<uint64, shared_ptr<Connection>> _mapConnection SW_GUARDED_BY( _tableMutex ); ///< 핸들(packed)에서 연결로 가는 맵. I/O 스레드가 열고 닫는다.
+        vector<shared_ptr<Connection>> _listUnopened                 SW_GUARDED_BY( _tableMutex ); ///< 열림을 아직 알리지 않은 연결(핸드셰이크 시한이 켜졌을 때만). poll 이 알린 것을 뺀다
         mutable mutex                                                _inboxMutex;
         vector<Event> _listInbox                                     SW_GUARDED_BY( _inboxMutex ); ///< I/O 스레드가 쌓는다.
         SecretBuffer _inboxBytes                                     SW_GUARDED_BY( _inboxMutex ); ///< 프레임 본문을 담는 아레나. 로그인 요청 · 토큰 답이 실려 늘리기 · 비우기 때 지운다
@@ -195,6 +198,7 @@ namespace sw
         vector<Event> _listPolling                                   SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
         SecretBuffer _pollingBytes                                   SW_GUARDED_BY( _pollThread );
         unordered_map<uint64, MonotonicNanoseconds>                  _mapLastPingTime; ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
+        MonotonicNanoseconds                                         _nextSweepTime;   ///< poll 스레드 전용. 핑 · 핸드셰이크 시한을 다음에 훑는 때
         OnceInit<StreamEndpointDesc>                                 _settings;
         OnceInit<IStreamTransport*>                                  _pTransport;
     };

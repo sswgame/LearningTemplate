@@ -17,6 +17,12 @@ namespace sw
         {
             /** @brief 편지함이 드는 데이터그램 상한입니다 — 넘으면 버린다(UDP 소켓의 받는 버퍼가 차면 커널이 버리는 것과 같다). */
             static constexpr size_t kMaxInboxPackets = 4096;
+            /**
+             * @brief 연결 하나가 편지함에 둘 수 있는 데이터그램 몫입니다. 넘는 것은 그 연결의 것만 버린다.
+             * @details 전체 상한만 두면 한 연결이 몰아 보내 편지함을 채워 다른 연결의 데이터그램이 버려졌다(UDP 는 소켓이 하나라도 상대마다 커널 버퍼를 나눠 다투지 않는
+             *          대신 받는 쪽이 매 틱 비운다). 몫은 신뢰 창(256)과 같은 크기라 한 틱에 정상 연결이 보내는 양을 넘는다.
+             */
+            static constexpr int32 kMaxInboxPacketsPerConnection = 256;
         };
     } // namespace
 
@@ -27,6 +33,7 @@ namespace sw
         , _mapHandleByAddress{}
         , _mapPeer{}
         , _listInbox{}
+        , _mapInboxCountByAddress{}
         , _localAddress{}
         , _serverAddress{}
         , _bOpen{ SW_FALSE }
@@ -47,15 +54,21 @@ namespace sw
         const bool bAcceptLimitsSet = settings._maxConnectionsPerRemote >= 1 && settings._handshakeTimeout > Duration::zero();
         if ( _pStream == nullptr || bAcceptLimitsSet == false )
             return false;
-        _serverAddress = NetAddress{};
-        _bOpen         = SW_TRUE; // 콜백이 오기 전이다 — 아직 이 스레드만 만진다
+        {
+            // 깃발은 한 바이트의 비트 칸이라 다른 스레드가 잠금 안에서 쓰는 `_bWakeRequested` 와 같은 바이트다 — 콜백 전이어도 잠금 안에서 쓴다
+            ScopedLock<mutex> lock{ _mutex };
+            _serverAddress = NetAddress{};
+            _bOpen         = SW_TRUE;
+        }
         if ( _pStream->initialize( &_handler, settings ) == false || _pStream->listen( bindAddress ) == false )
         {
             close();
             return false;
         }
-        _localAddress       = bindAddress;
-        _localAddress._port = _pStream->getListenPort();
+        NetAddress localAddress = bindAddress;
+        localAddress._port      = _pStream->getListenPort();
+        ScopedLock<mutex> lock{ _mutex };
+        _localAddress = localAddress; // 네트워크 스레드가 `getLocalAddress` 로 읽는다
         return true;
     }
 
@@ -64,8 +77,11 @@ namespace sw
         close();
         if ( _pStream == nullptr || server.isValid() == false )
             return false;
-        _serverAddress = server;
-        _bOpen         = SW_TRUE; // 콜백이 오기 전이다 — 아직 이 스레드만 만진다
+        {
+            ScopedLock<mutex> lock{ _mutex }; // `listen` 과 같은 까닭(비트 칸 깃발)
+            _serverAddress = server;
+            _bOpen         = SW_TRUE;
+        }
         if ( _pStream->initialize( &_handler, settings ) == false )
         {
             close();
@@ -91,6 +107,7 @@ namespace sw
         _mapHandleByAddress.clear();
         _mapPeer.clear();
         _listInbox.clear();
+        _mapInboxCountByAddress.clear();
     }
 
     int32 StreamNetTransport::pollIO( int32 timeoutMilli )
@@ -137,7 +154,16 @@ namespace sw
         outFrom   = _listInbox.front()._from;
         outBuffer = std::move( _listInbox.front()._buffer );
         _listInbox.pop_front();
+        const auto foundCount = _mapInboxCountByAddress.find( outFrom );
+        if ( foundCount != _mapInboxCountByAddress.end() && --foundCount->second <= 0 )
+            _mapInboxCountByAddress.erase( foundCount );
         return true;
+    }
+
+    NetAddress StreamNetTransport::getLocalAddress() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _localAddress;
     }
 
     bool StreamNetTransport::waitForReceive( Duration timeout )
@@ -229,8 +255,19 @@ namespace sw
             datagram._buffer.assign( frame._pBody, static_cast<size_t>( frame._bodySize ) );
             datagram._from = peer->_address;
             ScopedLock<mutex> lock{ _mutex };
-            if ( _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets )
+            // 연결 몫은 서버만 둔다 — 클라이언트는 연결이 하나라 몫이 편지함 전체다(탭이 멈췄다 깨어난 브라우저가 몫에 걸려 버리지 않게)
+            const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( StreamNetTransportInternal::kMaxInboxPackets ) : StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
+            int32&      queuedCount     = _mapInboxCountByAddress[datagram._from];
+            const bool  bHasRoom        = _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < connectionShare;
+            if ( bHasRoom )
+            {
+                ++queuedCount;
                 _listInbox.push_back( std::move( datagram ) );
+            }
+            else if ( queuedCount == 0 )
+            {
+                _mapInboxCountByAddress.erase( datagram._from ); // 전체 상한에 걸렸다 — 빈 칸을 남기지 않는다
+            }
             bReceived = true;
         }
         if ( bReceived )

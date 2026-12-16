@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -15,6 +16,8 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+
+#include <thread>
 
 SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
 
@@ -46,6 +49,9 @@ namespace
             uint64 _size;
         };
 
+        std::thread::id           _callerThread{};       ///< 이 스레드에서 연 횟수를 센다(비동기 읽기가 부른 스레드를 막는지)
+        mutable sw::atomic<int32> _callerOpenCount{ 0 }; ///< `_callerThread` 에서 부른 `open` 수
+
         explicit FakeBundledReader( const utf8* pScratchName )
             : _bundledPath{ test::makeScratchPath( pScratchName ).str() }
             , _listEntry{}
@@ -67,6 +73,8 @@ namespace
 
         AsyncFileHandle open( string_view bundledName ) const override
         {
+            if ( std::this_thread::get_id() == _callerThread )
+                _callerOpenCount.fetch_add( 1 );
             for ( const Entry& entry : _listEntry )
             {
                 if ( entry._name == bundledName )
@@ -200,6 +208,29 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
 
         io.shutdown();
     }
+}
+
+/**
+ * @brief [BundledContentFileSourceTest] 비동기 읽기는 묶음 항목을 부른 스레드가 아니라 IO 스레드에서 연다
+ * @details 고치기 전에는 `readAsync` 가 부른 스레드에서 `open` 을 불러(AAssetManager 조회 · fd 열기) 게임 · 렌더 스레드를 막았다 — `_callerOpenCount` 가 1 이 되어 진다.
+ */
+SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
+{
+    FakeBundledReader reader( "BundledContentFileSourceTest.thread.bundle" );
+    SW_REQUIRE_TRUE( reader.write( {
+        {"Packs/first.pack", "abc"}
+    } ) );
+    const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
+    AsyncFileIOSubsystem           io;
+    AsyncFileIODesc                settings;
+    settings._backendKind = AsyncIOBackendKind::ThreadPool;
+    SW_REQUIRE_TRUE( io.initialize( settings ) );
+    reader._callerThread = std::this_thread::get_id();
+    AsyncReadHandle read = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::Normal, {} );
+    read.wait();
+    SW_EXPECT_TRUE( read.getStatus() == AsyncIOStatus::Succeeded );
+    SW_EXPECT_EQUAL( 0, reader._callerOpenCount.load() );
+    io.shutdown();
 }
 
 /** @brief [ContentFileSourceTest] 묶음 소스의 구간 읽기가 통째 읽기의 같은 자리와 같다. 구간은 묶음 파일 안 위치가 아닌 파일 기준이다(밉 범위 읽기, MR-1). */

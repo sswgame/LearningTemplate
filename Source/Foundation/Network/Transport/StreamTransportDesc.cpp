@@ -19,6 +19,28 @@ namespace sw
                              _handshakeTimeout.toMilliseconds() );
             return false;
         }
+        // 나머지 칸도 본다 — 0 · 음수 상한은 수락 · 보내기 · 들고 있기를 조용히 막거나(0) 검사를 뒤집는다(음수). 0 이 "끈다" 인 칸(쉼 시한)만 0 을 받는다.
+        const bool bCountsValid = _ioThreadCount >= 0 && _maxConnections >= 1 && _listenBacklog >= 1 && _maxHeldReceiveBytes >= 1;
+        if ( bCountsValid == false )
+        {
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidCounts", "스트림 전송 설정의 수가 틀렸다(_ioThreadCount %#, _maxConnections %#, _listenBacklog %#, _maxHeldReceiveBytes %#) - 스레드 수는 0 이상, 나머지는 1 이상이어야 한다",
+                             _ioThreadCount, _maxConnections, _listenBacklog, _maxHeldReceiveBytes );
+            return false;
+        }
+        const bool bWatermarkOrdered = 0 <= _sendLowWatermarkBytes && _sendLowWatermarkBytes <= _sendHighWatermarkBytes;
+        if ( bWatermarkOrdered == false || _sendHighWatermarkBytes > _maxQueuedSendBytes )
+        {
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidSendQueue", "스트림 전송 설정의 보낼 줄이 틀렸다(낮은 물금 %#, 높은 물금 %#, 상한 %#) - 0 <= 낮은 물금 <= 높은 물금 <= 상한이어야 한다",
+                             _sendLowWatermarkBytes, _sendHighWatermarkBytes, _maxQueuedSendBytes );
+            return false;
+        }
+        const bool bTimesValid = _idleTimeout >= Duration::zero() && _connectTimeout > Duration::zero() && _closeLinger >= Duration::zero();
+        if ( bTimesValid == false )
+        {
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidTimes", "스트림 전송 설정의 시간이 틀렸다(_idleTimeout %# ms, _connectTimeout %# ms, _closeLinger %# ms) - 연결 시한은 0 보다 커야 하고 나머지는 음수가 아니어야 한다",
+                             _idleTimeout.toMilliseconds(), _connectTimeout.toMilliseconds(), _closeLinger.toMilliseconds() );
+            return false;
+        }
         return true;
     }
 } // namespace sw

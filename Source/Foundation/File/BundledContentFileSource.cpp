@@ -54,6 +54,8 @@ namespace sw
             return false;
         if ( bundledName == _bundledFolder )
             return true; // 걸린 폴더 자체 — 묶음에 팩이 없어도 폴더는 있다(빈 목록)
+        // shortcut: 하위 폴더만 든 폴더 · 빈 폴더는 없는 폴더로 본다. NDK 의 AAssetDir 은 파일 이름만 돌려주고 없는 폴더도 빈 목록으로 열어
+        //           둘을 가를 길이 없다(Java AssetManager.list 만 폴더를 준다). 묶음 팩 폴더는 평평하다. 하위 폴더를 걸 때 JNI 목록이나 팩 쿠킹 때 쓴 폴더 목록으로 올린다.
         vector<string> listFileName;
         return _reader.collectFileNames( bundledName, listFileName ) && listFileName.empty() == false;
     }
@@ -99,6 +101,12 @@ namespace sw
 
     AsyncReadHandle BundledContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return io.read( open( path ), range, priority, onComplete ); // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다)
+        // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다). 여는 일(AAssetManager 조회 · fd 열기)은 부른 스레드(게임 · 렌더)가 아니라 백엔드 스레드가 한다.
+        // 소스는 매니저보다 오래 산다(`AndroidMain`).
+        const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
+        {
+            return open( filePath );
+        } );
+        return io.openAndRead( onOpen, range, priority, onComplete );
     }
 } // namespace sw

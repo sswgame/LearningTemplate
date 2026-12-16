@@ -12,12 +12,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Time/TokenBucket.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
-#include "Game/Framework/Runtime/Online/RateLimit/TokenBucket.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"

@@ -69,6 +69,7 @@ namespace sw
         Queued = 0,               ///< 쌓았다
         QueuedAboveHighWatermark, ///< 쌓았지만 줄이 높은 물금을 넘었다 — `onStreamWritable` 까지 큰 것은 미룬다
         QueueFull,                ///< 쌓지 않았다(`_maxQueuedSendBytes`) — 위 층은 보통 닫는다(SendQueueOverflow)
+        TooLarge,                 ///< 프레임 상한을 넘어 보내지 않았다(메시지 층). 연결은 그대로다 — 줄이 찬 것과 달리 닫을 까닭이 아니다
         Closed                    ///< 없는 · 닫히는 연결
     };
 

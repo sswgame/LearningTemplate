@@ -67,5 +67,13 @@ namespace sw
         uint8            _arrToken[NetSecurityConstant::kMaxTokenSize]{};
         int32            _tokenSize{ 0 };
         NetSessionSecret _secret{};
+
+        /** @brief 토큰 · 세션 비밀을 지웁니다(키를 유도한 뒤 · 연결을 닫은 뒤). 값 대입은 컴파일러가 없앨 수 있어 `Memory::secureZero` 로 지운다. */
+        void secureZero()
+        {
+            Memory::secureZero( _arrToken, sizeof( _arrToken ) );
+            Memory::secureZero( _secret._arrByte, sizeof( _secret._arrByte ) );
+            _tokenSize = 0;
+        }
     };
 } // namespace sw

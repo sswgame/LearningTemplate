@@ -44,7 +44,7 @@ namespace sw
         [[nodiscard]] static unique_ptr<StreamPeer> open( StreamConnectionHandle handle, ITLSContext* pTLSContext );
         /** @brief 평문을 연결에 싣습니다(TLS 핸드셰이크 전이면 세션이 모았다가 보낸다). */
         [[nodiscard]] bool writePlain( IStreamTransport& transport, const uint8* pData, size_t size );
-        /** @brief 받은 바이트를 평문으로 복호화해 @p outPlainBytes 뒤에 붙입니다. TLS 실패면 false. 응답에 토큰이 실리므로 지우는 버퍼에만 꺼낸다. */
+        /** @brief 받은 바이트를 평문으로 복호화해 @p outPlainBytes 뒤에 붙입니다. TLS 실패거나 세션이 내놓은 레코드를 보내지 못했으면 false. 응답에 토큰이 실리므로 지우는 버퍼에만 꺼낸다. */
         [[nodiscard]] bool readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes );
         /** @brief TLS 핸드셰이크를 시작합니다. 클라이언트가 연결이 열린 직후 부릅니다. */
         [[nodiscard]] bool flushHandshake( IStreamTransport& transport );

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Time/MonotonicClock.h"
+
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -99,6 +101,57 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
     prioritizer.markSentUnconfirmed( 2, 12 );
     prioritizer.markSent( 2 );
     SW_EXPECT_FALSE( prioritizer.findUnconfirmedSendTick( 2, sentTick ) );
+}
+
+/**
+ * @brief [NetPrioritizerTest] NaN · 무한 우선도는 쌓지 않는다 — 누적 값이 NaN 이면 정렬 비교가 엄격 약순서를 깨고 그 오브젝트는 다시 0 으로 돌아오지 않았다
+ */
+SW_TEST_CASE( NetPrioritizerTest, NonFinitePriorityIsNotAccumulated )
+{
+    NetPrioritizer prioritizer;
+    vector<uint32> listOrder;
+    prioritizer.beginAccumulate();
+    prioritizer.accumulate( 1, std::numeric_limits<float32>::quiet_NaN(), 1.0f );
+    prioritizer.accumulate( 2, std::numeric_limits<float32>::infinity(), 1.0f );
+    prioritizer.accumulate( 3, 2.0f, 1.0f );
+    prioritizer.removeUntouched();
+    SW_EXPECT_EQUAL( 3, prioritizer.getCount() ); // 쌓지는 않아도 이번 틱에 관련 있는 것이다
+    SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 1 ) );
+    SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 2 ) );
+    prioritizer.collectOrder( listOrder );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listOrder.size() );
+    SW_EXPECT_EQUAL( 3u, listOrder[0] );
+}
+
+/**
+ * @brief [NetPrioritizerBenchTest] 관련 오브젝트 N 개의 순서 매기기(`collectOrder` — 전체 정렬) 비용입니다(감사 072-17 의 후보: 예산이 앞 몇 개만 쓰면 부분 정렬로 줄일 수 있다). 값을 로그(`NetPrioritizerBenchTest.CollectOrderCost`)로 남긴다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetPrioritizerBenchTest.*` 5 번, 중앙값. 연결 × 틱마다 부르므로 오브젝트 수천에서 틱 예산의 몫을 보고 고칠지 정한다.
+ */
+SW_TEST_CASE( NetPrioritizerBenchTest, CollectOrderCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr int32 kRoundCount = 100;
+    for ( const uint32 objectCount : { 256u, 1024u, 4096u } )
+    {
+        NetPrioritizer prioritizer;
+        vector<uint32> listOrder;
+        uint64         checksum = 0;
+        const Stopwatch orderWatch;
+        for ( int32 round = 0; round < kRoundCount; ++round )
+        {
+            prioritizer.beginAccumulate();
+            for ( uint32 id = 0; id < objectCount; ++id )
+            {
+                prioritizer.accumulate( id, static_cast<float32>( ( id * 7u + static_cast<uint32>( round ) ) % 97u ), 1.0f / 60.0f ); // 우선도를 고르게 흩는다
+            }
+            prioritizer.removeUntouched();
+            prioritizer.collectOrder( listOrder );
+            checksum += listOrder.empty() ? 0u : listOrder[0];
+            prioritizer.markSent( listOrder[0] );
+        }
+        SW_LOG_INFO_ID( "NetPrioritizerBenchTest.CollectOrderCost", "NetPrioritizer: 오브젝트 %# 개, 틱마다 %# ns(accumulate + collectOrder, 검사합 %#)", objectCount,
+                        orderWatch.getElapsed().toNanoseconds() / kRoundCount, checksum );
+        SW_EXPECT_EQUAL( objectCount, static_cast<uint32>( listOrder.size() ) );
+    }
 }
 
 SW_TEST_FILE_END()

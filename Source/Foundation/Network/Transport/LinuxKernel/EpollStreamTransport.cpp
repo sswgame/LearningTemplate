@@ -75,10 +75,12 @@ namespace sw
 
         struct EpollStreamTransportInternal
         {
-            static constexpr int32  kEventBatch    = 64;
-            static constexpr int32  kLoopWaitMilli = 100;
-            static constexpr uint64 kListenTag     = ~0ull;      ///< epoll 데이터. 리슨 소켓이다(연결은 핸들 packed 값이며, 세대가 0xFFFFFFFF 에 닿기 전에는 겹치지 않는다).
-            static constexpr uint64 kWakeTag       = ~0ull - 1u; ///< epoll 데이터. eventfd 이다.
+            static constexpr int32 kEventBatch    = 64;
+            static constexpr int32 kLoopWaitMilli = 100;
+            /// 루프 차례 한 번에 받는 연결 수 상한(Netty `maxMessagesPerRead` 16 의 받기 자리). 수락 폭주가 루프 0 의 연결 읽기 · 명령을 굶기지 않게 하고, 남은 것은 다음 차례가 잇는다.
+            static constexpr int32  kMaxAcceptsPerTurn = 64;
+            static constexpr uint64 kListenTag         = ~0ull;      ///< epoll 데이터. 리슨 소켓이다(연결은 핸들 packed 값이며, 세대가 0xFFFFFFFF 에 닿기 전에는 겹치지 않는다).
+            static constexpr uint64 kWakeTag           = ~0ull - 1u; ///< epoll 데이터. eventfd 이다.
 
             /** @brief accept4 가 fd · 메모리 한도에 닿았는가입니다. 백로그는 그대로 남고, 에지 트리거라 다음 연결이 오기 전에는 다시 알리지 않는다. */
             static bool isAcceptLimitError( int32 error ) { return error == EMFILE || error == ENFILE || error == ENOBUFS || error == ENOMEM; }
@@ -419,6 +421,7 @@ namespace sw
         int32                                  _listenFd{ -1 };
         atomic<uint32>                         _nextLoop{ 0 };
         atomic<bool>                           _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
+        atomic<bool>                           _bAcceptContinue{ false };    ///< 차례 상한(`kMaxAcceptsPerTurn`)에서 멈췄다 — 백로그가 남았다. 루프 0 의 다음 차례가 기다리지 않고 잇는다(에지 트리거라 새 알림이 없다)
         atomic<bool>                           _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
         StopSource                             _stop;
         uint16                                 _listenPort{ 0 };
@@ -639,8 +642,13 @@ namespace sw
 
         void acceptAvailable()
         {
-            for ( ;; )
+            for ( int32 acceptCount = 0;; ++acceptCount )
             {
+                if ( acceptCount >= Internal::kMaxAcceptsPerTurn )
+                {
+                    _bAcceptContinue.store( true, std::memory_order_release ); // EAGAIN 까지 받지 않았다 — 다음 차례가 잇는다
+                    return;
+                }
                 sockaddr_storage remote{};
                 socklen_t        length = sizeof( remote );
                 const int32      fd     = accept4( _listenFd, reinterpret_cast<sockaddr*>( &remote ), &length, SOCK_NONBLOCK | SOCK_CLOEXEC );
@@ -713,9 +721,16 @@ namespace sw
             // 앞 차례에 예산을 다 쓴 연결이 있으면 기다리지 않는다. 이번 차례 사건이 예산을 다 쓴 연결은 다음 차례 목록으로 간다.
             loop._listReadyJob.clear();
             loop._listReadyJob.swap( loop._listReadyHandle );
+            const bool  bAcceptContinue = loopIndex == 0 && _bAcceptContinue.exchange( false, std::memory_order_acq_rel );
+            const bool  bHasReadyJob    = loop._listReadyJob.empty() == false || bAcceptContinue;
             epoll_event arrEvent[Internal::kEventBatch];
-            const int32 count   = epoll_wait( loop._epollFd, arrEvent, Internal::kEventBatch, loop._listReadyJob.empty() ? timeoutMilli : 0 );
+            const int32 count   = epoll_wait( loop._epollFd, arrEvent, Internal::kEventBatch, bHasReadyJob ? 0 : timeoutMilli );
             int32       handled = 0;
+            if ( bAcceptContinue && _listenFd >= 0 )
+            {
+                acceptAvailable(); // 앞 차례가 상한에서 멈춘 백로그
+                ++handled;
+            }
             for ( int32 index = 0; index < count; ++index )
             {
                 const uint64 tag = arrEvent[index].data.u64;

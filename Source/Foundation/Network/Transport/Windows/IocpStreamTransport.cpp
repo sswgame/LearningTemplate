@@ -106,7 +106,8 @@ namespace sw
 
             static SOCKET openStreamSocket( NetAddressFamily family )
             {
-                return WSASocketW( NativeSocketAddress::toNativeFamily( family ), SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED );
+                // 자식 프로세스(`Process::execute`)에 물려주지 않는다 — 만들 때 정해야 다른 스레드의 자식 띄우기와 겹치지 않는다(받기 소켓 · 리슨 · 건 연결 모두 여기서 연다)
+                return WSASocketW( NativeSocketAddress::toNativeFamily( family ), SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT );
             }
         };
 

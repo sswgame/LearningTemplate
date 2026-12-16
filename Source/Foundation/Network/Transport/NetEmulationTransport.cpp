@@ -11,6 +11,8 @@
 #include "Core/String/StringUtil.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace sw
 {
@@ -21,8 +23,11 @@ namespace sw
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
 
-            /** @brief 0 이상 숫자를 읽습니다. */
-            [[nodiscard]] static bool parseNonNegative( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ) && outValue >= 0.0f; }
+            /** @brief 0 이상의 유한한 숫자를 읽습니다. `inf` 는 0 이상이라 거르지 않으면 정수 칸으로 바꿀 때 정의되지 않은 동작이다. */
+            [[nodiscard]] static bool parseNonNegative( string_view text, float32& outValue )
+            {
+                return StringUtil::parseFloat( text, outValue ) && std::isfinite( outValue ) && outValue >= 0.0f;
+            }
 
             /** @brief 덮어쓰기 글 · 보고 줄의 실수 반올림 단위(0.01)의 역수입니다. */
             static constexpr float64 kHundredths = 100.0;
@@ -48,7 +53,7 @@ namespace sw
             {
                 string_view _key;
                 float64 ( *_pRead )( const NetEmulationConditions& conditions );
-                void ( *_pWrite )( NetEmulationConditions& conditions, float32 value );
+                bool ( *_pWrite )( NetEmulationConditions& conditions, float32 value ); ///< 칸의 범위를 넘으면 false(조건은 그대로)
             };
 
             template <Duration NetEmulationConditions::* TMember>
@@ -57,9 +62,9 @@ namespace sw
                 return ( conditions.*TMember ).toSeconds() * constant::time::kMillisecondsPerSecond;
             }
             template <Duration NetEmulationConditions::* TMember>
-            static void writeDurationField( NetEmulationConditions& conditions, float32 value )
+            [[nodiscard]] static bool writeDurationField( NetEmulationConditions& conditions, float32 value )
             {
-                conditions.*TMember = Duration::fromMilliseconds( static_cast<float64>( value ) );
+                return Duration::fromKeyUnit( static_cast<float64>( value ), constant::time::kNanosecondsPerMillisecond, conditions.*TMember ); // 바깥 글의 수 — 나노초 int64 를 넘으면 거절
             }
             template <float32 NetEmulationConditions::* TMember>
             static float64 readPercent( const NetEmulationConditions& conditions )
@@ -67,17 +72,23 @@ namespace sw
                 return static_cast<float64>( conditions.*TMember / kPercent );
             }
             template <float32 NetEmulationConditions::* TMember>
-            static void writePercent( NetEmulationConditions& conditions, float32 value )
+            [[nodiscard]] static bool writePercent( NetEmulationConditions& conditions, float32 value )
             {
                 conditions.*TMember = MathUtil::min( value, 100.0f ) * kPercent;
+                return true;
             }
             static float64 readKilobytesPerSecond( const NetEmulationConditions& conditions )
             {
                 return static_cast<float64>( conditions._bandwidthBytesPerSecond ) / static_cast<float64>( constant::memory::kBytesPerKilobyte );
             }
-            static void writeKilobytesPerSecond( NetEmulationConditions& conditions, float32 value )
+            [[nodiscard]] static bool writeKilobytesPerSecond( NetEmulationConditions& conditions, float32 value )
             {
-                conditions._bandwidthBytesPerSecond = static_cast<int32>( value ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+                // 바깥 글의 수 — int32 바이트를 넘는 회선 속도는 거절한다(곱을 int32 로 바꾸면 정의되지 않은 동작이다)
+                const float64 bytesPerSecond = static_cast<float64>( value ) * static_cast<float64>( constant::memory::kBytesPerKilobyte );
+                if ( bytesPerSecond > static_cast<float64>( std::numeric_limits<int32>::max() ) )
+                    return false;
+                conditions._bandwidthBytesPerSecond = static_cast<int32>( bytesPerSecond );
+                return true;
             }
 
             /**
@@ -202,7 +213,11 @@ namespace sw
                 failure.emplace( ErrorKind::InvalidArgument, "unknown key", detail.view() );
                 return false;
             }
-            pField->_pWrite( parsed, value );
+            if ( pField->_pWrite( parsed, value ) == false )
+            {
+                failure.emplace( ErrorKind::InvalidArgument, "value out of range", token );
+                return false;
+            }
             return true;
         } );
         if ( failure.has_value() )

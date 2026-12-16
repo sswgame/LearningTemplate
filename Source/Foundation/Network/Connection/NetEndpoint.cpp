@@ -103,6 +103,15 @@ namespace sw
             static constexpr Duration kDebugStall = Duration::fromMilliseconds( 500 );
             /** @brief 디버거가 붙었는지 다시 확인하는 간격입니다. Linux 에서는 파일을 읽어 확인합니다. */
             static constexpr Duration kDebuggerPollInterval = Duration::fromSeconds( 1 );
+            /**
+             * 한 주소(`NetAddress::makeLimitKey`)의 인증 실패 버킷 — 몰아서 10 번, 그 뒤로 6 초에 한 번(분당 10 번). 다 쓰면 인증기를 부르지 않고 거절한다.
+             * 토큰은 64 바이트 난수라 맞히기는 어렵다 — 막는 것은 잠금을 쥔 채 도는 인증기 조회를 몰아 시키는 일이다. 정상 클라이언트는 만료된 토큰으로 한두 번 진 뒤
+             * 로그인을 다시 해 새 토큰을 받으므로 닿지 않는다(로그인 끝점의 엄한 제한 "15 분에 10 번" 보다 느슨한 까닭: 같은 공인 주소 뒤 여러 사용자, 막힘은 1 분 안에 풀린다).
+             */
+            static constexpr int32    kAuthFailureBurst          = 10;
+            static constexpr Duration kAuthFailureRefillInterval = Duration::fromSeconds( 6 );
+            /** @brief 인증 실패를 세는 주소의 상한입니다. 차면 다 찬(오래 실패하지 않은) 버킷부터 지우고, 그래도 차면 새 주소는 세지 않는다(정상 주소를 막지 않는다). */
+            static constexpr size_t kMaxAuthFailureAddresses = 4096;
 
             /** @brief 거절 패킷이 싣는 이유를 읽습니다. 모르는 값은 Rejected 로 읽으므로, 다른 버전이 이유를 늘려도 클라이언트는 연결이 끊깁니다. */
             static NetDisconnectReason readDeniedReason( uint64 value )
@@ -191,6 +200,7 @@ namespace sw
         , _listClosedReceiveCrypt{}
         , _plainWriter{ BitWriter::makeSecret() }
         , _credentials{}
+        , _mapAuthFailureBucket{}
         , _listDeferredWarning{}
         , _listHandshakeComplete{}
         , _listClosing{}
@@ -269,7 +279,8 @@ namespace sw
             _bDebugHold                 = SW_FALSE;
             _lastUpdateTime             = MonotonicNanoseconds::min();
             _nextDebuggerPollTime       = MonotonicNanoseconds{};
-            _credentials                = NetConnectCredentials{};
+            _credentials.secureZero();
+            _mapAuthFailureBucket.clear();
             _plainWriter.reserve( kNetMaxPacketSize );
             _protocolID = NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion, computeFeatureMask() ); // `listen` 과 `connect` 가 역할에 맞춰 다시 계산한다.
             listFinished.swap( _listFinished );
@@ -577,17 +588,21 @@ namespace sw
             ++_rejectedPacketCount;
             return false;
         }
-        NetSessionSecret secret;
-        uint64           principalID = 0;
+        NetSessionSecret  secret;
+        uint64            principalID = 0;
+        const NetAddress& remote      = packet._reply.getAddress();
         if ( bTokenBound )
         {
-            const int32 tokenSize = static_cast<int32>( listToken.size() );
-            const bool  bKnown    = _settings._security._pAuthenticator->findSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
+            // 이 주소가 실패 몫을 다 썼으면 인증기를 부르지 않는다(인증기는 엔드포인트 잠금을 쥔 채 돈다).
+            const bool  bRemoteLimited = isAuthFailureLimited( remote, packet._now );
+            const int32 tokenSize      = static_cast<int32>( listToken.size() );
+            const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->findSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
                                 NetPacketSealer::isProofTagValid( provider, _settings._security._algorithm, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
                                                                   tokenSize, arrProof );
             if ( bKnown == false )
             {
                 ++_authenticationFailureCount;
+                recordAuthFailure( remote, packet._now );
                 denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
                 return false;
             }
@@ -597,6 +612,7 @@ namespace sw
                                                 *security ) == false )
         {
             ++_authenticationFailureCount; // 작은 차수 공개 키 같은 경우.
+            recordAuthFailure( remote, packet._now );
             denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
             return false;
         }
@@ -604,6 +620,36 @@ namespace sw
         security->_bKeysReady  = SW_TRUE;
         outSecurity            = std::move( security );
         return true;
+    }
+
+    bool NetEndpoint::isAuthFailureLimited( const NetAddress& remote, MonotonicNanoseconds now ) const
+    {
+        const auto found = _mapAuthFailureBucket.find( remote.makeLimitKey() );
+        return found != _mapAuthFailureBucket.end() && found->second.computeTokenCount( now ) <= 0;
+    }
+
+    void NetEndpoint::recordAuthFailure( const NetAddress& remote, MonotonicNanoseconds now )
+    {
+        const uint64 limitKey = remote.makeLimitKey();
+        auto         found    = _mapAuthFailureBucket.find( limitKey );
+        if ( found == _mapAuthFailureBucket.end() )
+        {
+            if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
+            {
+                for ( auto iterator = _mapAuthFailureBucket.begin(); iterator != _mapAuthFailureBucket.end(); )
+                {
+                    if ( iterator->second.isFull( now ) )
+                        iterator = _mapAuthFailureBucket.erase( iterator ); // 다 찬 버킷은 새로 만든 것과 같다
+                    else
+                        ++iterator;
+                }
+                if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
+                    return; // 주소를 바꿔 가며 채운 표다 — 새 주소는 세지 않는다(그 대신 정상 주소를 막지 않는다)
+            }
+            found = _mapAuthFailureBucket.emplace( limitKey, TokenBucket<MonotonicNanoseconds>{} ).first;
+            found->second.initialize( NetEndpointInternal::kAuthFailureBurst, NetEndpointInternal::kAuthFailureRefillInterval, now );
+        }
+        (void)found->second.tryConsume( now ); // 다 썼으면 그대로 0 이다
     }
 
     bool NetEndpoint::acceptSecureAccepted( BitReader& reader, NetEndpointSlot& slot, int32 slotIndex, uint32 serverIndex )
@@ -625,6 +671,8 @@ namespace sw
         }
         security._keyPair.secureZero();
         security._bKeysReady = SW_TRUE;
+        // 세션 비밀 · 토큰은 키를 유도한 뒤로 쓰지 않는다(다시 보낼 챌린지 응답도 없다) — 프로세스 메모리에 남기지 않는다. `_bHasCredentials` 는 프로토콜 id 의 일부라 둔다.
+        _credentials.secureZero();
         return true;
     }
 
@@ -1579,7 +1627,10 @@ namespace sw
         if ( bWasVisible )
             pushEvent( NetEndpointEvent{ slotIndex, reason, NetEndpointEvent::Kind::Disconnected } );
         if ( _role == NetPeerRole::Client )
+        {
             _clientIndex = nullopt;
+            _credentials.secureZero(); // 다시 걸 때는 `connect` 가 자격을 새로 받는다
+        }
     }
 
     void NetEndpoint::addClosingRecord( const NetEndpointSlot& slot )

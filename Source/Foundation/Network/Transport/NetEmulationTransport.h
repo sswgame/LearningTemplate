@@ -51,8 +51,9 @@ namespace sw
 
         /**
          * @brief `latency=80 jitter=20 lossPercent=5 duplicatePercent=1 reorderPercent=2 bandwidthKBps=256` 같은 덮어쓰기를 @p base 에 얹은 조건을 돌려줍니다.
-         * @details 키는 개발 도구의 시작 값(`-gv_netEmulation*`, `NetEmulationSubsystem`)과 같은 단위입니다. 빈칸으로 나누며, 모르는 키나 음수 · 숫자가 아닌 값이면
-         *          `ErrorKind::InvalidArgument`(대상은 틀린 토큰 · 키)이고 부르는 쪽의 조건은 그대로다(돌려준 값만 쓴다).
+         * @details 키는 개발 도구의 시작 값(`-gv_netEmulation*`, `NetEmulationSubsystem`)과 같은 단위입니다. 빈칸으로 나누며, 모르는 키나 음수 · 숫자가 아닌 값(`inf` · `nan`),
+         *          칸의 범위를 넘는 값(나노초 int64 를 넘는 지연, int32 바이트를 넘는 회선 속도)이면 `ErrorKind::InvalidArgument`(대상은 틀린 토큰 · 키)이고
+         *          부르는 쪽의 조건은 그대로다(돌려준 값만 쓴다).
          */
         [[nodiscard]] static expected<NetEmulationConditions> parseOverrides( string_view text, const NetEmulationConditions& base );
         /**
@@ -84,7 +85,7 @@ namespace sw
 
         /** @brief `kLinePrefix connections=1 sent=… dropped=… resent=… lossPercent=… rttMs=…` 한 줄을 만듭니다. 길이는 정해져 있지만 한 줄 답의 상한(`DebugReplyLine::kMaxBytes`)은 `DebugReplyLine::makeFixed` 가 강제한다. */
         string makeLine() const;
-        /** @brief @p line 에서 `kLinePrefix` 를 찾아 뒤의 값을 읽습니다. 머리가 없거나 아는 키의 값이 숫자가 아니면 false 이고 @p outReport 를 바꾸지 않습니다. 모르는 키는 건너뜁니다. */
+        /** @brief @p line 에서 `kLinePrefix` 를 찾아 뒤의 값을 읽습니다. 머리가 없거나, 모르는 키가 있거나, 값이 숫자가 아니면 false 이고 @p outReport 를 바꾸지 않습니다(다른 형식의 줄을 이 형식으로 읽지 않는다). `key=value` 꼴이 아닌 뒤 글(로그 꼬리)은 건너뜁니다. */
         [[nodiscard]] static bool tryParseLine( string_view line, NetEmulationReport& outReport );
     };
 } // namespace sw

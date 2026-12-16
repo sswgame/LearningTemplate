@@ -34,6 +34,16 @@ namespace sw
                 const uint32 index = static_cast<uint32>( priority );
                 return index < PriorityInfo::kCount ? index : static_cast<uint32>( Priority::Normal );
             }
+
+            /** @brief 새 요청이 @p backend 를 깨우게 합니다. 백엔드를 띄우기(`start`) 전에 부른다. */
+            static void bindWake( AsyncFileIOQueue& queue, IAsyncFileIOBackend& backend )
+            {
+                IAsyncFileIOBackend* const pBackend = &backend;
+                queue.setWakeDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [pBackend]()
+                {
+                    pBackend->wake();
+                } ) );
+            }
         };
     } // namespace
 } // namespace sw
@@ -315,7 +325,6 @@ namespace sw
 
     bool AsyncFileIOQueue::cancel( const shared_ptr<AsyncReadRequest>& pRequest )
     {
-        bool bRemovedFromQueue{ false };
         {
             ScopedLock<mutex>    lock{ _mutex };
             const AsyncReadState state = static_cast<AsyncReadState>( pRequest->_state.load( std::memory_order_acquire ) );
@@ -326,19 +335,8 @@ namespace sw
             }
             if ( state != AsyncReadState::Queued )
                 return false;
-
-            deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[AsyncFileIOInternal::toQueueIndex( pRequest->_priority )];
-            for ( auto it = queue.begin(); it != queue.end(); ++it )
-            {
-                if ( it->get() == pRequest.get() )
-                {
-                    queue.erase( it );
-                    bRemovedFromQueue = true;
-                    break;
-                }
-            }
-            if ( bRemovedFromQueue == false )
-                return false;
+            // 큐에서 빼지 않고 상태만 바꾼다 — 꺼내는 쪽(`popQueuedLocked` · `stop`)이 `Queued` 가 아닌 칸을 버린다. 잠금 안에서 큐를 훑어 지우면
+            // 스트리밍이 몇 천 개를 한꺼번에 취소할 때 취소마다 큐 길이만큼 돌았다(언리얼 IoDispatcher 도 취소를 표시하고 꺼낼 때 거른다).
             pRequest->_state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
         }
 
@@ -348,23 +346,31 @@ namespace sw
         return true;
     }
 
+    shared_ptr<AsyncReadRequest> AsyncFileIOQueue::popQueuedLocked()
+    {
+        for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
+        {
+            deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
+            while ( queue.empty() == false )
+            {
+                shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
+                queue.pop_front();
+                if ( pRequest->_state.load( std::memory_order_acquire ) != static_cast<uint8>( AsyncReadState::Queued ) )
+                    continue; // 큐에 있는 동안 취소했다(`cancel`) — 그 전달은 취소가 이미 냈다
+                pRequest->_state.store( static_cast<uint8>( AsyncReadState::InFlight ), std::memory_order_release );
+                ++_inFlightCount;
+                return pRequest;
+            }
+        }
+        return nullptr;
+    }
+
     shared_ptr<AsyncReadRequest> AsyncFileIOQueue::tryPop()
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _inFlightCount >= _maxInFlightCount )
             return nullptr;
-        for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
-        {
-            deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
-            if ( queue.empty() )
-                continue;
-            shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
-            queue.pop_front();
-            pRequest->_state.store( static_cast<uint8>( AsyncReadState::InFlight ), std::memory_order_release );
-            ++_inFlightCount;
-            return pRequest;
-        }
-        return nullptr;
+        return popQueuedLocked();
     }
 
     shared_ptr<AsyncReadRequest> AsyncFileIOQueue::waitPop()
@@ -372,17 +378,9 @@ namespace sw
         UniqueLock<mutex> lock{ _mutex };
         while ( true )
         {
-            for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
-            {
-                deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
-                if ( queue.empty() )
-                    continue;
-                shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
-                queue.pop_front();
-                pRequest->_state.store( static_cast<uint8>( AsyncReadState::InFlight ), std::memory_order_release );
-                ++_inFlightCount;
+            shared_ptr<AsyncReadRequest> pRequest = popQueuedLocked();
+            if ( pRequest != nullptr )
                 return pRequest;
-            }
             if ( _bStopping )
                 return nullptr;
             _queueCv.wait( lock );
@@ -537,6 +535,8 @@ namespace sw
             {
                 for ( shared_ptr<AsyncReadRequest>& pRequest : queue )
                 {
+                    if ( pRequest->_state.load( std::memory_order_acquire ) != static_cast<uint8>( AsyncReadState::Queued ) )
+                        continue; // 이미 취소해 전달한 칸이다 — 두 번 끝내지 않는다
                     pRequest->_state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
                     listCanceled.push_back( std::move( pRequest ) );
                 }
@@ -711,11 +711,18 @@ namespace sw
         // 다 띄운 뒤에야 `_queue` 에 넣는다. 실패한 시작이 다른 스레드가 본 큐를 지우지 않는다.
         unique_ptr<AsyncFileIOQueue>    queue = make_unique<AsyncFileIOQueue>( settings );
         unique_ptr<IAsyncFileIOBackend> backend;
+        // 깨우기 콜백은 백엔드 스레드를 띄우기 전에 건다. 그 스레드가 실패하면 `stopForBackendFailure` 가 콜백을 읽는다 — 띄운 뒤에 걸면 그 읽기와 겹친다.
+        // 큐는 이 함수가 끝나야 `_queue` 로 드러나므로 띄우는 사이에 들어오는 요청은 없다.
         if ( settings._backendKind != AsyncIOBackendKind::ThreadPool )
         {
             backend = IAsyncFileIOBackend::createPlatform( *queue, settings._backendKind, settings._maxInFlightCount );
+            if ( backend != nullptr )
+                AsyncFileIOInternal::bindWake( *queue, *backend );
             if ( backend != nullptr && backend->start() == false )
+            {
+                queue->resetWakeDelegate(); // 버리는 백엔드를 가리키지 않게
                 backend.reset();
+            }
             if ( backend == nullptr && settings._backendKind != AsyncIOBackendKind::Auto )
             {
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendKind ) );
@@ -725,18 +732,10 @@ namespace sw
         if ( backend == nullptr )
         {
             backend = IAsyncFileIOBackend::createThreadPool( *queue, settings._threadPoolThreadCount );
+            AsyncFileIOInternal::bindWake( *queue, *backend );
             if ( backend->start() == false )
                 return false;
         }
-
-        IAsyncFileIOBackend* pBackend = backend.get();
-        queue->setWakeDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [pBackend]()
-        {
-            pBackend->wake();
-        } ) );
-        // 백엔드 스레드는 이미 돈다. 띄운 뒤 위 묶기 전에 들어온 요청은 아무도 깨우지 않았다(IOCP 스레드는 완료 포트에서 INFINITE 로 잔다 —
-        // 기동 직후 텍스처 로더 열다섯이 그 요청을 기다리며 멈췄다). 묶은 뒤 한 번 깨워 그 사이 쌓인 것을 꺼내게 한다.
-        pBackend->wake();
         _startedSettings = settings;
         _backend         = std::move( backend );
         _queue           = std::move( queue );

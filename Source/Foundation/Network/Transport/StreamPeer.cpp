@@ -49,11 +49,12 @@ namespace sw
             outPlainBytes.append( pData, static_cast<size_t>( size ) );
             return true;
         }
-        const bool bFed = _tlsSession->feedCiphertext( pData, size );
-        (void)flushCiphertext( transport ); // 핸드셰이크 답 · 세션 표
-        const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
-        (void)flushCiphertext( transport ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
-        return bRead;
+        // 세션이 내놓은 레코드(핸드셰이크 답 · 세션 표 · 모아 둔 평문)를 보내지 못하면 TLS 흐름이 끊긴다 — 버리지 않고 실패로 돌려 주인이 닫게 한다.
+        const bool bFed         = _tlsSession->feedCiphertext( pData, size );
+        const bool bFlushedFeed = flushCiphertext( transport ); // 핸드셰이크 답 · 세션 표
+        const bool bRead        = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
+        const bool bFlushedRead = flushCiphertext( transport ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
+        return bRead && bFlushedFeed && bFlushedRead;
     }
 
     bool StreamPeer::flushHandshake( IStreamTransport& transport )

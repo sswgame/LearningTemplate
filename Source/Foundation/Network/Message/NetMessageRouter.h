@@ -73,8 +73,9 @@ namespace sw
         /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간입니다 — 씬을 읽고 처리기를 다는 동안이다. */
         static constexpr Duration kMissingHandlerHold = Duration::fromSeconds( 10 );
         /**
-         * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한입니다. 넘으면 끊는다.
-         * @details 종류마다 상한을 적을 처리기가 없어 연결마다 칸 하나로 센다. 값은 신뢰 창(`NetRequestLimit::kCommand`)이라 정상 연결은 닿지 않는다.
+         * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한이자 라우터 종류(`NetMessageRange::isRouterKind`) 메시지의 상한입니다.
+         *        넘으면 신뢰 메시지는 끊고 비신뢰는 버린다.
+         * @details 종류마다 상한을 적을 처리기가 없어 연결마다 칸 하나씩(처리기 없는 종류 · 라우터 종류)으로 센다. 값은 신뢰 창(`NetRequestLimit::kCommand`)이라 정상 연결은 닿지 않는다.
          */
         static constexpr uint32 kMissingHandlerMaxPerPoll = 256;
         /** @brief 서버 시계를 알리는 간격(서버 틱)입니다 — 0.1 초. 언리얼 `ServerWorldTimeSecondsUpdateFrequency` 의 기본과 같다. */
@@ -301,7 +302,7 @@ namespace sw
         uint8                                         _arrKindDirection[kKindCount];       ///< 종류마다 맡은 처리기가 적은 방향 비트(`kDirectionToServerBit` · `kDirectionToClientBit`).
         uint16                                        _arrKindMaxPerPoll[kKindCount];      ///< 종류마다 서버 수신 상한(0 이면 세지 않는다)
         uint8                                         _arrKindLimitIndex[kKindCount];      ///< 상한이 있는 종류의 셈 칸 번호
-        vector<uint16>                                _listPollCount;                      ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 1) + 칸 번호], 끝 칸은 처리기 없는 종류). `poll` 마다 0 으로 채운다
+        vector<uint16>                                _listPollCount;                      ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
         int32                                         _limitedKindCount;                   ///< 상한이 있는 종류 수
         NetMessageKindStatsTable                      _kindStats;                          ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound                                    _inbound;                            ///< `poll` 가 다시 쓰는 버퍼.
