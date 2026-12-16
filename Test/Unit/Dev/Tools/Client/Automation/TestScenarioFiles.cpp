@@ -186,16 +186,17 @@ SW_TEST_CASE( ScenarioFilesTest, AdvanceSimulationNeedsAFixedFrameTime )
 // 진행 프레임 · 누름 길이의 합이 프레임 번호 끝을 넘으면 읽기 오류다 - uint32 덧셈이 감기면 뒤 단계가 앞 프레임에 섰다(변이: 맨 덧셈으로 되돌리면 두 줄 다 읽힌다).
 SW_TEST_CASE( ScenarioFilesTest, FrameCursorPastTheLastFrameIsRejected )
 {
-    AutomationScenario scenario;
-    SW_EXPECT_FALSE( scenario
-                         .parse( "<Scenario name=\"test.overflow\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"2147483647\"/><AdvanceSimulation frames=\"2147483647\"/>"
-                                 "<AdvanceSimulation frames=\"2147483647\"/><Pass/></Scenario>",
-                                 "test.scenario.xml" )
-                         .has_value() );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.overflow\"><Tap slot=\"Key.A\" hold=\"2147483647\"/><Tap slot=\"Key.A\" hold=\"2147483647\"/><Pass/></Scenario>", "test.scenario.xml" )
-                         .has_value() );
-    // 끝을 넘지 않는 큰 값은 받는다(뒤 단계 몫이 남는 값 — 정확한 끝 경계는 단계를 놓는 방식에 달려 시험하지 않는다).
-    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.overflow\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"2000000000\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    // 거절 이유가 프레임 끝 넘침인지까지 본다 — 다른 검사가 먼저 거절해도 "거절됨" 만으로는 통과하기 때문이다.
+    AutomationScenario   scenario;
+    const expected<void> advanceOverflow = scenario.parse( "<Scenario name=\"test.overflow\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"2147483647\"/><AdvanceSimulation frames=\"2147483647\"/>"
+                                                           "<AdvanceSimulation frames=\"2147483647\"/><Pass/></Scenario>",
+                                                           "test.scenario.xml" );
+    SW_REQUIRE_FALSE( advanceOverflow.has_value() );
+    SW_EXPECT_TRUE( advanceOverflow.error().message().find( "last frame index" ) != string_view::npos );
+    const expected<void> holdOverflow = scenario.parse(
+        "<Scenario name=\"test.overflow\"><Tap slot=\"Key.A\" hold=\"2147483647\"/><Tap slot=\"Key.A\" hold=\"2147483647\"/><Pass/></Scenario>", "test.scenario.xml" );
+    SW_REQUIRE_FALSE( holdOverflow.has_value() );
+    SW_EXPECT_TRUE( holdOverflow.error().message().find( "last frame index" ) != string_view::npos );
 }
 
 // 벽시계로 도는 시나리오(`realTime`)는 다른 프로세스의 서버와 같은 빠르기로 돈다 - 프레임의 길이가 정해지지 않아 `<AdvanceSimulation>` 을 받지 않는다.

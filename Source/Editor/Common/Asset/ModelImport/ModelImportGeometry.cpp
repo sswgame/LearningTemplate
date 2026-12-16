@@ -201,7 +201,8 @@ namespace sw::editor
                 // 여인수 행렬은 단위 노멀을 |행렬식|^(2/3) 만큼 늘린다(균등 스케일 s 에서 s²). 바탕 노멀은 정규화되므로 차이도 그만큼 나눠 같은 눈금에 둔다.
                 constexpr float32 kNormalScaleExponent = 2.0f / 3.0f;
                 const float32     magnitude            = MathUtil::abs( determinant );
-                return magnitude <= MathUtil::kEpsilon ? float3{} : transformed * ( 1.0f / MathUtil::pow( magnitude, kNormalScaleExponent ) );
+                // 퇴화(행렬식 0 · 비유한)만 거른다 — 작은 균등 스케일(0.01 → 행렬식 1e-6)도 이 식이 되돌리는 대상이라 `kEpsilon` 문턱을 쓰지 않는다.
+                return ( magnitude > 0.0f ) == false ? float3{} : transformed * ( 1.0f / MathUtil::pow( magnitude, kNormalScaleExponent ) );
             }
         }
         return transformed;
