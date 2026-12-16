@@ -26,6 +26,7 @@ namespace sw
         , _decodeFailureCount{}
         , _messageWriter{}
         , _acceptedTypes{ acceptedTypes }
+        , _bracket{}
     {
     }
 
@@ -64,6 +65,7 @@ namespace sw
         _listSnapshot.reset(); // 스냅샷 버퍼는 그대로 남아 다음 연결이 재사용한다
         _inputWindow.reset();  // 새 서버이므로 이전 확인은 이 연결의 것이 아니다
         _renderClock.reset();  // 새 서버의 틱은 이전 서버보다 작을 수 있으므로 첫 스냅샷에서 다시 맞춘다(월드의 시계는 라우터가 되돌린다)
+        _bracket = computeBracket();
     }
 
     void ReplicationClient::onWorldOpened( uint32 generation )
@@ -109,6 +111,7 @@ namespace sw
         std::swap( _listSnapshot.acquire( tick ), _decodeScratch );        // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
         _pWorldClock->observe( tick * _stride );
         _renderClock.observeSample( tick );
+        _bracket = computeBracket(); // 링 버퍼 슬롯이 바뀌었다 — 찾아 둔 구간의 포인터가 밀려난 스냅샷을 가리킬 수 있다
         NetSnapshotAckBody ack;
         ack._tick = tick;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck>( ack ) )
@@ -120,15 +123,24 @@ namespace sw
     {
         if ( _pWorldClock != nullptr )
             _renderClock.follow( *_pWorldClock );
+        _bracket = computeBracket(); // 화면 시각은 여기서만 움직인다(프레임 안에서는 그대로다)
     }
 
     void ReplicationClient::findBracket( const NetSnapshot*& pOutFrom, const NetSnapshot*& pOutTo, NetSampleRatio& outRatio ) const
     {
-        pOutFrom = nullptr;
-        pOutTo   = nullptr;
-        outRatio = NetSampleRatio::makeHeld();
+        // 읽기만 한다 — 구간은 입력(스냅샷 · 화면 시각)이 바뀌는 게임 스레드 자리에서 미리 찾아 둔다. 복제 객체를 읽는 쪽이 여럿이어도(병렬 틱) 쓰지 않는다.
+        pOutFrom = _bracket._pFrom;
+        pOutTo   = _bracket._pTo;
+        outRatio = _bracket._ratio;
+    }
+
+    ReplicationClient::Bracket ReplicationClient::computeBracket() const
+    {
+        Bracket             bracket;
+        const NetSnapshot*& pOutFrom = bracket._pFrom;
+        const NetSnapshot*& pOutTo   = bracket._pTo;
         if ( _listSnapshot.hasNewest() == false )
-            return;
+            return bracket;
         const float64 renderTick = getRenderTick();
         // 렌더 틱 이하의 가장 새 스냅샷과, 렌더 틱보다 큰 가장 오래된 스냅샷을 찾는다. 링 버퍼가 보관하는 틱 범위 안에서만 찾는다.
         const uint32 oldestTick = _listSnapshot.computeOldest();
@@ -147,14 +159,15 @@ namespace sw
         if ( pOutFrom == nullptr )
         {
             pOutFrom = pOutTo; // 렌더 시각이 가진 스냅샷보다 앞서 있으므로 가장 오래된 것을 쓴다
-            return;
+            return bracket;
         }
         if ( pOutTo == nullptr )
         {
             pOutTo = pOutFrom; // 새 스냅샷이 늦으므로 마지막 것에서 멈춘다. 외삽하지 않는다
-            return;
+            return bracket;
         }
-        outRatio = NetSampleRatio::make( pOutFrom->_tick, pOutTo->_tick, renderTick );
+        bracket._ratio = NetSampleRatio::make( pOutFrom->_tick, pOutTo->_tick, renderTick );
+        return bracket;
     }
 
     bool ReplicationClient::findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const

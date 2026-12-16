@@ -143,8 +143,19 @@ namespace sw
         int32 getPendingInputCount() const { return _inputWindow.getPendingCount(); }
 
     private:
+        /** @brief 화면 시각을 사이에 둔 두 스냅샷과 그 사이 비율입니다. 스냅샷 · 화면 시각이 바뀔 때까지 같다. */
+        struct Bracket
+        {
+            const NetSnapshot* _pFrom{ nullptr };
+            const NetSnapshot* _pTo{ nullptr };
+            NetSampleRatio     _ratio{ NetSampleRatio::makeHeld() };
+        };
+
         void resetHistory();
+        /** @brief 화면 시각의 구간입니다. 복제 객체마다 부르므로 스냅샷을 받거나 화면 시각이 움직일 때 찾아 둔 값(`_bracket`)을 읽기만 한다. */
         void findBracket( const NetSnapshot*& pOutFrom, const NetSnapshot*& pOutTo, NetSampleRatio& outRatio ) const;
+        /** @brief 링 버퍼를 뒤에서부터 훑어 구간을 찾습니다(보관한 스냅샷 수만큼). */
+        Bracket computeBracket() const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 복제 객체를 찾습니다. 그 시각에 없으면 false 입니다. */
         [[nodiscard]] bool findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
@@ -160,5 +171,6 @@ namespace sw
         DevCounter                   _decodeFailureCount;
         NetMessageWriter             _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
         NetObjectTypeSet             _acceptedTypes; ///< 스냅샷이 싣는 타입 번호 가운데 받는 것(와이어 경계)
+        Bracket                      _bracket;       ///< 화면 시각의 구간. 스냅샷을 받을 때 · 화면 시각이 움직일 때 · 기록을 비울 때 다시 찾는다
     };
 } // namespace sw

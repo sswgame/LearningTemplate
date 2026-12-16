@@ -2,8 +2,10 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -131,6 +133,7 @@ namespace sw
         : _listEntry{}
         , _listRequest{}
         , _listSentSnapshot{}
+        , _mapTickSnapshot{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -291,27 +294,34 @@ namespace sw
         // 이벤트(순서 없음)와 스냅숏(순서 있음)은 받는 쪽에서 도착 순서가 바뀔 수 있으므로 클라이언트가 번호로 맞춘다.
         vector<Request> listRequest;
         listRequest.swap( _listRequest );
+        // 이번 틱에 미룬 요청이 있는 연결이다. 요청마다 미룬 목록을 훑지 않는다(요청 수의 제곱).
+        unordered_set<int32> uniqueBlockedConnection;
+        const auto           holdBack = [this, &uniqueBlockedConnection]( const Request& request )
+        {
+            _listRequest.push_back( request );
+            uniqueBlockedConnection.insert( request._connectionID );
+        };
         for ( const Request& request : listRequest )
         {
             Entry*                 pEntry     = findEntry( request._netID );
             FractureBaseComponent* pComponent = pEntry != nullptr ? resolve( *pEntry ) : nullptr;
-            const bool             bBlocked   = VectorUtil::containsIf( _listRequest, [&request]( const Request& waiting )
-                          { return waiting._connectionID == request._connectionID; } ); // 이 연결은 이번 틱에 이미 막혔다 — 스냅숏을 헛되이 만들지 않는다
+            const bool             bBlocked   = ContainerUtil::contains( uniqueBlockedConnection, request._connectionID ); // 이 연결은 이번 틱에 이미 막혔다 — 스냅숏을 헛되이 만들지 않는다
             if ( pComponent == nullptr )
             {
                 // 오브젝트가 사라졌다. 묻고 기다리는 클라이언트에는 "없음" 으로 답한다(창이 찼으면 다음 틱).
                 const bool bKeepWaiting = request._bAnswer == SW_TRUE && ( bBlocked || sendUnavailable( request._connectionID, request._netID, 0 ) == false );
                 if ( bKeepWaiting )
-                    _listRequest.push_back( request );
+                    holdBack( request );
                 continue;
             }
             // 간격 안이거나 신뢰 창이 찼으면 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
             const bool bHeldBack = bBlocked || isSnapshotCoolingDown( request, serverTick );
             if ( bHeldBack || sendSnapshot( *pEntry, *pComponent, request ) == false )
-                _listRequest.push_back( request );
+                holdBack( request );
             else
                 recordSnapshotSent( request, serverTick );
         }
+        _mapTickSnapshot.clear(); // 이번 틱에 만든 스냅숏 바이트 — 다음 틱의 상태는 다르다
         for ( Entry& entry : _listEntry )
         {
             FractureBaseComponent* pComponent = resolve( entry );
@@ -375,7 +385,15 @@ namespace sw
         DestructionSnapshotBody body;
         body._netID      = entry._netID;
         body._eventCount = eventCount;
-        component.makeNetworkSnapshot( body._bytes );
+        // 같은 틱에 여러 연결이 같은 오브젝트를 받으면(늦은 참가가 몰릴 때) 스냅숏(최대 64 KB)을 연결마다 다시 만들지 않는다.
+        auto cached = _mapTickSnapshot.find( entry._netID );
+        if ( cached == _mapTickSnapshot.end() )
+        {
+            vector<uint8> bytes;
+            component.makeNetworkSnapshot( bytes );
+            cached = _mapTickSnapshot.emplace( entry._netID, std::move( bytes ) ).first;
+        }
+        body._bytes = cached->second;
         // 상한은 본문 형식(`MaxCount`)이 아니라 머리까지 든 메시지 크기로 본다 — 바이트가 상한 근처면 머리가 넘긴다. 넘는 바이트는 쓰지 않는다(쓰기 실패 오류 대신 아래 오류 하나).
         const bool bFits = body._bytes.size() <= static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) &&
                            _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Snapshot>( body ) && _writer.getByteCount() <= NetConnection::kMaxReliableMessageSize;

@@ -29,6 +29,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -308,16 +309,17 @@ namespace sw
         int32 recordBroadcast( int32 connectedCount, int32 sentCount );
 
     private:
-        vector<Entry>               _listEntry;
-        vector<Request>             _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        vector<SentSnapshot>        _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
-        DestructionReplicationDesc  _settings;
-        DestructionReplicationStats _stats;
-        NetMessageWriter            _writer;
-        INetPeers*                  _pHost;
-        GameObjectManager*          _pManager;
-        float32                     _hashTime;
-        uint32                      _lastTick; ///< 지난 `update` 의 서버 틱
+        vector<Entry>                             _listEntry;
+        vector<Request>                           _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        vector<SentSnapshot>                      _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
+        unordered_map<NetObjectID, vector<uint8>> _mapTickSnapshot;  ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
+        DestructionReplicationDesc                _settings;
+        DestructionReplicationStats               _stats;
+        NetMessageWriter                          _writer;
+        INetPeers*                                _pHost;
+        GameObjectManager*                        _pManager;
+        float32                                   _hashTime;
+        uint32                                    _lastTick; ///< 지난 `update` 의 서버 틱
     };
 } // namespace sw
 
