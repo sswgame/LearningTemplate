@@ -48,6 +48,25 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */
+            [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outListTime )
+            {
+                if ( ModelImportUtil::unpackFloats( pInput, 1, outListTime ) == false )
+                    return false;
+                for ( size_t keyIndex = 0; keyIndex < outListTime.size(); ++keyIndex )
+                {
+                    const float32* pPrevious = keyIndex > 0 ? &outListTime[keyIndex - 1] : nullptr;
+                    if ( ModelImportAnimation::isValidNextKeyTime( pPrevious, outListTime[keyIndex] ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.AnimationKeyTimeInvalid", "glTF 애니메이션 키 %# 의 시각 %# 은 유한하고 0 이상 %# 초 이하이며 앞 키보다 커야 합니다", static_cast<uint32>( keyIndex ),
+                                         outListTime[keyIndex], ModelImportAnimation::kMaxKeyTime.toSecondsFloat32() );
+                        outListTime.clear();
+                        return false;
+                    }
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -90,6 +109,19 @@ namespace sw::editor
         return nullptr;
     }
 
+    bool ModelImportAnimation::isValidNextKeyTime( const float32* pPrevious, float32 time )
+    {
+        const bool bInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= kMaxKeyTime.toSecondsFloat32();
+        return bInRange && ( pPrevious == nullptr || *pPrevious < time );
+    }
+
+    optional<uint32> ModelImportAnimation::tryCountSampleIntervals( float32 sampleSpan )
+    {
+        if ( MathUtil::isFinite( sampleSpan ) == false || sampleSpan > static_cast<float32>( kMaxSampleIntervalCount ) )
+            return {};
+        return MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( sampleSpan ) ) );
+    }
+
     bool ModelImportAnimation::readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel )
     {
         outChannel                 = ChannelData{};
@@ -98,7 +130,7 @@ namespace sw::editor
         if ( sampler.input == nullptr || sampler.output == nullptr )
             return true; // 샘플러가 가리키는 접근자가 없는 채널은 키가 없다(레스트 값을 쓴다)
         // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-        return ModelImportUtil::unpackFloats( sampler.input, 1, outChannel._listTime ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._listValue );
+        return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._listTime ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._listValue );
     }
 
     bool ModelImportAnimation::evaluateChannel( const ChannelData& channel, float32 time, bool bRotation, float32* pOutValue )
@@ -208,10 +240,21 @@ namespace sw::editor
             duration = MathUtil::max( duration, MathUtil::max( findLastTime( joint._translation ), MathUtil::max( findLastTime( joint._rotation ), findLastTime( joint._scale ) ) ) );
         }
 
-        const uint32 intervalCount = duration > 0.0f ? MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( duration * sampleRate - 1e-3f ) ) ) : 0u;
-        outRawClip                 = AnimationRawClip{};
-        outRawClip._sampleCount    = intervalCount + 1;
-        outRawClip._sampleRate     = intervalCount > 0 ? static_cast<float32>( intervalCount ) / duration : sampleRate;
+        uint32 intervalCount = 0;
+        if ( duration > 0.0f )
+        {
+            const optional<uint32> counted = tryCountSampleIntervals( duration * sampleRate - 1e-3f );
+            if ( counted.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "ModelImporter.AnimationTooManySamples", "애니메이션 '%#' 의 길이 %# 초 × 표본율 %# 이 표본 구간 상한 %# 을 넘습니다", animation.name != nullptr ? animation.name : "", duration,
+                                 sampleRate, kMaxSampleIntervalCount );
+                return false;
+            }
+            intervalCount = *counted;
+        }
+        outRawClip              = AnimationRawClip{};
+        outRawClip._sampleCount = intervalCount + 1;
+        outRawClip._sampleRate  = intervalCount > 0 ? static_cast<float32>( intervalCount ) / duration : sampleRate;
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             outRawClip._listTrackName.push_back( skeleton.getBone( boneIndex )._name );
@@ -253,7 +296,7 @@ namespace sw::editor
             data._componentCount = static_cast<uint32>( targetCount );
             data._interpolation  = channel.sampler->interpolation;
             // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
-            if ( ModelImportUtil::unpackFloats( channel.sampler->input, 1, data._listTime ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._listValue ) == false )
+            if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._listTime ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._listValue ) == false )
                 return false;
             const float32 lastTime = findLastTime( data );
             duration               = MathUtil::max( duration, lastTime );
@@ -262,13 +305,21 @@ namespace sw::editor
             if ( data._interpolation == cgltf_interpolation_type_cubic_spline && sampleRate > 0.0f )
             {
                 listTime.clear();
-                const uint32 intervalCount = MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( lastTime * sampleRate ) ) );
-                for ( uint32 sampleIndex = 0; sampleIndex <= intervalCount; ++sampleIndex )
+                const optional<uint32> intervalCount = tryCountSampleIntervals( lastTime * sampleRate );
+                if ( intervalCount.has_value() == false )
                 {
-                    listTime.push_back( lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount ) );
+                    SW_LOG_ERROR_ID( "ModelImporter.AnimationTooManySamples", "애니메이션 '%#' 의 모프 가중치 길이 %# 초 × 표본율 %# 이 표본 구간 상한 %# 을 넘습니다", animation.name != nullptr ? animation.name : "",
+                                     lastTime, sampleRate, kMaxSampleIntervalCount );
+                    return false;
+                }
+                for ( uint32 sampleIndex = 0; sampleIndex <= *intervalCount; ++sampleIndex )
+                {
+                    listTime.push_back( lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( *intervalCount ) );
                 }
             }
-            vector<float32> listValue( targetCount );
+            // 곡선을 낼 타깃(이름이 처음 나온 것)을 먼저 정하고 시각마다 채널을 한 번 평가해 곡선마다 나눠 넣는다. 타깃마다 평가하면 키 수 × 타깃 수 × 타깃 수다.
+            const size_t   firstCurve = outListCurve.size();
+            vector<uint32> listTarget;
             for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
                 const hashed_string name = ModelImportUtil::makeMorphTargetName( &mesh, targetIndex );
@@ -276,12 +327,25 @@ namespace sw::editor
                     continue;
                 AnimationClipCurve curve{};
                 curve._name = name;
-                for ( const float32 time : listTime )
-                {
-                    if ( evaluateChannel( data, time, false, listValue.data() ) )
-                        curve._listKey.push_back( AnimationClipCurveKey{ time, listValue[targetIndex] } );
-                }
                 outListCurve.push_back( std::move( curve ) );
+                listTarget.push_back( static_cast<uint32>( targetIndex ) );
+            }
+            if ( listTarget.empty() )
+                continue;
+            vector<float32> listValue( targetCount );
+            for ( const float32 time : listTime )
+            {
+                // 값이 키 수만큼 없으면 평가가 실패한다. 건너뛰면 키 없는 곡선이 말없이 남는다.
+                if ( evaluateChannel( data, time, false, listValue.data() ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.MorphWeightValuesShort", "애니메이션 '%#' 의 모프 가중치 값 %# 개가 키 %# 개 × 타깃 %# 개에 모자랍니다", animation.name != nullptr ? animation.name : "",
+                                     static_cast<uint32>( data._listValue.size() ), static_cast<uint32>( data._listTime.size() ), static_cast<uint32>( targetCount ) );
+                    return false;
+                }
+                for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
+                {
+                    outListCurve[firstCurve + curveIndex]._listKey.push_back( AnimationClipCurveKey{ time, listValue[listTarget[curveIndex]] } );
+                }
             }
         }
         return true;
@@ -322,7 +386,13 @@ namespace sw::editor
                     return false;
                 }
             }
+            // 형식이 틀린 칸을 건너뛰면 적은 알림 · 곡선이 말없이 빠진다.
             const JSONValue notifies = clipValue.get( "notifies" );
+            if ( clipValue.has( "notifies" ) && notifies.isArray() == false )
+            {
+                SW_LOG_ERROR_ID( "ModelImporter.ClipDataNotifiesNotArray", "클립 데이터 '%#': '%#' 의 notifies 는 배열이어야 합니다", clipDataPath.str(), clipName );
+                return false;
+            }
             for ( size_t notifyIndex = 0; notifies.isArray() && notifyIndex < notifies.size(); ++notifyIndex )
             {
                 const JSONValue notify = notifies.at( notifyIndex );
@@ -337,17 +407,35 @@ namespace sw::editor
                 extra._listNotify.push_back( event );
             }
             const JSONValue curves = clipValue.get( "curves" );
+            if ( clipValue.has( "curves" ) && curves.isObject() == false )
+            {
+                SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurvesNotObject", "클립 데이터 '%#': '%#' 의 curves 는 곡선 이름을 키로 둔 객체여야 합니다", clipDataPath.str(), clipName );
+                return false;
+            }
             for ( const string& curveName : curves.isObject() ? curves.getMemberNames() : vector<string>{} )
             {
                 const JSONValue    keys = curves.get( curveName );
                 AnimationClipCurve curve{};
                 curve._name = hashed_string( curveName );
-                for ( size_t keyIndex = 0; keys.isArray() && keyIndex < keys.size(); ++keyIndex )
+                if ( keys.isArray() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeys", "Clip data '%#': curve '%#' keys must be [time, value] pairs", clipDataPath.c_str(), curveName.c_str() );
+                    return false;
+                }
+                for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
                 {
                     float32 arrKey[2]{};
                     if ( ModelImportAnimationInternal::readFloats( keys.at( keyIndex ), arrKey, 2 ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeys", "Clip data '%#': curve '%#' keys must be [time, value] pairs", clipDataPath.c_str(), curveName.c_str() );
+                        return false;
+                    }
+                    // 곡선 평가는 시각 순서를 믿고 이분 탐색한다. 값도 유한해야 한다.
+                    const float32* pPrevious = curve._listKey.empty() ? nullptr : &curve._listKey.back()._time;
+                    if ( isValidNextKeyTime( pPrevious, arrKey[0] ) == false || MathUtil::isFinite( arrKey[1] ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeyTime", "클립 데이터 '%#': 곡선 '%#' 의 키 %# 은 시각이 0 이상 %# 초 이하로 앞 키보다 크고 값이 유한해야 합니다", clipDataPath.str(), curveName,
+                                         static_cast<uint32>( keyIndex ), kMaxKeyTime.toSecondsFloat32() );
                         return false;
                     }
                     curve._listKey.push_back( AnimationClipCurveKey{ arrKey[0], arrKey[1] } );

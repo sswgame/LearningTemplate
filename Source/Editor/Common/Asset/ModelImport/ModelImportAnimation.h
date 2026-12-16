@@ -4,6 +4,7 @@
  * @note 임포터 내부 전용입니다. 공개 API 는 `ModelImporter.h` 입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -64,7 +65,21 @@ namespace sw::editor
         /** @brief 노드에서 가장 가까운 관절 조상을 관절 슬롯 테이블 기준으로 찾습니다(자기 자신은 제외). */
         static const cgltf_node* findJointAncestorBySlot( const cgltf_node& node, const unordered_map<const cgltf_node*, uint32>& mapJointSlot );
 
-        /** @brief 채널 하나의 키 시각과 값을 접근자 단위로 통째로 읽습니다. 접근자를 읽지 못하면 false 입니다. */
+        /** @brief 키 시각의 상한입니다. 리샘플 · 곡선 길이가 이 값을 넘는 원본은 손상으로 보고 거절한다(큰 시각 하나가 표본 수만큼 할당한다). */
+        static constexpr Duration kMaxKeyTime = Duration::fromSeconds( 3600 );
+        /** @brief 클립 하나의 리샘플 구간 수 상한입니다(관절마다 이만큼 표본을 할당한다). 30 Hz 로 한 시간을 조금 넘는다. */
+        static constexpr uint32 kMaxSampleIntervalCount = 1u << 17;
+
+        /** @brief 키 시각 @p time 이 앞 키 @p pPrevious(첫 키면 nullptr) 뒤에 올 수 있으면 true 입니다. glTF 규칙(유한 · 0 이상 · 순증가)에 `kMaxKeyTime` 상한을 더한다. */
+        [[nodiscard]] static bool isValidNextKeyTime( const float32* pPrevious, float32 time );
+
+        /**
+         * @brief 길이 × 표본율 @p sampleSpan 을 올림한 구간 수입니다(1 이상).
+         * @return 유한하지 않거나 `kMaxSampleIntervalCount` 를 넘으면 빈 값입니다(NaN 이 정수 변환 단언에 닿거나 큰 값이 거대한 할당이 되지 않게 한다).
+         */
+        [[nodiscard]] static optional<uint32> tryCountSampleIntervals( float32 sampleSpan );
+
+        /** @brief 채널 하나의 키 시각과 값을 접근자 단위로 통째로 읽습니다. 접근자를 읽지 못하거나 키 시각이 `isValidNextKeyTime` 을 어기면 false 입니다. */
         [[nodiscard]] static bool readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel );
 
         /**
@@ -81,7 +96,7 @@ namespace sw::editor
 
         /**
          * @brief glTF 애니메이션 하나를 관절마다 균일한 간격으로 다시 샘플링합니다. 샘플 레이트는 길이를 정확히 나누도록 조금 조정합니다(마지막 샘플이 끝 시각이 된다).
-         * @return 채널 접근자를 읽지 못하면 false 입니다.
+         * @return 채널 접근자를 읽지 못하거나 표본 수가 `kMaxSampleIntervalCount` 를 넘으면 false 입니다.
          */
         [[nodiscard]] static bool resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& mapJointBone,
                                                      const vector<BoneTransform>& listRest, const vector<float4x4>& listParentOffset, float32 sampleRate, Duration minimumDuration,
@@ -91,11 +106,14 @@ namespace sw::editor
          * @brief 애니메이션의 모프 가중치 채널(`weights`)을 타깃 이름의 커브로 읽습니다. 커브 이름은 모프 타깃 이름이며, 런타임이 이름으로 유닛의 모프 가중치에 연결합니다.
          * @details 출력은 키마다 타깃 수만큼의 스칼라이다(CUBICSPLINE 은 접선, 값, 접선 셋). 선형과 계단은 키 시각 그대로 읽고, 큐빅은 샘플 레이트로 다시 샘플링한다.
          * @param outDuration 가중치 채널의 마지막 키 시각입니다. 클립 길이의 하한이 됩니다.
-         * @return 채널 접근자를 읽지 못하면 false 입니다.
+         * @return 채널 접근자를 읽지 못하거나, 키 시각이 틀렸거나, 값이 키 수보다 모자라면 false 입니다.
          */
         [[nodiscard]] static bool readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outListCurve, float32& outDuration );
 
-        /** @brief 부가 데이터(`<y>.clips.json`)를 읽습니다. 파일이 없으면 빈 맵으로 true 를 반환하고, 모르는 키나 잘못된 값이 있으면 false 를 반환합니다. */
+        /**
+         * @brief 부가 데이터(`<y>.clips.json`)를 읽습니다. 파일이 없으면 빈 맵으로 true 를 반환하고, 모르는 키나 잘못된 값이 있으면 false 를 반환합니다.
+         * @details 형식이 틀린 칸(배열이 아닌 `notifies` · 객체가 아닌 `curves` · 배열이 아닌 키 목록 · 순증가하지 않는 곡선 시각)도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.
+         */
         [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra );
     };
 } // namespace sw::editor
