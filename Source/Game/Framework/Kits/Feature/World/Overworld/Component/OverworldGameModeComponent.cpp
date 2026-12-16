@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
@@ -179,7 +180,7 @@ namespace sw
     {
         const float32 column = ( worldPosition._x - _mapOrigin._x ) / _tileSize;
         const float32 row    = ( _mapOrigin._y - worldPosition._y ) / _tileSize;
-        return int2{ static_cast<int32>( MathUtil::floor( column ) ), static_cast<int32>( MathUtil::floor( row ) ) };
+        return int2{ GridTopology::floorToCoordinate( column ), GridTopology::floorToCoordinate( row ) };
     }
 
     float3 OverworldGameModeComponent::computeTileCenter( int32 x, int32 y ) const

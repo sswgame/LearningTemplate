@@ -51,7 +51,7 @@ namespace sw
             /** @brief 초를 "m:ss" 로 씁니다(음수는 0 이고, 소수는 올립니다. 카운트다운이 0 에 닿기 전까지 1 을 보여 줍니다). */
             [[nodiscard]] static bool convertSeconds( const UIBindingValue& in, UIBindingValue& outValue )
             {
-                const int64 totalSeconds = static_cast<int64>( MathUtil::ceil( MathUtil::max( 0.0, in.toNumber() ) ) );
+                const int64 totalSeconds = MathUtil::roundToIntClamped<int64>( MathUtil::ceil( MathUtil::max( 0.0, in.toNumber() ) ) );
                 const int64 minutes      = totalSeconds / constant::time::kSecondsPerMinute;
                 const int64 seconds      = totalSeconds % constant::time::kSecondsPerMinute;
                 utf8        arrMinuteText[constant::buffer::kMax32];

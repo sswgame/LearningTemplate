@@ -644,7 +644,7 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
+        const int32 seconds = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
         if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );

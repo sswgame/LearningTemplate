@@ -77,6 +77,11 @@ namespace sw
         };
 
         const Observer* findObserver( int32 connectionID ) const;
+        /**
+         * @brief 바뀐 id 목록이 지난번 줄인 크기의 두 배를 넘으면 겹침을 지웁니다. 거두는 쪽(`collectWokenNetObjects` — 호스트가 있는 서버의 스냅샷)이 없는 동안에도
+         *        목록이 자리 · 연결 사건마다 자라지 않고 서로 다른 id 수의 두 배 안에 묶인다(서로 다른 id 가 끝없이 새로 생기면 그만큼은 는다).
+         */
+        void compactRelevancyChanged();
 
     private:
         NetInterestGrid               _interest;
@@ -85,7 +90,8 @@ namespace sw
         vector<SlotHandle>            _listKeyScratch;
         vector<uint32>                _listEnterScratch;
         vector<uint32>                _listMergeScratch;
-        vector<uint32>                _listUnpositionedIndex; ///< 이번 틱 월드에서 자리를 알리지 않은 복제 객체의 번호(오름차순, `prepareSnapshots`)
-        vector<uint32>                _listRelevancyChanged;  ///< 지난 `collectWokenNetObjects` 뒤 관련 여부가 바뀐 복제 객체 id(겹칠 수 있다)
+        vector<uint32>                _listUnpositionedIndex;      ///< 이번 틱 월드에서 자리를 알리지 않은 복제 객체의 번호(오름차순, `prepareSnapshots`)
+        vector<uint32>                _listRelevancyChanged;       ///< 지난 `collectWokenNetObjects` 뒤 관련 여부가 바뀐 복제 객체 id(겹칠 수 있다)
+        size_t                        _relevancyCountAfterCompact; ///< 지난번 겹침을 지운 뒤의 목록 크기(`compactRelevancyChanged` 의 분할 상환 문턱)
     };
 } // namespace sw

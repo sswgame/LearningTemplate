@@ -412,7 +412,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::damageMonster( float32 baseDamage, const hashed_string& element )
     {
-        const int32 damage = static_cast<int32>( MathUtil::floor( baseDamage * _bestiary.computeMultiplier( _monster.key(), element ) ) );
+        const int32 damage = MathUtil::roundToIntClamped<int32>( MathUtil::floor( baseDamage * _bestiary.computeMultiplier( _monster.key(), element ) ) );
         getSoundQueue().queueEvent( _hitSound );
         if ( DepletingValue::take( _monsterHP, damage )._bDepleted == SW_FALSE )
             return;

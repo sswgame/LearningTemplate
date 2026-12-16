@@ -231,7 +231,7 @@ namespace sw
         _hudViewModel->setLap( MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
         _hudViewModel->setLapCount( director.getTrack().getLapCount() );
         _hudViewModel->setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * KartRaceViewComponentInternal::kSpeedDisplayScale ) );
-        _hudViewModel->setCountdown( static_cast<int32>( MathUtil::ceil( race.getCountdown() ) ) );
+        _hudViewModel->setCountdown( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( race.getCountdown() ) ) );
         _hudViewModel->setCountdownShown( race.getPhase() == MatchPhase::Warmup );
         _hudViewModel->setItemShown( pPlayer->_itemID.empty() == false );
         _hudViewModel->setWrongWayShown( pPlayer->_bWrongWay == SW_TRUE );

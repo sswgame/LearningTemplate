@@ -126,6 +126,16 @@ namespace sw
         // 남는 꼬리만 자른다. `resize` 는 기본 생성을 요구하는데 `NetObjectState` 는 타입 번호 없이 만들 수 없다.
         _listPendingNetObject.erase( _listPendingNetObject.begin() + static_cast<ptrdiff_t>( _pendingNetObjectCount ), _listPendingNetObject.end() );
         VectorUtil::sort( _listPendingNetObject, Ascending<&NetObjectState::_netObjectID>{} );
+        // 같은 id 를 두 번 넣은 틱은 게임의 결함이다. 둘 다 두면 스냅샷 델타가 한 id 에 두 상태를 싣고, 클라이언트는 어느 쪽인지 모른 채 받는다(정렬이 안정하지 않아 틱마다 바뀐다).
+        const size_t uniqueCount = static_cast<size_t>( std::unique( _listPendingNetObject.begin(), _listPendingNetObject.end(), []( const NetObjectState& lhs, const NetObjectState& rhs )
+        { return lhs._netObjectID == rhs._netObjectID; } ) -
+                                                        _listPendingNetObject.begin() );
+        if ( uniqueCount != _listPendingNetObject.size() )
+        {
+            SW_LOG_ERROR_ID( "ReplicationServer.DuplicateNetObject", "ReplicationServer: tick %# set %# replicated object(s) more than once - only one state per id is replicated", _world._tick,
+                             _listPendingNetObject.size() - uniqueCount );
+            _listPendingNetObject.erase( _listPendingNetObject.begin() + static_cast<ptrdiff_t>( uniqueCount ), _listPendingNetObject.end() );
+        }
         // 지난 월드와 둘 다 id 순이라 나란히 걷는다. 종류 · 바이트가 같으면 판을 물려받고, 다르거나 새 복제 객체면 새 판을 받는다.
         vector<NetObjectState>& listOld  = _world._listNetObject; // 다 걸은 뒤 다음 틱의 빈 자리가 된다 — 조각 판 목록을 이어받는다
         size_t                  oldIndex = 0;
@@ -377,12 +387,18 @@ namespace sw
         vector<uint8> listInput;
         if ( popInput( connectionID, tick, listInput, outbExact ) == false )
             return false;
+        ClientState&  client = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
         BitReader     reader( listInput.data(), static_cast<int32>( listInput.size() ) );
         ControlIntent received;
         if ( received.read( reader ) == false )
         {
-            SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
-                               static_cast<int32>( listInput.size() ) );
+            const bool bFirstMalformed = client._malformedIntentCount == 0;
+            if ( bFirstMalformed )
+            {
+                SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
+                                   static_cast<int32>( listInput.size() ) );
+            }
+            rejectMalformedIntent( connectionID, client );
             return false;
         }
         const uint32          claimCount = reader.readVarUint<uint32>();
@@ -399,7 +415,9 @@ namespace sw
         bClaimsOk                    = bClaimsOk && reader.hasFailed() == false;
         if ( bClaimsOk == false )
         {
-            SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
+            if ( client._malformedIntentCount == 0 )
+                SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
+            rejectMalformedIntent( connectionID, client );
             return false;
         }
         // 되풀이한 입력이면 한 번 누름 · 한 번 맞음이 두 번 되지 않게 발동 칸과 주장을 지운다.
@@ -410,7 +428,6 @@ namespace sw
         }
         // 서버 클램프: 보던 시각은 서버의 지금 틱보다 앞일 수 없고, `_maxViewLagTicks` 보다 오래 되감지 않으며, 이 연결이 앞서 본 시각보다 뒤로 가지 않는다(랙 보정 남용을 막는다 — Valve `sv_maxunlag`).
         // 기준은 꺼내는 입력 틱이 아니라 서버 틱이다 — 두 시계는 다르다. 입력 틱으로 자르면 늦게 붙은 클라이언트의 보던 시각이 틱 0 근처로 잘린다.
-        ClientState&  client      = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
         const float64 presentTick = static_cast<float64>( _world._tick );
         const float64 rewindLimit = MathUtil::max( 0.0, presentTick - static_cast<float64>( _settings._maxViewLagTicks ) );
         received.clampViewTicks( MathUtil::min( presentTick, MathUtil::max( rewindLimit, client._viewTick ) ), presentTick );
@@ -420,6 +437,20 @@ namespace sw
         if ( pOutPawnNetObjectID != nullptr )
             *pOutPawnNetObjectID = pawnNetObjectID;
         return true;
+    }
+
+    void ReplicationServer::rejectMalformedIntent( int32 connectionID, ClientState& client )
+    {
+        // 깨진 바이트를 되풀이 입력으로 남기지 않는다. 남기면 새 입력이 올 때까지 틱마다 같은 바이트를 다시 읽고 경고한다.
+        client._lastInput.clear();
+        client._bHasInput = SW_FALSE;
+        ++client._malformedIntentCount;
+        if ( client._malformedIntentCount < kMaxMalformedIntentCount || _pHost == nullptr )
+            return;
+        // 클라이언트의 `sendIntent` 는 깨진 의도를 만들지 않는다. 거듭 오면 결함이거나 조작이라 연결을 끊는다(원격 호출의 검증 실패와 같은 처분).
+        SW_LOG_WARNING_ID( "ReplicationServer.MalformedIntentDisconnect", "ReplicationServer: connection %# sent %# malformed control intents - disconnecting the connection", connectionID,
+                           client._malformedIntentCount );
+        _pHost->disconnect( connectionID, NetLinger::none() );
     }
 
     void ReplicationServer::accumulateInputBudget( float32 elapsedSeconds )

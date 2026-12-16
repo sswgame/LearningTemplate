@@ -649,7 +649,7 @@ namespace sw
         const float64 ratio = range * static_cast<float64>( rules._captureMaxRate ) / static_cast<float64>( result._catchValue );
         const float64 inner = MathUtil::floor( MathUtil::sqrt( MathUtil::floor( MathUtil::sqrt( MathUtil::floor( ratio ) ) ) ) );
         const float64 outer = ( range - 1.0 ) * MathUtil::sqrt( MathUtil::sqrt( range ) );
-        result._shakeChance = static_cast<int32>( MathUtil::floor( outer / MathUtil::max( 1.0, inner ) ) );
+        result._shakeChance = MathUtil::roundToIntClamped<int32>( MathUtil::floor( outer / MathUtil::max( 1.0, inner ) ) );
         int32 passed        = 0;
         for ( int32 check = 0; check < rules._captureShakeCount; ++check )
         {

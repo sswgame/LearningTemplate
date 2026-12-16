@@ -170,7 +170,7 @@ namespace sw
             return;
         // 기반 레벨 진행은 정수 경험치를 쓴다. 소수(초당 타기)는 1이 될 때까지 따로 보관한다.
         const float32 total = _bondXPCarry + amount;
-        const int64   whole = static_cast<int64>( MathUtil::floor( total ) );
+        const int64   whole = MathUtil::roundToIntClamped<int64>( MathUtil::floor( total ) );
         _bondXPCarry        = total - static_cast<float32>( whole );
         if ( whole > 0 && _bond.addXP( _pCatalog->getBondCurve(), whole ) > 0 )
             applyBondLevel( getBondLevel() );

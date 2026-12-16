@@ -44,6 +44,15 @@ namespace sw
 
     ObjectiveMarkerComponent::~ObjectiveMarkerComponent() = default;
 
+    void ObjectiveMarkerComponent::setLabel( string_view label )
+    {
+        _label                     = label;
+        Widget* const     pContent = getContent();
+        TextWidget* const pLabel   = pContent != nullptr ? castTo<TextWidget>( pContent->findDescendant( hashed_string( ObjectiveMarkerComponentInternal::kLabelName ) ) ) : nullptr;
+        if ( pLabel != nullptr )
+            pLabel->setText( _label );
+    }
+
     string_view ObjectiveMarkerComponent::getDefaultDocument( const UIEngineDocuments& documents ) const
     {
         return documents._objectiveMarker;

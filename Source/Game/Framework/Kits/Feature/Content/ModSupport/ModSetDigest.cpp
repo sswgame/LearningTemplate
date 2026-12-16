@@ -3,8 +3,10 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -21,7 +23,7 @@ namespace sw
         Hasher hasher;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hasher.add( entry._id, TextCase::Exact ).add( entry._version.toOrderKey() ).add( entry._contentHash );
+            hasher.add( entry._id, TextCase::Exact ).add( entry._version.toOrderKey() ).add( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) );
         }
         const uint64 hash  = hasher.finish();
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
@@ -102,8 +104,8 @@ namespace sw
         StringBuilder<constant::buffer::kMax1024> text;
         for ( const ModDigestEntry& entry : _listEntry )
         {
-            // 해시는 16 진수 16 자리(소문자)다.
-            text.appendFormat( "%#%#@%##%016llx", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), static_cast<unsigned long long>( entry._contentHash ) );
+            // 해시는 16 진수 64 자리(소문자)다.
+            text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) ) );
         }
         return string( text.view() );
     }
@@ -143,10 +145,12 @@ namespace sw
     bool ModSetDigest::readEntry( string_view idText, string_view versionText, string_view contentHashText, ModDigestEntry& outEntry )
     {
         ModDigestEntry entry;
+        vector<uint8>  listHashByte;
         const bool     bRead = ModManifest::isValidID( idText ) && ModVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
-                           StringUtil::parseUint64( contentHashText, entry._contentHash, 16 );
+                           HexUtil::decodeBytes( contentHashText, listHashByte ) && listHashByte.size() == sizeof( entry._contentHash._arrByte );
         if ( bRead == false )
             return false;
+        Memory::copy( entry._contentHash._arrByte, listHashByte.data(), listHashByte.size() );
         entry._id = string{ idText };
         outEntry  = std::move( entry );
         return true;

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
@@ -97,20 +98,34 @@ namespace sw
         return Ray::intersectSphere( ray, center, radius, maxDistance, distance );
     }
 
-    bool LagCompensationHistory::sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const
+    optional<LagCompensationHistory::FramePair> LagCompensationHistory::findFrames( float64 tick ) const
     {
         if ( _listFrame.hasNewest() == false )
+            return nullopt;
+        const uint32 newestTick = _listFrame.getNewest();
+        const uint32 oldestTick = _listFrame.computeOldest();
+        FramePair    frames;
+        frames._tick     = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
+        frames._lowTick  = static_cast<uint32>( frames._tick ); // 기억 범위(uint32 틱)로 잘랐다
+        frames._highTick = MathUtil::min( newestTick, frames._lowTick + 1u );
+        frames._pLow     = _listFrame.find( frames._lowTick );
+        frames._pHigh    = _listFrame.find( frames._highTick );
+        return frames;
+    }
+
+    bool LagCompensationHistory::sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const
+    {
+        const optional<FramePair> frames = findFrames( tick );
+        if ( frames.has_value() == false )
             return false;
-        const uint32                   newestTick  = _listFrame.getNewest();
-        const uint32                   oldestTick  = _listFrame.computeOldest();
-        const float64                  clamped     = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
-        const uint32                   lowTick     = static_cast<uint32>( clamped );
-        const uint32                   highTick    = MathUtil::min( newestTick, lowTick + 1u );
-        const vector<LagRecord>* const pLow        = _listFrame.find( lowTick );
-        const vector<LagRecord>* const pHigh       = _listFrame.find( highTick );
-        const LagRecord*               pLowRecord  = pLow != nullptr ? findRecord( *pLow, netObjectID ) : nullptr;
-        const LagRecord*               pHighRecord = pHigh != nullptr ? findRecord( *pHigh, netObjectID ) : nullptr;
-        NetSampleRatio                 ratio       = NetSampleRatio::make( lowTick, highTick, clamped );
+        const LagRecord* pLowRecord  = frames->_pLow != nullptr ? findRecord( *frames->_pLow, netObjectID ) : nullptr;
+        const LagRecord* pHighRecord = frames->_pHigh != nullptr ? findRecord( *frames->_pHigh, netObjectID ) : nullptr;
+        return tryInterpolate( *frames, pLowRecord, pHighRecord, outRecord );
+    }
+
+    bool LagCompensationHistory::tryInterpolate( const FramePair& frames, const LagRecord* pLowRecord, const LagRecord* pHighRecord, LagRecord& outRecord )
+    {
+        NetSampleRatio ratio = NetSampleRatio::make( frames._lowTick, frames._highTick, frames._tick );
         if ( ratio.isPresent( pLowRecord != nullptr, pHighRecord != nullptr ) == false )
             return false;
         if ( pLowRecord == nullptr || pHighRecord == nullptr )
@@ -142,10 +157,30 @@ namespace sw
         const vector<LagRecord>* pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
         if ( pNewest == nullptr )
             return;
+        const optional<FramePair> found = findFrames( tick );
+        if ( found.has_value() == false )
+            return;
+        const FramePair& frames = *found;
+        // 앞뒤 프레임을 한 번 색인한다. 몸마다 두 프레임을 훑으면 몸 수의 제곱이다.
+        unordered_map<uint32, const LagRecord*> mapLow;
+        unordered_map<uint32, const LagRecord*> mapHigh;
+        for ( size_t frameIndex = 0; frameIndex < 2; ++frameIndex )
+        {
+            const vector<LagRecord>*                 pFrame = frameIndex == 0 ? frames._pLow : frames._pHigh;
+            unordered_map<uint32, const LagRecord*>& map    = frameIndex == 0 ? mapLow : mapHigh;
+            for ( size_t recordIndex = 0; pFrame != nullptr && recordIndex < pFrame->size(); ++recordIndex )
+            {
+                (void)map.emplace( ( *pFrame )[recordIndex]._netObjectID, &( *pFrame )[recordIndex] ); // 같은 id 가 둘이면 첫째다(`findRecord` 와 같다)
+            }
+        }
         for ( const LagRecord& current : *pNewest )
         {
-            LagRecord past;
-            if ( current._netObjectID != ignoreNetObjectID && sampleAt( tick, current._netObjectID, past ) )
+            if ( current._netObjectID == ignoreNetObjectID )
+                continue;
+            const auto lowIt  = mapLow.find( current._netObjectID );
+            const auto highIt = mapHigh.find( current._netObjectID );
+            LagRecord  past;
+            if ( tryInterpolate( frames, lowIt != mapLow.end() ? lowIt->second : nullptr, highIt != mapHigh.end() ? highIt->second : nullptr, past ) )
                 outListRecord.push_back( std::move( past ) );
         }
     }

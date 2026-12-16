@@ -29,6 +29,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -65,7 +66,7 @@ namespace sw
         PROPERTY()
         uint32 _eventCount{ 0 }; ///< 스냅숏이 담은 이벤트 수 — 다음 이벤트 번호다
         PROPERTY( MaxCount = NetConnection::kMaxReliableMessageSize, Min = 0, Max = 255 )
-        vector<uint8> _bytes{}; ///< `FractureBaseComponent::makeNetworkSnapshot`
+        vector<uint8> _bytes{}; ///< `FractureBaseComponent::makeNetworkSnapshot`. 비면 서버가 보낼 상태가 없다는 답이다(물은 클라이언트가 기다림을 푼다)
     };
 
     /** @brief (이벤트 수, 상태 해시)(서버 → 클라이언트) 본문입니다. */
@@ -268,6 +269,7 @@ namespace sw
         {
             int32       _connectionID{ constant::invalid_index::kInt32 };
             NetObjectID _netID{ 0 };
+            uint8       _bAnswer{ SW_FALSE }; ///< 클라이언트가 물었다 — 기다리므로 보낼 상태가 없어도 "없음" 으로 답한다(늦은 참가 줄은 묻지 않았다)
         };
 
         /** @brief (연결, 오브젝트)에 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. */
@@ -282,12 +284,17 @@ namespace sw
         /** @brief 그 (연결, 오브젝트)에 간격 안에 스냅숏을 보냈으면 true 입니다. */
         bool isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const;
         void recordSnapshotSent( const Request& request, uint32 serverTick );
-        /** @brief 스냅숏 요청을 줄에 넣습니다. 같은 (연결, netID) 가 이미 있으면 넣지 않는다. */
-        void   queueRequest( int32 connectionID, NetObjectID netID );
+        /** @brief 스냅숏 요청을 줄에 넣습니다. 같은 (연결, netID) 가 이미 있으면 넣지 않고, 묻는 요청이면 그 줄을 묻는 요청으로 올린다. */
+        void   queueRequest( int32 connectionID, NetObjectID netID, uint8 bAnswer );
         Entry* findEntry( NetObjectID netID );
         void   sendEvents( Entry& entry, FractureBaseComponent& component, uint32 serverTick );
-        /** @brief 스냅숏 메시지 하나를 보냅니다. 신뢰 창이 찼으면 false 를 반환하고, 호출한 쪽이 요청을 다음 `update` 로 미룹니다. */
-        [[nodiscard]] bool sendSnapshot( Entry& entry, FractureBaseComponent& component, int32 connectionID );
+        /**
+         * @brief 스냅숏 메시지 하나를 보냅니다. 신뢰 창이 찼거나 묻는 요청인데 상태가 아직 서지 않았으면 false 를 반환하고, 호출한 쪽이 요청을 다음 `update` 로 미룹니다.
+         * @details 묻는 요청은 이벤트가 없어도 처음 상태를 보내고, 메시지 상한을 넘는 스냅숏이면 "없음"(`sendUnavailable`)으로 답한다. 기다리는 클라이언트를 답 없이 두지 않는다.
+         */
+        [[nodiscard]] bool sendSnapshot( Entry& entry, FractureBaseComponent& component, const Request& request );
+        /** @brief 이 오브젝트의 상태를 보낼 수 없다는 답(바이트 없는 스냅숏, 이벤트 수 @p eventCount)을 보냅니다. 신뢰 창이 찼으면 false 입니다. */
+        [[nodiscard]] bool sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount );
         void               sendPoses( Entry& entry, FractureBaseComponent& component, uint32 serverTick, float32 elapsedSeconds );
         /**
          * @brief 자세 목록 하나를 메시지 예산(`kPoseMessageBudget`)에서 끊어 보냅니다.
@@ -302,16 +309,17 @@ namespace sw
         int32 recordBroadcast( int32 connectedCount, int32 sentCount );
 
     private:
-        vector<Entry>               _listEntry;
-        vector<Request>             _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        vector<SentSnapshot>        _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
-        DestructionReplicationDesc  _settings;
-        DestructionReplicationStats _stats;
-        NetMessageWriter            _writer;
-        INetPeers*                  _pHost;
-        GameObjectManager*          _pManager;
-        float32                     _hashTime;
-        uint32                      _lastTick; ///< 지난 `update` 의 서버 틱
+        vector<Entry>                             _listEntry;
+        vector<Request>                           _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        vector<SentSnapshot>                      _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
+        unordered_map<NetObjectID, vector<uint8>> _mapTickSnapshot;  ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
+        DestructionReplicationDesc                _settings;
+        DestructionReplicationStats               _stats;
+        NetMessageWriter                          _writer;
+        INetPeers*                                _pHost;
+        GameObjectManager*                        _pManager;
+        float32                                   _hashTime;
+        uint32                                    _lastTick; ///< 지난 `update` 의 서버 틱
     };
 } // namespace sw
 
@@ -396,6 +404,7 @@ namespace sw
             uint32                                  _nextEventIndex{ 0 };
             uint32                                  _skipCount{ 0 };
             uint8                                   _bAwaitingSnapshot{ SW_FALSE };
+            uint8                                   _bRequestPending{ SW_FALSE }; ///< 신뢰 창이 차서 요청을 보내지 못했다 — `update` 가 다시 보낸다
         };
 
         FractureBaseComponent* resolve( const Entry& entry ) const;
@@ -406,7 +415,7 @@ namespace sw
         /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`kMaxFutureEventCount`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
         void        bufferEvent( Entry& entry, const BufferedEvent& received );
         static void applyToComponent( FractureBaseComponent& component, const BufferedEvent& buffered );
-        /** @brief 스냅숏 하나를 적용합니다. */
+        /** @brief 스냅숏 하나를 적용합니다. 바이트가 없으면 서버가 보낼 상태가 없다는 답이라 기다림만 풀고 그 이벤트 수부터 잇는다. */
         void handleSnapshot( Entry& entry, const DestructionSnapshotBody& body );
         /** @brief 사건 · 자세가 실은 서버 틱을 월드의 시계와 그리는 시각에 알립니다. */
         void observeTick( uint32 serverTick );
@@ -415,6 +424,8 @@ namespace sw
         void               compareHashes( Entry& entry, FractureBaseComponent& component );
         void               driveChunks( Entry& entry, FractureBaseComponent& component );
         void               requestSnapshot( Entry& entry );
+        /** @brief 요청 메시지를 보냅니다. 신뢰 창이 차서 보내지 못하면 false 입니다(호스트가 없으면 보낼 곳이 없어 true). */
+        [[nodiscard]] bool sendSnapshotRequest( const Entry& entry );
 
     private:
         vector<Entry>               _listEntry;

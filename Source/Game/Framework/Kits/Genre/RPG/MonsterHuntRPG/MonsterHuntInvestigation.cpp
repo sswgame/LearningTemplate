@@ -198,7 +198,7 @@ namespace sw
     {
         if ( _bClosed != SW_FALSE )
             return MonsterHuntHaggleResult::Closed;
-        const int32 limit = static_cast<int32>( MathUtil::floor( static_cast<float32>( _pContract->_reward ) * _pContract->_limitRatio ) );
+        const int32 limit = MathUtil::roundToIntClamped<int32>( MathUtil::floor( static_cast<float32>( _pContract->_reward ) * _pContract->_limitRatio ) );
         if ( askReward <= _offer || askReward <= limit )
         {
             _finalReward = MathUtil::max( 0, askReward );

@@ -112,7 +112,7 @@ namespace sw
             static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
 
             /** @brief 보이는 정수(소수는 올림)입니다. */
-            static int32 toShown( float32 value ) { return static_cast<int32>( MathUtil::ceil( value ) ); }
+            static int32 toShown( float32 value ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( value ) ); }
         };
     } // namespace
 

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -40,8 +41,8 @@ namespace sw
                     SceneComponent* pScene        = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pScene != nullptr )
                         pScene->setWorldPosition( position );
-                    else
-                        SW_LOG_WARNING_ID( "AbilitySystemComponent.GameplayCuePrefabCould", "Gameplay cue '%#': prefab '%#' could not be spawned", cueDef._cueTag.getString(), cueDef._prefab.c_str() );
+                    else // 같은 큐가 맞을 때마다 나므로 한 번만 남긴다(데이터 결함이라 첫 줄로 충분하다)
+                        SW_LOG_WARNING_ONCE_ID( "AbilitySystemComponent.GameplayCuePrefabCould", "Gameplay cue '%#': prefab '%#' could not be spawned", cueDef._cueTag.getString(), cueDef._prefab.c_str() );
                 }
                 // 재생 id 는 쓰지 않는다(원샷). 빈 소리 칸과 오디오 서비스가 없는 구성(헤드리스)은 GameSound 가 거른다.
                 (void)GameSound::postEvent( cueDef._soundEvent, cueDef._bPositional == SW_TRUE ? optional<float3>{ position } : nullopt );

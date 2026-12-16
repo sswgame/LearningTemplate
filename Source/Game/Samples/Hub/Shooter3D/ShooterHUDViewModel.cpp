@@ -20,7 +20,7 @@ namespace sw
 
     void ShooterHUDViewModel::setHealth( float32 health, float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _health, static_cast<int32>( MathUtil::ceil( MathUtil::max( 0.0f, health ) ) ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _health, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( MathUtil::max( 0.0f, health ) ) ) );
         (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( ratio, 0.0f, 1.0f ) );
     }
 

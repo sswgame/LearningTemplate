@@ -34,7 +34,7 @@ namespace sw
 
     void FightingHUDViewModel::setSecondsRemaining( float32 seconds )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _secondsRemaining, static_cast<int32>( MathUtil::ceil( seconds ) ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _secondsRemaining, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( seconds ) ) );
     }
 
     void FightingHUDViewModel::setMatchWinner( int32 winner )

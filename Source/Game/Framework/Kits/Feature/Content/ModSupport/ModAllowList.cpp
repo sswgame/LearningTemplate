@@ -3,7 +3,9 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -41,6 +43,20 @@ namespace sw
         return true;
     }
 
+    bool ModAllowList::loadFile( const AbsolutePath& path, ModAllowList& outList )
+    {
+        string           text;
+        const ReadResult read = FileUtil::readOptionalTextFile( path, text );
+        if ( read == ReadResult::Missing )
+        {
+            SW_LOG_ERROR_ID( "ModAllowList.Missing", "A dedicated server mounts mods only from its allow list, and '%#' is missing", path.str() );
+            return false;
+        }
+        if ( read == ReadResult::Invalid )
+            return false; // 읽기가 이유를 남겼다
+        return parseXMLText( text, path.str(), outList );
+    }
+
     bool ModAllowList::readMod( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bDefRead] = XMLFields::readProperties<ModAllowEntryDef>( node, context );
@@ -49,7 +65,7 @@ namespace sw
         ModDigestEntry entry;
         if ( ModSetDigest::readEntry( def._id, def._version, def._contentHash, entry ) == false )
         {
-            context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (16 hex digits)" );
+            context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (64 hex digits, SHA-256)" );
             return false;
         }
         if ( VectorUtil::findBy<&ModDigestEntry::_id>( _listEntry, entry._id ) != nullptr )

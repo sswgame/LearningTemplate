@@ -189,7 +189,7 @@ namespace sw
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
         _hudViewModel->setRound( director.getRound() + 1 );
-        _hudViewModel->setTimeLeft( static_cast<int32>( MathUtil::ceil( match.getRemaining() ) ) );
+        _hudViewModel->setTimeLeft( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( match.getRemaining() ) ) );
         _hudViewModel->setRoundScore( director.getPlayerRoundScore() );
         _hudViewModel->setTotal( director.getPlayerTotal() );
         _hudViewModel->setWinScore( director.getSeries().getWinScore() );

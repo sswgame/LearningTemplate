@@ -10,6 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Content/Pack/PackHeader.h"
+
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 
 namespace sw
@@ -19,7 +21,7 @@ namespace sw
     {
         string     _id;
         ModVersion _version;
-        uint64     _contentHash{ 0 }; ///< 마운트한 팩 파일 바이트의 해시(FNV-1a 64) — 같은 판의 다른 내용을 가른다
+        PackDigest _contentHash{}; ///< 마운트한 팩 파일 바이트의 SHA-256 요약(`ModSession::validatePack`) — 같은 판의 다른 내용을 가르고, 허용 목록이 출처를 이것으로 믿는다
     };
 
     /**
@@ -28,7 +30,7 @@ namespace sw
      */
     struct SW_KIT_API ModSetDigest
     {
-        static constexpr size_t kHashTextLength = 16; ///< 내용 해시 글(16 진수 16 자리, `toText` 의 `%016llx`)
+        static constexpr size_t kHashTextLength = static_cast<size_t>( kPackDigestSize ) * 2; ///< 내용 해시 글(소문자 16 진수 64 자리, `HexUtil::encodeBytes`)
         /** @brief 바깥 글(세이브 머리)이 싣는 항목 수 상한입니다. 정책의 `maxModCount` 의 `Max` 와 같은 값이다(그보다 많이 켠 세이브는 없다). */
         static constexpr uint32 kMaxEntryCount = 256;
 
@@ -58,12 +60,12 @@ namespace sw
          */
         [[nodiscard]] bool validateSaveCompatible( const ModSetDigest& saved ) const;
 
-        /** @brief 세이브 · 로그에 적는 글입니다(`id@1.2.3#해시16자리;…`, 빈 구성은 빈 글). `parseText` 의 짝입니다. */
+        /** @brief 세이브 · 로그에 적는 글입니다(`id@1.2.3#해시64자리;…`, 빈 구성은 빈 글). `parseText` 의 짝입니다. */
         string toText() const;
         /** @brief `toText` 의 글을 읽습니다. 꼴이 틀리거나, 항목이 `kMaxEntryCount` 를 넘거나, 같은 id 가 둘이면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] static bool parseText( string_view text, ModSetDigest& outDigest );
         /**
-         * @brief id · 판(`major.minor.patch`) · 내용 해시(16 진수 16 자리) 글로 항목 하나를 읽습니다. 하나라도 틀리면 false 이고 @p outEntry 는 그대로입니다.
+         * @brief id · 판(`major.minor.patch`) · 내용 해시(16 진수 64 자리) 글로 항목 하나를 읽습니다. 하나라도 틀리면 false 이고 @p outEntry 는 그대로입니다.
          * @details 바깥 글을 읽는 두 곳(세이브 머리 `parseText`, 서버 허용 목록 `ModAllowList`)이 함께 쓴다. 이유는 부르는 쪽이 제 문맥으로 남긴다.
          */
         [[nodiscard]] static bool readEntry( string_view idText, string_view versionText, string_view contentHashText, ModDigestEntry& outEntry );

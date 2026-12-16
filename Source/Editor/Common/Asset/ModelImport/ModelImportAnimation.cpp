@@ -208,7 +208,7 @@ namespace sw::editor
             duration = MathUtil::max( duration, MathUtil::max( findLastTime( joint._translation ), MathUtil::max( findLastTime( joint._rotation ), findLastTime( joint._scale ) ) ) );
         }
 
-        const uint32 intervalCount = duration > 0.0f ? MathUtil::max( 1u, static_cast<uint32>( MathUtil::ceil( duration * sampleRate - 1e-3f ) ) ) : 0u;
+        const uint32 intervalCount = duration > 0.0f ? MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( duration * sampleRate - 1e-3f ) ) ) : 0u;
         outRawClip                 = AnimationRawClip{};
         outRawClip._sampleCount    = intervalCount + 1;
         outRawClip._sampleRate     = intervalCount > 0 ? static_cast<float32>( intervalCount ) / duration : sampleRate;
@@ -262,7 +262,7 @@ namespace sw::editor
             if ( data._interpolation == cgltf_interpolation_type_cubic_spline && sampleRate > 0.0f )
             {
                 listTime.clear();
-                const uint32 intervalCount = MathUtil::max( 1u, static_cast<uint32>( MathUtil::ceil( lastTime * sampleRate ) ) );
+                const uint32 intervalCount = MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( lastTime * sampleRate ) ) );
                 for ( uint32 sampleIndex = 0; sampleIndex <= intervalCount; ++sampleIndex )
                 {
                     listTime.push_back( lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount ) );

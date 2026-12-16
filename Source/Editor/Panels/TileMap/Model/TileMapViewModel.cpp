@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
@@ -906,7 +907,7 @@ namespace sw::editor
     {
         if ( cellSize <= 0.0f )
             return int2{ -1, -1 };
-        return int2{ static_cast<int32>( MathUtil::floor( localX / cellSize ) ), static_cast<int32>( MathUtil::floor( localY / cellSize ) ) };
+        return int2{ GridTopology::floorToCoordinate( localX / cellSize ), GridTopology::floorToCoordinate( localY / cellSize ) };
     }
 
     TileCellRange TileMapViewModel::computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height )
@@ -914,10 +915,10 @@ namespace sw::editor
         if ( cellSize <= 0.0f )
             return TileCellRange{};
         TileCellRange range{};
-        range._min._x = MathUtil::clamp( static_cast<int32>( MathUtil::floor( -pan._x / cellSize ) ), 0, width );
-        range._min._y = MathUtil::clamp( static_cast<int32>( MathUtil::floor( -pan._y / cellSize ) ), 0, height );
-        range._max._x = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( canvasSize._x - pan._x ) / cellSize ) ), range._min._x, width );
-        range._max._y = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( canvasSize._y - pan._y ) / cellSize ) ), range._min._y, height );
+        range._min._x = MathUtil::floorToIntClamped<int32>( -pan._x / cellSize, 0, width );
+        range._min._y = MathUtil::floorToIntClamped<int32>( -pan._y / cellSize, 0, height );
+        range._max._x = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( canvasSize._x - pan._x ) / cellSize ), range._min._x, width );
+        range._max._y = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( canvasSize._y - pan._y ) / cellSize ), range._min._y, height );
         return range;
     }
 } // namespace sw::editor

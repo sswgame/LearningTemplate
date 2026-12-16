@@ -126,10 +126,10 @@ namespace sw
         /** @brief 등록한 파괴 오브젝트 하나입니다. */
         struct Entry
         {
-            FractureComponent* _pFracture{ nullptr }; ///< 오브젝트를 지우지 않는 씬이라 포인터를 든다 — 지우는 게임은 `shutdown` 먼저
-            string             _name{};
-            NetObjectID        _netID{ 0 };
-            uint32             _loggedCount{ 0 }; ///< 마지막으로 남긴 사건 수
+            TComponentHandle<FractureComponent> _fracture{}; ///< 플레이 중에 지워질 수 있어 핸들로 든다(복제기 `Entry::_component` 와 같다). 풀리지 않으면 해시 · 로그에서 뺀다
+            string                              _name{};
+            NetObjectID                         _netID{ 0 };
+            uint32                              _loggedCount{ 0 }; ///< 마지막으로 남긴 사건 수
         };
 
         DestructionReplicationServer       _server;

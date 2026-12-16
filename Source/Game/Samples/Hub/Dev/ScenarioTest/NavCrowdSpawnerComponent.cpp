@@ -71,7 +71,7 @@ namespace sw
     {
         const SceneComponent* pScene  = getOwner()->getPrimarySceneComponent();
         const float3          center  = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        const uint32          columns = static_cast<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( _agentCount ) ) ) );
+        const uint32          columns = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( _agentCount ) ) ) );
         const float32         spacing = columns > 0 ? ( 2.0f * _halfExtent ) / static_cast<float32>( columns ) : 0.0f;
         for ( uint32 index = 0; index < _agentCount; ++index )
         {

@@ -257,7 +257,7 @@ namespace sw
                 if ( ( startPosition - endPosition ).dot( endTangent ) < 0.0f )
                     SW_LOG_WARNING_ID( "CoasterTrack.CoasterLayoutEndsM", "Coaster layout ends %# m past its station - the closing connector folds back; end the layout behind the station", gap );
                 const float32 tangentScale = gap * 1.2f;
-                const uint32  segmentCount = static_cast<uint32>( MathUtil::ceil( gap * 1.6f / kSampleSpacing ) ) + 1u;
+                const uint32  segmentCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( gap * 1.6f / kSampleSpacing ) ) + 1u;
                 for ( uint32 segmentIndex = 1; segmentIndex < segmentCount; ++segmentIndex )
                 {
                     const float32 u        = static_cast<float32>( segmentIndex ) / static_cast<float32>( segmentCount );
@@ -293,7 +293,7 @@ namespace sw
 
         // 경사가 있으면 실제 곡선이 길다. 간격이 넓어지지 않게 높이만큼 점을 더 둔다.
         const float32 estimatedLength = horizontalLength + MathUtil::abs( height ) * 1.6f;
-        const uint32  stepCount       = static_cast<uint32>( MathUtil::ceil( estimatedLength / kSampleSpacing ) );
+        const uint32  stepCount       = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( estimatedLength / kSampleSpacing ) );
         const float3  start           = _position;
         const float3  forward         = computeForward();
         for ( uint32 stepIndex = 1; stepIndex <= stepCount; ++stepIndex )
@@ -327,7 +327,7 @@ namespace sw
         const float3  start        = _position;
         const float32 startHeading = _heading;
         const float3  center       = start + CoasterTrackInternal::getRightOf( startHeading ) * ( radius * directionSign );
-        const uint32  stepCount    = static_cast<uint32>( MathUtil::ceil( ( radius * totalAngle + MathUtil::abs( rise ) ) / kSampleSpacing ) );
+        const uint32  stepCount    = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( ( radius * totalAngle + MathUtil::abs( rise ) ) / kSampleSpacing ) );
 
         for ( uint32 stepIndex = 1; stepIndex <= stepCount; ++stepIndex )
         {
@@ -360,7 +360,7 @@ namespace sw
         const float3  right        = CoasterTrackInternal::getRightOf( _heading );
         const float3  worldUp{ 0.0f, 1.0f, 0.0f };
         const float32 fullTurn  = 2.0f * MathUtil::kPi;
-        const uint32  stepCount = static_cast<uint32>( MathUtil::ceil( fullTurn * radius * 1.1f / kSampleSpacing ) ) * 2u; // 적분 간격이다. 점은 이보다 성기게 둔다
+        const uint32  stepCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( fullTurn * radius * 1.1f / kSampleSpacing ) ) * 2u; // 적분 간격이다. 점은 이보다 성기게 둔다
         const float32 stepAngle = fullTurn / static_cast<float32>( stepCount );
 
         float32 along  = 0.0f; // 앞으로 간 거리

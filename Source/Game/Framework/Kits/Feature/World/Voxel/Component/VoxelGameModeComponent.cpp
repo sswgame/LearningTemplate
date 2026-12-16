@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/GameObject/DerivedKey.h"
@@ -173,8 +174,8 @@ namespace sw
         if ( pPlayer != nullptr && pPlayer->isBodyPlaced() )
         {
             const float3& position = pPlayer->getBody().getPosition();
-            _centerChunkX          = VoxelWorld::toChunkCoord( static_cast<int32>( MathUtil::floor( position._x ) ) );
-            _centerChunkZ          = VoxelWorld::toChunkCoord( static_cast<int32>( MathUtil::floor( position._z ) ) );
+            _centerChunkX          = VoxelWorld::toChunkCoord( GridTopology::floorToCoordinate( position._x ) );
+            _centerChunkZ          = VoxelWorld::toChunkCoord( GridTopology::floorToCoordinate( position._z ) );
         }
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _chunkLoadsPerFrame ); // 바뀐 수는 쓰지 않는다 — 뷰는 올라온 청크를 직접 본다
     }

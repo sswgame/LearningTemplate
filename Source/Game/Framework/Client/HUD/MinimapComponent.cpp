@@ -181,13 +181,22 @@ namespace sw
             return; // 화면이 아직 없거나(로드 중) UI 시스템이 없다(헤드리스)
         const float2 size      = pPanel->getGeometry()._size;
         uint32       usedCount = 0;
+        // 따라가는 대상 · 그 자리 · 시선은 표시마다 같다 — 표시마다 대상을 다시 찾고 폰 컴포넌트를 묻지 않는다(`computeMarkerPlacement` 와 같은 값).
+        const GameObject* const     pFollowed = findFollowTarget();
+        const SceneComponent* const pRoot     = pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr;
+        const float3                center    = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
+        const float32               yaw       = computeYaw();
         for ( const MinimapMarkerComponent* pMarker : context.getManager().getComponentRegistry().getAll<MinimapMarkerComponent>() )
         {
             const GameObject* pObject = pMarker->getOwner();
             const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActive() && pObject != nullptr && pObject->isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
-            const MinimapPlacement placement = computeMarkerPlacement( *pMarker );
+            const SceneComponent* const pTarget = pObject->getPrimarySceneComponent();
+            MinimapPlacement            placement;
+            placement._bInRange = SW_FALSE;
+            if ( pRoot != nullptr && pTarget != nullptr )
+                placement = computePlacement( center, yaw, _range, float2{ 1.0f, 1.0f }, pTarget->getWorldPosition() );
             if ( placement._bInRange == SW_FALSE && pMarker->isClampedToEdge() == false )
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();

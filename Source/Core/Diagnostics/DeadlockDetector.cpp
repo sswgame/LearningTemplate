@@ -20,6 +20,9 @@ namespace sw
             static void recordSharedAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAttempt( pLock ); }
             static void recordSharedAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAcquired( pLock ); }
             static void recordSharedReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockReleased( pLock ); }
+
+            /** @brief 대기 사슬을 따라 내려갈 스레드 수 상한입니다. 탐색은 잠금을 잡으려는 스레드의 스택에서 재귀하므로 스레드 수만큼 깊어지면 스택이 넘친다. */
+            static constexpr size_t kMaxWaitChainDepth = 256;
         };
     } // namespace
 
@@ -238,6 +241,9 @@ namespace sw
             const auto stateIt = _mapThreadState.find( ownerThread );
             if ( stateIt == _mapThreadState.end() || stateIt->second._pWaitingLock == nullptr )
                 continue; // 이 주인은 다른 락을 기다리지 않는다 — 언젠가 푼다
+            // shortcut: 상한보다 긴 사슬 끝의 사이클은 보고하지 않는다. 스레드 수백이 한 줄로 막히는 실행이 생기면 반복 탐색으로 바꾼다.
+            if ( inoutPath.size() >= DeadlockDetectorInternal::kMaxWaitChainDepth )
+                continue;
 
             inoutPath.push_back( ownerThread );
             if ( findCycle( startThreadID, stateIt->second._pWaitingLock, stateIt->second._waitingAccess, inoutPath ) )

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildInputComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -158,7 +159,7 @@ namespace sw
         float3                               point{};
         if ( inputMap.findCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;
-        _cursorTile   = int2{ static_cast<int32>( MathUtil::floor( point._x ) ), static_cast<int32>( MathUtil::floor( point._z ) ) };
+        _cursorTile   = int2{ GridTopology::floorToCoordinate( point._x ), GridTopology::floorToCoordinate( point._z ) };
         _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;
 
         const CityBuildingDef* const pDef = findSelectedBuilding( director );

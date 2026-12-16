@@ -137,6 +137,24 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 1 ) > first );
 }
 
+/**
+ * @brief [NetSnapshotRevisionTest] 한 틱에 같은 id 를 두 번 넣으면 오류를 남기고 그 id 는 월드에 하나만 남는다
+ * @details 음성 대조: 겹침을 보지 않으면 월드 목록에 같은 id 가 둘 남아 개수 기대가 진다.
+ */
+SW_TEST_CASE( NetSnapshotRevisionTest, DuplicateNetObjectIDKeepsOneState )
+{
+    static constexpr NetObjectTypeID kFirst = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+    ReplicationServer                server;
+    SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
+    server.beginTick( 1 );
+    server.setNetObject( 7, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 10, 8 ) );
+    server.setNetObject( 7, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 20, 8 ) );
+    server.setNetObject( 8, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
+    SW_EXPECT_LOG( "ReplicationServer.DuplicateNetObject" );
+    server.endTick();
+    SW_EXPECT_EQUAL( size_t{ 2 }, server.getWorldSnapshot()._listNetObject.size() );
+}
+
 /** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 복제 객체만 싣고, 기록은 (복제 객체, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
 {

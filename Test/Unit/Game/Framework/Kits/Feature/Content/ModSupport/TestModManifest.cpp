@@ -20,6 +20,15 @@ namespace
 {
     struct TestModManifestInternal
     {
+        /** @brief 끝 두 바이트가 @p value 인 내용 요약입니다(`0xABCD` 의 글은 `000…000abcd`, 64 자리). */
+        static PackDigest makeDigest( uint16 value )
+        {
+            PackDigest digest;
+            digest._arrByte[kPackDigestSize - 2] = static_cast<uint8>( value >> 8 );
+            digest._arrByte[kPackDigestSize - 1] = static_cast<uint8>( value & 0xFFu );
+            return digest;
+        }
+
         static ModSupportSettings makeSettings()
         {
             ModSupportSettings settings;
@@ -266,13 +275,13 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_EQUAL( 0x1234u, empty.foldWireVersion( 0x1234u ) ); // 모드 없는 실행의 와이어 버전은 그대로다
 
     const ModSetDigest one   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 0xABCDu }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest again = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 0xABCDu }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest other = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 0xABCEu }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
     } );
     SW_EXPECT_EQUAL( one._configHash, again._configHash );
     SW_EXPECT_TRUE( one._configHash != other._configHash ); // 같은 판의 다른 내용
@@ -283,11 +292,13 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_EQUAL( string( "mod 'lantern' 1.0.0 is only here" ), one.describeDifference( empty ) );
 
     ModSetDigest parsed;
-    SW_EXPECT_EQUAL( string( "lantern@1.0.0#000000000000abcd" ), one.toText() );
+    SW_EXPECT_EQUAL( string( "lantern@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd" ), one.toText() );
     SW_REQUIRE_TRUE( ModSetDigest::parseText( one.toText(), parsed ) );
     SW_EXPECT_EQUAL( one._configHash, parsed._configHash );
     SW_EXPECT_LOG( "ModSetDigest.BadText" );
-    SW_EXPECT_FALSE( ModSetDigest::parseText( "../x@1.0.0#000000000000abcd", parsed ) );
+    SW_EXPECT_FALSE( ModSetDigest::parseText( "../x@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd", parsed ) );
+    SW_EXPECT_LOG( "ModSetDigest.BadText" );
+    SW_EXPECT_FALSE( ModSetDigest::parseText( "lantern@1.0.0#000000000000abcd", parsed ) ); // 예전 FNV-1a 64 글(16 자리)은 받지 않는다
 }
 
 // 세이브 머리의 구성 글은 바깥 입력이다 — 같은 id 가 둘이거나 항목이 상한을 넘으면 거절한다(허용 목록 읽기와 같은 기준).
@@ -295,12 +306,13 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
 {
     ModSetDigest parsed;
     SW_EXPECT_LOG( "ModSetDigest.DuplicateID" );
-    SW_EXPECT_FALSE( ModSetDigest::parseText( "lantern@1.0.0#000000000000abcd;lantern@2.0.0#000000000000abcd", parsed ) );
+    SW_EXPECT_FALSE( ModSetDigest::parseText(
+        "lantern@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd;lantern@2.0.0#000000000000000000000000000000000000000000000000000000000000abcd", parsed ) );
 
     string many;
     for ( uint32 index = 0; index <= ModSetDigest::kMaxEntryCount; ++index )
     {
-        many += many.empty() ? "m@1.0.0#000000000000abcd" : ";m@1.0.0#000000000000abcd";
+        many += many.empty() ? "m@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd" : ";m@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd";
     }
     SW_EXPECT_LOG( "ModSetDigest.TooManyEntries" );
     SW_EXPECT_FALSE( ModSetDigest::parseText( many, parsed ) );
@@ -311,15 +323,15 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
 SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 {
     const ModSetDigest saved   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 1u }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
     } );
     const ModSetDigest none    = ModSetDigest::make( {} );
     const ModSetDigest more    = ModSetDigest::make( {
-        ModDigestEntry{"lantern", ModVersion{ 1, 0, 0 }, 2u},
-        ModDigestEntry{  "extra", ModVersion{ 1, 0, 0 }, 3u}
+        ModDigestEntry{"lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 2 )},
+        ModDigestEntry{  "extra", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 3 )}
     } );
     const ModSetDigest updated = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 2, 0, 0 }, 1u }
+        ModDigestEntry{ "lantern", ModVersion{ 2, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
     } );
     SW_EXPECT_TRUE( none.validateSaveCompatible( none ) ); // 모드 없는 세이브 · 실행은 그대로다
     SW_EXPECT_TRUE( more.validateSaveCompatible( saved ) );
@@ -332,26 +344,29 @@ SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 SW_TEST_CASE( ModAllowListTest, AllowsOnlyListedContent )
 {
     ModAllowList list;
-    SW_REQUIRE_TRUE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000abcd"/></ModAllowList>)", "test", list ) );
+    SW_REQUIRE_TRUE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 0xABCDu }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {} ) ) );
     SW_EXPECT_LOG( "ModAllowList.Mismatch" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, 0xABCEu }
+        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.NotAllowed" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "cheat", ModVersion{ 1, 0, 0 }, 0xABCDu }
+        ModDigestEntry{ "cheat", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.BadEntry" );
     SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_LOG( "XMLFields.UnknownField" ); // 운영자가 손으로 쓰는 파일이다 — 오타 속성이 조용히 지나가지 않는다
-    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000abcd" conentHash="0"/></ModAllowList>)", "test", list ) );
+    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd" conentHash="0"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_LOG( "ModAllowList.DuplicateID" );
     SW_EXPECT_FALSE( ModAllowList::parseXMLText(
-        R"(<ModAllowList><Mod id="a" version="1.0.0" contentHash="000000000000abcd"/><Mod id="a" version="1.0.1" contentHash="000000000000abcd"/></ModAllowList>)", "test", list ) );
+        R"(<ModAllowList><Mod id="a" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/><Mod id="a" version="1.0.1" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)",
+        "test", list ) );
+    SW_EXPECT_LOG( "ModAllowList.BadEntry" ); // 예전 FNV-1a 64 값(16 자리)은 받지 않는다 — 운영자가 SHA-256 으로 다시 적는다
+    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000abcd"/></ModAllowList>)", "test", list ) );
 }
 
 SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )

@@ -449,7 +449,7 @@ namespace sw::editor
 
     int32 MeshModifier::getInt( uint32 paramIndex ) const
     {
-        return static_cast<int32>( MathUtil::floor( _listParamValue[paramIndex]._value._x + 0.5f ) );
+        return MathUtil::roundToIntClamped<int32>( MathUtil::floor( _listParamValue[paramIndex]._value._x + 0.5f ) );
     }
 
     uint32 MeshModifier::getAxisIndex( uint32 paramIndex ) const

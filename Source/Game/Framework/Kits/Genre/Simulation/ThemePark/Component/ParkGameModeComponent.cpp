@@ -193,8 +193,8 @@ namespace sw
         }
         const float32 margin = Internal::kWalkGridMargin + _settings._wanderRadius;
         const float3  origin{ minimum._x - margin, _settings._gatePosition._y, minimum._z - margin };
-        const int32   width  = static_cast<int32>( MathUtil::ceil( ( maximum._x + margin - origin._x ) / _walkCellSize ) );
-        const int32   height = static_cast<int32>( MathUtil::ceil( ( maximum._z + margin - origin._z ) / _walkCellSize ) );
+        const int32   width  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maximum._x + margin - origin._x ) / _walkCellSize ) );
+        const int32   height = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maximum._z + margin - origin._z ) / _walkCellSize ) );
         if ( _walkGrid.initialize( width, height, _walkCellSize, origin ) == false )
             return false; // 까닭은 격자가 남겼다
         for ( const RidePlacement& placement : _listPlacement )

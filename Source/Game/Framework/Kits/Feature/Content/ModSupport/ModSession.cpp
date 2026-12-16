@@ -11,6 +11,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -23,7 +24,6 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
 #include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
@@ -37,6 +37,8 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {
@@ -55,7 +57,8 @@ namespace sw
              * @brief 모드 팩 색인(`assetindex.xml`)이 모드 자기 에셋만 담는지 봅니다 — 경로는 `mods/<id>/` 아래 팩에 든 파일이고, GUID 는 이미 풀리는 것(기본 · 다른 모드)이 아니어야 한다.
              * @details 색인은 GUID → 경로를 바꾸므로, 검사 없이 받으면 모드가 밝히지 않은 덮어쓰기(`<Override>` 밖)로 기본 에셋을 자기 파일로 돌릴 수 있다.
              */
-            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath )
+            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
+                                              vector<string>& outListClaimedGUID )
             {
                 vector<uint8> bytes;
                 if ( reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), bytes ) == false )
@@ -82,6 +85,18 @@ namespace sw
                                          packPath, entry._path );
                         return false;
                     }
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( entry._guid ) );
+                }
+                // 정체성 넘김(`from` → `to`)도 GUID 를 차지한다. 이미 풀리는 GUID 를 넘기면 밝히지 않은 덮어쓰기다.
+                for ( const AssetIdentityRedirect& redirect : index->_listRedirect )
+                {
+                    if ( AssetIndex::resolve( redirect._from ).has_value() )
+                    {
+                        SW_LOG_ERROR_ID( "ModSession.IndexRedirectsAsset", "Mod pack '%#': index forwards the known GUID '%#' - a mod replaces an existing asset only by a declared <Override>",
+                                         packPath, redirect._from.toString() );
+                        return false;
+                    }
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( redirect._from ) );
                 }
                 return true;
             }
@@ -139,6 +154,36 @@ namespace sw
                     }
                 }
                 return true;
+            }
+
+            /** @brief 내용 요약이 팩 파일을 나눠 읽는 조각 크기입니다. 요약의 정의에 든다 — 바꾸면 모든 허용 목록의 값이 바뀐다. */
+            static constexpr uint64 kDigestChunkBytes = static_cast<uint64>( constant::memory::kBytesPerMegabyte );
+
+            /**
+             * @brief 팩 파일 @p packPath(@p fileSize 바이트)의 내용 요약 = SHA-256( 조각마다 SHA-256 을 차례로 이은 바이트 )입니다(BitTorrent 조각 해시 목록과 같은 꼴).
+             * @details 허용 목록이 출처를 이 값으로 믿으므로 골라 만든 충돌이 없는 해시여야 한다(FNV-1a 64 는 같은 값의 다른 팩을 만들 수 있다). 보안 제공자의 SHA-256 은
+             *          한 버퍼만 받아 조각 요약을 다시 요약한다 — 팩을 한 벡터로 들지 않는다. 제공자가 없거나 읽기 · 요약이 지면 false 다(약한 해시로 물러서지 않는다).
+             */
+            [[nodiscard]] static bool tryComputePackDigest( const AbsolutePath& packPath, uint64 fileSize, PackDigest& outDigest )
+            {
+                INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+                if ( pProvider == nullptr )
+                    return false;
+                vector<uint8> chunk;
+                vector<uint8> listChunkDigest;
+                for ( uint64 offset = 0; offset < fileSize; offset += kDigestChunkBytes )
+                {
+                    const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
+                    PackDigest   chunkDigest;
+                    const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
+                                         pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
+                    if ( bHashed == false )
+                        return false;
+                    listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
+                }
+                // 조각 요약 목록은 1 MiB 마다 32 바이트라 int32 를 넘으려면 팩이 64 TiB 를 넘어야 한다(크기 상한 `_maxPackBytes` 가 먼저 막는다).
+                return listChunkDigest.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
+                       pProvider->computeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
             /** @brief 쉼표 목록을 id 로 가릅니다(앞뒤 공백을 떼고 빈 칸은 버린다). 형식 검사는 `loadManifests` 가 한다. */
@@ -263,6 +308,15 @@ namespace sw
             return false;
         request._installFolder = getInstallFolder();
         request._buildFolder   = ProcessRoots::get()._saved.join( ModSessionInternal::kInstallFolderName );
+        // 클라이언트 코드가 없는 빌드가 전용 서버다. 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
+        request._role = build::kWithClientCode ? ModSessionRole::Local : ModSessionRole::DedicatedServer;
+        ModAllowList allowList;
+        if ( request._role == ModSessionRole::DedicatedServer )
+        {
+            if ( ModAllowList::loadFile( request._installFolder.join( ModAllowList::kFileName ), allowList ) == false )
+                return false;
+            request._pAllowList = &allowList;
+        }
         return apply( token, request, settings );
     }
 
@@ -277,6 +331,11 @@ namespace sw
         _bApplied = 1;
         if ( request._listEnabledID.empty() )
             return true;
+        if ( request._role == ModSessionRole::DedicatedServer && request._pAllowList == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ModSession.NoAllowList", "A dedicated server mounts mods only from an allow list (%#), and none was given", ModAllowList::kFileName );
+            return false;
+        }
 
         vector<ModManifest> listManifest;
         vector<size_t>      listOrder;
@@ -286,15 +345,27 @@ namespace sw
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
         vector<AbsolutePath>   listPackPath;
         vector<ModDigestEntry> listEntry;
+        // 검사는 마운트 전이라 `AssetIndex::resolve` 가 다른 모드의 GUID 를 보지 못한다. 두 모드가 같은 GUID 를 차지하면 색인을 다시 지을 때 뒤 팩이 말없이 이긴다.
+        unordered_set<string> uniqueClaimedGUID;
         for ( const size_t manifestIndex : listOrder )
         {
             const ModManifest& manifest = listManifest[manifestIndex];
             AbsolutePath       packPath;
             ModDigestEntry     entry;
-            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash ) == false )
+            vector<string>     listClaimedGUID;
+            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash, listClaimedGUID ) == false )
             {
                 release();
                 return false;
+            }
+            for ( const string& guid : listClaimedGUID )
+            {
+                if ( uniqueClaimedGUID.insert( guid ).second == false )
+                {
+                    SW_LOG_ERROR_ID( "ModSession.GUIDClaimedTwice", "Mod '%#' claims asset GUID '%#', which another enabled mod already claims", manifest._id, guid );
+                    release();
+                    return false;
+                }
             }
             entry._id      = manifest._id;
             entry._version = manifest._version;
@@ -545,13 +616,17 @@ namespace sw
         PackStorageSettings storage;
         const bool          bBuilt = storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, builtPath, settings, storage );
         if ( bBuilt == false )
+        {
+            // 팩 쓰기는 임시에 써서 바꿔 끼우지만, 바꿔 끼운 뒤의 압축 다시 쓰기 · 요약이 지면 다 쓴 팩이 이 세션 목록 밖에 남는다(release 가 지우지 못한다).
+            (void)FileUtil::tryRemoveFile( builtPath );
             return false;
+        }
         _listBuiltPackPath.push_back( builtPath );
         outPackPath = builtPath;
         return true;
     }
 
-    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash )
+    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash, vector<string>& outListClaimedGUID )
     {
         FileStat packStat{};
         if ( FileUtil::getFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
@@ -559,14 +634,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.PackTooLarge", "Mod pack '%#' is unreadable or larger than %# bytes", packPath.str(), settings._maxPackBytes );
             return false;
         }
-        // 내용 해시는 팩을 조각으로 읽어 센다(원시 바이트의 FNV-1a 64 — 허용 목록의 `contentHash` 와 같은 값). 팩을 한 벡터로 들지 않는다.
-        const expected<uint64> packHash = ContentHash::computeFileStream( packPath );
-        if ( packHash.has_value() == false )
+        if ( ModSessionInternal::tryComputePackDigest( packPath, packStat._sizeBytes, outContentHash ) == false )
         {
-            SW_LOG_ERROR_ID( "ModSession.CannotReadPack", "Mod pack '%#' could not be read", packPath.str() );
+            SW_LOG_ERROR_ID( "ModSession.CannotReadPack", "Mod pack '%#' could not be read or digested (SHA-256 needs the security provider)", packPath.str() );
             return false;
         }
-        outContentHash = *packHash;
 
         PackReader reader;
         if ( reader.open( packPath ) == false )
@@ -628,7 +700,7 @@ namespace sw
             }
             if ( entryPath == AssetPackIndex::kFileName )
             {
-                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath ) == false )
+                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath, outListClaimedGUID ) == false )
                     return false;
                 continue;
             }

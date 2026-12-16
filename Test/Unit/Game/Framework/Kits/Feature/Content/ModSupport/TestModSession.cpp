@@ -26,7 +26,10 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
@@ -197,9 +200,20 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) );
         allowList._listEntry = session.getDigest()._listEntry; // 운영자가 이 내용을 허락한다
     }
+    // 내용 요약은 팩 파일 1 MiB 조각마다의 SHA-256 을 이어 다시 SHA-256 한 값이다(이 팩은 조각 하나다). 운영자가 서버 밖에서 같은 값을 셀 수 있다.
+    INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+    SW_REQUIRE_NOT_NULL( pProvider );
+    vector<uint8> packBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( modDir.join( ModPackBuilder::kPackFileName ), packBytes ).has_value() );
+    PackDigest chunkDigest;
+    PackDigest expectedDigest;
+    SW_REQUIRE_TRUE( pProvider->computeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._arrByte ) );
+    SW_REQUIRE_TRUE( pProvider->computeSHA256( chunkDigest._arrByte, static_cast<int32>( kPackDigestSize ), expectedDigest._arrByte ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._listEntry.size() );
+    SW_EXPECT_TRUE( allowList._listEntry[0]._contentHash == expectedDigest );
 
     // 서버: 허용 목록과 다른 내용은 올리지 않는다.
-    allowList._listEntry[0]._contentHash ^= 1u;
+    allowList._listEntry[0]._contentHash._arrByte[0] ^= 1u;
     ModSessionRequest serverRequest = request;
     serverRequest._pAllowList       = &allowList;
     ModSession server( assets );
@@ -207,6 +221,32 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     SW_EXPECT_FALSE( server.apply( ContentPreparationTestAccess::getToken(), serverRequest, Internal::makeSettings() ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
+}
+
+/**
+ * @brief [ModSessionTest] 전용 서버는 허용 목록 없이 모드를 올리지 않는다. 목록 파일이 없으면 읽기부터 진다.
+ * @details 음성 대조: `apply` 가 전용 서버의 빈 목록을 "목록 없음 = 모두 허락" 으로 지나가면 첫 적용이 붙어 진다.
+ */
+SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
+    const AbsolutePath root    = test::makeScratchPath( "ModServerRoot" );
+    ModSessionRequest  request = Internal::makeRequest( root, { "lantern" } );
+    SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
+    request._role = ModSessionRole::DedicatedServer;
+
+    AssetManager& assets = engine::getSubsystem<AssetManager>();
+    ModSession    session( assets );
+    SW_EXPECT_LOG( "ModSession.NoAllowList" );
+    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
+
+    ModAllowList allowList;
+    SW_EXPECT_LOG( "ModAllowList.Missing" );
+    SW_EXPECT_FALSE( ModAllowList::loadFile( request._installFolder.join( ModAllowList::kFileName ), allowList ) );
 }
 
 // 설치 폴더는 바깥 입력이다 — 경로 탈출 id · 없는 모드 · 모양이 둘인 모드 · 밝히지 않은 항목 · 경로 탈출 항목 · 한계를 넘는 팩은 하나도 올리지 않는다.
@@ -414,6 +454,32 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
     (void)AssetIndex::install( std::move( withBase ) );
     ModSession session( assets );
     SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+}
+
+/**
+ * @brief [ModSessionTest] 켠 두 모드가 같은 GUID 를 차지하면 적용을 거절한다. 검사는 마운트 전이라 기본 색인만으로는 서로를 보지 못한다
+ * @details 음성 대조: 팩마다 따로 기본 색인과만 견주면 두 팩이 모두 지나가 적용이 붙고, 다시 지은 색인에서 뒤 팩이 그 GUID 를 말없이 가져간다.
+ */
+SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
+    const AbsolutePath      root    = test::makeScratchPath( "ModGUIDClaimRoot" );
+    const ModSessionRequest request = Internal::makeRequest( root, { "lantern", "torch" } );
+    const AbsolutePath      torch   = request._installFolder.join( "torch" );
+    SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( torch.join( ModManifest::kFileName ), R"(<Mod id="torch" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="1"/>)" ) );
+    const string_view assetText = R"(<?asset guid="0000000000000000000000000000c1a1"?><Lamp/>)";
+    SW_REQUIRE_TRUE( Internal::writeText( request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName ).join( "mods/lantern/data/lamp.xml" ), assetText ) );
+    SW_REQUIRE_TRUE( Internal::writeText( torch.join( ModPackBuilder::kSourceFolderName ).join( "mods/torch/data/lamp.xml" ), assetText ) );
+
+    AssetManager& assets = engine::getSubsystem<AssetManager>();
+    ModSession    session( assets );
+    SW_EXPECT_LOG( "ModSession.GUIDClaimedTwice" );
+    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
+    SW_EXPECT_FALSE( AssetIndex::resolve( *AssetGUID::tryParse( "0000000000000000000000000000c1a1" ) ).has_value() );
 }
 
 /**

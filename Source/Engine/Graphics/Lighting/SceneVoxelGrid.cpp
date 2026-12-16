@@ -17,9 +17,9 @@ namespace sw
             cellSize = longest / maxCellCount;
         grid._origin   = bounds._min;
         grid._cellSize = cellSize;
-        grid._dimX     = MathUtil::max( static_cast<uint32>( MathUtil::ceil( size._x / cellSize ) ), 1u );
-        grid._dimY     = MathUtil::max( static_cast<uint32>( MathUtil::ceil( size._y / cellSize ) ), 1u );
-        grid._dimZ     = MathUtil::max( static_cast<uint32>( MathUtil::ceil( size._z / cellSize ) ), 1u );
+        grid._dimX     = MathUtil::max( MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._x / cellSize ) ), 1u );
+        grid._dimY     = MathUtil::max( MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / cellSize ) ), 1u );
+        grid._dimZ     = MathUtil::max( MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._z / cellSize ) ), 1u );
         return grid;
     }
 

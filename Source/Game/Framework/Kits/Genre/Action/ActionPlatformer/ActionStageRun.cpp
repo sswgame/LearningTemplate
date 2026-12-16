@@ -232,7 +232,7 @@ namespace sw
         if ( below != PlatformTile::Solid && below != PlatformTile::OneWay )
             return false;
         // 몸 높이만큼의 칸이 모두 비어야 선다(위험 · 사다리 · 경사 칸에는 세우지 않는다).
-        const int32 bodyRows = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( 2.0f * _halfExtents._y / _pMap->getTileSize() ) ) );
+        const int32 bodyRows = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( 2.0f * _halfExtents._y / _pMap->getTileSize() ) ) );
         for ( int32 row = 0; row < bodyRows; ++row )
         {
             if ( _pMap->getTile( x, y + row ) != PlatformTile::Empty )

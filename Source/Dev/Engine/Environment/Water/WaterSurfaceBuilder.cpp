@@ -87,7 +87,7 @@ namespace sw
                     const float3  start  = listPoint[segment];
                     const float3  end    = listPoint[segment + 1];
                     const float32 length = float2{ end._x - start._x, end._z - start._z }.getLength();
-                    const uint32  steps  = MathUtil::max( 1u, static_cast<uint32>( MathUtil::ceil( length / spacing ) ) );
+                    const uint32  steps  = MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( length / spacing ) ) );
                     const bool    bLast  = segment + 2 == listPoint.size();
                     for ( uint32 step = 0; step < steps + ( bLast ? 1u : 0u ); ++step )
                     {
@@ -114,8 +114,8 @@ namespace sw
             {
                 const float2& size     = water.getSize();
                 const float32 cellSize = MathUtil::max( water.getCellSize(), kMinCellSize );
-                const uint32  cellsX   = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( size._x / cellSize ) ), 1u, kMaxCellsPerSide );
-                const uint32  cellsZ   = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( size._y / cellSize ) ), 1u, kMaxCellsPerSide );
+                const uint32  cellsX   = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._x / cellSize ), 1u, kMaxCellsPerSide );
+                const uint32  cellsZ   = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 stepX    = size._x / static_cast<float32>( cellsX );
                 const float32 stepZ    = size._y / static_cast<float32>( cellsZ );
                 outListVertex.reserve( static_cast<size_t>( cellsX ) * cellsZ * 6 );
@@ -143,7 +143,7 @@ namespace sw
                 resampleRiver( water.getRiverPoints(), cellSize, listSample );
                 if ( listSample.size() < 2 )
                     return;
-                const uint32  acrossCells = MathUtil::clamp( static_cast<uint32>( MathUtil::ceil( width / cellSize ) ), 1u, kMaxCellsPerSide );
+                const uint32  acrossCells = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( width / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 halfWidth   = 0.5f * width;
                 auto          vertexAt    = [&]( size_t sampleIndex, uint32 across ) -> MeshVertex
                 {

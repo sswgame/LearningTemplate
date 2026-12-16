@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -76,8 +77,23 @@ namespace sw
         uint32      getNewestTick() const { return _listFrame.getNewest(); }
 
     private:
-        static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
+        /** @brief 시각 하나의 앞뒤 프레임입니다. 몸마다 같으므로 `collectAt` 은 한 번만 찾는다. */
+        struct FramePair
+        {
+            const vector<LagRecord>* _pLow{ nullptr };
+            const vector<LagRecord>* _pHigh{ nullptr };
+            uint32                   _lowTick{ 0 };
+            uint32                   _highTick{ 0 };
+            float64                  _tick{ 0.0 }; ///< 기억 범위로 자른 시각
+        };
 
+        static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
+        /** @brief @p tick 의 앞뒤 프레임입니다. 기록이 없으면 비어 있습니다. */
+        [[nodiscard]] optional<FramePair> findFrames( float64 tick ) const;
+        /** @brief 앞뒤 프레임의 같은 몸 @p pLowRecord · @p pHighRecord 를 보간합니다(`sampleAt` 의 몸통). 그 시각에 없던 몸이면 false 입니다. */
+        [[nodiscard]] static bool tryInterpolate( const FramePair& frames, const LagRecord* pLowRecord, const LagRecord* pHighRecord, LagRecord& outRecord );
+
+    private:
         KeyedRingBuffer<vector<LagRecord>> _listFrame; ///< 틱마다 맞을 수 있는 몸 목록이다. 가장 새 틱이 기록한 틱 중 가장 큰 것이다
     };
 } // namespace sw

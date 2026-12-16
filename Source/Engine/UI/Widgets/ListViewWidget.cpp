@@ -142,7 +142,7 @@ namespace sw
     {
         _viewportHeight          = size._y;
         _scrollOffset            = MathUtil::clamp( _scrollOffset, 0.0f, getMaxScrollOffset() );
-        const uint32 visibleRows = static_cast<uint32>( MathUtil::ceil( size._y / _rowHeight ) ) + 1;
+        const uint32 visibleRows = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / _rowHeight ) ) + 1;
         ensureRowCount( MathUtil::min( visibleRows, _itemCount ) );
 
         const uint32 rowCount  = static_cast<uint32>( _listRowItem.size() );

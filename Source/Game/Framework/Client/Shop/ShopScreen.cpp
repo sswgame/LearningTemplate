@@ -196,7 +196,9 @@ namespace sw
         if ( pOffers == nullptr )
         {
             SW_LOG_ERROR_ID( "ShopScreen.ShopDocumentNeeds", "Shop document %# needs a '%#' list view", getDocumentPath().c_str(), kOffersName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            // 문서가 틀렸다. 본 판도 적는다. 적지 않으면 판이 0 이 아닌 공급자에서 `onTick` 이 판이 다르다고 보고 프레임마다 다시 지어 같은 오류를 낸다.
+            _shownRevision = _pProvider->getRevision();
+            _bBuilt        = SW_TRUE;
             return;
         }
         _pProvider->collectOffers( _listOffer );

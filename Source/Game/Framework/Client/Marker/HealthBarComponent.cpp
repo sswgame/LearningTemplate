@@ -98,6 +98,8 @@ namespace sw
         }
 
         // 채움: 줄 때는 맞은 순간 줄고, 늘 때는 차오른다. 흔적: 채움보다 길면 채움까지 줄고, 짧아질 일은 없다(채움을 따라간다).
+        const float32 previousHPRatio     = _hpRatio;
+        const float32 previousRemainRatio = _remainRatio;
         if ( _targetRatio < _hpRatio )
             _hpRatio = _targetRatio;
         else
@@ -107,7 +109,9 @@ namespace sw
         else
             _remainRatio = approach( _remainRatio, _hpRatio, _lerpSpeed, context.getDeltaTime().count() );
 
-        scheduleRefresh();
+        // 비율이 그대로면(가득 찬 · 멈춘 바 대부분) 틱 뒤 큐에 일을 올리지 않는다. 보임 · 색 바꿈은 setVisible · onPropertyChanged 가 따로 올린다.
+        if ( _hpRatio != previousHPRatio || _remainRatio != previousRemainRatio )
+            scheduleRefresh();
     }
 
     void HealthBarComponent::onPropertyChanged( hashed_string propertyName )

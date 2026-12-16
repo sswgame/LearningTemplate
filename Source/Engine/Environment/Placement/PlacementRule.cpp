@@ -53,14 +53,14 @@ namespace sw
                     _cellSize            = MathUtil::max( minDistance * MathUtil::kInvSqrt2,
                                                           MathUtil::sqrt( width * height / static_cast<float32>( kMaxCellCount ) ) );
                     _minDistanceSquare   = minDistance * minDistance;
-                    _cellCountU          = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( width / _cellSize ) ) );
-                    _cellCountV          = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( height / _cellSize ) ) );
-                    _reach               = static_cast<int32>( MathUtil::ceil( minDistance / _cellSize ) );
+                    _cellCountU          = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
+                    _cellCountV          = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
+                    _reach               = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
                     _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), -1 );
                 }
 
-                [[nodiscard]] int32 cellU( float32 x ) const { return MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( x - _origin._x ) / _cellSize ) ), 0, _cellCountU - 1 ); }
-                [[nodiscard]] int32 cellV( float32 y ) const { return MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( y - _origin._y ) / _cellSize ) ), 0, _cellCountV - 1 ); }
+                [[nodiscard]] int32 cellU( float32 x ) const { return MathUtil::floorToIntClamped<int32>( ( x - _origin._x ) / _cellSize, 0, _cellCountU - 1 ); }
+                [[nodiscard]] int32 cellV( float32 y ) const { return MathUtil::floorToIntClamped<int32>( ( y - _origin._y ) / _cellSize, 0, _cellCountV - 1 ); }
 
                 /** @brief @p position 에서 최소 거리 안에 이미 놓인 점이 있으면 true 입니다. */
                 [[nodiscard]] bool isTooClose( const float2& position ) const
@@ -108,7 +108,7 @@ namespace sw
                     return 0;
                 const float64 wantedCount = static_cast<float64>( rule._density ) * static_cast<float64>( area );
                 if ( wantedCount < static_cast<float64>( PlacementScatter::kMaxCandidateCount ) )
-                    return static_cast<uint32>( MathUtil::ceil( wantedCount ) );
+                    return MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( wantedCount ) );
                 outClamped = true;
                 return PlacementScatter::kMaxCandidateCount;
             }

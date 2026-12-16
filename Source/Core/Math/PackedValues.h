@@ -646,7 +646,8 @@ namespace sw
             const float32 maxChannel = MathUtil::max( red, MathUtil::max( green, blue ) );
             if ( maxChannel <= 0.0f )
                 return 0u;
-            int32 sharedExponent = MathUtil::max( -kRGB9E5ExponentBias - 1, static_cast<int32>( MathUtil::floor( MathUtil::log2( maxChannel ) ) ) ) + 1 + kRGB9E5ExponentBias;
+            // 채널이 kRGB9E5MaxValue 아래라 log2 는 15 를 넘지 않는다. NaN 채널은 아래 끝으로 간다.
+            int32 sharedExponent = MathUtil::floorToIntClamped<int32>( MathUtil::log2( maxChannel ), -kRGB9E5ExponentBias - 1, kRGB9E5ExponentBias ) + 1 + kRGB9E5ExponentBias;
             if ( MathUtil::floor( maxChannel / computeRGB9E5Scale( sharedExponent ) + 0.5f ) > static_cast<float32>( kRGB9E5MantissaMask ) )
                 ++sharedExponent;
             const float32 scale = computeRGB9E5Scale( sharedExponent );
@@ -698,7 +699,7 @@ namespace sw
         /** @brief 채널 하나를 눈금 @p scale 의 가수로 둥글립니다(마스크 위는 자릅니다). */
         [[nodiscard]] static uint32 quantizeRGB9E5Mantissa( const float32 value, const float32 scale ) noexcept
         {
-            return MathUtil::min( static_cast<uint32>( MathUtil::floor( value / scale + 0.5f ) ), kRGB9E5MantissaMask );
+            return MathUtil::floorToIntClamped<uint32>( value / scale + 0.5f, 0u, kRGB9E5MantissaMask );
         }
     };
 } // namespace sw
