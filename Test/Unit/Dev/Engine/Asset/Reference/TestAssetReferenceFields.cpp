@@ -4,6 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
@@ -55,6 +56,33 @@ namespace
         return listPath;
     }
 } // namespace
+
+/**
+ * @brief [AssetReferenceFieldsTest] 다시 읽기가 생성 표에서 지면 옛 규칙을 그대로 둔다
+ * @details 변이: 대상에 바로 읽으면 칸 이름 표를 비운 뒤 멈춰, 읽기에 진 규칙이 경로 칸을 하나도 모른다(`isField` 가 진다).
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( params.load( ProcessRoots::get()._project ) );
+    SW_REQUIRE_TRUE( params.isField( "_materialPath" ) );
+    const vector<string> listDomainBefore = params.getDomains();
+
+    // 칸 목록 · 정체성 규칙 · 엔진 설정은 저장소 것을 쓰고, 생성 표만 꼴이 틀린 프로젝트
+    const AbsolutePath root = test::makeScratchPath( "project" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Dev" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Config/Engine" ) ).has_value() );
+    for ( const utf8* pFile : { AssetReferenceFields::kConfigFile, AssetIdentityRules::kConfigFile, AssetReferenceFields::kEngineConfigFile } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::copyFile( ProcessRoots::get()._project.join( pFile ), root.join( pFile ) ).has_value() );
+    }
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ "{}" } ).has_value() );
+
+    SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
+    SW_EXPECT_FALSE( params.load( root ) );
+    SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
+    SW_EXPECT_TRUE( params.getDomains() == listDomainBefore );
+}
 
 /** @brief [AssetReferenceFieldsTest] 카탈로그 항목의 `_base` 는 `#` 앞의 파일만 참조이고, 같은 파일의 항목 id 는 경로가 아닌지 검증 */
 SW_TEST_CASE( AssetReferenceFieldsTest, CatalogEntryBaseReferencesTheFileOnly )

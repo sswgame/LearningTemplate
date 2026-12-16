@@ -9,6 +9,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
@@ -303,6 +304,13 @@ namespace sw
 
     bool AssetReferenceFields::load( const AbsolutePath& projectRoot )
     {
+        // 새 값에 다 읽은 뒤에만 옮긴다 — 생성 표 · 엔진 설정에서 멈추면 앞 칸(정체성 규칙 · 도메인)만 바뀐 규칙이 남는다.
+        return StagedRead::into( *this, [&projectRoot]( AssetReferenceFields& staged )
+        { return staged.loadFresh( projectRoot ); } );
+    }
+
+    bool AssetReferenceFields::loadFresh( const AbsolutePath& projectRoot )
+    {
         const AbsolutePath         path = projectRoot.join( kConfigFile );
         AssetReferenceFieldsConfig config;
         const ReadResult           read = ConfigSubsystem::readConfigFile( config, path );
@@ -325,7 +333,6 @@ namespace sw
         _listTagAttribute  = std::move( config._listTagAttribute );
         _listConfigFile    = std::move( config._listConfigFile );
         _listConfigPattern = std::move( config._listConfigPattern );
-        _setField.clear();
         return loadGeneratedProperties( projectRoot );
     }
 
