@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -28,8 +29,6 @@ namespace sw::editor
         {
             /// @brief 프리셋 파일의 접미사입니다.
             static constexpr string_view kPresetSuffix = ".gvpreset.xml";
-            /// @brief 프리셋 이름에 쓸 수 없는 경로 글자입니다(폴더 구분자와 Windows 드라이브 · 스트림 구분자).
-            static constexpr string_view kPresetNamePathChars = "/\\:";
 
             static bool compareVariableInfo( const GlobalVariableInfo* pLeft, const GlobalVariableInfo* pRight )
             {
@@ -106,8 +105,8 @@ namespace sw::editor
     {
         if ( presetName.empty() )
             return false;
-        // 이름은 프리셋 폴더 안의 파일 이름이다 — 경로 글자를 받으면 "../x" 가 폴더 밖에 쓴다.
-        if ( presetName.find_first_of( GlobalVariablesViewModelInternal::kPresetNamePathChars ) != string_view::npos )
+        // 이름은 프리셋 폴더 안의 파일 이름이다 — 경로 글자를 받으면 "../x" 가 폴더 밖에 쓴다. 컴포넌트 프리셋과 같은 판정이다.
+        if ( PathText::isPlainFileName( presetName ) == false )
         {
             SW_LOG_WARNING_ID( "GlobalVariablesPanel.PresetNameHasPathCharacter", "Preset name '%#' must not contain a path character", string( presetName ).c_str() );
             return false;
