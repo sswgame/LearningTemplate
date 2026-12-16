@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -386,6 +387,36 @@ namespace sw::editor
             }
         }
         return listNew;
+    }
+
+    string AudioGraphViewModel::writeNodeNames( const vector<hashed_string>& listName )
+    {
+        StringBuilder<constant::buffer::kMax256> text;
+        for ( const hashed_string& name : listName )
+        {
+            text.appendFormat( "%#:%#", name.view().size(), name.view() );
+        }
+        return string{ text.view() };
+    }
+
+    bool AudioGraphViewModel::readNodeNames( string_view text, vector<hashed_string>& outListName )
+    {
+        outListName.clear();
+        string_view rest = text;
+        while ( rest.empty() == false )
+        {
+            uint64      length = 0;
+            string_view afterLength;
+            const bool  bHeader = StringUtil::parseDecimalPrefix( rest, length, afterLength, rest.size() ) && afterLength.empty() == false && afterLength.front() == ':';
+            if ( bHeader == false || length > afterLength.size() - 1 )
+            {
+                outListName.clear();
+                return false;
+            }
+            outListName.push_back( hashed_string( afterLength.substr( 1, static_cast<size_t>( length ) ) ) );
+            rest = afterLength.substr( 1 + static_cast<size_t>( length ) );
+        }
+        return true;
     }
 
     bool AudioGraphViewModel::removeNode( AudioGraphDef& inoutDef, uint32 nodeIndex )

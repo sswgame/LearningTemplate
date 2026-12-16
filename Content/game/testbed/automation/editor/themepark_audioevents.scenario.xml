@@ -4,7 +4,8 @@
   에디터 시나리오 — 오디오 이벤트 창(audioevents). 허브의 이벤트 라이브러리(game/hub/audio/hub.audioevents.xml)로 본다 — 라이브러리의 이벤트 수를 박지 않고 앞뒤를 견준다.
   ① 창을 열면 이벤트가 목록에 뜨고 테마파크의 ParkBuilt 를 고른다. ② Post Event 를 누르면 오디오 스레드가 이벤트를 받아들인다(받은 수가 는다 — 벽시계로 기다린다).
   ③ Edit 은 라이브러리 파일을 사본으로 읽는다. Duplicate 는 사본에 하나를 더하고 창이 저장 안 된 상태가 되며, Delete 가 그 복제를 지운다.
-  Stop Editing 은 사본을 버린다 — 저장하지 않으므로 저장소의 라이브러리를 바꾸지 않는다.
+  ④ 저장하지 않은 사본에서 Stop Editing 을 누르면 버리기 전에 Save / Don't Save / Cancel 을 묻는다. Cancel 은 사본 · 미저장 표시를 그대로 두고,
+  Don't Save 가 사본을 버린다. 저장하지 않으므로 저장소의 라이브러리는 바뀌지 않는다. 묻지 않고 버리던 코드는 첫 클릭에서 편집 수가 0 이 되어 진다.
   감시 값: Editor.AudioEventCount · Editor.AudioEventSelected · Editor.AudioEventsPlayed(벽시계) · Editor.AudioEventEditCount · Editor.PanelDirty(gv_editorWatchPanel=audioevents).
   실행: App -EnableEditor -scenario=game/testbed/automation/editor/themepark_audioevents.scenario.xml -unattended (체인 Scenario.hub.editor)
 -->
@@ -42,7 +43,22 @@
 	<EditorClick mark="audioevents.delete"/>
 	<WaitUntil watch="Editor.AudioEventEditCount" sameAs="editCount" timeoutFrames="30"/>
 	<EditorWaitStable/>
+	<!-- ④ 미저장 사본의 Stop Editing — 확인 → Cancel 은 그대로, 다시 → Don't Save 가 버린다. 지운 뒤 미저장인지는 기록 비교에 달려 복제를 하나 더 해 확실히 더럽힌다. -->
+	<EditorClick mark="audioevents.duplicate"/>
+	<WaitUntil watch="Editor.AudioEventEditCount" differsFrom="editCount" timeoutFrames="30"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PanelDirty" equals="1"/>
 	<EditorClick mark="audioevents.stopEditing"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<EditorClick mark="unsaved.cancel"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<Expect watch="Editor.PanelDirty" equals="1"/>
+	<EditorClick mark="audioevents.stopEditing"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AudioEventEditCount" differsFrom="editCount"/>
+	<EditorClick mark="unsaved.discard"/>
 	<WaitUntil watch="Editor.AudioEventEditCount" equals="0" timeoutFrames="30"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelDirty" equals="0"/>

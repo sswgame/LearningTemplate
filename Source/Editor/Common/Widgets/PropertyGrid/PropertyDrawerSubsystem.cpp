@@ -26,6 +26,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
@@ -81,6 +82,26 @@ namespace sw::editor
         {
             vector<EditorAssetIndexEntry>          _listEntry; ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
             fixed_string<constant::buffer::kMax64> _search;
+            vector<uint32>                         _listShownIndex; ///< 검색에 맞는 `_listEntry` 자리. 검색 글이 바뀔 때만 다시 거른다(에셋 수천 개)
+            fixed_string<constant::buffer::kMax64> _shownSearch;    ///< `_listShownIndex` 를 거른 검색 글
+            bool                                   _bShownStale{ true };
+
+            /** @brief 에셋을 다시 모았거나 검색 글이 바뀌었으면 보일 자리를 다시 거릅니다. */
+            void refreshShown()
+            {
+                if ( _bShownStale == false && string_view{ _shownSearch.c_str() } == string_view{ _search.c_str() } )
+                    return;
+                _bShownStale = false;
+                _shownSearch = _search;
+                _listShownIndex.clear();
+                const EditorListFilter filter{ _search.c_str() };
+                for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
+                {
+                    const EditorAssetIndexEntry& entry = _listEntry[index];
+                    if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) )
+                        _listShownIndex.push_back( index );
+                }
+            }
         };
 
         class BuiltinPropertyBase : public IPropertyDrawer
@@ -166,6 +187,7 @@ namespace sw::editor
                     {
                         _assetPicker._search.clear();
                         model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
+                        _assetPicker._bShownStale = true;
                         EditorInputGUI::openPopup( "AssetPicker" );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
@@ -176,25 +198,31 @@ namespace sw::editor
                         if ( ImGui::IsWindowAppearing() )
                             ImGui::SetKeyboardFocusHere();
                         EditorChrome::setNextItemWidthColumns( 43.0f );
-                        const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
-                        const EditorListFilter filter{ picker._search.c_str() };
-                        uint32                 shownCount{ 0 };
+                        const bool bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
+                        picker.refreshShown();
                         const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( 43.0f ), EditorHeight::lines( 14.0f ) } );
-                        for ( const EditorAssetIndexEntry& entry : picker._listEntry )
+                        // Enter 는 맞는 첫 에셋을 고른다 — 그 줄이 스크롤 밖이어도 같다.
+                        if ( bEnter && picker._listShownIndex.empty() == false )
                         {
-                            if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
-                                continue;
-                            const bool bFirst = shownCount == 0;
-                            ++shownCount;
-                            const bool bEnterOnFirst = bFirst && bEnter;
-                            if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || bEnterOnFirst )
+                            outDroppedPath = picker._listEntry[picker._listShownIndex.front()]._path;
+                            action         = AssetFieldAction::Dropped;
+                            ImGui::CloseCurrentPopup();
+                        }
+                        EditorVirtualList virtualList( static_cast<int32>( picker._listShownIndex.size() ) );
+                        while ( virtualList.step() )
+                        {
+                            for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
                             {
-                                outDroppedPath = entry._path;
-                                action         = AssetFieldAction::Dropped;
-                                ImGui::CloseCurrentPopup();
+                                const EditorAssetIndexEntry& entry = picker._listEntry[picker._listShownIndex[static_cast<size_t>( shownIndex )]];
+                                if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) )
+                                {
+                                    outDroppedPath = entry._path;
+                                    action         = AssetFieldAction::Dropped;
+                                    ImGui::CloseCurrentPopup();
+                                }
                             }
                         }
-                        if ( shownCount == 0 )
+                        if ( picker._listShownIndex.empty() )
                             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
                     }
 
@@ -439,7 +467,7 @@ namespace sw::editor
         template <typename T>
         bool drawTagWidget( EditorWidgetID /*id*/, T& value )
         {
-            ImGui::TextUnformatted( value.isValid() ? value.getString() : "(none)" );
+            ImGui::TextUnformatted( value.isValid() ? value.getString() : SW_LOCKEY( "EdCommon", "NoneChoice" ) );
             return false;
         }
 
@@ -549,7 +577,7 @@ namespace sw::editor
 
         // ------------------------------------------------------------------------------
         // 숫자 프로퍼티. 정수 여덟 개와 실수 두 개가 같은 경로로 그리고, 타입마다 다른 것은 ImGui 데이터 타입뿐이다
-        // 위젯은 값 행의 사본을 고치고, 바뀌면 저장 단위 값을 모델 명령(`setRowNumber`)으로 돌려준다 — 허용 범위 자르기는 모델이 한다
+        // 위젯은 값 행의 사본을 고치고, 바뀌면 실수는 저장 단위 값을 `setRowNumber` 로(허용 범위 자르기는 모델이 한다), 정수는 범위로 자른 값을 `setRowValue` 로 돌려준다
         // ------------------------------------------------------------------------------
         template <typename T>
         class NumericProperty : public BuiltinPropertyBase
@@ -589,8 +617,13 @@ namespace sw::editor
                 else
                     bChanged = EditorWidgets::dragScalar( kValueWidgetID, getNumberDataType<T>(), &widgetValue, dragSpeed, pMin, pMax, pFormat );
                 showTooltipIfHovered( row );
-                if ( bChanged )
-                    model.setRowNumber( row._rowID, kIsInteger ? static_cast<float64>( widgetValue ) : static_cast<float64>( widgetValue ) / scale );
+                if ( bChanged == false )
+                    return true;
+                // 정수는 값 그대로 쓴다 — 수 명령(float64)을 거치면 2^53 을 넘는 int64 · uint64 의 아래 비트가 깎인다.
+                if constexpr ( kIsInteger )
+                    model.setRowValue( row._rowID, TaskValue{ PropertyGridLayout::clampIntegerToAllowedRange( range, widgetValue ) } );
+                else
+                    model.setRowNumber( row._rowID, static_cast<float64>( widgetValue ) / scale );
                 return true;
             }
         };
@@ -752,7 +785,7 @@ namespace sw::editor
 
             /**
              * @brief 선택기 콤보 하나입니다. 프로퍼티와 CallInEditor 인자(`PropertyDrawerSubsystem::drawMethodArgumentSlot`)가 같은 것을 씁니다.
-             * @details 고를 수 있는 값은 "(none)" 과 @p targetTypeName 의 열거한 컴포넌트 핸들뿐이다. 목록은 콤보가 열린 프레임에만 @p inoutListChoice 에 모은다.
+             * @details 고를 수 있는 값은 "(none)" 과 @p targetTypeName 의 열거한 컴포넌트 핸들뿐이다. 목록은 콤보가 열리는 프레임에만 @p inoutListChoice 에 모은다.
              * @return 지금 값과 다른 것을 골랐으면 true 이고 @p outPicked 에 담습니다.
              */
             static bool drawPicker( const utf8* pLabel, const string& preview, PropertyGridHandleState state, ComponentHandle current, const PropertyGridViewModel& model,
@@ -772,11 +805,12 @@ namespace sw::editor
                 EditorStyleScope::popDetached( textColor );
                 if ( combo.isOpen() == false )
                     return false;
-                // 열린 프레임에만 모은다. 닫혀 있을 때 비용은 0 이다.
-                model.collectComponentChoices( targetTypeName, inoutListChoice );
+                // 콤보가 열리는 프레임에만 모은다(씬의 컴포넌트를 모두 훑는다). 열린 동안 프레임마다 다시 모으지 않는다.
+                if ( ImGui::IsWindowAppearing() )
+                    model.collectComponentChoices( targetTypeName, inoutListChoice );
                 ComponentHandle picked{};
                 bool            bPicked = false;
-                if ( EditorWidgets::drawSelectable( { "(none)", current.isValid() == false } ) )
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), current.isValid() == false } ) )
                     bPicked = true;
                 EditorAutomationMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 if ( inoutListChoice.empty() )
@@ -798,7 +832,7 @@ namespace sw::editor
 
         private:
             ValueProperty<ComponentHandle>      _untyped;
-            vector<PropertyGridComponentChoice> _listChoice; ///< 콤보가 열린 프레임에만 채운다
+            vector<PropertyGridComponentChoice> _listChoice; ///< 콤보가 열리는 프레임에만 채운다
         };
 
         class StringProperty : public BuiltinPropertyBase
@@ -907,7 +941,7 @@ namespace sw::editor
                 }
                 const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
                 {
-                    const EditorMenuScope combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? "(none)" : row._valueText.c_str() );
+                    const EditorMenuScope combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : row._valueText.c_str() );
                     if ( combo.isOpen() == false && _openRowID == row._rowID )
                         _openRowID = constant::invalid_index::kUint32;
                     if ( combo.isOpen() )
@@ -917,10 +951,10 @@ namespace sw::editor
                             _openRowID = row._rowID;
                             _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
                         }
-                        if ( EditorWidgets::drawSelectable( { "(none)", row._valueText.empty() } ) && row._valueText.empty() == false )
+                        if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), row._valueText.empty() } ) && row._valueText.empty() == false )
                             model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                         if ( _bListed == false )
-                            ImGui::TextDisabled( "(no catalog row for this key in %s)", DataCatalogReferenceRules::kTableAssetID );
+                            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", DataCatalogReferenceRules::kTableAssetID ) ).c_str() );
                         for ( const string& id : _listID )
                         {
                             if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )

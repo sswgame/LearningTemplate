@@ -39,7 +39,7 @@ namespace sw::editor
                 NetEmulationReport total;
                 for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
                 {
-                    const NetEmulationReport report = session.getProcessStatus( processIndex )._emulationReport;
+                    const NetEmulationReport& report = session.getProcessStatus( processIndex )._emulationReport;
                     total._sentPacketCount += report._sentPacketCount;
                     total._droppedPacketCount += report._droppedPacketCount;
                     total._resentMessageCount += report._resentMessageCount;

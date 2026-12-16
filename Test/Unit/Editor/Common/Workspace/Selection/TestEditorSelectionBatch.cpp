@@ -240,8 +240,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
         nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorAssetMoveEvent event;
-    event._listOldID = { "scratch/p04/old.material" };
-    event._listNewID = { "scratch/p04/new.material" };
+    event._listMove.push_back( sw::editor::EditorAssetIDMove{ "scratch/p04/old.material", "scratch/p04/new.material" } );
     workspace.notifyAssetsMoved( event );
 
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "scratch/p04/new.material", "scratch/p04/keep.material" } ) );

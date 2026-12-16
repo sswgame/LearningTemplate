@@ -6,7 +6,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -238,23 +237,13 @@ namespace sw::editor
                 _model.collectNodeNames( inoutListNodeID, outFragment );
                 return outFragment.empty() == false;
             }
-            string writeFragment( const Fragment& fragment ) const
+            string writeFragment( const Fragment& fragment ) const { return AudioGraphViewModel::writeNodeNames( fragment ); }
+            bool   readFragment( string_view text, Fragment& outFragment ) const
             {
-                string text;
-                for ( const hashed_string& name : fragment )
-                {
-                    text += text.empty() ? "" : ",";
-                    text += name.c_str();
-                }
-                return text;
-            }
-            bool readFragment( string_view text, Fragment& outFragment ) const
-            {
-                for ( const string_view token : StringUtil::split( text, "," ) )
-                {
-                    if ( _model.getGraph().findNodeIndex( hashed_string( token ) ).has_value() )
-                        outFragment.push_back( hashed_string( token ) ); // 복사한 뒤 지운 노드는 뺀다
-                }
+                if ( AudioGraphViewModel::readNodeNames( text, outFragment ) == false )
+                    return false;
+                VectorUtil::removeIf( outFragment, [this]( const hashed_string& name )
+                { return _model.getGraph().findNodeIndex( name ).has_value() == false; } ); // 복사한 뒤 지운 노드는 뺀다
                 return true;
             }
             void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const

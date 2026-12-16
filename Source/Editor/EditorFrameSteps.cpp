@@ -190,7 +190,7 @@ namespace sw::editor
     SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem, 9600 );
 
     SW_EDITOR_FRAME_STEP( Commands, "commands", EditorFrameStepOrder::kCommands, &EditorFrameStepsInternal::runCommands );
-    SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kAssetReload, &EditorFrameStepsInternal::runSourceControl );
+    SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kSourceControl, &EditorFrameStepsInternal::runSourceControl );
     SW_EDITOR_GAME_STEP( AssetReload, "assetReload", EditorGameStepOrder::kAssetReload, &EditorFrameStepsInternal::runAssetReload );
     SW_EDITOR_FRAME_STEP( Panels, "panels", EditorFrameStepOrder::kPanels, &EditorFrameStepsInternal::runPanels );
     SW_EDITOR_FRAME_STEP( WindowTitle, "windowTitle", EditorFrameStepOrder::kWindowTitle, &EditorFrameStepsInternal::runWindowTitle );

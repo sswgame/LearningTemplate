@@ -375,7 +375,7 @@ namespace sw::editor
 
         // 토글은 행 id 아래 둔다(행마다 같은 "##visible" 이름이다). 트리 노드는 그 밖이다 — 열리면 깊이를 넣어 자식 행이 그 아래 놓이므로 행 id 를 먼저 닫는다.
         {
-            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            const EditorIDScope idScope( entry._id );
             // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
             const bool bVisible = entry._bHiddenInEditor == 0;
             if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
@@ -412,7 +412,7 @@ namespace sw::editor
 
         // 행 뒤의 것(클릭 · 이름 칸 · 맥락 메뉴 · 끌기)은 방금 그린 트리 노드를 본다. 열린 노드가 넣은 깊이 위에 행 id 를 얹고 바로 닫는다.
         {
-            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            const EditorIDScope idScope( entry._id );
             // 고르기는 뗄 때다(R12) — 누를 때 고르면 이 행을 인스펙터 칸으로 끄는 동안 인스펙터가 이 오브젝트로 넘어가 놓을 칸이 사라진다.
             if ( EditorInputGUI::wasItemClickedWithoutDrag() )
                 viewModel.clickRow( entry._id, SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() ) );
@@ -427,7 +427,7 @@ namespace sw::editor
     {
         EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanFullWidth );
         {
-            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            const EditorIDScope idScope( entry._id );
             if ( EditorInputGUI::wasItemClicked() )
                 HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
             HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
@@ -437,7 +437,7 @@ namespace sw::editor
 
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry ) const
     {
-        const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+        const EditorIDScope idScope( entry._id );
         if ( EditorWidgets::drawSelectable( { entry._label.c_str(), entry._bSelected != 0 } ) )
             HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
         HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );

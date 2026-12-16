@@ -217,6 +217,25 @@ namespace sw::editor
                 return test::TestStep::Done;
             }
 
+            // 위 32 비트만 다른 64 비트 id(오브젝트 · 컴포넌트 id)는 다른 위젯 id 다 — `int32` 로 줄여 넣으면 두 줄이 같은 id 가 되어 한쪽 클릭 · 펼침이 다른 쪽에 간다.
+            static test::TestStep runIDScopeKeepsUpperBits( test::TestStepContext& context )
+            {
+                EditorSelfTestProbe::beginProbeWindow();
+                ImGuiID lowID  = 0;
+                ImGuiID highID = 0;
+                {
+                    const EditorIDScope idScope( uint64{ 7 } );
+                    lowID = ImGui::GetID( "row" );
+                }
+                {
+                    const EditorIDScope idScope( ( uint64{ 1 } << 32 ) | uint64{ 7 } );
+                    highID = ImGui::GetID( "row" );
+                }
+                (void)context.expect( lowID != highID, "64-bit ids that differ only in the upper 32 bits get the same widget id" );
+                ImGui::End();
+                return test::TestStep::Done;
+            }
+
             static test::TestStep runPropertyRowPlacesTheValueColumn( test::TestStepContext& context )
             {
                 const float32 labelWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 라벨 열은 테마 토큰이다
@@ -477,6 +496,7 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( quickOpen, columnIgnoresTheIndex, &EditorGUISelfTestsInternal::runQuickOpenColumnIgnoresTheIndex )
     SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorGUISelfTestsInternal::runHelpMarkerDrawsTheMarker )
     SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorGUISelfTestsInternal::runPropertyRowPlacesTheValueColumn )
+    SW_EDITOR_SELF_TEST( widgets, idScopeKeepsUpperBits, &EditorGUISelfTestsInternal::runIDScopeKeepsUpperBits )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
     SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )

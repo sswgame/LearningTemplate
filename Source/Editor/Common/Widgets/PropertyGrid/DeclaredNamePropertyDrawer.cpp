@@ -11,6 +11,7 @@
 #include "Core/String/Name/TagRegistry.h"
 
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
@@ -21,6 +22,7 @@
 
 #include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
@@ -32,7 +34,7 @@ namespace sw::editor
         const uint32 comboID = ImGui::GetID( pID );
         const string currentText{ current };
         ImGui::SetNextItemWidth( -1.0f );
-        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.empty() ? "(none)" : currentText.c_str() );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
         if ( combo.isOpen() == false )
         {
             if ( _openID == comboID )
@@ -49,13 +51,13 @@ namespace sw::editor
         }
         (void)EditorWidgets::drawSearchField( "##search", _search );
         bool bPicked = false;
-        if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) && current.empty() == false )
+        if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), current.empty() } ) && current.empty() == false )
         {
             outPicked = TName{};
             bPicked   = true;
         }
         if ( _listName.empty() )
-            EditorWidgets::drawEmptyHint( "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml" );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NoDeclaredNames" ) );
         // 검색 글이 있으면 맞는 전체 이름의 목록이다 — 나무로 거르면 맞는 이름의 조상을 모두 펴야 하고, 목록은 `Ammo.Arrow` 처럼 자리까지 보인다.
         if ( _listTreeRow.empty() == false && _search.empty() )
         {
@@ -63,18 +65,27 @@ namespace sw::editor
             return bPicked || bTreePicked;
         }
         const EditorListFilter filter{ _search.c_str() };
-        for ( const TName& name : _listName )
+        _listShownIndex.clear();
+        for ( uint32 index = 0; index < static_cast<uint32>( _listName.size() ); ++index )
         {
-            const utf8* pName = name.getString();
-            if ( filter.matches( pName ) == false )
-                continue;
-            const bool bSelected = current == string_view( pName );
-            if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
+            if ( filter.matches( _listName[index].getString() ) )
+                _listShownIndex.push_back( index );
+        }
+        EditorVirtualList virtualList( static_cast<int32>( _listShownIndex.size() ) ); // 선언 표는 수백 줄이 될 수 있다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
+        {
+            for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
             {
-                outPicked = name;
-                bPicked   = true;
+                const TName& name      = _listName[_listShownIndex[static_cast<size_t>( shownIndex )]];
+                const utf8*  pName     = name.getString();
+                const bool   bSelected = current == string_view( pName );
+                if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
+                {
+                    outPicked = name;
+                    bPicked   = true;
+                }
+                EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
             }
-            EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
         }
         return bPicked;
     }

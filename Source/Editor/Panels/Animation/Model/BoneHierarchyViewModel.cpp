@@ -14,32 +14,41 @@
 
 namespace sw::editor
 {
-    void BoneHierarchyViewModel::gather( BoneHierarchyViewState& outState ) const
+    void BoneHierarchyViewModel::gather( BoneHierarchyViewState& outState )
     {
-        outState._listRow.clear();
-        outState._selectedName.clear();
-        outState._content = BoneHierarchyContent::NothingSelected;
-
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        outState._selectedName              = workspace.getSelectedObjectName();
-        const uint64 selectedObjectID       = workspace.getSelectedObjectID();
-        if ( outState._selectedName.empty() || selectedObjectID == 0 )
+        EditorWorkspaceSubsystem& workspace       = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        outState._selectedName                    = workspace.getSelectedObjectName();
+        const uint64             selectedObjectID = workspace.getSelectedObjectID();
+        Scene* const             pScene           = editor::getActiveScene();
+        GameObjectManager* const pManager         = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        const GameObject* const  pSelected        = pManager != nullptr && selectedObjectID != 0 ? pManager->findGameObjectByID( selectedObjectID ) : nullptr;
+        // 줄은 고른 오브젝트와 구조 세대가 같으면 그대로다 — 팝업이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다.
+        const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool   bUnchanged = outState._content == BoneHierarchyContent::Tree && pSelected != nullptr && _gatheredObjectID == selectedObjectID && _gatheredGeneration == generation;
+        if ( bUnchanged )
             return;
-
-        Scene* pScene = editor::getActiveScene();
-        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+        outState._listRow.clear();
+        _gatheredObjectID   = 0;
+        _gatheredGeneration = 0;
+        if ( outState._selectedName.empty() || selectedObjectID == 0 )
+        {
+            outState._content = BoneHierarchyContent::NothingSelected;
+            return;
+        }
+        if ( pManager == nullptr )
         {
             outState._content = BoneHierarchyContent::NoActiveScene;
             return;
         }
-        const GameObject* pSelectedObject = pScene->getObjectManager()->findGameObjectByID( selectedObjectID );
-        if ( pSelectedObject == nullptr )
+        if ( pSelected == nullptr )
         {
             outState._content = BoneHierarchyContent::ObjectNotFound;
             return;
         }
-        collectObjectRows( *pSelectedObject, 0, outState._listRow );
-        outState._content = BoneHierarchyContent::Tree;
+        collectObjectRows( *pSelected, 0, outState._listRow );
+        outState._content   = BoneHierarchyContent::Tree;
+        _gatheredObjectID   = selectedObjectID;
+        _gatheredGeneration = generation;
     }
 
     void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow )

@@ -133,6 +133,16 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsPingPongLoopMode )
 }
 
 /**
+ * @brief [AnimationGraphAssetTest] 상태 이름이 겹치면 로드 오류다 — 이름이 상태를 찾는 열쇠라 뒤 상태는 진입 · 전이에서 찾을 수 없다
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, RejectsRepeatedNodeNames )
+{
+    SW_EXPECT_LOG( "AnimationGraphAsset.NodeNameRepeats" );
+    sw::AnimationGraphAsset graph;
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\"/><node id=\"2\" name=\"A\"/></nodes></AnimationGraphAsset>" ) );
+}
+
+/**
  * @brief [AnimationGraphAssetTest] 진입 노드는 루트의 `entry` 로 적는다 — 노드가 있는데 비었거나 없는 노드를 가리키면 로드 오류이고, 들어오는 링크로 추정하지 않는다
  * @details 변이: 옛 추정(들어오는 링크 없는 첫 노드)으로 돌리면 kGraph 의 진입이 Wave 가 되어 진다.
  */

@@ -450,6 +450,13 @@ namespace sw
                 bValid = false;
                 continue;
             }
+            // 이름이 상태를 찾는 열쇠다(`findNodeByName` 은 첫 일치) — 겹치면 진입 · 전이가 뒤 상태를 찾지 못한다.
+            if ( findNodeByName( params._name ) != nullptr )
+            {
+                context.addError( "AnimationGraphAsset.NodeNameRepeats", "노드 이름 '%#' 이 겹친다", params._name.c_str() );
+                bValid = false;
+                continue;
+            }
             AnimationGraphNode node{};
             node._id                    = params._id;
             node._name                  = params._name;

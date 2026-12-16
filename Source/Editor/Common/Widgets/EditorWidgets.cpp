@@ -98,15 +98,38 @@ namespace sw::editor
         while ( outListLine.size() + 1 < maxLineCount && pfnMeasure( remaining, pUserData ) > width )
         {
             // 폭에 들어가는 가장 긴 앞부분(글자 경계)을 찾는다. 첫 글자는 넘쳐도 싣는다 — 빈 줄이 끝없이 생기지 않게.
+            // 앞부분 폭은 길수록 줄지 않으므로 두 배씩 늘려 넘치는 자리를 잡고 그 사이를 이분 탐색한다. 글자마다 앞부분을 다시 재면 줄 길이의 제곱이다.
             size_t fitEnd = 0;
-            while ( fitEnd < remaining.size() )
+            (void)StringUtil::decodeUTF8( remaining, fitEnd );
+            size_t overEnd    = remaining.size(); // 남은 글 전체는 넘친다(반복 조건)
+            size_t step       = 1;
+            bool   bGalloping = true;
+            while ( fitEnd < overEnd )
             {
-                size_t next = fitEnd;
-                (void)StringUtil::decodeUTF8( remaining, next );
-                const bool bOverflows = pfnMeasure( remaining.substr( 0, next ), pUserData ) > width;
-                if ( fitEnd != 0 && bOverflows )
-                    break;
-                fitEnd = next;
+                size_t target = fitEnd + step;
+                if ( bGalloping == false || target >= overEnd )
+                {
+                    bGalloping = false;
+                    target     = fitEnd + ( overEnd - fitEnd ) / 2;
+                }
+                size_t probe = StringUtil::floorToUTF8Boundary( remaining, target );
+                if ( probe <= fitEnd )
+                {
+                    probe = fitEnd;
+                    (void)StringUtil::decodeUTF8( remaining, probe ); // 바로 다음 글자 경계
+                }
+                if ( probe >= overEnd )
+                    break; // 사이에 글자 경계가 없다
+                if ( pfnMeasure( remaining.substr( 0, probe ), pUserData ) > width )
+                {
+                    overEnd    = probe;
+                    bGalloping = false;
+                }
+                else
+                {
+                    fitEnd = probe;
+                    step *= 2;
+                }
             }
 
             // 그 안에서 마지막 단어 경계 뒤를 고른다. 없으면 글자 단위다.
@@ -134,6 +157,13 @@ namespace sw::editor
     {
         struct EditorWidgetsInternal
         {
+            /** @brief 64 비트 id 를 바이트째 id 스택에 넣습니다 — `PushID( int )` 는 위 32 비트를 버려 위 비트만 다른 오브젝트 · 컴포넌트 id 가 같은 위젯 id 가 된다. */
+            static void pushID64( uint64 id )
+            {
+                const char* const pBegin = reinterpret_cast<const char*>( &id );
+                ImGui::PushID( pBegin, pBegin + sizeof( id ) );
+            }
+
             /**
              * @brief 숫자 칸(InputScalar)의 글 칸 부분에 시험 레이블을 찍습니다. 단계 단추가 있으면 마지막 항목은 글 칸과 `-` · `+` 를 묶은 그룹이라
              *        가운데를 누르면 단추를 누른다 — ImGui 의 배치(글 칸 폭 = 전체 - 2 × (단추 + 안쪽 간격))대로 단추 몫을 뺀다.
@@ -345,7 +375,7 @@ namespace sw::editor
                                              ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap |
                                              ImGuiTreeNodeFlags_FramePadding;
 
-        ImGui::PushID( static_cast<int32>( id ) );
+        EditorWidgetsInternal::pushID64( id );
         if ( bAccent )
         {
             const Color accent = SW_THEME_COLOR( "Base", "Accent" );
@@ -912,10 +942,16 @@ namespace sw::editor
             const float32 clearBtnWidth = EditorPx{ 24.0f }.toScreen();
             const float32 inputWidth    = ( assetPath.empty() == false ) ? ( availWidth - clearBtnWidth - 4.0f ) : availWidth;
 
-            const utf8* pDisplayPath = assetPath.empty() ? "(None / Drop Asset)" : assetPath.c_str();
+            const utf8* pDisplayPath = assetPath.empty() ? SW_LOCKEY( "EdCommon", "AssetSlotNone" ) : assetPath.c_str();
+            // 단추 id 는 고정한다. 보이는 글(경로)을 id 로 쓰면 경로가 바뀔 때마다 다른 위젯이 되어 누름 · 끌어 놓기 상태가 끊긴다.
+            // 긴 경로는 보이는 글만 잘라 `###` 뒤 id 를 남긴다(`makeStableLabel` 은 넘치면 멈춘다).
+            static constexpr string_view kSlotID = "###assetSlot";
+            utf8                         arrSlotLabel[constant::buffer::kMax256]{};
+            const uint32                 shownLength = formatTruncated( arrSlotLabel, constant::buffer::kMax256 - static_cast<uint32>( kSlotID.size() ), "%#", pDisplayPath );
+            (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kSlotID );
             ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButton ) );
             ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButtonHovered ) );
-            (void)drawButton( EditorButtonDesc::sizedText( pDisplayPath, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
+            (void)drawButton( EditorButtonDesc::sizedText( arrSlotLabel, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
             ImGui::PopStyleColor( 2 );
             drawTooltip( SW_LOCKEY( "EdCommon", "AssetSlotDrop" ) );
             slotItem = ImGui::GetCurrentContext()->LastItemData;
@@ -1499,6 +1535,12 @@ namespace sw::editor
         : _bPushed( SW_TRUE )
     {
         ImGui::PushID( id );
+    }
+
+    EditorIDScope::EditorIDScope( uint64 id )
+        : _bPushed( SW_TRUE )
+    {
+        EditorWidgetsInternal::pushID64( id );
     }
 
     EditorIDScope::EditorIDScope( const void* pID )

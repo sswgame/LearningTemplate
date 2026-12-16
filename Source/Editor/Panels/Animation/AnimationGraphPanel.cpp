@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -117,6 +118,8 @@ namespace sw::editor
         , _poseDraft{}
         , _poseDraftNodeID{ 0 }
         , _listSelectionOrder{}
+        , _listUnreachableIssue{}
+        , _unreachableGraphKey{ 0 }
         , _selectedNodeID{ 0 }
         , _selectedLinkID{ 0 }
         , _canvasLinkID{ 0 }
@@ -353,8 +356,26 @@ namespace sw::editor
     {
         // 진입 노드(`entry`)에서 전환을 따라 닿지 못하는 상태는 재생되지 않는다.
         const GraphNode* pEntry = _graph.findEntryNode();
-        vector<uint32>   listNode;
-        vector<uint32>   listStartNode;
+        // 노드 · 전환 · 진입이 그대로면 판정도 그대로다 — 프레임마다 목록 넷을 짓고 도달을 다시 셈하지 않는다.
+        Hasher graphKey;
+        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._listNode.size() ) ).add( static_cast<uint32>( _graph._listLink.size() ) );
+        for ( const GraphNode& node : _graph._listNode )
+        {
+            graphKey.add( node._id );
+        }
+        for ( const GraphLink& link : _graph._listLink )
+        {
+            graphKey.add( link._fromNode ).add( link._toNode );
+        }
+        if ( graphKey.finish() == _unreachableGraphKey )
+        {
+            _nodeGraph.setNodeIssues( _listUnreachableIssue );
+            _nodeGraph.drawNodeIssues();
+            return;
+        }
+        _unreachableGraphKey = graphKey.finish();
+        vector<uint32> listNode;
+        vector<uint32> listStartNode;
         for ( const GraphNode& node : _graph._listNode )
         {
             listNode.push_back( node._id );
@@ -366,9 +387,8 @@ namespace sw::editor
         {
             listEdge.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
         }
-        vector<EditorGraphNodeIssue> listIssue;
-        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
-        _nodeGraph.setNodeIssues( std::move( listIssue ) );
+        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, _listUnreachableIssue );
+        _nodeGraph.setNodeIssues( _listUnreachableIssue );
         _nodeGraph.drawNodeIssues();
     }
 
@@ -385,11 +405,10 @@ namespace sw::editor
             AnimationGraphEditModel::addLink( _graph, getDocumentEditRecorder(), link );
         }
 
-        vector<EditorGraphNodeKind> listKind;
-        collectAddKinds( listKind );
+        // 종류 표(포즈 노드 등록부)는 검색 팝업이 열린 프레임에만 읽는다.
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) && kindID < listKind.size() )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &AnimationGraphPanel::collectAddKinds, this ), kindID, canvasPosition ) )
         {
             const uint32 nodeID = addNodeOfKind( kindID );
             if ( nodeID != 0 )
@@ -426,6 +445,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::fitNodeRules( AnimationGraphAsset& inoutGraph ) const
     {
+        AnimationGraphEditModel::fitStateNames( inoutGraph ); // 더하기 · 붙여 넣기 · 복제가 같은 이름을 들인다
         AnimationGraphEditModel::fitEntryNode( inoutGraph );
     }
 
@@ -461,7 +481,7 @@ namespace sw::editor
     {
         GraphNode n{};
         n._id                 = nextNodeID();
-        n._name               = ( pName != nullptr ) ? pName : "Node";
+        n._name               = ( pName != nullptr ) ? pName : "Node"; // 겹치면 아래 `fitNodeRules` 가 번호를 붙인다
         n._position._x        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 40.0f;
         n._position._y        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 30.0f;
         const uint32 nodeID   = n._id;
@@ -667,8 +687,8 @@ namespace sw::editor
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
-        if ( bStateNameCommitted )
-            AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
+        if ( bStateNameCommitted && AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer ) == false )
+            _nameEditBuffer = pNode->_name; // 다른 상태가 쓰는 이름이다 — 칸을 지금 이름으로 되돌린다
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();

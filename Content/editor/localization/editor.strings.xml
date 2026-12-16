@@ -637,6 +637,11 @@
 				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.AssetSlotNone" source="(None / Drop Asset)">
+			<origins>
+				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.AutoplayToggle" source="{game} autoplay: {description} ({variable}, console: autoplay on|off)">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
@@ -768,8 +773,18 @@
 				<item>Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.DocumentCloseUnsaved" source="This document has unsaved changes. Close anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.DocumentOpen"
 		       source="Find and open an asset of this type (the same as Quick Open or double-clicking it in the Content Browser).">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.DocumentSwitchUnsaved" source="This document has unsaved changes. Switch anyway?">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
@@ -1063,6 +1078,13 @@
 		<entry key="EdCommon.NoSavedLayouts" source="No saved layouts.">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.NoneChoice" source="(none)">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
@@ -1470,6 +1492,16 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.SceneUnsavedNew" source="Scene has unsaved changes. Create a new scene anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.SceneUnsavedOpen" source="Scene has unsaved changes. Open another scene anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.SearchAssetsHint" source="Search assets">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
@@ -1556,6 +1588,21 @@
 		<entry key="EdCommon.UnknownPin" source="Unknown pin">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.UnsavedChanges" source="You have unsaved changes.">
+			<origins>
+				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.UnsavedContinue" source="You have unsaved changes. Continue?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.UnsavedExit" source="You have unsaved changes. Exit anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.Vec3AxisDrag" source="Drag to change the value, or double-click to type a number.">
@@ -2290,6 +2337,11 @@
 		       source="Root motion: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationRewindPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFormat.RunMethod" source="Run {method}">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Running" source="{externalTitle} — running...">
@@ -3234,6 +3286,7 @@
 		</entry>
 		<entry key="EdText.Add" source="Add">
 			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
@@ -4615,6 +4668,7 @@
 		</entry>
 		<entry key="EdVerb.Remove" source="Remove">
 			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
@@ -5670,6 +5724,11 @@
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.StopEditing" source="Stop Editing">
+			<origins>
+				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAudioEvents.StopEditingUnsaved" source="The library copy has unsaved changes. Stop editing anyway?">
 			<origins>
 				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
 			</origins>
@@ -6958,6 +7017,16 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorInspector.EventBound" source="(bound)">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.EventUnbound" source="(unbound)">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorInspector.ExtractMaterials" source="Extract Materials">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
@@ -7052,6 +7121,17 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorInspector.NoCatalogRow" source="(no catalog row for this key in {table})">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.NoDeclaredNames"
+		       source="Nothing is declared - add names to &lt;pack&gt;/data/tags.xml or data/flags.xml">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorInspector.NoFunctionMethods" source="No FUNCTION() methods.">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
@@ -7127,6 +7207,11 @@
 		<entry key="EditorInspector.SceneInstance" source="This object is part of another scene placed in this one">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.SceneRefUnsavedScene" source="(unsaved scene: save it to reference its objects)">
+			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchAssetsHint" source="Search assets...">

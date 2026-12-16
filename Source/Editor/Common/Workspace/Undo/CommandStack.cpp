@@ -94,7 +94,7 @@ namespace sw
                     if ( isPersistable( cmd ) == false )
                         continue;
                     // 표지는 스택에 오른 명령에만 있다(거래 안쪽 명령에는 적지 않는다). 그래서 맨 위 명령만 싣는다.
-                    archive << static_cast<bool>( cmd._bOutsideDocument );
+                    archive << cmd._bOutsideDocument;
                     writeCommand( archive, cmd );
                 }
             }
@@ -115,7 +115,7 @@ namespace sw
                     bool bOutsideDocument{ false };
                     if ( ( archive >> bOutsideDocument ).isOk() == false || readCommand( archive, cmd ) == false )
                         return false;
-                    cmd._bOutsideDocument = bOutsideDocument ? 1u : 0u;
+                    cmd._bOutsideDocument = bOutsideDocument;
                 }
                 outIndex = index;
                 return true;
@@ -229,7 +229,7 @@ namespace sw
         const uint64 version = bDocumentEdit ? _nextVersion++ : getVersion();
         _listCommand.push_back( std::move( cmd ) );
         _listCommand.back()._version          = version;
-        _listCommand.back()._bOutsideDocument = bDocumentEdit ? 0u : 1u;
+        _listCommand.back()._bOutsideDocument = bDocumentEdit == false;
         ++_index;
         evictOverLimit();
     }

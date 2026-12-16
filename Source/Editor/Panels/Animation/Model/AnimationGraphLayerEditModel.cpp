@@ -57,6 +57,33 @@ namespace sw::editor
         return target;
     }
 
+    bool AnimationGraphLayerEditModel::removeLayer( AnimationGraphAsset& inoutGraph, int32 index )
+    {
+        const bool bInRange = 0 <= index && index < static_cast<int32>( inoutGraph._listLayer.size() );
+        if ( bInRange == false )
+            return false;
+        inoutGraph._listLayer.erase( inoutGraph._listLayer.begin() + index );
+        return true;
+    }
+
+    bool AnimationGraphLayerEditModel::renameMask( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const hashed_string& name )
+    {
+        if ( name == inoutMask._name )
+            return false;
+        if ( name.empty() || inoutGraph.findBoneMask( name ) != nullptr )
+        {
+            SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskNameEmpty", "Bone mask name '%#' is empty or already used - the name stays '%#'", name.c_str(), inoutMask._name.c_str() );
+            return false;
+        }
+        for ( AnimationGraphLayerDef& layer : inoutGraph._listLayer )
+        {
+            if ( layer._maskName == inoutMask._name )
+                layer._maskName = name;
+        }
+        inoutMask._name = name;
+        return true;
+    }
+
     int32 AnimationGraphLayerEditModel::addMask( AnimationGraphAsset& inoutGraph )
     {
         AnimationBoneMaskDef mask{};

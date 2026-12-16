@@ -333,11 +333,10 @@ namespace sw::editor
 
     uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction{ pUndoLabel }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( pManager == nullptr || EditorPlaySessionSubsystem::validateSceneEdit( "Map Check fix" ) == false )
             return 0;
         uint32 fixedCount = 0;
-        EditorTransaction::beginTransaction( pUndoLabel );
         for ( const ValidationIssue& issue : listIssue )
         {
             if ( canFix( issue ) == false )
@@ -353,9 +352,7 @@ namespace sw::editor
             ++fixedCount;
         }
         if ( fixedCount == 0 )
-            EditorTransaction::cancelTransaction();
-        else
-            EditorTransaction::endTransaction();
+            transaction.cancel();
         SW_LOG_INFO_ID( "MapCheckFixCommands.Applied", "Map Check: applied %# fix(es)", fixedCount );
         return fixedCount;
     }

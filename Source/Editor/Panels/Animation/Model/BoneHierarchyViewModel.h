@@ -44,17 +44,21 @@ namespace sw::editor
         vector<BoneHierarchyRow> _listRow{};
     };
 
-    /** @brief 본 계층 팝업의 ViewModel 입니다(상태 없음). */
+    /** @brief 본 계층 팝업의 ViewModel 입니다. 마지막으로 줄을 편 오브젝트 · 구조 세대만 든다. */
     class BoneHierarchyViewModel
     {
     public:
-        /** @brief 고른 오브젝트의 계층 줄을 @p outState 에 채웁니다(비우고 채운다). */
-        void gather( BoneHierarchyViewState& outState ) const;
+        /** @brief 고른 오브젝트의 계층 줄을 @p outState 에 채웁니다. 고른 오브젝트와 씬 구조 세대가 지난번과 같으면 줄은 그대로 둔다. */
+        void gather( BoneHierarchyViewState& outState );
 
     private:
         /** @brief 오브젝트 @p object 와 그 아래(주 씬 컴포넌트 계층, 자식 오브젝트)를 @p depth 에서 줄로 붙입니다. */
         static void collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow );
         /** @brief 씬 컴포넌트 @p component 와 그 자식들을 @p depth 의 잎 줄로 붙입니다. */
         static void collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outListRow );
+
+    private:
+        uint64 _gatheredObjectID{ 0 };   ///< 줄을 편 오브젝트(0 이면 편 줄이 없다)
+        uint64 _gatheredGeneration{ 0 }; ///< 그때의 `GameObjectManager::getStructureGeneration`
     };
 } // namespace sw::editor

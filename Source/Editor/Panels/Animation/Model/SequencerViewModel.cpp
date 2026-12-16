@@ -14,6 +14,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 namespace sw::editor
@@ -106,6 +107,8 @@ namespace sw::editor
 
     bool SequencerViewModel::bindSelection( string_view documentPath, const uint32 bindingID ) const
     {
+        if ( bindingID == kSequenceNoBinding )
+            return false;                     // 바인딩을 더하지 못했다(빈 이름) — 묶을 칸이 없다
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         SequencePlayerComponent* pContext = findBindingContext( documentPath );
         GameObject*              pTarget  = SequencerViewModelInternal::findSelectedObject();

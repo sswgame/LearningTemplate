@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -642,7 +643,7 @@ namespace sw::editor
                 // 지우기는 행을 다 그린 뒤에 한다(뒤의 항목 행이 옛 자리를 그리지 않게).
                 if ( row._bRemovable != SW_FALSE )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     {
                         _pendingEdit      = PendingRowEdit::RemoveMapEntry;
                         _pendingEditRowID = row._parentRowID;
@@ -774,7 +775,7 @@ namespace sw::editor
         const bool bCanResize    = row._bCanAddRemove != SW_FALSE && row._bOptional == SW_FALSE;
         if ( bOpenSequence && bCanResize )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Add" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::AddElement;
                 _pendingEditRowID = row._rowID;
@@ -805,7 +806,7 @@ namespace sw::editor
     {
         if ( row._bRemovable != SW_FALSE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::RemoveKeyedElement;
                 _pendingEditRowID = row._parentRowID;
@@ -1015,8 +1016,7 @@ namespace sw::editor
             {
                 const EditorIDScope idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
-                fixed_string<constant::buffer::kMax128> buttonLabel;
-                buttonLabel.assignFormatTruncated( "Run %#", pLabelName );
+                const string buttonLabel = SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", pLabelName ) );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
                 EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
@@ -1042,11 +1042,16 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) );
         }
         EditorWidgets::drawTooltip( method._metadata->getEditor()._tooltip.c_str() );
-        // 키는 타입 · 메서드 이름 원문이다(해시 조합은 부딪히면 다른 메서드의 인자 슬롯을 쓴다).
+        // 키는 타입 · 메서드 이름 원문의 해시이고, 칸에 원문을 함께 둬 부딪히면 다른 메서드의 인자 슬롯을 쓰지 않고 새로 비운다.
         StringBuilder<constant::buffer::kMax512> slotKeyBuilder;
         slotKeyBuilder.appendFormat( "%#\x1F%#", pTypeInfo->_fullyQualifiedName.c_str(), method._hashName.c_str() );
-        const string                            slotKey  = string( slotKeyBuilder.view() );
-        vector<PropertyGridMethodArgumentSlot>& listSlot = _mapMethodArgumentSlot[slotKey];
+        MethodArgumentSlots& slots = _mapMethodArgumentSlot[Hash::compute( slotKeyBuilder.view(), TextCase::Exact )];
+        if ( string_view{ slots._key } != slotKeyBuilder.view() )
+        {
+            slots._key = string{ slotKeyBuilder.view() };
+            slots._listSlot.clear();
+        }
+        vector<PropertyGridMethodArgumentSlot>& listSlot = slots._listSlot;
         const bool                              bArgsOk  = PropertyGridBuiltinValue::prepareMethodArgs( method, listSlot );
         drawMethodArgumentInputs( method, listSlot );
 
@@ -1114,7 +1119,7 @@ namespace sw::editor
             ImGui::BulletText( "%s(%s)", event._name.c_str(), signature.c_str() );
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();
-            ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? "(bound)" : "(unbound)" );
+            ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? SW_LOCKEY( "EditorInspector", "EventBound" ) : SW_LOCKEY( "EditorInspector", "EventUnbound" ) );
             if ( event.getParameterCount() == 0 )
             {
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Broadcast" ) ) );

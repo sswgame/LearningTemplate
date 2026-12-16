@@ -86,7 +86,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool initialize();
 
-        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
+        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
         void shutdown();
         /**
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
@@ -189,6 +189,11 @@ namespace sw::editor
          * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportDigestUtil::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
          */
         void answerOverwrite( bool bOverwrite );
+        /**
+         * @brief 다음 인스턴스에 맡길 원본 목록 @p inoutListPath 에 답을 기다리는 덮어쓰기 질문의 원본을 더합니다(겹치면 하나).
+         * @details 질문은 이 인스턴스의 값이라 모듈 리로드와 함께 사라진다. 원본을 맡기면 다음 인스턴스가 다시 임포트하고, 임포트가 다시 거절해 다시 묻는다.
+         */
+        static void appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath );
 
         /**
          * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.

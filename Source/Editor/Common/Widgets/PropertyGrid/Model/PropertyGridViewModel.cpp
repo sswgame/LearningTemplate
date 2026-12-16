@@ -27,6 +27,7 @@
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -67,6 +68,38 @@ namespace sw::editor
         {
             /** @brief 화면 밖 판정에 더하는 여유(보이는 높이에 대한 비) — 스크롤이 한 프레임에 움직이는 만큼은 미리 채워 빈 줄이 비치지 않게 한다. */
             static constexpr float32 kOffscreenMarginRatio = 0.5f;
+
+            /**
+             * @brief @p listSource 에서 @p keep 이 남기는 줄만 @p outListGroup 에 옮깁니다. 남은 줄이 없는 카테고리는 넣지 않습니다.
+             * @details @p pMergedCategory 가 있으면 모든 줄을 그 머리 하나로 모은다(즐겨찾기 구역). @p outListGroup 의 묶음 · 글 저장 공간을 다시 써서
+             *          프레임마다 거르는 보기(즐겨찾기 · 바뀐 것만)가 캐시한 묶음 전체를 깊이 복사하지 않는다.
+             */
+            template <typename TKeep>
+            static void filterGroups( const vector<PropertyGridGroup>& listSource, const utf8* pMergedCategory, vector<PropertyGridGroup>& outListGroup, TKeep&& keep )
+            {
+                size_t             groupCount = 0;
+                PropertyGridGroup* pGroup     = nullptr;
+                for ( const PropertyGridGroup& source : listSource )
+                {
+                    if ( pMergedCategory == nullptr )
+                        pGroup = nullptr;
+                    for ( const PropertyGridItem& item : source._listItem )
+                    {
+                        if ( keep( item ) == false )
+                            continue;
+                        if ( pGroup == nullptr )
+                        {
+                            if ( groupCount == outListGroup.size() )
+                                outListGroup.emplace_back();
+                            pGroup = &outListGroup[groupCount++];
+                            pGroup->_category.assign( pMergedCategory != nullptr ? pMergedCategory : source._category.c_str() );
+                            pGroup->_listItem.clear();
+                        }
+                        pGroup->_listItem.push_back( item );
+                    }
+                }
+                outListGroup.resize( groupCount );
+            }
 
             /** @brief 대상 범위의 씬입니다. 미리보기 범위는 지금 겨눈 미리보기 선택의 씬이고, 겨눈 창이 미리보기가 아니면 없습니다. */
             static Scene* findScene( EditorPropertyGridScope scope )
@@ -356,6 +389,7 @@ namespace sw::editor
         , _targetComponentID{ 0 }
         , _targetScope{ EditorPropertyGridScope::None }
         , _pLastInvokeResult{ make_shared<PropertyGridInvokeResult>() }
+        , _catalogKeyCache{}
     {
     }
 
@@ -462,7 +496,7 @@ namespace sw::editor
         const TypeInfo& type = *_pType;
 
         // 무엇을 어떤 순서로 그릴지는 `PropertyGridLayout` 이 정한다. 상속한 프로퍼티까지 포함하고, 카테고리는 기반 클래스부터 처음 나온 순서다.
-        // 묶음은 (타입, 그린 이름, 검색 글, 레지스트리 세대)가 같으면 캐시한 것을 쓴다. 즐겨찾기 · 바뀐 것만 보기는 그 사본을 거른다.
+        // 묶음은 (타입, 그린 이름, 검색 글, 레지스트리 세대)가 같으면 캐시한 것을 쓴다. 즐겨찾기 · 바뀐 것만 보기는 남는 줄만 `_listFilteredGroup` 에 옮긴다.
         static const vector<hashed_string> s_listNoDrawnName{};
         const EditorListFilter             filter{ params._filterText };
         const vector<PropertyGridGroup>&   listCachedGroup =
@@ -472,9 +506,8 @@ namespace sw::editor
         const bool                       bFavoritesOnly = params._bFavoritesOnly && hasFavorites();
         if ( bFavoritesOnly )
         {
-            _listFilteredGroup = listCachedGroup;
-            pListGroup         = &_listFilteredGroup;
-            keepFavoriteProperties( type, _listFilteredGroup );
+            keepFavoriteProperties( type, listCachedGroup, _listFilteredGroup );
+            pListGroup = &_listFilteredGroup;
             if ( _listFilteredGroup.empty() )
                 return;
         }
@@ -488,12 +521,11 @@ namespace sw::editor
         const ObjectAddress        defaultInstance = findDefaultInstance( _pInstance, type );
         if ( params._bModifiedOnly )
         {
-            if ( pListGroup != &_listFilteredGroup )
-            {
-                _listFilteredGroup = listCachedGroup;
-                pListGroup         = &_listFilteredGroup;
-            }
-            removeDefaultValued( instance, defaultInstance, _listFilteredGroup );
+            if ( pListGroup == &_listFilteredGroup )
+                removeDefaultValued( instance, defaultInstance, _listFilteredGroup ); // 즐겨찾기로 이미 거른 목록이라 제자리에서 뺀다
+            else
+                keepModifiedProperties( instance, defaultInstance, listCachedGroup, _listFilteredGroup );
+            pListGroup = &_listFilteredGroup;
             if ( _listFilteredGroup.empty() )
                 return;
         }
@@ -991,21 +1023,17 @@ namespace sw::editor
         return _pFavorites != nullptr && _pFavorites->contains( favoriteKey );
     }
 
-    void PropertyGridViewModel::keepFavoriteProperties( const TypeInfo& type, vector<PropertyGridGroup>& inoutListGroup ) const
+    void PropertyGridViewModel::keepFavoriteProperties( const TypeInfo& type, const vector<PropertyGridGroup>& listSource, vector<PropertyGridGroup>& outListGroup ) const
     {
-        PropertyGridGroup favoriteGroup;
-        favoriteGroup._category = type.getDisplayName();
-        for ( const PropertyGridGroup& group : inoutListGroup )
-        {
-            for ( const PropertyGridItem& item : group._listItem )
-            {
-                if ( isFavorite( item._pDisplay->_favoriteKey ) )
-                    favoriteGroup._listItem.push_back( item );
-            }
-        }
-        inoutListGroup.clear();
-        if ( favoriteGroup._listItem.empty() == false )
-            inoutListGroup.push_back( std::move( favoriteGroup ) );
+        PropertyGridViewModelInternal::filterGroups( listSource, type.getDisplayName(), outListGroup, [this]( const PropertyGridItem& item )
+        { return isFavorite( item._pDisplay->_favoriteKey ); } );
+    }
+
+    void PropertyGridViewModel::keepModifiedProperties( const ObjectAddress instance, const ObjectAddress defaultInstance, const vector<PropertyGridGroup>& listSource,
+                                                        vector<PropertyGridGroup>& outListGroup )
+    {
+        PropertyGridViewModelInternal::filterGroups( listSource, nullptr, outListGroup, [this, instance, defaultInstance]( const PropertyGridItem& item )
+        { return isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false; } );
     }
 
     void PropertyGridViewModel::toggleFavorite( string_view favoriteKey )
@@ -1467,11 +1495,33 @@ namespace sw::editor
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
             return false;
+        // 데이터 XML 을 모두 읽는 일이다. 콘텐츠(참조 표 포함)가 그대로면 지난번 결과를 쓴다(언리얼 에셋 레지스트리가 색인을 들고 있다가 바뀐 파일만 다시 읽는 것과 같은 자리).
+        const string&                  tag           = pBinding->_pProp->_metadata->_catalogKeyTag;
+        const AssetHotReloadSubsystem* pHotReload    = findSubsystem<AssetHotReloadSubsystem>();
+        const uint64                   contentSerial = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
+        CatalogKeyCache&               cache         = _catalogKeyCache;
+        const bool                     bSameContent  = cache._bValid && cache._contentChangeSerial == contentSerial; // 감시가 없으면 `_bValid` 가 거짓이라 늘 다시 읽는다
+        if ( bSameContent && cache._tag == tag )
+        {
+            outListID = cache._listID;
+            return cache._bListed;
+        }
+        cache._bValid              = pHotReload != nullptr;
+        cache._tag                 = tag;
+        cache._contentChangeSerial = contentSerial;
+        cache._bListed             = readCatalogKeyEntries( tag, cache._listID );
+        outListID                  = cache._listID;
+        return cache._bListed;
+    }
+
+    bool PropertyGridViewModel::readCatalogKeyEntries( const string& tag, vector<string>& outListID )
+    {
+        outListID.clear();
         // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
         DataCatalogReferenceRules rules;
         if ( rules.loadFromAsset() == false )
             return false;
-        const DataCatalogKeyTarget* pTarget = rules.findKeyTarget( pBinding->_pProp->_metadata->_catalogKeyTag );
+        const DataCatalogKeyTarget* pTarget = rules.findKeyTarget( tag );
         if ( pTarget == nullptr )
             return false;
         vector<EditorAssetIndexEntry> listEntry;

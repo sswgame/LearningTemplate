@@ -297,6 +297,8 @@ namespace sw::editor
          * @details 콤보를 연 프레임에 한 번 부른다(에셋을 읽는다). 표에 그 종류의 줄이 없으면 비우고 false 입니다(쿠커도 그 칸을 볼 수 없다).
          */
         bool collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const;
+        /** @brief 태그 @p tag 의 카탈로그 항목 id 를 참조 표와 데이터 XML 에서 읽어 이름순으로 모읍니다(캐시 없이). 표에 그 종류의 줄이 없으면 비우고 false 입니다. */
+        static bool readCatalogKeyEntries( const string& tag, vector<string>& outListID );
         /**
          * @brief 대상 타입 @p targetTypeName 의 핸들 @p handle 을 편집 대상의 씬에서 풀어 미리보기 글을 돌려주고 @p outState 를 채웁니다(타입 핸들 선택기).
          * @return 미리보기 글. 대상 타입이 레지스트리에 없거나 편집 대상의 씬이 없으면 오류 글이 든 실패이고 @p outState 는 그대로입니다(활성 씬으로 넓히지 않는다).
@@ -378,9 +380,11 @@ namespace sw::editor
          *          그 밖(중첩 구조체 · 씬 밖 객체)은 비어 있습니다(메타 기본값 텍스트를 쓴다).
          */
         ObjectAddress findDefaultInstance( const void* pInstance, const TypeInfo& type ) const;
-        /** @brief 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p inoutListGroup 을 바꿉니다. 하나도 없으면 비웁니다. */
-        void keepFavoriteProperties( const TypeInfo& type, vector<PropertyGridGroup>& inoutListGroup ) const;
-        /** @brief 기본값과 같은 프로퍼티를 빼고, 남은 것이 없는 카테고리는 머리째 뺍니다. 다중 선택에서 값이 갈린 프로퍼티는 남깁니다. */
+        /** @brief @p listSource 에서 즐겨찾기한 프로퍼티만 타입 표시 이름 머리 하나로 모아 @p outListGroup 에 둡니다(저장 공간을 다시 쓴다). 하나도 없으면 비웁니다. */
+        void keepFavoriteProperties( const TypeInfo& type, const vector<PropertyGridGroup>& listSource, vector<PropertyGridGroup>& outListGroup ) const;
+        /** @brief @p listSource 에서 기본값과 다른 프로퍼티만 @p outListGroup 에 둡니다(저장 공간을 다시 쓴다). 다중 선택에서 값이 갈린 프로퍼티는 남깁니다. */
+        void keepModifiedProperties( ObjectAddress instance, ObjectAddress defaultInstance, const vector<PropertyGridGroup>& listSource, vector<PropertyGridGroup>& outListGroup );
+        /** @brief 기본값과 같은 프로퍼티를 제자리에서 빼고, 남은 것이 없는 카테고리는 머리째 뺍니다. 다중 선택에서 값이 갈린 프로퍼티는 남깁니다. */
         void removeDefaultValued( ObjectAddress instance, ObjectAddress defaultInstance, vector<PropertyGridGroup>& inoutListGroup );
         /** @brief 다중 선택에서 @p prop 값이 오브젝트마다 다르면 true 입니다. */
         bool isMixed( const PropertyInfo& prop );
@@ -424,7 +428,7 @@ namespace sw::editor
         PropertyGridFavorites*                      _pActionFavorites;   ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
         PropertyGridLayoutCache                     _layoutCache;        ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
         string                                      _scratchUnitFormat;  ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
-        vector<PropertyGridGroup>                   _listFilteredGroup;  ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음 사본(저장 공간을 다시 쓴다)
+        vector<PropertyGridGroup>                   _listFilteredGroup;  ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
         vector<RowBinding>                          _listBinding;        ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
         vector<unique_ptr<PropertyInfo>>            _listElementProp;    ///< 이번 `gather` 의 원소 · 맵 값 프로퍼티(행 표가 주소를 들므로 따로 할당한다)
         unordered_map<uint64, float32>              _mapRowHeight;       ///< 행 키 → 지난번에 잰 높이
@@ -435,5 +439,16 @@ namespace sw::editor
         uint64                                      _targetComponentID;  ///< 묶은 씬 대상의 컴포넌트 id. 0 이면 오브젝트 자신
         EditorPropertyGridScope                     _targetScope;        ///< 묶은 씬 대상의 범위. 씬 밖 대상이면 None
         shared_ptr<PropertyGridInvokeResult>        _pLastInvokeResult;  ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)
+
+        /** @brief 카탈로그 키 콤보가 지난번에 모은 항목입니다. 데이터 XML 을 모두 읽는 일이라 태그와 콘텐츠 변경 번호가 같으면 다시 읽지 않는다. */
+        struct CatalogKeyCache
+        {
+            string         _tag;
+            uint64         _contentChangeSerial{ 0 };
+            bool           _bValid{ false };
+            bool           _bListed{ false };
+            vector<string> _listID;
+        };
+        mutable CatalogKeyCache _catalogKeyCache; ///< `collectCatalogKeyEntries` 의 캐시(콘텐츠 감시가 없으면 열 때마다 다시 읽는다)
     };
 } // namespace sw::editor

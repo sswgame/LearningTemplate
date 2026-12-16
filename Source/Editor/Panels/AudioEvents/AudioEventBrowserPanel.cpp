@@ -18,8 +18,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
 
 #include "Engine/Audio/AudioEventLibrary.h"
@@ -92,6 +94,10 @@ namespace sw::editor
          * @details 고칠 이벤트(`AudioEventEditModel::getEventName`)는 사본에서 고른다. 복제 · 지운 이벤트는 저장 뒤 핫 리로드가 엔진 목록에 올리기 전까지 사본에만 있다.
          */
         void drawLibraryEditor();
+        /** @brief 사본과 되돌리기 기록을 버리고 고치기를 끝냅니다. */
+        void stopEditing();
+        /** @brief 저장하지 않은 사본에서 "고치기 그만" 을 누른 뒤의 Save / Don't Save / Cancel 확인입니다. 탭 · 고른 이벤트가 바뀌어도 남도록 창 맨 위에서 매 프레임 그린다. */
+        void drawStopEditingConfirm();
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다(이벤트 · 라이브러리 그리드 둘 다). 저장 전 상태로 표시합니다. */
         void onEventEdited( const PropertyInfo& prop );
         void drawPlayingInstances();
@@ -109,11 +115,12 @@ namespace sw::editor
         hashed_string                           _selectedEvent;
         hashed_string                           _selectedLibrary; ///< 고른 이벤트가 들어 있는 라이브러리(에셋 경로)
         fixed_string<constant::buffer::kMax128> _filter;
-        bool                                    _bOnlySelectedEvent;     ///< 재생 중 목록을 고른 이벤트로 거른다. NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        uint8                                   _bVisibleEventStale : 1; ///< 이름 목록이 바뀌어 다시 걸러야 한다
-        const void*                             _pEventNameEngine;       ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
-        uint32                                  _eventNameGeneration;    ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
-        string                                  _visibleEventFilter;     ///< `_listVisibleEvent` 를 거른 검색 글
+        bool                                    _bOnlySelectedEvent;      ///< 재생 중 목록을 고른 이벤트로 거른다. NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                   _bVisibleEventStale  : 1; ///< 이름 목록이 바뀌어 다시 걸러야 한다
+        uint8                                   _bConfirmStopEditing : 1; ///< 저장하지 않은 사본을 버릴지 묻는 중이다
+        const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
+        uint32                                  _eventNameGeneration;     ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
+        string                                  _visibleEventFilter;      ///< `_listVisibleEvent` 를 거른 검색 글
     };
 
     namespace
@@ -175,6 +182,7 @@ namespace sw::editor
         , _filter{}
         , _bOnlySelectedEvent{ false }
         , _bVisibleEventStale{ SW_TRUE }
+        , _bConfirmStopEditing{ SW_FALSE }
         , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
         , _visibleEventFilter{}
@@ -226,10 +234,16 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
-            _edit.end();
-            clearDocumentDirty();   // 사본을 버렸다 — 쓸 편집이 없다
-            resetDocumentHistory(); // 남은 단계는 버린 사본의 글이다
-            return;
+            // 저장하지 않은 사본은 버리기 전에 묻는다(패널 닫기 확인과 같은 Save / Don't Save / Cancel). 묻지 않으면 편집과 되돌리기 기록이 함께 사라진다.
+            if ( isDocumentDirty() )
+            {
+                _bConfirmStopEditing = SW_TRUE;
+            }
+            else
+            {
+                stopEditing();
+                return;
+            }
         }
         EditorAutomationMarks::record( "audioevents.stopEditing" );
         if ( isDocumentDirty() )
@@ -285,6 +299,31 @@ namespace sw::editor
             _libraryGrid.drawProperties( target, nullptr, { hashed_string( "_listEvent" ) } );
         }
         EditorAutomationMarks::record( "audioevents.librarySettings" );
+    }
+
+    void AudioEventBrowserPanel::stopEditing()
+    {
+        _edit.end();
+        clearDocumentDirty();   // 사본을 버렸다 — 쓸 편집이 없다
+        resetDocumentHistory(); // 남은 단계는 버린 사본의 글이다
+    }
+
+    void AudioEventBrowserPanel::drawStopEditingConfirm()
+    {
+        if ( _bConfirmStopEditing == SW_FALSE )
+            return;
+        constexpr const utf8* kPopupID = "##AudioEventsStopEditing";
+        const EditorIDScope   idScope( this );
+        if ( ImGui::IsPopupOpen( kPopupID ) == false )
+            EditorInputGUI::openPopup( kPopupID );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( kPopupID, SW_LOCKEY( "EditorAudioEvents", "StopEditingUnsaved" ) );
+        if ( choice == EditorUnsavedChoice::None )
+            return;
+        _bConfirmStopEditing = SW_FALSE;
+        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) && saveDocumentAndClearDirty() == false )
+            return; // 저장이 거절됐다 — 사본을 그대로 둔다
+        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
+            stopEditing();
     }
 
     void AudioEventBrowserPanel::drawEventList()
@@ -402,6 +441,7 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
         (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ), &_bOnlySelectedEvent } );
+        AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
         const hashed_string eventFilter = _bOnlySelectedEvent ? _selectedEvent : hashed_string{};
         AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
         if ( _listInstanceRow.empty() )
@@ -461,31 +501,48 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
+        drawStopEditingConfirm();
         // 서비스 · 엔진은 Model(`AudioEventEditModel`)이 찾는다 — 이 창은 값과 명령만 본다.
+        // 오디오가 서지 않아도 고치던 라이브러리 사본은 파일에서 읽은 것이라 편집 · 저장할 수 있다. 엔진을 읽는 구역만 막는다.
         AudioEngineStats stats;
-        if ( AudioEventEditModel::readStats( stats ) == false )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
-            return;
-        }
-        if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
+        const bool       bAudioRunning = AudioEventEditModel::readStats( stats );
+        if ( bAudioRunning && AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
             _bVisibleEventStale = SW_TRUE;
-        AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus );
 
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
-            drawEventList();
+            if ( bAudioRunning )
+                drawEventList();
+            else
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
         }
         ImGui::SameLine();
         const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
-                drawEventDetail();
+            {
+                if ( bAudioRunning )
+                    drawEventDetail();
+                else if ( _edit.isEditingAny() )
+                    drawLibraryEditor();
+                else
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
+            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
-                drawPlayingInstances();
+            {
+                if ( bAudioRunning )
+                    drawPlayingInstances();
+                else
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
+            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
-                drawVoiceProfiler( stats );
+            {
+                if ( bAudioRunning )
+                    drawVoiceProfiler( stats );
+                else
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
+            }
         }
     }
 

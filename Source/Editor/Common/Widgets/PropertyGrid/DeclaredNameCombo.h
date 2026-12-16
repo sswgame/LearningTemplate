@@ -47,6 +47,7 @@ namespace sw::editor
     private:
         vector<TName>                          _listName{};                                 ///< 연 콤보의 선언된 이름(이름순)
         vector<TreeRow>                        _listTreeRow{};                              ///< 연 콤보의 나무 줄(계층 표만)
+        vector<uint32>                         _listShownIndex{};                           ///< 목록으로 보일 때 검색에 맞는 `_listName` 자리(보이는 줄만 그린다)
         fixed_string<constant::buffer::kMax64> _search{};                                   ///< 연 콤보의 검색 글
         uint32                                 _openID{ constant::invalid_index::kUint32 }; ///< 열린 콤보의 ImGui ID
     };

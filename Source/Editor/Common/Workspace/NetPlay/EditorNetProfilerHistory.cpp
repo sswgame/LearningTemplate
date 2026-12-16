@@ -170,27 +170,31 @@ namespace sw::editor
     EditorNetProfilerHistory::EditorNetProfilerHistory()
         : _listTrack{}
         , _lastQuery{}
-        , _sessionPort{ 0 }
+        , _sessionSerial{ 0 }
         , _bQueried{ SW_FALSE }
     {
+    }
+
+    void EditorNetProfilerHistory::followSession( uint32 sessionSerial )
+    {
+        if ( _sessionSerial == sessionSerial )
+            return;
+        clear();
+        _sessionSerial = sessionSerial;
     }
 
     void EditorNetProfilerHistory::update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now )
     {
         if ( session.isRunning() == false )
             return;
-        if ( _sessionPort != session.getPort() )
-        {
-            clear();
-            _sessionPort = session.getPort();
-        }
+        followSession( session.getSessionSerial() );
         const int32 processCount = session.getProcessCount();
         if ( _listTrack.size() < static_cast<size_t>( processCount ) )
             _listTrack.resize( static_cast<size_t>( processCount ) );
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
-            const EditorNetPlayProcessStatus status = session.getProcessStatus( processIndex );
-            EditorNetProfilerTrack&          track  = _listTrack[static_cast<size_t>( processIndex )];
+            const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
+            EditorNetProfilerTrack&           track  = _listTrack[static_cast<size_t>( processIndex )];
             if ( status._statsReportCount != track._seenReportCount )
             {
                 track._seenReportCount = status._statsReportCount;
@@ -228,9 +232,9 @@ namespace sw::editor
     void EditorNetProfilerHistory::clear()
     {
         _listTrack.clear();
-        _lastQuery   = MonotonicNanoseconds{};
-        _sessionPort = 0;
-        _bQueried    = SW_FALSE;
+        _lastQuery     = MonotonicNanoseconds{};
+        _sessionSerial = 0;
+        _bQueried      = SW_FALSE;
     }
 
     const EditorNetProfilerTrack* EditorNetProfilerHistory::findTrack( int32 processIndex ) const

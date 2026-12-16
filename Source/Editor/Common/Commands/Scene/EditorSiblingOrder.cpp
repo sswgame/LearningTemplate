@@ -107,8 +107,8 @@ namespace sw::editor
 
     bool EditorSiblingOrder::moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, StepDirection side, const GameObject* pSkip )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal = EditorSiblingOrderInternal;
+        EditorTransaction transaction{ Internal::getUndoLabel() }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Move beside" ) == false )
             return false;
         const bool bInvalidDragTarget = pDragged == nullptr || pTarget == nullptr || pDragged == pTarget;
@@ -118,14 +118,13 @@ namespace sw::editor
         if ( pNewParent != nullptr && EditorSceneCommands::wouldCreateParentCycle( pDragged, pNewParent ) )
             return false;
 
-        EditorTransaction::beginTransaction( Internal::getUndoLabel() );
         if ( pDragged->getParent() != pNewParent )
         {
             const bool bMoved = pNewParent != nullptr ? EditorSceneCommands::reparent( transaction, pDragged, pNewParent, Internal::getUndoLabel() )
                                                       : EditorSceneCommands::unparent( transaction, pDragged, Internal::getUndoLabel() );
             if ( bMoved == false )
             {
-                EditorTransaction::cancelTransaction();
+                transaction.cancel();
                 return false;
             }
         }
@@ -148,7 +147,6 @@ namespace sw::editor
         vector<SiblingOrderEdit> listEdit;
         planKeys( listSibling, insertPosition, listEdit );
         Internal::applyKeys( transaction, listEdit );
-        EditorTransaction::endTransaction();
         return true;
     }
 
@@ -186,7 +184,7 @@ namespace sw::editor
         GameObject*       pFolder = EditorSceneCommands::create( transaction, &manager, pParent );
         if ( pFolder == nullptr )
         {
-            EditorTransaction::cancelTransaction(); // 구간 전체를 버린다 — 닫기(소멸자)는 깊이 0 이라 아무것도 하지 않는다
+            transaction.cancel(); // 구간 전체를 버린다 — 닫기(소멸자)는 하지 않는다
             return nullptr;
         }
         (void)EditorSceneCommands::rename( transaction, pFolder, "Folder" ); // 이름이 겹치면 매니저가 번호를 붙인다

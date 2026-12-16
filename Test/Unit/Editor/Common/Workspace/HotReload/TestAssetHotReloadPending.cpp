@@ -61,4 +61,19 @@ SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
     SW_EXPECT_TRUE( listTaken.empty() );
 }
 
+/**
+ * @brief [AssetHotReloadPendingTest] 답을 기다리는 덮어쓰기 질문의 원본도 맡길 목록에 든다(이미 든 원본은 겹치지 않는다)
+ * @details 결함이면 리로드가 질문을 버려, 그 원본은 다시 바뀔 때까지 임포트되지도 묻지도 않는다.
+ */
+SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
+{
+    vector<AssetHotReloadSubsystem::OverwriteQuestion> listQuestion( 2 );
+    listQuestion[0]._relativePath = "game/hub/models/a.fbx";
+    listQuestion[1]._relativePath = "game/hub/models/c.fbx";
+    vector<string> listPath{ "game/hub/models/a.fbx", "game/hub/textures/b.png" };
+    AssetHotReloadSubsystem::appendQuestionPaths( listQuestion, listPath );
+    const vector<string> listExpected{ "game/hub/models/a.fbx", "game/hub/textures/b.png", "game/hub/models/c.fbx" };
+    SW_EXPECT_TRUE( listPath == listExpected );
+}
+
 SW_TEST_FILE_END()

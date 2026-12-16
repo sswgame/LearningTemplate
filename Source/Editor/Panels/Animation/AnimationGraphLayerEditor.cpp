@@ -4,12 +4,14 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/AnimationGraphParameterEditor.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
@@ -53,6 +55,7 @@ namespace sw::editor
         , _skeletonPath{}
         , _pSkeleton{}
         , _listBoneRow{}
+        , _builtMaskKey{ 0 }
         , _listMissingBone{}
         , _selectedBone{}
         , _paintWeight{ 1.0f }
@@ -147,9 +150,9 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##layer" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
+                 AnimationGraphLayerEditModel::removeLayer( inoutGraph, _selectedLayer.get() ) )
             {
-                listLayer.erase( listLayer.begin() + _selectedLayer.get() );
                 _selectedLayer.clear();
                 pEdit = "Remove Animation Layer";
             }
@@ -345,26 +348,8 @@ namespace sw::editor
     {
         string committed;
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        if ( drawCommittedText( "##maskName", inoutMask._name.c_str(), committed ) )
-        {
-            const hashed_string name( committed.c_str() );
-            const bool          bTaken = name != inoutMask._name && inoutGraph.findBoneMask( name ) != nullptr;
-            if ( committed.empty() || bTaken )
-            {
-                SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskNameEmpty", "Bone mask name '%#' is empty or already used - the name stays '%#'", committed.c_str(), inoutMask._name.c_str() );
-            }
-            else if ( name != inoutMask._name )
-            {
-                // 이름이 곧 레이어의 참조다 — 그 마스크를 쓰던 레이어도 함께 옮긴다.
-                for ( AnimationGraphLayerDef& layer : inoutGraph._listLayer )
-                {
-                    if ( layer._maskName == inoutMask._name )
-                        layer._maskName = name;
-                }
-                inoutMask._name = name;
-                pInoutEdit      = "Rename Bone Mask";
-            }
-        }
+        if ( drawCommittedText( "##maskName", inoutMask._name.c_str(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
+            pInoutEdit = "Rename Bone Mask";
 
         // 프리셋 파일을 고르면 그 파일을 읽어 항목을 채우고, 비우면 지금 항목을 그래프에 바로 적는다.
         string presetPath = inoutMask._filePath;
@@ -503,7 +488,19 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "MaskNoSkeletonHint" ) );
             return;
         }
-        BoneMaskHierarchy::build( *_pSkeleton, inoutMask, _listBoneRow, _listMissingBone );
+        // 스켈레톤 · 마스크 항목이 그대로면 펼친 줄도 그대로다 — 마스크를 고른 동안 프레임마다 본 수 × 항목 수를 다시 셈하지 않는다.
+        Hasher          maskKey;
+        const Skeleton& skeleton = *_pSkeleton;
+        maskKey.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &skeleton ) ) ).add( skeleton.getBoneCount() ).add( inoutMask._name ).add( static_cast<uint32>( inoutMask._listEntry.size() ) );
+        for ( const AnimationBoneMaskEntry& entry : inoutMask._listEntry )
+        {
+            maskKey.add( entry._bone ).add( entry._weight ).add( entry._bPropagate );
+        }
+        if ( maskKey.finish() != _builtMaskKey || _listBoneRow.empty() )
+        {
+            BoneMaskHierarchy::build( *_pSkeleton, inoutMask, _listBoneRow, _listMissingBone );
+            _builtMaskKey = maskKey.finish();
+        }
         // 스켈레톤에 없는 본은 런타임이 마스크를 버리는 오류다 — 색만이 아니라 이름과 함께 알린다.
         if ( _listMissingBone.empty() == false )
         {
@@ -522,9 +519,13 @@ namespace sw::editor
         const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * Internal::kBoneTreeLines;
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##maskBones", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders ) )
         {
-            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listBoneRow.size() ); ++rowIndex )
+            EditorVirtualList virtualList( static_cast<int32>( _listBoneRow.size() ) ); // 보이는 줄만 그린다(본 수백 개 스켈레톤)
+            while ( virtualList.step() )
             {
-                drawBoneRow( _listBoneRow[rowIndex], rowIndex );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    drawBoneRow( _listBoneRow[static_cast<size_t>( rowIndex )], static_cast<uint32>( rowIndex ) );
+                }
             }
         }
 

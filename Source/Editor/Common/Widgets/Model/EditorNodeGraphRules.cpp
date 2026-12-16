@@ -3,6 +3,8 @@
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
@@ -87,19 +89,36 @@ namespace sw::editor
     {
         outListIssue.clear();
         // 시작 노드에서 링크 방향으로 너비 우선 탐색한다. 들어오는 링크가 있어도 시작에서 이어지지 않는 섬(끊긴 순환)은 도달하지 못한다.
-        vector<uint32> listReached = listStartNode;
-        for ( size_t cursor = 0; cursor < listReached.size(); ++cursor )
+        // 나가는 링크 표와 도달 집합을 먼저 지어 노드 · 링크 수에 비례하게 돈다(노드마다 링크 전체를 훑으면 노드 × 링크다).
+        unordered_map<uint32, vector<uint32>> mapOutgoing;
+        mapOutgoing.reserve( listEdge.size() );
+        for ( const EditorGraphEdge& edge : listEdge )
         {
-            const uint32 fromNode = listReached[cursor];
-            for ( const EditorGraphEdge& edge : listEdge )
+            mapOutgoing[edge._fromNode].push_back( edge._toNode );
+        }
+        unordered_set<uint32> uniqueReached;
+        uniqueReached.reserve( listNode.size() + listStartNode.size() );
+        vector<uint32> listQueue;
+        listQueue.reserve( listNode.size() );
+        for ( const uint32 startNode : listStartNode )
+        {
+            if ( uniqueReached.insert( startNode ).second )
+                listQueue.push_back( startNode );
+        }
+        for ( size_t cursor = 0; cursor < listQueue.size(); ++cursor )
+        {
+            const auto itOutgoing = mapOutgoing.find( listQueue[cursor] );
+            if ( itOutgoing == mapOutgoing.end() )
+                continue;
+            for ( const uint32 toNode : itOutgoing->second )
             {
-                if ( edge._fromNode == fromNode )
-                    (void)VectorUtil::addUnique( listReached, edge._toNode );
+                if ( uniqueReached.insert( toNode ).second )
+                    listQueue.push_back( toNode );
             }
         }
         for ( const uint32 nodeID : listNode )
         {
-            if ( VectorUtil::contains( listReached, nodeID ) )
+            if ( uniqueReached.find( nodeID ) != uniqueReached.end() )
                 continue;
             EditorGraphNodeIssue issue{};
             issue._nodeID  = nodeID;

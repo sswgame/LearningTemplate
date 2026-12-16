@@ -50,14 +50,14 @@ namespace sw::editor
         string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
         PROPERTY( Required, Min = 1.0, Units = s )
         Duration _stopTimeout{ Duration::fromSeconds( 15 ) };
-        PROPERTY( Required, Min = 1 )
-        int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다
+        PROPERTY( Required, Min = 1, Max = 8 )
+        int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다. Max 는 `kMaxPlayerCount` 다(메타데이터는 리터럴만 받는다)
         PROPERTY( Required, Min = 64 )
         int32 _windowWidth{ 960 }; ///< 창 배치를 켜면 `App` 창마다 주는 클라이언트 영역 너비(픽셀)
         PROPERTY( Required, Min = 64 )
         int32 _windowHeight{ 540 }; ///< 위와 같다(높이)
-        PROPERTY( Required, Min = 1 )
-        int32 _windowColumnCount{ 2 }; ///< 창을 한 줄에 놓는 수. 넘으면 다음 줄로 내려간다
+        PROPERTY( Required, Min = 1, Max = 8 )
+        int32 _windowColumnCount{ 2 }; ///< 창을 한 줄에 놓는 수. 넘으면 다음 줄로 내려간다. Max 는 `kMaxPlayerCount` 다
         PROPERTY( Required )
         uint16 _port{ 0 }; ///< 0 이면 비어 있는 UDP 포트를 고른다
         PROPERTY( Required )

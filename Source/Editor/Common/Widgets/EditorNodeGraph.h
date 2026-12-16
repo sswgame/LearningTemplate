@@ -244,6 +244,10 @@ namespace sw::editor
          * @return 골랐으면 true 이며, 고른 종류와 오른쪽 클릭한 위치의 캔버스 좌표를 반환합니다.
          */
         bool drawAddNodePopup( const vector<EditorGraphNodeKind>& listKind, uint32& outKindID, float2& outCanvasPosition );
+        /** @brief 종류 목록을 모으는 함수 형식입니다(받은 목록을 비우고 채운다). */
+        using CollectNodeKindsDelegate = Delegate<void( vector<EditorGraphNodeKind>& )>;
+        /** @brief 위와 같되 종류 목록은 팝업이 열린 프레임에만 @p collectKinds 로 모읍니다 — 목록을 짓는 값이 큰 패널(종류 표를 읽는다)이 닫힌 프레임에 짓지 않는다. */
+        bool drawAddNodePopup( const CollectNodeKindsDelegate& collectKinds, uint32& outKindID, float2& outCanvasPosition );
         /**
          * @brief 에셋을 캔버스에 놓으면 표 @p listRule 이 정한 노드 종류를 돌려줍니다(언리얼 머티리얼 그래프의 텍스처 놓기 → Texture Sample). 캔버스 안에서 프레임마다 부릅니다.
          * @details 표에 맞는 줄이 없는 에셋이면 놓을 자리를 열지 않는다(EditorUI R11 — 강조 없음, 끄는 쪽 금지 표시). 놓은 순간에만 true 이고,
@@ -360,6 +364,7 @@ namespace sw::editor
         vector<Color>                          _listPinTypeColor;     ///< 핀 타입 번호에 대응하는 색
         vector<EditorGraphNodeIssue>           _listNodeIssue;        ///< 이번 프레임의 문제 노드
         fixed_string<constant::buffer::kMax64> _addNodeFilter;        ///< 노드 검색어
+        vector<EditorGraphNodeKind>            _listAddKind;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
         float2                                 _addNodePosition;      ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
         float2                                 _canvasOrigin;         ///< 이번 프레임 캔버스의 화면 왼쪽 위(beginCanvas 가 잰다)
         unordered_set<uint32>                  _uniqueFrameNode;      ///< 이번 프레임에 연 노드(beginNode). 노드마다 자리를 물어 목록이면 노드 수의 제곱이다

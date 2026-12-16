@@ -73,9 +73,9 @@ namespace sw::editor
             _assetsMovedSubscription = pWorkspace->onAssetsMoved().add(
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
-                for ( size_t index = 0; index < event._listOldID.size(); ++index )
+                for ( const EditorAssetIDMove& move : event._listMove )
                 {
-                    onAssetMoved( event._listOldID[index], event._listNewID[index] );
+                    onAssetMoved( move._oldID, move._newID );
                 }
                 const string previousPath       = _loadedAssetPath;
                 const bool   bRewrittenReferrer = EditorDocumentPanel::applyAssetMove( event, _loadedAssetPath, _listRecentPath );
@@ -433,14 +433,14 @@ namespace sw::editor
 
     bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent )
     {
-        for ( size_t index = 0; index < event._listOldID.size() && index < event._listNewID.size(); ++index )
+        for ( const EditorAssetIDMove& move : event._listMove )
         {
-            if ( inoutLoaded == event._listOldID[index] )
-                inoutLoaded = event._listNewID[index];
+            if ( inoutLoaded == move._oldID )
+                inoutLoaded = move._newID;
             for ( string& recentPath : inoutListRecent )
             {
-                if ( recentPath == event._listOldID[index] )
-                    recentPath = event._listNewID[index];
+                if ( recentPath == move._oldID )
+                    recentPath = move._newID;
             }
         }
         return inoutLoaded.empty() == false && VectorUtil::contains( event._listRewrittenID, inoutLoaded );

@@ -4,6 +4,7 @@
 
 #include "Core/Base/Duration.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
@@ -175,6 +176,23 @@ namespace sw::editor
                 static const vector<PropertyGridBuiltinValue> s_listRow = makeTable();
                 return s_listRow;
             }
+
+            /** @brief 형식 이름 → 표 자리입니다. 값 행 · 편집 요청마다 찾으므로 줄을 하나씩 견주지 않는다. 글은 표의 리터럴을 가리킨다. */
+            static const unordered_map<string_view, uint32>& getIndexByName()
+            {
+                static const unordered_map<string_view, uint32> s_mapIndex = []
+                {
+                    const vector<PropertyGridBuiltinValue>& listRow = getTable();
+                    unordered_map<string_view, uint32>      mapIndex;
+                    mapIndex.reserve( listRow.size() );
+                    for ( uint32 index = 0; index < static_cast<uint32>( listRow.size() ); ++index )
+                    {
+                        mapIndex.emplace( string_view{ listRow[index]._pTypeName }, index );
+                    }
+                    return mapIndex;
+                }();
+                return s_mapIndex;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -191,12 +209,9 @@ namespace sw::editor
 
     const PropertyGridBuiltinValue* PropertyGridBuiltinValue::findBuiltin( string_view typeName )
     {
-        for ( const PropertyGridBuiltinValue& row : PropertyGridBuiltinValueInternal::getTable() )
-        {
-            if ( typeName == row._pTypeName )
-                return &row;
-        }
-        return nullptr;
+        const unordered_map<string_view, uint32>& mapIndex = PropertyGridBuiltinValueInternal::getIndexByName();
+        const auto                                itFound  = mapIndex.find( typeName );
+        return itFound != mapIndex.end() ? &PropertyGridBuiltinValueInternal::getTable()[itFound->second] : nullptr;
     }
 
     bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot )
