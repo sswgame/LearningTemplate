@@ -61,20 +61,6 @@ namespace sw
                 return pScreen->getDocumentPath();
             }
 
-            /** @brief 감시 값 `UI.ActiveScreen` 입니다. 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로이고, 코드 화면이거나 없으면 `none` 입니다. 문서는 `isAsset` 으로 견준다. */
-            [[nodiscard]] static bool tryGetActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                (void)query;
-                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
-                if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
-                {
-                    outValue.setText( "no UI system" );
-                    return false;
-                }
-                outValue.setText( describeActiveScreen( *pUISystem ) );
-                return true;
-            }
-
             /** @brief 초기화된 UI 시스템입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const UISubsystem* findReadyUI( AutomationWatchValue& outValue )
             {
@@ -85,6 +71,17 @@ namespace sw
                     return nullptr;
                 }
                 return pUISystem;
+            }
+
+            /** @brief 감시 값 `UI.ActiveScreen` 입니다. 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로이고, 코드 화면이거나 없으면 `none` 입니다. 문서는 `isAsset` 으로 견준다. */
+            [[nodiscard]] static bool tryGetActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                (void)query;
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                outValue.setText( describeActiveScreen( *pUISystem ) );
+                return true;
             }
 
             /** @brief 포커스 위젯입니다(없으면 nullptr). */

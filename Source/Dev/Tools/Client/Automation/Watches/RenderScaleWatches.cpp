@@ -34,75 +34,6 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool tryGetViewRectWidth( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedViewRectWidth() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetViewRectHeight( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedViewRectHeight() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetViewPoolWidth( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedViewPoolWidth() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetViewTransientRebuildCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedViewTransientRebuildCount().get() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetOcclusionTilesBuilt( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedOcclusionTilesBuilt() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetOcclusionTwoPhase( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedOcclusionTwoPhase() );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetOcclusionLatePhase( const GameObjectManager* pManager, float64& outValue )
-        {
-            (void)pManager;
-            const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
-            if ( pSubsystem == nullptr )
-                return false;
-            outValue = static_cast<float64>( pSubsystem->getFrameRenderer().getPublishedOcclusionLatePhase() );
-            return true;
-        }
         /** @brief 주 렌더러가 올린 값 하나를 읽습니다(`FrameRenderer::getPublished*`). 렌더러가 없는 실행에는 값이 없다. */
         template <typename TRead>
         [[nodiscard]] bool readPublished( float64& outValue, TRead read )
@@ -112,6 +43,48 @@ namespace sw
                 return false;
             outValue = static_cast<float64>( read( pSubsystem->getFrameRenderer() ) );
             return true;
+        }
+
+        [[nodiscard]] bool tryGetViewRectWidth( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedViewRectWidth(); } );
+        }
+
+        [[nodiscard]] bool tryGetViewRectHeight( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedViewRectHeight(); } );
+        }
+
+        [[nodiscard]] bool tryGetViewPoolWidth( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedViewPoolWidth(); } );
+        }
+
+        [[nodiscard]] bool tryGetViewTransientRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedViewTransientRebuildCount().get(); } );
+        }
+
+        [[nodiscard]] bool tryGetOcclusionTilesBuilt( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedOcclusionTilesBuilt(); } );
+        }
+
+        [[nodiscard]] bool tryGetOcclusionTwoPhase( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedOcclusionTwoPhase(); } );
+        }
+
+        [[nodiscard]] bool tryGetOcclusionLatePhase( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedOcclusionLatePhase(); } );
         }
 
         [[nodiscard]] bool tryGetPSOBaseFallbackBatches( const GameObjectManager* /*pManager*/, float64& outValue )
