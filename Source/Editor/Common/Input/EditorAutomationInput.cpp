@@ -3,6 +3,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
@@ -38,12 +39,6 @@ namespace sw::editor
                 EventKind _kind{ EventKind::MousePosition };
                 uint8     _bDown{ SW_FALSE };
                 uint8     _bFreshClick{ SW_FALSE }; ///< 누름이 앞 클릭과 잇지 않는다 — 지난 클릭 시각을 지운다(끌기의 누름)
-            };
-
-            struct NamedMark
-            {
-                string               _key;
-                EditorAutomationMark _mark;
             };
 
             /** @brief 보이는 창 하나의 자리 해시입니다(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘). */
@@ -83,28 +78,28 @@ namespace sw::editor
             /** @brief 테스트가 돈다(레이블을 적는다)는 표시와 큐 · 레이블입니다. */
             struct State
             {
-                vector<PendingEvent> _listEvent;
-                vector<NamedMark>    _listMark;
-                KeyboardTarget       _keyboardTarget{};
-                HitSample            _hitSample{};
-                uint32               _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
-                uint32               _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
-                uint64               _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
-                uint32               _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
-                uint32               _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
-                uint32               _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
-                uint32               _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
-                uint32               _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
-                vector<WindowPlace>  _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
-                string               _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
-                string               _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
-                float2               _heldMousePosition{};
-                uint32               _heldMouseViewportID{ 0 };
-                float2               _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
-                uint32               _hoverViewportID{ 0 };
-                bool                 _bHovered{ false };   ///< `_hoverPoint` 가 있다
-                bool                 _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
-                bool                 _bEnabled{ SW_FALSE };
+                vector<PendingEvent>                        _listEvent;
+                unordered_map<string, EditorAutomationMark> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
+                KeyboardTarget                              _keyboardTarget{};
+                HitSample                                   _hitSample{};
+                uint32                                      _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
+                uint32                                      _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
+                uint64                                      _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
+                uint32                                      _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
+                uint32                                      _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
+                uint32                                      _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
+                uint32                                      _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
+                uint32                                      _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
+                vector<WindowPlace>                         _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
+                string                                      _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
+                string                                      _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
+                float2                                      _heldMousePosition{};
+                uint32                                      _heldMouseViewportID{ 0 };
+                float2                                      _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
+                uint32                                      _hoverViewportID{ 0 };
+                bool                                        _bHovered{ false };   ///< `_hoverPoint` 가 있다
+                bool                                        _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
+                bool                                        _bEnabled{ SW_FALSE };
 
                 /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorAutomationInput::moveByOffset`)으로 남깁니다. */
                 void rememberHover( const float2& point, uint32 viewportID )
@@ -186,13 +181,14 @@ namespace sw::editor
              */
             static void record( State& state, const utf8* pKey, EditorAutomationMark mark )
             {
+                // 레이블은 패널마다 행마다 남겨 수천이 된다 — 키로 한 번 찾는다(목록을 훑으면 기록마다 두 번 다 훑었다).
+                string     key{ pKey };
+                const auto it        = state._mapMark.find( key );
+                const bool bExisting = it != state._mapMark.end();
                 // 목록이 항목마다 같은 이름을 적으면 그 프레임의 첫 항목이 남는다. 뒤 항목이 덮으면 표식이 프레임 안에서 자리를 옮겨
                 // 자리 잡기가 영영 시작되지 않고(isSamePlace 가 늘 거짓) 스크롤도 마지막 항목을 쫓았다(editor.catalogcurvegraph 의 곡선 미리보기).
-                for ( const NamedMark& named : state._listMark )
-                {
-                    if ( named._key == pKey && named._mark._frame == mark._frame )
-                        return;
-                }
+                if ( bExisting && it->second._frame == mark._frame )
+                    return;
                 // 입력 단계가 기다리는 레이블이 잘려 있으면 그린 창(지금 창)을 스크롤한다 — 사람처럼 보이게 한 뒤 누른다. 다음 프레임에 자리가 바뀌어 자리 잡기를 다시 센다.
                 if ( mark._bClipped && state._scrollIntoViewKey == pKey )
                 {
@@ -200,17 +196,15 @@ namespace sw::editor
                     state._scrollIntoViewKey.clear();
                 }
                 mark._stableStartFrame = mark._frame;
-                for ( NamedMark& named : state._listMark )
+                if ( bExisting == false )
                 {
-                    if ( named._key != pKey )
-                        continue;
-                    const bool bContinued = named._mark._frame + 1 >= mark._frame && isSamePlace( named._mark, mark );
-                    if ( bContinued )
-                        mark._stableStartFrame = named._mark._stableStartFrame;
-                    named._mark = mark;
+                    state._mapMark.emplace( std::move( key ), mark );
                     return;
                 }
-                state._listMark.push_back( NamedMark{ string( pKey ), mark } );
+                const bool bContinued = it->second._frame + 1 >= mark._frame && isSamePlace( it->second, mark );
+                if ( bContinued )
+                    mark._stableStartFrame = it->second._stableStartFrame;
+                it->second = mark;
             }
 
             /** @brief 키 · 글 입력을 받을 곳의 표본입니다. 둘이 같으면 그 사이 초점이 움직이지 않았다. */
@@ -397,15 +391,11 @@ namespace sw::editor
         if ( pState == nullptr )
             return false;
         const uint32 frame = static_cast<uint32>( ImGui::GetFrameCount() );
-        for ( const EditorAutomationInputInternal::NamedMark& named : pState->_listMark )
-        {
-            if ( named._key == key && named._mark._frame + 1 >= frame )
-            {
-                outMark = named._mark;
-                return true;
-            }
-        }
-        return false;
+        const auto   it    = pState->_mapMark.find( string( key ) );
+        if ( it == pState->_mapMark.end() || it->second._frame + 1 < frame )
+            return false;
+        outMark = it->second;
+        return true;
     }
 
     bool EditorAutomationMarks::setEnabled( bool bEnabled )
@@ -416,7 +406,7 @@ namespace sw::editor
         pState->_bEnabled = bEnabled;
         if ( bEnabled == false )
         {
-            pState->_listMark.clear();
+            pState->_mapMark.clear();
             pState->_listEvent.clear();
             pState->_bHoldMouse = false;
             pState->_bHovered   = false;

@@ -175,7 +175,7 @@ namespace sw::editor
         void endGraphCanvas() { _nodeGraph.finishCanvas( static_cast<uint32>( _graph._listNode.size() ) ); }
 
         /** @brief 문서 텍스트는 애셋 XML 입니다. */
-        string captureDocumentText() const override { return captureGraphData().toXML(); }
+        string captureDocumentText() const override { return _graph.toXML(); } // 편집 알림마다 부른다 — 그래프 사본을 만들지 않는다
 
         /**
          * @brief 텍스트 스냅샷을 그래프로 되돌립니다. Undo 와 문서 전환에서 씁니다.
@@ -270,14 +270,15 @@ namespace sw::editor
         {
             EditorGraphRemoval removal;
             _nodeGraph.collectRemovals( removal );
+            const utf8* pLabel = nullptr; // 한 번의 지우기(고른 것 전부)는 되돌리기 한 단계다 — 지운 것마다 알리면 그때마다 문서 글 전체를 지었다
             for ( const uint32 id : removal._listLinkID )
             {
                 VectorUtil::removeIf( _graph._listLink, [id]( const LinkType& link )
                 { return link._id == id; } );
-                recordGraphEdit( pDeleteLinkLabel );
+                pLabel = pDeleteLinkLabel;
             }
             if ( EditorNodeGraph::removeComments( _graph._listComment, removal._listCommentID ) )
-                recordGraphEdit( "Delete Graph Comment" );
+                pLabel = "Delete Graph Comment";
             for ( const uint32 id : removal._listNodeID )
             {
                 VectorUtil::removeIf( _graph._listNode, [id]( const NodeType& node )
@@ -285,9 +286,12 @@ namespace sw::editor
                 VectorUtil::removeIf( _graph._listLink, [id, &linkTouchesNode]( const LinkType& link )
                 { return linkTouchesNode( link, id ); } );
                 onNodeDeleted( id );
-                fitNodeRules( _graph );
-                recordGraphEdit( pDeleteNodeLabel );
+                pLabel = pDeleteNodeLabel;
             }
+            if ( removal._listNodeID.empty() == false )
+                fitNodeRules( _graph );
+            if ( pLabel != nullptr )
+                recordGraphEdit( pLabel );
         }
 
     private:

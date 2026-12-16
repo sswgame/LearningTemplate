@@ -89,6 +89,8 @@ namespace sw
          *          키 · id 로 꺼낼 때는 `str()` · `view()` 를 적는다. Linux 의 파일 I/O 에는 쓰지 않는다(파일을 열 때는 normalizeSeparators 나 실제 파일 시스템 경로).
          */
         [[nodiscard]] static PathKey normalizePath( string_view path );
+        /** @brief `normalizePath` 와 같은 접기를 @p outPath 에 씁니다(용량을 다시 쓴다). 프레임마다 많이 부르는 조회(썸네일 칸)가 키마다 할당하지 않게 둔다. */
+        static void normalizePathInto( string_view path, string& outPath );
         /** @brief I/O 용으로 구분자만 정규화합니다(`\` 를 `/` 로). 대소문자는 그대로 둡니다. */
         static string normalizeSeparators( string_view path );
         /** @brief OS 고유의 경로 구분자로 바꿉니다(Windows: `\`, POSIX: `/`). */

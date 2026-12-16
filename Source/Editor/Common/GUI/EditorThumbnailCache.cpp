@@ -2,6 +2,7 @@
 
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -47,6 +48,7 @@ namespace sw::editor
         , _listLoading{}
         , _listFailedID{}
         , _uniqueKnownID{}
+        , _lookupKey{}
         , _frame{ 0 }
     {
     }
@@ -91,8 +93,10 @@ namespace sw::editor
 
     void* EditorThumbnailCache::findTexture( string_view assetID, float32* pOutAspect )
     {
-        const string key    = PathText::normalizePath( assetID ).str();
-        Entry*       pEntry = _mapEntry.touch( key );
+        // 보이는 칸마다 프레임마다 부른다 — 키를 새로 할당하지 않고 버퍼를 다시 쓴다. 새로 예약할 때만 사본을 만든다.
+        PathText::normalizePathInto( assetID, _lookupKey );
+        const string& key    = _lookupKey;
+        Entry*        pEntry = _mapEntry.touch( key );
         if ( pEntry != nullptr )
         {
             pEntry->_lastUsedFrame = _frame;
@@ -101,8 +105,10 @@ namespace sw::editor
             return pEntry->_pTextureID;
         }
         // 예약 · 읽는 중 · 실패는 한 집합에 있다 — 프레임마다 보이는 모든 칸이 부르므로 목록을 훑지 않는다.
-        if ( _uniqueKnownID.insert( key ).second )
-            _listPendingID.push_back( key );
+        if ( ContainerUtil::contains( _uniqueKnownID, key ) )
+            return nullptr; // 예약 · 읽는 중 · 실패 — 대부분의 프레임
+        _uniqueKnownID.insert( key );
+        _listPendingID.push_back( key );
         return nullptr;
     }
 

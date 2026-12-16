@@ -12,6 +12,8 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
+#include <algorithm>
+
 namespace sw::editor
 {
     namespace
@@ -41,10 +43,16 @@ namespace sw::editor
                     row._label = EditorDataLocalization::localize( row._label );
                     state._listRow.push_back( std::move( row ) );
                 }
+                // 패널마다 프레임마다 찾는다(패널 수 × 줄 수) — 제목 순으로 두고 반으로 나눠 찾는다.
+                VectorUtil::sort( state._listRow, []( const EditorPanelTitles& lhs, const EditorPanelTitles& rhs )
+                { return string_view( lhs._title ) < string_view( rhs._title ); } );
                 state._revision = revision;
                 state._bLoaded  = SW_TRUE;
             }
-            const EditorPanelTitles* pRow = VectorUtil::findBy<&EditorPanelTitles::_title>( state._listRow, string_view( pTitle ) );
+            const string_view        title   = pTitle;
+            const auto               itFound = std::lower_bound( state._listRow.begin(), state._listRow.end(), title, []( const EditorPanelTitles& row, string_view key )
+                          { return string_view( row._title ) < key; } );
+            const EditorPanelTitles* pRow    = itFound != state._listRow.end() && string_view( itFound->_title ) == title ? &*itFound : nullptr;
             if ( pRow == nullptr && VectorUtil::contains( state._listReported, string( pTitle ) ) == false )
             {
                 state._listReported.push_back( string( pTitle ) );

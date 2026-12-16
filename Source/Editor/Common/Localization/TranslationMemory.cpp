@@ -62,8 +62,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries>…</entries></TranslationMemory> and nothing else", sourceName } );
         }
 
-        map<string, string> mapPair;
-        size_t              index{ 0 };
+        map<string, Entry> mapPair;
+        size_t             index{ 0 };
         for ( XMLNode entry = entries.findChild(); entry.isValid(); entry = entry.findNextSibling(), ++index )
         {
             const bool bEntryShape     = entry.isNamed( "entry" ) && XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context )._bValid;
@@ -75,7 +75,8 @@ namespace sw
                 detail.appendFormat( "%#: entries[%#]", sourceName, static_cast<uint64>( index ) );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an entry needs exactly \"source\" and \"text\"", detail.view() } );
             }
-            mapPair[string{ entry.getAttributeText( "source" ) }] = string{ entry.getAttributeText( "text" ) };
+            const string_view source  = entry.getAttributeText( "source" );
+            mapPair[string{ source }] = Entry{ string{ entry.getAttributeText( "text" ) }, normalizeSource( source ) };
         }
         _culture         = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
         _mapSourceToText = std::move( mapPair );
@@ -96,11 +97,11 @@ namespace sw
         const XMLNode root = document.appendRoot( "TranslationMemory" );
         root.appendAttribute( "culture", string_view{ _culture } );
         const XMLNode entries = root.appendChild( "entries" );
-        for ( const auto& [source, text] : _mapSourceToText )
+        for ( const auto& [source, stored] : _mapSourceToText )
         {
             const XMLNode entry = entries.appendChild( "entry" );
             entry.appendAttribute( "source", string_view{ source } );
-            entry.appendAttribute( "text", string_view{ text } );
+            entry.appendAttribute( "text", string_view{ stored._text } );
         }
         return document.saveToString();
     }
@@ -115,10 +116,11 @@ namespace sw
     {
         if ( source.empty() || text.empty() )
             return false;
-        string&    stored   = _mapSourceToText[string( source )];
-        const bool bChanged = stored != text;
-        stored              = string( text );
-        return bChanged;
+        const auto it = _mapSourceToText.find( string( source ) );
+        if ( it != _mapSourceToText.end() && string_view( it->second._text ) == text )
+            return false;
+        _mapSourceToText[string( source )] = Entry{ string( text ), normalizeSource( source ) };
+        return true;
     }
 
     bool TranslationMemory::findBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
@@ -127,7 +129,7 @@ namespace sw
         const auto it = _mapSourceToText.find( string( source ) );
         if ( it != _mapSourceToText.end() )
         {
-            outMatch._text          = it->second;
+            outMatch._text          = it->second._text;
             outMatch._matchedSource = it->first;
             outMatch._score         = 1.0f;
             outMatch._bExact        = true;
@@ -135,7 +137,7 @@ namespace sw
         }
         const string normalized = normalizeSource( source );
         float32      bestScore{ 0.0f };
-        for ( const auto& [candidateSource, text] : _mapSourceToText )
+        for ( const auto& [candidateSource, stored] : _mapSourceToText )
         {
             // 길이가 크게 다르면 편집 거리를 계산하지 않는다. 유사도의 상한이 짧은 쪽 / 긴 쪽이다.
             const bool    bCandidateShorter = candidateSource.size() < source.size();
@@ -143,12 +145,12 @@ namespace sw
             const float32 longer            = static_cast<float32>( bCandidateShorter ? source.size() : candidateSource.size() );
             if ( longer > 0.0f && shorter / longer < minScore )
                 continue;
-            const string  candidateNormalized = normalizeSource( candidateSource );
+            const string& candidateNormalized = stored._normalizedSource;
             const float32 score               = candidateNormalized == normalized ? 0.99f : computeSimilarity( normalized, candidateNormalized );
             if ( score > bestScore )
             {
                 bestScore               = score;
-                outMatch._text          = text;
+                outMatch._text          = stored._text;
                 outMatch._matchedSource = candidateSource;
                 outMatch._score         = score;
             }
@@ -158,9 +160,9 @@ namespace sw
 
     string TranslationMemory::findSourceOfText( string_view text ) const
     {
-        for ( const auto& [source, candidateText] : _mapSourceToText )
+        for ( const auto& [source, stored] : _mapSourceToText )
         {
-            if ( candidateText == text )
+            if ( stored._text == text )
                 return source;
         }
         return {};

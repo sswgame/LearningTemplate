@@ -97,27 +97,39 @@ namespace sw::editor
         if ( menu.isOpen() == false )
             return;
 
-        string& layoutName = EditorMenuBarViewModel::editUIState()._layoutName;
+        EditorMenuBarUIState& uiState    = EditorMenuBarViewModel::editUIState();
+        string&               layoutName = uiState._layoutName;
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
         const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
         if ( bSaveRequested && dockLayout.saveNamedLayout( layoutName.c_str() ) )
+        {
             layoutName.clear();
+            uiState._bLayoutNamesStale = true;
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SaveLayout" ) );
 
-        vector<string> listName;
-        EditorMenuBarViewModel::collectLayoutNames( listName );
-        if ( listName.empty() )
+        // 폴더는 메뉴를 열 때 · 저장 · 지우기 뒤에만 읽는다 — 메뉴가 열린 동안 프레임마다 디스크를 훑지 않는다.
+        if ( ImGui::IsWindowAppearing() || uiState._bLayoutNamesStale )
+        {
+            EditorMenuBarViewModel::collectLayoutNames( uiState._listLayoutName );
+            uiState._bLayoutNamesStale = false;
+        }
+        if ( uiState._listLayoutName.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoSavedLayouts" ) );
-        for ( const string& name : listName )
+        for ( const string& name : uiState._listLayoutName )
         {
             const EditorIDScope idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) && EditorMenuBarViewModel::removeLayout( name ) == false )
-                SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
+            {
+                if ( EditorMenuBarViewModel::removeLayout( name ) == false )
+                    SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
+                uiState._bLayoutNamesStale = true; // 목록은 다음 프레임에 다시 읽는다(지금 도는 목록을 바꾸지 않는다)
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DeleteLayout" ) );
         }
     }

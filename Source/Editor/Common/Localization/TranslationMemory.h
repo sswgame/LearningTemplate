@@ -98,7 +98,15 @@ namespace sw
         size_t        getEntryCount() const { return _mapSourceToText.size(); }
 
     private:
-        string              _culture;
-        map<string, string> _mapSourceToText;
+        /** @brief 원문 하나의 번역과 그 원문의 정규화 글입니다. 정규화는 넣을 때 한 번 한다 — 퍼지 찾기가 키마다 모든 쌍을 다시 정규화하지 않게. */
+        struct Entry
+        {
+            string _text;
+            string _normalizedSource;
+        };
+
+    private:
+        string             _culture;
+        map<string, Entry> _mapSourceToText;
     };
 } // namespace sw

@@ -76,6 +76,9 @@ SW_TEST_CASE( FileTest, FileUtilPathOperations )
 
     SW_EXPECT_EQUAL( sw::string( "Foo/Bar" ), sw::PathText::normalizeSeparators( "Foo\\Bar" ) );
     SW_EXPECT_EQUAL( sw::string( "foo/bar" ), sw::PathText::normalizePath( "Foo\\Bar" ).str() );
+    sw::string reused = "a much longer earlier key";
+    sw::PathText::normalizePathInto( "Foo\\Bar", reused ); // 앞 글을 덮어 같은 접기를 쓴다
+    SW_EXPECT_EQUAL( sw::string( "foo/bar" ), reused );
     SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( "Foo/Bar/", "Foo\\Bar" ) );
 
     SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "C:/Projects/Sample/TestFile.txt" ) );
