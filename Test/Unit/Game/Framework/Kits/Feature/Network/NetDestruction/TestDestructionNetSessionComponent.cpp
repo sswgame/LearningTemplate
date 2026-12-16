@@ -121,6 +121,7 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
  */
 SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesTheSession )
 {
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 시험 주제는 세션 정리라 프로필 경로 없이 플레이를 시작한다
     test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
