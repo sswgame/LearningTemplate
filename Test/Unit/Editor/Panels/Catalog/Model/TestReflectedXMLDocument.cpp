@@ -14,7 +14,6 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestReflectedXMLDocument )
 
@@ -119,8 +118,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
 SW_TEST_CASE( ReflectedXMLDocumentTest, EmptyDocumentDoesNotOverwriteTheAsset )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
-    const test::ScopedScratchDomain domain;
-    const AbsolutePath              path = domain.makeDiskPath( "fire.vfx.xml" );
+    const AbsolutePath path = test::makeScratchPath( "fire.vfx.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, Internal::kEffect ).has_value() );
     AssetWriter          writer;
     ReflectedXMLDocument document;
