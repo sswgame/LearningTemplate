@@ -351,7 +351,6 @@ namespace sw::editor
         EditorThemeConfig editorConfig = EditorThemeInternal::activeTheme();
         EditorThemeConfig::overrideAccent( accentColor, editorConfig );
         applyTheme( editorConfig );
-        saveToConfig();
     }
 
     Color EditorThemeUtil::getViewportHoverColor()
@@ -460,8 +459,11 @@ namespace sw::editor
             const Color& accent          = SW_THEME_COLOR( "Base", "Accent" );
             float32      arrAccentRaw[4] = { accent._r, accent._g, accent._b, accent._a };
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "AccentColor" ) );
+            // 끄는 동안은 적용만 하고 환경설정 파일은 놓을 때 한 번 쓴다 — 프레임마다 쓰면 끄는 내내 디스크에 썼다.
+            bool bSaveEdit = false;
             if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##AccentColor" ), arrAccentRaw, ImGuiColorEditFlags_NoAlpha ) )
                 setAccentColor( Color{ arrAccentRaw[0], arrAccentRaw[1], arrAccentRaw[2], arrAccentRaw[3] } );
+            bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentColor" ) );
 
             // 3) 빠른 액센트 팔레트 스와치 — 색은 테마 토큰(`AccentSwatch.*`, 기본 테마가 정하고 다른 테마가 물려받는다), 여기는 놓는 순서만 든다
@@ -481,6 +483,7 @@ namespace sw::editor
                 {
                     setAccentColor( swatch );
                     editorConfig = getActiveTheme();
+                    bSaveEdit    = true; // 누르기 한 번이다
                 }
                 if ( index == 2 )
                     EditorAutomationMarks::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
@@ -497,20 +500,24 @@ namespace sw::editor
             bool    bMetricsChanged = false;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "WindowRounding" ) );
             bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##WindowRounding" ), &windowRadius, 0.0f, 12.0f, "%.0f px" );
+            bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeWindowRounding" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "FrameRounding" ) );
             bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##FrameRounding" ), &frameRadius, 0.0f, 8.0f, "%.0f px" );
+            bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeFrameRounding" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TabRounding" ) );
             bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##TabRounding" ), &tabRadius, 0.0f, 8.0f, "%.0f px" );
+            bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeTabRounding" ) );
 
             if ( bMetricsChanged )
             {
                 EditorThemeConfig::overrideRadius( windowRadius, frameRadius, tabRadius, editorConfig );
                 applyTheme( editorConfig );
-                saveToConfig();
             }
+            if ( bSaveEdit )
+                saveToConfig();
 
             ImGui::Separator();
 

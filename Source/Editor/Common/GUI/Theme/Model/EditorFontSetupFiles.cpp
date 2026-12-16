@@ -37,9 +37,13 @@ namespace sw::editor
 
     bool EditorFontSetup::readEmRatio( const DiskPath& path, float32& outRatio )
     {
-        vector<uint8> bytes;
-        if ( FileUtil::readFile( path, bytes ).has_value() == false )
+        vector<uint8>        bytes;
+        const expected<void> read = FileUtil::readFile( path, bytes );
+        if ( read.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "EditorFontSetup.FontNotRead", "글꼴 %# 을 읽지 못했습니다: %#", path.c_str(), read.error() );
             return false;
+        }
         IFontRasterizer& rasterizer = getSubsystem<FontSubsystem>().getRasterizer();
         const FontFaceID face       = rasterizer.loadFace( std::move( bytes ), 0, path.str() );
         FontFaceMetrics  metrics{};

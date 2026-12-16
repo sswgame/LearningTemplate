@@ -60,5 +60,17 @@ namespace sw::editor
 
         /** @brief 고른 키를 끄는 중이면 true 입니다. */
         [[nodiscard]] bool isDraggingKeys() const { return _dragItemID != 0 && _dragTarget == EditorTimelineDragTarget::Keys; }
+
+        /**
+         * @brief 행을 다 그린 뒤 부릅니다. 끌기가 남았는데 왼쪽 단추가 떼어져 있으면(@p bLeftDown 이 false) 옮기지 않고 끌기를 끝냅니다.
+         * @details 끌던 행이 사라지면(트랙 지우기 · 접기 · 되돌리기) 그 행 칸의 놓기가 오지 않아 끌기가 끝나지 않았다. 남은 끌기는 다른 행의 키를 놓을 자리에 계속 그렸다.
+         */
+        void finishOrphanedDrag( bool bLeftDown )
+        {
+            if ( _dragItemID == 0 || bLeftDown )
+                return;
+            _dragItemID = 0;
+            _dragDelta  = 0.0;
+        }
     };
 } // namespace sw::editor

@@ -120,8 +120,13 @@ namespace sw::editor
         [[nodiscard]] bool findDrawnNodePosition( uint32 nodeID, float2& outPosition ) const;
         /** @brief 상자 id 가 @p listCommentID 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
         static bool removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID );
-        /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p listComment 에 더하고 true 입니다(id 는 가장 큰 id + 1). */
+        /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p listComment 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
         bool addRequestedComment( vector<GraphCommentBox>& listComment );
+        /**
+         * @brief 캔버스에 자리를 넣은 주석 id @p inoutUniqueSeeded 에서 @p listComment 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
+         * @details 지운 상자(지우기 · 되돌리기)의 id 가 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 를 받아 "이미 넣었다" 로 보이고, 지운 상자의 캔버스 자리에 그려졌다.
+         */
+        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment );
 
         /** @brief 노드를 엽니다(`ed::BeginNode`). 캔버스가 이번 프레임의 노드와 그 핀을 기억합니다 — 핀을 끌어 만든 노드에 링크를 잇는 데 씁니다. */
         void beginNode( uint32 nodeID );

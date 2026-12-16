@@ -89,15 +89,15 @@ namespace sw::editor
                 path = path.substr( 1, path.size() - 2 );
             return string( path );
         };
+        // porcelain v1 의 상태 글자(`git status --help` "Short Format")다. 프로세스 출력은 stderr 를 합쳐 받으므로(`ProcessOutputDelegate`)
+        // 이 꼴이 아닌 줄(`warning: …` · `hint: …`)은 git 의 알림이라 건너뛴다 — 하나 때문에 목록 전체를 버리면 창이 비었다. 실패는 종료 코드가 가른다.
+        constexpr string_view kStatusLetters = " MTADRCU?";
         for ( const string& line : listLine )
         {
-            if ( line.empty() )
+            const bool bStatusShape = line.size() >= 4 && line[2] == ' ';
+            const bool bStatusLine  = bStatusShape && kStatusLetters.find( line[0] ) != string_view::npos && kStatusLetters.find( line[1] ) != string_view::npos;
+            if ( bStatusLine == false )
                 continue;
-            if ( line.size() < 4 || line[2] != ' ' )
-            {
-                outListChange.clear();
-                return false;
-            }
             const utf8          indexState    = line[0];
             const utf8          worktreeState = line[1];
             const string_view   rest          = string_view( line ).substr( 3 );

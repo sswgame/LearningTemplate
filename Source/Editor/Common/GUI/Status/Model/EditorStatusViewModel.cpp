@@ -4,6 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
@@ -28,9 +29,6 @@ namespace sw::editor
                 uint32         _seenPassCount{ 0 };
                 vector<string> _listShownPath;
             };
-
-            /** @brief 토스트에 싣는 컴파일러 글의 상한입니다(글자). 전체 글은 로그에 있다(`ShaderRecompiler.ShaderReloadFailedEntry`). */
-            static constexpr size_t kMaxToastErrorLength = 480;
 
             static ShaderRecompiler* findShaderRecompiler()
             {
@@ -156,7 +154,7 @@ namespace sw::editor
         state._listShownPath.clear();
         for ( const ShaderReloadFailure& failure : listFailure )
         {
-            const string_view      message = string_view{ failure._errorMessage }.substr( 0, Internal::kMaxToastErrorLength );
+            const string_view      message = clipToastError( failure._errorMessage );
             const string           key     = Internal::makeShaderKey( failure._path );
             EditorNotificationDesc desc{ failure._path, message, NotificationKind::Error };
             desc._key            = key;
@@ -164,5 +162,10 @@ namespace sw::editor
             notifications.push( desc );
             state._listShownPath.push_back( failure._path );
         }
+    }
+
+    string_view EditorStatusViewModel::clipToastError( string_view errorMessage )
+    {
+        return errorMessage.substr( 0, StringUtil::floorToUTF8Boundary( errorMessage, kMaxToastErrorBytes ) );
     }
 } // namespace sw::editor

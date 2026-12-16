@@ -43,13 +43,26 @@ SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
 }
 
 /**
- * @brief [GitChangeCommandsTest] 모르는 줄이 하나라도 있으면 틀린 목록을 내지 않는다
+ * @brief [GitChangeCommandsTest] porcelain 꼴인데 모르는 상태 조합이 하나라도 있으면 틀린 목록을 내지 않는다
  */
-SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownLines )
+SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownStatusPairs )
 {
     vector<SourceControlChange> listChange;
-    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "fatal: not a git repository" }, listChange ) );
+    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "   blank.txt" }, listChange ) );
     SW_EXPECT_TRUE( listChange.empty() );
+}
+
+/**
+ * @brief [GitChangeCommandsTest] 합쳐 받은 stderr 의 경고 줄은 건너뛰고 나머지 변경을 읽는다 — 경고 한 줄에 변경 목록 전체가 사라졌다
+ */
+SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
+{
+    vector<SourceControlChange> listChange;
+    const vector<string>        listLine = { "warning: could not open directory 'Saved/locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
+    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
+    SW_EXPECT_EQUAL( string( "ok.txt" ), listChange[0]._path );
+    SW_EXPECT_TRUE( listChange[1]._kind == SourceControlChangeKind::Untracked );
 }
 
 /**

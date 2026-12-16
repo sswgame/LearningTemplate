@@ -67,5 +67,13 @@ namespace sw::editor
          *          무인 실행(`CommandLine::isAutomatedRun`)은 띄우지 않는다.
          */
         static void syncShaderReloadNotifications();
+        /**
+         * @brief 컴파일러 글 @p errorMessage 를 토스트에 실을 길이(`kMaxToastErrorBytes`)로 자릅니다. 글자 한가운데에서 자르지 않는다(UTF-8 경계).
+         * @details 바이트에서 바로 자르면 한글 경로 · 메시지의 마지막 글자가 깨진 바이트로 남아 토스트가 두부 글자를 그렸다. 전체 글은 로그에 있다(`ShaderRecompiler.ShaderReloadFailedEntry`).
+         */
+        [[nodiscard]] static string_view clipToastError( string_view errorMessage );
+
+        /** @brief 토스트에 싣는 컴파일러 글의 상한(바이트)입니다. */
+        static constexpr size_t kMaxToastErrorBytes = 480;
     };
 } // namespace sw::editor
