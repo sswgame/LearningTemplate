@@ -213,35 +213,44 @@ namespace sw
             ServerPoseOverlaySubsystemInternal::readPoseValues( *pRoot, manager.getWorldOrigin(), pose );
             pose._object = pObject->getHandle();
         } );
-        VectorUtil::sort( outListPose, []( const AuthorityPose& left, const AuthorityPose& right )
+        sortByName( outListPose );
+    }
+
+    void ServerPoseOverlaySubsystem::sortByName( vector<AuthorityPose>& inoutListPose )
+    {
+        VectorUtil::sort<SortStability::Stable>( inoutListPose, []( const AuthorityPose& left, const AuthorityPose& right )
         { return left._name < right._name; } );
     }
 
     void ServerPoseOverlaySubsystem::computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta )
     {
         outListDelta.clear();
+        size_t serverIndex = 0;
         for ( const AuthorityPose& local : listLocal )
         {
-            for ( const AuthorityPose& server : listServer )
+            // 두 목록이 이름 순이라 서버 쪽은 앞으로만 간다. 같은 이름의 로컬이 여럿이면 모두 그 이름의 첫 서버 포즈와 맞춘다.
+            while ( serverIndex < listServer.size() && listServer[serverIndex]._name < local._name )
             {
-                if ( local._name != server._name )
-                    continue;
-                AuthorityDelta& delta      = outListDelta.emplace_back();
-                delta._name                = local._name;
-                delta._local               = local._position;
-                delta._server              = server._position;
-                delta._distance            = float3::getDistance( local._position._value, server._position._value );
-                delta._bHasServerRotation  = server._bHasRotation;
-                delta._serverRotation      = server._rotation;
-                delta._bHasServerBox       = server._bHasBox;
-                delta._serverBoxCenter     = server._boxCenter;
-                delta._serverBoxHalfExtent = server._boxHalfExtent;
+                ++serverIndex;
+            }
+            if ( serverIndex < listServer.size() && listServer[serverIndex]._name == local._name )
+            {
+                const AuthorityPose& server = listServer[serverIndex];
+                AuthorityDelta&      delta  = outListDelta.emplace_back();
+                delta._name                 = local._name;
+                delta._local                = local._position;
+                delta._server               = server._position;
+                delta._distance             = float3::getDistance( local._position._value, server._position._value );
+                delta._bHasServerRotation   = server._bHasRotation;
+                delta._serverRotation       = server._rotation;
+                delta._bHasServerBox        = server._bHasBox;
+                delta._serverBoxCenter      = server._boxCenter;
+                delta._serverBoxHalfExtent  = server._boxHalfExtent;
                 if ( local._bHasRotation && server._bHasRotation )
                     delta._angleDegrees = ServerPoseOverlaySubsystemInternal::computeAngleDegrees( local._rotation, server._rotation );
                 delta._bHasBoxPair = local._bHasBox && server._bHasBox;
                 if ( delta._bHasBoxPair )
                     delta._boxCenterDistance = float3::getDistance( local._boxCenter._value, server._boxCenter._value );
-                break;
             }
         }
         VectorUtil::sort<SortStability::Stable>( outListDelta, []( const AuthorityDelta& left, const AuthorityDelta& right )
@@ -334,6 +343,7 @@ namespace sw
             {
                 _parsedText = _latestText;
                 parsePoses( _parsedText, _listServerPose );
+                sortByName( _listServerPose ); // 받을 때 한 번 — 짝 맞추기(`computeDeltas`)가 프레임마다 병합으로 걷는다
             }
         }
         // 이름 있는 오브젝트 목록(이름 순)은 구조 세대가 바뀔 때만 씬을 훑어 다시 모은다. 그 사이에는 핸들로 위치만 읽는다.

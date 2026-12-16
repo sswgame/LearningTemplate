@@ -93,6 +93,8 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, DeltasPairByNameFarthestFirst )
     listServer[1]._bHasBox      = true;
 
     vector<AuthorityDelta> listDelta;
+    ServerPoseOverlaySubsystem::sortByName( listLocal ); // 짝 맞추기는 이름 순 두 목록을 병합으로 걷는다
+    ServerPoseOverlaySubsystem::sortByName( listServer );
     ServerPoseOverlaySubsystem::computeDeltas( listLocal, listServer, listDelta );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDelta.size() );
     SW_EXPECT_EQUAL( string( "Far" ), listDelta[0]._name );

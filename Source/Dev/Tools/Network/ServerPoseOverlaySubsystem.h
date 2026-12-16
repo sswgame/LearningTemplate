@@ -101,7 +101,12 @@ namespace sw
         static void writePoses( const vector<AuthorityPose>& listPose, string& outText );
         /** @brief 매니저의 이름 있는 오브젝트 중 트랜스폼이 있는 것의 절대 자리 · 회전 · 히트박스(있으면)를 이름 순으로 채웁니다. */
         static void collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outListPose );
-        /** @brief 이름이 같은 쌍의 차이를 거리가 큰 순서로 채웁니다. 한쪽에만 있는 오브젝트는 건너뜁니다. */
+        /** @brief 포즈를 이름 순으로 놓습니다(같은 이름은 원래 차례 — `computeDeltas` 가 앞의 것과 맞춘다). */
+        static void sortByName( vector<AuthorityPose>& inoutListPose );
+        /**
+         * @brief 이름이 같은 쌍의 차이를 거리가 큰 순서로 채웁니다. 한쪽에만 있는 오브젝트는 건너뜁니다.
+         * @details 두 목록은 이름 순이어야 한다(`collectPoses` · `sortByName`) — 프레임마다 도는 짝 맞추기가 두 목록을 한 번씩만 걷는다(이름 비교 N × M 이 아니다).
+         */
         static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta );
         /** @brief 차이를 한 줄에 하나(`<이름> <거리> local x y z server x y z`)로 씁니다. */
         static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText );

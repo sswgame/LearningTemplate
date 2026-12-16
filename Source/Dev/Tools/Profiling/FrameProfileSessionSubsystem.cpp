@@ -219,6 +219,10 @@ namespace sw
         , _bAllocationTrackingStarted{ SW_FALSE }
         , _bTraceRecordingStarted{ SW_FALSE }
         , _bExitOnCompletion{ SW_TRUE }
+        , _bPacingOverridden{ SW_FALSE }
+        , _bTrackingWasEnabled{ SW_FALSE }
+        , _bDetailedTrackingWasOn{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -241,7 +245,7 @@ namespace sw
         GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
         const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
         if ( pPacing != nullptr && pPacing->getValueAsString() == "Auto" )
-            (void)variables.setValueFromString( "gv_framePacing", "FullSpeed" );
+            _bPacingOverridden = variables.setValueFromString( "gv_framePacing", "FullSpeed" ) ? SW_TRUE : SW_FALSE;
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.ProfilingEnabledWarmupMeasure", "[Profile] Profiling enabled - warmup %# + measure %# frames / %# seconds (0 = no such criterion)", kWarmupFrames, _frameTarget, _secondsTarget );
     }
 
@@ -294,6 +298,8 @@ namespace sw
             MemoryProfiler* pMemory = MemoryProfiler::getActive();
             if ( pMemory != nullptr )
             {
+                _bTrackingWasEnabled    = pMemory->isTrackingEnabled() ? SW_TRUE : SW_FALSE;
+                _bDetailedTrackingWasOn = pMemory->isDetailedTrackingEnabled() ? SW_TRUE : SW_FALSE;
                 pMemory->setTrackingEnabled( true );
                 pMemory->resetPeaks();
                 if ( gv_profileAllocSites > 0 )
@@ -322,7 +328,26 @@ namespace sw
         if ( _bTraceRecordingStarted == SW_TRUE )
             (void)ProfilerTraceExport::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
         _profilerRequest.set( profiler, false );
+        restoreRunSettings();
         return true;
+    }
+
+    void FrameProfileSessionSubsystem::restoreRunSettings()
+    {
+        MemoryProfiler* const pMemory = MemoryProfiler::getActive();
+        if ( _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr )
+        {
+            pMemory->setDetailedTrackingEnabled( _bDetailedTrackingWasOn == SW_TRUE );
+            pMemory->setTrackingEnabled( _bTrackingWasEnabled == SW_TRUE );
+        }
+        if ( _bPacingOverridden == SW_FALSE )
+            return;
+        _bPacingOverridden                  = SW_FALSE;
+        GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
+        const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
+        // 측정 중에 다른 쪽(콘솔 · 시나리오)이 고른 값이면 그 선택을 둔다 — 이 세션이 넣은 값일 때만 되돌린다.
+        if ( pPacing != nullptr && pPacing->getValueAsString() == "FullSpeed" )
+            (void)variables.setValueFromString( "gv_framePacing", "Auto" );
     }
 
     void FrameProfileSessionSubsystem::reportEngineTables( string_view activeSceneID )
@@ -479,7 +504,6 @@ namespace sw
                                 bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
-            pMemory->setDetailedTrackingEnabled( false );
         }
 #endif
     }

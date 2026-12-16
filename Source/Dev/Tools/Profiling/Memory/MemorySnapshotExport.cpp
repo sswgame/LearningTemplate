@@ -248,11 +248,7 @@ namespace sw
 
     AbsolutePath MemorySnapshotExport::findLatestFolder( const AbsolutePath& root )
     {
-        vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
-            return {};
-        // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 순이 시간 순이다.
-        return *std::max_element( listFolder.begin(), listFolder.end() );
+        return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
     }
 
     expected<MemoryExportFile> MemorySnapshotExport::writeTable( const CSVTable& table, const AbsolutePath& path )

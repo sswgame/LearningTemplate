@@ -121,6 +121,11 @@ namespace sw
         void reportHitches() const;
         /** @brief 측정 창의 값(벽시계 · 히치 · 페이싱 · 할당 · 구간 표)을 `_report` 에 담습니다. 로그 표와 같은 값이다. */
         void fillReport( const FrameProfilerSubsystem& profiler, uint64 frames, int64 elapsedMicro );
+        /**
+         * @brief 측정을 위해 바꾼 실행 설정(페이싱 · 할당 추적 · 콜스택 추적)을 측정 전 값으로 되돌립니다. 보고를 낸 프레임에 한 번 부른다.
+         * @details 보고 뒤에도 실행이 이어지면(부하 시나리오 `setExitOnCompletion( false )`) 측정용 전속 페이싱과 할당 추적 비용이 남은 실행 내내 붙었다.
+         */
+        void restoreRunSettings();
 
     private:
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */
@@ -155,5 +160,9 @@ namespace sw
         uint8                      _bAllocationTrackingStarted : 1; ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
         uint8                      _bTraceRecordingStarted     : 1; ///< 측정 창의 트레이스 기록(`-gv_profileTracePath`)을 이 세션이 열었다(보고 때 그것만 닫는다)
         uint8                      _bExitOnCompletion          : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
+        uint8                      _bPacingOverridden          : 1; ///< `begin` 이 `gv_framePacing` 을 `Auto` 에서 `FullSpeed` 로 바꿨다(보고 뒤 되돌린다)
+        uint8                      _bTrackingWasEnabled        : 1; ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
+        uint8                      _bDetailedTrackingWasOn     : 1; ///< 측정 전 콜스택 추적이 켜져 있었다
+        [[maybe_unused]] uint8     _reserved                   : 7;
     };
 } // namespace sw

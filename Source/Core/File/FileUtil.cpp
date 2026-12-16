@@ -980,6 +980,56 @@ namespace sw
         return {};
     }
 
+    bool FileUtil::isReservedNameBefore( string_view left, string_view right )
+    {
+        const auto isDigit = []( utf8 character )
+        { return '0' <= character && character <= '9'; };
+        const auto takeDigits = [&isDigit]( string_view text, size_t& inoutIndex )
+        {
+            const size_t begin = inoutIndex;
+            while ( inoutIndex < text.size() && isDigit( text[inoutIndex] ) )
+            {
+                ++inoutIndex;
+            }
+            string_view digits = text.substr( begin, inoutIndex - begin );
+            while ( digits.size() > 1 && digits.front() == '0' )
+            {
+                digits.remove_prefix( 1 );
+            }
+            return digits;
+        };
+        size_t leftIndex  = 0;
+        size_t rightIndex = 0;
+        while ( leftIndex < left.size() && rightIndex < right.size() )
+        {
+            if ( isDigit( left[leftIndex] ) && isDigit( right[rightIndex] ) )
+            {
+                // 앞 0 을 뗀 숫자 묶음은 길이 → 글자 순이 수의 크기 순이다(넘침 없이 견준다).
+                const string_view leftDigits  = takeDigits( left, leftIndex );
+                const string_view rightDigits = takeDigits( right, rightIndex );
+                if ( leftDigits.size() != rightDigits.size() )
+                    return leftDigits.size() < rightDigits.size();
+                if ( leftDigits != rightDigits )
+                    return leftDigits < rightDigits;
+                continue;
+            }
+            if ( left[leftIndex] != right[rightIndex] )
+                return left[leftIndex] < right[rightIndex];
+            ++leftIndex;
+            ++rightIndex;
+        }
+        return left.size() - leftIndex < right.size() - rightIndex; // 앞이 같으면 짧은 쪽(꼬리 없는 이름)이 앞이다
+    }
+
+    AbsolutePath FileUtil::findLatestReservedFolder( const AbsolutePath& root )
+    {
+        vector<AbsolutePath> listFolder;
+        if ( collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
+            return {};
+        return *std::max_element( listFolder.begin(), listFolder.end(), []( const AbsolutePath& left, const AbsolutePath& right )
+        { return isReservedNameBefore( PathText::getFileNamePart( left.str() ), PathText::getFileNamePart( right.str() ) ); } );
+    }
+
     bool FileUtil::exists( const DiskPath& path )
     {
         PlatformFileSystem::FileStatus status;

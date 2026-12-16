@@ -323,11 +323,7 @@ namespace sw
 
     AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )
     {
-        vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
-            return {};
-        // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 순이 시간 순이다. 같은 초의 -2 · -3 은 뒤에 온다(-10 이 -9 앞에 오지만 같은 초에 열 번은 드물다).
-        return *std::max_element( listFolder.begin(), listFolder.end() );
+        return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
     }
 
     float3 BugReport::computeRotationDegrees( const float3& forward )
