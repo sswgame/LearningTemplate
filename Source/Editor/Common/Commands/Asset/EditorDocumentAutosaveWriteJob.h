@@ -31,6 +31,8 @@ namespace sw::editor
         string       _documentPath;           ///< 문서의 에셋 id(후보면 훑은 때의 자리). 상태 문서(`_panelID` 가 있다)면 그 문서가 저장할 파일(`makeFileID`)이다
         string       _panelID;                ///< 상태 문서(프로젝트 설정 · 전역 변수 · 메시 모디파이어)의 패널 id. 비면 에셋 문서다 — 복원이 이 패널을 연다
         string       _text;                   ///< 문서 글(쓸 때만 — 복구 후보는 `_textAbs` 에서 읽는다)
+        uint64       _textHash{ 0 };          ///< `_text` 의 내용 해시(쓸 때만). 쓴 뒤 낸 패널이 받아 같은 글을 다시 내지 않는다(`EditorDocumentPanelBase::confirmAutosaveCopy`)
+        string       _ownerPanelID;           ///< 사본을 낸 패널의 id(쓸 때만). `_panelID` 와 달리 에셋 문서에도 있다 — 쓴 결과를 이 패널에 돌려준다
         AbsolutePath _textAbs;                ///< 사본 글 파일의 디스크 경로(복구 후보)
         string       _projectRoot;            ///< 사본을 쓴 프로젝트 루트
         uint64       _sourceContentHash{ 0 }; ///< 사본을 쓸 때 원본 파일의 내용 해시(`ContentHash`). 0 은 원본이 아직 없는 새 문서다
@@ -69,10 +71,11 @@ namespace sw::editor
 
     /**
      * @class EditorDocumentAutosaveWriteJob
-     * @brief 문서 사본 묶음을 워커에서 쓰고 쓴 수를 게임 스레드에 돌려줍니다(감사 E-1 — 쓰기를 UI 스레드에서 뗀다).
+     * @brief 문서 사본 묶음을 워커에서 쓰고 쓴 사본(글은 비운 항목)을 게임 스레드에 돌려줍니다(감사 E-1 — 쓰기를 UI 스레드에서 뗀다).
      * @details 낸 잡이 끝나기 전에는 새로 내지 않는다(`take` 가 Running 이면 다음 주기로 미룬다) — 새 세대가 앞 묶음을 버려 사본이 빠지지 않게.
+     *          못 쓴 사본은 결과에 없다. 낸 패널이 확정을 받지 못해 다음 주기에 같은 글을 다시 낸다.
      */
-    class EditorDocumentAutosaveWriteJob final : public EditorBackgroundJob<EditorDocumentAutosaveBatch, uint32>
+    class EditorDocumentAutosaveWriteJob final : public EditorBackgroundJob<EditorDocumentAutosaveBatch, vector<EditorDocumentAutosaveEntry>>
     {
     public:
         /** @brief 묶음 @p batch 를 쓰게 냅니다. */

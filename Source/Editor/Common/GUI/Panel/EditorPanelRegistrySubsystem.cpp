@@ -46,6 +46,7 @@ namespace sw::editor
             /**
              * @brief 패널 목록 @p listPanel(패널 관리자의 줄 그대로) 을 보고 주기가 되었으면 사본을 냅니다.
              * @details 주기가 되지 않은 프레임(거의 모든 프레임)은 목록을 읽지 않고 돌아온다. 부르는 쪽이 프레임마다 패널 포인터 목록을 새로 짓지 않게 하려는 것이다.
+             *          쓰기 잡이 끝난 프레임만 예외다. 쓴 사본을 낸 패널에 확정해야 다음 꺼내기가 같은 글을 다시 내지 않는다(`confirmAutosaveCopy`).
              */
             static void update( const vector<EditorPanelEntry>& listPanel );
             /** @brief 이번 세션에 워커가 쓴 문서 사본 수입니다(감시 값 `Editor.AutosaveDocumentCopyCount`). */
@@ -513,6 +514,21 @@ namespace sw::editor
 
             static State& getState() { return getEditorState<State>(); }
 
+            /** @brief 워커가 쓴 사본 @p listWritten 을 낸 패널에 확정하고 쓴 수를 셉니다. 그 사이 닫혀 목록에서 빠진 패널은 건너뛴다. */
+            static void confirmWrittenCopies( const vector<EditorPanelEntry>& listPanel, const vector<EditorDocumentAutosaveEntry>& listWritten, State& inoutState )
+            {
+                inoutState._writtenCount += static_cast<uint32>( listWritten.size() );
+                for ( const EditorDocumentAutosaveEntry& written : listWritten )
+                {
+                    for ( const EditorPanelEntry& panelEntry : listPanel )
+                    {
+                        EditorDocumentPanelBase* const pDocument = panelEntry._pInstance != nullptr ? panelEntry._pInstance->asDocumentPanel() : nullptr;
+                        if ( pDocument != nullptr && panelEntry._id == written._ownerPanelID )
+                            pDocument->confirmAutosaveCopy( written._documentPath, written._textHash );
+                    }
+                }
+            }
+
             [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
@@ -536,12 +552,12 @@ namespace sw::editor
 
     void EditorDocumentAutosaveScheduler::update( const vector<EditorPanelEntry>& listPanel )
     {
-        using Internal            = EditorDocumentAutosaveSchedulerInternal;
-        Internal::State&    state = Internal::getState();
-        uint32              writtenCount{ 0 };
-        const EditorJobPoll poll = state._writeJob.take( writtenCount ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다
+        using Internal                            = EditorDocumentAutosaveSchedulerInternal;
+        Internal::State&                    state = Internal::getState();
+        vector<EditorDocumentAutosaveEntry> listWritten;
+        const EditorJobPoll                 poll = state._writeJob.take( listWritten ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
         if ( poll == EditorJobPoll::Ready )
-            state._writtenCount += writtenCount;
+            Internal::confirmWrittenCopies( listPanel, listWritten, state );
         if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosave )
             return;
         if ( poll == EditorJobPoll::Running )
@@ -570,6 +586,7 @@ namespace sw::editor
             for ( size_t index = firstIndex; index < batch._listEntry.size(); )
             {
                 EditorDocumentAutosaveEntry& entry = batch._listEntry[index];
+                entry._ownerPanelID                = panelEntry._id;
                 if ( pDocument->getDocumentAssetPath().empty() )
                     entry._panelID = panelEntry._id; // 연 에셋이 없는 상태 문서다 — 복원이 이 패널을 연다
                 entry._projectRoot                = ProcessRoots::get()._project.str();

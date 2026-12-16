@@ -110,11 +110,17 @@ namespace sw::editor
          */
         [[nodiscard]] virtual expected<void> validateUndoRoundTrip() = 0;
         /**
-         * @brief 자동 저장 사본으로 쓸 문서 id 와 글을 @p inoutListEntry 끝에 더합니다(감사 E-1 — 문서 패널 자동 저장). 꺼냈으면 같은 글은 다시 내지 않는다.
-         * @details 두 기반이 정한다(순수 가상) — 에셋 문서는 연 문서의 글(문서 되돌리기와 같은 `captureDocumentText`), 상태 문서는 지금 저장하면 쓸 파일마다 그 글이다.
+         * @brief 자동 저장 사본으로 쓸 문서 id · 글 · 글 해시(`_textHash`)를 @p inoutListEntry 끝에 더합니다(감사 E-1 — 문서 패널 자동 저장). 디스크에 쓴 사본(`confirmAutosaveCopy`)과 같은 글은 내지 않는다.
+         * @details 두 기반이 정한다(순수 가상). 에셋 문서는 연 문서의 글(문서 되돌리기와 같은 `captureDocumentText`), 상태 문서는 지금 저장하면 쓸 파일마다 그 글이다.
+         *          꺼낸 순간 사본이 있다고 보면, 워커가 쓰기에 지거나 주기가 묶음에서 뺀 사본은 글이 다시 바뀔 때까지 나오지 않는다. 그래서 확정은 쓴 뒤에 한다.
          *          언리얼 `FPackageAutoSaver` 가 dirty 패키지를 모두 사본으로 두고, 끌기 같은 상호작용 중이면 미루는 것과 같은 자리다.
          */
         [[nodiscard]] virtual DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) = 0;
+        /**
+         * @brief 워커가 사본 @p documentPath(`takeAutosaveCopies` 가 낸 id)를 글 해시 @p textHash 로 디스크에 썼습니다. 다음 꺼내기는 그 글을 다시 내지 않는다.
+         * @details 자동 저장 주기(`EditorDocumentAutosaveScheduler`)가 쓰기 잡의 결과를 받아 사본을 낸 패널에만 부른다. 그 사이 이 패널이 다른 문서를 열었으면 무시한다.
+         */
+        virtual void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) = 0;
 
     private:
         friend class EditorPanel; // 셸(`draw` · `requestClose`)이 문서 상태를 묻고 확인을 띄운다

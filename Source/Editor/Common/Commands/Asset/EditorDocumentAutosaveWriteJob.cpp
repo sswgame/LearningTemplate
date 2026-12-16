@@ -154,14 +154,17 @@ namespace sw::editor
         EditorDocumentAutosaveBatch batch;
         if ( readInput( pState, generation, batch ) == false )
             return;
-        uint32 writtenCount{ 0 };
-        for ( const EditorDocumentAutosaveEntry& entry : batch._listEntry )
+        vector<EditorDocumentAutosaveEntry> listWritten;
+        for ( EditorDocumentAutosaveEntry& entry : batch._listEntry )
         {
-            if ( entry.write( batch._sessionFolder ) )
-                ++writtenCount;
-            else
+            if ( entry.write( batch._sessionFolder ) == false )
+            {
                 SW_LOG_WARNING_ID( "EditorDocumentAutosave.CopyFailed", "Autosave: could not write a copy of document '%#'", entry._documentPath );
+                continue;
+            }
+            entry._text.clear(); // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
+            listWritten.push_back( std::move( entry ) );
         }
-        publish( pState, generation, std::move( writtenCount ) );
+        publish( pState, generation, std::move( listWritten ) );
     }
 } // namespace sw::editor

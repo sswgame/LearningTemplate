@@ -35,6 +35,8 @@ namespace sw::editor
         [[nodiscard]] string_view getDocumentAssetPath() const final { return {}; }
         /** @brief 저장할 파일마다 사본 하나를 냅니다. 지난 사본과 같은 글은 내지 않고, 더는 고친 것이 아닌 파일의 사본은 지운다. */
         [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
+        /** @brief 사본 @p documentPath 를 쓴 글 해시로 기억합니다. 깨끗해지면 지울 사본 목록이기도 하다. */
+        void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) final;
         /** @brief 상태 문서는 되돌리기 기록을 자기 모델(`EditSnapshotHistory` · 세션)에 두어 문서 글 왕복이 없다 — 전수 시나리오가 이 패널을 고르면 실패로 알린다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final
         {
@@ -62,7 +64,7 @@ namespace sw::editor
         void removeStaleCopies( const vector<DiskPath>& listPath );
 
     private:
-        unordered_map<string, uint64>      _mapCopyTextHash; ///< 사본을 낸 파일 → 그 글의 해시(같은 글을 다시 내지 않고, 깨끗해지면 지울 사본을 안다)
+        unordered_map<string, uint64>      _mapCopyTextHash; ///< 디스크에 쓴 사본의 id(`makeFileID`) → 그 글의 해시(같은 글을 다시 내지 않고, 깨끗해지면 지울 사본을 안다)
         unique_ptr<EditorStateTextHistory> _pStateHistory;   ///< `getStateHistory`. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
     };
 } // namespace sw::editor

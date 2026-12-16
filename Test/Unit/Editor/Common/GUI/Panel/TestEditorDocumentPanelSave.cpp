@@ -234,4 +234,32 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
     SW_EXPECT_TRUE( listCopy.empty() );
 }
 
+/**
+ * @brief [EditorDocumentPanelSaveTest] 꺼낸 사본은 디스크에 썼다는 확정을 받기 전까지 다음 주기에 다시 나온다
+ * @details 꺼낸 순간 해시를 확정하면 워커가 쓰기에 지거나 주기가 묶음에서 뺀 사본이 글이 다시 바뀔 때까지 나오지 않았다(크래시 뒤 편집이 사라진다).
+ */
+SW_TEST_CASE( EditorDocumentPanelSaveTest, AnUnconfirmedCopyIsTakenAgain )
+{
+    const test::ScopedScratchDomain     domain;
+    StateProbePanel                     panel{ domain.makeDiskPath( "state.txt" ) };
+    vector<EditorDocumentAutosaveEntry> listCopy;
+    panel.edit( "state" );
+    SW_REQUIRE_TRUE( panel.takeAutosaveCopies( listCopy ) == DocumentAutosaveResult::Ready );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCopy.size() );
+    SW_EXPECT_TRUE( listCopy[0]._textHash != 0 );
+
+    vector<EditorDocumentAutosaveEntry> listRetry; // 쓰기가 졌다 — 확정이 오지 않았다
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listRetry ) == DocumentAutosaveResult::Ready );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRetry.size() );
+    SW_EXPECT_EQUAL( listCopy[0]._documentPath, listRetry[0]._documentPath );
+
+    panel.confirmAutosaveCopy( listRetry[0]._documentPath, listRetry[0]._textHash );
+    vector<EditorDocumentAutosaveEntry> listAfter;
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listAfter ) == DocumentAutosaveResult::Nothing );
+    SW_EXPECT_TRUE( listAfter.empty() );
+
+    panel.edit( "state 2" ); // 쓴 사본과 글이 다르다
+    SW_EXPECT_TRUE( panel.takeAutosaveCopies( listAfter ) == DocumentAutosaveResult::Ready );
+}
+
 SW_TEST_FILE_END()

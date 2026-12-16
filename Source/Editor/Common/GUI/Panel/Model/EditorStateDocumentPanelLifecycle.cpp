@@ -48,18 +48,25 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorStateDocumentPanel.CopyTextFailed", "Autosave: %# has no copy of %# - %#", getPanelTitle(), path.str(), text.error() );
                 continue;
             }
-            const uint64 textHash   = ContentHash::computeBytes( reinterpret_cast<const uint8*>( text->data() ), text->size() );
-            uint64&      copiedHash = _mapCopyTextHash[path.str()];
-            if ( copiedHash == textHash )
+            const uint64 textHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( text->data() ), text->size() );
+            string       fileID   = EditorDocumentAutosaveEntry::makeFileID( path.str() );
+            const auto   copied   = _mapCopyTextHash.find( fileID );
+            if ( copied != _mapCopyTextHash.end() && copied->second == textHash )
                 continue;
-            copiedHash = textHash;
             EditorDocumentAutosaveEntry entry{};
-            entry._documentPath = EditorDocumentAutosaveEntry::makeFileID( path.str() );
+            entry._documentPath = std::move( fileID );
             entry._text         = std::move( *text );
+            entry._textHash     = textHash;
             inoutListEntry.push_back( std::move( entry ) );
             result = DocumentAutosaveResult::Ready;
         }
         return result;
+    }
+
+    void EditorStateDocumentPanel::confirmAutosaveCopy( string_view documentPath, uint64 textHash )
+    {
+        // 깨끗해진 뒤에 온 확정도 받는다 — 워커가 그 뒤에 쓴 사본을 다음 `removeStaleCopies` 가 지운다.
+        _mapCopyTextHash[string{ documentPath }] = textHash;
     }
 
     void EditorStateDocumentPanel::flushDocumentInteraction()
@@ -93,18 +100,21 @@ namespace sw::editor
 
     void EditorStateDocumentPanel::removeStaleCopies( const vector<DiskPath>& listPath )
     {
-        vector<string> listStale;
-        for ( const auto& [path, textHash] : _mapCopyTextHash )
+        vector<string> listKeptID;
+        for ( const DiskPath& path : listPath )
         {
-            const bool bKept = VectorUtil::containsIf( listPath, [&path = path]( const DiskPath& kept )
-            { return kept.str() == path; } );
-            if ( bKept == false )
-                listStale.push_back( path );
+            listKeptID.push_back( EditorDocumentAutosaveEntry::makeFileID( path.str() ) );
         }
-        for ( const string& path : listStale )
+        vector<string> listStale;
+        for ( const auto& [fileID, textHash] : _mapCopyTextHash )
         {
-            EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), EditorDocumentAutosaveEntry::makeFileID( path ) );
-            _mapCopyTextHash.erase( path );
+            if ( VectorUtil::contains( listKeptID, fileID ) == false )
+                listStale.push_back( fileID );
+        }
+        for ( const string& fileID : listStale )
+        {
+            EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), fileID );
+            _mapCopyTextHash.erase( fileID );
         }
     }
 } // namespace sw::editor
