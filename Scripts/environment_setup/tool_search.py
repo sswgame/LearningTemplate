@@ -152,9 +152,11 @@ def _expand_search_root_globs(roots: list[str]) -> list[str]:
         if "*" not in root or "${" in root:
             expanded.append(root)
             continue
+        # 절대 경로는 뿌리(`/` · `C:\\`)부터 펼친다. `Path(".").glob` 은 Windows 드라이브 경로(`C:/Program Files/LLVM*`)를 NotImplementedError 로 거절했다
+        pattern = Path(root)
+        base = Path(pattern.anchor) if pattern.anchor else Path(".")
         try:
-            matches = [str(m) for m in Path("/").glob(root.lstrip("/")) if m.is_dir()] if root.startswith("/") \
-                else [str(m) for m in Path(".").glob(root) if m.is_dir()]
+            matches = [str(m) for m in base.glob(str(pattern.relative_to(base))) if m.is_dir()]
         except OSError:
             matches = []
         expanded.extend(sorted(matches, key=natural_version_key, reverse=True))

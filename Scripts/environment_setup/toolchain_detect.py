@@ -24,7 +24,7 @@ from environment_setup.tool_search import find_first_valid_root, natural_version
 from common.host_platform import platform_key
 from common.project_paths import normalize_path
 from common.host_platform import is_windows_host
-from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
+from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR
 from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
 from common.toolchain_config import load_search_paths, record_engine_path
 
@@ -179,8 +179,9 @@ def _setup_build_tool(tool_name: str,
                            subdir_key: str,
                            search_roots_key: str,
                            download_urls_key: str,
-                           sha256_key: str) -> str:
-    """도구 탐색 및 다운로드(zip 으로 받아 `Tools/<이름>` 에 푼다)."""
+                           sha256_key: str,
+                           path_key: str) -> str:
+    """도구 탐색 및 다운로드(zip 으로 받아 `Tools/<이름>` 에 푼다). 찾은 실행 파일은 툴체인 캐시의 @p path_key 에 적는다(CMake · setup 이 읽는 키)."""
     import logging
     logger = logging.getLogger("Environment")
     logger.info(f"[{tool_name}] Checking {tool_name}...")
@@ -202,7 +203,7 @@ def _setup_build_tool(tool_name: str,
     )
     if found := find_tool_root(desc, search, logger=logger):
         resolved_exe = found if found.is_file() else (found / exe_name if (found / exe_name).is_file() else found)
-        return record_engine_path(f"{tool_name.lower()}_path", resolved_exe)
+        return record_engine_path(path_key, resolved_exe)
 
     url = search[download_urls_key][platform_key()]   # search_paths.defaults 의 필수 키 — 없으면 KeyError
 
@@ -211,21 +212,26 @@ def _setup_build_tool(tool_name: str,
     archive_name = url.rsplit("/", 1)[-1]
     archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search[sha256_key][platform_key()], label=tool_name)
 
-    # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다.
-    extract_archive_safe(archive_path, tools_dir)
-    if not local_exe_path.is_file():
-        raise RuntimeError(f"[{tool_name}] 압축을 풀었지만 {local_exe_path} 가 없습니다: {archive_path}")
+    # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다. 빈 임시 폴더에 푼 뒤 실행 파일을 한 번에 옮긴다:
+    # 제자리에 풀다 끊기면 반쯤 쓴 실행 파일이 남고, 다음 실행의 탐색(`_is_usable` — 파일이 있는가)이 그것을 쓴다.
+    staging = tools_dir.with_name(f"_{tools_dir.name}_staging")
+    shutil.rmtree(staging, ignore_errors=True)
+    extract_archive_safe(archive_path, staging)
+    if not (staging / exe_name).is_file():
+        raise RuntimeError(f"[{tool_name}] 압축을 풀었지만 {exe_name} 가 없습니다: {archive_path}")
+    os.replace(staging / exe_name, local_exe_path)
+    shutil.rmtree(staging, ignore_errors=True)
     if not is_windows_host():
         os.chmod(local_exe_path, 0o755)
     logger.info(f"[{tool_name}] Installed: {local_exe_path}")
-    return record_engine_path(f"{tool_name.lower()}_path", local_exe_path)
+    return record_engine_path(path_key, local_exe_path)
 
 
 def setup_ninja() -> str:
     """시스템 PATH 또는 search_paths.json에서 Ninja 빌드 도구를 탐색하며, 없을 경우 다운로드하여 Tools/Ninja에 설치합니다."""
     exe_name = "ninja.exe" if is_windows_host() else "ninja"
 
-    return _setup_build_tool("SetupNinja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256)
+    return _setup_build_tool("Ninja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256, KEY_NINJA_PATH)
 
 
 def setup_render_doc() -> Path | None:

@@ -147,7 +147,9 @@ class EnvironmentSetupManager:
         sdk_directory = self.existing_config.get(KEY_WINDOWS_SDK_DIR, "")
         sdk_version = self.existing_config.get(KEY_WINDOWS_SDK_VERSION, "")
 
-        if is_windows_host() and (not sdk_directory or not Path(sdk_directory).exists()):
+        # 캐시의 판은 그 판의 헤더 폴더(Include/<판>)가 있을 때만 쓴다 — SDK 를 올리고 옛 판을 지우면 폴더는 남아도 판이 사라진다
+        is_cached_usable = bool(sdk_directory and sdk_version and (Path(sdk_directory) / "Include" / sdk_version).is_dir())
+        if is_windows_host() and is_cached_usable is False:
             sdk_directory, sdk_version = find_windows_sdk_path()
         elif not is_windows_host():
             sdk_directory, sdk_version = "", ""

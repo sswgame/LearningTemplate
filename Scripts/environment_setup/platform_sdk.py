@@ -28,6 +28,11 @@ from common.run_process import ProcessResult, run_process  # noqa: E402
 PRESET_FILE = Path(__file__).resolve().parents[2] / "CMakePresets.json"
 
 
+def find_jdk_home(root: Path) -> Path | None:
+    """@p root 아래 다 푼 JDK 의 홈(`<판 폴더>`, `lib/modules` 가 있다). 없으면 None."""
+    return next((modules.parents[1] for modules in sorted(root.glob("*/lib/modules")) if modules.is_file()), None)
+
+
 def require_succeeded(result: ProcessResult, what: str) -> None:
     """설치 명령이 지면 멈춘다(`check=True` 와 같은 자리, 반만 깔린 도구로 빌드하지 않는다)."""
     if not result.succeeded:
@@ -67,14 +72,27 @@ class PlatformSdk:
         return root
 
     def install_jdk(self) -> Path:
+        """
+        `Tools/<jdk>` 에 JDK 를 받아 그 홈(`<판 폴더>`)을 돌려준다. 빈 임시 폴더에 다 푼 뒤 이름을 바꿔 옮긴다(`setup_render_doc` 과 같다) — 제자리에 풀다 끊기면
+        `bin/java` 만 있는 반쪽 JDK 가 남고, `bin/java` 로 판정하면 다음 실행이 그것을 설치로 본다. 설치 판정은 다 푼 JDK 에만 있는 `lib/modules` 다.
+        """
         root = resolve_tools_subdir("jdk_tools_subdir", self._search)
-        if any(root.glob("*/bin/java*")):
-            return next(root.glob("*/bin/java*")).parents[1]
+        if (home := find_jdk_home(root)) is not None:
+            return home
+        if root.exists() and any(root.iterdir()):   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
+            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 JDK(<판>/lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
         url = self.require("jdk_download_urls")
         archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
                                          self.require("jdk_sha256"), label="JDK")
-        extract_archive_safe(archive, root)
-        return next(root.glob("*/bin/java*")).parents[1]
+        staging = root.with_name(f"_{root.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
+        shutil.rmtree(staging, ignore_errors=True)
+        extract_archive_safe(archive, staging)
+        if find_jdk_home(staging) is None:
+            raise RuntimeError(f"[PlatformSdk] JDK 압축에 <판>/lib/modules 가 없습니다: {archive}")
+        if root.exists():
+            root.rmdir()   # 위에서 빈 폴더임을 봤다
+        staging.rename(root)
+        return find_jdk_home(root)
 
     def install_android(self) -> Path:
         java_home = self.install_jdk()

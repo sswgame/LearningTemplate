@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from common.git import run_git_or_raise
 from common.project_paths import get_project_root
 from common.host_platform import is_windows_host
 
@@ -21,12 +22,10 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
     .git/hooks/pre-commit 훅을 설치하여 커밋 시 lint 명령(`py -3 -m Scripts lint`)이 자동 실행되도록 합니다.
     """
     root = project_root or get_project_root()
-    git_dir = root / ".git"
-
-    if not git_dir.is_dir():
-        return False
-
-    hooks_dir = git_dir / "hooks"
+    if not (root / ".git").exists():
+        return False   # git 밖(받은 압축)에서는 깔 곳이 없다
+    # 워크트리의 `.git` 은 파일이다 — 훅 폴더는 git 이 정한다(공통 .git 의 hooks, core.hooksPath 가 있으면 그것). 못 물으면 멈춘다(훅 없이 커밋하지 않게)
+    hooks_dir = Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-path", "hooks"], cwd=root).strip())
     hooks_dir.mkdir(parents=True, exist_ok=True)
 
     pre_commit_path = hooks_dir / "pre-commit"
