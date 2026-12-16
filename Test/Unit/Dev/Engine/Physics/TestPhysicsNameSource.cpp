@@ -74,10 +74,36 @@ SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
 
     RigidBodyComponent body;
     *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "NoSuchProfile" ); // 칸이 비공개라 프로퍼티로 쓴다
-    ValidationContext context;
-    PropertyNameSource::validateProperty( *pLayer, &body, context );
+    ValidationContext     context;
+    PropertyNameListCache cache;
+    PropertyNameSource::validateProperty( *pLayer, &body, context, cache );
     SW_REQUIRE_TRUE( context.getIssues().size() == 1u );
     SW_EXPECT_FALSE( context.getIssues().front()._fix.isValid() );
+}
+
+/**
+ * @brief [PropertyNameSourceTest] 검증 한 번 안에서는 출처 표를 처음 한 번만 모으고 다음 칸은 모은 표를 읽는다
+ * @details 변이: 칸마다 `_pCollect` 로 표를 다시 모으면 둘째 검사가 표에 넣어 둔 이름을 보지 못해 오류를 적는다.
+ */
+SW_TEST_CASE( PropertyNameSourceTest, NameTableIsCollectedOncePerValidation )
+{
+    const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_layer" ) );
+    SW_REQUIRE_NOT_NULL( pLayer );
+    RigidBodyComponent body;
+    *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "Default" );
+
+    ValidationContext     context;
+    PropertyNameListCache cache;
+    PropertyNameSource::validateProperty( *pLayer, &body, context, cache );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
+    const auto foundIt = cache.find( hashed_string( "CollisionProfile" ) );
+    SW_REQUIRE_TRUE( foundIt != cache.end() );
+
+    // 모은 표에만 있는 이름 — 다시 모으면 오류가 난다
+    foundIt->second.push_back( hashed_string( "CachedOnlyProfile" ) );
+    *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "CachedOnlyProfile" );
+    PropertyNameSource::validateProperty( *pLayer, &body, context, cache );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
 }
 
 SW_TEST_FILE_END()
