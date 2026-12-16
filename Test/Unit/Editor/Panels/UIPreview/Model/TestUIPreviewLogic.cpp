@@ -748,4 +748,16 @@ SW_TEST_CASE( UIPreviewLogicTest, DevicePresetPicksScreenTags )
     SW_EXPECT_FALSE( uiScaleSettings.makeScreenTags( UIViewport{} ).has_value() );
 }
 
+/**
+ * @brief [UIPreviewLogicTest] 이 창의 저장을 다시 읽은 트리는 되돌리기 세대를 올리지 않는다 — 저장 뒤 Undo 가 저장한 그 트리에 닿는다. 처음 지은 트리 · 바깥 편집은 올린다
+ * @details 결함: 저장 뒤 핫 리로드가 늘 세대를 올려, 저장 전 편집의 Undo 가 아무 일도 하지 않고 위치만 옮겼다.
+ */
+SW_TEST_CASE( UIPreviewLogicTest, OwnSaveReloadKeepsTheEditGeneration )
+{
+    SW_EXPECT_FALSE( UIPreviewLogic::needsNewEditGeneration( true, true ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::needsNewEditGeneration( true, false ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::needsNewEditGeneration( false, false ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::needsNewEditGeneration( false, true ) );
+}
+
 SW_TEST_FILE_END()

@@ -113,6 +113,21 @@ namespace sw::editor
                             ++ctx._stats._misplacedMajorCount;
                     }
 
+                    // 색이 같은 이웃 조각은 한 선으로 잇는다 — 흐림은 가장자리에만 있어 가운데 조각들은 같은 색이다(선 한 줄이 그리기 8 번이던 것을 대개 3 번 안팎으로 줄인다).
+                    ImU32   runColor = 0;
+                    float32 runFrom  = 0.0f;
+                    float32 runTo    = 0.0f;
+                    auto    flushRun = [&]()
+                    {
+                        if ( runColor == 0 )
+                            return;
+                        const float3 worldA = bAlongV ? toWorld( ctx._b2D, coordinate, across + runFrom ) : toWorld( ctx._b2D, across + runFrom, coordinate );
+                        const float3 worldB = bAlongV ? toWorld( ctx._b2D, coordinate, across + runTo ) : toWorld( ctx._b2D, across + runTo, coordinate );
+                        ImVec2       screenA, screenB;
+                        if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, screenA, screenB ) )
+                            ctx._pDrawList->AddLine( screenA, screenB, runColor, width );
+                        runColor = 0;
+                    };
                     for ( uint32 segment = 0; segment < kSegmentCount; ++segment )
                     {
                         const float32 from     = -halfChord + 2.0f * halfChord * static_cast<float32>( segment ) / static_cast<float32>( kSegmentCount );
@@ -121,7 +136,10 @@ namespace sw::editor
                         const float32 edgeFade = EditorGridLevel::computeEdgeFade( MathUtil::sqrt( offset * offset + middle * middle ), radius );
                         const float32 alpha    = lineAlpha * edgeFade;
                         if ( alpha < kMinVisibleAlpha )
+                        {
+                            flushRun();
                             continue;
+                        }
 
                         ImU32 color = 0;
                         if ( bOrigin )
@@ -138,12 +156,15 @@ namespace sw::editor
                             color                   = EditorColorUtil::toImU32( Color{ red, green, blue, alphaUnit } );
                         }
 
-                        const float3 worldA = bAlongV ? toWorld( ctx._b2D, coordinate, across + from ) : toWorld( ctx._b2D, across + from, coordinate );
-                        const float3 worldB = bAlongV ? toWorld( ctx._b2D, coordinate, across + to ) : toWorld( ctx._b2D, across + to, coordinate );
-                        ImVec2       screenA, screenB;
-                        if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, screenA, screenB ) )
-                            ctx._pDrawList->AddLine( screenA, screenB, color, width );
+                        if ( color != runColor )
+                        {
+                            flushRun();
+                            runColor = color;
+                            runFrom  = from;
+                        }
+                        runTo = to;
                     }
+                    flushRun();
                 }
             }
         };
