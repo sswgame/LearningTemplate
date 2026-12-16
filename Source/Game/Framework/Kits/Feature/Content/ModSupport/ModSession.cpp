@@ -11,6 +11,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -23,7 +24,6 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
 #include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
@@ -37,6 +37,8 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {
@@ -152,6 +154,36 @@ namespace sw
                     }
                 }
                 return true;
+            }
+
+            /** @brief 내용 요약이 팩 파일을 나눠 읽는 조각 크기입니다. 요약의 정의에 든다 — 바꾸면 모든 허용 목록의 값이 바뀐다. */
+            static constexpr uint64 kDigestChunkBytes = static_cast<uint64>( constant::memory::kBytesPerMegabyte );
+
+            /**
+             * @brief 팩 파일 @p packPath(@p fileSize 바이트)의 내용 요약 = SHA-256( 조각마다 SHA-256 을 차례로 이은 바이트 )입니다(BitTorrent 조각 해시 목록과 같은 꼴).
+             * @details 허용 목록이 출처를 이 값으로 믿으므로 골라 만든 충돌이 없는 해시여야 한다(FNV-1a 64 는 같은 값의 다른 팩을 만들 수 있다). 보안 제공자의 SHA-256 은
+             *          한 버퍼만 받아 조각 요약을 다시 요약한다 — 팩을 한 벡터로 들지 않는다. 제공자가 없거나 읽기 · 요약이 지면 false 다(약한 해시로 물러서지 않는다).
+             */
+            [[nodiscard]] static bool tryComputePackDigest( const AbsolutePath& packPath, uint64 fileSize, PackDigest& outDigest )
+            {
+                INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+                if ( pProvider == nullptr )
+                    return false;
+                vector<uint8> chunk;
+                vector<uint8> listChunkDigest;
+                for ( uint64 offset = 0; offset < fileSize; offset += kDigestChunkBytes )
+                {
+                    const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
+                    PackDigest   chunkDigest;
+                    const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
+                                         pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
+                    if ( bHashed == false )
+                        return false;
+                    listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
+                }
+                // 조각 요약 목록은 1 MiB 마다 32 바이트라 int32 를 넘으려면 팩이 64 TiB 를 넘어야 한다(크기 상한 `_maxPackBytes` 가 먼저 막는다).
+                return listChunkDigest.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
+                       pProvider->computeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
             /** @brief 쉼표 목록을 id 로 가릅니다(앞뒤 공백을 떼고 빈 칸은 버린다). 형식 검사는 `loadManifests` 가 한다. */
@@ -594,7 +626,7 @@ namespace sw
         return true;
     }
 
-    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash, vector<string>& outListClaimedGUID )
+    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash, vector<string>& outListClaimedGUID )
     {
         FileStat packStat{};
         if ( FileUtil::getFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
@@ -602,14 +634,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.PackTooLarge", "Mod pack '%#' is unreadable or larger than %# bytes", packPath.str(), settings._maxPackBytes );
             return false;
         }
-        // 내용 해시는 팩을 조각으로 읽어 센다(원시 바이트의 FNV-1a 64 — 허용 목록의 `contentHash` 와 같은 값). 팩을 한 벡터로 들지 않는다.
-        const expected<uint64> packHash = ContentHash::computeFileStream( packPath );
-        if ( packHash.has_value() == false )
+        if ( ModSessionInternal::tryComputePackDigest( packPath, packStat._sizeBytes, outContentHash ) == false )
         {
-            SW_LOG_ERROR_ID( "ModSession.CannotReadPack", "Mod pack '%#' could not be read", packPath.str() );
+            SW_LOG_ERROR_ID( "ModSession.CannotReadPack", "Mod pack '%#' could not be read or digested (SHA-256 needs the security provider)", packPath.str() );
             return false;
         }
-        outContentHash = *packHash;
 
         PackReader reader;
         if ( reader.open( packPath ) == false )

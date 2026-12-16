@@ -65,7 +65,7 @@ namespace sw
         ModDigestEntry entry;
         if ( ModSetDigest::readEntry( def._id, def._version, def._contentHash, entry ) == false )
         {
-            context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (16 hex digits)" );
+            context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (64 hex digits, SHA-256)" );
             return false;
         }
         if ( VectorUtil::findBy<&ModDigestEntry::_id>( _listEntry, entry._id ) != nullptr )

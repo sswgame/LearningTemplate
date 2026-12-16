@@ -26,7 +26,10 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
@@ -197,9 +200,20 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) );
         allowList._listEntry = session.getDigest()._listEntry; // 운영자가 이 내용을 허락한다
     }
+    // 내용 요약은 팩 파일 1 MiB 조각마다의 SHA-256 을 이어 다시 SHA-256 한 값이다(이 팩은 조각 하나다). 운영자가 서버 밖에서 같은 값을 셀 수 있다.
+    INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+    SW_REQUIRE_NOT_NULL( pProvider );
+    vector<uint8> packBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( modDir.join( ModPackBuilder::kPackFileName ), packBytes ).has_value() );
+    PackDigest chunkDigest;
+    PackDigest expectedDigest;
+    SW_REQUIRE_TRUE( pProvider->computeSHA256( packBytes.data(), static_cast<int32>( packBytes.size() ), chunkDigest._arrByte ) );
+    SW_REQUIRE_TRUE( pProvider->computeSHA256( chunkDigest._arrByte, static_cast<int32>( kPackDigestSize ), expectedDigest._arrByte ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, allowList._listEntry.size() );
+    SW_EXPECT_TRUE( allowList._listEntry[0]._contentHash == expectedDigest );
 
     // 서버: 허용 목록과 다른 내용은 올리지 않는다.
-    allowList._listEntry[0]._contentHash ^= 1u;
+    allowList._listEntry[0]._contentHash._arrByte[0] ^= 1u;
     ModSessionRequest serverRequest = request;
     serverRequest._pAllowList       = &allowList;
     ModSession server( assets );

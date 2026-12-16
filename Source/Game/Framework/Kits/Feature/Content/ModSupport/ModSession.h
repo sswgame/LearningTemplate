@@ -120,11 +120,11 @@ namespace sw
         /** @brief 모드 하나의 팩 경로를 정합니다 — 묶은 팩이면 그것, 소스 폴더면(개발 구성만) 묶어서 그 경로. 둘 다 있거나 없으면 오류입니다. */
         [[nodiscard]] bool preparePack( const ModSessionRequest& request, const ModManifest& manifest, const ModSupportSettings& settings, AbsolutePath& outPackPath );
         /**
-         * @brief 팩을 검사하고 내용 해시를 구합니다(크기 · 도메인 없음 · 항목 수 · 항목 크기 · 경로 꼴 · 모드 접두 또는 밝힌 덮어쓰기 · 밝힌 덮어쓰기와 층이 모두 들었고 기본 에셋이 있음).
+         * @brief 팩을 검사하고 내용 요약(SHA-256)을 구합니다(크기 · 도메인 없음 · 항목 수 · 항목 크기 · 경로 꼴 · 모드 접두 또는 밝힌 덮어쓰기 · 밝힌 덮어쓰기와 층이 모두 들었고 기본 에셋이 있음).
          * @details 층 폴더(`mods/<id>/layer/`)의 항목은 밝힌 층이어야 한다 — 엔진 층은 그 뿌리 아래 파일이면 무엇이든 얹으므로, 밝히지 않은 층 파일은 정책(`<Overridable>`)을 지나지 않고 기본 에셋을 바꾼다.
          *          팩 색인이 차지하는 GUID(줄 · 정체성 넘김의 `from`)는 @p outListClaimedGUID 에 참조 글로 더한다. 모드끼리의 겹침은 `apply` 가 모든 팩을 본 뒤 거절한다.
          */
-        [[nodiscard]] static bool validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash,
+        [[nodiscard]] static bool validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash,
                                                 vector<string>& outListClaimedGUID );
 
     private:
