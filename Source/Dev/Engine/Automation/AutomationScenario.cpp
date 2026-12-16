@@ -70,6 +70,18 @@ namespace sw
                 return static_cast<uint32>( value );
             }
 
+            /**
+             * @brief 프레임 자리 @p cursor 를 @p frames 만큼 옮긴 자리입니다. `MathUtil::kMaxInt32` 를 넘으면 오류입니다.
+             * @details 단계 프레임은 uint32 라 맨 덧셈은 말없이 감겨 뒤 단계가 앞 프레임에 선다. 상한을 int32 끝으로 두어 `+ 1` 도 감기지 않는다.
+             */
+            [[nodiscard]] static expected<uint32> advanceCursor( uint32 cursor, uint64 frames )
+            {
+                const uint64 next = static_cast<uint64>( cursor ) + frames;
+                if ( next > static_cast<uint64>( MathUtil::kMaxInt32 ) )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the scenario runs past the last frame index (the <AdvanceSimulation frames> and hold lengths add up too far)" } );
+                return static_cast<uint32>( next );
+            }
+
             /** @brief 불리언 속성을 읽습니다(철자 표는 `StringUtil::tryParseBool`). 읽지 못하면 그 이유입니다. */
             [[nodiscard]] static expected<bool> readBool( const utf8* pName, const utf8* pValue )
             {
@@ -531,11 +543,13 @@ namespace sw
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.
                 // 모두 그리는 진행(`render="true"`)은 구간을 두지 않는다 — 그 프레임은 보통 프레임이다.
-                const uint32 firstFrame = bCursorFrameUsed ? frameCursor + 1u : frameCursor;
-                const uint32 endFrame   = frameCursor + advance->_frames; // 다음 단계의 프레임(빼고)
-                if ( advance->_bRender == false && endFrame > firstFrame )
-                    _listAdvanceSpan.push_back( AdvanceSpan{ firstFrame, endFrame - firstFrame } );
-                frameCursor += advance->_frames;
+                const uint32           firstFrame = bCursorFrameUsed ? frameCursor + 1u : frameCursor;
+                const expected<uint32> endFrame   = Internal::advanceCursor( frameCursor, advance->_frames ); // 다음 단계의 프레임(빼고)
+                if ( endFrame.has_value() == false )
+                    return unexpected( endFrame.error() );
+                if ( advance->_bRender == false && *endFrame > firstFrame )
+                    _listAdvanceSpan.push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
+                frameCursor       = *endFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
                 continue;
@@ -552,7 +566,10 @@ namespace sw
             const bool bStartsAfterEnding = bRunsAtFrameStart && bFrameEndAtCursor;
             if ( bWaitSharesFrame || bStartsAfterEnding )
             {
-                ++frameCursor;
+                const expected<uint32> nextFrame = Internal::advanceCursor( frameCursor, 1 );
+                if ( nextFrame.has_value() == false )
+                    return unexpected( nextFrame.error() );
+                frameCursor       = *nextFrame;
                 bFrameEndAtCursor = false;
             }
             expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
@@ -569,14 +586,21 @@ namespace sw
                 const bool        bLongHold = holdText.empty() == false && StringUtil::parseInt( holdText, hold ) && hold > 1;
                 if ( bLongHold )
                 {
-                    frameCursor += static_cast<uint32>( hold ) + 1u; // 떼는 프레임(+hold)의 다음 — 같은 프레임의 떼기 · 누르기는 장치가 눌린 채로 끝난다
+                    // 떼는 프레임(+hold)의 다음 — 같은 프레임의 떼기 · 누르기는 장치가 눌린 채로 끝난다
+                    const expected<uint32> releasedFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( hold ) + 1u );
+                    if ( releasedFrame.has_value() == false )
+                        return unexpected( releasedFrame.error() );
+                    frameCursor       = *releasedFrame;
                     bCursorFrameUsed  = false;
                     bFrameEndAtCursor = false;
                 }
             }
             if ( bWaitUntil )
             {
-                ++frameCursor;
+                const expected<uint32> nextFrame = Internal::advanceCursor( frameCursor, 1 );
+                if ( nextFrame.has_value() == false )
+                    return unexpected( nextFrame.error() );
+                frameCursor       = *nextFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
             }
