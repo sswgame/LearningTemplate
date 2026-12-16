@@ -43,6 +43,8 @@ namespace sw::editor
 
     void EditorExternalToolJob::cancelAndWait()
     {
+        // 정지 요청을 먼저 올린다 — 스레드가 아직 띄우기 전이면 `isRunning` 이 거짓이라 끊지 못하고, 띄운 뒤 그 요청을 보고 스스로 끊는다(`runJob`).
+        _thread.request_stop();
         if ( _pProcess != nullptr && _pProcess->isRunning() )
             (void)_pProcess->terminate();
         if ( _thread.joinable() )
@@ -60,7 +62,8 @@ namespace sw::editor
         _pLiveOutput->_listLine.clear();
     }
 
-    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation )
+    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation,
+                                        const StopToken& cancelToken )
     {
         EditorExternalToolInput input;
         if ( readInput( pState, generation, input ) == false )
@@ -68,7 +71,7 @@ namespace sw::editor
 
         // 이 잡은 태스크 관리자가 아니라 자기 스레드에서 돈다 — 종료 신호를 읽으면 도구를 끝내고 돌아간다(소멸자의 `cancelAndWait` 와 같은 `terminate`).
         const StopToken stopToken = readStopSignal( pState );
-        if ( stopToken.isStopRequested() )
+        if ( stopToken.isStopRequested() || cancelToken.isStopRequested() )
             return;
         EditorExternalToolResult result;
         ProcessParams            params;
@@ -77,10 +80,16 @@ namespace sw::editor
         result._bLaunched     = pProcess->launch( input._command, params );
         if ( result._bLaunched )
         {
+            // 띄우는 사이에 온 취소(`cancelAndWait`)는 그때 도는 자식이 없어 끊지 못했다 — 여기서 끊는다. 줄을 기다리기 전에 봐야 조용한 도구에 막히지 않는다.
+            if ( cancelToken.isStopRequested() )
+            {
+                (void)pProcess->terminate();
+                return;
+            }
             string line;
             while ( pProcess->readOutputLine( line ) )
             {
-                if ( stopToken.isStopRequested() )
+                if ( stopToken.isStopRequested() || cancelToken.isStopRequested() )
                 {
                     (void)pProcess->terminate();
                     return; // 도구를 끝냈다 — 잘린 출력을 결과로 싣지 않는다

@@ -93,7 +93,9 @@ namespace sw::editor
         }
 
     private:
-        static void runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation );
+        /** @brief 도구 스레드 본문입니다. @p cancelToken 은 이 스레드의 정지 요청(`cancelAndWait`)이다 — 띄우기 전에 온 취소도 띄운 뒤 본다. */
+        static void runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation,
+                            const StopToken& cancelToken );
 
         sw::thread                               _thread;
         shared_ptr<Process>                      _pProcess;
