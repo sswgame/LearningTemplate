@@ -3452,6 +3452,16 @@ msgctxt "EdText.Disconnect"
 msgid "Disconnect"
 msgstr "연결 끊기"
 
+#: Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp
+msgctxt "EdText.DocumentHasUnsavedChangesCloseAnyway"
+msgid "This document has unsaved changes. Close anyway?"
+msgstr "이 문서에 저장하지 않은 변경이 있습니다. 그래도 닫을까요?"
+
+#: Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp
+msgctxt "EdText.DocumentHasUnsavedChangesSwitchAnyway"
+msgid "This document has unsaved changes. Switch anyway?"
+msgstr "이 문서에 저장하지 않은 변경이 있습니다. 그래도 바꿀까요?"
+
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 msgctxt "EdText.DonTSave"
 msgid "Don't Save"
@@ -3608,6 +3618,7 @@ msgctxt "EdText.Invoke"
 msgid "Invoke"
 msgstr "부르기"
 
+#: Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp
 #: Source/Editor/Panels/UserSettings/UserSettingsPanel.cpp
 msgctxt "EdText.Keep"
 msgid "Keep"
@@ -3881,6 +3892,7 @@ msgctxt "EdText.RenderDocCapture"
 msgid "RenderDoc Capture"
 msgstr "RenderDoc 캡처"
 
+#: Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
 msgctxt "EdText.Replace"
 msgid "Replace"
@@ -4035,6 +4047,16 @@ msgctxt "EdText.ScanAssets"
 msgid "Scan Assets"
 msgstr "에셋 훑기"
 
+#: Source/Editor/Common/GUI/EditorMenuBar.cpp
+msgctxt "EdText.SceneHasUnsavedChangesNewAnyway"
+msgid "Scene has unsaved changes. Create a new scene anyway?"
+msgstr "씬에 저장하지 않은 변경이 있습니다. 그래도 새 씬을 만들까요?"
+
+#: Source/Editor/Common/GUI/EditorMenuBar.cpp
+msgctxt "EdText.SceneHasUnsavedChangesOpenAnyway"
+msgid "Scene has unsaved changes. Open another scene anyway?"
+msgstr "씬에 저장하지 않은 변경이 있습니다. 그래도 다른 씬을 열까요?"
+
 #: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 msgctxt "EdText.SceneHasUnsavedChangesPlayAnyway"
 msgid "Scene has unsaved changes. Play anyway?"
@@ -4167,6 +4189,11 @@ msgstr "내리기"
 msgctxt "EdText.Unparent"
 msgid "Unparent"
 msgstr "부모 풀기"
+
+#: Source/Editor/Common/GUI/EditorMenuBar.cpp
+msgctxt "EdText.UnsavedChangesExitAnyway"
+msgid "You have unsaved changes. Exit anyway?"
+msgstr "저장하지 않은 변경이 있습니다. 그래도 끝낼까요?"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.UnsupportedFUNCTIONArgsInvokeSkipped"

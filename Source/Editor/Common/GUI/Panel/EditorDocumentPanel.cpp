@@ -155,9 +155,7 @@ namespace sw::editor
     {
         if ( ImGui::IsPopupOpen( "##UnsavedDocumentSwitch" ) == false )
             EditorInputGUI::openPopup( "##UnsavedDocumentSwitch" );
-        const EditorUnsavedChoice choice =
-            EditorWidgets::drawUnsavedChangesModal( "##UnsavedDocumentSwitch",
-                                                    "This document has unsaved changes. Switch anyway?" );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedDocumentSwitch", SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesSwitchAnyway" ) );
         if ( choice == EditorUnsavedChoice::None )
             return;
 

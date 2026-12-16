@@ -284,20 +284,32 @@ namespace sw::editor
     void EditorMenuBar::processSceneSession()
     {
         EditorMenuBarViewModel::processSceneRequests();
-        const EditorPendingSceneAction action = EditorMenuBarViewModel::getPendingSceneAction();
-        if ( action == EditorPendingSceneAction::None )
-            return;
+        const utf8* pMessage = nullptr;
+        switch ( EditorMenuBarViewModel::getPendingSceneAction() )
+        {
+            case EditorPendingSceneAction::None:
+            {
+                return;
+            }
+            case EditorPendingSceneAction::Load:
+            {
+                pMessage = SW_LOCKEY( "EdText", "SceneHasUnsavedChangesOpenAnyway" );
+                break;
+            }
+            case EditorPendingSceneAction::New:
+            {
+                pMessage = SW_LOCKEY( "EdText", "SceneHasUnsavedChangesNewAnyway" );
+                break;
+            }
+            case EditorPendingSceneAction::Quit:
+            {
+                pMessage = SW_LOCKEY( "EdText", "UnsavedChangesExitAnyway" );
+                break;
+            }
+        }
 
         if ( ImGui::IsPopupOpen( "##UnsavedSceneAction" ) == false )
             EditorInputGUI::openPopup( "##UnsavedSceneAction" );
-
-        const utf8* pMessage = "You have unsaved changes. Continue?";
-        if ( action == EditorPendingSceneAction::New )
-            pMessage = "Scene has unsaved changes. Create a new scene anyway?";
-        else if ( action == EditorPendingSceneAction::Load )
-            pMessage = "Scene has unsaved changes. Open another scene anyway?";
-        else if ( action == EditorPendingSceneAction::Quit )
-            pMessage = "You have unsaved changes. Exit anyway?";
 
         const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedSceneAction", pMessage );
         if ( choice != EditorUnsavedChoice::None )

@@ -161,6 +161,6 @@ namespace sw::editor
         const EditorIDScope   idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
         if ( ImGui::IsPopupOpen( kPopupID ) == false )
             EditorInputGUI::openPopup( kPopupID );
-        applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( kPopupID, "This document has unsaved changes. Close anyway?" ) );
+        applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( kPopupID, SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesCloseAnyway" ) ) );
     }
 } // namespace sw::editor
