@@ -1628,13 +1628,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 
     const sw::string text( "abcde" );
     size_t           length = 0;
-    SW_REQUIRE_TRUE( makeCounted( "string", 4 ).readMaxCountLength( &text, length ) );
+    SW_REQUIRE_TRUE( makeCounted( "string", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kstring, &text, length ) );
     SW_EXPECT_EQUAL( size_t( 5 ), length );
     const sw::DynamicBitset bits( 9u );
-    SW_REQUIRE_TRUE( makeCounted( "DynamicBitset", 4 ).readMaxCountLength( &bits, length ) );
+    SW_REQUIRE_TRUE( makeCounted( "DynamicBitset", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kNone, &bits, length ) );
     SW_EXPECT_EQUAL( size_t( 9 ), length );
     const int32 number = 3;
-    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).readMaxCountLength( &number, length ) );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kint32, &number, length ) );
 }
 
 /**
