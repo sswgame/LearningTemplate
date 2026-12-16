@@ -709,6 +709,25 @@ SW_TEST_CASE( MaterialGraphCompilerTest, OverlappingStemsAreRejected )
     SW_EXPECT_FALSE( MaterialGraphGeneratedPaths::claimStem( mapStemOwner, flat, "game/x/materials/a_b.matgraph.xml" ) );
 }
 
+/** @brief [MaterialGraphCompilerTest] 미리보기 자리는 그래프마다 다르다 — scratch 폴더 하나를 같이 써서, 줄기가 같으면 한쪽 미리보기가 다른 쪽 셰이더를 지운다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PreviewStemsDifferPerGraph )
+{
+    MaterialGraphGeneratedPaths first;
+    MaterialGraphGeneratedPaths second;
+    MaterialGraphGeneratedPaths flat;
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", first ) );
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/y/materials/a/b.matgraph.xml", second ) );
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    const MaterialGraphGeneratedPaths firstPreview  = MaterialGraphGeneratedPaths::makePreviewPaths( first );
+    const MaterialGraphGeneratedPaths secondPreview = MaterialGraphGeneratedPaths::makePreviewPaths( second );
+    const MaterialGraphGeneratedPaths flatPreview   = MaterialGraphGeneratedPaths::makePreviewPaths( flat );
+    SW_EXPECT_EQUAL( firstPreview._shadersFolder, secondPreview._shadersFolder );
+    SW_EXPECT_NOT_EQUAL( firstPreview._stem, secondPreview._stem );
+    SW_EXPECT_NOT_EQUAL( firstPreview._stem, flatPreview._stem );
+    SW_EXPECT_NOT_EQUAL( firstPreview._materialPath, secondPreview._materialPath );
+    SW_EXPECT_EQUAL( firstPreview._stem, MaterialGraphGeneratedPaths::makePreviewPaths( first )._stem ); // 같은 그래프는 같은 자리(다시 쓸 때 옛 셰이더를 지운다)
+}
+
 /** @brief [MaterialGraphCompilerTest] 저장소의 생성물은 그래프와 같다 — 다르면 `App --refresh-material-graphs` 로 다시 쓴다(그래프를 손으로 고치고 생성하지 않은 것이다) */
 SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 {

@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -32,9 +33,10 @@ namespace sw
     {
         struct MaterialGraphCookInternal
         {
-            static constexpr string_view kMaterialsSegment = "/materials/";
-            static constexpr string_view kShaderSuffix     = ".hlsl";
-            static constexpr uint32      kHashDigitCount   = 8;
+            static constexpr string_view kMaterialsSegment      = "/materials/";
+            static constexpr string_view kShaderSuffix          = ".hlsl";
+            static constexpr uint32      kHashDigitCount        = 8;
+            static constexpr uint32      kPreviewHashDigitCount = 16; ///< 미리보기 줄기에 붙이는 그래프 경로 해시(FNV1a64) 자릿수
 
             /**
              * @brief 디스크의 글이 @p text 와 다르면 씁니다. 생성 머티리얼의 GUID 머리는 있던 것을 옮기고 처음이면 새로 받는다(`AssetIdentityRules::writeHeaderText`).
@@ -252,12 +254,18 @@ namespace sw
 
     MaterialGraphGeneratedPaths MaterialGraphGeneratedPaths::makePreviewPaths( const MaterialGraphGeneratedPaths& paths )
     {
+        // 미리보기는 모든 도메인의 그래프가 scratch 폴더 하나를 같이 쓴다. 줄기만 쓰면 `game/a/materials/x` 와 `game/b/materials/x`(또는 `a/b` 와 `a_b`)가
+        // 같은 줄기를 받아 한쪽 미리보기가 다른 쪽 셰이더를 옛 것으로 지운다(`removeStaleShaders`). 그래프 경로의 해시를 붙여 그래프마다 줄기를 따로 둔다.
+        StringBuilder<constant::buffer::kMax32> graphHash;
+        graphHash.appendFormat( "%#", Fmt( Hash::compute( paths._materialPath, TextCase::Exact ),
+                                           Format( MaterialGraphCookInternal::kPreviewHashDigitCount, Format::Padding::Zero ).hex() ) );
         MaterialGraphGeneratedPaths preview;
         preview._shadersFolder = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         preview._shadersFolder.append( "/shaders/matgraph" );
-        preview._stem         = paths._stem;
+        preview._stem = paths._stem;
+        preview._stem.append( "_" ).append( graphHash.view() );
         preview._materialPath = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
-        preview._materialPath.append( "/materials/matgraph/" ).append( paths._stem ).append( ".preview.material" );
+        preview._materialPath.append( "/materials/matgraph/" ).append( preview._stem ).append( ".preview.material" );
         return preview;
     }
 

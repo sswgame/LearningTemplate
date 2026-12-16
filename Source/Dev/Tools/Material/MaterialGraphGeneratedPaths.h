@@ -40,7 +40,10 @@ namespace sw
          * @param inoutMapStemOwner 줄기 열쇠 → 잡은 그래프 id(갱신 한 번 동안 부르는 쪽이 든다)
          */
         [[nodiscard]] static bool claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphGeneratedPaths& paths, string_view graphID );
-        /** @brief 편집기 미리보기의 자리입니다 — 작업 도메인(`scratch`, 쿠킹이 훑지 않는다)이라 저장 전 편집이 콘텐츠를 건드리지 않습니다. */
+        /**
+         * @brief 편집기 미리보기의 자리입니다 — 작업 도메인(`scratch`, 쿠킹이 훑지 않는다)이라 저장 전 편집이 콘텐츠를 건드리지 않습니다.
+         * @details 줄기 끝에 그래프 경로의 해시를 붙여 그래프마다 자리가 다르다(모든 도메인이 scratch 폴더 하나를 같이 쓰고, 생성물이 아니라 이름이 바뀌어도 된다).
+         */
         [[nodiscard]] static MaterialGraphGeneratedPaths makePreviewPaths( const MaterialGraphGeneratedPaths& paths );
         /** @brief 셰이더 파일의 에셋 id 입니다. */
         [[nodiscard]] static string makeShaderPath( const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result );

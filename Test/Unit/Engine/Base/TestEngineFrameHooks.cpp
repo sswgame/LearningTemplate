@@ -21,7 +21,8 @@ namespace
 
 /**
  * @brief [EngineFrameHooksTest] 종료 코드는 먼저 낸 쪽이 이긴다 — 뒤의 정상 종료(표준 입력 종료 낱말)가 앞의 실패(측정 실패)를 덮지 않는다
- * @details 변이: 개발 도구 프레임 끝이 종료 낱말을 받으면 앞서 모은 코드를 보지 않고 `Passed` 를 돌려 실패한 측정이 통과로 끝났다. 훅 목록과 훅 안의 합치기가 이 한 규칙을 쓴다.
+ * @details 개발 도구 프레임 끝(`DevToolsHostSubsystem::onFrameEnd`)이 종료 낱말을 받으면 앞서 모은 코드를 보지 않고 `Passed` 를 돌려 실패한 측정이 통과로 끝났다.
+ *          이 테스트는 그 자리와 훅 목록이 같이 쓰는 규칙(`keepFirstExit` · `notifyFrameEnd`)만 본다. 호출 자리를 옛 `return` 으로 되돌리는 것은 잡지 못한다(엔진 프레임 루프가 필요하다).
  */
 SW_TEST_CASE( EngineFrameHooksTest, FirstExitCodeWins )
 {
