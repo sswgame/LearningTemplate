@@ -24,8 +24,9 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
     root = project_root or get_project_root()
     if not (root / ".git").exists():
         return False   # git 밖(받은 압축)에서는 깔 곳이 없다
-    # 워크트리의 `.git` 은 파일이다 — 훅 폴더는 git 이 정한다(공통 .git 의 hooks, core.hooksPath 가 있으면 그것). 못 물으면 멈춘다(훅 없이 커밋하지 않게)
-    hooks_dir = Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-path", "hooks"], cwd=root).strip())
+    # 워크트리의 `.git` 은 파일이다 — 훅은 공통 .git 의 hooks 에 깐다. 못 물으면 멈춘다(훅 없이 커밋하지 않게).
+    # `--git-path hooks` 는 core.hooksPath(전역 설정일 수 있다)를 따라 저장소 밖 남의 훅 파일을 덮으므로 쓰지 않는다.
+    hooks_dir = Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root).strip()) / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
 
     pre_commit_path = hooks_dir / "pre-commit"
