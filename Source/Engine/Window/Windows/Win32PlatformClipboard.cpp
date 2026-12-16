@@ -2,6 +2,7 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -15,13 +16,27 @@ namespace sw
     {
         struct Win32ClipboardInternal
         {
-            /** @brief 클립보드를 연 동안만 쥐는 범위입니다. 열지 못하면 `isOpen` 이 false 입니다. */
+            static constexpr int32    kOpenAttemptCount = 5;                               ///< 다른 프로세스가 클립보드를 쥔 동안 다시 여는 횟수
+            static constexpr Duration kOpenRetryDelay   = Duration::fromMilliseconds( 2 ); ///< 다시 열기 사이의 기다림(최대 약 10 ms 로 주 스레드를 잡는다)
+
+            /**
+             * @brief 클립보드를 연 동안만 쥐는 범위입니다. 열지 못하면 `isOpen` 이 false 입니다.
+             * @details 다른 창이 클립보드를 열어 둔 동안 `OpenClipboard` 는 실패한다(클립보드 관리자 · 원격 데스크톱이 잠깐씩 연다). 한 번에 포기하면 붙이기가 가끔 조용히 빈다 —
+             *          Chromium `ScopedClipboard::Acquire` 처럼 짧게 몇 번 다시 연다.
+             *          출처: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-openclipboard ("OpenClipboard fails if another window has the clipboard open.")
+             */
             class OpenScope
             {
             public:
                 explicit OpenScope( HWND owner )
-                    : _bOpen{ OpenClipboard( owner ) != FALSE }
+                    : _bOpen{ false }
                 {
+                    for ( int32 attempt = 0; attempt < kOpenAttemptCount && _bOpen == false; ++attempt )
+                    {
+                        if ( attempt > 0 )
+                            SystemMonotonicClock::sleep( kOpenRetryDelay );
+                        _bOpen = OpenClipboard( owner ) != FALSE;
+                    }
                 }
                 ~OpenScope()
                 {
@@ -67,8 +82,26 @@ namespace sw
         const utf16* pText = static_cast<const utf16*>( GlobalLock( hData ) );
         if ( pText == nullptr )
             return false;
-        outText = StringUtil::utf16ToUTF8( pText );
+        // 클립보드 글은 다른 프로세스가 쓴 바깥 입력이다. 끝 NUL 을 블록 크기 안에서만 찾고, 받기 한도(X11 · Wayland 와 같은 `kClipboardMaxBytes`)를 넘으면 받지 않는다.
+        const size_t unitCapacity = GlobalSize( hData ) / sizeof( utf16 );
+        size_t       unitCount    = 0;
+        while ( unitCount < unitCapacity && pText[unitCount] != 0 )
+        {
+            ++unitCount;
+        }
+        const bool bTerminated = unitCount < unitCapacity;
+        const bool bWithinMax  = unitCount <= GenericWindow::kClipboardMaxBytes; // UTF-8 은 단위마다 1 바이트 이상이라 이보다 길면 한도를 넘는다
+        string     text;
+        if ( bTerminated && bWithinMax )
+            text = StringUtil::utf16ToUTF8( pText );
         GlobalUnlock( hData );
+        const bool bAccepted = bTerminated && bWithinMax && text.size() <= GenericWindow::kClipboardMaxBytes;
+        if ( bAccepted == false )
+        {
+            SW_LOG_WARNING_ID( "PlatformClipboard.ClipboardTextRejected", "클립보드 글이 NUL 로 끝나지 않거나 %# 바이트를 넘어 붙이지 않는다", static_cast<uint64>( GenericWindow::kClipboardMaxBytes ) );
+            return false;
+        }
+        outText = std::move( text );
         return true;
     }
 
