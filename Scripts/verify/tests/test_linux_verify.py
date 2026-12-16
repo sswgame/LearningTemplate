@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from verify import linux_verify  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
-from common.run_process import ProcessResult  # noqa: E402
+from common.run_process import ProcessResult, run_process  # noqa: E402
 from common.time_limits import read_time_limit_sections  # noqa: E402
 from verify.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  # noqa: E402
 
@@ -201,6 +201,22 @@ class LinuxVerifyTest(unittest.TestCase):
             self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
             self.assertEqual(linux_verify.print_chain_failures(None), 1)
         self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())
+
+    def test_shell_line_fails_with_its_pipe(self) -> None:
+        """셸 줄은 pipefail 로 돈다 — `ctest … | tail -n 1` 이 진 ctest 를 tail 의 0 으로 덮지 않는다(임포트 대조가 진 빌드가 LINUX_OK 였다)."""
+        with mock.patch.object(linux_verify.subprocess, "run", return_value=subprocess.CompletedProcess("", 0)) as run:
+            linux_verify.run_in_shell("ctest -L x 2>&1 | tail -n 1")
+        self.assertTrue(run.call_args.args[0].startswith("set -o pipefail; "), run.call_args.args[0])
+        if Path("/bin/bash").is_file():   # Linux CTest 에서는 실제 bash 로도 본다
+            self.assertNotEqual(run_process(["/bin/bash", "-c", linux_verify.make_shell_line("false | tail -n 1")]).return_code, 0)
+
+    def test_stop_finds_the_runner_by_command(self) -> None:
+        """조율자는 `python3 <저장소>/Scripts linux-verify …` 로 돈다 — 파일 이름(linux_verify.py)만 찾으면 stop 이 그것을 끝내지 못했다."""
+        self.assertTrue(linux_verify.is_run_command("python3 /home/u/lt/Scripts linux-verify --gpu dzn all "))
+        self.assertTrue(linux_verify.is_run_command("python3 /home/u/lt/Scripts/verify/linux_verify.py chain editor "))
+        self.assertTrue(linux_verify.is_run_command("./App -scenario=a "))
+        self.assertFalse(linux_verify.is_run_command("python3 /home/u/lt/Scripts lint "))
+        self.assertFalse(linux_verify.is_run_command("bash -c echo linux-verify-notes "))
 
     def test_run_values_are_passed_not_global(self) -> None:
         """실행 값(드라이버 · 단계 이름 · 다시 돌릴 명령)은 `LinuxRun` 하나로 넘긴다. 모듈 전역을 고쳐 쓰지 않는다."""
