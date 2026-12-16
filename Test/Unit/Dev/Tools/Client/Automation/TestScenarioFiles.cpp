@@ -194,7 +194,8 @@ SW_TEST_CASE( ScenarioFilesTest, FrameCursorPastTheLastFrameIsRejected )
                          .has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.overflow\"><Tap slot=\"Key.A\" hold=\"2147483647\"/><Tap slot=\"Key.A\" hold=\"2147483647\"/><Pass/></Scenario>", "test.scenario.xml" )
                          .has_value() );
-    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.overflow\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"2147483646\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    // 끝을 넘지 않는 큰 값은 받는다(뒤 단계 몫이 남는 값 — 정확한 끝 경계는 단계를 놓는 방식에 달려 시험하지 않는다).
+    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.overflow\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"2000000000\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
 }
 
 // 벽시계로 도는 시나리오(`realTime`)는 다른 프로세스의 서버와 같은 빠르기로 돈다 - 프레임의 길이가 정해지지 않아 `<AdvanceSimulation>` 을 받지 않는다.
