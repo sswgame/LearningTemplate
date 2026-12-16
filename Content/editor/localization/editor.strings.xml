@@ -773,18 +773,8 @@
 				<item>Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.DocumentCloseUnsaved" source="This document has unsaved changes. Close anyway?">
-			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.DocumentOpen"
 		       source="Find and open an asset of this type (the same as Quick Open or double-clicking it in the Content Browser).">
-			<origins>
-				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.DocumentSwitchUnsaved" source="This document has unsaved changes. Switch anyway?">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
@@ -1492,16 +1482,6 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.SceneUnsavedNew" source="Scene has unsaved changes. Create a new scene anyway?">
-			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.SceneUnsavedOpen" source="Scene has unsaved changes. Open another scene anyway?">
-			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.SearchAssetsHint" source="Search assets">
 			<origins>
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
@@ -1588,21 +1568,6 @@
 		<entry key="EdCommon.UnknownPin" source="Unknown pin">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.UnsavedChanges" source="You have unsaved changes.">
-			<origins>
-				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.UnsavedContinue" source="You have unsaved changes. Continue?">
-			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.UnsavedExit" source="You have unsaved changes. Exit anyway?">
-			<origins>
-				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.Vec3AxisDrag" source="Drag to change the value, or double-click to type a number.">
@@ -7127,7 +7092,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoDeclaredNames"
-		       source="Nothing is declared - add names to &lt;pack&gt;/data/tags.xml or data/flags.xml">
+		       source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp</item>
 			</origins>

@@ -4,16 +4,23 @@
 		<entry source=" (over the maximum length)" text=" (최대 길이 초과)" />
 		<entry source="(No Speaker)" text="(화자 없음)" />
 		<entry source="(Nodes: {nodeCount}, Links: {linkCount})" text="(노드: {nodeCount}, 링크: {linkCount})" />
+		<entry source="(None / Drop Asset)" text="(없음 / 에셋 놓기)" />
+		<entry source="(bound)" text="(바인딩됨)" />
 		<entry source="(game language)" text="(게임 언어)" />
 		<entry source="(game theme)" text="(게임 테마)" />
 		<entry source="(no animations)" text="(애니메이션 없음)" />
+		<entry source="(no catalog row for this key in {table})"
+		       text="({table} 에 이 키의 카탈로그 행이 없습니다)" />
 		<entry source="(no description)" text="(설명 없음)" />
 		<entry source="(no document)" text="(문서 없음)" />
 		<entry source="(no foliage on this layer)" text="(이 레이어에 폴리지 없음)" />
 		<entry source="(no keys)" text="(키 없음)" />
 		<entry source="(no project)" text="(프로젝트 없음)" />
 		<entry source="(none)" text="(없음)" />
+		<entry source="(unbound)" text="바인딩 안 됨" />
 		<entry source="(unnamed)" text="(이름 없음)" />
+		<entry source="(unsaved scene: save it to reference its objects)"
+		       text="(저장하지 않은 씬: 저장해야 그 오브젝트를 참조할 수 있습니다)" />
 		<entry source="* Unsaved changes" text="* 저장하지 않은 변경" />
 		<entry source="+ Add Speaker" text="+ 화자 추가" />
 		<entry source="+ Create" text="+ 만들기" />
@@ -1399,6 +1406,8 @@
 		<entry source="Not spawned yet" text="아직 스폰되지 않음" />
 		<entry source="Note to attach (what you did and what went wrong)"
 		       text="붙일 메모(무엇을 했고 무엇이 잘못됐는지)" />
+		<entry source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml"
+		       text="선언된 이름이 없습니다 - &lt;pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요" />
 		<entry source="Nothing is playing" text="재생 중인 것이 없습니다" />
 		<entry source="Nothing packaged in this session. Pick a target and a game, then press Package - the first run builds the code and cooks every asset, so it takes the longest."
 		       text="이번 세션에 패키징한 것이 없습니다. 타깃과 게임을 고르고 Package 를 누르세요. 첫 실행은 코드를 짓고 에셋을 모두 쿠킹하므로 가장 오래 걸립니다." />
@@ -2047,6 +2056,7 @@
 		       text="저장한 활성 씬을 별도 게임 프로세스로 실행합니다" />
 		<entry source="Run the server game tick as many times as the field on the left says, then pause again (dedicated server Dev command step N)"
 		       text="서버 게임 틱을 왼쪽 칸의 수만큼 돌리고 다시 멈춥니다 (전용 서버 Dev 명령 step N)" />
+		<entry source="Run {method}" text="{method} 실행" />
 		<entry source="Running..." text="실행 중..." />
 		<entry source="Runtime UI is not running." text="런타임 UI 가 돌고 있지 않습니다." />
 		<entry source="Safe zone" text="안전 영역" />
@@ -2544,6 +2554,8 @@
 		       text="지난 에디터 세션이 정상적으로 닫히지 않았습니다. 되살리기는 저장하지 않은 변경이 있는 씬의 가장 새 사본을 엽니다. 원본 파일은 저장할 때만 바뀝니다." />
 		<entry source="The layer this binding belongs to. It fires only while that layer is active."
 		       text="이 바인딩이 속한 레이어입니다. 그 레이어가 활성일 때만 발화합니다." />
+		<entry source="The library copy has unsaved changes. Stop editing anyway?"
+		       text="라이브러리 사본에 저장하지 않은 변경이 있습니다. 편집을 그만둘까요?" />
 		<entry source="The line the player reads. On a Choice node it is the prompt shown above the options."
 		       text="플레이어가 읽는 대사입니다. Choice 노드에서는 선택지 위에 나오는 질문입니다." />
 		<entry source="The maps of this game, in load order: the kit maps first, then the maps the game settings list, ending with the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."

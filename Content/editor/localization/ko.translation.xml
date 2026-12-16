@@ -168,6 +168,7 @@
 		<entry key="EdCommon.AssetSlotDrop"
 		       text="콘텐츠 브라우저에서 에셋을 끌어 여기에 놓으면 지정됩니다."
 		       sourceHash="71429bd20c83e194" />
+		<entry key="EdCommon.AssetSlotNone" text="(없음 / 에셋 놓기)" sourceHash="b5775bed346600d4" />
 		<entry key="EdCommon.AutoplayToggle"
 		       text="{game} 자동 플레이: {description} ({variable}, 콘솔: autoplay on|off)"
 		       sourceHash="af46f08b4cd7b767" />
@@ -339,6 +340,7 @@
 		<entry key="EdCommon.NoNodeMatches" text="일치하는 노드가 없습니다." sourceHash="b103ae9e4745b453" />
 		<entry key="EdCommon.NoRecentDocuments" text="최근에 연 문서가 없습니다" sourceHash="63f6cbe8cd4c94ab" />
 		<entry key="EdCommon.NoSavedLayouts" text="저장된 레이아웃이 없습니다." sourceHash="fea9b0fdcf6f768c" />
+		<entry key="EdCommon.NoneChoice" text="(없음)" sourceHash="8c36545f724b9460" />
 		<entry key="EdCommon.NothingSelected"
 		       text="선택한 것이 없습니다. 씬 뷰에서 고르거나 Hierarchy 를 쓰세요."
 		       sourceHash="807b08ebb64239e8" />
@@ -777,6 +779,7 @@
 		<entry key="EdFormat.RootMotion"
 		       text="루트 모션: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 		       sourceHash="4cc357f704b545ee" />
+		<entry key="EdFormat.RunMethod" text="{method} 실행" sourceHash="13dd0dde22c334d1" />
 		<entry key="EdFormat.Running" text="{externalTitle} — 실행 중..." sourceHash="c625947de4704af9" />
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
@@ -1785,6 +1788,9 @@
 		       text="왼쪽에서 이벤트를 고르세요"
 		       sourceHash="6a6ebb1818fb7e8b" />
 		<entry key="EditorAudioEvents.StopEditing" text="편집 끝내기" sourceHash="a3c50c63093332c5" />
+		<entry key="EditorAudioEvents.StopEditingUnsaved"
+		       text="라이브러리 사본에 저장하지 않은 변경이 있습니다. 편집을 그만둘까요?"
+		       sourceHash="3ea1c288a33610e3" />
 		<entry key="EditorAudioEvents.TabPlaying" text="재생 중" sourceHash="308604b3ae13fbb5" />
 		<entry key="EditorAudioEvents.TabProperties" text="속성" sourceHash="6b7d7afabc24ff1c" />
 		<entry key="EditorAudioEvents.TabVoices" text="보이스" sourceHash="e3767266a468255e" />
@@ -2378,6 +2384,8 @@
 		       sourceHash="6f5bb0abfad51c29" />
 		<entry key="EditorInspector.ClearMaterialRemaps" text="리맵 모두 지우기" sourceHash="70aa7971b2f4e379" />
 		<entry key="EditorInspector.DiagnosticMethodTag" text="진단" sourceHash="ca9e13f23f0c433e" />
+		<entry key="EditorInspector.EventBound" text="(바인딩됨)" sourceHash="5f2e59927d662ff4" />
+		<entry key="EditorInspector.EventUnbound" text="바인딩 안 됨" sourceHash="8e7ef556bd9de89b" />
 		<entry key="EditorInspector.ExtractMaterials" text="머티리얼 꺼내기" sourceHash="59cda31ef3594a24" />
 		<entry key="EditorInspector.ExtractMaterialsTooltip"
 		       text="리맵하지 않은 슬롯마다 주인의 materials 폴더에 고칠 수 있는 머티리얼을 만들고 슬롯을 그 머티리얼로 리맵합니다"
@@ -2410,6 +2418,12 @@
 		<entry key="EditorInspector.NoCallInEditorMethods"
 		       text="CallInEditor 함수가 없습니다. 나머지를 부르려면 보기 옵션에서 모든 함수 보기를 켜세요."
 		       sourceHash="858e92231af0f29c" />
+		<entry key="EditorInspector.NoCatalogRow"
+		       text="({table} 에 이 키의 카탈로그 행이 없습니다)"
+		       sourceHash="399d748d9b7fef87" />
+		<entry key="EditorInspector.NoDeclaredNames"
+		       text="선언된 이름이 없습니다 - &lt;pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요"
+		       sourceHash="e95fc30ad56d45de" />
 		<entry key="EditorInspector.NoFunctionMethods"
 		       text="FUNCTION() 메서드가 없습니다."
 		       sourceHash="12839db98b7d1b33" />
@@ -2443,6 +2457,9 @@
 		<entry key="EditorInspector.SceneInstance"
 		       text="다른 씬을 이 씬에 넣은 인스턴스의 일부입니다"
 		       sourceHash="87b11d52ec8cebbb" />
+		<entry key="EditorInspector.SceneRefUnsavedScene"
+		       text="(저장하지 않은 씬: 저장해야 그 오브젝트를 참조할 수 있습니다)"
+		       sourceHash="c96ccef3c5146adc" />
 		<entry key="EditorInspector.SearchAssetsHint" text="에셋 검색..." sourceHash="58e84ac00a3e31c8" />
 		<entry key="EditorInspector.SearchPropertiesHint" text="프로퍼티 검색..." sourceHash="fecffdbfe63170f0" />
 		<entry key="EditorInspector.SearchTooltip"

@@ -686,6 +686,11 @@ msgctxt "EdCommon.AssetSlotDrop"
 msgid "Drag an asset from the Content Browser and drop it here to assign it."
 msgstr "콘텐츠 브라우저에서 에셋을 끌어 여기에 놓으면 지정됩니다."
 
+#: Source/Editor/Common/Widgets/EditorWidgets.cpp
+msgctxt "EdCommon.AssetSlotNone"
+msgid "(None / Drop Asset)"
+msgstr "(없음 / 에셋 놓기)"
+
 #: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.AutoplayToggle"
 msgid "{game} autoplay: {description} ({variable}, console: autoplay on|off)"
@@ -1098,6 +1103,13 @@ msgstr "최근에 연 문서가 없습니다"
 msgctxt "EdCommon.NoSavedLayouts"
 msgid "No saved layouts."
 msgstr "저장된 레이아웃이 없습니다."
+
+#: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp
+msgctxt "EdCommon.NoneChoice"
+msgid "(none)"
+msgstr "(없음)"
 
 #: Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
@@ -2292,6 +2304,11 @@ msgctxt "EdFormat.RootMotion"
 msgid "Root motion: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 msgstr "루트 모션: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+msgctxt "EdFormat.RunMethod"
+msgid "Run {method}"
+msgstr "{method} 실행"
+
 #: Source/Editor/Automation/TestRunnerPanel.cpp
 msgctxt "EdFormat.Running"
 msgid "{externalTitle} — running..."
@@ -3216,6 +3233,7 @@ msgctxt "EdText.ActiveDevice"
 msgid "Active Device:"
 msgstr "활성 장치:"
 
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
 msgctxt "EdText.Add"
@@ -4551,6 +4569,7 @@ msgctxt "EdVerb.Reload"
 msgid "Reload"
 msgstr "다시 읽기"
 
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 #: Source/Editor/Panels/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
@@ -5559,6 +5578,11 @@ msgstr "왼쪽에서 이벤트를 고르세요"
 msgctxt "EditorAudioEvents.StopEditing"
 msgid "Stop Editing"
 msgstr "편집 끝내기"
+
+#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+msgctxt "EditorAudioEvents.StopEditingUnsaved"
+msgid "The library copy has unsaved changes. Stop editing anyway?"
+msgstr "라이브러리 사본에 저장하지 않은 변경이 있습니다. 편집을 그만둘까요?"
 
 #: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.TabPlaying"
@@ -6765,6 +6789,16 @@ msgctxt "EditorInspector.DiagnosticMethodTag"
 msgid "Diagnostic"
 msgstr "진단"
 
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+msgctxt "EditorInspector.EventBound"
+msgid "(bound)"
+msgstr "(바인딩됨)"
+
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+msgctxt "EditorInspector.EventUnbound"
+msgid "(unbound)"
+msgstr "바인딩 안 됨"
+
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EditorInspector.ExtractMaterials"
 msgid "Extract Materials"
@@ -6856,6 +6890,16 @@ msgctxt "EditorInspector.NoCallInEditorMethods"
 msgid "No CallInEditor functions. Turn on Show All Functions in the view options to call the others."
 msgstr "CallInEditor 함수가 없습니다. 나머지를 부르려면 보기 옵션에서 모든 함수 보기를 켜세요."
 
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+msgctxt "EditorInspector.NoCatalogRow"
+msgid "(no catalog row for this key in {table})"
+msgstr "({table} 에 이 키의 카탈로그 행이 없습니다)"
+
+#: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp
+msgctxt "EditorInspector.NoDeclaredNames"
+msgid "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml"
+msgstr "선언된 이름이 없습니다 - <pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요"
+
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NoFunctionMethods"
 msgid "No FUNCTION() methods."
@@ -6931,6 +6975,11 @@ msgstr "프리팹 원본 파일의 내용으로 현재 오브젝트를 되돌립
 msgctxt "EditorInspector.SceneInstance"
 msgid "This object is part of another scene placed in this one"
 msgstr "다른 씬을 이 씬에 넣은 인스턴스의 일부입니다"
+
+#: Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp
+msgctxt "EditorInspector.SceneRefUnsavedScene"
+msgid "(unsaved scene: save it to reference its objects)"
+msgstr "(저장하지 않은 씬: 저장해야 그 오브젝트를 참조할 수 있습니다)"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.SearchAssetsHint"
