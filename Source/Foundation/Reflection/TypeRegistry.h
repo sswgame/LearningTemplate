@@ -74,8 +74,8 @@ namespace sw
         void registerEnum( const EnumInfoDesc& desc );
         /** @brief TypeInfo를 등록합니다. 값으로 받는다 — 옮겨 넘기면 프로퍼티 목록을 복사하지 않는다. */
         void registerClass( TypeInfo info );
-        /** @brief EnumInfo를 등록합니다. */
-        void registerEnum( const EnumInfo& info );
+        /** @brief EnumInfo를 등록합니다. 값으로 받아 옮겨 담는다(생성 등록은 옮겨 넘겨 열거자 표를 다시 복사하지 않는다, `registerClass` 와 같은 꼴). */
+        void registerEnum( EnumInfo info );
 
         /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
