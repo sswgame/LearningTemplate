@@ -17,6 +17,7 @@ from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
+from common.time_limits import read_script_time_limit
 
 from common.cmake_build import run_cmake
 
@@ -99,12 +100,16 @@ class HotReloadDebugCheckCommand(Command):
         }
         script_path = get_build_dir(args.preset) / 'HotReloadDebugScript.py'
         script_path.write_text(f'CONFIG = {json.dumps(json.dumps(config))}\n' + LLDB_SCRIPT, encoding='utf-8')
+        # lldb 안에서 SWGame 을 다시 짓고 시나리오를 끝까지 돈다 — 멈춘 대상(놓친 중단점 · 교착)이 이 명령을 끝없이 잡지 않게 시한을 둔다(시한이 지나면 lldb 와 대상 트리를 끝낸다).
+        seconds = read_script_time_limit('_hotReloadDebugSeconds')
         try:
-            run = run_process([lldb, '--batch', '-o', f'command script import "{script_path}"'])
+            run = run_process([lldb, '--batch', '-o', f'command script import "{script_path}"'], timeout_seconds=seconds)
         finally:
             for path, data in originals.items():
                 path.write_bytes(data)
             restore = run_cmake(build[1:], cwd=REPO, capture=False).return_code
+        if run.timed_out:
+            sys.exit(f'lldb 가 {seconds:g} 초 안에 끝나지 않았다(Config/Dev/TimeLimits.json _hotReloadDebugSeconds) — 로그 {log_path}')
         line = next((l for l in run.stdout.splitlines() if l.startswith('HOTRELOAD_RESULT ')), None)
         if line is None:
             print(run.stdout[-4000:], run.stderr[-4000:])

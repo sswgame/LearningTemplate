@@ -294,9 +294,11 @@ class StageTest(PreflightTest):
         self.assertEqual(StlStage().make_command(SHA), ["py", "-3", "-m", "Scripts", "preflight", "stl", "--sha", SHA])
         for failing, result, code in (("", "PASSED", 0), ("--build --preset Ninja-Release-STL", "FAILED", 1)):
             with self.subTest(failing=failing):
+                reset_failures(self.root)
                 shell = self.shell(failing) if failing else self.shell()
                 self.assertEqual(StlStage().run_detached(shell), code)
                 self.assertEqual(StlStage().read_last_result(self.root), f"STL_RESULT={result} sha={SHA} exit={code} · 다시: cmake --build --preset Ninja-Release-STL")
+                self.assertEqual(read_failures(self.root), [], "떼어 낸 STL 빌드의 실패는 본 실행의 실패 요약에 섞지 않는다(push 를 막지 않는 단계다)")
 
     def test_real_detached_child_runs_without_being_waited(self) -> None:
         marker = self.root / "detached.done"
@@ -740,7 +742,7 @@ class RunTest(PreflightTest):
         self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
 
     def test_from_moves_covering_records_of_skipped_stages(self) -> None:
-        """--from 이 건너뛴 앞 단계도 기록이 이 sha 를 덮으면 옮긴다(--rerun-failed 가 진 커밋의 앞 단계 기록을 본다). 덮지 않으면 옮기지 않고 돌지도 않는다."""
+        """--from 이 건너뛴 앞 단계도 기록이 이 sha 를 덮으면 옮긴다(앞 실행의 진 기록을 잇는 실행이 진 커밋의 앞 단계 기록을 본다). 덮지 않으면 옮기지 않고 돌지도 않는다."""
         shell = self.shell(skipped=["build"], start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
@@ -1075,13 +1077,13 @@ class MemoryJobsTest(unittest.TestCase):
 class CommandTest(unittest.TestCase):
     def test_arguments(self) -> None:
         from verify.preflight import PreflightCommand
-        for argv in (["--from", "nowhere"], ["--bogus"], ["--no-lin"], ["--rerun-failed", "--from", "cpu"]):
+        for argv in (["--from", "nowhere"], ["--bogus"], ["--no-lin"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 PreflightCommand.main(argv)
             self.assertEqual(raised.exception.code, 2)
 
     def test_run_rejects_before_starting_stages(self) -> None:
-        """PreflightCommand.run 의 거절 분기 — 워크트리 · 잠금 · 더러운 트리 · --rerun-failed 거절 · 격리 표 문제. 어느 것도 단계를 띄우지 않는다."""
+        """PreflightCommand.run 의 거절 분기 — 워크트리 · 잠금 · 더러운 트리 · 격리 표 문제. 어느 것도 단계를 띄우지 않는다."""
         import argparse
         from common.script_command import ScriptContext
         from verify import preflight

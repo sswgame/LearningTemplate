@@ -105,8 +105,8 @@ function(sw_bind_pinned_archiver)
 
 			message(STATUS "[ToolchainBinaries] CMAKE_AR=${posix_ar}")
 		else()
-			# 치명적이지 않다 — 정적 라이브러리는 시스템 ar 로도 묶인다. LTO 만 안 켜진다.
-			message(STATUS "[ToolchainBinaries] llvm-ar not found — LTO stays off (system ar keeps working)")
+			# 개발 구성은 시스템 ar 로도 묶인다. LTO 를 켠 배포 구성은 IPO 판정이 지고 OutputLayout.cmake 가 멈춘다(조용히 LTO 없이 짓지 않는다).
+			message(STATUS "[ToolchainBinaries] llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
 		endif()
 	endif()
 endfunction()

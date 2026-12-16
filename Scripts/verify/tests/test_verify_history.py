@@ -409,6 +409,10 @@ class VerifyHistoryTest(unittest.TestCase):
         [renamed_stats] = [stats for stats in compute_stats(connection, 3, map_rename) if stats.backend == "vk"]
         assert (renamed_stats.name, renamed_stats.runs) == ("game.testbed.s", 3), renamed_stats
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95) == 10.0
+        # 가장 가까운 순위 = ceil(비율 × n). 은행가 반올림은 홀수 정수 순위(0.5 × 10 = 5, 0.1 × 10 = 1)에서 한 칸 위를 골랐다.
+        assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.5) == 5.0
+        assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.1) == 1.0
+        assert compute_percentile(list(range(1, 101)), 0.07) == 7.0, "부동소수 꼬리(7.000000000000001)로 한 칸 올라가지 않는다"
         assert make_ctest_exclude([QuarantineEntry("Scenario.a.b", "r", datetime.date(2030, 1, 1))]) == r"^Scenario\.a\.b$"
 
 

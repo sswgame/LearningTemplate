@@ -111,24 +111,30 @@ if(MSVC OR SW_IS_CLANG_CL)
 			OUTPUT_STRIP_TRAILING_WHITESPACE
 		)
 		set(SW_CLANG_ASAN_DIR "${SW_CLANG_RESOURCE_DIR}/lib/windows")
-
-		if(EXISTS "${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic-x86_64.lib")
-			target_link_libraries(sw_sanitizer INTERFACE
-				"${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic-x86_64.lib"
-				"${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic_runtime_thunk-x86_64.lib"
-			)
-			# ASan 런타임은 **실행 파일 옆**에 있어야 한다. 실행 파일이 나가는 곳이 두 군데다:
-			#   Bin/        — App/테스트
-			#   BuildTools/ — ReflectionParser (libclang.dll 때문에 따로 나간다)
-			# BuildTools 를 빼먹으면 ASan 빌드가 **빌드 도중에** 죽는다. 코드젠이 빌드 단계에서
-			# ReflectionParser 를 실행하는데, 그게 DLL 을 못 찾아 0xc0000135 로 뜨지 못한다.
-			# Linux ASan 만 돌려 이 경로를 아무도 밟지 않았다.
-			foreach(SW_ASAN_DEST "Bin" "BuildTools")
-				file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
-				file(COPY "${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic-x86_64.dll"
-					DESTINATION "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
-			endforeach()
+		# 런타임 이름 꼬리는 대상 아키텍처다(clang 의 `clang_rt.<이름>-<arch>`). 못 찾으면 멈춘다 — 건너뛰면 링크(미해결 __asan_*)나 기동(DLL 없음)에서야 드러난다.
+		if(SW_TARGET_ARCHITECTURE STREQUAL "arm64")
+			set(SW_CLANG_ASAN_ARCH "aarch64")
+		else()
+			set(SW_CLANG_ASAN_ARCH "x86_64")
 		endif()
+		set(SW_CLANG_ASAN_RUNTIME "${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic-${SW_CLANG_ASAN_ARCH}")
+		if(NOT EXISTS "${SW_CLANG_ASAN_RUNTIME}.lib" OR NOT EXISTS "${SW_CLANG_ASAN_RUNTIME}.dll")
+			message(FATAL_ERROR "[Sanitizer] ASan runtime ${SW_CLANG_ASAN_RUNTIME}.lib/.dll not found (clang -print-resource-dir: '${SW_CLANG_RESOURCE_DIR}') - the pinned LLVM kit carries it (py -3 -m Scripts setup --install)")
+		endif()
+
+		target_link_libraries(sw_sanitizer INTERFACE
+			"${SW_CLANG_ASAN_RUNTIME}.lib"
+			"${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic_runtime_thunk-${SW_CLANG_ASAN_ARCH}.lib"
+		)
+		# ASan 런타임은 **실행 파일 옆**에 있어야 한다. 실행 파일이 나가는 곳이 두 군데다:
+		#   Bin/        — App/테스트
+		#   BuildTools/ — ReflectionParser (libclang.dll 때문에 따로 나간다)
+		# BuildTools 를 빼먹으면 ASan 빌드가 **빌드 도중에** 죽는다. 코드젠이 빌드 단계에서
+		# ReflectionParser 를 실행하는데, 그게 DLL 을 못 찾아 0xc0000135 로 뜨지 못한다.
+		foreach(SW_ASAN_DEST "Bin" "BuildTools")
+			file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
+			file(COPY "${SW_CLANG_ASAN_RUNTIME}.dll" DESTINATION "${CMAKE_BINARY_DIR}/${SW_ASAN_DEST}")
+		endforeach()
 	endif()
 
 	message(STATUS "[Sanitizer] AddressSanitizer (MSVC/clang-cl frontend, CRT: /MD + 릴리스 의존성)")

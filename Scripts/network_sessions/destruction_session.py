@@ -22,12 +22,13 @@ from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
-from common.log_lines import payloads, read_log
+from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, payloads, problem_lines, read_log
 from network_sessions.process_session import DEFAULT_PRESET, NET_LISTENING_ID, MultiProcessSession, report
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
-CTEST_ITEMS = (CtestItem(("destruction-session", "run"), 480),)
+_RUN_ITEM = CtestItem(("destruction-session", "run"), 480)
+CTEST_ITEMS = (_RUN_ITEM,)
 
 _HASH_LOG_ID = "DestructionNetSession.HashLine"
 _SCENE = "game/testbed/maps/destructionnet.scene.xml"
@@ -103,7 +104,7 @@ def _report(result: CompareResult, logs: list[Path]) -> int:
 
 
 def _run(preset: str) -> int:
-    with MultiProcessSession("destruction-session", preset, "DestructionNetPair") as group:
+    with MultiProcessSession("destruction-session", preset, "DestructionNetPair", budget_seconds=_RUN_ITEM.session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -122,7 +123,12 @@ def _run(preset: str) -> int:
         client.stop()  # 클라이언트는 자동 종료 인자가 없어 서버가 끝난 뒤 닫는다
     if server.return_code != 0:
         return group.fail(f"the server exited with code {server.return_code} (log: {server.log})")
-    return _report(compare_logs(server.text(), client.text()), [server.log, client.log])
+    result = compare_logs(server.text(), client.text())
+    # 해시가 맞아도 클라이언트가 `quit` 에 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다 — 다른 세션의 `finish_session` 과 같은 판정이다.
+    if client.return_code != 0:
+        result.problems.append(f"the client exited with code {client.return_code} after quit (log: {client.log})")
+    result.problems += problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
+    return _report(result, [server.log, client.log])
 
 
 class DestructionSessionCommand(Command):

@@ -153,8 +153,9 @@ def find_literal_spans(path: Path, text: str) -> list[tuple[int, int]]:
         return [match.span() for match in C_LITERAL_OR_COMMENT.finditer(text) if match.group("comment") is None and match.group("include") is None]
     if suffix != ".py":
         return []
+    # 줄 나눔은 tokenize 가 읽는 readline 과 같아야 한다 — splitlines 는 \x0c · \x1c ·   에서도 줄을 갈라 토큰 줄 번호와 어긋난다.
     list_line_start = [0]
-    for line in text.splitlines(keepends=True):
+    for line in io.StringIO(text).readlines():
         list_line_start.append(list_line_start[-1] + len(line))
     list_span = []
     for token in tokenize.generate_tokens(io.StringIO(text).readline):

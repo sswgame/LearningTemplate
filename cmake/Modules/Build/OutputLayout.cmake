@@ -150,7 +150,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 # `SW_ENABLE_LTO` 가 여기도 걸린다 — 이 전역 IPO 와 Shipping LTO 는 한 스위치다(빼면 OFF 를 줘도 LTO 로 간다).
 # 배포 빌드(`SW_SHIPPING_BUILD`)만이다 — 개발 Release 에 걸면 엔진 .cpp 하나를 고쳐도 Engine.dll 링크가 코드 생성을 다시 해 75 초였다(Debug 4.7 초).
 # 언리얼도 LTO 는 Shipping 만 한다(Development 는 끈다). 개발 Release 의 성능은 LTO 없는 값이다 — 배포 성능은 Ninja-Shipping 으로 잰다.
-if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND (CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel"))
+if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")   # 구성은 Debug · Release 둘이다(BuildOptions.cmake 가 막는다)
 	sw_check_ipo_support(SW_IPO_SUPPORTED SW_IPO_ERROR)
 
 	if(SW_IPO_SUPPORTED)
@@ -197,8 +197,10 @@ if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND (CMAKE_BUILD_TYPE STREQUAL "Release" 
 
 			message(STATUS "[BuildConfig] ThinLTO link cache: ${SW_LTO_CACHE_DIR} (${SW_LTO_CACHE_POLICY}, backend jobs per link: ${SW_LTO_JOBS_OPTION})")
 		endif()
-	elseif(SW_IPO_ERROR)
-		message(STATUS "[BuildConfig] IPO unsupported: ${SW_IPO_ERROR}")
+	else()
+		# 배포 LTO 를 켰는데 툴체인이 못 하면 멈춘다 — 조용히 끄면 배포본이 LTO 없이 나가고 아무도 모른다(아카이버 짝이 어긋난 때, ToolchainBinaries.cmake 머리말).
+		message(FATAL_ERROR "[BuildConfig] SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${SW_IPO_ERROR}' (CMAKE_AR=${CMAKE_AR}) - "
+			"put llvm-ar/llvm-lib next to the compiler (py -3 -m Scripts setup --install) or configure with -DSW_ENABLE_LTO=OFF")
 	endif()
 endif()
 

@@ -1,5 +1,5 @@
 """
-clean-dev-caches 회귀 검사 — 나이 · 크기 상한(오래된 것부터), 연 파일 건너뛰기, 비게 된 폴더 지우기, DDC 층의 버킷이 아닌 폴더, --dry-run, 정책 칸 검사.
+clean-dev-caches 회귀 검사 — 나이 · 크기 상한(오래된 것부터), 연 파일 건너뛰기, 비게 된 폴더 지우기, DDC 층의 옛 항목 폴더만 지우고 모르는 폴더는 남기기, --dry-run, 정책 칸 검사.
 저장소 표가 엔진 버킷 열거 · 결과 캐시 폴더와 맞는지도 본다(어긋나면 새 버킷 폴더가 "버킷 아님" 으로 지워진다).
 
 실행: python -X utf8 Scripts/verify/tests/test_clean_dev_caches.py. 임시 폴더만 쓴다(저장소 파일은 읽기만).
@@ -123,6 +123,21 @@ class EvictCachesTest(unittest.TestCase):
         self.assertTrue(shared_old.exists())   # 변수가 없으면 그 층은 없다
         evict_caches(config, self.saved, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
         self.assertFalse(shared_old.exists())
+
+    def test_unknown_folders_in_a_layer_root_are_kept(self) -> None:
+        """층 루트의 모르는 폴더는 지우지 않는다 — 통째로 지우는 것은 `Saved` 아래 층의 옛 항목 폴더(키 앞 두 글자) 모양뿐이다.
+        환경 변수 층은 사람이 고른 폴더라 버킷 밖은 모양이 맞아도 남긴다."""
+        config = make_config()
+        config["_derivedData"]["_listLayer"][1]["_access"] = "ReadWrite"
+        project = write_file(self.saved / "DDC" / "Projects" / "notes.txt", 10, 30, self.now)
+        upper = write_file(self.saved / "DDC" / "EF" / "legacy", 10, 30, self.now)   # 키 폴더는 소문자다
+        shared_two = write_file(self.shared / "cd" / "mine", 10, 30, self.now)
+        shared_other = write_file(self.shared / "Photos" / "a.jpg", 10, 30, self.now)
+        legacy = write_file(self.saved / "DDC" / "ab" / "legacy", 10, 30, self.now)
+        result = evict_caches(config, self.saved, self.now, dry_run=False, environment={"SW_TEST_SHARED": str(self.shared)})
+        self.assertTrue(project.exists() and upper.exists() and shared_two.exists() and shared_other.exists())
+        self.assertFalse(legacy.exists())
+        self.assertEqual(sorted(Path(path).name for path in result.kept_foreign), ["EF", "Photos", "Projects", "cd"])
 
     def test_bad_policy_stops(self) -> None:
         with self.assertRaises(ConfigError):

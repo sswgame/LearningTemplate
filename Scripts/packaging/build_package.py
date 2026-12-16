@@ -223,6 +223,11 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     if request.platform != DESKTOP_PLATFORM:
         stage_platform_package(request, project_root, bin_dir, staging_dir)
         return
+    # 멈출 까닭은 옛 패키지를 지우기 전에 모두 본다 — 틀린 모드 id · 빠진 서버 설정으로 멈춰도 앞 패키지는 남는다.
+    list_mod = select_staged_mods(project_root, request.list_mod_id)
+    server_config = project_root / "Config" / "Server" / f"{GAME_NAME}.json"
+    if request.target == "Server" and server_config.is_file() is False:
+        raise PackageError(f"{server_config} is missing - the server reads its operations config from disk even in Shipping")
     if staging_dir.exists():
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True)
@@ -241,19 +246,17 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
         print(f"[package] warning: no {PACK_FOLDER_NAME}/ in {bin_dir} - the package runs only with loose Content/ next to it", flush=True)
     # 모드 설치 폴더는 늘 둔다(플레이어가 묶은 모드를 넣는 자리). 고른 모드는 배포 형태만 담는다.
     (staging_dir / MOD_FOLDER_NAME).mkdir()
-    for mod_id, list_file in select_staged_mods(project_root, request.list_mod_id):
+    for mod_id, list_file in list_mod:
         mod_dir = staging_dir / MOD_FOLDER_NAME / mod_id
         mod_dir.mkdir()
         for path in list_file:
             shutil.copy2(path, mod_dir / path.name)
             request.list_copied.append(mod_dir / path.name)
     if request.target == "Server":
-        server_config = project_root / "Config" / "Server" / f"{GAME_NAME}.json"
-        if server_config.is_file():
-            destination = staging_dir / "Config" / "Server" / server_config.name
-            destination.parent.mkdir(parents=True)
-            shutil.copy2(server_config, destination)
-            request.list_copied.append(destination)
+        destination = staging_dir / "Config" / "Server" / server_config.name
+        destination.parent.mkdir(parents=True)
+        shutil.copy2(server_config, destination)
+        request.list_copied.append(destination)
 
 
 def verify_package(request: PackageRequest, staging_dir: Path) -> None:

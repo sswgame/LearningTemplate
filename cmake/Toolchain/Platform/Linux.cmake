@@ -30,6 +30,14 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 	endif()
 	target_include_directories(sw_platform_linux INTERFACE ${X11_Xrandr_INCLUDE_PATH})
 
+	# pkg-config 로 찾는 선택 의존(AT-SPI · XTest · Wayland)보다 먼저 찾는다 — 찾기 전에는 `pkg_check_modules` 명령 자체가 없다.
+	# XTest 만 켰으면 없어도 멈추지 않는다(그 주입기는 없으면 끄는 개발 도구다).
+	if(SW_ENABLE_ATSPI OR SW_ENABLE_WAYLAND)
+		find_package(PkgConfig REQUIRED)
+	elseif(SW_ENABLE_XTEST)
+		find_package(PkgConfig)
+	endif()
+
 	find_path(SW_XCB_INCLUDE_DIR NAMES xcb/xcb.h REQUIRED)
 	find_library(SW_XCB_LIBRARY NAMES xcb REQUIRED)
 	find_library(SW_X11_XCB_LIBRARY NAMES X11-xcb REQUIRED)
@@ -49,13 +57,15 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 	# XTest 입력 주입기(`SW_ENABLE_XTEST`, 선택 의존) — X 서버에 마우스 · 키를 넣어 X11 창 입력을 시험한다. 패키지: libxtst-dev(apt 로 깐다).
 	# 라이선스: libXtst 는 MIT 계열이다. 동적 링크이고 배포물에 싣지 않는 시스템 라이브러리다. 없으면 오류로 멈추지 않고 기능을 끈다(주입기는 개발 도구).
 	if(SW_ENABLE_XTEST)
-		pkg_check_modules(SW_XTST IMPORTED_TARGET GLOBAL xtst)
+		if(PKG_CONFIG_FOUND)
+			pkg_check_modules(SW_XTST IMPORTED_TARGET GLOBAL xtst)
+		endif()
 		if(SW_XTST_FOUND)
 			target_link_libraries(sw_platform_linux INTERFACE PkgConfig::SW_XTST)
 			target_compile_definitions(sw_platform_linux INTERFACE SW_WITH_XTEST)
 			message(STATUS "[Linux] XTest input injector enabled (libxtst ${SW_XTST_VERSION})")
 		else()
-			message(STATUS "[Linux] XTest injector not available (libxtst not found) - input.xtest reports it is off")
+			message(STATUS "[Linux] XTest injector not available (pkg-config or libxtst not found) - input.xtest reports it is off")
 		endif()
 	endif()
 
@@ -63,7 +73,6 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 	# 패키지: libwayland-dev(wayland-egl 포함) · libegl-dev(GL 컨텍스트 `EGLPlatformContext`) · libxkbcommon-dev · wayland-protocols(apt 로 깐다). Vulkan 표면은 vcpkg vulkan-loader[wayland] 가 낸다.
 	# ------------------------------------------------------------------------------
 	if(SW_ENABLE_WAYLAND)
-		find_package(PkgConfig REQUIRED)
 		pkg_check_modules(SW_WAYLAND REQUIRED IMPORTED_TARGET wayland-client wayland-cursor wayland-egl egl xkbcommon)
 		pkg_get_variable(SW_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
 		if(NOT SW_WAYLAND_PROTOCOLS_DIR)

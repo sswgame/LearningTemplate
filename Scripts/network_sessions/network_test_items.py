@@ -15,6 +15,8 @@ from common.script_command import Command, ScriptContext
 
 _SESSIONS_FOLDER = Path(__file__).resolve().parent
 _NOT_TOOLS = frozenset({"__init__", "network_test_items","process_session"})   # 도구가 아니라 도구들이 쓰는 실행기
+#: ctest 시한 가운데 세션 마감 뒤에 남겨 두는 초 — 남은 프로세스를 멈추고(프로세스마다 10 ~ 20 초) 판정 줄을 찍을 몫이다.
+SESSION_STOP_MARGIN_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,11 @@ class CtestItem:
     arguments: tuple[str, ...]
     timeout_seconds: int
     scenarios: tuple[str, ...] = ()
+
+    @property
+    def session_seconds(self) -> float:
+        """세션 하나의 마감(`MultiProcessSession` 의 `budget_seconds`). 기다림마다 시한을 따로 더하면 ctest TIMEOUT 을 넘겨 ctest 가 판정 줄 없이 죽였다."""
+        return float(self.timeout_seconds - SESSION_STOP_MARGIN_SECONDS)
 
     @property
     def test_name(self) -> str:

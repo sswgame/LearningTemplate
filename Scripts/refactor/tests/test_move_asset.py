@@ -19,7 +19,7 @@ from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
+from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, find_move_problem, find_pairs_problem, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
                             is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
                             rewrite_absorbed_strings, rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
@@ -197,6 +197,24 @@ class MoveAssetIdTest(unittest.TestCase):
         for argument in ("", "/", "../Source/a.cpp", "game/../../Source", "game//a", "game/./a", "C:/Windows", "game/x/..", "raw","Content_Raw/../Source"):
             with self.assertRaises(ValueError, msg=argument):
                 to_asset_id(argument)
+
+
+class MoveAssetPairsTest(unittest.TestCase):
+    def test_every_pair_is_checked_before_any_moves(self) -> None:
+        """뒤 쌍이 옮길 수 없으면 앞 쌍도 옮기기 전에 멈춘다. 앞 쌍이 만드는 자리를 옮기는 체인은 그 차례에 본다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path in ("Content/game/x/a.png", "Content/game/x/b.png"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(b"")
+            config = load_config(get_project_root())
+            self.assertIsNone(find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/d.png")], False))
+            self.assertIn("missing.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/missing.png", "game/x/f.png")], False) or "")
+            self.assertIn("game/x/b.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/b.png")], False) or "",
+                          "체인의 뒤 쌍도 새 자리가 이미 있으면 시작 전에 멈춘다")
+            self.assertIn("둘 이상", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/b.png", "game/x/c.png")], False) or "")
+            self.assertIsNone(find_move_problem(root, config, "game/x/a.png", "game/x/e.png", False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
+            self.assertTrue((root / "Content/game/x/a.png").is_file())
 
 
 class MoveAssetOutputTest(unittest.TestCase):

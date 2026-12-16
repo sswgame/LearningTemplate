@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import datetime
+import math
 import re
 import sqlite3
 import sys
@@ -219,7 +220,8 @@ def compute_percentile(list_value: Sequence[float], ratio: float) -> float:
     if not list_value:
         return 0.0
     ordered = sorted(list_value)
-    index = max(0, min(len(ordered) - 1, int(round(ratio * len(ordered) + 0.5)) - 1))
+    # 순위는 ceil(비율 × n) 이다. round(x + 0.5) 는 은행가 반올림이라 홀수 정수 x 에서 한 칸 올라갔다. 9 자리 반올림은 0.07 × 100 = 7.000000000000001 같은 부동소수 꼬리를 지운다.
+    index = max(0, min(len(ordered) - 1, math.ceil(round(ratio * len(ordered), 9)) - 1))
     return float(ordered[index])
 
 

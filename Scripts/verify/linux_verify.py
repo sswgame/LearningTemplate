@@ -183,7 +183,12 @@ def run_in_shell(command, **kwargs):
     """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다.
     이 파일의 셸 줄 입구다(`env` 를 주지 않으면 리눅스 PATH 만 바꾼 환경)."""
     kwargs.setdefault('env', dict(os.environ, PATH=PATH_LINUX))
-    return subprocess.run(command, shell=True, executable='/bin/bash', **kwargs)
+    return subprocess.run(make_shell_line(command), shell=True, executable='/bin/bash', **kwargs)
+
+
+def make_shell_line(command):
+    """`set -o pipefail` 을 앞에 붙인 셸 줄 — 없으면 `ctest … | tail -n 1` 의 종료 코드가 tail 것이라 진 ctest 가 통과로 읽혔다."""
+    return f'set -o pipefail; {command}'
 
 
 DZN = f'{HOME}/lt-deps/dzn'
@@ -800,18 +805,37 @@ def fuzz(run, arguments):
     return run_fuzz(run, arguments, max(1, int(minutes * 60)))
 
 
+def is_run_command(command):
+    """명령줄(`/proc/<pid>/cmdline` 의 \\0 을 빈칸으로 바꾼 것)이 이 도구가 띄운 실행인가. 조율자는 `python3 <저장소>/Scripts linux-verify …` 라 파일 이름(linux_verify.py)이 없다."""
+    return ('linux_verify.py' in command or ' linux-verify ' in f' {command} ' or 'Xvfb.p' in command or f'{RELEASE}/Bin/' in command
+            or re.match(r'\./(App|Server) ', command) is not None)
+
+
+def list_own_parents():
+    """이 프로세스와 그 조상의 pid — stop 을 띄운 셸 · 조율자 줄을 품은 부모를 끝내지 않게 뺀다."""
+    own = set()
+    pid = os.getpid()
+    while pid > 1 and pid not in own:
+        own.add(pid)
+        try:
+            pid = int(pathlib.Path(f'/proc/{pid}/stat').read_text(encoding='utf-8', errors='replace').rsplit(')', 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    return own
+
+
 def find_run_processes():
     """이 도구가 띄운 프로세스의 pid 입니다. 명령줄을 직접 읽는다 - `pkill -f` 는 그 문구를 품은 자기 셸까지 끝낸다."""
-    own = os.getpid()
+    own = list_own_parents()
     found = []
     for name in os.listdir('/proc'):
-        if not name.isdigit() or int(name) == own:
+        if not name.isdigit() or int(name) in own:
             continue
         try:
             command = pathlib.Path(f'/proc/{name}/cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace')
         except OSError:
             continue
-        if 'linux_verify.py' in command or 'Xvfb.p' in command or f'{RELEASE}/Bin/' in command or re.match(r'\./(App|Server) ', command):
+        if is_run_command(command):
             found.append(int(name))
     return found
 

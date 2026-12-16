@@ -93,6 +93,8 @@ class GoldenReviewTest(unittest.TestCase):
         self.assertEqual(to_golden_path(root, str(root / GOLDEN_PATH)), GOLDEN_PATH)
         with self.assertRaises(CommandError):
             to_golden_path(root, "game/p/automation/golden/game.p.view.sky.dx12.ppm")
+        with tempfile.TemporaryDirectory() as outside, self.assertRaises(CommandError):   # 저장소 밖 절대 경로는 ValueError 트레이스백이 아니라 명령 실패다
+            to_golden_path(root, str(Path(outside) / "a.ppm"))
 
     def test_ppm_and_png_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

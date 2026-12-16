@@ -41,9 +41,8 @@ _SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  #
 _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내면 보간 지연만큼 어긋난다
 # 서버 사건의 로그 id
 _CONNECTED_ID = "Net.ClientConnected"
-_DISCONNECTED_ID = "NetSessionSubsystem.NetSessionClientDisconnected"
+_DISCONNECTED_ID = "NetSessionSubsystem.NetSessionClientDisconnected"   # 서버가 나간 연결을 알아챘다
 _HUB_ENTERED_ID = "Hub.Admitted"
-_CLIENT_LEFT_ID = "NetSessionSubsystem.NetSessionClientDisconnected"
 _HUB_SAVED_ID = "Hub.ProfileSaved"
 _DOWNED_ID = "ShooterPlayer.YouOverrunWaveAfter"
 _BORN_AGAIN_ID = "ShooterPlayer.BornAgain"
@@ -166,7 +165,7 @@ _MMO_SUBLEVEL_ENTER, _MMO_SUBLEVEL_LEAVE = "minigame.enter cardtable CardTableGa
 
 
 def _run_mmo(argument: argparse.Namespace) -> int:
-    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo") as group:
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo", budget_seconds=_MAP_ITEM["mmo"].session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -200,7 +199,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                 return _finish([server], list_client, [], "")
             # 재접속은 앞 진행이 저장된 뒤에 읽는다 — 서버가 나간 연결을 알아챈 사건과 저장한 사건을 기다린다.
             # 두 번째 클라이언트는 진행을 바꾸지 않아 서버가 다시 쓰지 않는다(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) — 저장은 첫 번째 것만 본다.
-            for log_id, count in ((_CLIENT_LEFT_ID, index + 1), (_HUB_SAVED_ID, 1)):
+            for log_id, count in ((_DISCONNECTED_ID, index + 1), (_HUB_SAVED_ID, 1)):
                 if not server.wait_for_log(log_id, _TIMEOUT_SECONDS, count):
                     server.stop()
                     return _finish([server], list_client, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
@@ -233,6 +232,7 @@ CTEST_ITEMS = (
     CtestItem(("login-connect-session", "floor"), 1200, _FLOOR_SCENARIOS),
     CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
 )
+_MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
 
 class _CacheState:
@@ -470,7 +470,8 @@ def _stop_servers(list_server: list[ChildProcess]) -> None:
 
 
 def _run_match(argument: argparse.Namespace) -> int:
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/match", clean=True) as group:
+    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/match", clean=True,
+                                                             budget_seconds=_MAP_ITEM["match"].session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -491,7 +492,8 @@ def _run_match(argument: argparse.Namespace) -> int:
 def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[str, str], minigame: str, server_kind: str, match_arguments: tuple[str, ...],
                      match_counts: tuple[tuple[str, int], ...], first_watches: tuple[str, str] | None, second_watches: tuple[str, str] | None, ok_message: str) -> int:
     """허브 · 매치 서버와 두 클라이언트를 돌린다 — 첫 사람이 매치에 들어간 뒤 둘째가 같은 서버의 빈 자리로 들어간다. 바닥 감시 값을 주면 첫 사람의 자기 자리와 둘째가 본 자리를 견준다."""
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True) as group:
+    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
+                                                             budget_seconds=_MAP_ITEM[mode].session_seconds) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

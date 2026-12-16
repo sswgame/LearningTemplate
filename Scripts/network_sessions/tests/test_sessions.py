@@ -12,11 +12,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
-from network_sessions import login_connect_session  # noqa: E402
+from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
 from network_sessions.online_service_session import write_server_config  # noqa: E402
@@ -54,6 +55,23 @@ class NetChecks(unittest.TestCase):
             self.assertEqual((config["_servicePort"], config["_keep"]), (service_port, 3))
             self.assertNotIn(config["_gamePort"], (1, 2))
             self.assertTrue((out / "Game.online.json").is_file())
+
+    def test_telemetry_run_failure_is_a_problem(self) -> None:
+        """기다린 줄이 오지 않은 실행은 판정 문제로 남는다(찍기만 하면 수신기 판정만으로 OK 가 났다). 띄우는 것은 곧 끝나는 이 파이썬이다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "Bin").mkdir()
+            with mock.patch.object(process_session, "get_project_root", return_value=root), mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin"):
+                problems: list[str] = []
+                with process_session.MultiProcessSession("test", "Preset", "Run", budget_seconds=120) as group:
+                    telemetry_session._run_once(group, Path(sys.executable), 1, 1, True, {}, problems)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("run 1 logged no", problems[0])
+
+    def test_every_item_session_ends_before_its_ctest_timeout(self) -> None:
+        for item in read_items():
+            self.assertGreater(item.session_seconds, 0, item.test_name)
+            self.assertLess(item.session_seconds, item.timeout_seconds, item.test_name)
 
     def test_every_item_names_existing_scenarios_once(self) -> None:
         list_item = read_items()

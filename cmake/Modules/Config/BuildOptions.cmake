@@ -87,6 +87,12 @@ if(NOT SW_RELEASE_DEBUG_INFO MATCHES "^(lines|full|none)$")
 	message(FATAL_ERROR "SW_RELEASE_DEBUG_INFO must be lines, full or none (got '${SW_RELEASE_DEBUG_INFO}')")
 endif()
 
+# 구성은 Debug · Release 둘이다(프리셋, Ninja 단일 구성). Release 판정(SW_RELEASE · AVX2 수준 · 디버그 정보 · LTO)은 파일마다 `Release` 하나로 쓰므로
+# 다른 이름(RelWithDebInfo · MinSizeRel)은 받지 않는다 — 받으면 한 파일은 Release 로, 다른 파일은 아니라고 갈라 읽는다. 디버그 정보는 SW_RELEASE_DEBUG_INFO 로 고른다.
+if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
+	message(FATAL_ERROR "CMAKE_BUILD_TYPE must be Debug or Release (got '${CMAKE_BUILD_TYPE}') - pick a preset; Release debug info is SW_RELEASE_DEBUG_INFO")
+endif()
+
 # 복합 문자 셰이핑 — HarfBuzz(셰이퍼, MIT) + SheenBidi(전체 UAX #9 수준, Apache 2.0). 엔진 인터페이스(ITextShaper · TextBidi) 뒤에 있고
 # 헤더는 Source/Engine/Text/HarfBuzz · Text/SheenBidi 에서만 include 한다. 켜면 두 패키지가 필수다(못 찾으면 구성이 선다).
 # 기본 꺼짐: vcpkg 설치 트리를 워크트리끼리 나눠 쓰므로 패키지는 main 에서 먼저 설치한다. 설치한 뒤 ON 으로 바꾼다.
@@ -124,7 +130,7 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성(배포 Release + SW_ENABLE_LTO, OutputLayout.cmake 의 IPO 조건과 같다)만 좁게 묶는다(LinkJobPool.cmake).
 	include("${CMAKE_CURRENT_LIST_DIR}/LinkJobPool.cmake")
 	set(link_lto OFF)
-	if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+	if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release")
 		set(link_lto ON)
 	endif()
 	sw_get_link_pool_size(${cpu_count} ${link_lto} link_jobs)

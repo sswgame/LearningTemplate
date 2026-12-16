@@ -767,10 +767,11 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
     from verify.scenario_reports import read_scenario_name
     list_row: list[ChangedRow] = []
     for scenario, list_changed in sorted(map_scenario.items()):
-        is_new = any(changed.status == "A" and changed.path == f"Content/{scenario}" for changed in list_changed)
+        if not any(changed.status == "A" and changed.path == f"Content/{scenario}" for changed in list_changed):
+            continue   # 새 시나리오만 — 바뀐 시나리오는 파일을 읽지도 않는다
         item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
-        has_photo = "<Screenshot" in (content_root / scenario).read_text(encoding="utf-8") or "<ExpectImage" in (content_root / scenario).read_text(encoding="utf-8")
-        if not is_new or item is None or not has_photo or item.name in map_quarantine or item.evaluated_by_output:
+        text = (content_root / scenario).read_text(encoding="utf-8")
+        if item is None or ("<Screenshot" not in text and "<ExpectImage" not in text) or item.name in map_quarantine or item.evaluated_by_output:
             continue
         name = read_scenario_name(scenario)
         list_path, target_index, note = select_determinism_stages(item, scenario, name, build_dir)

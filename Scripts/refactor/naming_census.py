@@ -40,7 +40,7 @@ def build_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[st
 
 def count_concepts(census: dict[str, dict[str, tuple[str, str]]], concepts: dict) -> list[tuple[str, str, str, list[str]]]:
     """(개념, 고른 낱말, 동의어, 그 동의어가 든 이름) — 한 낱말 동의어는 그 낱말의 이름, 여러 낱말(`LiveReload`)은 낱말이 이어 나오는 이름."""
-    set_name = {name for names in census.values() for name in names}
+    map_name_words: dict[str, list[str]] | None = None   # 이름 → 낮춘 낱말. 여러 낱말 동의어가 처음 나올 때 한 번만 쪼갠다(동의어마다 쪼개면 이름 수 × 동의어 수다)
     list_row: list[tuple[str, str, str, list[str]]] = []
     for concept, entry in concepts.items():
         for synonym in entry["synonyms"]:
@@ -48,8 +48,10 @@ def count_concepts(census: dict[str, dict[str, tuple[str, str]]], concepts: dict
             if len(words) == 1:
                 names = sorted(census.get(words[0], {}))
             else:
-                names = sorted(name for name in set_name if any(lowered[index:index + len(words)] == words
-                                                                 for lowered in [[word.lower() for word in split_words(name)]] for index in range(len(lowered))))
+                if map_name_words is None:
+                    map_name_words = {name: [word.lower() for word in split_words(name)] for names in census.values() for name in names}
+                names = sorted(name for name, lowered in map_name_words.items()
+                               if any(lowered[index:index + len(words)] == words for index in range(len(lowered))))
             list_row.append((concept, entry["word"], synonym, names))
     return list_row
 

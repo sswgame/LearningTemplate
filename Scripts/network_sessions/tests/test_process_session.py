@@ -49,7 +49,7 @@ class MultiProcessSessionTest(unittest.TestCase):
         stale.parent.mkdir(parents=True)
         stale.write_text("old build", encoding="utf-8")   # 앞선 실행이 남긴 세이브
         printer = "import os\nprint(os.environ['SW_USER_DATA_ROOT'])\nprint(len(os.listdir(os.environ['SW_USER_DATA_ROOT'])))"
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             first = group.start("child", [sys.executable, "-c", printer], stdin=False)
             second = group.start("other", [sys.executable, "-c", printer], stdin=False)
             first.process.wait(30)
@@ -61,7 +61,7 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertNotEqual(first_lines[0], second_lines[0])
 
     def test_wait_send_and_quit(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", _ECHO_CHILD])
             self.assertTrue(child.wait_for_log("Child.Ready", 30))
             child.send("hello")
@@ -74,13 +74,13 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertEqual(child.log, Path(self._folder.name) / "Saved" / "Run" / "child.log")
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", "print('bye')"], stdin=False)
             self.assertFalse(child.wait_for_log("Child.Never", 30))
             self.assertTrue(child.wait(30))
 
     def test_waiting_stops_at_once_when_a_peer_fails(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             failed = group.start("failed", [sys.executable, "-c", "import sys\nsys.exit(3)"], stdin=False, report_path=group.out_dir / "failed.report.json")
             waiting = group.start("waiting", [sys.executable, "-c", "import time\ntime.sleep(600)"], stdin=False, report_path=group.out_dir / "waiting.report.json")
             started = time.monotonic()
@@ -91,7 +91,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             self.assertEqual(waiting.scenario_problems(), [f"waiting was stopped because failed ended first with code 3 (log: {failed.log})"])
 
     def test_passed_scenario_peer_is_not_lost(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             passed = group.start("passed", [sys.executable, "-c", "print('bye')"], stdin=False, report_path=group.out_dir / "passed.report.json")
             server = group.start("server", [sys.executable, "-c", _ECHO_CHILD])
             self.assertTrue(passed.wait(60))
@@ -101,19 +101,32 @@ class MultiProcessSessionTest(unittest.TestCase):
             self.assertFalse(server.ended_early())   # 실행기가 멈췄다
 
     def test_server_ending_by_itself_is_lost(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             server = group.start("server", [sys.executable, "-c", "print('bye')"], stdin=False)
             client = group.start("client", [sys.executable, "-c", "import time\ntime.sleep(600)"], stdin=False, report_path=group.out_dir / "client.report.json")
             self.assertFalse(client.wait(300))
             self.assertIs(client.lost_peer, server)
 
+    def test_session_budget_cuts_every_wait(self) -> None:
+        """기다림마다 시한이 길어도 묶음 마감(`budget_seconds`)에서 그친다 — 기다림의 합이 ctest TIMEOUT 을 넘지 않게."""
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=2) as group:
+            first = group.start("first", [sys.executable, "-c", "import time\ntime.sleep(600)"], stdin=False)
+            started = time.monotonic()
+            self.assertFalse(first.wait_for_log("Child.Never", 300))
+            self.assertFalse(first.wait(300))
+            second = group.start("second", [sys.executable, "-c", "import time\ntime.sleep(600)"], stdin=False)
+            self.assertFalse(second.wait(300), "마감 뒤에 띄운 프로세스도 기다리지 않는다")
+            self.assertLess(time.monotonic() - started, 60)
+        self.assertIsNotNone(first.return_code)
+        self.assertIsNotNone(second.return_code)
+
     def test_leaving_the_block_stops_running_processes(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", "import time\ntime.sleep(600)"], stdin=False)
         self.assertIsNotNone(child.return_code)
 
     def test_missing_executable_is_rejected(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             self.assertIsNone(group.require("NoSuchProgram"))
 
     def test_problem_lines_and_report(self) -> None:
@@ -131,7 +144,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             payloads(text, "A.Other")
 
     def test_scenario_report_records_and_failure(self) -> None:
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", "raise SystemExit(10)"], stdin=False)
             child.report_path = group.out_dir / "child.report.json"
             child.report_path.write_text(json.dumps(make_scenario_report({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
@@ -146,7 +159,7 @@ class MultiProcessSessionTest(unittest.TestCase):
 
     def test_exit_zero_without_report_is_a_crash(self) -> None:
         # 띄운 단계(하나) 대 보고로 센다 — 종료 코드 0 이어도 보고가 없거나 형식이 다르면 통과가 아니다(`read_stage_runs`).
-        with MultiProcessSession("test", "Preset", "Run") as group:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             child = group.start("child", [sys.executable, "-c", "print('bye')"], stdin=False, report_path=group.out_dir / "child.report.json", scenario="a.scenario")
             child.wait(30)
             self.assertIn("Crash", child.scenario_problems()[0])

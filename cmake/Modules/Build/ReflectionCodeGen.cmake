@@ -73,9 +73,11 @@ endfunction()
 # 파서 인자(`sw_add_reflection_step` 의 ARG_* 와 경로 변수를 읽는다 — 그 함수에서만 부른다).
 # 파서에 넘길 빌드 대상 인자(`--target-arg`) — 타깃 매크로(플랫폼 · 아키텍처 · 클라이언트/서버 코드)와, 교차 빌드면 트리플 · sysroot · 시스템 헤더.
 # 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
-# 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 구성마다 한 번(캐시 변수).
+# 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 컴파일러 · 판 · 대상 · sysroot 가 같으면 한 번(캐시 변수).
+# 열쇠 없이 한 번만 물으면 NDK · emsdk 를 올려도 옛 판의 헤더 폴더를 파서에 넘겼다.
 function(sw_query_compiler_system_includes OUT_BEFORE OUT_AFTER)
-	if(NOT DEFINED SW_CROSS_SYSTEM_INCLUDES_BEFORE)
+	set(probe_key "${CMAKE_CXX_COMPILER}|${CMAKE_CXX_COMPILER_VERSION}|${CMAKE_CXX_COMPILER_TARGET}|${CMAKE_SYSROOT}")
+	if(NOT DEFINED SW_CROSS_SYSTEM_INCLUDES_BEFORE OR NOT "${SW_CROSS_SYSTEM_INCLUDES_KEY}" STREQUAL "${probe_key}")
 		set(list_query_arg -E -v -x c++)
 		if(CMAKE_CXX_COMPILER_TARGET)
 			list(APPEND list_query_arg "--target=${CMAKE_CXX_COMPILER_TARGET}")
@@ -114,6 +116,7 @@ function(sw_query_compiler_system_includes OUT_BEFORE OUT_AFTER)
 		endforeach()
 		set(SW_CROSS_SYSTEM_INCLUDES_BEFORE "${list_before}" CACHE INTERNAL "cross compiler system includes before the builtin headers")
 		set(SW_CROSS_SYSTEM_INCLUDES_AFTER "${list_after}" CACHE INTERNAL "cross compiler system includes after the builtin headers")
+		set(SW_CROSS_SYSTEM_INCLUDES_KEY "${probe_key}" CACHE INTERNAL "compiler, version, target and sysroot the two lists above came from")
 	endif()
 	set(${OUT_BEFORE} "${SW_CROSS_SYSTEM_INCLUDES_BEFORE}" PARENT_SCOPE)
 	set(${OUT_AFTER} "${SW_CROSS_SYSTEM_INCLUDES_AFTER}" PARENT_SCOPE)

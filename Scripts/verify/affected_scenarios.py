@@ -7,7 +7,7 @@
          커밋한 파일에 없는 임포트 산출물(아직 임포트하지 않은 자리)은 같은 콘텐츠 경로의 원본(`iterate_imported_sources`)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
-  소스   바뀐 .cpp 가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
+  소스   바뀐 .cpp · 헤더가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
          글자 리터럴만 받으므로(`"" pKind` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Config/Dev/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
@@ -28,6 +28,8 @@ from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, it
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
+#: 이름을 정의하는 소스. 반사 감시 값(`FUNCTION( Watch = … )`)은 헤더에, 인라인 등록은 `.inl` 에도 있다.
+SOURCE_SUFFIXES = (".cpp", ".h", ".hpp", ".inl")
 COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 낱말 머리에서만 시작하고 첫 마디를 되물리지 않는다. 없으면 `/` 없는 긴 낱말(직렬화한 바이트 · 해시)마다 위치를 하나씩 옮겨 다시 맞춰 보아
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
@@ -201,7 +203,7 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
     map_text, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
     map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
-                  for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and not is_test_path(path)}
+                  for path in list_changed if path.startswith("Source/") and path.endswith(SOURCE_SUFFIXES) and not is_test_path(path)}
     map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
     return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
 

@@ -33,7 +33,7 @@ endif()
 
 # ------------------------------------------------------------------------------
 # 1) sw_compute_vcpkg_manifest_hash — manifest + overlay port/triplet SHA256
-# 포함: vcpkg.json, vcpkg-configuration.json, ThirdParty/*/vcpkg-port 의 모든 파일(VcpkgInstallPolicy.cmake), 오버레이 triplet (.cmake). 없으면 빈 문자열
+# 포함: vcpkg.json, vcpkg-configuration.json, ThirdParty/*/vcpkg-port 의 모든 파일(VcpkgInstallPolicy.cmake), 오버레이 triplet (.cmake), 선택 기능. 없으면 빈 문자열
 # ------------------------------------------------------------------------------
 function(sw_compute_vcpkg_manifest_hash OUT_VAR)
     set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -62,6 +62,14 @@ function(sw_compute_vcpkg_manifest_hash OUT_VAR)
         sw_hash_normalized_file("${triplet_file}" triplet)
         string(APPEND hash "${triplet}")
     endforeach()
+
+    # 고른 선택 기능도 설치를 가른다(같은 매니페스트에 기능이 달라지면 깔 포트가 다르다). 계획(sw_plan_vcpkg_manifest_install)이 넘기는 두 값과 같다.
+    # 순서와 무관하게 같은 해시가 되도록 정렬한다. 매니페스트가 없으면(빈 해시) 붙이지 않는다 — 빈 해시는 "매니페스트 없음" 이다.
+    if(NOT hash STREQUAL "")
+        set(manifest_features ${VCPKG_MANIFEST_FEATURES})
+        list(SORT manifest_features)
+        string(APPEND hash "|features=${manifest_features}|nodefault=${VCPKG_MANIFEST_NO_DEFAULT_FEATURES}")
+    endif()
 
     # 리눅스 포트 컴파일러(DetectToolchain 이 건 CC · CXX)도 설치를 가른다 — 바뀌면 다시 계획해야 옛 컴파일러(시스템 GCC)로 지은 포트가 남지 않는다.
     # Windows 는 생성한 포트 툴체인(VcpkgTriplets.cmake)이 컴파일러를 정하고 환경 CC 는 프리셋 · 재구성마다 달라 넣지 않는다.
@@ -215,7 +223,7 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
     elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86|i[3-6]86)$")
         set(SW_VCPKG_ARCH "x86")
     else()
-        set(SW_VCPKG_ARCH "x64")
+        message(FATAL_ERROR "[vcpkg] unknown processor '${SW_VCPKG_PROCESSOR}' - set VCPKG_TARGET_TRIPLET in the preset")
     endif()
 
     # 대상 OS 는 이름으로 고른다 — `else()` 에 Linux 를 두면 Android · Emscripten 툴체인도 조용히 linux 패키지를 받는다.
@@ -278,6 +286,14 @@ endif()
 sw_write_vcpkg_overlay_triplets(generated_triplet_dir)
 set(VCPKG_OVERLAY_TRIPLETS "${generated_triplet_dir}" CACHE STRING "vcpkg 오버레이 triplet 경로(생성)" FORCE)
 unset(ENV{VCPKG_OVERLAY_TRIPLETS})
+
+# 데스크톱(Windows · Linux) 포트는 위에서 만든 오버레이 triplet 으로만 짓는다. 생성기에 없는 triplet(arm64 · x86 호스트의 `<arch>-windows` · `<arch>-linux`)이면
+# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 vcpkg 것을 그대로 쓴다.
+foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
+    if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
+        message(FATAL_ERROR "[vcpkg] triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")
+    endif()
+endforeach()
 
 file(GLOB vcpkg_overlay_ports "${src_dir}/ThirdParty/*/vcpkg-port")
 
