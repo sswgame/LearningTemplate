@@ -181,6 +181,12 @@ namespace sw::editor
         constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshPersonVisibility::Count );
         vector<uint32>   listKey( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
+        // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
+        vector<VrmFirstPersonMode> listMeshMode( data.meshes_count );
+        for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
+        {
+            listMeshMode[meshIndex] = findFirstPersonMode( data, inoutResult._avatar, &data.meshes[meshIndex] );
+        }
         for ( size_t triangle = 0; triangle < triangleCount; ++triangle )
         {
             const cgltf_material* pMaterial = inoutBody._listTriangleMaterial[triangle];
@@ -189,8 +195,9 @@ namespace sw::editor
                 ++noMaterialCount;
                 continue;
             }
-            const VrmFirstPersonMode mode       = findFirstPersonMode( data, inoutResult._avatar, triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr );
-            MeshPersonVisibility     visibility = MeshPersonVisibility::Both;
+            const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
+            const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
+            MeshPersonVisibility     visibility  = MeshPersonVisibility::Both;
             if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
                 visibility = MeshPersonVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
