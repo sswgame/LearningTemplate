@@ -43,14 +43,6 @@ namespace sw
              */
             static constexpr string_view kArrStateVariable[] = { "gv_editorStateDir", "gv_userSettingsFile" };
 
-            /** @brief @p path 의 마디 가운데 `..` 가 있으면 true 입니다. */
-            static bool hasParentSegment( string_view path )
-            {
-                StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
-                return wrapped.view().find( "/../" ) != string_view::npos;
-            }
-
             /**
              * @brief 상태 자리 변수 @p name 의 값(절대 경로)입니다. 주지 않았으면 빈 글. 상대 경로를 풀 수 없으면 오류입니다.
              * @details 에디터 변수는 기동 단계에 아직 등록 전이라(에디터 모듈이 뒤에 선다) 명령줄의 보류 값으로 읽고 작업 폴더 기준으로 푼다(`GlobalDiskPath` 와 같은 규칙).
@@ -109,10 +101,9 @@ namespace sw
 
     expected<void> AutomationUserDataRoot::validateUnderBase( string_view root, string_view baseFolder )
     {
-        using Internal = AutomationUserDataRootInternal;
         if ( AbsolutePath::isStrictAbsolute( root ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root is not an absolute path", root } );
-        if ( Internal::hasParentSegment( root ) )
+        if ( PathText::hasParentComponent( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
         // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 쓰기 입구와 같은 증명(연 폴더 핸들에서 읽은 실제 자리)으로 본다.

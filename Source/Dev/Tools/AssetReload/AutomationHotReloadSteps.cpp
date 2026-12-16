@@ -31,14 +31,16 @@ namespace sw
     {
         struct AutomationHotReloadStepsInternal
         {
-            /** @brief 글 연산으로 판정하는 상대 경로인지 봅니다 — 비지 않았고, 절대 경로가 아니며, `..` 마디가 없다. */
+            /**
+             * @brief 글 연산으로 판정하는 상대 경로인지 봅니다 — 비지 않았고, 절대 경로가 아니며, `..` 마디와 `:` 가 없다.
+             * @details `:` 는 드라이브 상대(`C:foo` — 그 드라이브의 현재 폴더)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다.
+             *          링크를 지나는 탈출은 글로 못 보므로 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
+             */
             static bool isPlainRelativePath( string_view path )
             {
                 if ( path.empty() || PathText::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
                     return false;
-                StringBuilder<constant::buffer::kMax1024> wrapped;
-                wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
-                return wrapped.view().find( "/../" ) == string_view::npos;
+                return PathText::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
             }
 
             static expected<void> validateOverwriteConfig( const AutomationStep& step )
@@ -53,8 +55,17 @@ namespace sw
             static bool runOverwriteConfig( IAutomationStepContext& context, const AutomationStep& step )
             {
                 const AutomationOverwriteConfigParams params     = step.readValidatedProperties<AutomationOverwriteConfigParams>();
-                const AbsolutePath                    configPath = ProcessRoots::get()._project.join( "Config" ).join( params._configFile );
-                string                                original;
+                const AbsolutePath                    configRoot = ProcessRoots::get()._project.join( "Config" );
+                const AbsolutePath                    configPath = configRoot.join( params._configFile );
+                // 글 판정(`validateConfigFile`)은 링크를 못 본다 — 설정 폴더 안 링크가 밖을 가리키면 그 파일을 읽고 덮어 되돌리게 된다. 실제 경로로 가둔다.
+                if ( FileUtil::isPathUnderFolder( configRoot, configPath ) == false )
+                {
+                    fixed_string<constant::buffer::kMax2048> message;
+                    message.assignFormatTruncated( "config file '%#' resolves outside Config/", configPath.str() );
+                    context.recordFailure( step, message.view() );
+                    return true;
+                }
+                string original;
                 if ( FileUtil::readTextFile( configPath, original ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;

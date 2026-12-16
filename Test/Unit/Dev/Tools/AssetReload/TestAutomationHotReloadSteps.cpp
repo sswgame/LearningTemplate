@@ -87,6 +87,10 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ConfigFileMustBeARelativeJSONPath )
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "/etc/a.json" ).has_value() );
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "C:/a.json" ).has_value() );
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "Editor/a.xml" ).has_value() );
+    // 드라이브 상대(그 드라이브의 현재 폴더) · 대체 데이터 흐름 · 역슬래시 `..` 는 글로 가둘 수 없어 거절한다
+    SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "C:a.json" ).has_value() );
+    SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "Editor/a.json:stream.json" ).has_value() );
+    SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "Editor\\..\\..\\a.json" ).has_value() );
 }
 
 /** @brief [AutomationHotReloadStepsTest] 단계 속성 검사 — OverwriteConfig 는 configFile 이 필수이고 경로 규칙을 따르며, RestoreOverwrites 는 속성이 없다 */
