@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
@@ -45,10 +47,11 @@ namespace sw
             /**
              * @brief @p type 의 사슬, 또는 값으로 든 구조체 · 시퀀스 원소 타입(검증이 내려가는 곳)에 올라온 데이터 검증 함수가 하나라도 있으면 true 입니다.
              * @details 등록은 형식 등록 뒤(개발 모듈 적재)에 붙어 판정 비트(`computeHasValidator`)에 넣지 못하고 부를 때 구한다. 목록이 빈 구성(배포)은 바로 false 다.
+             *          닿는 타입마다 한 번만 본다(@p inoutVisited). 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서 칸 수의 깊이 제곱만큼 돈다.
              */
-            static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, const uint32 depth )
+            static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, unordered_set<const TypeInfo*>& inoutVisited )
             {
-                if ( DataValidator::getEntries().getItems().empty() || constant::reflection::kValueLimits.allowsDepth( depth ) == false )
+                if ( DataValidator::getEntries().getItems().empty() || inoutVisited.insert( &type ).second == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -59,16 +62,30 @@ namespace sw
                 {
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
-                    const TypeInfo* pNested    = findNestedValueType( registry, prop );
-                    const bool      bOtherType = pNested != nullptr && pNested != &type;
-                    if ( bOtherType && hasRegisteredValidator( *pNested, registry, depth + 1 ) )
+                    const TypeInfo* pNested = findNestedValueType( registry, prop );
+                    if ( pNested != nullptr && hasRegisteredValidator( *pNested, registry, inoutVisited ) )
                         return true;
                 }
                 return false;
             }
 
             /** @brief `validateObject` 가 돌 것이 있는지입니다 — 판정 비트(이름 칸 · 읽기 검사)나 올라온 데이터 검증 함수. */
-            static bool hasAnyValidator( const TypeInfo& type, const TypeRegistry& registry ) { return type.hasValidator() || hasRegisteredValidator( type, registry, 0 ); }
+            static bool hasAnyValidator( const TypeInfo& type, const TypeRegistry& registry )
+            {
+                unordered_set<const TypeInfo*> uniqueVisited;
+                return type.hasValidator() || hasRegisteredValidator( type, registry, uniqueVisited );
+            }
+
+            /** @brief `hasAnyValidator` 를 검증 한 번 안에서 타입마다 한 번만 구합니다. 원소마다 내려갈 때 타입 그래프를 다시 걷지 않는다. */
+            static bool hasAnyValidatorCached( const TypeInfo& type, const TypeRegistry& registry, unordered_map<const TypeInfo*, bool>& inoutMapHasAny )
+            {
+                const auto foundIt = inoutMapHasAny.find( &type );
+                if ( foundIt != inoutMapHasAny.end() )
+                    return foundIt->second;
+                const bool bHasAny = hasAnyValidator( type, registry );
+                inoutMapHasAny.emplace( &type, bHasAny );
+                return bHasAny;
+            }
 
             /** @brief 사슬의 한 단계 @p levelType 에 올라온 데이터 검증 함수를 부릅니다. 적은 프로퍼티가 그 형식에 없으면 등록 결함이라 오류로 적는다. */
             static void runRegisteredValidators( const TypeInfo& levelType, const void* pInstance, ValidationContext& context )
@@ -121,11 +138,11 @@ namespace sw
             /**
              * @brief 형식에 묶인 검사가 있는지 — 자기 사슬의 읽기 검사 · 이름 칸 검사, 값으로 든 구조체 · 시퀀스 원소 타입의 것까지. 올라온 데이터 검증 함수는 `hasRegisteredValidator` 가 본다.
              * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 본다
-             * @param depth 값 타입이 서로를 담는 사슬(드물다)에서 멈추는 깊이
+             * @param inoutVisited 이 판정에서 이미 본 타입이다. 닿는 타입마다 한 번만 본다(서로를 담는 타입 쌍에서 깊이 한도까지 갈래마다 다시 걸으면 칸 수의 깊이 제곱이다).
              */
-            static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, const uint32 depth )
+            static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, unordered_set<const TypeInfo*>& inoutVisited )
             {
-                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
+                if ( inoutVisited.insert( &type ).second == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -137,7 +154,7 @@ namespace sw
                     if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                         return true;
                     const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : findNestedType( prop._typeName, resolver );
-                    const bool      bNestedValidator = pNested != nullptr && pNested != &type && computeHasValidator( *pNested, resolver, bReadOnly, depth + 1 );
+                    const bool      bNestedValidator = pNested != nullptr && computeHasValidator( *pNested, resolver, bReadOnly, inoutVisited );
                     if ( bNestedValidator )
                         return true;
                 }
@@ -152,10 +169,14 @@ namespace sw
                 return hasSequenceElement( prop ) ? prop.resolveElementFacts( registry ).findStructType() : nullptr;
             }
 
-            /** @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`) */
-            static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry )
+            /**
+             * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`)
+             * @param inoutMapHasAny 이 검증 한 번의 `hasAnyValidator` 답이다(`hasAnyValidatorCached`)
+             */
+            static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry,
+                                    unordered_map<const TypeInfo*, bool>& inoutMapHasAny )
             {
-                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidator( type, registry );
+                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidatorCached( type, registry, inoutMapHasAny );
                 if ( pInstance == nullptr || bHasAny == false )
                     return 0;
                 if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
@@ -182,14 +203,14 @@ namespace sw
                         continue;
                     if ( prop._bIsContainer == SW_FALSE )
                     {
-                        validate( *pNested, pValue, context, bReadOnly, depth + 1, registry );
+                        validate( *pNested, pValue, context, bReadOnly, depth + 1, registry, inoutMapHasAny );
                         continue;
                     }
                     const ISequenceContainerWrapper* pSequence    = prop._containerWrapper->asSequence();
                     const size_t                     elementCount = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
-                        validate( *pNested, pSequence->getElementConst( pValue, elementIndex ), context, bReadOnly, depth + 1, registry );
+                        validate( *pNested, pSequence->getElementConst( pValue, elementIndex ), context, bReadOnly, depth + 1, registry, inoutMapHasAny );
                     }
                 }
 
@@ -336,13 +357,15 @@ namespace sw
 
     uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound() );
+        unordered_map<const TypeInfo*, bool> mapHasAny;
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound(), mapHasAny );
     }
 
     ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
     {
-        ValidationContext context;
-        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound() );
+        ValidationContext                    context;
+        unordered_map<const TypeInfo*, bool> mapHasAny;
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound(), mapHasAny );
         return context;
     }
 
@@ -355,7 +378,8 @@ namespace sw
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
-        return ReflectionValidationInternal::computeHasValidator( type, resolver, false, 0 );
+        unordered_set<const TypeInfo*> uniqueVisited;
+        return ReflectionValidationInternal::computeHasValidator( type, resolver, false, uniqueVisited );
     }
 
     bool ReflectionValidation::hasReadValidator( const TypeInfo& type )
@@ -365,7 +389,8 @@ namespace sw
 
     bool ReflectionValidation::computeHasReadValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
-        return ReflectionValidationInternal::computeHasValidator( type, resolver, true, 0 );
+        unordered_set<const TypeInfo*> uniqueVisited;
+        return ReflectionValidationInternal::computeHasValidator( type, resolver, true, uniqueVisited );
     }
 
     const IPropertyNameCheck* IPropertyNameCheck::find()

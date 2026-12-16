@@ -3,12 +3,17 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Reflection/ScopedTestModule.h"
 
 // ReflectionValidationTest — 검증 함수. 데이터 검증 등록(`DataValidator`) · `REFLECT( ReadValidate = fn )` 를 돌려 결과를 모으는 길.
 
@@ -180,6 +185,37 @@ SW_TEST_CASE( ReflectionValidationTest, WarningCarriesAFixToo )
     SW_EXPECT_TRUE( listIssue[0]._fix.isValid() );
     SW_EXPECT_TRUE( listIssue[0]._fix._propertyName == sw::hashed_string( "_intensity" ) );
     SW_EXPECT_EQUAL( sw::string( "10" ), listIssue[0]._fix._valueText );
+}
+
+/**
+ * @brief [ReflectionValidationTest] 서로를 원소로 담는 타입 쌍(칸 둘씩)도 검증 판정이 곧 끝난다 — 닿는 타입마다 한 번만 본다
+ * @details 깊이 한도(32)로만 끊으면 칸이 둘인 순환은 2^32 번 돌아 등록(`computeDerivedFlags`)에서 멈춘다. 순환은 원소 타입이 불완전해 반사 구조체로 못 지어 서술자로 등록한다.
+ */
+SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestValidatorCycle" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::PropertyInfo*          pList    = sw::ValidatedSubject::StaticType()->findProperty( sw::hashed_string( "_listPart" ) );
+    SW_REQUIRE_NOT_NULL( pList );
+    SW_REQUIRE_NOT_NULL( pList->_containerWrapper );
+
+    constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
+    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyDesc          propertiesA[] = {
+        { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
+        { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },
+    };
+    const sw::PropertyDesc propertiesB[] = {
+        { "_first", "vector<swtest::ValidatorCycleA>", 0u, nullptr, &listOfA },
+        { "_second", "vector<swtest::ValidatorCycleA>", listSize, nullptr, &listOfA },
+    };
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesA ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesB ) );
+    const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::ValidatorCycleA" ) );
+    SW_REQUIRE_NOT_NULL( pA );
+    SW_EXPECT_FALSE( pA->hasValidator() );
+    SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pA ) );
 }
 
 /**
