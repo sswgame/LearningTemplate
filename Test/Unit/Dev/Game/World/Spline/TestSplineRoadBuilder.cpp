@@ -282,6 +282,30 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
 }
 
 /**
+ * @brief [SplineRoadTest] 미리보기가 짓지 못한 까닭은 까닭마다 알린다 — 스플라인이 없다고 알린 뒤 곡선을 쓸 수 없게 되면 그 오류도 남는다
+ * @details 변이: 두 까닭이 알림 깃발 하나를 함께 쓰면 앞 오류를 남긴 뒤 둘째 오류(`SplineRoadComponent.ShapeUnusable`)가 나오지 않아 선언한 로그가 빠진다.
+ */
+SW_TEST_CASE( SplineRoadTest, PreviewReportsEachProblemOnce )
+{
+    ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
+    SW_REQUIRE_NOT_NULL( pPreview );
+    GameObjectManager  manager;
+    GameObject* const  pObject = manager.createGameObject( hashed_string( "Road" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SplineRoadComponent* const pRoad = pObject->addComponent<SplineRoadComponent>();
+    SW_REQUIRE_NOT_NULL( pRoad );
+
+    SW_EXPECT_LOG( "SplineRoadComponent.SplineMissing" );
+    pPreview->rebuild( *pRoad );
+    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadPreviewState::Problem::SplineMissing );
+
+    SW_EXPECT_LOG( "SplineRoadComponent.ShapeUnusable" );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SplineComponent>() ); // 조절점이 없는 스플라인 — 쓸 수 있는 곡선이 없다
+    pPreview->rebuild( *pRoad );
+    SW_EXPECT_TRUE( pRoad->getPreviewState()._reportedProblem == SplineRoadPreviewState::Problem::ShapeUnusable );
+}
+
+/**
  * @brief [SplineRoadCookTest] 쿠킹 변환은 씬의 길마다 구운 메시의 구간과 정적 삼각 메시 충돌을 적고, 곁 출력은 길 전부를 파일 하나로 굽는다. 구운 길 구간은 미리보기 메시와 같다
  * @details 두 작업(오브젝트 고치기 · 곁 출력)은 구간 이름으로만 만난다 — 어긋나면 쿠킹본의 길이 그려지지 않고 충돌도 없다. 변이: 한쪽의 구간 이름 규칙을 바꾸면 구간 찾기 · 충돌 기하 단언이 진다.
  *          고친 오브젝트를 상태 글로 쓰고 다시 읽어 쿠킹이 바이너리 상태에 싣는 값이 남는지도 본다.

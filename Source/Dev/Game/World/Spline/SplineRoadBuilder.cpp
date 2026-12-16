@@ -191,11 +191,12 @@ namespace sw
                 SplineRoadPreviewState&      state   = road.getPreviewState();
                 const GameObject* const      pOwner  = road.getOwner();
                 const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+                using Problem                        = SplineRoadPreviewState::Problem;
                 if ( pSpline == nullptr )
                 {
-                    if ( state._bReportedMissing == false )
+                    if ( state._reportedProblem != Problem::SplineMissing )
                     {
-                        state._bReportedMissing = true;
+                        state._reportedProblem = Problem::SplineMissing;
                         SW_LOG_ERROR_ID( "SplineRoadComponent.SplineMissing", "A SplineComponent is required on the same object - the road mesh is not built" );
                     }
                     return;
@@ -204,14 +205,14 @@ namespace sw
                 MeshAssetData data;
                 if ( SplineRoadBuilder::buildMesh( pSpline->getLocalPath(), road.getShape(), data ) == false )
                 {
-                    if ( state._bReportedMissing == false )
+                    if ( state._reportedProblem != Problem::ShapeUnusable )
                     {
-                        state._bReportedMissing = true;
+                        state._reportedProblem = Problem::ShapeUnusable;
                         SW_LOG_ERROR_ID( "SplineRoadComponent.ShapeUnusable", "The spline has no usable curve, or the road width, spacing or UV tiling is not above 0, or the bank points are out of order - the road mesh is not built" );
                     }
                     return;
                 }
-                state._bReportedMissing     = false;
+                state._reportedProblem      = Problem::None;
                 const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
                 if ( mesh->setGeometry( std::move( data._listVertex ), std::move( data._listIndex ) ) == false || mesh->setSections( std::move( data._listSection ) ) == false )
                     return; // 까닭은 메시가 남겼다
@@ -492,7 +493,23 @@ namespace sw
         }
 
         // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
-        RigidBodyComponent* const pBody = object.addComponent<RigidBodyComponent>();
+        // 변환을 다시 걸면(같은 오브젝트를 두 번 굽기) 앞서 더한 충돌을 고쳐 쓴다. 다른 강체가 이미 있으면 한 오브젝트에 바디가 둘이 되어 거절한다.
+        RigidBodyComponent* pBody      = nullptr;
+        bool                bOtherBody = false;
+        object.forEachComponentOfType<RigidBodyComponent>( [&pBody, &bOtherBody]( RigidBodyComponent* pExisting )
+        {
+            if ( pExisting->getComponentName() == hashed_string( Internal::kCollisionComponentName ) )
+                pBody = pExisting;
+            else
+                bOtherBody = true;
+        } );
+        if ( bOtherBody )
+        {
+            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionBodyExists", "Spline road cook: '%#' already has a RigidBodyComponent - the road collision would be a second body on the object", object.getName().c_str() );
+            return SceneCookTransformResult::Failed;
+        }
+        if ( pBody == nullptr )
+            pBody = object.addComponent<RigidBodyComponent>();
         if ( pBody == nullptr )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
