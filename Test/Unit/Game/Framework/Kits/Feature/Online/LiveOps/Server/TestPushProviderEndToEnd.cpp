@@ -114,8 +114,11 @@ namespace
             const auto peerIt = _mapPeer.find( handle.packed() );
             if ( peerIt == _mapPeer.end() )
                 return;
-            Peer& peer = *peerIt->second;
-            SW_EXPECT_TRUE_MSG( peer._link->readReceived( *_transport, pData, size, peer._inBytes ), peer._link->getFailureText() );
+            Peer&      peer  = *peerIt->second;
+            const bool bRead = peer._link->readReceived( *_transport, pData, size, peer._inBytes );
+            if ( _bOfferHTTP2 == SW_FALSE && bRead == false )
+                return; // ALPN 에 h2 가 없으면 HTTP/2 만 받는 클라이언트가 연결을 끊는다 — 보낼 TLS 응답이 닿지 못하는 것이 맞다
+            SW_EXPECT_TRUE_MSG( bRead, peer._link->getFailureText() );
             SecretBuffer outBytes;
             processFrames( peer, outBytes );
             if ( outBytes.empty() == false )

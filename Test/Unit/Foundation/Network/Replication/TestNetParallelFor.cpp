@@ -20,6 +20,7 @@ using namespace sw;
  */
 SW_TEST_CASE( NetParallelForTest, AcquireWithoutPrepareIsAContractViolation )
 {
+    SW_EXPECT_LOG( "Core.Assert" ); // 계약 위반 보고는 오류 줄 하나를 남긴다
     const NetParallelFor      parallel; // 매니저 없음 — 지금 스레드의 슬롯은 0
     NetParallelScratch<int32> scratch;  // `prepare` 를 빠뜨렸다
     test::ScopedAssertCapture assertCapture;
