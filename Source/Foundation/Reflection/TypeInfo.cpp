@@ -641,7 +641,7 @@ namespace sw
         _destroyInstance        = nullptr;
         _addComponent           = nullptr;
         _derived._bIsCacheBuilt = SW_FALSE;
-        _derived._inheritedProperties.publish( make_unique<TypeInheritedPropertySlot::Snapshot>() ); // 묘비는 빈 목록이 답이다 — 든 포인터로 물어도 멈추지 않는다
+        _derived._inheritedProperties.publishEmpty(); // 묘비는 빈 목록이 답이다 — 든 포인터로 물어도 멈추지 않는다
         _pReadValidate = nullptr;
         _pLayoutSchema = nullptr;
     }
