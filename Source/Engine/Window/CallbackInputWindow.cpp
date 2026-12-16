@@ -10,9 +10,35 @@ namespace sw
         : GenericWindow{}
         , _listPendingInput{}
         , _listPendingText{}
+        , _arrTouchID{}
         , _safeInsets{}
         , _contentScale{ 1.0f }
     {
+        for ( int64& touchID : _arrTouchID )
+        {
+            touchID = kFreeTouchSlot;
+        }
+    }
+
+    optional<uint16> CallbackInputWindow::mapTouchSlot( const int64 platformID, const PlatformInputKind kind )
+    {
+        optional<uint16> freeSlot;
+        for ( uint16 slot = 0; slot < kPlatformTouchSlotCount; ++slot )
+        {
+            if ( _arrTouchID[slot] == platformID )
+            {
+                if ( kind == PlatformInputKind::TouchUp )
+                    _arrTouchID[slot] = kFreeTouchSlot;
+                return slot;
+            }
+            if ( freeSlot.has_value() == false && _arrTouchID[slot] == kFreeTouchSlot )
+                freeSlot = slot;
+        }
+        // 받은 칸이 없는 손가락은 누름만 칸을 받는다(움직임 · 뗌은 누름을 놓친 손가락이다). 칸이 다 차면 그 손가락은 버린다.
+        if ( kind != PlatformInputKind::TouchDown || freeSlot.has_value() == false )
+            return nullopt;
+        _arrTouchID[*freeSlot] = platformID;
+        return freeSlot;
     }
 
     CallbackInputWindow::~CallbackInputWindow() = default;

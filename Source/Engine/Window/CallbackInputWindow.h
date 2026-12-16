@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -90,8 +91,15 @@ namespace sw
         void setFocusState( bool bFocused ) = delete;
         /** @brief 표면 크기 · 배율 · 안전 여백이 바뀌었습니다. 크기가 달라졌으면 프레임 시작에 크기 콜백(스왑체인 · UI)이 불린다(`GenericWindow::notifyResized`) — 회전도 이 길이다. */
         void applyPlatformResize( uint32 width, uint32 height, float32 contentScale, const float4& safeInsets );
+        /**
+         * @brief 플랫폼 손가락 식별자 @p platformID 를 손가락 칸(`_pointerIndex`)으로 바꿉니다. 누름(`TouchDown`)은 빈 칸을 받고, 움직임은 받은 칸, 뗌(`TouchUp`)은 칸을 돌려주며 놓는다.
+         * @details 브라우저 `Touch.identifier` 는 누적 번호이고 Android 포인터 id 는 0 ~ 31 이라 비트로 접으면(`& 0xF`) 두 손가락이 한 칸에 겹친다.
+         * @return 칸이 다 찼거나 받은 칸이 없는 손가락의 움직임 · 뗌이면 없음이다(그 입력은 버린다).
+         */
+        [[nodiscard]] optional<uint16> mapTouchSlot( int64 platformID, PlatformInputKind kind );
 
     private:
+        static constexpr int64 kFreeTouchSlot = -1; ///< 손가락이 없는 칸
         /** @brief 모은 글 하나와 그 글이 온 자리(그때까지 모인 입력 수)입니다. 입력 큐를 넓히지 않고 차례만 기억한다. */
         struct PendingText
         {
@@ -102,6 +110,7 @@ namespace sw
 
         vector<PlatformInputEvent> _listPendingInput;
         vector<PendingText>        _listPendingText;
+        int64                      _arrTouchID[kPlatformTouchSlotCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
         float4                     _safeInsets;
         float32                    _contentScale;
     };

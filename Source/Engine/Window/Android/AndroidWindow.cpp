@@ -507,10 +507,13 @@ namespace sw
             else if ( bAllUp || bPointerUp )
                 kind = PlatformInputKind::TouchUp;
             else if ( maskAction != AMOTION_EVENT_ACTION_MOVE )
-                continue; // 다른 손가락의 누름 · 뗌 이벤트에서 그 손가락은 움직이지 않았다
+                continue;                                                                                                                    // 다른 손가락의 누름 · 뗌 이벤트에서 그 손가락은 움직이지 않았다
+            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( AMotionEvent_getPointerId( pEvent, pointer ) ), kind ); // id 는 0 ~ 31 이다 — 빈 칸에 묶는다
+            if ( slot.has_value() == false )
+                continue;
             PlatformInputEvent input{};
             input._kind         = kind;
-            input._pointerIndex = static_cast<uint16>( AMotionEvent_getPointerId( pEvent, pointer ) & 0xF );
+            input._pointerIndex = *slot;
             input._x            = static_cast<int32>( AMotionEvent_getX( pEvent, pointer ) );
             input._y            = static_cast<int32>( AMotionEvent_getY( pEvent, pointer ) );
             pWindow->queueInput( input );

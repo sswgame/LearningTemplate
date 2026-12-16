@@ -75,6 +75,7 @@ namespace
         bool                  setCursorShape( CursorShape /*shape*/ ) override { return false; }
         bool                  setCursorVisible( bool /*bVisible*/ ) override { return false; }
         WindowFileDropSupport getFileDropSupport() const override { return WindowFileDropSupport::None; }
+        using CallbackInputWindow::mapTouchSlot; // 손가락 칸 테스트(`WindowTouchSlotTest`)가 웹 · Android 창 없이 같은 길을 본다
 
         /** @brief 입력 연결 호출 하나(@p call 이 동작을 쌓는다)를 창에 모읍니다. */
         template <typename TCall>
@@ -359,6 +360,34 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
     input.shutdown();
+}
+
+/**
+ * @brief [WindowTouchSlotTest] 플랫폼 손가락 식별자는 빈 칸에 묶인다 — 비트로 접으면 겹치는 식별자(1 · 17)가 다른 칸이고, 뗀 칸은 다시 쓰고, 칸이 다 차거나 누름을 놓친 손가락은 버린다
+ */
+SW_TEST_CASE( WindowTouchSlotTest, PlatformTouchIdsGetDistinctSlots )
+{
+    FakeAndroidTextWindow window;
+    const optional<uint16> first  = window.mapTouchSlot( 1, PlatformInputKind::TouchDown );
+    const optional<uint16> second = window.mapTouchSlot( 17, PlatformInputKind::TouchDown ); // `& 0xF` 면 1 과 같은 칸이다
+    SW_REQUIRE_TRUE( first.has_value() && second.has_value() );
+    SW_EXPECT_TRUE( *first != *second );
+
+    const optional<uint16> moved = window.mapTouchSlot( 17, PlatformInputKind::TouchMove );
+    SW_REQUIRE_TRUE( moved.has_value() );
+    SW_EXPECT_EQUAL( *second, *moved );
+    const optional<uint16> released = window.mapTouchSlot( 1, PlatformInputKind::TouchUp );
+    SW_REQUIRE_TRUE( released.has_value() );
+    SW_EXPECT_EQUAL( *first, *released );
+    SW_EXPECT_FALSE( window.mapTouchSlot( 1, PlatformInputKind::TouchMove ).has_value() ); // 뗀 손가락은 칸이 없다
+    SW_EXPECT_FALSE( window.mapTouchSlot( 99, PlatformInputKind::TouchUp ).has_value() );  // 누름을 놓친 손가락
+
+    // 칸이 다 차면 다음 손가락은 버린다(17 이 한 칸을 쥐고 있다)
+    for ( int64 touchID = 100; touchID < 100 + static_cast<int64>( kPlatformTouchSlotCount ) - 1; ++touchID )
+    {
+        SW_EXPECT_TRUE( window.mapTouchSlot( touchID, PlatformInputKind::TouchDown ).has_value() );
+    }
+    SW_EXPECT_FALSE( window.mapTouchSlot( 500, PlatformInputKind::TouchDown ).has_value() );
 }
 
 SW_TEST_FILE_END()
