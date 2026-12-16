@@ -467,6 +467,7 @@ namespace sw::editor
                 _filteredPattern    = string( _searchBuffer.view() );
                 _filteredGeneration = _itemGeneration;
                 _bFilteredWithTail  = bWithTail ? SW_TRUE : SW_FALSE;
+                _scrollFollow.reset(); // 목록이 바뀌었다 — 휠로 내려 둔 자리에서 고른 줄(Enter 가 열 줄)이 안 보일 수 있다
             }
 
             filteredCount            = static_cast<int32>( listFiltered.size() );
