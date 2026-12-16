@@ -130,4 +130,28 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
     SW_EXPECT_EQUAL( 2, slotCount ); // 빈 칸 목록을 먼저 써 새 칸을 만들지 않았다
 }
 
+/**
+ * @brief [StreamConnectionStateTest] 전송 설정 검사는 읽기 예산 · 수락 상한 밖의 칸도 본다(연결 수 · 보낼 줄 물금 · 시한)
+ * @details 고치기 전에는 `_maxConnections` 0 · 물금이 뒤바뀐 설정 · 0 연결 시한을 받아 수락이 조용히 막히거나 물금 알림이 오지 않았다.
+ */
+SW_TEST_CASE( StreamConnectionStateTest, TransportDescValidatesEveryLimit )
+{
+    SW_EXPECT_TRUE( StreamTransportDesc{}.validate() );
+    SW_EXPECT_LOG( "StreamTransportDesc.InvalidCounts" );
+    SW_EXPECT_LOG( "StreamTransportDesc.InvalidSendQueue" );
+    SW_EXPECT_LOG( "StreamTransportDesc.InvalidTimes" );
+    StreamTransportDesc noConnections;
+    noConnections._maxConnections = 0;
+    SW_EXPECT_FALSE( noConnections.validate() );
+    StreamTransportDesc swappedWatermark;
+    swappedWatermark._sendLowWatermarkBytes = swappedWatermark._sendHighWatermarkBytes + 1;
+    SW_EXPECT_FALSE( swappedWatermark.validate() );
+    StreamTransportDesc noConnectTimeout;
+    noConnectTimeout._connectTimeout = Duration::zero();
+    SW_EXPECT_FALSE( noConnectTimeout.validate() );
+    StreamTransportDesc idleOff;
+    idleOff._idleTimeout = Duration::zero(); // 0 이 "끈다" 인 칸은 받는다
+    SW_EXPECT_TRUE( idleOff.validate() );
+}
+
 SW_TEST_FILE_END()
