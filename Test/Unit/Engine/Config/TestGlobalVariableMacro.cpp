@@ -9,7 +9,10 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/RHIBackend.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Reflection/ScopedTestModule.h"
 
 SW_TEST_FILE_BEGIN( TestGlobalVariableMacro )
 
@@ -82,6 +85,22 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_TRUE( pEnumInfo->_pData == sw::getGlobalVariableData( gv_testMacroEnum ) );
     SW_EXPECT_TRUE( std::holds_alternative<int32>( pEnumInfo->_defaultValue ) );
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
+
+    // 숫자 쓰기는 열거자 표에 있는 값만 받는다(`EnumInfo::tryParseText`). 이 열거형은 리플렉션 형식이 아니라 같은 이름의 표를 이 케이스 동안만 올린다.
+    const sw::test::ScopedTestModule scopedModule( "GlobalVariableMacroTestEnum" );
+    sw::EnumInfo                     modeTable;
+    modeTable._fullyQualifiedName = sw::hashed_string( "TestGlobalVariableMode" );
+    modeTable._name               = modeTable._fullyQualifiedName;
+    modeTable._moduleName         = sw::hashed_string( "GlobalVariableMacroTestEnum" );
+    modeTable._size               = 1;
+    modeTable._bIsSigned          = SW_FALSE;
+    for ( const auto& [pName, value] : { std::pair<const utf8*, int64>{ "First", 0 }, std::pair<const utf8*, int64>{ "Second", 1 } } )
+    {
+        const sw::hashed_string name( pName );
+        modeTable._mapNameToValue.insert_or_assign( name, value );
+        modeTable._mapValueToName.try_emplace( value, name );
+    }
+    sw::engine::getSubsystem<sw::TypeRegistry>().registerEnum( std::move( modeTable ) );
 
     // 쓰고 되돌리면 등록 때 변수에서 읽은 기본값으로 돌아온다. 1 바이트 enum 에 1 바이트만 쓴다.
     SW_EXPECT_TRUE( pEnumInfo->setValue<int32>( static_cast<int32>( TestGlobalVariableMode::First ) ) );
