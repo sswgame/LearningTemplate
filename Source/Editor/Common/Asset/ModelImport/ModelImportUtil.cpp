@@ -107,6 +107,11 @@ namespace sw::editor
 
     uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput )
     {
+        // 바깥 파일은 `"uri"` 칸으로만 가리킨다. 그 글자가 없는 원본(대개 GLB)은 문서를 다시 파싱하지 않는다 — 스탬프 대조가 원본마다 이 해시를 잰다.
+        static constexpr string_view kURIKey = "\"uri\"";
+        const string_view            text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+        if ( text.find( kURIKey ) == string_view::npos )
+            return Hasher{ hash }.finish(); // 섞을 파일이 없을 때 아래 길이 내는 값과 같다
         const cgltf_options params = makeParams();
         cgltf_data*         pData  = nullptr;
         if ( ModelImportGeometry::parseDocument( params, listByte, sourcePath.str(), pData ) != cgltf_result_success )
