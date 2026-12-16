@@ -1,6 +1,6 @@
 /**
  * @file ZoneWatches.cpp
- * @brief 지역 효과의 감시 값입니다(진단 HUD 섹션 `zone` 은 ZoneDebugSections.cpp) — 대상이 든 지역(출처) · 위치 값 · 볼륨 모듈 · 이동 방식 · 물리 필드. 반응 컴포넌트의 값(탈출 수 `Zone.EscapeCount` ·
+ * @brief 지역 효과의 감시 값과 진단 HUD 섹션 `zone` 입니다 — 대상이 든 지역(출처) · 위치 값 · 볼륨 모듈 · 이동 방식 · 물리 필드. 둘이 "대상이 든 지역" 찾기(`forEachZone`) 하나를 함께 쓴다. 반응 컴포넌트의 값(탈출 수 `Zone.EscapeCount` ·
  *        화면 가중치 `Zone.ScreenWeight` · 내린 깊이 `Zone.SinkVisual`)은 그 컴포넌트의 `PROPERTY( Watch )` 다.
  * @details 값 시나리오(늪 · 모래 · 용암 · 바다 · 유황 · 버프 샘 · 스킬 영역 · 즉사 · 무중력 · 빙판 · 가시덩굴)가 이 값으로 판정한다(골든 없음). 읽기만 하고 상태를 바꾸지 않는다.
  */
@@ -26,6 +26,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -34,6 +36,8 @@ namespace sw
     {
         struct ZoneWatchesInternal
         {
+            static constexpr int32 kZoneSectionOrder = 285; ///< 디버그 HUD 섹션 `zone` 의 정렬 순서다
+
             /** @brief 대상 @p target 이 든 지역마다 @p visit( 출처, 위치 값 ) 을 부릅니다 — 볼륨과 대상의 표면 지역. */
             template <typename TVisit>
             static void forEachZone( const GameObjectManager& manager, const GameObject& target, TVisit&& visit )
@@ -235,8 +239,40 @@ namespace sw
                 }
                 return true;
             }
+
+            /** @brief HUD 섹션 `zone` — 디버그 대상이 든 지역의 출처 · 위치 값과 최근 진입 · 이탈입니다. */
+            static void writeZone( DebugHUDSectionWriter& writer )
+            {
+                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                // 대상은 지역을 받는 개체다 — 캐릭터(컨트롤러)가 먼저, 없으면 표면 입구를 가진 물체.
+                const CharacterControllerComponent* pController = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<CharacterControllerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const ZoneContactComponent*         pContact    = pManager != nullptr && pController == nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<ZoneContactComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const GameObject* const             pTarget     = pController != nullptr ? pController->getOwner() : ( pContact != nullptr ? pContact->getOwner() : nullptr );
+                if ( pTarget == nullptr )
+                {
+                    writer.addLine( "target", "none (debug.target <object>)" );
+                    return;
+                }
+                uint32 zoneCount = 0;
+                forEachZone( *pManager, *pTarget, [&]( const hashed_string& source, const ZoneSample& sample )
+                {
+                    writer.addLineFormat( source.c_str(), "depth %# dist %# immersion %# time %# impact %#", sample._zoneDepth01, sample._distanceToCenter, sample._immersion,
+                                          sample._timeInside, sample._impactSpeed );
+                    ++zoneCount;
+                } );
+                if ( zoneCount == 0 )
+                    writer.addLine( pTarget->getName().c_str(), "in no zone" );
+                if ( pController != nullptr )
+                {
+                    const PhysicsFieldSample& field = pController->getPhysicsField();
+                    writer.addLineFormat( "movement", "%# gravity %# drag %# fluid %# friction %#", getEnumName( pController->getMovementMode() ), field._gravityScale, field._drag,
+                                          field._fluidDensity, field._friction );
+                }
+            }
         };
     } // namespace
+
+    SW_DEBUG_HUD_SECTION( zone, "zone", "Zones the debug target is in, zone values and movement field", ZoneWatchesInternal::kZoneSectionOrder, DebugHUDSectionFlag::kNone, &ZoneWatchesInternal::writeZone );
 
     SW_AUTOMATION_QUERY_WATCH( zoneValue, "Zone.Value", "Largest zone value (key: zoneDepth01, distanceToCenter, immersion, timeInside, impactSpeed) over the zones the target is in; 0 outside every zone",
                                &ZoneWatchesInternal::tryGetValue, true, true, Simulation );
