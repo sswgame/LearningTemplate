@@ -40,9 +40,6 @@ namespace sw
             static constexpr const utf8* kPatchingChain   = "chain";
             static constexpr const utf8* kPatchingNone    = "none";
 
-            /** @brief 팩은 목록과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다. */
-            static bool isPlainFileName( string_view name ) { return name.empty() == false && name.find_first_of( "/\\" ) == string_view::npos && name != ".."; }
-
             /**
              * @brief 서명 채널의 청크 목록을 읽습니다. 파일 바이트 그대로를 옆의 분리 서명(`<목록>.sig`)과 신뢰 키로 확인한 뒤에야 글로 돌려줍니다.
              * @details 확인은 고르기 전에 한다. 서명 없는 목록이 미룰 팩을 정하면 기동 필수 팩을 빼거나 씬이 엉뚱한 청크를 기다리게 할 수 있다.
@@ -110,7 +107,7 @@ namespace sw
             for ( XMLNode pack = chunk.findChild( Internal::kPackName ); pack.isValid(); pack = pack.findNextSibling( Internal::kPackName ) )
             {
                 const string_view packName = pack.getText();
-                if ( Internal::isPlainFileName( packName ) == false )
+                if ( PathText::isPlainFileName( packName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceName, files._name, packName );
                     return false;
@@ -206,7 +203,7 @@ namespace sw
             return false;
         }
         // 패치 팩은 목록 파일과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다.
-        if ( Internal::isPlainFileName( params._pack ) == false )
+        if ( PathText::isPlainFileName( params._pack ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNames", "Pack patch manifest %# names pack '%#' - it must be a plain file name next to the manifest", sourceName, params._pack );
             return false;

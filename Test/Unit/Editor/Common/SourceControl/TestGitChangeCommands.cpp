@@ -65,4 +65,20 @@ SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
     SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
 }
 
+/**
+ * @brief [GitChangeCommandsTest] 경로를 받는 git 명령은 모두 경로 바로 앞에 `--` 를 둔다 — `-` 로 시작하는 파일 이름이 옵션(`--force`)으로 읽히지 않는다
+ */
+SW_TEST_CASE( GitChangeCommandsTest, PathArgumentsFollowTheOptionTerminator )
+{
+    const GitLfsSourceControlProvider lfs{};
+    const string_view                 path = "--force";
+    for ( const ProcessCommand& command : { lfs.makeLockCommand( path ), lfs.makeUnlockCommand( path ), GitChangeCommands::makeDiffCommand( path ),
+                                            GitChangeCommands::makeHistoryCommand( path ), GitChangeCommands::makeRevertCommand( path ) } )
+    {
+        SW_REQUIRE_TRUE( command._listArgument.size() >= 2 );
+        SW_EXPECT_EQUAL( string( path ), command._listArgument.back() );
+        SW_EXPECT_EQUAL( string( "--" ), command._listArgument[command._listArgument.size() - 2] );
+    }
+}
+
 SW_TEST_FILE_END()

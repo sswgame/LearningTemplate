@@ -217,4 +217,22 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
     }
 }
 
+/** @brief 테마 이름은 테마 폴더 안 파일 이름 하나다 — 환경설정에 적힌 `../` · 구분자 · 드라이브 이름으로 폴더 밖 파일을 읽지 않는다 */
+SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
+{
+    vector<string> listName;
+    EditorThemeTokens::listThemeNames( listName );
+    SW_REQUIRE_TRUE( listName.empty() == false );
+    StringBuilder<constant::buffer::kMax256> outsideName;
+    outsideName.appendFormat( "../%#/%#", EditorThemeTokens::kFolderName, listName.front() ); // 폴더 밖으로 나갔다 들어오면 같은 파일이라 이름 검사만 거절할 수 있다
+    for ( const string_view name : { outsideName.view(), string_view{ ".." }, string_view{ "a/b" }, string_view{ "a\\b" }, string_view{ "C:dark" }, string_view{} } )
+    {
+        const expected<EditorThemeConfig> config = EditorThemeTokens::loadTheme( name );
+        SW_EXPECT_FALSE( config.has_value() );
+        if ( config.has_value() == false )
+            SW_EXPECT_TRUE( config.error().kind() == ErrorKind::InvalidArgument );
+    }
+    SW_EXPECT_TRUE( EditorThemeTokens::loadTheme( listName.front() ).has_value() );
+}
+
 SW_TEST_FILE_END()

@@ -212,6 +212,21 @@ SW_TEST_CASE( FileTest, HasExtensionMatchesCompoundSuffix )
 }
 
 /**
+ * @brief [FileTest] 바깥 값으로 짓는 파일 이름은 폴더 바로 아래 한 칸이다 — 빈 글 · `.` · `..` · 구분자 · 드라이브 표지 · NUL 은 거절하고, 점이 든 이름은 받는다
+ */
+SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
+{
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "dark" ) );
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "a..b.tokens.json" ) );
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( ".hidden" ) );
+    const sw::string_view arrRefused[] = { "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 } };
+    for ( const sw::string_view name : arrRefused )
+    {
+        SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
+    }
+}
+
+/**
  * @brief [FileTest] 할당 없는 `isSameDiskPath` 는 접은 글(`makeComparableDiskPath`) 둘을 견준 답과 같다 — 끝 구분자 · 구분자 · 대소문자 · 루트 · 빈 글
  * @details 변이: 비교에서 끝 구분자를 떼지 않거나 `\` 를 접지 않거나 대소문자를 OS 규칙과 다르게 접으면 짝 하나가 갈려 진다.
  */

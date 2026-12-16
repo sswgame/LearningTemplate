@@ -59,12 +59,13 @@ namespace sw::editor
 
     ProcessCommand GitLfsSourceControlProvider::makeLockCommand( string_view repositoryPath ) const
     {
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "lock", string( repositoryPath ) } );
+        // `--` 뒤는 옵션으로 읽지 않는다 — `-` 로 시작하는 파일 이름이 `--force` · `--id` 같은 옵션이 되지 않게(git-lfs 는 cobra · pflag 라 `--` 에서 옵션 읽기를 멈춘다).
+        return ProcessCommand::fromSearchPath( "git", { "lfs", "lock", "--", string( repositoryPath ) } );
     }
 
     ProcessCommand GitLfsSourceControlProvider::makeUnlockCommand( string_view repositoryPath ) const
     {
-        return ProcessCommand::fromSearchPath( "git", { "lfs", "unlock", string( repositoryPath ) } );
+        return ProcessCommand::fromSearchPath( "git", { "lfs", "unlock", "--", string( repositoryPath ) } );
     }
 
     ProcessCommand GitSourceControlProvider::makeProbeCommand()

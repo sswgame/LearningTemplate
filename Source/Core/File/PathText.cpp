@@ -238,6 +238,11 @@ namespace sw
         return bFound;
     }
 
+    bool PathText::isPlainFileName( string_view name )
+    {
+        return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\:" ) == string_view::npos && name.find( '\0' ) == string_view::npos;
+    }
+
     bool PathText::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
     {
         if ( isPathUnderRoot( root, path, RootInclusion::ExcludeRoot ) == false )
