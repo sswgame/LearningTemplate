@@ -62,6 +62,8 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _mapCodec.clear();
+        // 등록 구독의 주인 표도 비운다. 남기면 다시 선 뒤(`initialize` 의 내장 코덱) 옛 구독이 풀릴 때 같은 종류의 새 등록을 거둔다.
+        _mapOwner.clear();
     }
 
     Subscription CompressionCodecRegistrySubsystem::registerCodec( unique_ptr<ICompressionCodec> codec )
