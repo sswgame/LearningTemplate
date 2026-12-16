@@ -17,6 +17,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
+from common.app_arguments import flag, option
 from common.script_command import Command, ScriptContext
 from common.compile_database import INCLUDE_INDEX_FOLDER_NAME, IncludeIndex
 from common.exit_code import ExitCode
@@ -124,7 +125,7 @@ class MergeBranchCommand(Command):
             seconds = read_script_time_limit("_mergeBranchRunSeconds")
             for suite in selection.list_run():
                 print(f"  {suite} ...", flush=True)   # 로그를 파일로 돌려도 멈춘 묶음이 보이게 바로 내린다
-                run = run_process([app, "--test", f"--test-filter={suite}.*", "-unattended"], cwd=app.parent, timeout_seconds=seconds)
+                run = run_process([app, flag("test", "--"), option("test-filter", f"{suite}.*", "--"), flag("unattended")], cwd=app.parent, timeout_seconds=seconds)
                 problem = evaluate_run(run, ("PASSED", "NO_TESTS"), seconds)
                 if problem is not None:
                     failed += 1
@@ -132,7 +133,7 @@ class MergeBranchCommand(Command):
                     report_failures(run.stdout)
             if editor:
                 print("  editor ...", flush=True)
-                run = run_process([app, "--test-editor", "-unattended"], cwd=app.parent, timeout_seconds=seconds)
+                run = run_process([app, flag("test-editor", "--"), flag("unattended")], cwd=app.parent, timeout_seconds=seconds)
                 problem = evaluate_run(run, ("PASSED",), seconds)
                 print(f"  editor: {problem or read_result_line(run.stdout)}", flush=True)
                 if problem is not None:

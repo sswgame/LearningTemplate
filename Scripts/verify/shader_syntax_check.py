@@ -39,6 +39,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.app_arguments import flag, option
 from common.project_constants import RELEASE_PRESET
 from common.script_command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, find_change_base, lower_priority
@@ -272,7 +273,7 @@ class ShaderSyntaxCommand(Command):
                 print(f"[shader-syntax-check] {app} 가 없다 — 본 트리를 지은 뒤 돌린다(이 명령은 빌드하지 않는다)")
                 return None
             plan_file = work_folder / "plan.json"
-            result = run_process([app, "--cook-shaders", f"-shader-plan={plan_file}", "-unattended", f"-log-file={work_folder / 'plan.log'}"], cwd=main_root,
+            result = run_process([app, flag("cook-shaders", "--"), option("shader-plan", plan_file), flag("unattended"), option("log-file", work_folder / "plan.log")], cwd=main_root,
                                  timeout_seconds=PLAN_TIMEOUT_SECONDS)
             if not result.succeeded or not plan_file.is_file():
                 reason = f"{PLAN_TIMEOUT_SECONDS} 초 안에 끝나지 않아 끊었다" if result.timed_out else f"App 종료 코드 {result.return_code}"

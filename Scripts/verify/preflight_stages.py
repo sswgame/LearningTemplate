@@ -24,6 +24,7 @@ from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.load_budget import OVER_BUDGET_LINE
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
 from verify.sanitizer_scope import SanitizerPlan
+from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.run_process import ProcessResult
@@ -241,8 +242,8 @@ class ServerUnitJob(CpuFailedTestsJob):
         if not shell.options.dry_run:
             report.unlink(missing_ok=True)   # 크래시로 보고를 못 쓰면 앞 실행의 진 케이스를 읽지 않게
         # 보고 경로는 절대 경로로 — 상대 경로는 서버의 작업 폴더 기준이라 이 프로세스의 작업 폴더와 다를 수 있다
-        code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", "--test", "-unattended", f"--test-report={report.as_posix()}",
-                          *([f"--test-filter={','.join(list_rerun)}"] if list_rerun else [])], log)
+        code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", flag("test", "--"), flag("unattended"), option("test-report", report.as_posix(), "--"),
+                          *([option("test-filter", ",".join(list_rerun), "--")] if list_rerun else [])], log)
         shell.write_line(f"server unit exit={code}")
         shell.show_matches(log, "case run")
         shell.show_result_line(log)
@@ -295,7 +296,8 @@ class ShaderWarmJob(Job):
         if not shell.options.dry_run and not any((shell.root / self.folder).glob("*.shaderrequests")):
             shell.write_line(f"shader warm: {self.folder} 에 요청 기록이 없다(첫 실행) - 할 일이 없다")
             return True
-        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", "--cook-shaders", f"-shader-request-dir={self.folder}", "-unattended", f"-log-file={logs}/ShaderWarm.log"],
+        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", flag("cook-shaders", "--"), option("shader-request-dir", self.folder), flag("unattended"),
+                          option("log-file", f"{logs}/ShaderWarm.log")],
                          f"{logs}/verify.shaderwarm.log")
         shell.show_matches(f"{logs}/ShaderWarm.log", r"ShaderRequestLog\.(Warmed|NothingToWarm|ReadFailed)")
         shell.write_line(f"shader warm exit={code}")

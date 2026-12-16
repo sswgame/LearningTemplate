@@ -314,7 +314,10 @@ def _starts_pi(text: str, position: int, opening: str) -> bool:
 
 
 def _find_head(text: str) -> tuple[int, int, int] | None:
-    """(넣을 자리, 머리 시작, 머리 끝) — 머리가 없으면 시작 · 끝은 -1. XML 선언이 닫히지 않았으면 None."""
+    """
+    (넣을 자리, 머리 시작, 머리 끝) — 머리가 없으면 시작 · 끝은 -1. XML 선언이나 맨 앞 `<?asset` 이 닫히지 않았으면 None.
+    닫히지 않은 머리를 "없음" 으로 읽으면 `--fix` 가 그 앞에 새 GUID 머리를 하나 더 넣어, 사람이 고칠 옛 GUID 를 버리고 글을 더 깨뜨린다.
+    """
     position = _skip_space(text, 1 if text.startswith("﻿") else 0)
     if _starts_pi(text, position, DECLARATION):
         end = text.find(END_PI, position)
@@ -329,8 +332,7 @@ def _find_head(text: str) -> tuple[int, int, int] | None:
     position = _skip_space(text, position)
     if _starts_pi(text, position, OPENING):
         end = text.find(END_PI, position)
-        if end >= 0:
-            return insert_at, position, end + len(END_PI)
+        return (insert_at, position, end + len(END_PI)) if end >= 0 else None
     return insert_at, -1, -1
 
 
@@ -357,7 +359,7 @@ def write_header(text: str, guid: str) -> str:
     """C++ `AssetGUIDHeader::write` 와 같은 규칙 — 머리가 있으면 그 자리를, 없으면 선언 뒤(없으면 맨 앞)에 한 줄."""
     head = _find_head(text)
     if head is None:
-        raise ValueError("XML 선언이 닫히지 않았다")
+        raise ValueError("XML 선언이나 머리 `<?asset` 이 닫히지 않았다")
     insert_at, begin, end = head
     header = f'{OPENING} guid="{guid}"{END_PI}'
     if begin >= 0:

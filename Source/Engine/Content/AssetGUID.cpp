@@ -37,13 +37,17 @@ namespace sw
                 return hasher.finish();
             }
 
-            /** @brief 글 맨 앞의 머리 자리입니다. `_insertAt` 은 머리를 넣을 곳(선언 뒤), 머리가 있으면 `[_headerBegin, _headerEnd)` 가 그 처리 지시입니다. */
+            /**
+             * @brief 글 맨 앞의 머리 자리입니다. `_insertAt` 은 머리를 넣을 곳(선언 뒤), 머리가 있으면 `[_headerBegin, _headerEnd)` 가 그 처리 지시입니다.
+             * @details `_bBroken` 는 선언이나 맨 앞 `<?asset` 이 `?>` 없이 끝난 글입니다. 닫히지 않은 머리를 없음으로 읽으면 쓰기가 그 앞에 새 머리를 하나 더 넣어
+             *          옛 GUID 를 버린다(파이썬 `asset_guid._find_head` 와 같은 규칙).
+             */
             struct HeadSpan
             {
                 size_t _insertAt{ 0 };
                 size_t _headerBegin{ string_view::npos };
                 size_t _headerEnd{ string_view::npos };
-                bool   _bBrokenDeclaration{ false };
+                bool   _bBroken{ false };
             };
 
             /** @brief 커서 자리에서 처리 지시 `<?<target>` 이 시작하면 true 입니다(대상 이름 뒤가 공백이나 `?`). */
@@ -63,7 +67,7 @@ namespace sw
                     const size_t declarationEnd = cursor.getRest().find( kEndPI );
                     if ( declarationEnd == string_view::npos )
                     {
-                        span._bBrokenDeclaration = true;
+                        span._bBroken = true;
                         return span;
                     }
                     cursor.advance( declarationEnd + kEndPI.size() );
@@ -76,11 +80,13 @@ namespace sw
                 if ( startsPI( cursor, kOpening ) )
                 {
                     const size_t headerLength = cursor.getRest().find( kEndPI );
-                    if ( headerLength != string_view::npos )
+                    if ( headerLength == string_view::npos )
                     {
-                        span._headerBegin = cursor.getPosition();
-                        span._headerEnd   = span._headerBegin + headerLength + kEndPI.size();
+                        span._bBroken = true;
+                        return span;
                     }
+                    span._headerBegin = cursor.getPosition();
+                    span._headerEnd   = span._headerBegin + headerLength + kEndPI.size();
                 }
                 return span;
             }
@@ -141,7 +147,7 @@ namespace sw
     {
         const AssetGUIDInternal::HeadSpan span = AssetGUIDInternal::findHead( xmlText );
         AssetGUIDHeader                   result{};
-        if ( span._bBrokenDeclaration )
+        if ( span._bBroken )
         {
             result._state = AssetGUIDHeaderState::Invalid;
             return result;
@@ -162,8 +168,8 @@ namespace sw
     optional<string> AssetGUIDHeader::write( string_view xmlText, const AssetGUID& guid )
     {
         const AssetGUIDInternal::HeadSpan span = AssetGUIDInternal::findHead( xmlText );
-        if ( span._bBrokenDeclaration )
-            return nullopt; // 넣을 자리(`_insertAt`)가 선언 앞이라 머리가 선언보다 먼저 선다
+        if ( span._bBroken )
+            return nullopt; // 선언이 열렸으면 넣을 자리(`_insertAt`)가 선언 앞이고, 머리가 열렸으면 새 머리가 옛 머리 앞에 하나 더 선다
         const string_view                        newLine = xmlText.find( "\r\n" ) != string_view::npos ? string_view{ "\r\n" } : string_view{ "\n" };
         StringBuilder<constant::buffer::kMax128> header;
         header.appendFormat( "%# guid=\"%#\"?>", AssetGUIDInternal::kOpening, guid.toString() );

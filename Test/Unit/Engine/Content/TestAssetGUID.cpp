@@ -126,16 +126,19 @@ SW_TEST_CASE( AssetGUIDTest, HeaderStatesSeparateMissingFromBroken )
     SW_EXPECT_TRUE( AssetGUIDHeader::read( "<Root/>\n<?asset guid=\"0123456789abcdef0011223344556677\"?>" )._state == AssetGUIDHeaderState::Missing );
     SW_EXPECT_TRUE( AssetGUIDHeader::read( "<?asset guid=\"0123456789abcdef0011223344556677\"?>\n<!-- <?asset guid?> -->\n<Root/>" )._state == AssetGUIDHeaderState::Found );
     SW_EXPECT_TRUE( AssetGUIDHeader::read( "<?xml version=\"1.0\"\n<Root/>" )._state == AssetGUIDHeaderState::Invalid );
+    // 맨 앞 머리가 `?>` 없이 끝나면 없음이 아니라 깨진 머리다(파이썬 `asset_guid.read_header` 와 같다)
+    SW_EXPECT_TRUE( AssetGUIDHeader::read( "<?asset guid=\"0123456789abcdef0011223344556677\"\n<Root/>" )._state == AssetGUIDHeaderState::Invalid );
 }
 
 /**
- * @brief [AssetGUIDTest] 선언이 닫히지 않은 글에는 머리를 쓰지 않는다. 읽기가 `Invalid` 로 보는 글이 쓰기 뒤에 `Found` 로 바뀌면 깨진 파일이 정상으로 보인다
+ * @brief [AssetGUIDTest] 선언이나 머리가 닫히지 않은 글에는 머리를 쓰지 않는다. 읽기가 `Invalid` 로 보는 글이 쓰기 뒤에 `Found` 로 바뀌면 깨진 파일이 정상으로 보인다
  */
 SW_TEST_CASE( AssetGUIDTest, WriteRefusesABrokenDeclaration )
 {
     const AssetGUID guid = *AssetGUID::tryParse( kSampleText );
     SW_EXPECT_FALSE( AssetGUIDHeader::write( "<?xml version=\"1.0\"\n<Root/>", guid ).has_value() );
-    SW_EXPECT_TRUE( AssetGUIDHeader::write( "<?xml version=\"1.0\"?>\n<Root/>", guid ).has_value() );
+    SW_EXPECT_FALSE( AssetGUIDHeader::write( "<?asset guid=\"0123456789abcdef0011223344556677\"\n<Root/>", guid ).has_value() ); // 닫히지 않은 머리 앞에 둘째 머리를 넣지 않는다
+    SW_EXPECT_TRUE(AssetGUIDHeader::write( "<?xml version=\"1.0\"?>\n<Root/>", guid ).has_value() );
 }
 
 SW_TEST_FILE_END()

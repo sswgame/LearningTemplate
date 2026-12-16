@@ -27,11 +27,10 @@ from typing import Callable, Iterable, Iterator
 from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import list_tracked_files, read_blobs
-from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import CONTENT_FOLDER, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generators/asset_reference_field_list.py 가 쓴다
-CONTENT_FOLDER = "Content"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
 TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
@@ -543,8 +542,11 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
 # ----------------------------------------------------------------------------------------------------------------------------------
 # 인덱스(스테이지) 읽기
 # ----------------------------------------------------------------------------------------------------------------------------------
-def read_index_blobs(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
-    """커밋하는 인덱스의 내용(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다)."""
+def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
+    """
+    커밋하는 인덱스의 글(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다).
+    `index_cache.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
+    """
     map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path])
     list_missing = [path for path in list_relative_path if map_blob[f":{path}"] is None]
     if list_missing:

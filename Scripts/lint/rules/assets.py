@@ -24,7 +24,7 @@ from assets.asset_guid import (
 from common.project_constants import DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
-                                         list_referrers, load_config, make_asset_set, read_index_blobs, resolves)
+                                         list_referrers, load_config, make_asset_set, read_staged_texts, resolves)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -57,6 +57,13 @@ class IdentityPart(RulePart):
         assert read_header(f'<Root/>\n<?asset guid="{sample}"?>')[0] == MISSING
         assert read_header(f'<?asset guid="{sample}"?>\n<!-- <?asset guid?> -->\n<Root/>') == (FOUND, sample)
         assert read_header('<?xml version="1.0"\n<Root/>')[0] == INVALID
+        unclosed = f'<?asset guid="{sample}"\n<Root/>'
+        assert read_header(unclosed)[0] == INVALID, "닫히지 않은 머리는 없음이 아니라 깨진 머리다(`--fix` 가 둘째 머리를 넣지 않게)"
+        try:
+            write_header(unclosed, sample)
+            raise AssertionError("닫히지 않은 머리 앞에 머리를 쓰지 않는다")
+        except ValueError:
+            pass
         assert not is_guid(sample.upper()) and not is_guid("0" * GUID_LENGTH) and not is_guid(sample[:-1])
         assert parse_meta(make_meta_text("a/b/hit.ogg", sample)) == (sample, "hit.ogg", (), (), ())
         overrides = (("animationCodec", "raw"), ("generateMips", "false"))
@@ -202,14 +209,14 @@ class ReferencePart(RulePart):
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
                                                  for reference in extract_references(path, text, config) + find_opened_folder_references(path, text)],
-                             map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path),
+                             map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
                              contribute=lambda _, list_row: [row[4] for row in list_row if row[1] not in config.list_write_target_field], **options)
 
         # 설정 파일 — 뽑은 패턴과 선언 밖 경로 모양 칸은 색인에 두고, 패턴 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
         list_config_file = sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})
         map_config = open_facts(self.root, "assets-config", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), extract_config_patterns.__code__.co_filename],
                                 list_config_file, lambda path, text: [extract_config_patterns(path, text, config), find_undeclared_path_values(path, text, config)],
-                                map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path),
+                                map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
                                 want=list_config_file, shard_of=lambda _: "config").map_fact   # 늘 함께 묻는 몇십 파일이라 한 조각
         list_problem = (collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
                         + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}))

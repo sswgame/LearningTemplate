@@ -26,6 +26,7 @@ from pathlib import Path
 
 from common.exit_code import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
+from assets.asset_guid import CONTENT_FOLDER
 
 HEADER = re.compile(r'<\?asset guid="[0-9a-f]+"\?>\n')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -239,6 +240,9 @@ def _escape_po(text: str) -> str:
 def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
     """`makePortableObject` 다음 `PortableObjectFile::toText`."""
     list_part = [f'msgid ""\nmsgstr ""\n"Language: {_escape_po(culture)}\\n"\n"X-Localization-Project: {_escape_po(project_name)}\\n"\n', PO_HEADER]
+    map_previous: dict[str, str] = {}   # 번역 → 그 번역을 가진 원문 가운데 정렬 첫 것. 오래된 줄마다 메모리 전체를 정렬하면 줄 수 × 메모리 크기였다
+    for memory_source, text in sorted(map_memory.items()):
+        map_previous.setdefault(text, memory_source)
     for key, source in sorted(map_source.items()):
         list_part.append("\n")
         row = map_translation.get(key)
@@ -251,7 +255,7 @@ def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], 
         if row is not None and not is_current(row, source):
             list_part.append("#, fuzzy\n")
             stale = not row.review   # 이전 원문(`#|`)은 오래된 번역에만 단다
-            previous = next((memory_source for memory_source, text in sorted(map_memory.items()) if text == row.text), "") if stale else ""
+            previous = map_previous.get(row.text, "") if stale else ""
             list_part += [f'#| msgid "{_escape_po(previous)}"\n'] if previous else []
         list_part.append(f'msgctxt "{_escape_po(key)}"\nmsgid "{_escape_po(source.source)}"\nmsgstr "{_escape_po(row.text if row else "")}"\n')
     return "".join(list_part)
@@ -308,7 +312,7 @@ class RewriteLocalizationCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
-        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted((context.root / "Content").rglob("*.locproject.xml"))
+        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted((context.root / CONTENT_FOLDER).rglob("*.locproject.xml"))
         map_changed = find_changed_files(list_project)
         for path in sorted(map_changed):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")

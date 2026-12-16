@@ -43,7 +43,7 @@ class ImportAssetsTest(unittest.TestCase):
             def answer(_question: str) -> bool:
                 raise AssertionError("터미널이 아니면 묻지 않는다")
 
-            self.assertEqual(import_with_question(run_import, False, answer), ExitCode.FAILURE)
+            self.assertEqual(import_with_question(run_import, False, Path(folder), answer), ExitCode.FAILURE)
             self.assertEqual(len(list_call), 1)
             self.assertTrue(target.is_file())
 
@@ -55,7 +55,7 @@ class ImportAssetsTest(unittest.TestCase):
             for path in (target, meta, other):
                 path.write_text("hand", encoding="utf-8")
             list_result = [(ExitCode.FAILURE, [str(target)]), (ExitCode.PASSED, [])]
-            self.assertEqual(import_with_question(lambda: list_result.pop(0), True, lambda _question: True), ExitCode.PASSED)
+            self.assertEqual(import_with_question(lambda: list_result.pop(0), True, Path(folder), lambda _question: True), ExitCode.PASSED)
             self.assertFalse(target.exists())
             self.assertFalse(meta.exists())
             self.assertTrue(other.is_file())
@@ -65,8 +65,27 @@ class ImportAssetsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "hand.out"
             target.write_text("hand", encoding="utf-8")
-            self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, [str(target)]), True, lambda _question: False), ExitCode.FAILURE)
+            self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, [str(target)]), True, Path(folder), lambda _question: False), ExitCode.FAILURE)
             self.assertTrue(target.is_file())
+
+    def test_targets_outside_the_content_root_are_never_removed(self) -> None:
+        """로그가 적은 대상이 콘텐츠 뿌리 밖(`..` 로 벗어난 경로 · 뿌리 자신 · 폴더)이면 묻지도 지우지도 않고 진다. 하나라도 밖이면 안쪽 대상도 지우지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "Content"
+            (root / "sub").mkdir(parents=True)
+            inside = root / "hand.out"
+            outside = Path(folder) / "outside.out"
+            for path in (inside, outside):
+                path.write_text("hand", encoding="utf-8")
+            escaped = str(root / ".." / "outside.out")
+
+            def answer(_question: str) -> bool:
+                raise AssertionError("밖의 대상이 있으면 묻지 않는다")
+
+            for list_target in ([str(inside), escaped], [str(outside)], [str(root)], [str(root / "sub")]):
+                with self.subTest(list_target=list_target):
+                    self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, list_target), True, root, answer), ExitCode.FAILURE)
+                    self.assertTrue(inside.is_file() and outside.is_file())
 
 
 if __name__ == "__main__":
