@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
@@ -226,6 +227,21 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
 }
 
 /**
+ * @brief [NetEmulationTest] 칸의 범위를 넘는 덮어쓰기(int32 바이트를 넘는 회선 속도 · 무한 · 나노초를 넘는 지연)는 거절한다
+ * @details 고치기 전에는 3000000 KB/s 를 int32 로 바꿔(정의되지 않은 동작) 받아들였고 `inf` 도 0 이상이라 통과했다.
+ */
+SW_TEST_CASE( NetEmulationTest, OverridesOutOfRangeAreRefused )
+{
+    const NetEmulationConditions base;
+    SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "bandwidthKBps=3000000", base ).has_value() );
+    SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "latency=inf", base ).has_value() );
+    SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "jitter=1e30", base ).has_value() );
+    const expected<NetEmulationConditions> fastest = NetEmulationConditions::parseOverrides( "bandwidthKBps=2097151", base ); // int32 안의 가장 큰 KB/s
+    SW_REQUIRE_TRUE( fastest.has_value() );
+    SW_EXPECT_EQUAL( fastest->_bandwidthBytesPerSecond, 2097151 * 1024 );
+}
+
+/**
  * @brief [NetEmulationTest] 덮어쓰기 글을 만들어 다시 읽으면 같은 조건이다 — 에디터 회선 조절이 보내는 글과 개발 명령이 읽는 글이 한 정의를 쓴다
  */
 SW_TEST_CASE( NetEmulationTest, OverrideTextRoundTrips )
@@ -368,6 +384,43 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     }
     SW_EXPECT_TRUE( 400 <= receivedCount && receivedCount <= 600 ); // 50 % ± 10 %
     SW_EXPECT_EQUAL( static_cast<uint64>( kPacketCount - receivedCount ), receiver.getStats()._incomingDroppedCount );
+}
+
+/**
+ * @brief [NetEmulationBenchTest] 받는 쪽 조건으로 늦춘 데이터그램 N 개를 비우는 비용입니다(받기마다 줄 전체를 훑고 가운데를 지운다 — 감사 072-16 의 O(n²) 후보). 값을 로그(`NetEmulationBenchTest.IncomingReceiveCost`)로 남긴다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetEmulationBenchTest.*` 5 번, 중앙값. N 이 두 배가 될 때 비용이 네 배에 가까우면 줄을 시각 순 힙으로 바꿀 근거다.
+ *          개발 흉내(에디터 회선 조절 · 시험)만 쓰는 길이라 측정 전에는 고치지 않는다.
+ */
+SW_TEST_CASE( NetEmulationBenchTest, IncomingReceiveCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    for ( const int32 packetCount : { 500, 1000, 2000, 4000 } )
+    {
+        NetEmulationTestLink   link;
+        NetEmulationTransport  receiver{ link._pReceiver, 31u };
+        NetEmulationConditions incoming;
+        incoming._latency = Duration::fromMilliseconds( 50 );
+        incoming._jitter  = Duration::fromMilliseconds( 40 ); // 순서가 섞여 줄의 가운데에서 꺼낸다
+        receiver.setIncomingConditions( incoming );
+        for ( int32 number = 0; number < packetCount; ++number )
+        {
+            SW_REQUIRE_TRUE( link.sendNumbered( number ) );
+        }
+        link._sender.update( kStart );
+        link._network.deliverInFlight();
+        receiver.update( kStart );
+        NetAddress   from{};
+        SecretBuffer buffer;
+        SW_EXPECT_FALSE( receiver.receive( from, buffer ) ); // 모두 받아 줄에 세운다
+        receiver.update( kStart + Duration::fromSeconds( 1 ) );
+        const Stopwatch receiveWatch;
+        int32           receivedCount = 0;
+        while ( receiver.receive( from, buffer ) )
+        {
+            ++receivedCount;
+        }
+        SW_LOG_INFO_ID( "NetEmulationBenchTest.IncomingReceiveCost", "NetEmulationTransport 받는 줄 비우기: 데이터그램 %# 개에 %# ns", packetCount, receiveWatch.getElapsed().toNanoseconds() );
+        SW_EXPECT_EQUAL( packetCount, receivedCount );
+    }
 }
 
 /**
