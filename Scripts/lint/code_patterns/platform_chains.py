@@ -57,6 +57,9 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
             continue
         keyword = match.group(1)
         condition = match.group(2).split("//")[0].strip()
+        # `#ifdef X` · `#ifndef X` 는 `#if defined( X )` · `#if !defined( X )` 와 같은 사슬이다 — 맨 이름 그대로 두면 두 규칙 모두 빠져나간다
+        if keyword in ("ifdef", "ifndef"):
+            condition = f"{'!' if keyword == 'ifndef' else ''}defined( {condition} )"
         if keyword in ("if", "ifdef", "ifndef", "elif") and NEGATED.search(condition):
             list_problem.append(f"{path}:{line_number}: `!defined( SW_PLATFORM_* )` 는 새 플랫폼까지 삼킨다 — SW_PLATFORM_POSIX 나 플랫폼을 이름으로 적는다")
         if keyword in ("if", "ifdef", "ifndef"):
@@ -226,6 +229,10 @@ class PlatformChainsPart(RulePart):
         assert len(find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#else\nint b;\n#endif\n")) == 1, "#else 몸"
         assert len(find_problems_in_text("Source/a.cpp", "#if defined( SW_PLATFORM_WINDOWS )\nint a;\n#elif defined( SW_PLATFORM_LINUX )\nint b;\n#endif\n")) == 1, "#else 없음"
         assert len(find_problems_in_text("Source/a.cpp", "#if !defined( SW_PLATFORM_WINDOWS )\nint a;\n#endif\n")) == 1, "부정"
+        assert len(find_problems_in_text("Source/a.cpp", "#ifndef SW_PLATFORM_WINDOWS\nint a;\n#endif\n")) == 1, "#ifndef 부정"
+        assert len(find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#else\nint b;\n#endif\n")) == 1, "#ifdef 의 #else 몸"
+        assert find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#elif defined( SW_PLATFORM_POSIX )\nint b;\n" + error) == [], "#ifdef 허용 모양"
+        assert find_problems_in_text("Source/a.cpp", "#ifndef SW_ENGINE_A_H\n#define SW_ENGINE_A_H\n#endif\n") == [], "플랫폼 밖 #ifndef(include 가드)"
         assert is_exempt("Source/Editor/a.cpp", table, folders) and is_exempt("Source/Engine/Linux/a.cpp", table, folders) and not is_exempt("Source/Engine/a.cpp", table, folders), "예외 폴더"
         fatal = 'else()\n\tmessage(FATAL_ERROR "x")\nendif()\n'
         clean_cmake = (
