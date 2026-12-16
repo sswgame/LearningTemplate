@@ -5649,6 +5649,11 @@
 				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAudioEvents.StopEditingUnsaved" source="The library copy has unsaved changes. Stop editing anyway?">
+			<origins>
+				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAudioEvents.TabPlaying" source="Playing">
 			<origins>
 				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
