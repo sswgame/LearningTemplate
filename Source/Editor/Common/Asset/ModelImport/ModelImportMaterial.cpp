@@ -331,12 +331,16 @@ namespace sw::editor
             return true;
         if ( result._listPBRMaterial.empty() == false )
         {
+            string templateText;
+            string templatePath;
+            if ( readPBRTemplate( sourcePath, templateText, templatePath ) == false )
+                return false;
             unordered_set<string> uniqueWrittenStem; // 구간마다 쓴 목록을 훑지 않는다
             for ( const ModelImportSection& section : result._listSection )
             {
                 if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourcePath, sideFolder ) == false )
                     return false;
             }
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
@@ -374,7 +378,7 @@ namespace sw::editor
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
-            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, pDefaultAssets->_toonMaterialTemplate );
+            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
             if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourcePath, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
@@ -497,10 +501,25 @@ namespace sw::editor
         const ModelImportPBRMaterial& pbr = result._pbrMaterial;
         if ( pbr._bPresent == SW_FALSE )
             return true;
-        return writePBRMaterialFile( assetPaths, pbr, pbr._name, sourcePath, sideFolder );
+        string templateText;
+        string templatePath;
+        return readPBRTemplate( sourcePath, templateText, templatePath ) && writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourcePath, sideFolder );
     }
 
-    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath )
+    {
+        const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
+        if ( pDefaultAssets == nullptr || AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, outTemplateText ) == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate", "glTF '%#': the PBR material template could not be read", sourcePath.str() );
+            return false;
+        }
+        outTemplatePath = string( pDefaultAssets->_pbrMaterialTemplate.get() );
+        return true;
+    }
+
+    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
+                                                    const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
         if ( rawTextureFolder.empty() )
@@ -532,13 +551,6 @@ namespace sw::editor
         if ( bSourcesWritten == false )
             return false;
 
-        const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
-        string                                templateText;
-        if ( pDefaultAssets == nullptr || AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, templateText ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate", "glTF '%#': the PBR material template could not be read", sourcePath.str() );
-            return false;
-        }
         XMLDocument   document;
         const bool    bParsed    = document.parse( templateText );
         const XMLNode root       = bParsed ? document.getRoot( "MaterialDef" ) : XMLNode{};
@@ -586,7 +598,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#.material", fileStem );
         const AbsolutePath materialPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
-        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, pDefaultAssets->_pbrMaterialTemplate.get(), fileStem, sourcePath, sideFolder ) == false )
+        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourcePath, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;

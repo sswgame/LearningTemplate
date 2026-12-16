@@ -463,14 +463,8 @@ namespace sw::editor
         return XMLNode{};
     }
 
-    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const DataPath& toonTemplate )
+    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText )
     {
-        string templateText;
-        if ( AssetIO::readTextAsset( AssetID{ toonTemplate.get() }, templateText ) == false )
-        {
-            SW_LOG_ERROR_ID( "VrmMaterialImporter.ToonMaterialTemplateCould", "Toon material template '%#' could not be read", toonTemplate.c_str() );
-            return {};
-        }
         XMLDocument document;
         if ( document.parse( templateText ) == false )
             return {};

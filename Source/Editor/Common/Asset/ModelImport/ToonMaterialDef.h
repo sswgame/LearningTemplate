@@ -101,11 +101,11 @@ namespace sw::editor
         [[nodiscard]] static expected<ToonMaterialDef> readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutListIgnored );
 
         /**
-         * @brief 엔진 툰 머티리얼을 템플릿으로 @p desc 의 값을 넣은 `.material` 문자열을 만듭니다. 템플릿을 읽지 못하거나 템플릿에 쓸 프로퍼티가 없으면 빈 문자열입니다.
+         * @brief 엔진 툰 머티리얼을 템플릿으로 @p desc 의 값을 넣은 `.material` 문자열을 만듭니다. 템플릿을 파싱하지 못하거나 템플릿에 쓸 프로퍼티가 없으면 빈 문자열입니다.
          * @param listTexturePath glTF 텍스처 번호에서 에셋 경로(DDS)로의 대응입니다. 비어 있는 항목은 그 텍스처가 없는 것으로 씁니다.
-         * @param toonTemplate 툰 머티리얼 템플릿의 경로입니다 — 원본은 엔진 기본 에셋 표(`EngineDefaultAssets::_toonMaterialTemplate`). 워커에서도 부르므로 서비스를 찾지 않고 호출한 쪽이 넘긴다.
+         * @param templateText 툰 머티리얼 템플릿의 글입니다(`EngineDefaultAssets::_toonMaterialTemplate`). 부르는 쪽이 모델마다 한 번 읽어 머티리얼마다 넘긴다 — 머티리얼마다 읽으면 같은 파일을 머티리얼 수만큼 연다.
          */
-        static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, const DataPath& toonTemplate );
+        static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText );
         /** @brief 머티리얼 XML `_properties` 에서 그 이름의 항목을 찾습니다. 없으면 무효 노드입니다(툰 · PBR 머티리얼 임포트가 함께 쓴다). */
         static XMLNode findMaterialProperty( const XMLNode& properties, string_view name );
 
