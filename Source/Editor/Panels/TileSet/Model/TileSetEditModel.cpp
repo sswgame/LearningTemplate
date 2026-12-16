@@ -215,6 +215,7 @@ namespace sw::editor
         {
             if ( _brushSelection.eraseFrom( _content._listBrush ) == false )
                 return false;
+            _ruleSelection.clear(); // 규칙 번호는 지운 브러시의 것이다 — 남기면 다음 브러시의 같은 번호 규칙을 고친다
             clampSelection();
             return true;
         } );

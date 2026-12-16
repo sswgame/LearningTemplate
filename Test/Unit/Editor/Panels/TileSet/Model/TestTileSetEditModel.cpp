@@ -110,6 +110,26 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
     SW_EXPECT_TRUE( asset.findBrush( hashed_string( "grass" ) ) == 2u );
 }
 
+// 브러시를 지우면 규칙 고름도 비운다 — 남기면 다음 브러시의 같은 번호 규칙을 고친다.
+SW_TEST_CASE( TileSetEditModelTest, RemovingABrushClearsTheRuleSelection )
+{
+    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
+    TileSetEditModel           model;
+    model.registerDocumentEditRecorder( modelRecorder );
+    SW_REQUIRE_TRUE( Util::load( model ) );
+    for ( int32 brushCount = 0; brushCount < 2; ++brushCount )
+    {
+        model.addBrush( true );
+        SW_REQUIRE_TRUE( model.addRule() ); // 규칙 둘
+    }
+    const int32 removed = static_cast<int32>( model.getContent()._listBrush.size() ) - 2;
+    model.selectBrush( removed );
+    model.selectRule( 1 );
+    SW_REQUIRE_TRUE( model.getSelectedRule().has_value() );
+    SW_REQUIRE_TRUE( model.removeSelectedBrush() );
+    SW_EXPECT_FALSE( model.getSelectedRule().has_value() );
+}
+
 // 규칙 타일의 마지막 규칙은 지우지 않는다(규칙 없는 규칙 타일은 로드 오류). 격자를 줄여 셀이 밖으로 나가면 위반으로 보이고 저장하지 않는다.
 SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
 {

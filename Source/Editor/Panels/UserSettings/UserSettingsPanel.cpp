@@ -119,14 +119,20 @@ namespace sw::editor
                 EditorAutomationMarks::record( "userSettings.apply" );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                {
                     userSettings.revertPending();
+                    _lastRejectedCount = 0; // 거절 수는 지난 Apply 의 것이다 — 되돌린 뒤에 남기면 지금 값이 거절된 것처럼 보인다
+                }
                 EditorAutomationMarks::record( "userSettings.revert" );
             }
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isIn( listCategory.size() ) )
+            {
                 userSettings.resetCategoryToDefaults( listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
+                _lastRejectedCount = 0;
+            }
             EditorAutomationMarks::record( "userSettings.resetTab" );
 
             if ( userSettings.isRestartRequired() )
