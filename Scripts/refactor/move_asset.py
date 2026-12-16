@@ -422,6 +422,10 @@ class MoveAssetCommand(Command):
         root = context.root
         list_pair = list_companion_pairs(root, list_pair, args.resume)
         config = load_config(root)
+        problem = find_pairs_problem(root, config, list_pair, args.resume)
+        if problem is not None:
+            print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
+            return ExitCode.USAGE_ERROR
         for old_id, new_id in list_pair:
             exit_code = move_one(root, config, old_id, new_id, args.dry_run, args.resume)
             if exit_code != ExitCode.PASSED:
@@ -438,38 +442,75 @@ class MoveAssetCommand(Command):
         return ExitCode.PASSED
 
 
-def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run: bool, resume: bool) -> ExitCode:
-    """한 쌍을 옮기고 참조 · 이름 · 옛 경로 표를 고칩니다(끊어진 참조 검사는 부르는 쪽이 끝에 한 번). 옮길 수 없으면 까닭을 찍고 USAGE_ERROR."""
+def read_scenario_rename(root: Path, old_id: str, new_id: str, moved_path: str, is_folder: bool) -> ScenarioRename | None:
+    """두 id 가 시나리오 파일일 때만 그 글을 읽어 이름 바꿈을 짓는다(다른 에셋 — 큰 그림 · 소리 — 은 읽지 않는다)."""
+    if is_folder or not old_id.endswith(SCENARIO_SUFFIX) or not new_id.endswith(SCENARIO_SUFFIX):
+        return None
+    return get_scenario_rename(old_id, new_id, (root / moved_path).read_bytes().decode("utf-8", "surrogateescape"))
+
+
+def find_move_problem(root: Path, config: FieldConfig, old_id: str, new_id: str, resume: bool) -> str | None:
+    """한 쌍을 옮길 수 없는 까닭(옮길 수 있으면 None). 디스크를 읽기만 한다 — 여러 쌍이면 부르는 쪽이 하나라도 옮기기 전에 모든 쌍에 부른다."""
     old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
     if not set(new_id) <= NAME_CHARACTERS:
-        print(f"[move-asset] '{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다")
-        return ExitCode.USAGE_ERROR
+        return f"'{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다"
     moved_path = new_path if resume else old_path   # 다시 돌기면 옮긴 자리가 있고 옛 자리가 없어야 한다
     if not (root / moved_path).exists() or (resume and (root / old_path).exists()):
-        print(f"[move-asset] '{moved_path}' 가 없습니다" + (f"(또는 옛 자리 '{old_path}' 가 아직 있습니다)" if resume else "") + " — 아무것도 바꾸지 않았습니다")
-        return ExitCode.USAGE_ERROR
+        return f"'{moved_path}' 가 없습니다" + (f"(또는 옛 자리 '{old_path}' 가 아직 있습니다)" if resume else "")
     if not resume and ((root / new_path).exists() or (root / (new_path + META_EXTENSION)).exists()):
-        print(f"[move-asset] '{new_path}'(또는 그 .meta)가 이미 있습니다 — 아무것도 옮기지 않았습니다")
+        return f"'{new_path}'(또는 그 .meta)가 이미 있습니다"
+    is_folder = (root / moved_path).is_dir()
+    # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
+    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
+    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
+        return f"'{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다"
+    scenario = read_scenario_rename(root, old_id, new_id, moved_path, is_folder)
+    if scenario is not None:
+        try:   # 시나리오의 골든은 옮기기 전에 고른다 — 메타가 시나리오를 선언하지 않았으면 옮기지 않는다
+            list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario, lambda golden: read_golden_scenario_id(root, golden))
+        except ValueError as problem:   # GoldenMetaError 포함
+            return str(problem)
+    return None
+
+
+def find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
+    """여러 쌍을 하나라도 옮기기 전에 모두 본다 — 뒤 쌍이 멈추면 앞 쌍만 옮긴 채 남았다. 앞 쌍이 만드는 자리(체인 `a→b`, `b→c`)는 그 차례에 `move_one` 이 본다."""
+    list_new = [new_id for _, new_id in list_pair]
+    duplicate = next((new_id for index, new_id in enumerate(list_new) if new_id in list_new[:index]), None)
+    if duplicate is not None:
+        return f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다"
+    for index, (old_id, new_id) in enumerate(list_pair):
+        if any(old_id == earlier or old_id.startswith(earlier + "/") for earlier in list_new[:index]):
+            # 옛 자리는 앞 쌍이 만든다 — 새 자리만 지금 본다
+            new_path = make_source_disk_path(new_id)
+            if not set(new_id) <= NAME_CHARACTERS:
+                return f"'{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다"
+            if not resume and ((root / new_path).exists() or (root / (new_path + META_EXTENSION)).exists()):
+                return f"'{new_path}'(또는 그 .meta)가 이미 있습니다"
+            continue
+        problem = find_move_problem(root, config, old_id, new_id, resume)
+        if problem is not None:
+            return problem
+    return None
+
+
+def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run: bool, resume: bool) -> ExitCode:
+    """한 쌍을 옮기고 참조 · 이름 · 옛 경로 표를 고칩니다(끊어진 참조 검사는 부르는 쪽이 끝에 한 번). 옮길 수 없으면 까닭을 찍고 USAGE_ERROR."""
+    problem = find_move_problem(root, config, old_id, new_id, resume)
+    if problem is not None:
+        print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
         return ExitCode.USAGE_ERROR
+    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
+    moved_path = new_path if resume else old_path
     is_folder = (root / moved_path).is_dir()
     list_rule = make_rules(old_id, new_id, is_folder, config)
     rename = get_pack_rename(old_id, new_id)
     absorb = get_pack_absorb(old_id, new_id)
-    scenario = None if is_folder else get_scenario_rename(old_id, new_id, (root / moved_path).read_bytes().decode("utf-8", "surrogateescape"))
-    # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
-    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
-    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
-        print(f"[move-asset] '{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
-        return ExitCode.USAGE_ERROR
-    # 시나리오의 골든은 옮기기 전에 고른다 — 메타가 시나리오를 선언하지 않았으면 아무것도 옮기지 않고 멈춘다.
+    scenario = read_scenario_rename(root, old_id, new_id, moved_path, is_folder)
     list_scenario_golden: list[tuple[str, str]] = []
-    if scenario is not None:
-        try:
-            list_scenario_golden = list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario,
-                                                                lambda golden: read_golden_scenario_id(root, golden))
-        except ValueError as problem:   # GoldenMetaError 포함
-            print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
-            return ExitCode.USAGE_ERROR
+    if scenario is not None:   # find_move_problem 이 이미 고를 수 있음을 보았다
+        list_scenario_golden = list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario,
+                                                            lambda golden: read_golden_scenario_id(root, golden))
 
     if not dry_run and not resume:
         git_move(root, old_path, new_path)

@@ -89,6 +89,12 @@ class RenameRuleTest(unittest.TestCase):
                                  "other", "position", "pSource", "pDestination"}
         assert not names & parameters_and_locals, names & parameters_and_locals
 
+    def test_python_literal_spans_follow_tokenize_lines(self) -> None:
+        """폼 피드 · 줄 구분 문자(\\x0c · \\u2028)가 든 파이썬 글에서도 리터럴 구간이 그 리터럴 자리다(splitlines 로 줄 머리를 세면 뒤 줄이 밀렸다)."""
+        for text in ('x = 1\x0c\ny = "OldName"\n', 'x = "a b"\ny = "OldName"\n'):
+            spans = rename_symbol.find_literal_spans(Path("a.py"), text)
+            self.assertIn('"OldName"', [text[begin:end] for begin, end in spans], repr(text))
+
     def test_marked_lines_stay(self) -> None:
         """표지 줄은 지키고 나머지 줄은 바꾸는지 본다."""
         rename = lambda part: part.replace("OldName", "NewName")  # noqa: E731

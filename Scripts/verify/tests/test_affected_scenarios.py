@@ -7,11 +7,14 @@ affected_scenarios 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 �
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from verify import affected_scenarios  # noqa: E402
 from verify.affected_scenarios import Reach, collect_references, find_asset_reach, find_source_reach, map_meta_identities, resolve_token, select_reached  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
@@ -60,6 +63,18 @@ class ScenarioReachTest(unittest.TestCase):
                        'FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;'):
             self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("game/g/automation/idle.scenario.xml",)], source)
         self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario), [])
+
+    def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
+        """반사 감시 값은 헤더에 있다 — 바뀐 헤더도 소스로 읽는다(.cpp 만 읽으면 그 시나리오를 고르지 않았다)."""
+        map_scenario = {path: text for path, text in TEXT.items() if path.endswith(".scenario.xml")}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            header = root / "Source" / "Game" / "Probe.h"
+            header.parent.mkdir(parents=True)
+            header.write_text('FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;\n', encoding="utf-8")
+            with mock.patch.object(affected_scenarios, "read_reference_map", return_value=(map_scenario, {})):
+                list_reach = affected_scenarios.read_reach(root, ["Source/Game/Probe.h"], [])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("game/g/automation/idle.scenario.xml",))])
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
         wide = Reach("engine/shaders/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
