@@ -201,6 +201,13 @@ namespace sw
         disconnect();
     }
 
+    optional<NetAddress> DebugChannelClient::parseLoopbackAddress( string_view address )
+    {
+        NetAddress remote;
+        const bool bLoopback = NetAddress::parse( address, 0, remote ) && remote.isValid() && remote.isLoopback();
+        return bLoopback ? optional<NetAddress>{ remote } : nullopt;
+    }
+
     bool DebugChannelClient::connect( const NetAddress& remote, string_view token, Duration timeout )
     {
         disconnect();

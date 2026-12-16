@@ -78,6 +78,8 @@ namespace sw::editor
         const string&               getSelectedName() const { return _selectedName; }
         const string&               getDumpText() const { return _dumpText; }
         const string&               getLastError() const { return _lastError; }
+        /** @brief 위 값(하이어라키 · 결과 줄 · 고름 · 덤프 · 오류 · 주소)이 바뀔 때마다 오르는 번호입니다. 같으면 창이 값을 다시 베끼지 않는다. 연결 여부는 채널이 따로 바꾸므로 들지 않는다. */
+        uint64 getRevision() const { return _revision; }
 
         /** @brief 채널 `help` 답에서 명령 이름(사용법의 첫 낱말)을 뽑아 이름 순으로 담습니다. 서버 루프 명령(`pause` · `resume` · `step`)과 `get` · `set` · `help` 도 넣습니다. */
         static void parseCommandNames( string_view helpBody, vector<string>& outListName );
@@ -96,5 +98,6 @@ namespace sw::editor
         string                         _dumpText;
         string                         _lastError;
         NetAddress                     _remoteAddress;
+        uint64                         _revision; ///< 값이 바뀐 수(`getRevision`)
     };
 } // namespace sw::editor

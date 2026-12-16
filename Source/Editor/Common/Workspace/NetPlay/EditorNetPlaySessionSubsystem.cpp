@@ -231,6 +231,7 @@ namespace sw::editor
         , _listStoppingProcess{}
         , _pStopJob{ make_unique<EditorNetPlayStopJob>() }
         , _listLogLine{}
+        , _logSerial{ 0 }
         , _traceFolder{}
         , _mergedTracePath{}
         , _debugChannelToken{}
@@ -498,6 +499,7 @@ namespace sw::editor
         ++_sessionSerial; // 고정 포트로 다시 선 세션도 다른 세션이다(`getSessionSerial`)
         _activePlayParams = playParams;
         _listLogLine.clear();
+        ++_logSerial;
         _mergedTracePath      = {};
         _bMergedTraceUnopened = SW_FALSE;
         _traceFolder          = {};
@@ -701,6 +703,7 @@ namespace sw::editor
                 ++child._status._emulationReportCount;
             child._status._lastLine = line;
             _listLogLine.push_back( EditorNetPlayLogLine{ std::move( line ), processIndex } );
+            ++_logSerial;
         }
     }
 

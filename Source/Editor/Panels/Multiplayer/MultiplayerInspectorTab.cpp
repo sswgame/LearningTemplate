@@ -5,6 +5,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerInspectorViewModel.h"
@@ -82,6 +83,8 @@ namespace sw::editor
         void drawConnection( const MultiplayerSessionViewState& session );
         /** @brief 하이어라키 표와 고른 오브젝트의 값입니다. */
         void drawTreeAndValues( float32 height );
+        /** @brief 하이어라키 표의 한 줄입니다. 눌러 고른 이름을 @p inoutPickedName 에 둡니다(값은 표를 닫은 뒤 묻는다). */
+        void drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName );
         /** @brief 입력줄 결과와 입력줄입니다. */
         void drawConsole();
 
@@ -157,25 +160,13 @@ namespace sw::editor
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
                                                                                  ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
             {
-                for ( const MultiplayerInspectorObjectRow& row : _viewState._listObjectRow )
+                EditorVirtualList virtualList( static_cast<int32>( _viewState._listObjectRow.size() ) ); // 보이는 줄만 그린다 — 서버 하이어라키는 오브젝트 수천 개다
+                while ( virtualList.step() )
                 {
-                    ImGui::TableNextColumn();
-                    const bool bNamed    = row._bNamed != SW_FALSE;
-                    const bool bSelected = bNamed && row._name == _viewState._selectedName;
+                    for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const EditorIDScope idScope( row._objectID );
-                        {
-                            EditorStyleScope textColor;
-                            if ( row._bActive == SW_FALSE )
-                                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
-                            if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
-                                pickedName = row._name;
-                        }
+                        drawObjectRow( _viewState._listObjectRow[static_cast<size_t>( rowIndex )], pickedName );
                     }
-                    ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( row._parentName.c_str() );
-                    ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( row._components.c_str() );
                 }
             }
             if ( pickedName.empty() == false )
@@ -191,14 +182,37 @@ namespace sw::editor
         }
     }
 
+    void MultiplayerInspectorTab::drawObjectRow( const MultiplayerInspectorObjectRow& row, string& inoutPickedName )
+    {
+        ImGui::TableNextColumn();
+        const bool bNamed    = row._bNamed != SW_FALSE;
+        const bool bSelected = bNamed && row._name == _viewState._selectedName;
+        {
+            const EditorIDScope idScope( row._objectID );
+            EditorStyleScope    textColor;
+            if ( row._bActive == SW_FALSE )
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+            if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
+                inoutPickedName = row._name;
+        }
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted( row._parentName.c_str() );
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted( row._components.c_str() );
+    }
+
     void MultiplayerInspectorTab::drawConsole()
     {
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing();
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorConsole", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
-            for ( const string& line : _viewState._listConsoleLine )
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._listConsoleLine.size() ) );
+            while ( virtualList.step() )
             {
-                ImGui::TextUnformatted( line.c_str() );
+                for ( int32 lineIndex = virtualList.getBegin(); lineIndex < virtualList.getEnd(); ++lineIndex )
+                {
+                    ImGui::TextUnformatted( _viewState._listConsoleLine[static_cast<size_t>( lineIndex )].c_str() );
+                }
             }
             if ( _bScrollConsoleToEnd )
                 ImGui::SetScrollHereY( 1.0f );

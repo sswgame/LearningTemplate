@@ -48,6 +48,7 @@ namespace sw::editor
         EditorNetPlayParams           _playParams{};         ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayParams` 로 돌려준다
         string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
         string                        _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
+        uint64                        _logSerial{ 0 };       ///< 세션 로그 줄이 바뀐 수(`EditorNetPlaySessionSubsystem::getLogSerial`) — 같으면 `gatherLog` 를 다시 부르지 않는다
         uint16                        _port{ 0 };
         uint16                        _debugChannelPort{ 0 }; ///< 전용 서버의 디버그 채널 포트. 채널이 없으면 0
         uint8                         _bRunning{ SW_FALSE };

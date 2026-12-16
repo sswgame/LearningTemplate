@@ -61,12 +61,13 @@ namespace sw::editor
     private:
         MultiplayerSyncViewModel                _viewModel;
         MultiplayerSyncViewState                _viewState;
-        string                                  _arrChannelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
+        string                                  _channelName;                                        ///< 읽을 해시 줄 이름(편집 필드)
         string                                  _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
         fixed_string<constant::buffer::kMax64>  _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
         fixed_string<constant::buffer::kMax128> _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
         string                                  _arrReplayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
         int32                                   _replayStepCount;                                    ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        uint8                                   _bChannelNameLoaded : 1;                             ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
 } // namespace sw::editor
 
@@ -75,12 +76,13 @@ namespace sw::editor
     MultiplayerSyncTab::MultiplayerSyncTab()
         : _viewModel{}
         , _viewState{}
-        , _arrChannelName{}
+        , _channelName{}
         , _arrPath{}
         , _arrAddress{}
         , _arrToken{}
         , _arrReplayPath{}
         , _replayStepCount{ 1 }
+        , _bChannelNameLoaded{ SW_FALSE }
     {
     }
 
@@ -174,11 +176,16 @@ namespace sw::editor
         _viewModel.poll();
         _viewModel.gather( _viewState );
         // 어느 줄의 이력을 읽을지 — 씬 줄(`scene`) 말고 키트가 더한 줄(`destruction` · `rollback`)도 같은 비교를 탄다. 읽는 단추를 누를 때 이 이름을 쓴다.
-        if ( _arrChannelName.empty() )
-            _arrChannelName = _viewState._hashChannel.c_str();
+        // 칸은 처음 한 번만 모델 값으로 채운다 — 비었을 때마다 채우면 지운 칸이 다시 찼다. 이름은 Enter · 칸을 떠날 때 건다(치는 글자마다 걸면 덜 친 이름이 오류 줄을 채웠다).
+        if ( _bChannelNameLoaded == SW_FALSE )
+        {
+            _channelName        = _viewState._hashChannel;
+            _bChannelNameLoaded = SW_TRUE;
+        }
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncChannel" ), "scene | destruction | rollback", _arrChannelName ) )
-            _viewModel.setHashChannel( _arrChannelName.c_str() );
+        const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncChannel" ), "scene | destruction | rollback", _channelName, ImGuiInputTextFlags_EnterReturnsTrue );
+        if ( bEntered || ImGui::IsItemDeactivatedAfterEdit() )
+            _viewModel.setHashChannel( _channelName.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncChannel" ) );
         for ( int32 sourceIndex = 0; sourceIndex < MultiplayerSyncViewModel::kSourceCount; ++sourceIndex )
         {

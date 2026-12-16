@@ -3,6 +3,7 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerInspectorViewModel.h"
 
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -11,6 +12,8 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
+
+#include "Engine/Observability/DebugChannel.h"
 
 namespace sw::editor
 {
@@ -90,13 +93,7 @@ namespace sw::editor
                     replyBuilder.appendFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
                     return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
-                string line;
-                for ( const string& argument : listArgument )
-                {
-                    if ( line.empty() == false )
-                        line += ' ';
-                    line += argument;
-                }
+                const string line = StringUtil::join( listArgument, " " );
                 // 결과(오류 포함)는 결과 줄에 남았다. 마지막 줄을 답이나 까닭으로 돌려준다.
                 const bool   bExecuted = inspector.execute( line );
                 const string lastLine  = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
@@ -120,7 +117,12 @@ namespace sw::editor
     void MultiplayerInspectorViewModel::gather( MultiplayerInspectorViewState& outState ) const
     {
         const EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();
-        const vector<SceneTreeRow>&  listRow   = inspector.getObjectRows();
+        outState._bConnected                   = inspector.isConnected() ? SW_TRUE : SW_FALSE; // 채널이 끊으면 검사기 값과 따로 바뀐다
+        // 하이어라키 · 결과 줄은 검사기가 바꿨을 때만 베낀다 — 프레임마다 오브젝트 수만큼 글을 베꼈다.
+        if ( outState._revision.has_value() && *outState._revision == inspector.getRevision() )
+            return;
+        outState._revision                  = inspector.getRevision();
+        const vector<SceneTreeRow>& listRow = inspector.getObjectRows();
         outState._listObjectRow.resize( listRow.size() );
         for ( size_t index = 0; index < listRow.size(); ++index )
         {
@@ -139,7 +141,6 @@ namespace sw::editor
         outState._selectedName    = inspector.getSelectedName();
         outState._dumpText        = inspector.getDumpText();
         outState._lastError       = inspector.getLastError();
-        outState._bConnected      = inspector.isConnected() ? SW_TRUE : SW_FALSE;
     }
 
     void MultiplayerInspectorViewModel::connectToSession()
@@ -158,14 +159,12 @@ namespace sw::editor
 
     void MultiplayerInspectorViewModel::attachByAddress( string_view address, string_view token )
     {
-        EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();
-        NetAddress             remote;
-        // 채널은 루프백에만 묶이므로 다른 주소는 붙기 전에 거절한다.
-        const bool bLoopback = NetAddress::parse( address, 0, remote ) && remote.isValid() && remote.isLoopback();
-        if ( bLoopback == false )
+        EditorRemoteInspector&     inspector = MultiplayerInspectorViewModelInternal::getInspector();
+        const optional<NetAddress> remote    = DebugChannelClient::parseLoopbackAddress( address ); // 채널은 루프백에만 묶이므로 다른 주소는 붙기 전에 거절한다
+        if ( remote.has_value() == false )
             SW_LOG_WARNING_ID( "MultiplayerInspector.InspectorAttachesOnlyPort", "Inspector attaches only to 127.0.0.1:<port> - '%#' is not one", string( address ) );
-        else if ( inspector.connect( remote, token ) == false )
-            SW_LOG_WARNING_ID( "MultiplayerInspector.InspectorCouldNotAttach2", "Inspector could not attach to %#: %#", remote.toString(), inspector.getLastError() );
+        else if ( inspector.connect( *remote, token ) == false )
+            SW_LOG_WARNING_ID( "MultiplayerInspector.InspectorCouldNotAttach2", "Inspector could not attach to %#: %#", remote->toString(), inspector.getLastError() );
         else
             MultiplayerInspectorViewModelInternal::refreshTreeOrWarn( inspector );
     }

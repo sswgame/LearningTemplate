@@ -133,13 +133,7 @@ namespace sw::editor
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
             static DevCommandResult runServer( const vector<string>& listArgument )
             {
-                string command;
-                for ( const string& argument : listArgument )
-                {
-                    if ( command.empty() == false )
-                        command += ' ';
-                    command += argument;
-                }
+                const string                   command  = StringUtil::join( listArgument, " " );
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 const bool                     bSent    = pSession != nullptr && pSession->sendServerCommand( command );
                 if ( bSent == false )
@@ -243,6 +237,7 @@ namespace sw::editor
         outState._playParams         = session.getPlayParams();
         outState._selectedPresetName = store.getSelectedPresetName();
         outState._mergedTracePath    = session.getMergedTracePath();
+        outState._logSerial          = session.getLogSerial();
         outState._port               = session.getPort();
         outState._debugChannelPort   = session.getDebugChannelPort();
         outState._bRunning           = session.isRunning() ? SW_TRUE : SW_FALSE;
