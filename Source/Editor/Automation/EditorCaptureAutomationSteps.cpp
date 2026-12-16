@@ -15,6 +15,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -50,6 +51,7 @@ namespace sw::editor
             struct PendingCapture
             {
                 const AutomationStep* _pStep{ nullptr };
+                AbsolutePath          _runFolder{}; ///< 요청한 실행의 산출물 폴더(실행마다 다르다). 단계 주소만으로 찾으면 붙잡는 도중 끝난 실행의 항목을 다음 실행이 같은 주소의 단계로 이어받는다
                 EditorStabilityWait   _stability{}; ///< 먼저 에디터가 멈추기를 기다린다(패널이 "Loading..." 을 그리는 동안 찍지 않는다)
                 bool                  _bStable{ false };
                 uint32                _phaseFrameCount{ 0 };   ///< 정지 뒤 지금 단계(내용 자리 잡기 · 결과 기다리기)에서 붙잡은 프레임 — 정지 대기는 시한이 없어 실행기의 붙잡기 수와 따로 센다
@@ -101,14 +103,14 @@ namespace sw::editor
                 return pStore != nullptr ? &pStore->get<Session>() : nullptr;
             }
 
-            static PendingCapture* findPending( const AutomationStep& step )
+            static PendingCapture* findPending( const IAutomationStepContext& runner, const AutomationStep& step )
             {
                 Session* pSession = findSession();
                 if ( pSession == nullptr )
                     return nullptr;
                 for ( PendingCapture& pending : pSession->_listPending )
                 {
-                    if ( pending._pStep == &step )
+                    if ( pending._pStep == &step && pending._runFolder.isSamePath( runner.getOutputFolder() ) )
                         return &pending;
                 }
                 return nullptr;
@@ -134,10 +136,17 @@ namespace sw::editor
                 Session* const                  pSession = findSession();
                 if ( pCapture == nullptr || pSession == nullptr )
                     return AutomationStepHold::Run; // 단계가 돌며 실패를 적는다
-                PendingCapture* pPending = findPending( step );
+                // 다른 실행의 항목은 붙잡는 도중 끝난 실행이 남긴 것이다 — 그 요청 번호 · 정지 상태를 이어받지 않게 거둔다.
+                const AbsolutePath& runFolder = runner.getOutputFolder();
+                (void)VectorUtil::removeIf( pSession->_listPending, [&runFolder]( const PendingCapture& pending )
+                { return pending._runFolder.isSamePath( runFolder ) == false; } );
+                PendingCapture* pPending = findPending( runner, step );
                 if ( pPending == nullptr )
                 {
-                    pSession->_listPending.push_back( PendingCapture{ ._pStep = &step } );
+                    PendingCapture pending{};
+                    pending._pStep     = &step;
+                    pending._runFolder = runFolder;
+                    pSession->_listPending.push_back( std::move( pending ) );
                     pPending = &pSession->_listPending.back();
                 }
                 if ( pPending->_bStable == false )
@@ -222,7 +231,7 @@ namespace sw::editor
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
-                PendingCapture* const           pPending = findPending( step );
+                PendingCapture* const           pPending = findPending( runner, step );
                 EditorUICaptureResult           result{};
                 const bool                      bHasResult = pCapture != nullptr && pPending != nullptr && pPending->_bRequested && pCapture->findResult( pPending->_ticket, result );
                 if ( pPending != nullptr )
