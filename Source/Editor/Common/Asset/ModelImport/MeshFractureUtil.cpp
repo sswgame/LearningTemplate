@@ -920,7 +920,7 @@ namespace sw::editor
             struct Face
             {
                 uint32 _arrIndex[3];
-                uint8  _bAlive;
+                uint8  _bAlive; ///< `growHull` 이 보이는 면을 걷기 전에 붙이는 표지다. 목록에 남은 면은 모두 살아 있다
             };
 
             /**
@@ -998,8 +998,6 @@ namespace sw::editor
                     vector<uint32> listVisible;
                     for ( uint32 face = 0; face < static_cast<uint32>( inoutListFace.size() ); ++face )
                     {
-                        if ( inoutListFace[face]._bAlive == SW_FALSE )
-                            continue;
                         const float3& a      = listPoint[inoutListFace[face]._arrIndex[0]];
                         const float3  normal = ( listPoint[inoutListFace[face]._arrIndex[1]] - a ).cross( listPoint[inoutListFace[face]._arrIndex[2]] - a );
                         if ( normal.dot( listPoint[point] - a ) > epsilon * normal.getLength() )
@@ -1028,10 +1026,13 @@ namespace sw::editor
                                 listHorizon.emplace_back( from, to );
                         }
                     }
+                    // 보이는 면은 바로 걷는다. 죽은 면을 목록에 남기면 뒤 점마다 지금까지 만든 모든 면을 다시 훑는다. 남은 면의 순서는 그대로다.
                     for ( const uint32 face : listVisible )
                     {
                         inoutListFace[face]._bAlive = SW_FALSE;
                     }
+                    VectorUtil::removeIf( inoutListFace, []( const Face& face )
+                    { return face._bAlive == SW_FALSE; } );
                     for ( const pair<uint32, uint32>& edge : listHorizon )
                     {
                         inoutListFace.push_back( Face{
@@ -1298,8 +1299,7 @@ namespace sw::editor
         MeshFractureInternal::growHull( listPoint, epsilon, listFace );
         for ( const MeshFractureInternal::Face& face : listFace )
         {
-            if ( face._bAlive == SW_TRUE )
-                MeshFractureInternal::addFace( outListVertex, listPoint[face._arrIndex[0]], listPoint[face._arrIndex[1]], listPoint[face._arrIndex[2]] );
+            MeshFractureInternal::addFace( outListVertex, listPoint[face._arrIndex[0]], listPoint[face._arrIndex[1]], listPoint[face._arrIndex[2]] );
         }
     }
 
