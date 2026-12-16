@@ -118,4 +118,21 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     SW_EXPECT_TRUE( pOther->getComponent<WaterBodyComponent>() == nullptr );
 }
 
+/**
+ * @brief [WaterSurfaceCookTest] 긴 강도 길이 방향 샘플 수가 상한(`kMaxRiverSampleCount`) 안이라 삼각형 수가 길이에 따라 끝없이 늘지 않는다
+ * @details 변이: 셀 크기 간격 그대로 뽑으면 20 km 강(셀 1 m, 폭 4 m)이 사각형 8 만 개가 되어 상한 단언이 진다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, LongRiverSampleCountIsBounded )
+{
+    WaterBodyComponent water;
+    water.setShape( WaterBodyShape::River );
+    constexpr float32 kRiverWidth = 4.0f;
+    water.setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 20000.0f, 0.0f, 0.0f } }, kRiverWidth );
+    MeshAssetData surface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
+    const size_t acrossCells  = static_cast<size_t>( kRiverWidth / water.getCellSize() );
+    const size_t maxQuadCount = ( static_cast<size_t>( WaterSurfaceBuilder::kMaxRiverSampleCount ) + 1 ) * acrossCells;
+    SW_EXPECT_TRUE( surface._listIndex.size() <= maxQuadCount * 6 );
+}
+
 SW_TEST_FILE_END()

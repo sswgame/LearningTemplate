@@ -30,6 +30,8 @@ namespace sw
         static constexpr CookerID kCookTransform = CookerID::SceneWaterSurface;
         /** @brief 쿠킹본 옆 구운 수면 메시의 꼬리입니다. */
         static constexpr const utf8* kBakedMeshSuffix = ".water.mesh";
+        /** @brief 강의 길이 방향 샘플 수 상한(점 사이마다 하나씩 더 생길 수 있다)입니다. 넘는 강은 셀 크기보다 넓은 간격으로 뽑는다(호수 격자의 한 변 상한과 같은 까닭). */
+        static constexpr uint32 kMaxRiverSampleCount = 4096;
 
         /**
          * @brief @p water 의 수면을 오너 원점 @p origin 기준 로컬 기하로 @p outData 에 짓습니다(합친 정점 · 인덱스, 탄젠트 포함, 구간 없음).

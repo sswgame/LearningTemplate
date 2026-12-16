@@ -137,10 +137,18 @@ namespace sw
             /** @brief 강 띠 삼각형 정점입니다. 점이 둘 미만이면 비어 있습니다. */
             static void makeRiverVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
-                const float32       cellSize = MathUtil::max( water.getCellSize(), kMinCellSize );
-                const float32       width    = water.getRiverWidth();
+                const float32         cellSize    = MathUtil::max( water.getCellSize(), kMinCellSize );
+                const float32         width       = water.getRiverWidth();
+                const vector<float3>& listPoint   = water.getRiverPoints();
+                float32               totalLength = 0.0f;
+                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
+                {
+                    totalLength += float2{ listPoint[segment + 1]._x - listPoint[segment]._x, listPoint[segment + 1]._z - listPoint[segment]._z }.getLength();
+                }
+                // 길이 방향 샘플 수도 호수 격자처럼 상한을 둔다 — 길이 · 셀 크기는 데이터라 긴 강이 정점 수를 끝없이 키운다. 넘으면 간격을 넓힌다.
+                const float32       spacing = MathUtil::max( cellSize, totalLength / static_cast<float32>( WaterSurfaceBuilder::kMaxRiverSampleCount ) );
                 vector<RiverSample> listSample;
-                resampleRiver( water.getRiverPoints(), cellSize, listSample );
+                resampleRiver( listPoint, spacing, listSample );
                 if ( listSample.size() < 2 )
                     return;
                 const uint32  acrossCells = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( width / cellSize ), 1u, kMaxCellsPerSide );

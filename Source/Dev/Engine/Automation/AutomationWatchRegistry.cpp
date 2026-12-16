@@ -92,7 +92,7 @@ namespace sw
         {
             const string_view name     = pRegistration->_pName;
             const bool        bInGroup = name.size() > group.size() && name.substr( 0, group.size() ) == group && name[group.size()] == '.';
-            // 묶인 컴포넌트 감시 값(`PROPERTY( Watch )`)은 대상이 있어야 읽혀 대상 없는 HUD 줄에서 뺀다
+            // 질의 함수 · 대상 · 키가 있어야 읽히는 감시 값은 대상 없는 HUD 줄에서 뺀다. 묶인 감시 값(`PROPERTY( Watch )` · `FUNCTION( Watch )`)은 대상 없이 씬의 첫 컴포넌트를 읽어 남는다(`ReflectedDevEntrySubsystem` 의 `readWatch`)
             const bool bNeedsQuery = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsTarget || pRegistration->_bNeedsKey;
             const bool bPlainRead  = bNeedsQuery == false && pRegistration->_bWallClock == false;
             if ( bInGroup && bPlainRead )
