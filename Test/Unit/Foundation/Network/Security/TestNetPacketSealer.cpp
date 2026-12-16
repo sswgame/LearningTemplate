@@ -485,6 +485,48 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     SW_EXPECT_EQUAL( 2, authenticator._callCount );
 }
 
+/**
+ * @brief [NetPacketSealerTest] 한 주소의 인증 실패가 몫(몰아서 10 번)을 넘으면 서버는 인증기를 부르지 않고 같은 거절로 답한다
+ * @details 고치기 전에는 주소별 셈이 없어 새 챌린지로 다시 붙을 때마다 인증기(엔드포인트 잠금을 쥔 채 도는 조회)가 불렸다 — 호출 수가 12 가 되어 진다.
+ */
+SW_TEST_CASE( NetPacketSealerTest, AuthenticationFailuresPerAddressAreLimited )
+{
+    constexpr int32 kAttemptCount = 12;
+    SW_EXPECT_LOG( "Net.ServerRefused" ); // 서버가 모든 토큰을 거절하는 시험이라 클라이언트가 거절 경고를 남긴다
+    test::FakeNetSecurityProvider provider;
+    NetPacketSealerTestInternal::enableSessionCrypto( provider );
+    CountingRejectAuthenticator authenticator;
+    NetEndpointDesc             settings;
+    settings._debugHold                      = NetDebugHold::Off;
+    settings._security._mode                 = NetSecurityMode::Encrypted;
+    settings._security._pProvider            = &provider;
+    NetEndpointDesc serverSettings           = settings;
+    serverSettings._security._pAuthenticator = &authenticator;
+    LoopbackNetwork network;
+    NetEndpoint     server;
+    NetEndpoint     client;
+    SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), serverSettings ) );
+    SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5000 ), settings ) );
+    SW_REQUIRE_TRUE( server.listen() );
+    NetConnectCredentials credentials;
+    credentials._arrToken[0] = 0x42;
+    credentials._tokenSize   = 8;
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
+    for ( int32 attempt = 0; attempt < kAttemptCount; ++attempt ) // 12 번 x 20 프레임 = 4 초 — 버킷이 하나 다시 차는 6 초 안이다
+    {
+        SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
+        for ( int32 frame = 0; frame < 20; ++frame )
+        {
+            time += Duration::fromSeconds( 1 ) / 60;
+            client.update( time );
+            server.update( time );
+        }
+        SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Disconnected );
+    }
+    SW_EXPECT_EQUAL( 10, authenticator._callCount );
+    SW_EXPECT_EQUAL( static_cast<uint64>( kAttemptCount ), server.getAuthenticationFailureCount() );
+}
+
 /** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */
 SW_TEST_CASE( NetPacketSealerTest, SessionSecretIsWipedOnDestruction )
 {
