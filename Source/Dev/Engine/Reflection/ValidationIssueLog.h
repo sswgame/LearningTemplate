@@ -4,8 +4,10 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -42,10 +44,15 @@ namespace sw
          * @details 같은 결과로 바꾸거나 없는 출처를 지우면 오르지 않는다(인스펙터 편집이 프레임마다 다시 검증한다).
          */
         uint32 getRevision() const { return _revision.load( std::memory_order_acquire ); }
+        /** @brief 바꾸기 · 지우기가 지금까지 훑은 결과 수입니다(개발 구성만 센다). 출처 하나를 바꿀 때 다른 출처의 결과를 보지 않는지 테스트가 본다. */
+        const DevCounter& getScannedIssueCount() const { return _scannedIssueCount; }
 
     private:
-        mutable mutex                      _mutex;
-        vector<ValidationIssue> _listIssue SW_GUARDED_BY( _mutex );
-        atomic<uint32>                     _revision{ 0 };
+        mutable mutex _mutex;
+        /** @brief 출처마다의 결과입니다. 씬 언로드는 오브젝트마다 `removeSource` 를 부르므로 표 전체를 훑지 않게 출처로 찾는다. */
+        unordered_map<uint64, vector<ValidationIssue>> _mapIssueBySource SW_GUARDED_BY( _mutex );
+        uint32 _issueCount                                               SW_GUARDED_BY( _mutex ){ 0 };
+        atomic<uint32>                                                   _revision{ 0 };
+        DevCounter                                                       _scannedIssueCount;
     };
 } // namespace sw
