@@ -324,7 +324,7 @@ namespace sw
     /**
      * @class AnimationPoseNodeSet
      * @brief 그래프 에셋의 "pose_node" 정의로 포즈 노드를 만들어 가지고, 상태 이름을 재생할 것으로 풉니다.
-     * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름도 클립 풀이로 푼다.
+     * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름은 같은 길로 푼다 — 입력이 다른 포즈 노드면 적은 차례와 무관하게 그것을 먼저 짓는다.
      *          그래프 플레이어에는 클립 풀이 대신 이 표를 건다(`AnimationGraphPlayer::setPlayableSource`).
      */
     class SW_API AnimationPoseNodeSet final : public IAnimationPlayableSource
@@ -337,7 +337,7 @@ namespace sw
 
         /**
          * @brief @p graph 의 포즈 노드를 모두 다시 만듭니다. @p clipSource 는 빌리며, 이 표보다 오래 살아야 합니다.
-         * @return 입력 이름을 클립 풀이에서 찾지 못하면 오류를 남기고 false 입니다(표는 빕니다).
+         * @return 입력 이름을 포즈 노드 · 클립 풀이 어디서도 찾지 못하거나 포즈 노드끼리 순환하면 오류를 남기고 false 입니다(표는 빕니다).
          */
         [[nodiscard]] bool rebuild( const AnimationGraphAsset& graph, const IAnimationPlayableSource& clipSource );
         /** @brief 포즈 노드가 있는 이름이면 그 노드, 아니면 클립 풀이의 결과입니다. */
@@ -350,8 +350,8 @@ namespace sw
         uint32 getNodeCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
-        /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력을 찾지 못하면 오류를 남기고 nullptr 입니다. */
-        unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node, const IAnimationPlayableSource& clipSource ) const;
+        /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
+        unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node ) const;
 
     private:
         /** @brief 상태 이름과 그 포즈 노드입니다. */

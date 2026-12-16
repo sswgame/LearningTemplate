@@ -468,6 +468,33 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 }
 
 /**
+ * @brief [AnimationPoseNodeTest] 포즈 노드의 입력이 뒤에 적은 포즈 노드여도 노드 셋이 짓는다 — 입력이 다 지어진 노드부터 짓고, 서로를 입력으로 삼는 순환은 오류다
+ * @details 변이: `rebuild` 가 적은 차례대로 한 번만 지으면 Outer 의 입력 Inner 를 아직 찾지 못해 노드 셋이 실패한다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, PoseNodeInputCanBeALaterPoseNode )
+{
+    const Util::SingleClipSource clipSource( hashed_string( "Wave" ), 1.0f );
+    AnimationGraphAsset          graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Outer\"><nodes>"
+                                                 "<node id=\"1\" name=\"Outer\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Inner</item></inputs></pose_node></node>"
+                                                 "<node id=\"2\" name=\"Inner\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node>"
+                                                 "</nodes></AnimationGraphAsset>" ) );
+    AnimationPoseNodeSet poseNodes;
+    SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
+    SW_EXPECT_EQUAL( 2u, poseNodes.getNodeCount() );
+    SW_EXPECT_NOT_NULL( poseNodes.findNode( hashed_string( "Outer" ) ) );
+
+    AnimationGraphAsset cycle;
+    SW_REQUIRE_TRUE( cycle.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes>"
+                                                 "<node id=\"1\" name=\"A\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>B</item></inputs></pose_node></node>"
+                                                 "<node id=\"2\" name=\"B\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>A</item></inputs></pose_node></node>"
+                                                 "</nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeInputNot" );
+    SW_EXPECT_FALSE( poseNodes.rebuild( cycle, clipSource ) );
+    SW_EXPECT_EQUAL( 0u, poseNodes.getNodeCount() );
+}
+
+/**
  * @brief [AnimationPoseNodeTest] 그래프의 Montage 상태는 노드 셋의 인스턴스가 섹션 위치를 들고 플레이어 시각을 따라 섹션을 나아간다
  */
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )

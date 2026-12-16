@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/BlendSpace.h"
 
@@ -235,6 +236,29 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
             SW_EXPECT_TRUE( Util::countActive( listWeight ) <= 3u );
             SW_EXPECT_NEAR( 1.0f, Util::sum( listWeight ), 1.0e-5f );
         }
+    }
+}
+
+/**
+ * @brief [BlendSpaceTest] 격자로는 넓이가 있지만 실수 자리로는 한 줄인 삼각형에서도 가중치가 유한하고 합이 1 이다 — 넓이 0 인 삼각형은 건너뛰고 가장 가까운 변으로 섞는다
+ * @details 셋째 표본(5/16384, 5/32768)은 앞 둘을 잇는 직선 위에 정확히 있지만 격자 반올림으로 한 줄에서 벗어나 삼각형 하나가 생긴다.
+ *          변이: `computeTriangleWeights` 의 넓이 0 건너뛰기를 빼면 0 나눗셈으로 직선 위 파라미터의 가중치가 NaN 이 된다.
+ */
+SW_TEST_CASE( BlendSpaceTest, TwoAxisZeroAreaTriangleGivesFiniteWeights )
+{
+    const BlendSpace space = Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f },
+                                              { Util::makeSample( 0.0f, 0.0f, "A" ), Util::makeSample( 1.0f, 0.5f, "B" ), Util::makeSample( 5.0f / 16384.0f, 5.0f / 32768.0f, "C" ) } );
+    SW_REQUIRE_TRUE( space.hasArea() );
+    SW_REQUIRE_TRUE( space.hasCoincidentSamples() == false );
+    vector<float32> listWeight;
+    for ( const float2& parameter : { float2{ 0.5f, 0.25f }, float2{ 0.25f, 0.125f }, float2{ 0.5f, 0.75f } } )
+    {
+        space.computeSampleWeights( parameter, listWeight );
+        for ( const float32 weight : listWeight )
+        {
+            SW_EXPECT_TRUE( MathUtil::isFinite( weight ) );
+        }
+        SW_EXPECT_NEAR( 1.0f, Util::sum( listWeight ), 1.0e-5f );
     }
 }
 
