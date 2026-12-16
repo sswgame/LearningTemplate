@@ -25,12 +25,6 @@ namespace sw
             static constexpr int32 kStatusOK       = 200;
             static constexpr int32 kStatusNotFound = 404;
 
-            /** @brief 목록 이름이 거울 폴더 바로 아래 한 칸이면 true 입니다 — 서버 응답이 거울 밖으로 쓰게 하지 않는다. */
-            static bool isPlainFileName( string_view name )
-            {
-                return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\:" ) == string_view::npos && name.find( '\0' ) == string_view::npos;
-            }
-
             static string_view toText( const vector<uint8>& bytes ) { return string_view{ reinterpret_cast<const char*>( bytes.data() ), bytes.size() }; }
 
             /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
@@ -69,7 +63,7 @@ namespace sw
             return true;
         for ( const string_view component : StringUtil::split( outRelative, "/" ) )
         {
-            if ( FileServeContentSourceInternal::isPlainFileName( component ) == false )
+            if ( PathText::isPlainFileName( component ) == false )
                 return false;
         }
         return true;
@@ -225,7 +219,7 @@ namespace sw
         {
             if ( name.empty() )
                 continue;
-            if ( FileServeContentSourceInternal::isPlainFileName( name ) == false )
+            if ( PathText::isPlainFileName( name ) == false )
             {
                 SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folder.str() );
                 return false;

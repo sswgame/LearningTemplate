@@ -354,7 +354,7 @@ namespace sw
         if ( services._pTypeRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookNotCooked", "Scene cook: '%#' is not cooked - the engine services have no type registry", inoutDoc._name );
-            return 0;
+            return nullopt;
         }
         // 런타임이 읽는 그대로 짓고 쿠킹한다. 씬 오브젝트를 하나씩 따로 읽으면 부모가 문서에서 뒤에 있는 자식이 부모를 찾지 못하고 저장이
         // 그 연결을 지운다(배포본에서 자식이 루트가 된다). 그래서 문서 전체를 `Scene::instantiate`(프리팹 스폰 · 묶음 부착까지 런타임과
@@ -365,7 +365,7 @@ namespace sw
             if ( sceneObject._fileID == 0 )
             {
                 SW_LOG_ERROR_ID( "SceneCooker.SceneCookEntityNo", "Scene cook: entity '%#' of '%#' has no id - nothing is cooked", sceneObject._name, inoutDoc._name );
-                return 0;
+                return nullopt;
             }
         }
 
@@ -373,7 +373,7 @@ namespace sw
         Scene source{ "SceneCooker.Source", services };
         source.setBuildAllDataLayers(); // 끈 레이어의 씬 오브젝트도 굽는다
         if ( source.instantiate( inoutDoc ) == false )
-            return 0;
+            return nullopt; // 짓기가 까닭을 남겼다 — 0 이면 XML 그대로 쓰여 배포본이 그 씬을 열지 못한다
         const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( DevSceneIterationAccess::getKey(), source );
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = missingComponentCount;
@@ -414,7 +414,7 @@ namespace sw
         Scene verify{ "SceneCooker.Verify", services };
         verify.setBuildAllDataLayers();
         if ( verify.instantiate( cooked ) == false )
-            return 0;
+            return nullopt;
         unordered_map<uint64, GameObject*> mapVerifyByFileID;
         verify.collectObjectsByFileID( mapVerifyByFileID );
 
@@ -806,9 +806,10 @@ namespace sw
             PrimitiveRenderFlags _renderFlags;
             vector<string>       _listTransformText; ///< 인스턴스마다 위치 · 회전 · 스케일 글 셋
         };
-        vector<PackGroup>     listGroup;
-        unordered_set<uint64> uniquePackedFileID;
-        string                arrText[kMeshKeyCount];
+        vector<PackGroup>                     listGroup;
+        unordered_map<string, vector<size_t>> mapGroupByMesh; ///< 메시 글 → 그 메시의 묶음 번호(처음 나온 차례). 묶음 찾기가 묶음 수 전체를 돌지 않는다
+        unordered_set<uint64>                 uniquePackedFileID;
+        string                                arrText[kMeshKeyCount];
         for ( const SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
         {
             const bool bAnchorMember   = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
@@ -833,17 +834,26 @@ namespace sw
             const bool bStaticPlainDraw = arrText[kStatic] == "true" && arrText[kCustomData0] == zeroDataText && arrText[kCustomData1] == zeroDataText;
             if ( bStaticPlainDraw == false )
                 continue;
-            const uint64                ownerFileID = bAnchorMember ? node._instanceAnchorFileID : 0;
-            const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다
-            PackGroup*                  pGroup      = nullptr;
-            for ( PackGroup& group : listGroup )
+            const uint64                ownerFileID       = bAnchorMember ? node._instanceAnchorFileID : 0;
+            const PrimitiveRenderFlags& renderFlags       = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다
+            PackGroup*                  pGroup            = nullptr;
+            vector<size_t>&             listSameMeshGroup = mapGroupByMesh[arrText[kMesh]];
+            for ( const size_t groupIndex : listSameMeshGroup )
             {
-                const bool bSame = group._ownerFileID == ownerFileID && group._listDataLayer == node._listDataLayer && group._meshText == arrText[kMesh] && group._materialText == arrText[kMaterial] &&
+                PackGroup& group = listGroup[groupIndex];
+                const bool bSame = group._ownerFileID == ownerFileID && group._listDataLayer == node._listDataLayer && group._materialText == arrText[kMaterial] &&
                                    group._sectionText == arrText[kSection] && group._renderFlags == renderFlags;
-                pGroup = pGroup == nullptr && bSame ? &group : pGroup;
+                if ( bSame )
+                {
+                    pGroup = &group;
+                    break;
+                }
             }
             if ( pGroup == nullptr )
+            {
+                listSameMeshGroup.push_back( listGroup.size() );
                 pGroup = &listGroup.emplace_back( PackGroup{ ownerFileID, node._listDataLayer, arrText[kMesh], arrText[kMaterial], arrText[kSection], renderFlags, {} } );
+            }
             pGroup->_listTransformText.push_back( arrText[kPosition] );
             pGroup->_listTransformText.push_back( arrText[kRotation] );
             pGroup->_listTransformText.push_back( arrText[kScale] );
@@ -856,22 +866,19 @@ namespace sw
         constexpr uint64                       kPackedInnerIDBase = uint64{ 1 } << 62;
         uint64                                 nextTopFileID      = SceneDocument::computeMaxFileID( inoutDoc._listSceneObjectNode ) + 1;
         vector<SceneDocument::SceneObjectNode> listPacked;
+        unordered_map<uint64, string_view>     mapAnchorName; ///< 앵커 파일 id → 이름(묶음마다 문서 전체를 다시 돌지 않는다)
+        for ( const SceneDocument::SceneObjectNode& anchor : inoutDoc._listSceneObjectNode )
+        {
+            if ( uniquePackedAnchor.count( anchor._fileID ) != 0 )
+                mapAnchorName[anchor._fileID] = anchor._name;
+        }
         for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
         {
-            const PackGroup& group = listGroup[groupIndex];
-            string_view      anchorName;
-            bool             bHasAnchor = false;
-            for ( const SceneDocument::SceneObjectNode& anchor : inoutDoc._listSceneObjectNode )
-            {
-                if ( group._ownerFileID != 0 && anchor._fileID == group._ownerFileID )
-                {
-                    anchorName = anchor._name;
-                    bHasAnchor = true;
-                }
-            }
+            const PackGroup&                         group    = listGroup[groupIndex];
+            const auto                               anchorIt = group._ownerFileID != 0 ? mapAnchorName.find( group._ownerFileID ) : mapAnchorName.end();
             StringBuilder<constant::buffer::kMax256> nodeName;
-            if ( bHasAnchor )
-                nodeName.appendFormat( "%#/", anchorName );
+            if ( anchorIt != mapAnchorName.end() )
+                nodeName.appendFormat( "%#/", anchorIt->second );
             nodeName.appendFormat( "Packed%#", static_cast<uint64>( groupIndex ) );
             SceneDocument::SceneObjectNode node{};
             node._name                 = string( nodeName.view() );

@@ -178,4 +178,25 @@ SW_TEST_CASE( InstancedMeshPackingTest, LocalMatrixIsScaleRotateTranslate )
     SW_EXPECT_EQUAL( 7.0f, unitX._x );
 }
 
+/**
+ * @brief [SceneCookerTest] 씬 오브젝트 상태를 굽지 못한 것(타입 표 없음 · id 없는 씬 오브젝트)은 빈 값이다 — "0 개 구움" 이 아니다
+ * @details 변이: 0 을 돌려주면 `cookScene` 이 경고만 남기고 XML 그대로 쓴 씬을 성공으로 세어, 배포본이 그 씬을 열 때에야 멈춘다.
+ */
+SW_TEST_CASE( SceneCookerTest, ObjectStateFailureIsEmptyNotZero )
+{
+    SW_EXPECT_LOG( "SceneCooker.SceneCookNotCooked" );
+    SW_EXPECT_LOG( "SceneCooker.SceneCookEntityNo" );
+    SceneEngineSubsystems noTypes = SceneEngineSubsystems::makeFromBoundEngine();
+    noTypes._pTypeRegistry        = nullptr;
+    SceneDocument emptyDoc{};
+    emptyDoc._name = "noTypes";
+    SW_EXPECT_FALSE( SceneCooker::cookSceneObjectState( noTypes, emptyDoc, "noTypes.scene.bin" ).has_value() );
+
+    SceneDocument                  noIDDoc{};
+    SceneDocument::SceneObjectNode node{};
+    node._name = "NoID";
+    noIDDoc._listSceneObjectNode.push_back( node );
+    SW_EXPECT_FALSE( SceneCooker::cookSceneObjectState( SceneEngineSubsystems::makeFromBoundEngine(), noIDDoc, "noID.scene.bin" ).has_value() );
+}
+
 SW_TEST_FILE_END()

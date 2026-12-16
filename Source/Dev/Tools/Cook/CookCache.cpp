@@ -20,6 +20,15 @@
 
 namespace sw
 {
+    bool CookPassResult::claimOutput( string_view outputID, string_view sourceID )
+    {
+        if ( _uniqueOutputID.insert( string{ outputID } ).second )
+            return true;
+        SW_LOG_ERROR_ID( "CookCache.OutputClaimedTwice", "쿠킹: '%#' 의 출력 '%#' 를 이 바퀴의 다른 항목이 이미 굽는다 - 두 작업이 한 출력을 번갈아 덮으므로 굽지 않는다", sourceID, outputID );
+        addFailure();
+        return false;
+    }
+
     CookCache::CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )
         : _recordRootPath{ std::move( recordRootPath ) }
         , _derivedDataCache{ std::move( derivedDataCache ) }

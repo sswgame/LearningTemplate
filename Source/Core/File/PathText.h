@@ -65,6 +65,11 @@ namespace sw
          */
         [[nodiscard]] static bool hasParentComponent( string_view path );
         /**
+         * @brief @p name 이 폴더 바로 아래 한 칸의 파일 이름이면 true 입니다 — 비지 않고 `.` · `..` 가 아니며 구분자(`/` `\`) · 드라이브 표지(`:`) · NUL 이 없다.
+         * @details 바깥에서 온 이름(서버 목록 · 장부 파일 줄)을 폴더에 이어 열거나 지우기 전에 본다. 통과하지 못한 이름은 그 폴더 밖을 가리킬 수 있다.
+         */
+        [[nodiscard]] static bool isPlainFileName( string_view name );
+        /**
          * @brief @p path 가 @p root 아래(구간 경계 기준)인지를 이 OS 의 대소문자 규칙(Windows 무시 · POSIX 구별)으로 봅니다. 루트 자신을 넣을지는 @p inclusion 이 정한다. 글 연산이라 `..` 를 풀지 않는다.
          * @details 비교 규칙은 `makeComparableDiskPath` 하나다. 맵 키용 `normalizePath` 는 POSIX 에서도 소문자로 접어 대소문자만 다른 바깥 폴더를 안으로 보므로 포함 판정에 쓰지 않는다.
          *          루트를 넣는 판과 빼는 판이 이름 둘로 갈리자 비교 규칙도 갈렸다(글 접두 / 구간). 언리얼 `FPaths::IsUnderDirectory` 처럼 입구 하나에 둔다.

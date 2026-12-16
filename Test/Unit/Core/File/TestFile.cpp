@@ -1244,4 +1244,18 @@ SW_TEST_CASE( FileTest, ExternalChangesAdvanceBothEpochs )
     SW_EXPECT_TRUE( sw::FileUtil::getRemovalEpoch() > removalEpoch );
 }
 
+/**
+ * @brief [FileTest] 폴더 바로 아래 한 칸의 파일 이름만 통과한다 — 바깥에서 온 이름(팩 장부 줄 · 파일 서버 목록)으로 폴더 밖을 지우거나 쓰지 않게 한다
+ * @details 변이: 팩 쿠커는 장부 줄을 그대로 팩 폴더에 이어 지웠다(`../../x.pack` 이 폴더 밖 파일을 지운다).
+ */
+SW_TEST_CASE( FileTest, PlainFileNameRejectsEscapes )
+{
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "game.hub.pack" ) );
+    for ( const sw::string_view name : { sw::string_view( "" ), sw::string_view( "." ), sw::string_view( ".." ), sw::string_view( "../x.pack" ), sw::string_view( "a/b.pack" ),
+                                         sw::string_view( "a\\b.pack" ), sw::string_view( "C:x.pack" ), sw::string_view( "x\0.pack", 7 ) } )
+    {
+        SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
+    }
+}
+
 SW_TEST_FILE_END()

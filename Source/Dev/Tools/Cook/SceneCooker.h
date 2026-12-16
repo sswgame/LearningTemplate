@@ -90,7 +90,7 @@ namespace sw
          * @param inoutDoc 대상 문서. 성공한 씬 오브젝트는 `_embeddedStateBytes` 가 차고 `_embeddedXML` 이 비워집니다.
          * @param cookedScenePath 쿠킹한 씬 id(`*.scene.bin`)입니다. 쿠킹 변환(`SceneCookTransform`)의 곁 출력 id 가 그 옆이다.
          * @param pOutMissingComponentCount 주면, 모르는 타입으로 지어진 컴포넌트(`MissingComponent`) 수를 받습니다. 하나마다 오류 로그를 남깁니다.
-         * @return 바이너리로 바꾼 씬 오브젝트 수입니다. 쿠킹 변환이 실패하면 비어 있고 문서는 바뀌지 않습니다.
+         * @return 바이너리로 바꾼 씬 오브젝트 수입니다. 굽지 못하면(타입 표 없음 · id 없는 씬 오브젝트 · 짓기 실패 · 쿠킹 변환 실패) 오류를 남기고 비어 있으며 문서는 바뀌지 않습니다.
          *
          * @details 문서를 지은 뒤 쿠킹 변환을 산 오브젝트에 걸고(프리팹 인스턴스 · 중첩 씬 멤버도 같은 길) 그 상태를 굽는다.
          *          왕복으로 검증하고 나서만 바꿉니다. 쿠킹된 바이트를 즉시 되읽어 씬 오브젝트 상태 전체가 같은지 본 뒤에 XML 을 버립니다.

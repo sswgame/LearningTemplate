@@ -1208,8 +1208,14 @@ namespace sw
                 string text;
                 if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
+                // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
                 for ( const string_view name : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
                 {
+                    if ( PathText::isPlainFileName( name ) == false || PathText::hasExtension( name, ".pack" ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.LedgerLineRejected", "팩 쿠킹: 장부 '%#' 의 줄 '%#' 은 팩 폴더 바로 아래의 .pack 이름이 아니다 - 장부를 지우거나 고친 뒤 다시 굽는다", ledgerPath.str(), name );
+                        return false;
+                    }
                     outSetName.insert( string( name ) );
                 }
                 return true;

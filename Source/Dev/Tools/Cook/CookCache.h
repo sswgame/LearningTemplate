@@ -81,9 +81,16 @@ namespace sw
     /** @struct CookPassResult @brief 쿠커 한 바퀴의 결과입니다. 돌지 못했으면 실패 하나로 센다. */
     struct CookPassResult
     {
-        CookStats      _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
-        uint32         _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
-        CookPassStatus _status{ CookPassStatus::Ran };
+        CookStats             _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
+        unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`)
+        uint32                _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
+        CookPassStatus        _status{ CookPassStatus::Ran };
+
+        /**
+         * @brief 이 바퀴에서 출력 @p outputID 를 소스 @p sourceID 의 항목으로 잡습니다. 이미 잡힌 출력이면 오류를 남기고 실패 하나로 센 뒤 false 입니다(굽지 않는다).
+         * @details 한 출력을 두 작업이 구우면 기록 · DDC 가 번갈아 덮이고 뒤 작업의 바이트만 남는다(목록 둘이 같은 메시 · 클립을 고른 VAT, 대소문자만 다른 클립 이름).
+         */
+        [[nodiscard]] bool claimOutput( string_view outputID, string_view sourceID );
 
         /** @brief 주 출력 하나의 결과를 셉니다. */
         void addOutput( CookResult result )

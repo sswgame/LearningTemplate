@@ -126,6 +126,20 @@ SW_TEST_CASE( CookCacheTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 }
 
 /**
+ * @brief [CookCacheTest] 한 바퀴에서 같은 출력을 두 항목이 잡으면 뒤의 것은 굽지 않고 실패로 센다
+ * @details 변이: VAT 쿠커는 두 목록이 같은 (메시, 클립)을 고르면 같은 `.vat` 을 두 작업이 구워 기록 · DDC 가 번갈아 덮였다(대소문자만 다른 클립 이름도 같은 출력이다).
+ */
+SW_TEST_CASE( CookCacheTest, OutputClaimedTwiceFails )
+{
+    SW_EXPECT_LOG( "CookCache.OutputClaimedTwice" );
+    CookPassResult pass;
+    SW_EXPECT_TRUE( pass.claimOutput( "game/x/hero.run.vat", "game/x/a.vertexanimation.xml" ) );
+    SW_EXPECT_TRUE( pass.claimOutput( "game/x/hero.walk.vat", "game/x/a.vertexanimation.xml" ) );
+    SW_EXPECT_FALSE( pass.claimOutput( "game/x/hero.run.vat", "game/x/b.vertexanimation.xml" ) );
+    SW_EXPECT_EQUAL( 1u, pass._failedCount );
+}
+
+/**
  * @brief [CookCacheTest] 입력 내용이나 쿠커 버전이 바뀌면 다시 굽는다
  */
 SW_TEST_CASE( CookCacheTest, CooksAgainWhenInputOrVersionChanges )
