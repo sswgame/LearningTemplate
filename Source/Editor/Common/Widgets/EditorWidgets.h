@@ -412,6 +412,8 @@ namespace sw::editor
     {
     public:
         explicit EditorIDScope( int32 id );
+        /** @brief 64 비트 id(오브젝트 · 컴포넌트 id)를 바이트째 넣습니다. `int32` 로 줄이면 위 비트만 다른 id 가 같은 위젯 id 가 된다. */
+        explicit EditorIDScope( uint64 id );
         explicit EditorIDScope( const void* pID );
         explicit EditorIDScope( const utf8* pID );
         EditorIDScope( const utf8* pBegin, const utf8* pEnd );

@@ -116,7 +116,7 @@ namespace sw::editor
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) && EditorMenuBarViewModel::removeLayout( name ) == false )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ) } ) && EditorMenuBarViewModel::removeLayout( name ) == false )
                 SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DeleteLayout" ) );
         }
@@ -291,13 +291,13 @@ namespace sw::editor
         if ( ImGui::IsPopupOpen( "##UnsavedSceneAction" ) == false )
             EditorInputGUI::openPopup( "##UnsavedSceneAction" );
 
-        const utf8* pMessage = "You have unsaved changes. Continue?";
+        const utf8* pMessage = SW_LOCKEY( "EdCommon", "UnsavedContinue" );
         if ( action == EditorPendingSceneAction::New )
-            pMessage = "Scene has unsaved changes. Create a new scene anyway?";
+            pMessage = SW_LOCKEY( "EdCommon", "SceneUnsavedNew" );
         else if ( action == EditorPendingSceneAction::Load )
-            pMessage = "Scene has unsaved changes. Open another scene anyway?";
+            pMessage = SW_LOCKEY( "EdCommon", "SceneUnsavedOpen" );
         else if ( action == EditorPendingSceneAction::Quit )
-            pMessage = "You have unsaved changes. Exit anyway?";
+            pMessage = SW_LOCKEY( "EdCommon", "UnsavedExit" );
 
         const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedSceneAction", pMessage );
         if ( choice != EditorUnsavedChoice::None )

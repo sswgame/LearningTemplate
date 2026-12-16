@@ -207,7 +207,7 @@ namespace sw::editor
         for ( const EditorPropertyGridTarget& target : _state._listFavorite )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
-            const EditorIDScope idScope( static_cast<int32>( target._componentID ) );
+            const EditorIDScope idScope( target._componentID );
             _propertyGrid.drawFavoriteProperties( target );
         }
         ImGui::Spacing();

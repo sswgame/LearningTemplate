@@ -72,7 +72,6 @@ namespace sw::editor
     bool SceneObjectReferencePickerState::gatherPreview( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& outChoices )
     {
         using Internal = SceneObjectReferencePickerStateInternal;
-        outChoices._listScene.clear();
         MutableObjectAddress instance{ nullptr };
         const PropertyInfo*  pProp = nullptr;
         if ( model.findRowValue( rowID, instance, pProp ) == false )

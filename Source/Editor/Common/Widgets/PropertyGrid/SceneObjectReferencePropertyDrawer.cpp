@@ -10,11 +10,14 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/SceneObjectReferencePickerState.h"
+
+#include "Engine/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -51,10 +54,12 @@ namespace sw::editor
                         return true;
 
                     const bool bSet = _choices._currentText != _choices._noneText;
-                    if ( EditorWidgets::drawSelectable( { "(none)", bSet == false } ) && bSet )
+                    if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), bSet == false } ) && bSet )
                         pPickedText = &_choices._noneText;
                     EditorAutomationMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
-                    SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
+                    // 씬마다 모든 오브젝트를 모아 정렬하는 일은 콤보를 연 프레임에만 한다 — 열린 동안 프레임마다 하지 않는다.
+                    if ( ImGui::IsWindowAppearing() )
+                        SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
                     for ( const SceneObjectReferenceScene& scene : _choices._listScene )
                     {
                         const uint64 sceneObjectID = drawSceneChoices( scene );
@@ -94,20 +99,25 @@ namespace sw::editor
             {
                 if ( scene._title.empty() )
                 {
-                    ImGui::TextDisabled( "(unsaved scene: save it to reference its objects)" );
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "SceneRefUnsavedScene" ) );
                     return 0;
                 }
                 uint64 pickedObjectID{ 0 };
                 ImGui::SeparatorText( scene._title.c_str() );
-                for ( const SceneObjectReferenceChoice& choice : scene._listChoice )
+                EditorVirtualList virtualList( static_cast<int32>( scene._listChoice.size() ) ); // 보이는 줄만 그린다(씬 오브젝트 수천 개)
+                while ( virtualList.step() )
                 {
+                    for ( int32 choiceIndex = virtualList.getBegin(); choiceIndex < virtualList.getEnd(); ++choiceIndex )
                     {
-                        const EditorIDScope idScope( static_cast<int32>( choice._objectID ) );
-                        const bool          bCurrent = choice._objectID == scene._currentObjectID;
-                        if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
-                            pickedObjectID = choice._objectID;
+                        const SceneObjectReferenceChoice& choice = scene._listChoice[static_cast<size_t>( choiceIndex )];
+                        {
+                            const EditorIDScope idScope( choice._objectID );
+                            const bool          bCurrent = choice._objectID == scene._currentObjectID;
+                            if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
+                                pickedObjectID = choice._objectID;
+                        }
+                        EditorAutomationMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
                     }
-                    EditorAutomationMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
                 }
                 return pickedObjectID;
             }

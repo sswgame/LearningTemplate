@@ -163,7 +163,7 @@ namespace sw::editor
                     const bool bNamed    = row._bNamed != SW_FALSE;
                     const bool bSelected = bNamed && row._name == _viewState._selectedName;
                     {
-                        const EditorIDScope idScope( static_cast<int32>( row._objectID ) );
+                        const EditorIDScope idScope( row._objectID );
                         {
                             EditorStyleScope textColor;
                             if ( row._bActive == SW_FALSE )

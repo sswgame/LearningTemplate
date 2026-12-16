@@ -148,6 +148,21 @@ namespace sw::editor
         static PropertyGridNumericRange getNumericRange( const PropertyInfo& prop, ObjectAddress instance );
         /** @brief 값을 허용 범위 안으로 제한합니다. 범위가 적힌 쪽만 제한합니다. */
         static float64 clampToAllowedRange( const PropertyGridNumericRange& range, float64 value );
+        /**
+         * @brief 정수 값을 허용 범위 안으로 제한합니다. 범위 안의 값은 정수 그대로 돌려줍니다.
+         * @details float64 를 거치면 2^53 을 넘는 64 비트 값(id · 비트 마스크)의 아래 비트가 깎인다. 경계만 float64 로 견주고, 경계가 형식의 범위를 넘으면 형식의 끝으로 자른다.
+         */
+        template <typename TInteger>
+        [[nodiscard]] static TInteger clampIntegerToAllowedRange( const PropertyGridNumericRange& range, TInteger value )
+        {
+            static_assert( std::is_integral_v<TInteger>, "정수 칸만 받는다" );
+            const float64 number = static_cast<float64>( value );
+            if ( range._bHasClampMin && number < range._clampMin )
+                return toIntegerBound<TInteger>( range._clampMin );
+            if ( range._bHasClampMax && range._clampMax < number )
+                return toIntegerBound<TInteger>( range._clampMax );
+            return value;
+        }
 
         /** @brief 색 선택기로 그릴지 정합니다. `ColorHDR` 이거나 이름에 color 가 들어간 float3, float4 이면 true 입니다. */
         static bool isColorRequested( const PropertyInfo& prop );
@@ -157,5 +172,17 @@ namespace sw::editor
          * @details 경로 입력란이 드래그해 놓은 경로를 받을지 판단한다.
          */
         static bool matchesFileFilter( string_view filter, string_view path );
+
+    private:
+        /** @brief 경계 @p bound 를 형식 @p TInteger 로 바꿉니다. 형식의 범위를 넘으면 그 끝입니다(`static_cast` 의 넘침은 정의되지 않는다). */
+        template <typename TInteger>
+        [[nodiscard]] static TInteger toIntegerBound( float64 bound )
+        {
+            if ( bound <= static_cast<float64>( std::numeric_limits<TInteger>::lowest() ) )
+                return std::numeric_limits<TInteger>::lowest();
+            if ( static_cast<float64>( std::numeric_limits<TInteger>::max() ) <= bound )
+                return std::numeric_limits<TInteger>::max();
+            return static_cast<TInteger>( bound );
+        }
     };
 } // namespace sw::editor
