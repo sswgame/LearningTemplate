@@ -186,6 +186,22 @@ SW_TEST_CASE( EditorAssetIndexTest, ScratchCopiesAreReferenceDomains )
 }
 
 /**
+ * @brief [EditorAssetIndexTest] 주석 안에 적은 `_base` 는 상속 참조가 아니고, 주석이 닫힌 뒤 · 다시 열린 주석 뒤의 칸은 제 자리대로 가른다(글을 한 번 훑으며 주석 상태를 든다)
+ */
+SW_TEST_CASE( EditorAssetIndexTest, CommentedBaseIsNotInlined )
+{
+    vector<EditorAssetLink> listLink;
+    EditorAssetIndex::extractLinks( "<!-- <A _base=\"game/a.xml\"/> --> <B _base=\"game/b.xml\"/> <!-- <C _base=\"game/c.xml\"/> --> <D _base=\"game/d.xml\"/> <!-- <E _base=\"game/e.xml\"/>",
+                                    listLink );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listLink.size() );
+    SW_EXPECT_FALSE( listLink[0]._bInlined );
+    SW_EXPECT_TRUE( listLink[1]._bInlined );
+    SW_EXPECT_FALSE( listLink[2]._bInlined );
+    SW_EXPECT_TRUE( listLink[3]._bInlined );
+    SW_EXPECT_FALSE( listLink[4]._bInlined ); // 닫히지 않은 주석은 끝까지 주석이다
+}
+
+/**
  * @brief [EditorAssetIndexTest] 열쇠는 소문자 에셋 id 이고 목록에는 디스크 표기가 그대로 나온다 — 전체 훑기와 한 파일 갱신이 같다. `.meta` 는 목록의 파일이 아니다.
  */
 SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )

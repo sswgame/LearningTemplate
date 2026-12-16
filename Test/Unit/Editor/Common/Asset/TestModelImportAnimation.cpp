@@ -1,0 +1,190 @@
+// ModelImportAnimation — 채널 키 시각 검사(유한 · 순증가 · 상한), 표본 구간 상한, 모프 가중치 곡선 읽기, 클립 곁 데이터(`.clips.json`)의 형식 오류.
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
+#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#include <limits>
+
+SW_TEST_FILE_BEGIN( TestModelImportAnimation )
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
+{
+    /** @brief 실수 배열 하나를 가리키는 glTF 접근자입니다. 칸끼리 주소로 이어지므로 `bindFloats` 로 자리에서 묶고 옮기지 않는다. */
+    struct FloatAccessor
+    {
+        vector<float32>   _listValue;
+        cgltf_buffer      _buffer{};
+        cgltf_buffer_view _view{};
+        cgltf_accessor    _accessor{};
+    };
+
+    /** @brief @p inoutAccessor 의 값 목록을 원소당 @p componentCount 개(@p type)인 접근자로 묶습니다. */
+    void bindFloats( FloatAccessor& inoutAccessor, cgltf_type type, cgltf_size componentCount )
+    {
+        const cgltf_size byteCount              = inoutAccessor._listValue.size() * sizeof( float32 );
+        inoutAccessor._buffer.data              = inoutAccessor._listValue.data();
+        inoutAccessor._buffer.size              = byteCount;
+        inoutAccessor._view.buffer              = &inoutAccessor._buffer;
+        inoutAccessor._view.size                = byteCount;
+        inoutAccessor._accessor.component_type  = cgltf_component_type_r_32f;
+        inoutAccessor._accessor.type            = type;
+        inoutAccessor._accessor.count           = inoutAccessor._listValue.size() / componentCount;
+        inoutAccessor._accessor.stride          = sizeof( float32 ) * componentCount;
+        inoutAccessor._accessor.buffer_view     = &inoutAccessor._view;
+    }
+
+    /** @brief 키 시각 @p listTime 과 이동 값(키마다 0 벡터)으로 선형 채널 하나를 읽은 결과입니다. */
+    bool readTranslation( vector<float32> listTime )
+    {
+        FloatAccessor input;
+        input._listValue = std::move( listTime );
+        bindFloats( input, cgltf_type_scalar, 1 );
+        FloatAccessor output;
+        output._listValue.assign( input._listValue.size() * 3, 0.0f );
+        bindFloats( output, cgltf_type_vec3, 3 );
+        cgltf_animation_sampler sampler{};
+        sampler.input         = &input._accessor;
+        sampler.output        = &output._accessor;
+        sampler.interpolation = cgltf_interpolation_type_linear;
+        ModelImportAnimation::ChannelData channel;
+        return ModelImportAnimation::readChannel( sampler, 3, channel );
+    }
+
+    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, 1})를 @p listWeight 로 읽습니다. */
+    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve )
+    {
+        FloatAccessor input;
+        input._listValue = vector<float32>{ 0.0f, 1.0f };
+        bindFloats( input, cgltf_type_scalar, 1 );
+        FloatAccessor output;
+        output._listValue = std::move( listWeight );
+        bindFloats( output, cgltf_type_scalar, 1 );
+
+        cgltf_primitive primitive{};
+        primitive.targets_count = 2;
+        cgltf_mesh mesh{};
+        mesh.primitives       = &primitive;
+        mesh.primitives_count = 1;
+        cgltf_node node{};
+        node.mesh = &mesh;
+        cgltf_animation_sampler sampler{};
+        sampler.input         = &input._accessor;
+        sampler.output        = &output._accessor;
+        sampler.interpolation = cgltf_interpolation_type_linear;
+        cgltf_animation_channel channel{};
+        channel.sampler     = &sampler;
+        channel.target_node = &node;
+        channel.target_path = cgltf_animation_path_type_weights;
+        cgltf_animation animation{};
+        animation.channels       = &channel;
+        animation.channels_count = 1;
+        animation.samplers       = &sampler;
+        animation.samplers_count = 1;
+        float32 duration = 0.0f;
+        return ModelImportAnimation::readMorphWeightCurves( animation, 30.0f, outListCurve, duration );
+    }
+
+    /** @brief 형식이 틀린 클립 곁 데이터 하나와 그때 남는 로그 id 입니다. */
+    struct MalformedClipData
+    {
+        const utf8* _pTestName;
+        const utf8* _pText;
+        const utf8* _pLogID;
+    };
+
+    constexpr MalformedClipData kArrMalformedClipData[] = {
+        {     "NotifiesNotArray",                         R"({ "clips": { "walk": { "notifies": { "name": "step" } } } })",    "ModelImporter.ClipDataNotifiesNotArray"},
+        {     "CurvesNotObject",                                     R"({ "clips": { "walk": { "curves": [ [ 0, 1 ] ] } } })",  "ModelImporter.ClipDataCurvesNotObject"},
+        {     "CurveKeysNotArray",                                     R"({ "clips": { "walk": { "curves": { "foot": 1 } } } })",          "ModelImporter.ClipDataCurveKeys"},
+        {"CurveTimeNotIncreasing", R"({ "clips": { "walk": { "curves": { "foot": [ [ 0.5, 1 ], [ 0.25, 0 ] ] } } } })",       "ModelImporter.ClipDataCurveKeyTime"},
+    };
+} // namespace
+
+/**
+ * @brief [ModelImportAnimationTest] 키 시각이 유한하지 않거나 상한을 넘거나 순증가하지 않으면 채널 읽기가 실패하는지 검증
+ * @details NaN 시각은 리샘플의 정수 변환 단언에, 큰 시각은 표본 수만큼의 거대한 할당에 닿는다. 순서가 틀리면 키 찾기(이분 탐색)가 엉뚱한 구간을 고른다.
+ */
+SW_TEST_CASE( ModelImportAnimationTest, ChannelRejectsInvalidKeyTimes )
+{
+    SW_EXPECT_TRUE( readTranslation( vector<float32>{ 0.0f, 0.5f, 1.0f } ) );
+    SW_EXPECT_LOG( "ModelImporter.AnimationKeyTimeInvalid" );
+    SW_EXPECT_FALSE( readTranslation( vector<float32>{ 0.0f, std::numeric_limits<float32>::quiet_NaN() } ) );
+    SW_EXPECT_FALSE( readTranslation( vector<float32>{ 0.0f, ModelImportAnimation::kMaxKeyTime.toSecondsFloat32() * 2.0f } ) );
+    SW_EXPECT_FALSE( readTranslation( vector<float32>{ 0.5f, 0.5f } ) );
+    SW_EXPECT_FALSE( readTranslation( vector<float32>{ -1.0f, 0.0f } ) );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 표본 구간 수가 유한하지 않거나 상한을 넘으면 빈 값이고, 그 밖은 올림한 수(1 이상)인지 검증
+ */
+SW_TEST_CASE( ModelImportAnimationTest, SampleIntervalsAreBounded )
+{
+    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( std::numeric_limits<float32>::quiet_NaN() ).has_value() );
+    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( std::numeric_limits<float32>::infinity() ).has_value() );
+    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( static_cast<float32>( ModelImportAnimation::kMaxSampleIntervalCount ) * 2.0f ).has_value() );
+    const optional<uint32> rounded = ModelImportAnimation::tryCountSampleIntervals( 2.5f );
+    SW_REQUIRE_TRUE( rounded.has_value() );
+    SW_EXPECT_EQUAL( 3u, *rounded );
+    const optional<uint32> atLeastOne = ModelImportAnimation::tryCountSampleIntervals( 0.0f );
+    SW_REQUIRE_TRUE( atLeastOne.has_value() );
+    SW_EXPECT_EQUAL( 1u, *atLeastOne );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 모프 가중치 채널이 타깃마다 키 시각의 값을 담은 곡선이 되고, 값이 키 수 × 타깃 수에 모자라면 읽기가 실패하는지 검증
+ * @details 값이 모자랄 때 평가 실패를 건너뛰면 키 없는 곡선이 말없이 남는다.
+ */
+SW_TEST_CASE( ModelImportAnimationTest, MorphWeightCurvesFollowTheKeys )
+{
+    vector<AnimationClipCurve> listCurve;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.5f, 0.25f }, listCurve ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve.size() );
+    SW_EXPECT_TRUE( listCurve[1]._name == hashed_string( "target1" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve[1]._listKey.size() );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1]._listKey[0]._value, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1]._listKey[1]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1]._listKey[1]._value, 1e-6f );
+
+    SW_EXPECT_LOG( "ModelImporter.MorphWeightValuesShort" );
+    SW_EXPECT_FALSE( readMorphWeights( vector<float32>{ 0.0f, 1.0f }, listCurve ) );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 클립 곁 데이터의 형식이 틀린 칸(배열이 아닌 notifies · 객체가 아닌 curves · 배열이 아닌 키 목록 · 순증가하지 않는 곡선 시각)이 읽기 오류인지 검증
+ * @details 조용히 건너뛰면 적은 알림 · 곡선이 임포트 결과에서 말없이 빠진다.
+ */
+SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kArrMalformedClipData )
+{
+    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipData" ).join( "hero.glb" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ param._pText } ).has_value() );
+    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    SW_EXPECT_LOG( param._pLogID );
+    SW_EXPECT_FALSE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 형식이 맞는 클립 곁 데이터는 곡선 키를 시각 순서대로 읽는지 검증
+ */
+SW_TEST_CASE( ModelImportAnimationTest, ClipDataCurvesAreRead )
+{
+    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipDataValid" ).join( "hero.glb" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ R"({ "clips": { "walk": { "curves": { "foot": [ [ 0, 1 ], [ 0.5, 0 ] ] } } } })" } ).has_value() );
+    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
+    const auto it = mapExtra.find( string( "walk" ) );
+    SW_REQUIRE_TRUE( it != mapExtra.end() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, it->second._listCurve.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, it->second._listCurve[0]._listKey.size() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+SW_TEST_FILE_END()

@@ -179,7 +179,7 @@ namespace sw::editor
         return column0.dot( column1.cross( column2 ) );
     }
 
-    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[16], const float3& normal )
+    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector kind )
     {
         const float3  column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3  column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
@@ -187,9 +187,24 @@ namespace sw::editor
         const float3  cofactor0   = column1.cross( column2 );
         const float3  cofactor1   = column2.cross( column0 );
         const float3  cofactor2   = column0.cross( column1 );
-        const float32 sign        = column0.dot( cofactor0 ) < 0.0f ? -1.0f : 1.0f;
+        const float32 determinant = column0.dot( cofactor0 );
+        const float32 sign        = determinant < 0.0f ? -1.0f : 1.0f;
         const float3  transformed = ( cofactor0 * normal._x + cofactor1 * normal._y + cofactor2 * normal._z ) * sign;
-        return transformed.normalizeOr( float3{}, MathUtil::kEpsilon );
+        switch ( kind )
+        {
+            case NormalVector::Unit:
+            {
+                return transformed.normalizeOr( float3{}, MathUtil::kEpsilon );
+            }
+            case NormalVector::Delta:
+            {
+                // 여인수 행렬은 단위 노멀을 |행렬식|^(2/3) 만큼 늘린다(균등 스케일 s 에서 s²). 바탕 노멀은 정규화되므로 차이도 그만큼 나눠 같은 눈금에 둔다.
+                constexpr float32 kNormalScaleExponent = 2.0f / 3.0f;
+                const float32     magnitude            = MathUtil::abs( determinant );
+                return magnitude <= MathUtil::kEpsilon ? float3{} : transformed * ( 1.0f / MathUtil::pow( magnitude, kNormalScaleExponent ) );
+            }
+        }
+        return transformed;
     }
 
     float3 ModelImportGeometry::transformDirection( const float32 ( &arrMatrix )[16], const float3& direction )
@@ -246,7 +261,7 @@ namespace sw::editor
                 if ( listPositionValue.empty() == false )
                     listPosition[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformDirection( arrWorld, float3{ &listPositionValue[vertexIndex * 3] } ) );
                 if ( listNormalValue.empty() == false )
-                    listNormal[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformDirection( arrWorld, float3{ &listNormalValue[vertexIndex * 3] } ) );
+                    listNormal[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformNormal( arrWorld, float3{ &listNormalValue[vertexIndex * 3] }, NormalVector::Delta ) );
             }
         }
         // 이 프리미티브에 없는 타깃도 정점 수를 맞춘다(차이 0).
@@ -343,7 +358,7 @@ namespace sw::editor
             // 노멀이 없는 원본은 아래에서 면 노멀로 채운다(`_bHasNormal`).
             if ( listNormal.empty() == false )
             {
-                vertex._normal     = ModelImportUtil::convertToEngineSpace( transformNormal( arrWorld, float3{ &listNormal[vertexIndex * 3] } ) );
+                vertex._normal     = ModelImportUtil::convertToEngineSpace( transformNormal( arrWorld, float3{ &listNormal[vertexIndex * 3] }, NormalVector::Unit ) );
                 vertex._bHasNormal = vertex._normal.getLength() > MathUtil::kEpsilon;
             }
 
@@ -395,33 +410,42 @@ namespace sw::editor
             return false;
         if ( appendMorphTargets( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh ) == false )
             return false;
-        appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
-        return true;
+        return appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
     }
 
-    void ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
+    bool ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
                                                         cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const cgltf_size indexCount   = primitive.indices != nullptr ? primitive.indices->count : vertexCount;
         const bool       bSwapWinding = computeDeterminant3( arrWorld ) >= 0.0f;
+        uint32           brokenCount  = 0;
         for ( cgltf_size triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
         {
             uint32 arrCorner[3]{};
+            bool   bInRange = true;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
+                // 프리미티브 정점 수와 견준다. 더한 뒤 uint32 로 줄이면 큰 인덱스가 감겨 다른 프리미티브의 정점을 가리킨다.
                 const cgltf_size index = primitive.indices != nullptr ? cgltf_accessor_read_index( primitive.indices, triangleStart + corner ) : triangleStart + corner;
+                bInRange               = bInRange && index < vertexCount;
                 arrCorner[corner]      = baseVertex + static_cast<uint32>( index );
             }
-            const bool bInRange = arrCorner[0] < inoutMesh._listVertex.size() && arrCorner[1] < inoutMesh._listVertex.size() &&
-                                  arrCorner[2] < inoutMesh._listVertex.size();
             if ( bInRange == false )
+            {
+                ++brokenCount;
                 continue;
+            }
             inoutMesh._listIndex.push_back( arrCorner[0] );
             inoutMesh._listIndex.push_back( bSwapWinding ? arrCorner[2] : arrCorner[1] );
             inoutMesh._listIndex.push_back( bSwapWinding ? arrCorner[1] : arrCorner[2] );
             inoutMesh._listTriangleMaterial.push_back( primitive.material );
             inoutMesh._listTriangleSourceMesh.push_back( pSourceMesh );
         }
+        if ( brokenCount == 0 )
+            return true;
+        SW_LOG_ERROR_ID( "ModelImporter.GlTFIndexOutOfRange", "glTF 메시 '%#' 의 삼각형 %# 개가 프리미티브 정점 %# 개 밖을 가리킵니다", pSourceMesh != nullptr && pSourceMesh->name != nullptr ? pSourceMesh->name : "",
+                         brokenCount, static_cast<uint32>( vertexCount ) );
+        return false;
     }
 
     bool ModelImportGeometry::readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex )

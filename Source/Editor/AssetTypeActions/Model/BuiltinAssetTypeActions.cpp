@@ -46,11 +46,6 @@ namespace sw::editor
             static constexpr string_view kArrThemeTokenSuffix[] = { EditorThemeTokens::kExtension };
             /** @brief 모듈이 로드한 데이터 테이블 캐시입니다(GameFramework 의 상호작용 테이블과 원소 규칙 테이블). 에디터는 GameFramework 를 모른다. */
             static constexpr string_view kArrModuleDataSuffix[] = { ".interactions.xml", ".elements.xml" };
-            /**
-             * @brief 아무 종류도 아닌 카탈로그 데이터입니다. 모든 종류가 먼저 가져간다(`Catchall`).
-             * @details XML 은 그 경로를 가진 캐시가 다시 읽고, 항목 · 파일 `_base` 로 부모를 펼쳐 넣으므로 부모가 바뀌면 연쇄한다(`AssetReloadCascade`). 부모만 고쳐도 감시가 알려야 하므로 캐시에 없는 파일도 감시 대상이다.
-             *          JSON 은 상속이 없고(`DataInheritance.md`) 다시 읽는 캐시도 없어 감시하지 않는다.
-             */
 
             /** @brief 스프라이트 시트로 쓰는 이미지 규칙들입니다 — 텍스처가 먼저 가져가고(`Fallback`), 스프라이트 클립 패널이 시트로 열 때만 이 종류로 본다. 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다. */
             static EditorAssetMatchRule makeSheetSourceRule()
@@ -103,6 +98,9 @@ namespace sw::editor
          * @brief 카탈로그 데이터와 전용 종류가 없는 데이터 문서입니다.
          * @details 지역화 문서는 로드한 프로젝트를 다시 읽는다(`LocalizationSubsystem`). UI 스타일 시트는 쓰는 화면을 다시 맞춘다. 믹서 그래프 · 이벤트 라이브러리는
          *          오디오 서비스가 지금 쓰는 파일만 다시 읽는다(엔진 캐시 `AudioData`).
+         *          끝의 두 줄은 아무 종류도 아닌 카탈로그 데이터이고 다른 모든 종류가 먼저 가져간다(`Catchall`). XML 은 그 경로를 가진 캐시가 다시 읽고, 항목 · 파일 `_base` 로
+         *          부모를 펼쳐 넣으므로 부모가 바뀌면 연쇄한다(`AssetReloadCascade`). 부모만 고쳐도 감시가 알려야 하므로 캐시에 없는 파일도 감시 대상이다.
+         *          JSON 은 상속이 없고(`DataInheritance.md`) 다시 읽는 캐시도 없어 감시하지 않는다.
          */
         const EditorAssetMatchRule kArrDataRule[] = {
             EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypesInternal::kArrThemeTokenSuffix, SW_COUNT_OF( BuiltinAssetTypesInternal::kArrThemeTokenSuffix ),

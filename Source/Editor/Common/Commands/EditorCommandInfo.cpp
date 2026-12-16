@@ -3,6 +3,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -15,7 +16,8 @@ namespace sw::editor
 {
     EditorCommandInfoSet EditorCommandInfoSet::loadRegistered()
     {
-        EditorCommandInfoSet set;
+        EditorCommandInfoSet  set;
+        unordered_set<string> uniqueMenuPath; // 겹침 검사를 줄마다 목록 전체로 하면 줄 수²다
         using TextRegistry = NamedEntryRegistry<EditorCommandInfoRegistration>;
         for ( uint32 index = 0; index < TextRegistry::getCount(); ++index )
         {
@@ -28,7 +30,7 @@ namespace sw::editor
             }
             for ( EditorCommandInfo& row : table._listCommand )
             {
-                if ( VectorUtil::findBy<&EditorCommandInfo::_id>( set._listRow, row._id ) != nullptr )
+                if ( set._mapRowIndex.emplace( row._id, static_cast<uint32>( set._listRow.size() ) ).second == false )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.TextDuplicate", "Editor command '%#' has a second text row in '%#'", row._id.c_str(), registration._pAssetPath );
                     continue;
@@ -37,7 +39,7 @@ namespace sw::editor
             }
             for ( EditorMenuText& menu : table._listMenu )
             {
-                if ( VectorUtil::findBy<&EditorMenuText::_path>( set._listMenu, menu._path ) != nullptr )
+                if ( uniqueMenuPath.insert( menu._path ).second == false )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.MenuTextDuplicate", "Editor menu '%#' has a second name row in '%#'", menu._path.c_str(), registration._pAssetPath );
                     continue;
@@ -51,13 +53,14 @@ namespace sw::editor
 
     bool EditorCommandInfoSet::apply( EditorCommandDesc& inoutDesc )
     {
-        const EditorCommandInfo* pRow = VectorUtil::findBy<&EditorCommandInfo::_id>( _listRow, inoutDesc._id );
-        if ( pRow == nullptr )
+        const auto itRow = _mapRowIndex.find( inoutDesc._id );
+        if ( itRow == _mapRowIndex.end() )
         {
             SW_LOG_ERROR_ID( "EditorCommand.NoText", "Editor command '%#' has no row in any registered *.commands.xml - it is not registered", inoutDesc._id.c_str() );
             return false;
         }
-        _listUsed[static_cast<size_t>( pRow - _listRow.data() )] = SW_TRUE;
+        const EditorCommandInfo* const pRow = &_listRow[itRow->second];
+        _listUsed[itRow->second]            = SW_TRUE;
         // 명령 글은 데이터라 컴파일이 아이콘 이름을 보지 못한다 — 명령 목록을 짓는 기동에서 알린다(그리기 전).
         const EditorIconGlyphTable* pIconTable   = editor::findSubsystem<EditorIconGlyphTable>(); // 선택: 에디터 범위 없이 명령 글만 읽는 테스트에는 없다
         const bool                  bIconChecked = pRow->_icon.empty() == false && pIconTable != nullptr;

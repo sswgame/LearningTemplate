@@ -42,6 +42,14 @@ namespace sw::editor
         /** @brief 아바타 정보의 본이 스켈레톤에 있는지 봅니다. 없는 본은 경고합니다(런타임이 그 본을 건너뛴다). */
         static void warnMissingAvatarBones( const ModelImportResult& result, string_view sourcePath );
 
+        /**
+         * @brief 얼굴 리그 파일(`<stem>.facial.xml`)을 쓰는 모델이면 true 입니다. 아바타 파일은 스킨드 모델만 쓰므로(`writeVrmAvatar`) 스킨 없는 모델은 표정이 있어도 false 다.
+         * @details 파일을 쓰는 쪽과 프리팹에서 가리키는 쪽이 이 판정 하나를 본다. 따로 판정하면 스킨 없는 VRM 의 프리팹이 쓰지 않은 파일을 가리킨다.
+         */
+        [[nodiscard]] static bool writesFacialRig( const ModelImportResult& result );
+        /** @brief 후처리 리그 파일(`<stem>.rig.xml`)을 쓰는 모델이면 true 입니다(스킨드이고 스켈레톤에 스프링 본이 있다, `writesFacialRig` 와 같은 까닭). */
+        [[nodiscard]] static bool writesSpringRig( const ModelImportResult& result );
+
         /** @brief 아바타 정보가 있으면 `<옆 폴더>/<stem>.avatar.xml` 에 쓰고, 무시한 키를 경고로 알립니다. */
         [[nodiscard]] static bool writeVrmAvatar( const ModelImportResult& result, string_view sourcePath, const AbsolutePath& sideFolder, string_view stem );
 

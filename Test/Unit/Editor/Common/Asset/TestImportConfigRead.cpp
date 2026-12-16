@@ -316,6 +316,26 @@ SW_TEST_CASE( ModelImportConfigTest, UnknownOverrideKeyIsAnError )
 }
 
 /**
+ * @brief [ModelImportConfigTest] 해시 글의 클립 이름 목록이 원소 경계를 지키는지 검증 — 쉼표가 든 클립 하나(`a,b`)와 클립 둘(`a` · `b`)이 같은 해시 글이면 규칙을 바꿔도 다시 임포트하지 않는다.
+ */
+SW_TEST_CASE( ModelImportConfigTest, ClipNamesKeepTheirBoundariesInTheHashText )
+{
+    sw::editor::ModelImportRule joined{};
+    joined._listClipName = sw::vector<sw::string>{ "a,b" };
+    sw::editor::ModelImportRule split{};
+    split._listClipName = sw::vector<sw::string>{ "a", "b" };
+    SW_EXPECT_TRUE( joined.makeAnimationHashText() != split.makeAnimationHashText() );
+
+    // 이웃 칸과의 경계도 같다: 클립 이름에 든 `;body=` 가 몸 메시 칸으로 읽히면 두 규칙의 글이 같아진다.
+    sw::editor::ModelImportRule clipWithSeparator{};
+    clipWithSeparator._listClipName = sw::vector<sw::string>{ "x,;body=y" };
+    sw::editor::ModelImportRule clipAndBody{};
+    clipAndBody._listClipName = sw::vector<sw::string>{ "x" };
+    clipAndBody._bodySurface  = "y,;body=";
+    SW_EXPECT_TRUE( clipWithSeparator.makeAnimationHashText() != clipAndBody.makeAnimationHashText() );
+}
+
+/**
  * @brief [ModelImportConfigTest] 와일드카드 없는 포함 패턴(한 파일 규칙)은 로드 오류다 — 한 파일 예외는 그 에셋의 서술에 든다.
  */
 SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )

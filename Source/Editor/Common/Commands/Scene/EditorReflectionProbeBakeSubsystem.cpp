@@ -137,7 +137,7 @@ namespace sw::editor
 
     const utf8* EditorReflectionProbeBakeSubsystem::findStartBlocker() const
     {
-        // 취소한 베이크의 접기가 아직 돈다. 잡은 한 번에 하나라 끝난 뒤에 받는다.
+        // 버린 요청(`onFinish`)은 대기가 아니다 — 도는 워커가 남아도 그 결과는 세대가 버리므로 새 베이크를 막지 않는다.
         return _pFilterJob->isPending() ? "the previous bake is still filtering a probe - try again in a moment" : nullptr;
     }
 
@@ -249,5 +249,10 @@ namespace sw::editor
         input._assetPath = assetPath;
         input._objectID  = objectID;
         _pFilterJob->request( std::move( input ) );
+    }
+
+    void EditorReflectionProbeBakeSubsystem::onFinish()
+    {
+        _pFilterJob->discard(); // 끝난 결과는 지우고 아직 도는 접기의 결과는 세대가 버린다
     }
 } // namespace sw::editor

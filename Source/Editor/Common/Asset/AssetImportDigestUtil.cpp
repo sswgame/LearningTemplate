@@ -1051,20 +1051,28 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 원본 뿌리 훑기의 결과입니다. 원본 트리가 없는 체크아웃에서는 장부 줄의 원본을 지운 것이 아니라 받지 않은 것이라 따로 가른다. */
+            enum class RawTreeScan : uint8
+            {
+                Scanned,
+                NoSourceTree,
+                Failed,
+            };
+
             /**
              * @brief 원본 뿌리(`findSourceRoot`)를 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다. 옛 작업 도메인 자리의 찌꺼기는 `EditorContentScan` 이 뺀다.
-             * @details 폴더 구간은 원본 뿌리 아래 상대 경로에서만 찾는다(뿌리 위 디스크 폴더 이름이 `textures` 여도 걸리지 않는다). 원본 트리가 없는 체크아웃은 임포트할 원본이 없다(true). 훑지 못하면 false 입니다.
+             * @details 폴더 구간은 원본 뿌리 아래 상대 경로에서만 찾는다(뿌리 위 디스크 폴더 이름이 `textures` 여도 걸리지 않는다). 원본 트리(`Content_Raw`)가 없는 체크아웃은 `NoSourceTree` 다.
              */
-            [[nodiscard]] static bool collectRawFolders( const AbsolutePath& contentRoot, string_view rawFolderName, map<string, vector<EditorContentFile>>& outMapFolder )
+            [[nodiscard]] static RawTreeScan collectRawFolders( const AbsolutePath& contentRoot, string_view rawFolderName, map<string, vector<EditorContentFile>>& outMapFolder )
             {
                 if ( contentRoot.empty() )
-                    return false;
+                    return RawTreeScan::Failed;
                 const AbsolutePath sourceRoot = findSourceRoot( contentRoot, rawFolderName );
                 if ( isPackedSourceFolder( rawFolderName ) == false && FileUtil::isFolder( sourceRoot ) == false )
-                    return true;
+                    return RawTreeScan::NoSourceTree;
                 vector<EditorContentFile> listTreeFile;
                 if ( EditorContentScan::collectTreeFiles( sourceRoot, AbsolutePath{}, listTreeFile ) == false )
-                    return false;
+                    return RawTreeScan::Failed;
                 for ( EditorContentFile& file : listTreeFile )
                 {
                     string relative;
@@ -1073,7 +1081,7 @@ namespace sw::editor
                     if ( PathText::tryMakePathUnderRoot( sourceRoot.str(), file._path, relative ) && splitRawPath( relative, rawFolderName, rawFolder, relativePath ) )
                         outMapFolder[sourceRoot.join( rawFolder ).str()].push_back( std::move( file ) );
                 }
-                return true;
+                return RawTreeScan::Scanned;
             }
 
             /**
@@ -1132,15 +1140,21 @@ namespace sw::editor
                         (void)EditorContentScan::collectTreeFiles( rawFolder, AbsolutePath{}, mapRawFolder[rawFolder.str()] ); // 폴더가 있는 것을 방금 보았다 — 도중에 멈춘 목록은 훑기가 알린다
                     }
                 }
-                else if ( collectRawFolders( rootDir, importer.getSourceFolderName(), mapRawFolder ) == false )
+                else
                 {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "원본 뿌리를 훑지 못했습니다: %#", findSourceRoot( rootDir, importer.getSourceFolderName() ).str() );
-                    summary._listProblem.push_back( string( problemBuilder.view() ) );
-                    return summary;
-                }
-                if ( pListScopePath == nullptr )
+                    const RawTreeScan scan = collectRawFolders( rootDir, importer.getSourceFolderName(), mapRawFolder );
+                    if ( scan == RawTreeScan::Failed )
+                    {
+                        StringBuilder<constant::buffer::kMax512> problemBuilder;
+                        problemBuilder.appendFormat( "원본 뿌리를 훑지 못했습니다: %#", findSourceRoot( rootDir, importer.getSourceFolderName() ).str() );
+                        summary._listProblem.push_back( string( problemBuilder.view() ) );
+                        return summary;
+                    }
+                    // 원본 트리를 받지 않은 체크아웃에서 장부 폴더를 되찾으면 모든 줄이 원본이 사라진 줄로 읽혀 커밋한 산출물과 장부를 통째로 지운다.
+                    if ( scan == RawTreeScan::NoSourceTree )
+                        return summary;
                     collectRecordedRawFolders( rootDir, importer, mapRawFolder );
+                }
 
                 const unordered_set<string>* const pScope = pListScopePath != nullptr ? &uniqueScope : nullptr;
                 vector<RawFolder>                  listFolder;

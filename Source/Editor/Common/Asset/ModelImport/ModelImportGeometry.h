@@ -55,11 +55,19 @@ namespace sw::editor
         /** @brief 열 우선 4x4 행렬의 왼쪽 위 3x3 행렬식을 구합니다. 음수면 노드가 거울상이므로 삼각형 감김이 뒤집힙니다. */
         static float32 computeDeterminant3( const float32 ( &arrMatrix )[16] );
 
+        /** @brief `transformNormal` 이 옮기는 값의 종류입니다. */
+        enum class NormalVector : uint8
+        {
+            Unit,  ///< 바탕 노멀 — 옮긴 뒤 정규화한다
+            Delta, ///< 모프 노멀 차이 — 정규화한 바탕 노멀과 같은 눈금에 둔다
+        };
+
         /**
-         * @brief 노멀을 변환합니다. 3x3 여인수 행렬(행렬식 × 역전치)을 곱하고 행렬식 부호를 맞춘 뒤 정규화합니다.
+         * @brief 노멀을 변환합니다. 3x3 여인수 행렬(행렬식 × 역전치)을 곱하고 행렬식 부호를 맞춥니다. `Unit` 은 정규화하고, `Delta` 는 단위 노멀이 받는 길이 |행렬식|^(2/3) 으로 나눕니다.
          * @details 비균등 스케일에서도 면에 수직을 유지한다. 여인수 행렬은 역행렬 없이 구하므로 행렬식이 0 에 가까워도 값이 터지지 않는다.
+         *          `Delta` 는 회전 · 균등 스케일에서 정확하고(노드 스케일 0.01 이 차이를 0.01 배로 줄이지 않는다) 비균등 스케일은 바탕 노멀마다 길이가 달라 근삿값이다. 행렬식이 0 에 가까우면 0 이다.
          */
-        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal );
+        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector kind );
 
         /** @brief 방향(차이 벡터)을 변환합니다. 3x3 만 곱하고 정규화하지 않습니다. 모프 위치 차이에 씁니다. */
         static float3 transformDirection( const float32 ( &arrMatrix )[16], const float3& direction );
@@ -98,18 +106,18 @@ namespace sw::editor
         /**
          * @brief 프리미티브 하나를 월드 변환과 좌표계 변환을 적용해 @p inoutMesh 에 더합니다.
          * @param pSkin 스킨드 메시를 만드는 중일 때의 본 매핑입니다. 스킨드 프리미티브는 JOINTS_0, WEIGHTS_0 을 쓰고, 아니면 고정 본에 가중치 1 을 줍니다. nullptr 이면 스킨을 보지 않습니다.
-         * @return 정점 속성 접근자를 읽지 못하면 오류를 남기고 false 입니다(삼각형이 아닌 · 위치 없는 프리미티브는 건너뛰고 true).
+         * @return 정점 속성 접근자를 읽지 못하거나 인덱스가 정점 밖을 가리키면 오류를 남기고 false 입니다(삼각형이 아닌 · 위치 없는 프리미티브는 건너뛰고 true).
          */
         [[nodiscard]] static bool appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
                                                    ModelImportUtil::ImportMesh& inoutMesh );
 
         /**
          * @brief 프리미티브의 삼각형을 @p baseVertex 부터 더한 정점에 이어 @p inoutMesh 에 더합니다(`appendPrimitive` 의 마지막 단계).
-         * @details 인덱스가 없으면 정점 순서가 삼각형입니다. 범위 밖 모서리가 있는 삼각형은 버립니다. X 를 뒤집은 거울상이 감김을 한 번 뒤집고,
-         *          노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
+         * @details 인덱스가 없으면 정점 순서가 삼각형입니다. X 를 뒤집은 거울상이 감김을 한 번 뒤집고, 노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
+         * @return 프리미티브 정점 수 밖을 가리키는 인덱스가 있으면 그런 삼각형 수를 로그로 남기고 false 입니다. 버리고 이어 가면 구멍 난 메시가 말없이 임포트된다.
          */
-        static void appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
-                                              cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
+        [[nodiscard]] static bool appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
+                                                            cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
 
         /** @brief 정점 하나의 JOINTS_0 과 미리 읽은 WEIGHTS_0(@p pWeight, `kInfluenceCount` 개)를 본 번호와 합이 1 인 가중치로 바꿉니다. 관절 번호를 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex );

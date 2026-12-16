@@ -83,13 +83,22 @@ namespace sw::editor
 
     void EditorCommandSubsystem::registerCommand( EditorCommandDesc desc )
     {
-        if ( desc._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "Editor.EditorCommandRegistryNotRegisteringCommand", "EditorCommandSubsystem: not registering a command with an empty id (label=%#)", desc._label.c_str() );
-            return;
-        }
+        vector<EditorCommandDesc> listDesc;
+        listDesc.push_back( std::move( desc ) );
+        registerCommands( std::move( listDesc ) );
+    }
 
-        _listCommand.push_back( std::move( desc ) );
+    void EditorCommandSubsystem::registerCommands( vector<EditorCommandDesc> listDesc )
+    {
+        for ( EditorCommandDesc& desc : listDesc )
+        {
+            if ( desc._id.empty() )
+            {
+                SW_LOG_WARNING_ID( "Editor.EditorCommandRegistryNotRegisteringCommand", "EditorCommandSubsystem: not registering a command with an empty id (label=%#)", desc._label.c_str() );
+                continue;
+            }
+            _listCommand.push_back( std::move( desc ) );
+        }
         ++_commandRevision;
         rebuildMenus();
     }
@@ -387,6 +396,8 @@ namespace sw::editor
     void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
     {
         using CommandRegistry = NamedEntryRegistry<EditorCommandRegistration>;
+        vector<EditorCommandDesc> listDesc;
+        listDesc.reserve( CommandRegistry::getCount() );
         for ( uint32 index = 0; index < CommandRegistry::getCount(); ++index )
         {
             const EditorCommandRegistration& row = CommandRegistry::getAt( index );
@@ -403,8 +414,9 @@ namespace sw::editor
             desc._edit = row._edit;
             if ( row._pfnSubmenu != nullptr )
                 desc._submenu = row._pfnSubmenu;
-            registry.registerCommand( std::move( desc ) );
+            listDesc.push_back( std::move( desc ) );
         }
+        registry.registerCommands( std::move( listDesc ) ); // 메뉴는 끝에 한 번 다시 만든다
     }
 
     // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.

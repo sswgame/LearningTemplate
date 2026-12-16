@@ -181,6 +181,12 @@ namespace sw::editor
         constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshPersonVisibility::Count );
         vector<uint32>   listKey( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
+        // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
+        vector<VrmFirstPersonMode> listMeshMode( data.meshes_count );
+        for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
+        {
+            listMeshMode[meshIndex] = findFirstPersonMode( data, inoutResult._avatar, &data.meshes[meshIndex] );
+        }
         for ( size_t triangle = 0; triangle < triangleCount; ++triangle )
         {
             const cgltf_material* pMaterial = inoutBody._listTriangleMaterial[triangle];
@@ -189,8 +195,9 @@ namespace sw::editor
                 ++noMaterialCount;
                 continue;
             }
-            const VrmFirstPersonMode mode       = findFirstPersonMode( data, inoutResult._avatar, triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr );
-            MeshPersonVisibility     visibility = MeshPersonVisibility::Both;
+            const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
+            const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
+            MeshPersonVisibility     visibility  = MeshPersonVisibility::Both;
             if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
                 visibility = MeshPersonVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
@@ -227,7 +234,7 @@ namespace sw::editor
         inoutBody._listTriangleMaterial   = std::move( listMaterial );
         inoutBody._listTriangleSourceMesh = std::move( listSourceMesh );
 
-        unordered_map<string, uint32> mapStemUse;
+        unordered_set<string>         uniqueUsedStem;
         unordered_map<uint32, string> mapMaterialStem;
         size_t                        begin = 0;
         while ( begin < triangleCount && listKey[listOrder[begin]] != kNoSection )
@@ -247,7 +254,7 @@ namespace sw::editor
             if ( stemIt == mapMaterialStem.end() )
             {
                 const string baseStem = ModelImportUtil::makeFileStem( listMaterialName[materialIndex] );
-                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeNumberedStem( baseStem, mapStemUse[baseStem]++ ) ).first;
+                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeUniqueStem( baseStem, uniqueUsedStem ) ).first;
             }
             section._fileStem = stemIt->second;
             StringBuilder<constant::buffer::kMax256> sectionNameBuilder;
@@ -283,8 +290,8 @@ namespace sw::editor
         }
 
         // 이미지 이름 → 파일 이름(이미지 순서로 번호를 매겨 결정적이다).
-        vector<string>                listImageStem( data.images_count );
-        unordered_map<string, uint32> mapStemUse;
+        vector<string>        listImageStem( data.images_count );
+        unordered_set<string> uniqueUsedStem;
         for ( cgltf_size imageIndex = 0; imageIndex < data.images_count; ++imageIndex )
         {
             const cgltf_image& image = data.images[imageIndex];
@@ -299,7 +306,7 @@ namespace sw::editor
                 nameBuilder.appendFormat( "image%#", static_cast<uint64>( imageIndex ) );
                 baseName = string( nameBuilder.view() );
             }
-            listImageStem[imageIndex] = ModelImportUtil::makeNumberedStem( baseName, mapStemUse[baseName]++ );
+            listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
         }
 
         inoutResult._listTexture.assign( data.textures_count, ModelImportTexture{} );
@@ -324,12 +331,16 @@ namespace sw::editor
             return true;
         if ( result._listPBRMaterial.empty() == false )
         {
+            string templateText;
+            string templatePath;
+            if ( readPBRTemplate( sourcePath, templateText, templatePath ) == false )
+                return false;
             unordered_set<string> uniqueWrittenStem; // 구간마다 쓴 목록을 훑지 않는다
             for ( const ModelImportSection& section : result._listSection )
             {
                 if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourcePath, sideFolder ) == false )
                     return false;
             }
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
@@ -367,7 +378,7 @@ namespace sw::editor
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
-            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, pDefaultAssets->_toonMaterialTemplate );
+            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
             if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourcePath, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
@@ -418,8 +429,10 @@ namespace sw::editor
         }
         // 원본이 가리키는 바깥 파일을 못 읽으면 흰 텍스처로 임포트하지 않고 실패한다(빠진 파일이 결과에 말없이 묻힌다).
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
-        outTexture._extension        = PathText::getExtension( imagePath.str() );
-        outTexture._sourcePath       = imagePath.str();
+        if ( imagePath.empty() )
+            return false; // 원본 뿌리 밖이거나 풀지 못했다 — resolveURI 가 까닭을 남겼다
+        outTexture._extension  = PathText::getExtension( imagePath.str() );
+        outTexture._sourcePath = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImport.ImageFileMissing", "glTF '%#': cannot read its image file %#", sourcePath.str(), imagePath.c_str() );
@@ -488,10 +501,25 @@ namespace sw::editor
         const ModelImportPBRMaterial& pbr = result._pbrMaterial;
         if ( pbr._bPresent == SW_FALSE )
             return true;
-        return writePBRMaterialFile( assetPaths, pbr, pbr._name, sourcePath, sideFolder );
+        string templateText;
+        string templatePath;
+        return readPBRTemplate( sourcePath, templateText, templatePath ) && writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourcePath, sideFolder );
     }
 
-    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath )
+    {
+        const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
+        if ( pDefaultAssets == nullptr || AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, outTemplateText ) == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate", "glTF '%#': the PBR material template could not be read", sourcePath.str() );
+            return false;
+        }
+        outTemplatePath = string( pDefaultAssets->_pbrMaterialTemplate.get() );
+        return true;
+    }
+
+    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
+                                                    const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
         if ( rawTextureFolder.empty() )
@@ -523,13 +551,6 @@ namespace sw::editor
         if ( bSourcesWritten == false )
             return false;
 
-        const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
-        string                                templateText;
-        if ( pDefaultAssets == nullptr || AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, templateText ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate", "glTF '%#': the PBR material template could not be read", sourcePath.str() );
-            return false;
-        }
         XMLDocument   document;
         const bool    bParsed    = document.parse( templateText );
         const XMLNode root       = bParsed ? document.getRoot( "MaterialDef" ) : XMLNode{};
@@ -577,7 +598,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#.material", fileStem );
         const AbsolutePath materialPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
-        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, pDefaultAssets->_pbrMaterialTemplate.get(), fileStem, sourcePath, sideFolder ) == false )
+        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourcePath, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;

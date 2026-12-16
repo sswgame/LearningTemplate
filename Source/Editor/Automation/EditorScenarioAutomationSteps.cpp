@@ -673,12 +673,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // EditorSelfTest 는 시나리오의 백엔드 행렬과 로그 게이트를 함께 사용한다.
             // ------------------------------------------------------------------------------
-            // ------------------------------------------------------------------------------
 
-            /**
-             * @brief 첫 차례에 실행을 청하고, 실행이 끝날 때까지 시나리오 시계를 붙잡습니다. 청할 수 없으면 돌려 실패를 적게 합니다.
-             * @details 실행의 길이는 테스트 수 · Debug 에 달려 시한이 없다(`UINT32_MAX`) — 끝나지 않으면 벽시계 상한이 지금 테스트 · 단계와 함께 잡는다.
-             */
             /**
              * @brief 이 단계가 돌릴 거르개(`TestRunner` 거르개 문법)입니다. 명령줄 `-test-filter=<거르개>` 가 있으면 그것, 없으면 시나리오 값입니다.
              * @details 진 케이스 하나를 다시 볼 때 시나리오 사본을 만들지 않는다(언리얼 `-ExecCmds="Automation RunTests <필터>"`, 유니티 `-testFilter` 자리). 단위 테스트 실행과 같은 인자다.
@@ -690,6 +685,10 @@ namespace sw::editor
                 return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
             }
 
+            /**
+             * @brief 첫 차례에 실행을 청하고, 실행이 끝날 때까지 시나리오 시계를 붙잡습니다. 청할 수 없으면 돌려 실패를 적게 합니다.
+             * @details 실행의 길이는 테스트 수 · Debug 에 달려 시한이 없다(`UINT32_MAX`) — 끝나지 않으면 벽시계 상한이 지금 테스트 · 단계와 함께 잡는다.
+             */
             static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 EditorSelfTestStepSubsystem* const pState = findSubsystem<EditorSelfTestStepSubsystem>();

@@ -162,6 +162,16 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarNamesNodes", "VRM '%#': avatar names nodes that are not skin joints (%# bones): %#", sourcePath, listMissing.size(), Internal::joinNames( listMissing ).c_str() );
     }
 
+    bool ModelImportVrm::writesFacialRig( const ModelImportResult& result )
+    {
+        return result._bSkinned != SW_FALSE && result._avatar.hasFacialRig();
+    }
+
+    bool ModelImportVrm::writesSpringRig( const ModelImportResult& result )
+    {
+        return result._bSkinned != SW_FALSE && result._avatar.hasSpringRig( result._skeleton );
+    }
+
     bool ModelImportVrm::writeVrmAvatar( const ModelImportResult& result, string_view sourcePath, const AbsolutePath& sideFolder, string_view stem )
     {
         using Internal = ModelImportVrmInternal;
@@ -182,7 +192,7 @@ namespace sw::editor
 
         // 런타임이 읽는 형식 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). 캐릭터는 이 파일을 다른 얼굴 리그 · 리그처럼 참조한다.
         vector<string> listNotConverted;
-        if ( result._avatar.hasFacialRig() )
+        if ( writesFacialRig( result ) )
         {
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, FacialRig::kExtension );
@@ -194,8 +204,7 @@ namespace sw::editor
             }
             SW_LOG_INFO_ID( "ModelImporter.VRMExpressions", "VRM '%#': expressions -> %#", sourcePath, facialPath.c_str() );
         }
-        const bool bHasSpringRig = result._bSkinned != SW_FALSE && result._avatar.hasSpringRig( result._skeleton );
-        if ( bHasSpringRig )
+        if ( writesSpringRig( result ) )
         {
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, RigAsset::kExtension );
@@ -276,9 +285,9 @@ namespace sw::editor
             meshSection.appendAttribute( "_materialPath", string_view{ getMaterialOf( section ) } );
             meshSection.appendAttribute( "_sectionName", string_view{ section._sectionName } );
         }
-        if ( result._avatar.hasFacialRig() )
+        if ( writesFacialRig( result ) )
             Internal::appendComponent( listComponent, "FacialAnimationComponent" ).appendAttribute( "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
-        if ( result._avatar.hasSpringRig( result._skeleton ) )
+        if ( writesSpringRig( result ) )
             Internal::appendComponent( listComponent, "PoseModifierComponent" ).appendAttribute( "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
 
         if ( bMissingMaterial )

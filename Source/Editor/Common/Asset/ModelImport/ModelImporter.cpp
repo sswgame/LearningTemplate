@@ -298,7 +298,7 @@ namespace sw::editor
              * @return 메시를 읽지 못하면 오류를 남기고 false 입니다.
              */
             [[nodiscard]] static bool readAttachment( const cgltf_data& data, const cgltf_node& node, const cgltf_node& joint, const unordered_map<const cgltf_node*, int32>& mapJointBone,
-                                                      unordered_map<string, uint32>& inoutMapStemUse, string_view sourcePath, ModelImportResult& inoutResult )
+                                                      unordered_set<string>& inoutUsedStem, string_view sourcePath, ModelImportResult& inoutResult )
             {
                 const auto itJointBone = mapJointBone.find( &joint );
                 if ( itJointBone == mapJointBone.end() )
@@ -316,9 +316,7 @@ namespace sw::editor
                     local = local * readLocalMatrix( *pStep );
                 }
                 attachment._localTransform = BoneTransform::makeFromMatrix( local );
-                const string baseStem      = ModelImportUtil::makeFileStem( attachment._name );
-                const uint32 useCount      = inoutMapStemUse[baseStem]++;
-                attachment._fileStem       = ModelImportUtil::makeNumberedStem( baseStem, useCount );
+                attachment._fileStem       = ModelImportUtil::makeUniqueStem( ModelImportUtil::makeFileStem( attachment._name ), inoutUsedStem );
                 ModelImportUtil::ImportMesh part;
                 for ( cgltf_size primitiveIndex = 0; primitiveIndex < node.mesh->primitives_count; ++primitiveIndex )
                 {
@@ -360,9 +358,9 @@ namespace sw::editor
                 body._bBakeMaterialColor = bSections == false && bPBRMaterial == false;
                 if ( bPBRMaterial && ModelImportMaterial::readPBRMaterial( data, sourcePath, outResult ) == false )
                     return false;
-                vector<const cgltf_node*>     listStack( listRoot.rbegin(), listRoot.rend() );
-                unordered_map<string, uint32> mapStemUse;
-                float32                       arrIdentity[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                vector<const cgltf_node*> listStack( listRoot.rbegin(), listRoot.rend() );
+                unordered_set<string>     uniqueUsedStem;
+                float32                   arrIdentity[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
                 while ( listStack.empty() == false )
                 {
                     const cgltf_node* pNode = listStack.back();
@@ -397,7 +395,7 @@ namespace sw::editor
                         }
                         continue;
                     }
-                    if ( readAttachment( data, *pNode, *pJoint, mapJointBone, mapStemUse, sourcePath.str(), outResult ) == false )
+                    if ( readAttachment( data, *pNode, *pJoint, mapJointBone, uniqueUsedStem, sourcePath.str(), outResult ) == false )
                         return false;
                 }
                 if ( body._listIndex.empty() )
@@ -483,9 +481,9 @@ namespace sw::editor
                     listRest[static_cast<uint32>( boneIndex )] = ModelImportAnimation::readNodeLocal( *pNode );
                 }
 
-                vector<uint8>                 listRequestedFound( rule._listClipName.size(), SW_FALSE );
-                unordered_map<string, uint32> mapStemUse;
-                AnimationCodecSettings        animationCodecSettings{};
+                vector<uint8>          listRequestedFound( rule._listClipName.size(), SW_FALSE );
+                unordered_set<string>  uniqueUsedStem;
+                AnimationCodecSettings animationCodecSettings{};
                 animationCodecSettings._precision     = rule._animationPrecision;
                 animationCodecSettings._shellDistance = rule._animationShellDistance;
                 vector<ClipTask> listTask;
@@ -515,8 +513,7 @@ namespace sw::editor
                         task._extra = std::move( itExtra->second );
                         mapExtra.erase( itExtra );
                     }
-                    const string baseStem    = ModelImportUtil::makeFileStem( clipName );
-                    task._imported._fileStem = ModelImportUtil::makeNumberedStem( baseStem, mapStemUse[baseStem]++ );
+                    task._imported._fileStem = ModelImportUtil::makeUniqueStem( ModelImportUtil::makeFileStem( clipName ), uniqueUsedStem );
                     listTask.push_back( std::move( task ) );
                 }
 
@@ -636,6 +633,9 @@ namespace sw::editor
                 const string        path   = string( sourcePath.str() );
                 const cgltf_options params = ModelImportUtil::makeParams();
                 cgltf_result        result = ModelImportGeometry::parseDocument( params, inoutBytes, sourcePath.str(), outData._pData );
+                // cgltf 는 버퍼 파일을 스스로 연다 — 원본 뿌리 밖을 가리키는 버퍼는 열기 전에 거른다(이미지는 readImageBytes 가 같은 길로 연다).
+                if ( result == cgltf_result_success && ModelImportUtil::areBufferFilesConfined( *outData._pData, sourcePath ) == false )
+                    return false;
                 if ( result == cgltf_result_success )
                     result = cgltf_load_buffers( &params, outData._pData, path.c_str() );
                 if ( result == cgltf_result_success )

@@ -4,6 +4,7 @@
 #include "Core/Base/expected.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
@@ -81,22 +82,24 @@ namespace sw::editor
             UnitTestRun,
         };
 
-        unique_ptr<EditorExternalToolJob> _pJob;
-        EditorTestSelection               _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
-        EditorTestSelection               _unitTests;          ///< 단위 테스트 목록 · 체크
-        EditorScenarioList                _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `engine/automation/…`)
-        vector<TestRunCaseResult>         _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
-        vector<string>                    _listExternalLine;   ///< 마지막 외부 실행의 출력
-        string                            _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
-        utf8                              _arrFilter[constant::buffer::kMax128];
-        optional<int32>                   _externalExitCode;   ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
-        uint32                            _externalErrorCount; ///< 출력의 `[Error]` 줄 수
-        ExternalRunKind                   _externalRunKind;
-        uint8                             _bScenarioListDirty : 1;
-        uint8                             _bUnitTestListDirty : 1;
-        uint8                             _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
-        uint8                             _bExternalLaunched  : 1;
-        [[maybe_unused]] uint8            _reserved           : 4;
+        unique_ptr<EditorExternalToolJob>  _pJob;
+        EditorTestSelection                _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
+        EditorTestSelection                _unitTests;          ///< 단위 테스트 목록 · 체크
+        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `engine/automation/…`)
+        vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
+        unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
+        unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 이번 프레임 자체 테스트 결과의 이름 → 번호(그릴 때마다 다시 채운다, 용량은 남아 할당하지 않는다)
+        vector<string>                     _listExternalLine;   ///< 마지막 외부 실행의 출력
+        string                             _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
+        utf8                               _arrFilter[constant::buffer::kMax128];
+        optional<int32>                    _externalExitCode;   ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
+        uint32                             _externalErrorCount; ///< 출력의 `[Error]` 줄 수
+        ExternalRunKind                    _externalRunKind;
+        uint8                              _bScenarioListDirty : 1;
+        uint8                              _bUnitTestListDirty : 1;
+        uint8                              _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
+        uint8                              _bExternalLaunched  : 1;
+        [[maybe_unused]] uint8             _reserved           : 4;
     };
 
     namespace
@@ -143,6 +146,8 @@ namespace sw::editor
         , _unitTests{}
         , _scenarios{}
         , _listUnitTestResult{}
+        , _mapUnitTestResult{}
+        , _mapSelfTestResult{}
         , _listExternalLine{}
         , _externalTitle{}
         , _arrFilter{}
@@ -210,7 +215,13 @@ namespace sw::editor
         else
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
+        // 줄마다 결과 목록을 처음부터 훑으면 줄 수 × 결과 수다. 결과는 도는 동안 늘어 프레임마다 이름표를 다시 채운다.
         const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
+        _mapSelfTestResult.clear();
+        for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( listResult.size() ); ++resultIndex )
+        {
+            _mapSelfTestResult[string_view( listResult[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
+        }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             for ( const EditorTestGroup& group : _selfTests.getGroups() )
@@ -229,10 +240,10 @@ namespace sw::editor
                         _selfTests.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
                     EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
-                    for ( const EditorSelfTestResult& result : listResult )
+                    const auto itResult = _mapSelfTestResult.find( string_view( id ) );
+                    if ( itResult != _mapSelfTestResult.end() )
                     {
-                        if ( result._id != id )
-                            continue;
+                        const EditorSelfTestResult& result = listResult[itResult->second];
                         ImGui::SameLine();
                         ImGui::TextColored( result._bPassed ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
                     }
@@ -326,10 +337,10 @@ namespace sw::editor
                     bool          bSelected = _unitTests.isSelected( name );
                     if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, name.c_str(), &bSelected } ) )
                         _unitTests.setSelected( name, bSelected );
-                    for ( const TestRunCaseResult& result : _listUnitTestResult )
+                    const auto itResult = _mapUnitTestResult.find( string_view( name ) );
+                    if ( itResult != _mapUnitTestResult.end() )
                     {
-                        if ( result._name != name )
-                            continue;
+                        const TestRunCaseResult& result = _listUnitTestResult[itResult->second];
                         ImGui::SameLine();
                         ImGui::TextColored( result.isPassed() ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s %.1f ms", result.getStateText(), static_cast<float64>( result._milliseconds ) );
                     }
@@ -367,8 +378,14 @@ namespace sw::editor
         _externalExitCode   = result._exitCode;
         _bExternalLaunched  = result._bLaunched ? SW_TRUE : SW_FALSE;
         _externalErrorCount = TestRunOutputParser::countUndeclaredErrorLines( _listExternalLine );
-        if ( _externalRunKind == ExternalRunKind::UnitTestRun )
-            TestRunOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
+        if ( _externalRunKind != ExternalRunKind::UnitTestRun )
+            return;
+        TestRunOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
+        _mapUnitTestResult.clear();
+        for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( _listUnitTestResult.size() ); ++resultIndex )
+        {
+            _mapUnitTestResult[string_view( _listUnitTestResult[resultIndex]._name )] = resultIndex;
+        }
     }
 
     void TestRunnerPanel::drawExternalOutput()

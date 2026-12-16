@@ -372,8 +372,9 @@ namespace sw::editor
          */
         string makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutListIgnored ) const;
 
-        // VRM 아바타 정보 읽기와 `.avatar.xml` 쓰기를 담당합니다. 모든 함수가 static 입니다.
+        // 아래는 VRM 아바타 정보 읽기와 `.avatar.xml` 쓰기다(정적 함수).
         // 번호가 범위를 벗어나면(없는 노드 · 메시 · 모프 타깃) 오류다. 모르는 키와, 알지만 옮기지 않는 값(시선 · 머티리얼 표정 · humanoid 관절 한계)은
+        // 오류로 멈추지 않고 무시 목록(`pOutListIgnored`)에 모아 임포터가 경고로 알린다.
         /** @brief 모델 옆 폴더에 쓰는 아바타 파일의 접미사입니다(`<이름>.avatar.xml`). */
         static constexpr string_view kExtension = ".avatar.xml";
         /** @brief 아바타 파일의 형식과 읽기 규칙 버전입니다. 바꾸면 올립니다. VRM 원본의 해시에 섞여 다시 임포트하게 합니다. */

@@ -198,6 +198,8 @@ namespace sw::editor
         void clear();
         /** @brief 커맨드를 등록하고 메뉴를 다시 만듭니다. id 가 비어 있으면 무시합니다. */
         void registerCommand( EditorCommandDesc desc );
+        /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
+        void registerCommands( vector<EditorCommandDesc> listDesc );
 
         /** @brief id 로 커맨드를 찾습니다. 없으면 nullptr 입니다. */
         const EditorCommandDesc* find( string_view commandID ) const;

@@ -62,12 +62,56 @@ namespace sw::editor
         // `../` 을 푼다. 원본 옆이 아닌 텍스처 원본 폴더의 이미지를 가리키는 glTF 가 있다(`join` 은 상위 탈출을 거절한다).
         const optional<AbsolutePath> path = AbsolutePath::tryResolve( decoded, sourcePath.getParent() );
         if ( path.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFURIUnresolved", "glTF '%#' 의 URI '%#' 를 경로로 풀지 못했습니다", sourcePath.str(), decoded );
             return {};
-        return FileUtil::makeCanonicalPath( *path ).value_or( *path );
+        }
+        const AbsolutePath resolved = FileUtil::makeCanonicalPath( *path ).value_or( *path );
+        // 원본이 든 뿌리 밖(절대 경로 · 뿌리를 벗어난 `../` · 밖을 가리키는 링크)은 열지 않는다. 판정은 링크를 푼 실제 자리로 한다.
+        const AbsolutePath root = findSourceTreeRoot( sourcePath );
+        if ( FileUtil::isPathUnderFolder( root, resolved ) == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFURIOutsideSourceTree", "glTF '%#' 의 URI '%#' 가 원본 뿌리 '%#' 밖을 가리켜 열지 않습니다", sourcePath.str(), decoded, root.str() );
+            return {};
+        }
+        return resolved;
+    }
+
+    AbsolutePath ModelImportUtil::findSourceTreeRoot( const AbsolutePath& sourcePath )
+    {
+        // 원본의 가장 가까운 `models` 조상의 부모다(`Content_Raw/<팩>` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
+        // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
+        const AbsolutePath sourceFolder = sourcePath.getParent();
+        for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
+        {
+            const AbsolutePath parent = folder.getParent();
+            if ( StringUtil::equals( PathText::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+                return parent;
+            if ( parent.empty() || parent.isSamePath( folder ) )
+                break;
+            folder = parent;
+        }
+        return sourceFolder;
+    }
+
+    bool ModelImportUtil::areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath )
+    {
+        for ( cgltf_size bufferIndex = 0; bufferIndex < data.buffers_count; ++bufferIndex )
+        {
+            const utf8* pURI = data.buffers[bufferIndex].uri;
+            if ( isExternalURI( pURI ) && resolveURI( sourcePath, pURI ).empty() )
+                return false; // resolveURI 가 까닭을 남겼다
+        }
+        return true;
     }
 
     uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput )
     {
+        // 바깥 파일은 `"uri"` 칸으로만 가리킨다. 그 글자가 없는 원본(대개 GLB)은 문서를 다시 파싱하지 않는다 — 스탬프 대조가 원본마다 이 해시를 잰다.
+        static constexpr string_view kURIKey = "\"uri\"";
+        const string_view            text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+        if ( text.find( kURIKey ) == string_view::npos )
+            return Hasher{ hash }.finish(); // 섞을 파일이 없을 때 아래 길이 내는 값과 같다
         const cgltf_options params = makeParams();
         cgltf_data*         pData  = nullptr;
         if ( ModelImportGeometry::parseDocument( params, listByte, sourcePath.str(), pData ) != cgltf_result_success )
@@ -189,14 +233,18 @@ namespace sw::editor
         return stem.empty() ? string( "unnamed" ) : stem;
     }
 
-    string ModelImportUtil::makeNumberedStem( const string& baseStem, uint32 useCount )
+    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )
     {
-        string stem = baseStem;
-        if ( useCount > 0 )
+        // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
+        // shortcut: `EditorNaming::makeNumbered` 와 같은 꼴이지만 그 헤더가 위 층(Workspace)이라 이 층에서 include 하지 못한다, EditorNaming 을 Common 아래 층으로 내릴 때 그것을 부른다.
+        string stem{ baseStem };
+        for ( uint64 suffix = 1; inoutUsedStem.count( StringUtil::toLower( stem ) ) != 0; ++suffix )
         {
+            stem = string{ baseStem };
             stem += "_";
-            stem += to_string( useCount ).c_str();
+            stem += to_string( suffix );
         }
+        inoutUsedStem.insert( StringUtil::toLower( stem ) );
         return stem;
     }
 

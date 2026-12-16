@@ -127,6 +127,21 @@ namespace sw::editor
         }
 
         /**
+         * @brief 낸 요청을 버립니다. 가져가지 않은 결과를 지우고 세대를 올려, 아직 도는 워커의 결과는 싣지 못한다(`publish` 가 옛 세대를 버린다). 게임 스레드에서 부른다.
+         * @details 작업 단위(베이크 한 번)가 취소로 끝나면 그 단위의 결과가 다음 단위의 `take` 에 나오지 않게 한다. 결과에 번호를 따로 싣는 대신 세대 한 곳이 가른다.
+         */
+        void discard()
+        {
+            if ( _pState == nullptr )
+                return;
+            ScopedLock<mutex> lock{ _pState->_mutex };
+            ++_pState->_generation;
+            _pState->_result   = TResult{};
+            _pState->_bPending = SW_FALSE;
+            _pState->_bReady   = SW_FALSE;
+        }
+
+        /**
          * @brief 워커가 아직 실행 중이면 true 입니다. 화면 표시용입니다.
          * @details 이 값으로 요청 여부를 정하지 않는다 — 결과를 꺼내는 `take` 와 따로 읽으면 어긋난다. 판단에는 `take` 의 반환값을 쓴다.
          */

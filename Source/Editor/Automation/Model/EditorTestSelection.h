@@ -35,7 +35,8 @@ namespace sw::editor
         /** @brief 검색 글을 바꿉니다. 앞뒤 공백은 보지 않고 대소문자를 가리지 않습니다(`EditorListFilter`). 글이 같으면 아무것도 하지 않습니다. */
         void setFilter( string_view filter );
         void setSelected( string_view name, bool bSelected );
-        bool isSelected( string_view name ) const { return _uniqueSelected.count( string( name ) ) != 0; }
+        /** @brief 목록의 글을 그대로 받는다. `string_view` 를 받으면 줄마다 임시 글을 만든다(C++17 `unordered_set` 은 다른 형식으로 찾지 못한다). */
+        bool isSelected( const string& name ) const { return _uniqueSelected.count( name ) != 0; }
 
         const vector<string>& getCases() const { return _listCase; }
         /** @brief 검색에 맞는 케이스의 묶음입니다. 목록에서 떨어져 있는 같은 스위트도 한 묶음입니다(묶음은 처음 나온 순서). */

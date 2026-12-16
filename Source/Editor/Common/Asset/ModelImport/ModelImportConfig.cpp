@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
@@ -25,6 +26,23 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /**
+         * @brief 해시 글에 글 칸 @p field 를 덧붙입니다. 구분자(`;` · `,`)와 `\` 앞에 `\` 를 붙여 이웃 칸 · 목록 원소와 경계가 섞이지 않게 한다(클립 `a,b` 하나와 `a` · `b` 둘이 같은 글이 되지 않는다).
+         * @details 구분자가 없는 이름은 글이 그대로라 이미 쓴 스탬프가 그대로 맞는다.
+         */
+        void appendHashField( string& inoutText, string_view field )
+        {
+            for ( const utf8 character : field )
+            {
+                if ( CharUtil::isAnyOf( character, "\\,;" ) )
+                    inoutText.push_back( '\\' );
+                inoutText.push_back( character );
+            }
+        }
+    } // namespace
+
     string ModelImportRule::makeAnimationHashText() const
     {
         string text = "anim=";
@@ -35,14 +53,18 @@ namespace sw::editor
             text += ";materials=0"; // 켠 값(기본)은 섞지 않는다 — 이 칸이 생기기 전의 스탬프가 그대로 맞는다
         if ( _bPartialSkeleton == SW_TRUE )
             text += ";partial=1"; // 끈 값(기본)은 섞지 않는다
-        StringBuilder<constant::buffer::kMax512> partBuilder;
-        partBuilder.appendFormat( ";codec=%#;root=%#;clips=", _animationCodec, _rootMotionBone );
+        text += ";codec=";
+        appendHashField( text, _animationCodec );
+        text += ";root=";
+        appendHashField( text, _rootMotionBone );
+        text += ";clips=";
         for ( const string& clipName : _listClipName )
         {
-            partBuilder.appendFormat( "%#,", clipName );
+            appendHashField( text, clipName );
+            text.push_back( ',' );
         }
-        partBuilder.appendFormat( ";body=%#", _bodySurface );
-        text += partBuilder.view();
+        text += ";body=";
+        appendHashField( text, _bodySurface );
         // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
         const float32 arrValue[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
         for ( const float32 value : arrValue )
@@ -56,10 +78,14 @@ namespace sw::editor
 
     string ModelImportRule::makeClipParamsText() const
     {
+        string text = "codec=";
+        appendHashField( text, _animationCodec );
+        text += ";root=";
+        appendHashField( text, _rootMotionBone );
         StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "codec=%#;root=%#;rate=%#;precision=%#;shell=%#", _animationCodec, _rootMotionBone, BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
-                                    BitUtil::floatToBits( _animationShellDistance ) );
-        return string( resultBuilder.view() );
+        resultBuilder.appendFormat( ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ), BitUtil::floatToBits( _animationShellDistance ) );
+        text += resultBuilder.view();
+        return text;
     }
 
     string ModelImportRule::makeFractureHashText() const

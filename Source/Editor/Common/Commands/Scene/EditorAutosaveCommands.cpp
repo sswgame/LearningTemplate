@@ -257,6 +257,8 @@ namespace sw::editor
                 State& state = getState();
                 if ( state._sessionFolder.empty() )
                     return false; // 세션을 열지 못했다(이유는 beginSession 이 남겼다)
+                // 간격은 성공이 아니라 시도에서 다시 센다. 실패에서 그대로 두면 다음 프레임마다 원본 해시를 읽고 씬 전체를 직렬화해 다시 진다(디스크가 찬 동안 매 프레임).
+                state._sinceSnapshot.restart();
                 const bool             bUntitled  = sourceID.empty();
                 const string           slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
                 const AbsolutePath     slotFolder = state._sessionFolder.join( slotName );
@@ -285,7 +287,6 @@ namespace sw::editor
                 pruneGenerations( slotFolder, getPreferences<EditorAutosavePreferences>()._keepGenerations );
                 ++state._writtenCount;
                 state._snapshotEditSerial = editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
-                state._sinceSnapshot.restart();
                 SW_LOG_INFO_ID( "EditorAutosaveCommands.Written", "Autosave: wrote copy %# of '%#'", generation, bUntitled ? slotName : sourceID );
                 return true;
             }

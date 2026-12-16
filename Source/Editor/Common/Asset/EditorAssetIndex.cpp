@@ -39,18 +39,45 @@ namespace sw::editor
             static constexpr uint32 kSerialFileThreshold = 8;
 
             /**
+             * @brief XML 주석(`<!-- … -->`) 안인지를 글 앞에서부터 한 번만 훑어 답합니다. 묻는 자리는 부를 때마다 뒤로 간다.
+             * @details 참조마다 앞쪽 전체를 `rfind( "<!--" )` 로 거슬러 훑으면 바이트 수 × 참조 수다. 판정은 그와 같다: 자리 앞(자리 포함)에서 시작한 마지막 여는 표지 뒤에 닫는 표지가 없으면 안이다.
+             */
+            struct XMLCommentTracker
+            {
+                size_t _scanned{ 0 }; ///< 이 자리 앞에서 시작하는 표지는 모두 보았다
+                bool   _bInComment{ false };
+
+                /** @brief @p position 까지 표지를 훑어 나아가고 그 자리가 주석 안이면 true 입니다. */
+                bool advanceTo( string_view text, size_t position )
+                {
+                    while ( _scanned <= position )
+                    {
+                        const string_view marker = _bInComment ? string_view{ "-->" } : string_view{ "<!--" };
+                        const size_t      found  = text.find( marker, _scanned );
+                        if ( found == string_view::npos || found > position )
+                        {
+                            _scanned = position + 1;
+                            break;
+                        }
+                        _bInComment = _bInComment == false;
+                        _scanned    = found + marker.size();
+                    }
+                    return _bInComment;
+                }
+            };
+
+            /**
              * @brief @p offset 에서 시작하는 값이 `_base="` 칸의 값이면 true 입니다.
              * @details 항목 상속의 `_base="game/x/items.xml#id"` 도 경로 글자가 `#` 에서 끊겨 파일만 대상이 된다. XML 주석에 적은 `_base="…"` 는 참조가 아니다.
              */
-            static bool isBaseAttributeValue( string_view text, size_t offset )
+            static bool isBaseAttributeValue( string_view text, size_t offset, XMLCommentTracker& inoutComment )
             {
                 const bool bAfterQuote = offset != 0 && ( text[offset - 1] == '"' || text[offset - 1] == '\'' );
                 if ( bAfterQuote == false )
                     return false;
                 const auto isSeparator = []( utf8 character )
                 { return character == '=' || character == ' ' || character == '\t'; };
-                const size_t commentOpen = text.rfind( "<!--", offset );
-                if ( commentOpen != string_view::npos && text.find( "-->", commentOpen ) > offset )
+                if ( inoutComment.advanceTo( text, offset ) )
                     return false;
                 const string_view name{ DataInheritance::kBaseAttribute };
                 size_t            end = offset - 1;
@@ -210,12 +237,13 @@ namespace sw::editor
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
-        using Internal                       = EditorAssetIndexInternal;
-        const vector<string>& listDomain     = AssetReferenceFields::getProjectRules().getDomains();
-        const string_view     guidPrefix     = AssetIndex::kReferencePrefix;
-        const size_t          guidTextLength = guidPrefix.size() + AssetGUID::kTextLength;
-        uint32                line           = 1;
-        size_t                offset         = 0;
+        using Internal                             = EditorAssetIndexInternal;
+        const vector<string>&       listDomain     = AssetReferenceFields::getProjectRules().getDomains();
+        const string_view           guidPrefix     = AssetIndex::kReferencePrefix;
+        const size_t                guidTextLength = guidPrefix.size() + AssetGUID::kTextLength;
+        uint32                      line           = 1;
+        size_t                      offset         = 0;
+        Internal::XMLCommentTracker comment;
         while ( offset < text.size() )
         {
             if ( text[offset] == '\n' )
@@ -234,7 +262,7 @@ namespace sw::editor
                 const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
                 if ( guid.has_value() )
                 {
-                    outListLink.push_back( EditorAssetLink{ AssetIndex::makeReferenceText( *guid ), line, Internal::isBaseAttributeValue( text, offset ) } );
+                    outListLink.push_back( EditorAssetLink{ AssetIndex::makeReferenceText( *guid ), line, Internal::isBaseAttributeValue( text, offset, comment ) } );
                     offset += guidTextLength;
                     continue;
                 }
@@ -250,7 +278,7 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outListLink.push_back( EditorAssetLink{ PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset ) } );
+            outListLink.push_back( EditorAssetLink{ PathText::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, Internal::isBaseAttributeValue( text, offset, comment ) } );
             offset = endOffset;
         }
     }
