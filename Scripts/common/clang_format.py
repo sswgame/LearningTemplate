@@ -93,7 +93,8 @@ def _resolve_clang_format_wheel_url(version: str) -> str:
     machine = host_machine()
     arm = machine in ("arm64", "aarch64")
     if is_windows_host():
-        list_tag = ["win_amd64"] if machine.endswith("64") else ["win32"]
+        # `arm64` 도 64 로 끝난다 — 아키텍처를 먼저 가르지 않으면 ARM64 Windows 가 x64 휠을 받는다
+        list_tag = ["win_arm64"] if arm else ["win_amd64"] if machine.endswith("64") else ["win32"]
     else:
         list_tag = ["manylinux", "aarch64"] if arm else ["manylinux", "x86_64"]
 

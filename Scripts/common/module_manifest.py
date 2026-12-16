@@ -154,8 +154,11 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     for entry in data.get("_listDependency", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str):
             raise ConfigError(path, "_listDependency 의 줄마다 _name 이 있어야 한다")
+        min_version = entry.get("_minVersion", "0.0.0")
+        if not isinstance(min_version, str) or VERSION.fullmatch(min_version) is None:
+            raise ConfigError(path, f"_listDependency '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
         list_dependency.append(entry["_name"])
-        list_min_version.append(entry.get("_minVersion", "0.0.0"))
+        list_min_version.append(min_version)
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다 — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
     if kind == "DevFeature" and list_configuration != ("Dev",):
         raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
