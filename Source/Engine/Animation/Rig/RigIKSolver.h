@@ -77,6 +77,9 @@ namespace sw
      */
     struct SW_API RigIKSolver
     {
+        /** @brief FABRIK 사슬 하나의 본 수 상한입니다. 풀이가 프레임마다 힙을 할당하지 않게 스택 배열을 쓰므로, 더 긴 사슬은 읽는 쪽(리그 노드 · 리타깃)이 로드 오류로 거절한다. */
+        static constexpr uint32 kMaxChainBone = 32;
+
         /**
          * @brief 2 본 IK(해석해)입니다. 루트, 가운데, 끝 관절이 목표에 닿도록 루트와 가운데를 돌립니다. 닿지 않으면 목표 쪽으로 곧게 뻗습니다.
          * @param pPole 굽힘 쪽을 가리키는 점(모델 공간)입니다. nullptr 이면 현재 굽은 쪽을 유지합니다.
@@ -84,7 +87,7 @@ namespace sw
          */
         static bool solveTwoBone( RigPoseBuffer& pose, uint32 rootBone, uint32 midBone, uint32 endBone, const float3& target, const float3* pPole,
                                   const RigSolveSpace& space );
-        /** @brief FABRIK 입니다. 위치를 앞뒤로 번갈아 맞춘 뒤 회전으로 옮깁니다. 제한이 있으면 반복마다 회전을 제한하고 위치를 다시 읽습니다. */
+        /** @brief FABRIK 입니다. 위치를 앞뒤로 번갈아 맞춘 뒤 회전으로 옮깁니다. 제한이 있으면 반복마다 회전을 제한하고 위치를 다시 읽습니다. 사슬은 `kMaxChainBone` 본 이하여야 합니다. */
         static bool solveFABRIK( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
                                  const RigChainSettings& settings, const RigSolveSpace& space );
         /** @brief CCD 입니다. 끝에서 루트 방향으로 관절마다 끝을 목표 쪽으로 돌립니다(관절마다 제한을 바로 적용합니다). */

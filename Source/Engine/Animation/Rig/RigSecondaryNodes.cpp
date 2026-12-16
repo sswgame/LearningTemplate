@@ -147,8 +147,10 @@ namespace sw
                     jointParams._axisPull  = _settings._axisPull;
                     jointParams._damping   = _settings._damping;
                     jointParams._radius    = _settings._particleRadius;
-                    bOk                    = jointReader.overlayProperties( jointParams );
-                    bOk                    = jointReader.finish() && bOk;
+                    // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
+                    jointParams._gravity = _settings._gravityOverride;
+                    bOk                  = jointReader.overlayProperties( jointParams );
+                    bOk                  = jointReader.finish() && bOk;
                     _settings._listParticle.push_back(
                         RigSpringParticleSettings{ jointParams._gravity, jointParams._stiffness, jointParams._axisPull, jointParams._damping, jointParams._radius } );
                 }
