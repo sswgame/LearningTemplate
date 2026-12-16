@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 import sys
 from pathlib import Path
@@ -36,15 +37,28 @@ def read_dll_api_macros() -> frozenset[str]:
     return names
 
 
-def find_included_file(include: str, include_path: str, map_file: dict[str, str]) -> str | None:
-    """include 의 글. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소의 include 뿌리(`Source/` · 개발 구성의 `Test/`)에서 읽는다. 없으면 None."""
-    if include.startswith(include_path + "/"):
-        return map_file.get(include[len(include_path) + 1:])
+def scan_text(text: str) -> tuple[frozenset[str], tuple[str, ...]]:
+    """글 하나의 (낱말, 따옴표 include)."""
+    return frozenset(IDENTIFIER.findall(text)), tuple(QUOTED_INCLUDE.findall(text))
+
+
+@functools.cache
+def scan_repository_include(include: str) -> tuple[frozenset[str], tuple[str, ...]] | None:
+    """저장소의 include 뿌리(`Source/` · 개발 구성의 `Test/`)에 있는 헤더의 `scan_text`. 없으면 None.
+    뼈대 파일마다 같은 엔진 헤더 닫힘(pch 아래 수백 개)을 다시 읽고 훑지 않게 프로세스에 한 번만 본다(테스트 하나 안에서 저장소는 바뀌지 않는다)."""
     for root in ("Source", "Test"):
         path = get_project_root() / root / include
         if path.is_file():
-            return path.read_text(encoding="utf-8", errors="replace")
+            return scan_text(path.read_text(encoding="utf-8", errors="replace"))
     return None
+
+
+def scan_included_file(include: str, include_path: str, map_file: dict[str, str]) -> tuple[frozenset[str], tuple[str, ...]] | None:
+    """include 의 `scan_text`. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소에서 읽는다. 없으면 None."""
+    if include.startswith(include_path + "/"):
+        text = map_file.get(include[len(include_path) + 1:])
+        return None if text is None else scan_text(text)
+    return scan_repository_include(include)
 
 
 def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own: set[str]) -> list[str]:
@@ -61,7 +75,7 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
         set_seen: set[str] = set()
         list_pending = QUOTED_INCLUDE.findall(text)
         for include in list_pending:
-            if find_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
+            if scan_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
                 list_problem.append(f"{relative}: include '{include}' 가 없다")
         while list_pending:
             include = list_pending.pop()
@@ -69,11 +83,11 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
             if include in set_seen:
                 continue
             set_seen.add(include)
-            included = find_included_file(include, include_path, map_file)
-            if included is None:
+            scanned = scan_included_file(include, include_path, map_file)
+            if scanned is None:
                 continue   # 생성 헤더 · 외부 헤더 — 뼈대가 직접 적은 것은 위에서 봤다
-            set_known.update(IDENTIFIER.findall(included))
-            list_pending.extend(QUOTED_INCLUDE.findall(included))
+            set_known.update(scanned[0])
+            list_pending.extend(scanned[1])
         for match in USED_NAME.finditer(NOISE.sub(" ", text)):
             name = match.group(1) or match.group(2)
             if name not in KEYWORDS | set_own and tag not in name and tag[0].lower() + tag[1:] not in name and name not in set_known:

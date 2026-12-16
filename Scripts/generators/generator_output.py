@@ -21,6 +21,7 @@ from typing import Any, Iterator
 from common.script_command import CommandError
 from common.config_file import describe_path
 from common.project_paths import get_project_root
+from common.shared_file_update import replace_text_atomically
 
 #: 저장소 안에서 configure 생성물을 받는 유일한 폴더(프리셋 `binaryDir` = `${sourceDir}/build/<프리셋>`, git 이 추적하지 않는다).
 BUILD_ROOT_NAME = "build"
@@ -38,8 +39,8 @@ def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "
     previous = path.read_text(encoding="utf-8") if path.is_file() else None
     changed = previous != content
     if changed:
-        with path.open("w", encoding="utf-8", newline=newline) as file:
-            file.write(content)
+        # 원자 교체 — 빌드 단계 생성물은 나란한 Ninja 작업 · 다른 구성의 생성기가 읽는다. 제자리 쓰기는 끊기면 반쯤 쓴 파일을 남겨 다음 비교가 다른 내용으로 본다
+        replace_text_atomically(path, content, newline=newline)
     if not quiet and (changed or report_unchanged):
         suffix = f" ({summary})" if summary else ""
         print(f"[{tag}] {'Wrote' if changed else 'Up to date'}: {path}{suffix}")

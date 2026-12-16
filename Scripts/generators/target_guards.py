@@ -299,9 +299,9 @@ def collect_guard_units(source_dir: Path, map_rule: dict[str, list[str]], map_al
                         ) -> tuple[dict[str, tuple[list[str], str]], dict[str, list[str]], dict[str, list[str]]]:
     """(단위 → (막는 헤더, 오류 문구), 가드 → 단위 이름, 가드 → 막는 헤더). 파일을 쓰지 않는다.
     가드마다 단위의 합이 `collect_guards` 와 다르면 멈춘다. 어긋나면 막던 헤더가 조용히 풀리거나 열던 헤더가 막힌다."""
-    map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder)
-    list_header = read_header_list(source_dir)
     list_module = read_module_manifests(source_dir)
+    map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder, list_module)
+    list_header = read_header_list(source_dir)
     map_guard_unit, map_rule_unit, map_module_unit = plan_guard_units(map_rule, map_allow, map_folder, list_module)
     map_unit: dict[str, tuple[list[str], str]] = {}
     for unit, (list_guard, list_prefix, list_folder_name, set_opened) in map_rule_unit.items():
@@ -320,8 +320,12 @@ def collect_guard_units(source_dir: Path, map_rule: dict[str, list[str]], map_al
     return map_unit, map_guard_unit, map_guard
 
 
-def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]]) -> dict[str, list[str]]:
-    """가드 이름 → 막는 헤더(가드의 뜻). 파일을 쓰지 않는다. 표를 코드와 대조하는 쪽과, 단위로 나눈 결과를 대조하는 `collect_guard_units` 가 쓴다."""
+def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
+                   list_module: list[ModuleManifest] | None = None) -> dict[str, list[str]]:
+    """
+    가드 이름 → 막는 헤더(가드의 뜻). 파일을 쓰지 않는다. 표를 코드와 대조하는 쪽과, 단위로 나눈 결과를 대조하는 `collect_guard_units` 가 쓴다.
+    @p list_module 은 이미 읽은 매니페스트(없으면 여기서 읽는다) — configure 한 번에 매니페스트 수백 개를 두 번 파싱하지 않는다.
+    """
     list_header = read_header_list(source_dir)
     list_stale = [prefix for list_prefix in map_rule.values() for prefix in list_prefix if not (source_dir / prefix).exists()]
     if list_stale:
@@ -348,7 +352,8 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         if set_allowed:
             require_allow_closure(source_dir, guard_name, sorted(set_allowed), set(list_denied))
         map_guard[guard_name] = list_denied
-    list_module = read_module_manifests(source_dir)
+    if list_module is None:
+        list_module = read_module_manifests(source_dir)
     map_owner = collect_header_owners(list_header, list_module)
     for guard_name, set_visible in collect_module_closures(list_module).items():
         map_guard[guard_name] = sorted(header for header, owner in map_owner.items() if owner not in set_visible)

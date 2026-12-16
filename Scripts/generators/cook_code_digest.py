@@ -14,7 +14,7 @@
 `kImporterVersion` 입니다. 텍스처 BC7 은 장당 수 분이라 소스를 고칠 때마다 모두 다시 임포트할 수 없고, DDC 는 어긋난 원본을 임포트하기 전에만 찾으므로
 지문이 바뀌어도 임포트가 늘지 않습니다(다른 코드가 쓴 항목을 받지 않을 뿐입니다).
 
-사용법: py -3 -m Scripts cook-code-digest --root <repo> --inputs <json> --vcpkg-status <status> --out <path/CookCodeDigest.gen.h> --cache <빌드 트리 안 json>
+사용법: py -3 -m Scripts cook-code-digest --root <repo> --inputs <json> --vcpkg-status <status> --vcpkg-triplet <트리플릿> --out <path/CookCodeDigest.gen.h> --cache <빌드 트리 안 json>
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from common.project_paths import is_test_path
 from common.script_command import Command, ScriptContext  # noqa: E402
 from generators.file_digest_cache import FileDigestCache  # noqa: E402
 from generators.generator_output import GeneratorError, make_generated_header, write_generated_file  # noqa: E402
+from generators.vcpkg_status import read_installed_status  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 SOURCE_EXTENSIONS = (".h", ".hpp", ".cpp", ".inl", ".xxx")
@@ -60,20 +61,22 @@ def _compute_digest(repository_root: Path, list_input: Sequence[str], cache: Fil
     return int.from_bytes(cache.tree_digest(repository_root, _collect_files(repository_root, list_input))[:8], "big") or 1
 
 
-def _read_installed_version(status_path: Path, package_name: str) -> str:
-    """vcpkg 설치 기록(`vcpkg/status`)에서 패키지 버전을 읽습니다. 없으면 오류입니다."""
-    in_package = False
-    for line in status_path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("Package: "):
-            in_package = line == f"Package: {package_name}"
-        elif in_package and line.startswith("Version: "):
-            return line[len("Version: "):].strip()
-    raise ValueError(f"{package_name} is not in the vcpkg install record: {status_path}")
+def _read_installed_version(list_paragraph: list[dict[str, str]], package_name: str, status_path: Path) -> str:
+    """
+    설치 기록의 그 트리플릿 단락(@p list_paragraph)에서 패키지 핵심 단락의 판. 포트 판(`Port-Version`)이 0 이 아니면 `<판>#<포트 판>` 이다(vcpkg 표기) —
+    같은 업스트림 판에 패치만 더한 포트도 셰이더 바이트를 바꾼다. 없거나 둘 이상이면 오류입니다.
+    """
+    list_version = [paragraph["Version"] + (f"#{paragraph['Port-Version']}" if paragraph.get("Port-Version", "0") != "0" else "")
+                    for paragraph in list_paragraph if paragraph.get("Package") == package_name and "Feature" not in paragraph]
+    if len(list_version) != 1:
+        raise ValueError(f"{package_name} 의 설치 기록 단락이 {len(list_version)} 개다(하나여야 한다): {status_path}")
+    return list_version[0]
 
 
-def _make_tool_version_text(status_path: Path) -> str:
-    """셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. 하나라도 설치 기록에 없으면 오류입니다."""
-    return "; ".join(f"{name} {_read_installed_version(status_path, name)}" for name in LIST_SHADER_TOOL_PACKAGE)
+def _make_tool_version_text(status_path: Path, triplet: str) -> str:
+    """셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. @p triplet 에 깔린 단락만 봅니다. 하나라도 설치 기록에 없으면 오류입니다."""
+    list_paragraph = read_installed_status(status_path, triplet)
+    return "; ".join(f"{name} {_read_installed_version(list_paragraph, name, status_path)}" for name in LIST_SHADER_TOOL_PACKAGE)
 
 
 def _make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
@@ -96,6 +99,7 @@ class CookCodeDigestCommand(Command):
         parser.add_argument("--root", required=True, help="저장소 루트")
         parser.add_argument("--inputs", required=True, help="쿠커별 입력 경로 JSON")
         parser.add_argument("--vcpkg-status", required=True, help="vcpkg 설치 기록(<installed>/vcpkg/status)")
+        parser.add_argument("--vcpkg-triplet", required=True, help="쿠킹하는 쪽의 vcpkg 트리플릿 — 설치 기록에서 이 트리플릿 단락만 읽는다")
         parser.add_argument("--out", required=True, help="쓸 헤더 경로")
         parser.add_argument("--cache", required=True, help="파일 지문 캐시(빌드 트리 안 JSON)")
 
@@ -106,7 +110,7 @@ class CookCodeDigestCommand(Command):
             cache = FileDigestCache(Path(args.cache))
             map_digest = {name: _compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
             cache.save()
-            compiler_version = _make_tool_version_text(Path(args.vcpkg_status))
+            compiler_version = _make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet)
         except (OSError, ValueError, TypeError, AttributeError) as error:
             raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.

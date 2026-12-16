@@ -21,6 +21,7 @@ from typing import Sequence
 
 from common.script_command import Command, ScriptContext  # noqa: E402
 from generators.generator_output import GeneratorError, write_generated_file  # noqa: E402
+from generators.vcpkg_status import read_installed_status  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 #: 포트를 짓는 데만 쓰는 vcpkg 도우미 포트의 이름 접두입니다 — 산출물에 들어가지 않는다.
@@ -122,18 +123,7 @@ def _read_manifest_ports(manifest_path: str, triplet: str, list_feature: Sequenc
 def _read_status_depends(status_path: Path, triplet: str) -> dict[str, list[str]]:
     """`vcpkg/status` 에서 이 트리플릿에 깔린 포트마다 의존 이름(핵심 + 깔린 기능 전부)을 모읍니다."""
     map_depends: dict[str, list[str]] = {}
-    with open(status_path, "r", encoding="utf-8") as handle:
-        list_paragraph = handle.read().replace("\r\n", "\n").split("\n\n")
-    for paragraph in list_paragraph:
-        map_field: dict[str, str] = {}
-        for line in paragraph.split("\n"):
-            if ": " in line and line[0] != " ":
-                key, value = line.split(": ", 1)
-                map_field[key] = value
-        if map_field.get("Architecture") != triplet or map_field["Status"].endswith("installed") is False:
-            continue
-        if "not-installed" in map_field["Status"]:
-            continue
+    for map_field in read_installed_status(status_path, triplet):
         list_depends = map_depends.setdefault(map_field["Package"], [])
         # 의존이 없는 포트에는 Depends 줄이 없다.
         for item in (map_field["Depends"].split(",") if "Depends" in map_field else []):

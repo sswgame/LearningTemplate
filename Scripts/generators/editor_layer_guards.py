@@ -26,7 +26,7 @@ from common.compile_database import QUOTED_INCLUDE
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from generators.target_guards import write_guard_set
-from common.project_paths import get_project_root
+from common.project_paths import get_project_root, list_files_under
 
 TAG = "EditorLayers"
 RULE_FILE = get_layer_table_path("Editor")
@@ -195,14 +195,17 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
     """층 안에 `Model` 폴더가 있는가. `<root>` · `Common` 은 바로 아래 파일만 층이고 그 아래 폴더는 다른 층이라 늘 없다."""
     if layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER):
         return False
-    return any(path.is_dir() for path in (editor_dir / layer).rglob("Model"))
+    folder = editor_dir / layer
+    # 파일 목록으로 본다(빈 `Model` 폴더는 git 이 담지 않아 층을 정하지 않는다) — 같은 프로세스의 생성기가 `Source/` 를 한 번만 훑는다
+    return any("Model" in path.relative_to(folder).parts[:-1] for path in list_files_under(editor_dir.parent) if path.is_relative_to(folder))
 
 
 def list_editor_extension_dirs(root: Path) -> list[str]:
     """`sw_add_editor_extension(` 을 부르는 CMakeLists 의 폴더(Source 기준). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
     pattern = re.compile(r"^\s*sw_add_editor_extension\(", re.MULTILINE)
-    return sorted(path.parent.relative_to(root / "Source").as_posix() for path in (root / "Source").rglob("CMakeLists.txt")
-                  if pattern.search(path.read_text(encoding="utf-8")))
+    source_dir = root / "Source"
+    return sorted(path.parent.relative_to(source_dir).as_posix() for path in list_files_under(source_dir)
+                  if path.name == "CMakeLists.txt" and pattern.search(path.read_text(encoding="utf-8")))
 
 
 def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_extension: list[str]) -> tuple[list[str], list[str]]:
@@ -302,8 +305,9 @@ def read_editor_layer_rules(root: Path) -> EditorLayerRules:
 def _list_layer_headers(editor_dir: Path, layer: str) -> list[str]:
     """층 하나의 헤더(Source/Editor 기준). `<root>` · `Common` 은 바로 아래 파일만, 나머지 층은 하위 폴더까지(`sw_glob_editor_layer` 와 같은 범위)."""
     folder = editor_dir if layer == EDITOR_ROOT_LAYER else editor_dir / layer
-    list_path = folder.rglob("*") if layer not in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER) else folder.iterdir()
-    return sorted(path.relative_to(editor_dir).as_posix() for path in list_path if path.suffix in EDITOR_HEADER_SUFFIX and path.is_file())
+    is_flat = layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER)
+    return sorted(path.relative_to(editor_dir).as_posix() for path in list_files_under(editor_dir.parent)
+                  if path.suffix in EDITOR_HEADER_SUFFIX and (path.parent == folder if is_flat else path.is_relative_to(folder)))
 
 
 def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tuple[list[str], str]]:
@@ -336,8 +340,9 @@ def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tupl
             return True
         return any(re.search(pattern, header) for pattern in rules.list_default_guard) and not any(header.startswith(folder) for folder in rules.list_allowed_folder)
 
-    list_panel_view = sorted(header for top in set_top for header in (path.relative_to(source_dir).as_posix() for path in (source_dir / top).rglob("*")
-                                                                       if path.suffix in EDITOR_HEADER_SUFFIX and path.is_file())
+    list_top_folder = [source_dir / top for top in set_top]
+    list_panel_view = sorted(header for header in (path.relative_to(source_dir).as_posix() for path in list_files_under(source_dir)
+                                                   if path.suffix in EDITOR_HEADER_SUFFIX and any(path.is_relative_to(folder) for folder in list_top_folder))
                              if header not in set_panel_allowed and is_panel_guarded(header))
     map_guard[EDITOR_PANEL_VIEW_GUARD_FOLDER] = (list_panel_view, "#error \"Editor panel view (MVVM View) cannot include the model/scene header '@HEADER@' (Config/Rules/Layers/EditorLayers.toml [panelViewGuard] patterns · defaultGuard). "
                                                                   "Gather the value into the ViewState in the ViewModel, and call ViewModel commands to change things.\"\n")

@@ -1,4 +1,5 @@
 """cook_code_digest 회귀 검사 — 셰이더 도구 버전 글이 DXC 와 Tint(dawn) 판을 모두 싣고, 하나라도 설치 기록에 없으면 오류다.
+설치 기록은 쿠킹하는 트리플릿의 깔린 핵심 단락만 읽는다: 다른 트리플릿 · 지운 판(`not-installed`) · 기능 단락의 줄은 판이 아니고, 포트 판(`Port-Version`)은 판에 붙는다.
 
 실행: python -X utf8 Scripts/generators/tests/test_cook_code_digest.py. 설치 기록은 임시 폴더에 만든다.
 """
@@ -14,28 +15,46 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from generators.cook_code_digest import _make_header_text, _make_tool_version_text  # noqa: E402
 
+TRIPLET = "x64-windows"
 STATUS_TEXT = (
-    "Package: directx-dxc\nVersion: 2025-02-20\nStatus: install ok installed\n\n"
-    "Package: dawn\nVersion: 20250621.085109\nStatus: install ok installed\n\n"
-    "Package: dawn\nFeature: tint-tools\nStatus: install ok installed\n"
+    "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n\n"
+    "Package: dawn\nVersion: 20250621.085109\nArchitecture: x64-windows\nStatus: install ok installed\n\n"
+    "Package: dawn\nFeature: tint-tools\nArchitecture: x64-windows\nStatus: install ok installed\n"
 )
+# 지운 옛 판 · 다른 트리플릿 판이 앞에 남은 기록(vcpkg 는 단락을 지우지 않고 상태만 바꾼다), 깔린 판은 포트 판이 붙는다
+NOISY_STATUS_TEXT = (
+    "Package: directx-dxc\nVersion: 2024-01-01\nArchitecture: x64-windows\nStatus: purge ok not-installed\n\n"
+    "Package: directx-dxc\nVersion: 2023-05-05\nArchitecture: x64-linux\nStatus: install ok installed\n\n"
+    "Package: directx-dxc\nVersion: 2025-02-20\nPort-Version: 2\nArchitecture: x64-windows\nStatus: install ok installed\n\n"
+    "Package: dawn\nVersion: 20250621.085109\nPort-Version: 0\nArchitecture: x64-windows\nStatus: install ok installed\n"
+)
+
+
+def write_status(folder: str, text: str) -> Path:
+    status_path = Path(folder) / "status"
+    status_path.write_text(text, encoding="utf-8")
+    return status_path
 
 
 class CookCodeDigestTest(unittest.TestCase):
     def test_tool_version_carries_dxc_and_tint(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            status_path = Path(folder) / "status"
-            status_path.write_text(STATUS_TEXT, encoding="utf-8")
-            version = _make_tool_version_text(status_path)
+            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), TRIPLET)
         self.assertEqual("directx-dxc 2025-02-20; dawn 20250621.085109", version)
         self.assertIn(f'kShaderCompilerVersion = "{version}"', _make_header_text({}, version))
 
+    def test_reads_only_the_installed_paragraph_of_the_cooking_triplet(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            version = _make_tool_version_text(write_status(folder, NOISY_STATUS_TEXT), TRIPLET)
+        self.assertEqual("directx-dxc 2025-02-20#2; dawn 20250621.085109", version)
+
     def test_missing_tint_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            status_path = Path(folder) / "status"
-            status_path.write_text("Package: directx-dxc\nVersion: 2025-02-20\n", encoding="utf-8")
+            status_path = write_status(folder, "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n")
             with self.assertRaises(ValueError):
-                _make_tool_version_text(status_path)
+                _make_tool_version_text(status_path, TRIPLET)
+            with self.assertRaises(ValueError):   # 다른 트리플릿에만 깔렸으면 없는 것이다
+                _make_tool_version_text(write_status(folder, STATUS_TEXT), "arm64-android")
 
 
 if __name__ == "__main__":

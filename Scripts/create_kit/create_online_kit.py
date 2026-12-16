@@ -246,7 +246,7 @@ namespace sw
     {{
         if ( pStore == nullptr )
         {{
-            SW_LOG_ERROR_ID( "{name}Service.NeedsStore", "{name}Service needs a store" );
+            SW_LOG_ERROR_ID( "{name}Service.NeedsStore", "{name}Service 는 저장소가 있어야 합니다" );
             return false;
         }}
         _store.linkStore( pStore );
@@ -294,7 +294,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {{
                 if ( _service.initialize( context._pStore, context._pMetricRegistry ) == false )
-                    return unexpected( Error{{ ErrorKind::InvalidArgument, "the {lower} service needs a store" }} );
+                    return unexpected( Error{{ ErrorKind::InvalidArgument, "{lower} 서비스는 저장소가 있어야 합니다" }} );
                 return {{}};
             }}
 

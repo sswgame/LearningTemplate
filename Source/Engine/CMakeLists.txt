@@ -136,17 +136,19 @@ set(cook_code_header "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.gen
 # 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
 if(CMAKE_CROSSCOMPILING)
 	set(cook_vcpkg_status "${SW_HOST_VCPKG_STATUS}")
+	set(cook_vcpkg_triplet "${SW_HOST_VCPKG_TRIPLET}")
 else()
 	set(cook_vcpkg_status "${VCPKG_INSTALLED_DIR}/vcpkg/status")
+	set(cook_vcpkg_triplet "${VCPKG_TARGET_TRIPLET}")
 endif()
 add_custom_command(
 	OUTPUT "${cook_code_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-code-digest
 		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
-		--vcpkg-status "${cook_vcpkg_status}" --out "${cook_code_header}"
+		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
 		--cache "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
-		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
 	COMMENT "Hashing cooker code"
 	VERBATIM
 )
