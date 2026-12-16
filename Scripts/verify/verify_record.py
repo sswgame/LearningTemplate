@@ -194,7 +194,7 @@ def read_record(path: Path) -> dict:
         return {}
     try:
         return read_json(path)
-    except json.JSONDecodeError as error:
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
 
 

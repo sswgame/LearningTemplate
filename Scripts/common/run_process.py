@@ -169,11 +169,15 @@ def run_process(command: Sequence[str | Path],
                     with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
                                        start_new_session=cancellation is not None and not is_windows_host()) as process, \
                             (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
-                        for raw in process.stdout if on_line is not None else ():
-                            stream.write(raw)
-                            stream.flush()
-                            on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
-                        process.wait()
+                        try:
+                            for raw in process.stdout if on_line is not None else ():
+                                stream.write(raw)
+                                stream.flush()
+                                on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
+                            process.wait()
+                        except BaseException:
+                            kill_process_tree(process)   # on_line 의 예외 · Ctrl+C 로 나가면 Popen.__exit__ 가 살아 있는 자식을 끝없이 기다린다
+                            raise
                     return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
                 completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, check=False,
                                            env=dict(environment) if environment is not None else None)

@@ -25,6 +25,7 @@ from typing import Any
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.clang_format import ensure_clang_format
 from common.config_file import read_optional_config, require_config
+from common.shared_file_update import lock_shared_file
 from common.toolchain_config import load_toolchain_config
 from common.project_constants import (
     DIR_CONFIG_ENV,
@@ -193,7 +194,8 @@ class EnvironmentSetupManager:
             ninja_path=ninja_path,
         )
 
-        should_write = write_generated_file(self.toolchain_config_file, json.dumps(asdict(config), indent=4), tag="Environment", quiet=True)
+        with lock_shared_file(self.toolchain_config_file):   # update_toolchain_config 와 같은 잠금 — 나란히 도는 setup 의 한 키 쓰기와 엇갈리지 않게
+            should_write = write_generated_file(self.toolchain_config_file, json.dumps(asdict(config), indent=4), tag="Environment", quiet=True)
 
         self._update_parser_config(config.target_platform)
         self._install_pre_commit_hook()

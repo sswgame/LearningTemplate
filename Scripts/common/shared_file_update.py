@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import Callable, Iterator
@@ -21,6 +22,7 @@ from common.condition_wait import wait_until
 from common.host_platform import is_windows_host
 
 LOCK_TIMEOUT_SECONDS = 300.0
+NEW_FILE_MODE = 0o644   # 새 파일의 권한 — open() 의 0666 에 흔한 umask 022 를 뺀 값(umask 를 읽으려면 바꿔야 해서 스레드에 안전하지 않다)
 REPLACE_TIMEOUT_SECONDS = 10.0  # Windows 는 대상을 연 프로세스(잠금 없이 읽는 쪽 · 백신 · 색인기)가 있으면 이름 바꾸기를 막는다 — 곧 풀리는 공유 위반이다
 
 
@@ -66,13 +68,21 @@ def unlock_file(lock_file) -> None:
     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
-def replace_text_atomically(path: Path, text: str) -> None:
-    """@p text 를 같은 폴더의 임시 파일에 LF 로 다 쓰고 @p path 로 바꾼다(반쯤 쓴 파일이 보이지 않는다)."""
+def replace_text_atomically(path: Path, text: str, newline: str | None = "\n") -> None:
+    """
+    @p text 를 같은 폴더의 임시 파일에 다 쓰고 @p path 로 바꾼다(반쯤 쓴 파일이 보이지 않는다). 줄 끝은 @p newline(기본 LF, None 은 플랫폼 줄 끝)이다.
+    mkstemp 의 임시 파일은 0600 이라 이름만 바꾸면 원본의 권한(실행 비트 · 남이 읽기)을 잃는다. 원본이 있으면 그 권한을, 없으면 0644 를 준다.
+    """
     path = Path(path)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as file:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline=newline) as file:
             file.write(text)
+        try:
+            mode = stat.S_IMODE(path.stat().st_mode)
+        except FileNotFoundError:
+            mode = NEW_FILE_MODE
+        os.chmod(temporary_name, mode)
         replace_when_released(temporary_name, path)
     except BaseException:
         with contextlib.suppress(OSError):

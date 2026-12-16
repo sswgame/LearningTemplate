@@ -20,6 +20,7 @@ from .project_constants import (
 )
 from .config_file import read_optional_config, require_config
 from .project_paths import get_project_root, normalize_path
+from .shared_file_update import lock_shared_file, replace_text_atomically
 
 
 def _merge_json_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -55,17 +56,19 @@ def update_toolchain_config(key: str, value: Any) -> None:
     """
     toolchain_config.json에 특정 키-값을 기록합니다.
     (기존 값과 동일하면 디스크 쓰기를 생략하여 불필요한 CMake 재구성을 방지합니다.)
+    읽기부터 쓰기까지 프로세스 사이 잠금 하나로 묶는다 — 워크트리마다 도는 setup 이 서로 다른 키를 쓰면 나중 쓰기가 앞 쓰기의 키를 지웠다.
     """
     config_dir = get_project_root() / DIR_CONFIG_ENV
     config_file = config_dir / FILE_TOOLCHAIN_CONFIG
     config_dir.mkdir(parents=True, exist_ok=True)
-    cached = load_toolchain_config()
-    config_data = {} if cached is None else cached  # 처음 기록이면 새 캐시를 만든다
     normalized_value = normalize_path(str(value)) if isinstance(value, (str, Path)) else value
-    if config_data.get(key) == normalized_value:
-        return
-    config_data[key] = normalized_value
-    config_file.write_text(json.dumps(config_data, indent=4), encoding="utf-8")
+    with lock_shared_file(config_file):
+        cached = load_toolchain_config()
+        config_data = {} if cached is None else cached  # 처음 기록이면 새 캐시를 만든다
+        if config_data.get(key) == normalized_value:
+            return
+        config_data[key] = normalized_value
+        replace_text_atomically(config_file, json.dumps(config_data, indent=4))
 
 
 def _expand_self_references(config: dict[str, Any]) -> dict[str, Any]:

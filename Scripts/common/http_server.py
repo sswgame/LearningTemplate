@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import http.server
+import re
 import socket
 import sys
 import threading
@@ -28,9 +29,28 @@ class QuietRequestHandler(http.server.BaseHTTPRequestHandler):
             sys.stderr.write(f"[{self.log_tag}] {self.address_string()} {format % args}\n")
 
 
-def read_request_body(handler: http.server.BaseHTTPRequestHandler) -> bytes:
-    """`Content-Length` 만큼 본문을 읽는다(없으면 빈 바이트)."""
-    return handler.rfile.read(int(handler.headers.get("Content-Length", "0")))
+MAX_REQUEST_BODY_BYTES = 64 * 1024 * 1024
+"""본문 상한. 가장 큰 본문은 웹 확인의 캔버스 PNG(수 MB)다. 넘으면 읽지 않는다 — 큰 길이 하나로 서버 메모리를 다 쓰게 하지 않는다."""
+CONTENT_LENGTH = re.compile(r"[0-9]{1,20}")
+
+
+def read_request_body(handler: http.server.BaseHTTPRequestHandler) -> bytes | None:
+    """
+    `Content-Length` 만큼 본문을 읽는다(머리가 없으면 빈 바이트). 길이가 10 진 숫자가 아니면 400, `MAX_REQUEST_BODY_BYTES` 를 넘으면 413 을 보내고
+    연결을 닫은 뒤 None 이다 — 부르는 쪽은 None 이면 응답을 더 보내지 않고 돌아간다. `int()` 는 `-1`(끝까지 읽기 — 연결이 닫힐 때까지 멈춘다) ·
+    `1_0` · 앞뒤 공백을 받아 그대로 넘기지 않는다.
+    """
+    text = handler.headers.get("Content-Length", "0").strip()
+    if CONTENT_LENGTH.fullmatch(text) is None:
+        handler.close_connection = True
+        handler.send_error(400)   # 상태 줄은 latin-1 이라 한국어 까닭을 싣지 않는다
+        return None
+    length = int(text)
+    if length > MAX_REQUEST_BODY_BYTES:
+        handler.close_connection = True
+        handler.send_error(413)
+        return None
+    return handler.rfile.read(length)
 
 
 def make_server(handler: Callable[..., http.server.BaseHTTPRequestHandler], bind: str, port: int) -> http.server.ThreadingHTTPServer:

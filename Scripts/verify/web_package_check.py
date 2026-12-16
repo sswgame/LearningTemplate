@@ -167,7 +167,9 @@ class CheckRequestHandler(IsolatedRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 — http.server 의 이름
         body = read_request_body(self)
-        kind = self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
+        if body is None:
+            return   # 400 · 413 을 보냈다
+        kind =self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
         report = CheckRequestHandler.report
         text = body.decode("utf-8", errors="replace")
         if kind == "log":

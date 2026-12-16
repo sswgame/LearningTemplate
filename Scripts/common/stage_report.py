@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,9 +31,10 @@ class StageRun:
 
 
 def read_json_object(path: Path) -> dict | None:
+    """JSON 객체 파일 하나. 없거나 · 반쯤 쓰였거나 · UTF-8 이 아니거나(크래시한 자식이 남긴 조각) · 객체가 아니면 None."""
     try:
         document = read_json(path)
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):   # UnicodeDecodeError · JSONDecodeError 둘 다 ValueError 다
         return None
     return document if isinstance(document, dict) else None
 

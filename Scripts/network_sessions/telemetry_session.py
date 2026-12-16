@@ -65,7 +65,10 @@ class Sink:
 def _make_handler(sink: Sink) -> type[QuietRequestHandler]:
     class Handler(QuietRequestHandler):
         def do_POST(self) -> None:  # noqa: N802 - http.server 의 이름이다
-            sink.add(ReceivedRequest(self.path, {key: value for key, value in self.headers.items()}, read_request_body(self)))
+            body = read_request_body(self)
+            if body is None:
+                return   # 400 · 413 을 보냈다
+            sink.add(ReceivedRequest(self.path, {key: value for key, value in self.headers.items()}, body))
             self.send_response(200)
             self.send_header("Content-Length", "0")
             self.end_headers()

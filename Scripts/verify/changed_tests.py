@@ -475,7 +475,7 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
     first_branch = find_branch(run.files[0].path)
     try:
         report = read_test_report(run.output, ReportKind.UnitTest)   # 옛 앱의 보고면 StaleReportError 로 멈춘다(다시 돌려야 읽는다)
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):   # ValueError 로 넓히지 않는다 — StaleReportError 는 멈춰야 한다
         report = None
     list_row: list[ChangedRow] = []
     for case in (report or {}).get(ReportKey.items, []):
