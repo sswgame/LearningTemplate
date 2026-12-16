@@ -395,33 +395,42 @@ namespace sw::editor
             return false;
         if ( appendMorphTargets( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh ) == false )
             return false;
-        appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
-        return true;
+        return appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
     }
 
-    void ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
+    bool ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
                                                         cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const cgltf_size indexCount   = primitive.indices != nullptr ? primitive.indices->count : vertexCount;
         const bool       bSwapWinding = computeDeterminant3( arrWorld ) >= 0.0f;
+        uint32           brokenCount  = 0;
         for ( cgltf_size triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
         {
             uint32 arrCorner[3]{};
+            bool   bInRange = true;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
+                // 프리미티브 정점 수와 견준다. 더한 뒤 uint32 로 줄이면 큰 인덱스가 감겨 다른 프리미티브의 정점을 가리킨다.
                 const cgltf_size index = primitive.indices != nullptr ? cgltf_accessor_read_index( primitive.indices, triangleStart + corner ) : triangleStart + corner;
+                bInRange               = bInRange && index < vertexCount;
                 arrCorner[corner]      = baseVertex + static_cast<uint32>( index );
             }
-            const bool bInRange = arrCorner[0] < inoutMesh._listVertex.size() && arrCorner[1] < inoutMesh._listVertex.size() &&
-                                  arrCorner[2] < inoutMesh._listVertex.size();
             if ( bInRange == false )
+            {
+                ++brokenCount;
                 continue;
+            }
             inoutMesh._listIndex.push_back( arrCorner[0] );
             inoutMesh._listIndex.push_back( bSwapWinding ? arrCorner[2] : arrCorner[1] );
             inoutMesh._listIndex.push_back( bSwapWinding ? arrCorner[1] : arrCorner[2] );
             inoutMesh._listTriangleMaterial.push_back( primitive.material );
             inoutMesh._listTriangleSourceMesh.push_back( pSourceMesh );
         }
+        if ( brokenCount == 0 )
+            return true;
+        SW_LOG_ERROR_ID( "ModelImporter.GlTFIndexOutOfRange", "glTF 메시 '%#' 의 삼각형 %# 개가 프리미티브 정점 %# 개 밖을 가리킵니다", pSourceMesh != nullptr && pSourceMesh->name != nullptr ? pSourceMesh->name : "",
+                         brokenCount, static_cast<uint32>( vertexCount ) );
+        return false;
     }
 
     bool ModelImportGeometry::readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex )

@@ -68,4 +68,40 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
     SW_EXPECT_EQUAL( 1u, data._listMorphTarget[0]._listDelta[0]._vertexIndex ); // 원본 2 의 출력 정점
 }
 
+/**
+ * @brief [ModelImportGeometryTest] 프리미티브 정점 밖을 가리키는 인덱스가 있으면 삼각형을 버리고 이어 가지 않고 실패하는지 검증
+ * @details 앞 프리미티브 정점 셋 뒤에 정점 셋인 프리미티브를 더한다. 인덱스 0xFFFFFFFF 는 기준 정점 3 에 더해 uint32 로 감기면 앞 프리미티브의 정점 2 가 된다.
+ */
+SW_TEST_CASE( ModelImportGeometryTest, OutOfRangeIndexFailsThePrimitive )
+{
+    uint32            arrIndex[6] = { 0, 1, 2, 0, 1, 0xFFFFFFFFu };
+    cgltf_buffer      buffer{};
+    cgltf_buffer_view view{};
+    cgltf_accessor    indices{};
+    buffer.data            = arrIndex;
+    buffer.size            = sizeof( arrIndex );
+    view.buffer            = &buffer;
+    view.size              = sizeof( arrIndex );
+    indices.component_type = cgltf_component_type_r_32u;
+    indices.type           = cgltf_type_scalar;
+    indices.count          = 3;
+    indices.stride         = sizeof( uint32 );
+    indices.buffer_view    = &view;
+    cgltf_primitive primitive{};
+    primitive.type    = cgltf_primitive_type_triangles;
+    primitive.indices = &indices;
+    const float32 arrWorld[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+
+    ModelImportUtil::ImportMesh mesh;
+    mesh._listVertex.resize( 6 );
+    SW_REQUIRE_TRUE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() );
+
+    view.size      = sizeof( arrIndex ) - sizeof( uint32 ) * 3;
+    buffer.data    = &arrIndex[3];
+    SW_EXPECT_LOG( "ModelImporter.GlTFIndexOutOfRange" );
+    SW_EXPECT_FALSE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
+}
+
 SW_TEST_FILE_END()
