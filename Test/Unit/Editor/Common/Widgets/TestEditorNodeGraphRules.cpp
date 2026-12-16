@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
@@ -190,6 +192,30 @@ SW_TEST_CASE( EditorNodeGraphTest, RemoveCommentsRemovesListedIDsOnly )
     SW_REQUIRE_TRUE( listComment.size() == 2 );
     SW_EXPECT_EQUAL( 1, listComment[0]._id );
     SW_EXPECT_EQUAL( 3, listComment[1]._id );
+}
+
+/**
+ * @brief [EditorNodeGraphTest] 지운 주석 상자의 id 는 "캔버스에 넣은 상자" 에서 빠진다 — 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 로 지운 상자의 자리에 그려졌다
+ */
+SW_TEST_CASE( EditorNodeGraphTest, RemovedCommentIDsLeaveTheSeededSet )
+{
+    vector<GraphCommentBox> listComment( 3 );
+    listComment[0]._id = 1;
+    listComment[1]._id = 2;
+    listComment[2]._id = 3;
+    unordered_set<uint32> uniqueSeeded;
+    for ( const GraphCommentBox& comment : listComment )
+    {
+        uniqueSeeded.insert( comment._id );
+    }
+    EditorNodeGraph::pruneSeededComments( uniqueSeeded, listComment );
+    SW_EXPECT_EQUAL( size_t{ 3 }, uniqueSeeded.size() ); // 지운 것이 없으면 그대로다
+
+    SW_REQUIRE_TRUE( EditorNodeGraph::removeComments( listComment, { 3 } ) );
+    EditorNodeGraph::pruneSeededComments( uniqueSeeded, listComment );
+    SW_EXPECT_EQUAL( size_t{ 2 }, uniqueSeeded.size() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uniqueSeeded, 3u ) ); // 다음에 더할 상자의 id(가장 큰 id + 1)다
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueSeeded, 1u ) );
 }
 
 /**

@@ -533,6 +533,7 @@ namespace sw::editor
                 Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
                 pDrawList->PopClipRect();
             }
+            state.finishOrphanedDrag( EditorInputGUI::readPointer().isDown( EditorMouseButton::Left ) );
         }
         return result;
     }

@@ -209,6 +209,20 @@ SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )
 }
 
 /**
+ * @brief [LightProbeBakerTest] 몇 걸음 뒤 "남은 것 모두" 걸음(`UINT32_MAX`)도 베이크를 끝낸다 — 다음 번호 + 걸음 수가 넘쳐 끝이 작아지면 베이크가 멈춘 채 남았다
+ */
+SW_TEST_CASE( LightProbeBakerTest, AnUnboundedStepFinishesAfterPartialSteps )
+{
+    FloorBakeFixture     fixture;
+    sw::LightProbeBakeJob job;
+    SW_REQUIRE_TRUE( job.begin( fixture._layout, fixture._input ) );
+    SW_REQUIRE_TRUE( job.getProbeCount() > 1u );
+    SW_EXPECT_FALSE( job.step( 1 ) );
+    SW_EXPECT_TRUE( job.step( std::numeric_limits<uint32>::max() ) );
+    SW_EXPECT_TRUE( job.isDone() );
+}
+
+/**
  * @brief [LightProbeBakerTest] 편집 중(시작 전) 씬의 정적 콜라이더로 세운 가림 씬으로 베이크한다 — 열린 자리의 프로브는 하늘과 바닥 튕김을, 방 안의 프로브는 아무 빛도 받지 않는다
  * @details 방은 바닥 위 x 4..6 · y 0..2 · z −1..1 을 지붕과 벽 넷으로 닫는다. 빛은 위에서 오고 지붕이 가리므로 방 안의 면은 직접광이 0 이고,
  *          하늘 방향은 모두 벽에 닿는다 — 방 안 프로브의 계수는 정확히 0 이어야 한다(가림이 새면 하늘 · 튕김이 섞인다).

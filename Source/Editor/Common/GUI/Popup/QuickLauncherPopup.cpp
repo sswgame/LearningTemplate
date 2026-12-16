@@ -203,11 +203,17 @@ namespace sw::editor
         , _fileIndexJob{}
         , _searchBuffer{}
         , _selectedIndex{}
+        , _scrollFollow{}
+        , _listFiltered{}
+        , _filteredPattern{}
+        , _itemGeneration{ 1 }
+        , _filteredGeneration{ 0 }
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
         , _mode{ QuickLauncherMode::QuickOpen }
         , _bJustOpened{ false }
         , _bExecuteWhenIndexed{ SW_FALSE }
+        , _bFilteredWithTail{ SW_FALSE }
     {
     }
 
@@ -254,6 +260,7 @@ namespace sw::editor
     {
         _bJustOpened = true;
         _selectedIndex.select( 0 );
+        _scrollFollow.reset();
         _bExecuteWhenIndexed = SW_FALSE;
         _searchBuffer.clear();
         rebuildIndex();
@@ -264,6 +271,7 @@ namespace sw::editor
         // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창. Command Palette: 명령 → 창 → 씬 오브젝트 → 에셋.
         _listItem.clear();
         _listTailItem.clear();
+        ++_itemGeneration;
         if ( _mode == QuickLauncherMode::QuickOpen )
         {
             EditorSearchItem::appendSceneObjects( _listItem );
@@ -286,6 +294,7 @@ namespace sw::editor
         if ( _fileIndexJob.take( listFileEntry ) != EditorJobPoll::Ready )
             return;
         EditorSearchItem::appendAssets( listFileEntry, _listItem ); // 배지 폭은 그대로다 — 에셋 종류는 미리 다 쟀다(`getWidestBadgeWidth`)
+        ++_itemGeneration;                                          // 더하며 옮긴 항목을 가리키던 거르기 결과는 낡았다
     }
 
     float32 QuickLauncherPopup::getWidestBadgeWidth()
@@ -336,7 +345,7 @@ namespace sw::editor
                         bClicked = true;
                     }
 
-                    if ( bSelected )
+                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
                         ImGui::SetScrollHereY( 0.5f );
                 }
             }
@@ -381,6 +390,9 @@ namespace sw::editor
                         bChosen = true;
                         break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
                     }
+
+                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
+                        ImGui::SetScrollHereY( 0.5f ); // 키로 고른 줄이 화면 밖이면 따라간다(Enter 가 실행할 줄이 보인다)
 
                     if ( item._detail.empty() == false )
                     {
@@ -430,10 +442,10 @@ namespace sw::editor
                                                : EditorTextExtent::ofText( QuickLauncherLayoutInternal::kPaletteColumns, QuickLauncherLayoutInternal::kPaletteRows );
         overlayDesc._pFocusOnOpen = &_bJustOpened;
 
-        bool                            bVisible      = false;
-        bool                            bExecute      = false;
-        int32                           filteredCount = 0;
-        vector<const EditorSearchItem*> listFiltered;
+        bool                                   bVisible      = false;
+        bool                                   bExecute      = false;
+        int32                                  filteredCount = 0;
+        const vector<const EditorSearchItem*>& listFiltered  = _listFiltered;
         if ( const EditorChromeScope overlay = EditorChrome::beginSearchOverlay( overlayDesc ) )
         {
             bVisible = true;
@@ -443,10 +455,20 @@ namespace sw::editor
                 EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), EditorWidth::fill(), false );
 
             // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
-            if ( bIndexOutstanding )
-                EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), listFiltered );
-            else
-                EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), listFiltered );
+            // 후보는 에셋 전부(수천)라 검색어 · 항목 · 꼬리 포함이 바뀐 프레임에만 다시 거른다(VS Code Quick Open 도 입력이 바뀔 때만 거른다).
+            const bool bWithTail = bIndexOutstanding == false;
+            const bool bStale    = _filteredGeneration != _itemGeneration || ( _bFilteredWithTail == SW_TRUE ) != bWithTail || string_view( _filteredPattern ) != _searchBuffer.view();
+            if ( bStale )
+            {
+                if ( bWithTail )
+                    EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), _listFiltered );
+                else
+                    EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), _listFiltered );
+                _filteredPattern    = string( _searchBuffer.view() );
+                _filteredGeneration = _itemGeneration;
+                _bFilteredWithTail  = bWithTail ? SW_TRUE : SW_FALSE;
+                _scrollFollow.reset(); // 목록이 바뀌었다 — 휠로 내려 둔 자리에서 고른 줄(Enter 가 열 줄)이 안 보일 수 있다
+            }
 
             filteredCount            = static_cast<int32>( listFiltered.size() );
             const bool bEnterPressed = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, bQuickOpen == false );

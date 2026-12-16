@@ -56,7 +56,7 @@ namespace sw::editor
         static constexpr int32 kHistoryCount = 20;
 
         static ProcessCommand makeStatusCommand();
-        /** @brief `git status --porcelain=v1` 출력을 읽습니다. 모르는 줄이 있으면 false 이고 @p outListChange 는 비어 있습니다. */
+        /** @brief `git status --porcelain=v1` 출력을 읽습니다. porcelain 꼴이 아닌 줄(합쳐 받은 stderr 의 경고)은 건너뛰고, 꼴은 맞는데 모르는 상태 조합이 있으면 false 이고 @p outListChange 는 비어 있습니다. */
         [[nodiscard]] static bool parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange );
         static ProcessCommand     makeDiffCommand( string_view repositoryPath );
         static ProcessCommand     makeHistoryCommand( string_view repositoryPath );

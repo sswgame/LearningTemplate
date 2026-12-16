@@ -11,6 +11,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Input/Model/EditorSearchItem.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw::editor
@@ -84,10 +85,16 @@ namespace sw::editor
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         ListSelection                           _selectedIndex;
+        EditorListScrollFollow                  _scrollFollow;            ///< 고른 줄이 바뀐 프레임에만 그 줄로 스크롤한다(그 사이 휠 스크롤을 되돌리지 않는다)
+        vector<const EditorSearchItem*>         _listFiltered;            ///< 지난 거르기 결과(`_listItem` · `_listTailItem` 을 가리킨다). 검색어 · 항목 · 꼬리 포함이 같으면 다시 거르지 않는다
+        string                                  _filteredPattern;         ///< `_listFiltered` 를 거른 검색어
+        uint32                                  _itemGeneration;          ///< 항목 목록을 바꿀 때마다 올린다(다시 짓기 · 색인 도착 — 포인터가 낡는다)
+        uint32                                  _filteredGeneration;      ///< `_listFiltered` 를 거른 때의 `_itemGeneration`
         float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickLauncherMode                       _mode;                    ///< 연 입구
         bool                                    _bJustOpened;             ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
         uint8                                   _bExecuteWhenIndexed : 1; ///< 파일 목록이 오기 전에 Enter 를 눌렀다. 목록이 오면 첫 줄을 연다
+        uint8                                   _bFilteredWithTail   : 1; ///< `_listFiltered` 에 `_listTailItem` 을 넣었다(색인이 온 뒤)
     };
 } // namespace sw::editor

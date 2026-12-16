@@ -115,15 +115,21 @@ namespace sw
 
     PathKey PathText::normalizePath( string_view path )
     {
-        string outResult{ path };
-        for ( utf8& ch : outResult )
+        string outResult;
+        normalizePathInto( path, outResult );
+        return PathKey{ std::move( outResult ) };
+    }
+
+    void PathText::normalizePathInto( string_view path, string& outPath )
+    {
+        outPath.assign( path.data(), path.size() );
+        for ( utf8& ch : outPath )
         {
             if ( ch == '\\' )
                 ch = '/';
             else
                 ch = StringUtil::toLowerChar( ch );
         }
-        return PathKey{ std::move( outResult ) };
     }
 
     string PathText::normalizeSeparators( string_view path )

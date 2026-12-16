@@ -3470,6 +3470,16 @@
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdText.DocumentHasUnsavedChangesCloseAnyway" source="This document has unsaved changes. Close anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdText.DocumentHasUnsavedChangesSwitchAnyway" source="This document has unsaved changes. Switch anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdText.DonTSave" source="Don't Save">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
@@ -4063,6 +4073,16 @@
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdText.SceneHasUnsavedChangesNewAnyway" source="Scene has unsaved changes. Create a new scene anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdText.SceneHasUnsavedChangesOpenAnyway" source="Scene has unsaved changes. Open another scene anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdText.SceneHasUnsavedChangesPlayAnyway" source="Scene has unsaved changes. Play anyway?">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
@@ -4195,6 +4215,11 @@
 		<entry key="EdText.Unparent" source="Unparent">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdText.UnsavedChangesExitAnyway" source="You have unsaved changes. Exit anyway?">
+			<origins>
+				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.UnsupportedFUNCTIONArgsInvokeSkipped" source="Unsupported FUNCTION args - invoke skipped.">

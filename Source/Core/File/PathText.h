@@ -66,7 +66,7 @@ namespace sw
         [[nodiscard]] static bool hasParentComponent( string_view path );
         /**
          * @brief @p name 이 폴더 바로 아래 한 칸의 파일 이름이면 true 입니다 — 비지 않고 `.` · `..` 가 아니며 구분자(`/` `\`) · 드라이브 표지(`:`) · NUL 이 없다.
-         * @details 바깥에서 온 이름(서버 목록 · 장부 파일 줄)을 폴더에 이어 열거나 지우기 전에 본다. 통과하지 못한 이름은 그 폴더 밖을 가리킬 수 있다.
+         * @details 바깥에서 온 이름(설정 · 서버 목록 · 팩 목록 · 장부 파일 줄)을 폴더에 이어 열거나 지우기 전에 경계에서 본다. 통과하지 못한 이름은 그 폴더 밖을 가리킬 수 있다(언리얼 `FPaths::ValidatePath` 자리).
          */
         [[nodiscard]] static bool isPlainFileName( string_view name );
         /**
@@ -89,6 +89,8 @@ namespace sw
          *          키 · id 로 꺼낼 때는 `str()` · `view()` 를 적는다. Linux 의 파일 I/O 에는 쓰지 않는다(파일을 열 때는 normalizeSeparators 나 실제 파일 시스템 경로).
          */
         [[nodiscard]] static PathKey normalizePath( string_view path );
+        /** @brief `normalizePath` 와 같은 접기를 @p outPath 에 씁니다(용량을 다시 쓴다). 프레임마다 많이 부르는 조회(썸네일 칸)가 키마다 할당하지 않게 둔다. */
+        static void normalizePathInto( string_view path, string& outPath );
         /** @brief I/O 용으로 구분자만 정규화합니다(`\` 를 `/` 로). 대소문자는 그대로 둡니다. */
         static string normalizeSeparators( string_view path );
         /** @brief OS 고유의 경로 구분자로 바꿉니다(Windows: `\`, POSIX: `/`). */

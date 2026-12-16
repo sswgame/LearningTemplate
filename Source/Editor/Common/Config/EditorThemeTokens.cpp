@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -75,6 +76,9 @@ namespace sw::editor
         const DiskPath folder = getFolderPath();
         if ( folder.empty() )
             return unexpected( Error{ ErrorKind::NotFound, "the content root is not mounted" } );
+        // 이름은 환경설정 파일(`EditorAppearanceConfig::_themeName`)에서 온다 — 구분자 · `..` 로 테마 폴더 밖 파일을 읽지 않는다.
+        if ( PathText::isPlainFileName( name ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a theme name must be a plain file name in the theme folder", name } );
         expected<EditorThemeConfig> config = loadThemeFile( folder.join( name ).appendSuffix( kExtension ) );
         if ( config.has_value() == false )
             return config;

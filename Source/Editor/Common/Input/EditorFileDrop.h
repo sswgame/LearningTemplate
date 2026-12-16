@@ -32,5 +32,10 @@ namespace sw::editor
         [[nodiscard]] static bool peekDrop( float2& outPosition );
         /** @brief 놓인 것을 꺼냅니다. 없으면 false 이고 @p outListPath 는 빈다. 꺼낸 것은 다시 오지 않는다. */
         [[nodiscard]] static bool takeDrop( vector<string>& outListPath, float2& outPosition );
+        /**
+         * @brief UI 프레임 끝(패널을 다 그린 뒤)에 부릅니다. 놓은 뒤 두 번째 프레임 끝까지 아무 창도 꺼내지 않았으면 경고를 남기고 버린다.
+         * @details 받는 창이 닫혀 있던 놓기를 들고 있으면 나중에 그 창을 열 때 사용자가 기억하지 못하는 파일을 임포트했다. 언리얼 · 유니티도 놓기는 그 자리의 창이 받거나 사라진다.
+         */
+        static void endFrame();
     };
 } // namespace sw::editor

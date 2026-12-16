@@ -104,6 +104,7 @@ namespace sw::editor
         vector<Loading>         _listLoading;
         deque<string>           _listFailedID;  ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
         unordered_set<string>   _uniqueKnownID; ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
+        string                  _lookupKey;     ///< `findTexture` 가 다시 쓰는 접은 키 버퍼(칸마다 할당하지 않는다)
         uint64                  _frame;
     };
 } // namespace sw::editor

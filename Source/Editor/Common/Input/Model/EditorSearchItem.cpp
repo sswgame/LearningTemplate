@@ -141,13 +141,14 @@ namespace sw::editor
             bool bMatched = false;
             for ( const string& facet : item._listFacet )
             {
+                // 항목 × 칸마다 돈다(에셋 수천) — 소문자 사본을 만들지 않고 대소문자를 무시해 견준다.
                 const size_t colon = facet.find( ':' );
-                if ( colon == string::npos || StringUtil::toLower( facet.substr( 0, colon ).c_str() ) != field )
+                if ( colon == string::npos || StringUtil::equals( string_view( facet ).substr( 0, colon ), field, TextCase::IgnoreCase ) == false )
                     continue;
                 // 상태(`is:`)는 낱말 전체로 견준다 — `active` 가 `inactive` 안에도 들어 있다. 나머지 칸은 이어진 일부로 견준다(`type:mesh`).
                 const string_view facetValue = string_view( facet ).substr( colon + 1 );
                 const bool        bWhole     = field == "is";
-                const bool        bHit       = bWhole ? StringUtil::toLower( facetValue ) == StringUtil::toLower( value.c_str() ) : StringUtil::contains( facetValue, value, TextCase::IgnoreCase );
+                const bool        bHit       = bWhole ? StringUtil::equals( facetValue, value, TextCase::IgnoreCase ) : StringUtil::contains( facetValue, value, TextCase::IgnoreCase );
                 if ( bHit )
                 {
                     bMatched = true;

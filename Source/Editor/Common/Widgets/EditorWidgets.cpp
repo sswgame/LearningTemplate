@@ -1031,7 +1031,8 @@ namespace sw::editor
         if ( modal.isOpen() == false )
             return EditorUnsavedChoice::None;
 
-        ImGui::TextUnformatted( pMessage != nullptr ? pMessage : "You have unsaved changes." );
+        SW_ASSERT( pMessage != nullptr ); // 무엇을 묻는지는 부르는 쪽이 현지화 글로 준다 — 고정 영어 문장으로 대신하지 않는다
+        ImGui::TextUnformatted( pMessage );
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;

@@ -433,6 +433,8 @@ namespace sw
 
             static vector<string> collectNestedCodeRoots( string_view projectPath, const LocalizationProject& project )
             {
+                if ( project._listCodeRoot.empty() )
+                    return {}; // 코드 루트가 없으면 안쪽 루트도 없다 — 모든 팩의 프로젝트를 읽지 않는다
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
                 const ComparableDiskPath selfKey = PathText::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
@@ -708,6 +710,9 @@ namespace sw
             {
                 editor::AssetWriter writer;
                 outResult._bWritten = writer.saveAsset( outResult._gatherTablePath, gatherTable ) == editor::AssetWriteResult::Written;
+                // 쓰지 못한 원문 표는 수집 오류다 — 보고에 없으면 `--gather-text` 가 종료 코드 0 으로 끝나 낡은 표가 남은 줄 모른다(번역 표 쓰기와 같은 규칙).
+                if ( outResult._bWritten == false )
+                    outResult._report._listIssue.push_back( { outResult._gatherTablePath.str(), "source string table could not be written", LogLevel::Error } );
             }
             else
             {

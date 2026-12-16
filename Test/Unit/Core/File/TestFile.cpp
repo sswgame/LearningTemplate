@@ -76,6 +76,9 @@ SW_TEST_CASE( FileTest, FileUtilPathOperations )
 
     SW_EXPECT_EQUAL( sw::string( "Foo/Bar" ), sw::PathText::normalizeSeparators( "Foo\\Bar" ) );
     SW_EXPECT_EQUAL( sw::string( "foo/bar" ), sw::PathText::normalizePath( "Foo\\Bar" ).str() );
+    sw::string reused = "a much longer earlier key";
+    sw::PathText::normalizePathInto( "Foo\\Bar", reused ); // 앞 글을 덮어 같은 접기를 쓴다
+    SW_EXPECT_EQUAL( sw::string( "foo/bar" ), reused );
     SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( "Foo/Bar/", "Foo\\Bar" ) );
 
     SW_EXPECT_TRUE( sw::PathText::isAbsolutePath( "C:/Projects/Sample/TestFile.txt" ) );
@@ -209,6 +212,21 @@ SW_TEST_CASE( FileTest, HasExtensionMatchesCompoundSuffix )
     SW_EXPECT_FALSE( sw::PathText::hasExtension( "a.modifiers/Hull.json", ".modifiers.json" ) );
     SW_EXPECT_FALSE( sw::PathText::hasExtension( "modifiers.json", ".modifiers.json" ) ); // 이름이 접미사 자체뿐이면 확장자가 아니다
     SW_EXPECT_TRUE( sw::PathText::hasAnyExtension( "x.prefab.xml", { ".png", ".prefab.xml" } ) );
+}
+
+/**
+ * @brief [FileTest] 바깥 값으로 짓는 파일 이름은 폴더 바로 아래 한 칸이다 — 빈 글 · `.` · `..` · 구분자 · 드라이브 표지 · NUL 은 거절하고, 점이 든 이름은 받는다
+ */
+SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
+{
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "dark" ) );
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "a..b.tokens.json" ) );
+    SW_EXPECT_TRUE( sw::PathText::isPlainFileName( ".hidden" ) );
+    const sw::string_view arrRefused[] = { "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 } };
+    for ( const sw::string_view name : arrRefused )
+    {
+        SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
+    }
 }
 
 /**

@@ -43,13 +43,26 @@ SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
 }
 
 /**
- * @brief [GitChangeCommandsTest] 모르는 줄이 하나라도 있으면 틀린 목록을 내지 않는다
+ * @brief [GitChangeCommandsTest] porcelain 꼴인데 모르는 상태 조합이 하나라도 있으면 틀린 목록을 내지 않는다
  */
-SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownLines )
+SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownStatusPairs )
 {
     vector<SourceControlChange> listChange;
-    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "fatal: not a git repository" }, listChange ) );
+    SW_EXPECT_FALSE( GitChangeCommands::parseStatusOutput( { " M ok.txt", "   blank.txt" }, listChange ) );
     SW_EXPECT_TRUE( listChange.empty() );
+}
+
+/**
+ * @brief [GitChangeCommandsTest] 합쳐 받은 stderr 의 경고 줄은 건너뛰고 나머지 변경을 읽는다 — 경고 한 줄에 변경 목록 전체가 사라졌다
+ */
+SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
+{
+    vector<SourceControlChange> listChange;
+    const vector<string>        listLine = { "warning: could not open directory 'Saved/locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
+    SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
+    SW_EXPECT_EQUAL( string( "ok.txt" ), listChange[0]._path );
+    SW_EXPECT_TRUE( listChange[1]._kind == SourceControlChangeKind::Untracked );
 }
 
 /**
@@ -63,6 +76,22 @@ SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
     SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeKind::Conflicted, false } ) );
     const ProcessCommand revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
     SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
+}
+
+/**
+ * @brief [GitChangeCommandsTest] 경로를 받는 git 명령은 모두 경로 바로 앞에 `--` 를 둔다 — `-` 로 시작하는 파일 이름이 옵션(`--force`)으로 읽히지 않는다
+ */
+SW_TEST_CASE( GitChangeCommandsTest, PathArgumentsFollowTheOptionTerminator )
+{
+    const GitLfsSourceControlProvider lfs{};
+    const string_view                 path = "--force";
+    for ( const ProcessCommand& command : { lfs.makeLockCommand( path ), lfs.makeUnlockCommand( path ), GitChangeCommands::makeDiffCommand( path ),
+                                            GitChangeCommands::makeHistoryCommand( path ), GitChangeCommands::makeRevertCommand( path ) } )
+    {
+        SW_REQUIRE_TRUE( command._listArgument.size() >= 2 );
+        SW_EXPECT_EQUAL( string( path ), command._listArgument.back() );
+        SW_EXPECT_EQUAL( string( "--" ), command._listArgument[command._listArgument.size() - 2] );
+    }
 }
 
 SW_TEST_FILE_END()

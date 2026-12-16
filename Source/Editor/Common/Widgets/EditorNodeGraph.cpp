@@ -338,6 +338,8 @@ namespace sw::editor
     {
         if ( bSeed )
             _uniqueSeededComment.clear();
+        else
+            pruneSeededComments( _uniqueSeededComment, listComment );
         const ImVec4 panel = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) );
         ed::PushStyleColor( ed::StyleColor_NodeBg, ImVec4{ panel.x, panel.y, panel.z, EditorNodeGraphInternal::kCommentFillAlpha } );
         ed::PushStyleColor( ed::StyleColor_NodeBorder, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
@@ -436,8 +438,27 @@ namespace sw::editor
             maxID = MathUtil::max( maxID, existing._id );
         }
         comment._id = maxID + 1;
+        _uniqueSeededComment.erase( comment._id ); // 같은 프레임에 지운 상자의 id 일 수 있다 — 새 상자는 요청한 자리로 넣는다
         listComment.push_back( std::move( comment ) );
         return true;
+    }
+
+    void EditorNodeGraph::pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment )
+    {
+        if ( inoutUniqueSeeded.size() == listComment.size() )
+        {
+            const bool bAllPresent = VectorUtil::containsIf( listComment, [&inoutUniqueSeeded]( const GraphCommentBox& comment )
+            { return ContainerUtil::contains( inoutUniqueSeeded, comment._id ) == false; } ) == false;
+            if ( bAllPresent )
+                return; // 거의 모든 프레임 — 지운 상자가 없다
+        }
+        unordered_set<uint32> uniqueKept;
+        for ( const GraphCommentBox& comment : listComment )
+        {
+            if ( ContainerUtil::contains( inoutUniqueSeeded, comment._id ) )
+                uniqueKept.insert( comment._id );
+        }
+        inoutUniqueSeeded = std::move( uniqueKept );
     }
 
     bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID )

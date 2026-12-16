@@ -66,6 +66,8 @@ namespace sw::editor
          * @details 글은 주기(`EditorToolDefaults::_documentAutosave`)마다 한 번만 만든다 — 편집 알림마다 직렬화하지 않는다(감사 E-9).
          */
         [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
+        /** @brief @p documentPath 가 지금 연 문서면 쓴 사본의 글 해시를 기억합니다. */
+        void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) final;
 
         // ------------------------------------------------------------------------------
         // 어떤 문서를 열지 정하는 판정 — "Open..." 후보 · 최근 목록 · 포커스 교체(ImGui 없음). 팝업과 콤보를 그리는 일은 패널이 한다.
@@ -314,7 +316,7 @@ namespace sw::editor
         vector<string>                          _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         fixed_string<constant::buffer::kMax128> _openFilter;
         string                                  _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
-        uint64                                  _lastCopyTextHash; ///< 지난 자동 저장 사본의 글 해시(`takeAutosaveCopies`). 0 은 사본 없음 — 읽기 · 저장이 비운다
+        uint64                                  _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
         uint8                                   _bLoaded        : 1;
         uint8                                   _bConfirmSwitch : 1;
         uint8                                   _bLoadFailed    : 1;

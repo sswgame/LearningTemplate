@@ -2138,6 +2138,10 @@
 		<entry source="Scene" text="씬" />
 		<entry source="Scene Instance" text="씬 인스턴스" />
 		<entry source="Scene edits locked until Stop." text="Stop 할 때까지 씬 편집이 잠깁니다." />
+		<entry source="Scene has unsaved changes. Create a new scene anyway?"
+		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 새 씬을 만들까요?" />
+		<entry source="Scene has unsaved changes. Open another scene anyway?"
+		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 다른 씬을 열까요?" />
 		<entry source="Scene has unsaved changes. Play anyway?"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?" />
 		<entry source="Scene view mode: Lit / Unlit / Wireframe / Normals / Depth / Overdraw (the game view always draws Lit)"
@@ -2587,6 +2591,10 @@
 		       text="이 컬렉션은 비었습니다. 에셋을 이름 위에 놓으면 더해집니다." />
 		<entry source="This combo is already used. Replace clears it from the other command."
 		       text="이미 쓰이는 조합입니다. Replace 를 누르면 다른 명령에서 지웁니다." />
+		<entry source="This document has unsaved changes. Close anyway?"
+		       text="이 문서에 저장하지 않은 변경이 있습니다. 그래도 닫을까요?" />
+		<entry source="This document has unsaved changes. Switch anyway?"
+		       text="이 문서에 저장하지 않은 변경이 있습니다. 그래도 바꿀까요?" />
 		<entry source="This file is not tracked yet, so there is nothing to compare with."
 		       text="이 파일은 아직 추적하지 않아 비교할 것이 없습니다." />
 		<entry source="This folder is empty. Import source files here, or drop them onto this window."
@@ -2881,6 +2889,8 @@
 		<entry source="Wrong channel count for the kind. The file will not load; delete and add the track again."
 		       text="종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요." />
 		<entry source="XML Data Files" text="XML 데이터 파일" />
+		<entry source="You have unsaved changes. Exit anyway?"
+		       text="저장하지 않은 변경이 있습니다. 그래도 끝낼까요?" />
 		<entry source="Z Order" text="Z 순서" />
 		<entry source="Zoom" text="확대" />
 		<entry source="Zoom Fit" text="맞춰 보기" />

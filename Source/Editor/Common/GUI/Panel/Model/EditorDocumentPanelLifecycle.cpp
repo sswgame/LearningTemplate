@@ -298,13 +298,19 @@ namespace sw::editor
         string       text     = captureDocumentText();
         const uint64 textHash = text.empty() ? 0u : ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() );
         if ( textHash == 0 || textHash == _lastCopyTextHash )
-            return DocumentAutosaveResult::Nothing; // 문서 글이 없는 패널이거나 지난 사본과 같다
-        _lastCopyTextHash = textHash;
+            return DocumentAutosaveResult::Nothing; // 문서 글이 없는 패널이거나 디스크의 사본과 같다
         EditorDocumentAutosaveEntry entry{};
         entry._documentPath = _loadedAssetPath;
         entry._text         = std::move( text );
+        entry._textHash     = textHash;
         inoutListEntry.push_back( std::move( entry ) );
         return DocumentAutosaveResult::Ready;
+    }
+
+    void EditorDocumentPanel::confirmAutosaveCopy( string_view documentPath, uint64 textHash )
+    {
+        if ( documentPath == string_view( _loadedAssetPath ) )
+            _lastCopyTextHash = textHash;
     }
 
     void EditorDocumentPanel::markDocumentLoadFailed( string_view reason, string_view path )

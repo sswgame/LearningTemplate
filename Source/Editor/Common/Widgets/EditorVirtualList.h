@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -45,5 +46,29 @@ namespace sw::editor
         int32                        _rowCount;
         int32                        _begin;
         int32                        _end;
+    };
+
+    /**
+     * @class EditorListScrollFollow
+     * @brief 키로 고른 줄을 고른 줄이 바뀐 프레임에만 화면 안으로 스크롤하게 합니다. 목록을 그리는 패널 · 팝업이 멤버로 든다.
+     * @details 고른 줄에서 프레임마다 `SetScrollHereY` 를 부르면 휠 · 스크롤 막대로 옮긴 자리를 다음 프레임이 고른 줄로 되돌린다(Quick Open 결과 목록).
+     *          VS Code Quick Open · 언리얼 목록 뷰(`SListView::RequestScrollIntoView`)도 선택이 바뀔 때 한 번만 스크롤을 청한다.
+     */
+    class EditorListScrollFollow final
+    {
+    public:
+        /** @brief 고른 줄 @p rowIndex 가 지난번에 스크롤한 줄과 다르면 기억하고 true 입니다. true 일 때만 그 줄에서 스크롤한다. */
+        [[nodiscard]] bool takeScrollTo( int32 rowIndex )
+        {
+            if ( _scrolledIndex.has_value() && *_scrolledIndex == rowIndex )
+                return false;
+            _scrolledIndex = rowIndex;
+            return true;
+        }
+        /** @brief 목록을 새로 열었습니다 — 고른 줄을 다시 한 번 스크롤한다. */
+        void reset() { _scrolledIndex = nullopt; }
+
+    private:
+        optional<int32> _scrolledIndex;
     };
 } // namespace sw::editor
