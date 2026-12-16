@@ -69,6 +69,20 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
 }
 
 /**
+ * @brief [ModelImportGeometryTest] 겹치지 않는 파일 이름이 지어 낸 이름과도 겹치지 않는지 검증 — 원본의 `a` · `a` · `a_1` 이 `a_1` 둘이 되면 한 파일을 두 결과가 덮는다
+ */
+SW_TEST_CASE( ModelImportGeometryTest, UniqueStemsAvoidGeneratedNames )
+{
+    unordered_set<string> uniqueUsedStem;
+    SW_EXPECT_EQUAL( string( "a" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
+    SW_EXPECT_EQUAL( string( "a_1" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
+    SW_EXPECT_EQUAL( string( "a_1_1" ), ModelImportUtil::makeUniqueStem( "a_1", uniqueUsedStem ) );
+    SW_EXPECT_EQUAL( string( "a_2" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
+    SW_EXPECT_EQUAL( string( "B" ), ModelImportUtil::makeUniqueStem( "B", uniqueUsedStem ) );
+    SW_EXPECT_EQUAL( string( "b_1" ), ModelImportUtil::makeUniqueStem( "b", uniqueUsedStem ) ); // 대소문자만 다르면 Windows 에서 한 파일이다
+}
+
+/**
  * @brief [ModelImportGeometryTest] 모프 노멀 차이는 노드 스케일에 끌려 줄거나 늘지 않고(균등 스케일), 회전은 노멀처럼 따른다
  * @details 위치 차이처럼 3x3 만 곱하면 스케일 0.01 노드의 노멀 차이가 0.01 배가 되어 모프가 음영을 거의 바꾸지 못한다.
  */

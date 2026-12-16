@@ -227,7 +227,7 @@ namespace sw::editor
         inoutBody._listTriangleMaterial   = std::move( listMaterial );
         inoutBody._listTriangleSourceMesh = std::move( listSourceMesh );
 
-        unordered_map<string, uint32> mapStemUse;
+        unordered_set<string>         uniqueUsedStem;
         unordered_map<uint32, string> mapMaterialStem;
         size_t                        begin = 0;
         while ( begin < triangleCount && listKey[listOrder[begin]] != kNoSection )
@@ -247,7 +247,7 @@ namespace sw::editor
             if ( stemIt == mapMaterialStem.end() )
             {
                 const string baseStem = ModelImportUtil::makeFileStem( listMaterialName[materialIndex] );
-                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeNumberedStem( baseStem, mapStemUse[baseStem]++ ) ).first;
+                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeUniqueStem( baseStem, uniqueUsedStem ) ).first;
             }
             section._fileStem = stemIt->second;
             StringBuilder<constant::buffer::kMax256> sectionNameBuilder;
@@ -283,8 +283,8 @@ namespace sw::editor
         }
 
         // 이미지 이름 → 파일 이름(이미지 순서로 번호를 매겨 결정적이다).
-        vector<string>                listImageStem( data.images_count );
-        unordered_map<string, uint32> mapStemUse;
+        vector<string>        listImageStem( data.images_count );
+        unordered_set<string> uniqueUsedStem;
         for ( cgltf_size imageIndex = 0; imageIndex < data.images_count; ++imageIndex )
         {
             const cgltf_image& image = data.images[imageIndex];
@@ -299,7 +299,7 @@ namespace sw::editor
                 nameBuilder.appendFormat( "image%#", static_cast<uint64>( imageIndex ) );
                 baseName = string( nameBuilder.view() );
             }
-            listImageStem[imageIndex] = ModelImportUtil::makeNumberedStem( baseName, mapStemUse[baseName]++ );
+            listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
         }
 
         inoutResult._listTexture.assign( data.textures_count, ModelImportTexture{} );

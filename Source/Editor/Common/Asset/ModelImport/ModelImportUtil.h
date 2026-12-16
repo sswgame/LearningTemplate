@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
@@ -153,8 +154,11 @@ namespace sw::editor
         /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 에셋 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
         static string makeFileStem( string_view name );
 
-        /** @brief 같은 이름이 두 번째부터 번호를 받은 파일 이름을 만듭니다("sword", "sword_1"). */
-        static string makeNumberedStem( const string& baseStem, uint32 useCount );
+        /**
+         * @brief 이미 쓴 이름(@p inoutUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
+         * @details 번호를 바탕 이름의 쓰인 수로 매기면 원본에 이미 있는 `a_1` 과 두 번째 `a` 가 같은 `a_1` 이 된다(a, a, a_1). 지어 낸 이름까지 집합으로 본다(`EditorNaming::makeNumbered` 와 같은 꼴).
+         */
+        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem );
 
         /** @brief 머티리얼 XML 에 쓰는 수입니다(소수 여섯 자리까지). 음의 0 은 0 으로 쓴다(부호를 뒤집은 0 이 "-0" 으로 남지 않게 — -0 + 0 = +0). */
         static string formatMaterialNumber( float32 value );

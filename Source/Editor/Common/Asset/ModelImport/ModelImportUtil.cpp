@@ -189,14 +189,18 @@ namespace sw::editor
         return stem.empty() ? string( "unnamed" ) : stem;
     }
 
-    string ModelImportUtil::makeNumberedStem( const string& baseStem, uint32 useCount )
+    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )
     {
-        string stem = baseStem;
-        if ( useCount > 0 )
+        // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
+        // shortcut: `EditorNaming::makeNumbered` 와 같은 꼴이지만 그 헤더가 위 층(Workspace)이라 이 층에서 include 하지 못한다, EditorNaming 을 Common 아래 층으로 내릴 때 그것을 부른다.
+        string stem{ baseStem };
+        for ( uint64 suffix = 1; inoutUsedStem.count( StringUtil::toLower( stem ) ) != 0; ++suffix )
         {
+            stem = string{ baseStem };
             stem += "_";
-            stem += to_string( useCount ).c_str();
+            stem += to_string( suffix );
         }
+        inoutUsedStem.insert( StringUtil::toLower( stem ) );
         return stem;
     }
 
