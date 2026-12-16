@@ -81,10 +81,11 @@ namespace sw
             const string* pText = step.findAttribute( entry.first );
             if ( pText == nullptr )
                 continue;
-            comparison._rule          = entry.second;
-            comparison._text          = *pText;
-            const expected<void> read = readFloat( step, entry.first, comparison._expected ).and_then( [&]()
-            { return readFloat( step, "tolerance", comparison._tolerance ); } );
+            comparison._rule = entry.second;
+            comparison._text = *pText;
+            if ( StringUtil::parseDouble( string_view{ *pText }, comparison._expected ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", entry.first }.appendDetail( "=" ).appendDetail( *pText ) );
+            const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
             if ( read.has_value() == false )
                 return unexpected( read.error() );
             return comparison;
@@ -94,7 +95,7 @@ namespace sw
 
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value, string& outRule )
     {
-        const float64                            expected = static_cast<float64>( comparison._expected );
+        const float64                            expected = comparison._expected;
         StringBuilder<constant::buffer::kMax256> rule;
         switch ( comparison._rule )
         {

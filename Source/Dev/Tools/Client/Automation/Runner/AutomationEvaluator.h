@@ -183,7 +183,6 @@ namespace sw
             string         _key{};
         };
 
-        /** @brief 미룬 `<ExpectImage>` 하나입니다. 단계는 시나리오가 들고 있어 실행 동안 산다. */
         /** @brief 이 실행에서 골든을 처음 가리킨 이미지 단언의 골든 id 와 영역입니다(골든은 그 영역을 줄인 그림이다). */
         struct ReferencedGolden
         {
@@ -191,6 +190,7 @@ namespace sw
             AutomationImageRegion _region{};
         };
 
+        /** @brief 미룬 `<ExpectImage>` 하나입니다. 단계는 시나리오가 들고 있어 실행 동안 산다. */
         struct DeferredImageCheck
         {
             const AutomationStep* _pStep{ nullptr };
