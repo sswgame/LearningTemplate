@@ -57,7 +57,7 @@ namespace sw
         void clipWorkArea( const WindowMonitorRect& desktopWorkArea );
         /** @brief 출력이 내는 모드 번호 @p listModeID 를 표 @p listMode 에서 찾아 해상도 목록에 더합니다. @p bSwapAxes 는 90 도 돌린 출력이다(모드 크기는 돌리기 전 값이다). 표에 없는 번호는 건너뛴다. */
         void appendModeResolutions( const vector<WindowMonitorMode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes );
-        /** @brief 해상도 목록에서 `kMinResolutionSide` 보다 작은 것을 빼고 작은 것부터 중복 없이 정렬합니다. */
+        /** @brief 해상도 목록에서 `kMinResolutionSide` 보다 작은 것을 빼고(지금 크기 `_area` 는 남긴다) 작은 것부터 중복 없이 정렬합니다. `_area` 를 정한 뒤 부른다. */
         void normalizeResolutions();
 
         /** @brief 주 모니터를 앞으로 옮깁니다(ImGui 는 0 번을 주 모니터로 읽는다). 표시가 없으면 첫 모니터가 주 모니터다 - RandR 은 주 출력을 정하지 않은 설정이 흔하다. */
