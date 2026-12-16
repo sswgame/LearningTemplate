@@ -399,4 +399,45 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
     SW_EXPECT_TRUE( toText( rig._clientRecorder.copyReceived() ).find( "400 Bad Request" ) != string::npos );
 }
 
+/**
+ * @brief [WebSocketAcceptTransportTest] 거절한 연결은 받기를 멈춘다 — 위 층의 보내기는 쌓지 않고 Closed 이고, 거절 뒤에도 보내는 상대는 끊는다
+ * @details 고치기 전에는 거절해도 갈래가 Handshake 로 남아 위 층의 보내기가 Queued 로 쌓였고(아무도 흘리지 않는다), 뒤에 오는 바이트를 머리 줄에 계속 붙였다.
+ */
+SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndSending )
+{
+    WebSocketRig rig;
+    SW_REQUIRE_TRUE( rig.start() );
+    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+    rig.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
+    for ( int32 index = 0; index < 4; ++index ) // 서버만 돌린다 — 거절은 했고 닫힘은 클라이언트가 FIN 을 주고받아야 끝난다
+    {
+        (void)rig._server->pollIO( 0 );
+    }
+    const uint8 arrLate[] = { 1, 2 };
+    SW_EXPECT_TRUE( rig._server->send( serverHandle, arrLate, 2 ) == StreamSendResult::Closed );
+    rig.sendText( "more bytes after the rejection" );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived().empty() );
+}
+
+/**
+ * @brief [WebSocketAcceptTransportTest] Ping 을 몫(몰아서 4 번)보다 많이 몰아 보내면 끊는다 — 몫 안의 Ping 은 Pong 으로 답한다
+ * @details 고치기 전에는 Ping 마다 Pong 을 되돌려 끊지 않았다(서버 닫힘 수가 0 이라 `runUntil` 이 시한에 진다).
+ */
+SW_TEST_CASE( WebSocketAcceptTransportTest, PingFloodCloses )
+{
+    WebSocketRig rig;
+    SW_REQUIRE_TRUE( rig.start() );
+    rig.sendText( kUpgradeRequest );
+    for ( int32 index = 0; index < 20; ++index )
+    {
+        rig.sendMaskedFrame( WebSocketFrameKind::Ping, { static_cast<uint8>( index ) } );
+    }
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1; } ) );
+    rig._client->shutdown();
+    rig._server->shutdown();
+}
+
 SW_TEST_FILE_END()

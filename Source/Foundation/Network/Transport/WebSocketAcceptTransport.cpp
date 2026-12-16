@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 namespace sw
 {
@@ -63,6 +64,10 @@ namespace sw
             {
                 break;
             }
+            case ConnectionMode::Rejected:
+            {
+                return StreamSendResult::Closed; // 거절했거나 닫는 중이다 — 쌓아 두면 아무도 흘리지 않는다
+            }
         }
         return _pInner->send( handle, pData, size );
     }
@@ -100,8 +105,10 @@ namespace sw
     {
         if ( origin == StreamOpenOrigin::Accepted )
         {
+            shared_ptr<Connection> connection = make_shared<Connection>();
+            connection->_pingBucket.initialize( kPingBurst, kPingRefillInterval, MonotonicClock::now() );
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection[handle.packed()] = make_shared<Connection>();
+            _mapConnection[handle.packed()] = std::move( connection );
         }
         _pHandler->onStreamOpened( handle, remote, origin );
     }
@@ -143,7 +150,21 @@ namespace sw
                 detectProtocol( handle, *connection );
                 return;
             }
+            case ConnectionMode::Rejected:
+            {
+                // 거절 · Close 뒤에도 보내는 상대다 — 쌓지 않고(머리 줄이 끝없이 늘었다) 바로 끊는다.
+                _pInner->close( handle, StreamCloseMode::Abort );
+                return;
+            }
         }
+    }
+
+    void WebSocketAcceptTransport::markRejected( Connection& connection )
+    {
+        ScopedLock<mutex> lock{ connection._sendMutex };
+        connection._mode = ConnectionMode::Rejected;
+        connection._pendingSend.secureZero();
+        connection._handshake.secureZero();
     }
 
     void WebSocketAcceptTransport::detectProtocol( StreamConnectionHandle handle, Connection& connection )
@@ -178,7 +199,10 @@ namespace sw
         if ( headerEnd == string_view::npos )
         {
             if ( static_cast<int32>( received.size() ) > WebSocketProtocol::kMaxHandshakeBytes )
+            {
+                markRejected( connection );
                 _pInner->close( handle, StreamCloseMode::Abort );
+            }
             return;
         }
         const size_t headerSize = headerEnd + string_view{ WebSocketProtocol::kHeaderTerminator }.size();
@@ -186,6 +210,8 @@ namespace sw
         if ( static_cast<int32>( headerSize ) > WebSocketProtocol::kMaxHandshakeBytes ||
              WebSocketProtocol::parseUpgradeRequest( received.substr( 0, headerSize ), clientKey ) == false )
         {
+            // 한 번만 답한다 — 갈래를 그대로 두면 뒤에 오는 바이트마다 머리를 다시 읽어 400 을 되풀이하고 머리 줄이 닫힐 때까지 끝없이 늘었다.
+            markRejected( connection );
             const string reject = WebSocketProtocol::makeRejectResponse();
             (void)_pInner->send( handle, reinterpret_cast<const uint8*>( reject.data() ), static_cast<int32>( reject.size() ) );
             _pInner->close( handle, StreamCloseMode::Graceful );
@@ -217,6 +243,7 @@ namespace sw
                 return;
             if ( result == FrameDecodeResult::Malformed )
             {
+                markRejected( connection );
                 _pInner->close( handle, StreamCloseMode::Abort ); // 위 층은 onStreamClosed 로 안다
                 return;
             }
@@ -231,6 +258,12 @@ namespace sw
                 }
                 case WebSocketFrameKind::Ping:
                 {
+                    if ( connection._pingBucket.tryConsume( MonotonicClock::now() ) == false )
+                    {
+                        markRejected( connection ); // Pong 반사로 대역 · CPU 를 부풀리는 상대다(`kPingBurst`)
+                        _pInner->close( handle, StreamCloseMode::Abort );
+                        return;
+                    }
                     ScopedLock<mutex> lock{ connection._sendMutex };
                     (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Pong, frame._pPayload, frame._payloadSize );
                     break;
@@ -245,6 +278,7 @@ namespace sw
                     {
                         ScopedLock<mutex> lock{ connection._sendMutex };
                         (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, frame._pPayload, frame._payloadSize );
+                        connection._mode = ConnectionMode::Rejected; // Close 뒤의 프레임(RFC 6455 5.5.1 은 보내지 않는다)은 위로 올리지 않는다
                     }
                     _pInner->close( handle, StreamCloseMode::Graceful );
                     return;
@@ -255,6 +289,7 @@ namespace sw
                         ScopedLock<mutex> lock{ connection._sendMutex };
                         const uint8       arrCode[] = { static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol >> 8 ), static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol & 0xFFu ) };
                         (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                        connection._mode = ConnectionMode::Rejected;
                     }
                     _pInner->close( handle, StreamCloseMode::Graceful );
                     return;
