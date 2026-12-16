@@ -148,8 +148,10 @@ namespace sw
         /** @brief 설정의 상한 · 태스크 매니저를 받습니다. */
         explicit AsyncFileIOQueue( const AsyncFileIODesc& settings );
 
-        /** @brief 새 요청이 들어올 때 백엔드를 깨우는 콜백을 겁니다. */
+        /** @brief 새 요청이 들어올 때 백엔드를 깨우는 콜백을 겁니다. 백엔드의 I/O 스레드를 띄우기(`start`) 전에 부른다 — 그 스레드가 `stopForBackendFailure` 로 읽는다. */
         void setWakeDelegate( const Delegate<void()>& wakeDelegate ) { _wakeDelegate.set( wakeDelegate ); }
+        /** @brief 건 콜백을 풉니다. 띄우지 못한 백엔드를 버리고 다른 백엔드로 바꿀 때만 쓴다(그 백엔드의 스레드는 없다). */
+        void resetWakeDelegate() { _wakeDelegate.reset(); }
 
         /**
          * @brief 요청을 넣습니다. 넣었으면 `Pending` 입니다. 멈췄으면 그 까닭(`ShutDown` · 백엔드가 죽었으면 `ReadFailed`)이고 요청은 그대로입니다 — 부르는 쪽이
@@ -212,6 +214,8 @@ namespace sw
         void runDelivery( const shared_ptr<AsyncReadRequest>& pRequest );
         /** @brief 새 요청을 @p stopStatus 로 거절하게 하고 큐에 남은 것을 @p queuedStatus 로 끝낸 뒤 백엔드를 깨웁니다(`requestStop` · `stopForBackendFailure`). */
         void stop( AsyncIOStatus stopStatus, AsyncIOStatus queuedStatus );
+        /** @brief 가장 급한 `Queued` 요청을 꺼내 진행 중으로 올립니다. 취소로 남은 칸은 버리며 지나간다. 없으면 nullptr 입니다. */
+        shared_ptr<AsyncReadRequest> popQueuedLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex _mutex;
