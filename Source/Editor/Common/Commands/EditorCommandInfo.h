@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -108,9 +109,10 @@ namespace sw::editor
         [[nodiscard]] bool findMenuLabel( string_view menuPath, string& outLabel ) const;
 
     private:
-        vector<EditorCommandInfo> _listRow;
-        vector<uint8>             _listUsed;
-        vector<EditorMenuText>    _listMenu;
+        vector<EditorCommandInfo>     _listRow;
+        vector<uint8>                 _listUsed;
+        vector<EditorMenuText>        _listMenu;
+        unordered_map<string, uint32> _mapRowIndex; ///< 명령 id → `_listRow` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
     };
 } // namespace sw::editor
 
