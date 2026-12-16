@@ -108,12 +108,12 @@ namespace sw::editor
     struct EditorRedrawUtil
     {
         /**
-         * @brief UI 쪽 까닭 — ImGui 입력 · 잡은 항목 · 패널의 연속 프레임 요청을 `EditorRedrawReason` 비트로 냅니다. UI 프레임을 닫은 뒤 넘기기 전에 부릅니다(UI 스레드).
+         * @brief UI 쪽 까닭 — ImGui 입력 · 잡은 항목 · 패널의 연속 프레임 요청 · 떠 있는 알림을 `EditorRedrawReason` 비트로 냅니다. UI 프레임을 닫은 뒤 넘기기 전에 부릅니다(UI 스레드).
          * @return ImGui 컨텍스트가 아직 없으면 0 입니다.
          */
         [[nodiscard]] static uint32 collectUIReasons( const EditorRenderViewSubsystem& views );
         /**
-         * @brief 게임 스레드 쪽 — 넘긴 UI 프레임의 까닭(`EditorUIFrameOutput::_redrawReasons`)에 플레이 · 알림 · 백그라운드 일 · 로딩을 더해 냅니다. 에디터 UI 갱신 뒤에 부릅니다.
+         * @brief 게임 스레드 쪽 — 넘긴 UI 프레임의 까닭(`EditorUIFrameOutput::_redrawReasons`)에 플레이 · 백그라운드 일 · 로딩을 더해 냅니다. 에디터 UI 갱신 뒤에 부릅니다.
          * @return 에디터 범위나 ImGui 컨텍스트가 아직 없으면(그릴 에디터 UI 가 없다) 0 입니다.
          */
         [[nodiscard]] static uint32 collectReasons();
@@ -132,10 +132,13 @@ namespace sw::editor
         // 잡고 있는 것 — 다음 프레임 입력이 없어도 화면이 따라가야 한다(끌기 미리보기 · 창 옮기기 · Ctrl+Tab 창 고르기).
         const bool bActive  = ImGui::IsAnyItemActive() || pImGui->MovingWindow != nullptr || pImGui->DragDropActive || pImGui->NavWindowingTarget != nullptr;
         const bool bAnimate = views.isAnimationRequested();
-        uint32     reasons  = 0;
+        // 알림 목록은 UI 스레드가 고친다(`runPanels` 의 `update`) — 떠 있는지는 여기서 읽어 넘긴 값 묶음에 싣는다.
+        const bool bToast  = editor::getSubsystem<EditorNotificationSubsystem>().getNotifications().empty() == false;
+        uint32     reasons = 0;
         reasons |= bInput ? static_cast<uint32>( EditorRedrawReason::Input ) : 0u;
         reasons |= bActive ? static_cast<uint32>( EditorRedrawReason::ActiveItem ) : 0u;
         reasons |= bAnimate ? static_cast<uint32>( EditorRedrawReason::Animation ) : 0u;
+        reasons |= bToast ? static_cast<uint32>( EditorRedrawReason::Notification ) : 0u;
         return reasons;
     }
 
@@ -145,7 +148,6 @@ namespace sw::editor
         if ( bEditorActive == false || ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None ); // 그릴 에디터 UI 가 없다
         const bool bRunning = ( EditorPlaySessionSubsystem::isPlayerActive() || EditorPlaySessionSubsystem::isSimulating() ) && EditorPlaySessionSubsystem::isPaused() == false;
-        const bool bToast   = editor::getSubsystem<EditorNotificationSubsystem>().getNotifications().empty() == false;
         // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다.
         const EditorLightProbeBakeSubsystem* const      pLightBake        = editor::findSubsystem<EditorLightProbeBakeSubsystem>();
         const EditorReflectionProbeBakeSubsystem* const pReflectionBake   = editor::findSubsystem<EditorReflectionProbeBakeSubsystem>();
@@ -159,7 +161,6 @@ namespace sw::editor
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
         uint32 reasons = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame()._redrawReasons;
         reasons |= bRunning ? static_cast<uint32>( EditorRedrawReason::Simulation ) : 0u;
-        reasons |= bToast ? static_cast<uint32>( EditorRedrawReason::Notification ) : 0u;
         reasons |= bWorking ? static_cast<uint32>( EditorRedrawReason::BackgroundJob ) : 0u;
         reasons |= bLoading ? static_cast<uint32>( EditorRedrawReason::AssetsLoading ) : 0u;
         return reasons;

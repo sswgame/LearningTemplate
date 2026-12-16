@@ -48,6 +48,25 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskInUseIsNotRemoved )
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
 }
 
+// 마스크 이름이 레이어의 참조라, 이름을 바꾸면 그 마스크를 쓰던 레이어도 따라간다. 빈 이름 · 다른 마스크의 이름은 거절한다.
+SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskRenameFollowsTheLayers )
+{
+    SW_EXPECT_LOG( "AnimationGraphLayers.BoneMaskNameEmpty" );
+    AnimationGraphAsset graph;
+    (void)AnimationGraphLayerEditModel::addMask( graph );
+    (void)AnimationGraphLayerEditModel::addMask( graph );
+    (void)AnimationGraphLayerEditModel::addLayer( graph );
+    graph._listLayer[0]._maskName = graph._listBoneMask[0]._name;
+    SW_EXPECT_TRUE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], hashed_string( "UpperBody" ) ) );
+    SW_EXPECT_TRUE( graph._listLayer[0]._maskName == hashed_string( "UpperBody" ) );
+    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], graph._listBoneMask[1]._name ) );
+    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], hashed_string{} ) );
+    SW_EXPECT_TRUE( graph._listBoneMask[0]._name == hashed_string( "UpperBody" ) );
+
+    SW_EXPECT_TRUE( AnimationGraphLayerEditModel::removeLayer( graph, 0 ) );
+    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeLayer( graph, 0 ) );
+}
+
 // 항목이 빈 마스크(Undo 로 되살린 깨진 마스크)에서 마지막 항목을 베끼면 정의되지 않은 동작이다.
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, AddEntryToEmptyMaskStartsWithTheRootBone )
 {

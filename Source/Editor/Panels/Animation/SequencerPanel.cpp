@@ -1058,8 +1058,8 @@ namespace sw::editor
 
     void SequencerPanel::previewCurrentFrame()
     {
-        const SequenceAsset asset = captureAsset();
-        applyPreviewFrame( asset, _currentFrame );
+        // 미리보기는 메모(`_note`)를 읽지 않는다 — 저장 글을 짓는 `captureAsset` 의 통째 사본을 프레임마다 만들지 않는다.
+        applyPreviewFrame( _document._asset, _currentFrame );
     }
 
     void SequencerPanel::applyPreviewFrame( const SequenceAsset& asset, int32 frame )
@@ -1069,7 +1069,7 @@ namespace sw::editor
 
     void SequencerPanel::releasePreview()
     {
-        _viewModel.releasePreview( captureAsset(), getLoadedAssetPath() );
+        _viewModel.releasePreview( _document._asset, getLoadedAssetPath() );
     }
 
     ToolAssetLoadResult SequencerPanel::loadDocument( string_view path )
@@ -1078,7 +1078,7 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing;
 
         // 읽지 못하면 문서 · 고름 · 미리보기가 그대로다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
-        const SequenceAsset       previous = captureAsset(); // 미리보기 구간은 앞 문서의 번호라 앞 문서로 푼다
+        const SequenceAsset       previous = _document._asset; // 미리보기 구간은 앞 문서의 번호라 앞 문서로 푼다(읽기가 문서를 덮으므로 사본)
         const ToolAssetLoadResult result   = _document.loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
@@ -1144,7 +1144,7 @@ namespace sw::editor
     {
         if ( _previewPlayer == nullptr )
             return;
-        _previewPlayer->setAsset( captureAsset() );
+        _previewPlayer->setAsset( _document._asset );
         _previewPlayer->setLoopMode( LoopMode::Loop );
     }
 

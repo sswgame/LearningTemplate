@@ -36,6 +36,13 @@ namespace sw::editor
         static int32 addLayer( AnimationGraphAsset& inoutGraph );
         /** @brief @p index 의 레이어를 @p step(-1 · +1) 만큼 옮기고 새 번호를 돌려줍니다. 범위를 벗어나면 그대로 @p index 입니다. */
         static int32 moveLayer( AnimationGraphAsset& inoutGraph, int32 index, int32 step );
+        /** @brief @p index 의 레이어를 지웁니다. 범위를 벗어나면 그대로 false 입니다. */
+        [[nodiscard]] static bool removeLayer( AnimationGraphAsset& inoutGraph, int32 index );
+        /**
+         * @brief 마스크 @p inoutMask 의 이름을 @p name 으로 바꾸고, 그 마스크를 쓰던 레이어도 새 이름을 가리키게 합니다(이름이 곧 레이어의 참조다).
+         * @return 바꿨으면 true 입니다. 같은 이름이면 false, 비었거나 다른 마스크가 쓰는 이름이면 경고를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool renameMask( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const hashed_string& name );
         /** @brief 새 마스크(`spine` 과 그 자손)를 끝에 더하고 그 번호를 돌려줍니다. */
         static int32 addMask( AnimationGraphAsset& inoutGraph );
         /** @brief 마지막 항목의 사본을 마스크 끝에 더합니다. 항목이 없으면(Undo 로 되살린 깨진 마스크) 새 마스크의 첫 항목을 더합니다. */
