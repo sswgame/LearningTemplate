@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
@@ -9,6 +10,7 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -19,6 +21,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
@@ -95,6 +98,11 @@ namespace sw
                 if ( pWatch == nullptr )
                     return false;
                 const string_view watch{ *pWatch };
+                // 렌더 스레드 · GPU 가 낸다고 등록한 감시 값(`AutomationReadSource::Render`)은 묶음 표에 없어도 백엔드마다 돈다 — 새 렌더 감시 값이 표를 고치지 않아도 빠지지 않는다.
+                // 표는 시뮬레이션으로 등록됐어도 값이 백엔드를 따르는 묶음(RHI · Display …)과 이 프로세스가 올리지 않은 모듈의 감시 값을 위한 것이다.
+                const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::find( watch );
+                if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render )
+                    return true;
                 return std::find( std::begin( kArrBackendWatchGroup ), std::end( kArrBackendWatchGroup ), watch.substr( 0, watch.find( '.' ) ) ) != std::end( kArrBackendWatchGroup );
             }
 
@@ -104,9 +112,10 @@ namespace sw
                 string          _backend{};
                 AbsolutePath    _logPath{};
                 AbsolutePath    _reportPath{};
-                AbsolutePath    _runRoot{}; ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
-                ProcessCommand  _command{}; ///< 띄울 명령(슬롯이 비면 띄운다)
-                ProcessParams   _params{};  ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
+                AbsolutePath    _runRoot{};     ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
+                ProcessCommand  _command{};     ///< 띄울 명령(슬롯이 비면 띄운다)
+                ProcessParams   _params{};      ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
+                Duration        _killTimeout{}; ///< 이 자식이 맡은 단계로 잰 프로세스 시한(`computeProcessKillTimeout`)
                 Process         _process{};
                 thread          _flushThread{};
                 Deadline        _killDeadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
@@ -442,6 +451,20 @@ namespace sw
         return listArgument;
     }
 
+    Duration AutomationPerBackend::computeProcessKillTimeout( string_view scenarioList )
+    {
+        // 단계의 몫은 자식의 실행기와 같은 벽시계 상한(`AutomationRunner::computeWallLimit` — 백엔드 교체 · 사진 정착이 늘린다)에서 잰다: 상한이 기본보다 긴 만큼 이 시한도 길어 자식의 감시가 늘 먼저 닿는다.
+        Duration killTimeout{};
+        for ( const string& path : AutomationScenarioChain::splitList( scenarioList ) )
+        {
+            AutomationScenario scenario; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
+            const Duration     limit = scenario.loadFromPath( AssetID{ path } ).has_value() ? AutomationRunner::computeWallLimit( scenario ) : Duration::zero();
+            const Duration     extra = limit > AutomationTimeLimits::kDefaultWallTimeout ? limit - AutomationTimeLimits::kDefaultWallTimeout : Duration::zero();
+            killTimeout += Duration::fromSeconds( AutomationTimeLimits::kProcessKillSeconds ) + extra;
+        }
+        return killTimeout;
+    }
+
     vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& params )
     {
         using Internal = AutomationPerBackendInternal;
@@ -669,7 +692,8 @@ namespace sw
                 listArgument.push_back( std::move( launchArgument ) );
             }
 
-            pChild->_command = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
+            pChild->_command     = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
+            pChild->_killTimeout = computeProcessKillTimeout( scenarioList );
             // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
             // (한 폴더를 나눠 쓰면 한 자식이 다른 자식의 쓰는 중인 세이브 임시 파일을 잔재로 지운다). 그 폴더의 주인은 이 부모라 띄우기 전에 비운다.
             const AbsolutePath childRunRoot = ProcessRoots::get()._run.join( backend );
@@ -685,31 +709,27 @@ namespace sw
 
         // 프로세스 시한 — 자식 안의 감시(행 보고)가 먼저 닿고, 그래도 끝나지 않은 자식만 여기서 죽인다. 부모가 기다리기만 하면 멈춘 자식 하나에 CTest 시한이
         // 부모만 죽이고 자식은 고아로 남는다(Windows 는 부모가 죽어도 자식을 거두지 않는다).
-        // 시한은 단계마다이고 자식을 띄운 때부터 센다 — 체인(`-scenario=a,b,c`)은 단계의 합이고, 슬롯을 기다린 시간은 넣지 않는다. 단계의 몫은 자식의 실행기와 같은
-        // 벽시계 상한(`AutomationRunner::computeWallLimit` — 백엔드 교체 · 사진 정착이 늘린다)에서 잰다: 상한이 기본보다 긴 만큼 이 시한도 길어 자식의 감시가 늘 먼저 닿는다.
-        Duration                          killTimeout{};
+        // 시한은 자식마다 제가 맡은 단계로 잰다(`computeProcessKillTimeout`, 자식을 지을 때 정했다) — 나누면 자식마다 맡은 목록이 달라 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
         vector<std::pair<string, string>> listStageName; // 경로 · 시나리오 이름(부모 보고의 `stages[]`)
         for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
         {
-            AutomationScenario scenario; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
+            AutomationScenario scenario; // 읽지 못한 시나리오는 이름이 비고 자식이 읽기 오류로 끝낸다
             const bool         bLoaded = scenario.loadFromPath( AssetID{ path } ).has_value();
-            const Duration     limit   = bLoaded ? AutomationRunner::computeWallLimit( scenario ) : Duration::zero();
             listStageName.emplace_back( path, bLoaded ? scenario.getName() : string{} );
-            const Duration extra = limit > AutomationTimeLimits::kDefaultWallTimeout ? limit - AutomationTimeLimits::kDefaultWallTimeout : Duration::zero();
-            killTimeout += Duration::fromSeconds( AutomationTimeLimits::kProcessKillSeconds ) + extra;
         }
         const size_t slotCount   = params._slotCount > 0 ? static_cast<size_t>( params._slotCount ) : listChild.size();
         const auto   launchChild = [&]( Internal::Child& child )
         {
             child._bPending         = false;
-            child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), killTimeout );
+            child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), child._killTimeout );
             child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
             child._observedLogBytes = 0;
             child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
             child._bLaunched        = child._process.launch( child._command, child._params );
             if ( child._bLaunched == false )
             {
-                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %#", child._command.toCommandLine().c_str() );
+                // 명령줄 전체는 적지 않는다 — 넘겨받은 인자에 비밀(`-gv_…` 비밀 변수 · 토큰)이 들 수 있다. 실행 파일과 백엔드면 무엇을 띄우지 못했는지 안다.
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %# for %#", params._executablePath.str(), child._backend.c_str() );
                 child._exitCode = getAutomationExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
                 return;
             }
