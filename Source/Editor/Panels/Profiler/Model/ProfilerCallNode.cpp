@@ -63,7 +63,7 @@ namespace sw::editor
                         listLastChild[parent] = nodeIndex;
                     }
                 }
-                const uint64 duration = event._endNanos > event._beginNanos ? event._endNanos - event._beginNanos : 0;
+                const uint64 duration = event.getDurationNanos();
                 outListNode[nodeIndex]._totalNanos += duration;
                 outListNode[nodeIndex]._selfNanos += duration;
                 ++outListNode[nodeIndex]._callCount;

@@ -10574,6 +10574,11 @@
 				<item>Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.EditorTracyLaunchResult.TracyStartFailed" source="Tracy could not start (see the log)">
+			<origins>
+				<item>Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.EditorTracyLaunchResult.ViewerLaunchFailed" source="Failed to launch the Tracy viewer (see the log)">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h</item>

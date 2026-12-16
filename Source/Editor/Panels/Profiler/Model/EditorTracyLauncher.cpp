@@ -81,7 +81,7 @@ namespace sw::editor
 
         // 뷰어가 붙기 전에 출력을 켠다 — 켜는 순간부터 기록하고, 뷰어는 붙을 때 그때까지 쌓인 것을 받는다.
         if ( TracyProfilerBackend::start( false ) == false )
-            return EditorTracyLaunchResult::TracyNotCompiled;
+            return EditorTracyLaunchResult::TracyStartFailed; // 링크는 됐다(위에서 봤다) — 까닭은 `start` 가 경고로 남겼다
 
         const ProcessCommand command = makeViewerCommand( viewerPath, TracyProfilerBackend::getDataPort() );
         if ( Process::launchDetached( command ).has_value() == false )

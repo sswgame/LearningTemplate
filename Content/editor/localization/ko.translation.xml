@@ -3919,6 +3919,9 @@
 		<entry key="Enum.EditorTracyLaunchResult.TracyNotCompiled"
 		       text="이 빌드에는 Tracy 가 링크되지 않았습니다(SW_ENABLE_TRACY=OFF 또는 Shipping)"
 		       sourceHash="7a7736b9e4f52058" />
+		<entry key="Enum.EditorTracyLaunchResult.TracyStartFailed"
+		       text="Tracy 를 켜지 못했습니다(로그를 보세요)"
+		       sourceHash="b738a25e48919373" />
 		<entry key="Enum.EditorTracyLaunchResult.ViewerLaunchFailed"
 		       text="Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
 		       sourceHash="2f7c0d6caaeb55e1" />

@@ -613,6 +613,34 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     SW_EXPECT_EQUAL( 2u, pModel->getHistoryOffset() );
 }
 
+// 끝이 시작보다 앞인 사건(불러온 트레이스)의 길이는 0 이다 — 툴팁이 부호 없는 뺄셈으로 수백만 초를 보였다.
+SW_TEST_CASE( ProfilerTimelineEventTest, ReversedEventHasNoDuration )
+{
+    ProfilerTimelineEvent event{};
+    event._beginNanos = 2000;
+    event._endNanos   = 5000;
+    SW_EXPECT_EQUAL( uint64{ 3000 }, event.getDurationNanos() );
+    event._endNanos = 1000;
+    SW_EXPECT_EQUAL( uint64{ 0 }, event.getDurationNanos() );
+}
+
+// 탭을 떠났다 돌아오면 그 사이의 경과는 표본이 아니다 — 몇 분이 한 프레임으로 들어가 최대 · 평균 · 그래프를 덮었다.
+SW_TEST_CASE( ProfilerPerformanceViewModelTest, LongGapIsNotASample )
+{
+    ManualClock                              clock{ MonotonicMilliseconds{ 1000 } };
+    unique_ptr<ProfilerPerformanceViewModel> pModel = make_unique<ProfilerPerformanceViewModel>( clock );
+    clock.advance( sw::Duration::fromMilliseconds( 16 ) );
+    (void)pModel->sampleFrame();
+    clock.advance( sw::Duration::fromSeconds( 120 ) ); // 다른 탭을 보았다
+    const ProfilerFrameTimeStats afterGap = pModel->sampleFrame();
+    SW_EXPECT_NEAR( 16.0f, afterGap._maxMs, 1e-3f );
+    SW_EXPECT_EQUAL( 1u, pModel->getHistoryOffset() );
+    clock.advance( sw::Duration::fromMilliseconds( 20 ) ); // 기준 시각은 돌아온 때다
+    const ProfilerFrameTimeStats next = pModel->sampleFrame();
+    SW_EXPECT_NEAR( 20.0f, next._currentMs, 1e-3f );
+    SW_EXPECT_NEAR( 20.0f, next._maxMs, 1e-3f );
+}
+
 // 창이 차면 가장 오래된 표본이 나간다(오프셋은 처음으로 돈다).
 SW_TEST_CASE( ProfilerPerformanceViewModelTest, HistoryWrapsAround )
 {

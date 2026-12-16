@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
@@ -33,13 +34,15 @@ namespace sw::editor
     public:
         /** @brief 기록하는 프레임 수입니다. */
         static constexpr uint32 kHistoryCount = 120;
+        /** @brief 표본으로 넣는 경과의 상한입니다. 더 길면 탭을 그리지 않은 동안이라 기준 시각만 옮기고 넣지 않는다(이번 값은 0 이다). */
+        static constexpr Duration kMaxSampleGap = Duration::fromSeconds( 1 );
 
         /** @brief 실제 단조 시계로 잽니다. */
         ProfilerPerformanceViewModel();
         /** @brief @p clock 으로 잽니다. 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit ProfilerPerformanceViewModel( const IClock& clock );
 
-        /** @brief 지난 호출 뒤의 벽시계 경과를 한 칸 기록하고 통계를 돌려줍니다. Performance 탭을 그릴 때마다 부릅니다. */
+        /** @brief 지난 호출 뒤의 벽시계 경과를 한 칸 기록하고 통계를 돌려줍니다. Performance 탭을 그릴 때마다 부릅니다. 경과가 `kMaxSampleGap` 을 넘으면 기록하지 않습니다. */
         ProfilerFrameTimeStats sampleFrame();
         /** @brief 프레임 시간 링 버퍼(ms)와 다음에 쓸 칸입니다. 그래프가 읽습니다. */
         const float32* getHistory() const { return _arrFrameTimeHistory; }

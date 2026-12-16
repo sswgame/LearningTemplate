@@ -28,6 +28,8 @@ namespace sw::editor
         Launched ENUMERATOR( DisplayName = "Tracy viewer launched and connecting to 127.0.0.1" ), ///< 출력을 켜고 뷰어를 띄웠다
         /// 이 빌드에 Tracy 가 없다(Shipping · SW_ENABLE_TRACY=OFF)
         TracyNotCompiled ENUMERATOR( DisplayName = "Tracy is not linked into this build (SW_ENABLE_TRACY=OFF or Shipping)" ),
+        /// 빌드에 Tracy 가 있는데 출력을 켜지 못했다(TracyClient.dll 을 올리지 못함 · 다른 백엔드가 켜져 있음)
+        TracyStartFailed ENUMERATOR( DisplayName = "Tracy could not start (see the log)" ),
         /// 뷰어 실행 파일을 찾지 못했다(`gv_tracyViewerPath` 가 가리키는 경로)
         ViewerNotFound     ENUMERATOR( DisplayName = "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.14.1) there or point the variable at it" ),
         ViewerLaunchFailed ENUMERATOR( DisplayName = "Failed to launch the Tracy viewer (see the log)" ) ///< 뷰어 프로세스를 띄우지 못했다

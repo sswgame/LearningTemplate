@@ -190,8 +190,10 @@ namespace sw::editor
 
     private:
 #if !defined( SW_SHIPPING )
-        /** @brief 불러온 트레이스를 살아 있는 기록 아래에 겹쳐 그릴 목록으로 만듭니다. 첫 시각을 맞춰 겹칩니다. */
-        void composeDraw();
+        /** @brief 불러온 트레이스를 살아 있는 기록 아래에 겹쳐 그릴 목록으로 만듭니다. 첫 시각을 맞춰 겹칩니다. @p bLiveChanged 가 거짓이고 맞춘 시각이 같으면 지난 목록을 그대로 둡니다. */
+        void composeDraw( bool bLiveChanged );
+        /** @brief 그릴 목록을 살아 있는 기록과 @p shift 만큼 옮긴 불러온 트레이스로 다시 짓습니다. */
+        void rebuildDraw( int64 shift );
 #endif
         /** @brief 확대하지 않았으면 보이는 범위를 수집 구간에 맞춥니다. */
         void followWindow();
@@ -216,13 +218,15 @@ namespace sw::editor
         uint8                          _bCallTreeFrozen : 1; ///< 호출 트리를 다시 합치지 않는다
 #if !defined( SW_SHIPPING )
         ProfilerLoadedTrace            _loadedTrace;         ///< 불러온 트레이스. `_bLoadedTrace` 일 때만 의미가 있다
-        vector<ProfilerTimelineThread> _listDraw;            ///< 이번 프레임에 그릴 스레드(살아 있는 것과 불러온 것, 프레임마다 다시 채운다)
+        vector<ProfilerTimelineThread> _listDraw;            ///< 그릴 스레드(살아 있는 것과 불러온 것). 살아 있는 기록 · 맞춘 시각이 바뀔 때만 다시 짓는다
         vector<uint64>                 _listLoadedFrameDraw; ///< 불러온 트레이스의 프레임 경계(살아 있는 기록의 시각으로 변환한 것)
         string                         _traceStatus;         ///< 마지막 불러오기 결과 한 줄
         utf8                           _arrTraceSearch[constant::buffer::kMax128];
+        int64                          _drawShift; ///< `_listDraw` 를 지을 때 불러온 트레이스를 옮긴 나노초
         uint32                         _traceSearchMatched;
         uint8                          _bLoadedTrace       : 1;
         uint8                          _bSelectTimelineTab : 1; ///< 다음 그리기에서 Timeline 탭을 고른다(`ProfilerPanel::openTraceInTimeline`)
+        uint8                          _bDrawStale         : 1; ///< 불러온 트레이스가 바뀌어 `_listDraw` 를 다시 지어야 한다
 #endif
     };
 } // namespace sw::editor

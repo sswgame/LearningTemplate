@@ -248,7 +248,6 @@ namespace sw::editor
         , _performance{}
         , _viewModel{}
         , _sceneState{}
-        , _listScratchRow{}
         , _listScratchSeries{}
         , _arrFilter{}
         , _leakReport{}
@@ -582,7 +581,7 @@ namespace sw::editor
         if ( tooltip.isOpen() == false )
             return;
         ImGui::TextUnformatted( pName != nullptr ? pName : "?" );
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Depth", TextArgumentList().addDecimal( "endNanos", static_cast<float64>( static_cast<float64>( event._endNanos - event._beginNanos ) / constant::time::kNanosecondsPerMicrosecond ), 1 ).addInteger( "depth", static_cast<int64>( event._depth ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Depth", TextArgumentList().addDecimal( "endNanos", static_cast<float64>( static_cast<float64>( event.getDurationNanos() ) / constant::time::kNanosecondsPerMicrosecond ), 1 ).addInteger( "depth", static_cast<int64>( event._depth ) ) ).c_str() );
         ImGui::TextDisabled( "%s", listThread[hoveredRect._threadIndex]._name.c_str() );
         // 같은 구간(같은 스레드, 같은 슬롯)의 횟수, 합계, 최대를 구한다. 어느 구간이 늘었는지 한눈에 볼 수 있다.
         uint32  sameCount{ 0 };
@@ -592,7 +591,7 @@ namespace sw::editor
         {
             if ( other._slot != event._slot )
                 continue;
-            const float64 micros = static_cast<float64>( other._endNanos - other._beginNanos ) / constant::time::kNanosecondsPerMicrosecond;
+            const float64 micros = static_cast<float64>( other.getDurationNanos() ) / constant::time::kNanosecondsPerMicrosecond;
             ++sameCount;
             sameTotalUs += micros;
             sameMaxUs = MathUtil::max( sameMaxUs, micros );
@@ -729,8 +728,8 @@ namespace sw::editor
                               pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
-        _capture.makeRows( kind, _arrFilter, _listScratchRow );
-        for ( const ProfilerScopeRow& row : _listScratchRow )
+        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( kind, _arrFilter );
+        for ( const ProfilerScopeRow& row : listRow )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -749,7 +748,7 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::Text( "%u", row._sampleCount );
         }
-        if ( _listScratchRow.empty() )
+        if ( listRow.empty() )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();

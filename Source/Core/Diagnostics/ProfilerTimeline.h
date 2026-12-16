@@ -21,6 +21,9 @@ namespace sw
         uint64 _endNanos{ 0 };
         uint32 _slot{ 0 };
         uint16 _depth{ 0 };
+
+        /** @brief 구간 길이(나노초)입니다. 끝이 시작보다 앞이면(불러온 트레이스 · 닫히지 않은 구간) 0 이다 — 부호 없는 뺄셈이 큰 수로 돌지 않게 한 곳에서 막는다. */
+        constexpr uint64 getDurationNanos() const { return _endNanos > _beginNanos ? _endNanos - _beginNanos : 0; }
     };
 } // namespace sw
 

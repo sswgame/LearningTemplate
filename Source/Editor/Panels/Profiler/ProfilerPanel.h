@@ -125,7 +125,6 @@ namespace sw::editor
         ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
         ProfilerViewModel            _viewModel;         ///< 서비스 · 활성 씬 · Tracy 열기
         ProfilerSceneViewState       _sceneState;        ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
-        vector<ProfilerScopeRow>     _listScratchRow;    ///< 테이블 행(프레임마다 다시 채운다)
         vector<float32>              _listScratchSeries; ///< 그래프 값(프레임마다 다시 채운다)
         utf8                         _arrFilter[constant::buffer::kMax128];
         LeakWindowReport             _leakReport;     ///< Memory 탭이 마지막으로 닫은 누수 창의 보고서(`_bValid` 가 false 이면 아직 없다)

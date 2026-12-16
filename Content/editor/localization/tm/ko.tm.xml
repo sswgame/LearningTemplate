@@ -2664,6 +2664,7 @@
 		<entry source="Tracked Memory By Kind" text="종류별 추적 메모리" />
 		<entry source="Tracked: {bytesBuf}  (+ {unknownSizeCount} of unknown size)"
 		       text="추적: {bytesBuf}  (+ 크기 모름 {unknownSizeCount})" />
+		<entry source="Tracy could not start (see the log)" text="Tracy 를 켜지 못했습니다(로그를 보세요)" />
 		<entry source="Tracy is not linked into this build (SW_ENABLE_TRACY=OFF or Shipping)"
 		       text="이 빌드에는 Tracy 가 링크되지 않았습니다(SW_ENABLE_TRACY=OFF 또는 Shipping)" />
 		<entry source="Tracy viewer launched and connecting to 127.0.0.1"

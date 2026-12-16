@@ -10189,6 +10189,11 @@ msgid "Tracy is not linked into this build (SW_ENABLE_TRACY=OFF or Shipping)"
 msgstr "이 빌드에는 Tracy 가 링크되지 않았습니다(SW_ENABLE_TRACY=OFF 또는 Shipping)"
 
 #: Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h
+msgctxt "Enum.EditorTracyLaunchResult.TracyStartFailed"
+msgid "Tracy could not start (see the log)"
+msgstr "Tracy 를 켜지 못했습니다(로그를 보세요)"
+
+#: Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h
 msgctxt "Enum.EditorTracyLaunchResult.ViewerLaunchFailed"
 msgid "Failed to launch the Tracy viewer (see the log)"
 msgstr "Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
