@@ -10,6 +10,7 @@
  */
 #include "pch.h"
 
+#include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformClipboard.h"
 
 #if defined( SW_PLATFORM_ANDROID )
@@ -46,7 +47,15 @@ namespace sw
         const jobject text         = jni.callObject( textSequence, jni.getMethod( jni.getObjectClass( textSequence ), "toString", "()Ljava/lang/String;" ) );
         if ( text == nullptr )
             return false;
-        outText = AndroidJNIString::toUTF8( jni.getEnv(), static_cast<jstring>( text ) );
+        // 받기 한도는 데스크톱 창과 같다(`GenericWindow::kClipboardMaxBytes`). UTF-16 단위마다 UTF-8 이 1 바이트 이상이라 단위 수가 한도를 넘으면 옮기기 전에 버린다.
+        const jsize unitCount = jni.getEnv()->GetStringLength( static_cast<jstring>( text ) );
+        string      received  = static_cast<size_t>( unitCount ) <= GenericWindow::kClipboardMaxBytes ? AndroidJNIString::toUTF8( jni.getEnv(), static_cast<jstring>( text ) ) : string{};
+        if ( static_cast<size_t>( unitCount ) > GenericWindow::kClipboardMaxBytes || received.size() > GenericWindow::kClipboardMaxBytes )
+        {
+            SW_LOG_WARNING_ID( "AndroidClipboard.TextTooLarge", "클립보드 글이 %# 바이트를 넘어 받지 않는다", static_cast<uint64>( GenericWindow::kClipboardMaxBytes ) );
+            return false;
+        }
+        outText = std::move( received );
         return true;
     }
 

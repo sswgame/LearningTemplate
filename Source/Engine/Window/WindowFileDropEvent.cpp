@@ -43,6 +43,8 @@ namespace sw
                 for ( size_t index = 0; index < rest.size(); ++index )
                 {
                     const utf8 character = rest[index];
+                    if ( character == '\0' )
+                        return false; // 날 NUL 도 `%00` 과 같이 뒤를 자르는 공격이다
                     if ( character != '%' )
                     {
                         outPath.push_back( character );

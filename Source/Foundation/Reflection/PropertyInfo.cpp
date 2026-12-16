@@ -77,11 +77,11 @@ namespace sw
             Bitset,
         };
 
-        MaxCountTextKind findMaxCountTextKind( const hashed_string& typeName )
+        MaxCountTextKind findMaxCountTextKind( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
         {
             // 형식 이름은 파서가 정규화해 싣는다(`sw::` 없음). DynamicBitset 은 원소 주소가 없어 컨테이너 래퍼가 아닌 글 핸들러로 읽힌다.
             static const hashed_string kBitsetTypeName( "DynamicBitset" );
-            if ( ReflectBuiltinInfo::findBuiltinIndex( typeName ) == ReflectBuiltinIndex::kstring )
+            if ( builtinIndex == ReflectBuiltinIndex::kstring )
                 return MaxCountTextKind::String;
             return typeName == kBitsetTypeName ? MaxCountTextKind::Bitset : MaxCountTextKind::None;
         }
@@ -272,7 +272,7 @@ namespace sw
         return bSequence && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
     }
 
-    bool PropertyInfo::readMaxCountLength( const void* pValue, size_t& outLength ) const
+    bool PropertyInfo::readMaxCountLength( const ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const
     {
         const bool bDirectValue = _bIsBitField != SW_TRUE && hasValueAccessor() == false;
         if ( pValue == nullptr || bDirectValue == false )
@@ -284,7 +284,7 @@ namespace sw
             outLength = _containerWrapper->getSize( pValue );
             return true;
         }
-        switch ( findMaxCountTextKind( _typeName ) )
+        switch ( findMaxCountTextKind( builtinIndex, _typeName ) )
         {
             case MaxCountTextKind::String:
             {
@@ -312,7 +312,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
             return _containerWrapper != nullptr;
-        return findMaxCountTextKind( _typeName ) != MaxCountTextKind::None;
+        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, SetBitFunction pSetBit )

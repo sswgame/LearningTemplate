@@ -24,7 +24,13 @@ namespace
     public:
         static constexpr uint8 kMask = 0xA5;
 
-        sw::CompressionCodecKind getCodecType() const override { return sw::CompressionCodecKind::Custom; }
+        /** @brief @p kind 종류로 등록된다(내장 종류를 덮는 등록을 흉내 낼 때 RLE 를 준다). */
+        explicit XorTestCodec( const sw::CompressionCodecKind kind = sw::CompressionCodecKind::Custom )
+            : _kind{ kind }
+        {
+        }
+
+        sw::CompressionCodecKind getCodecType() const override { return _kind; }
         const utf8*              getCodecName() const override { return "XorTest"; }
         size_t                   compressBound( size_t uncompressedSize ) const override { return uncompressedSize; }
         size_t                   decompressBound( size_t compressedSize ) const override { return compressedSize; }
@@ -49,6 +55,9 @@ namespace
         {
             return compress( pSource, sourceSize, pDestination, destinationCapacity, outUncompressedSize, 0 );
         }
+
+    private:
+        sw::CompressionCodecKind _kind;
     };
 
     /** @brief 케이스 동안 활성 레지스트리를 바꿔 끼운다(끝에 되돌린다 — 엔진 서비스의 레지스트리를 건드리지 않는다). */
@@ -541,6 +550,24 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
     size_t      outSize   = 0;
     SW_EXPECT_TRUE( pHeld->compress( source, sizeof( source ), out, sizeof( out ), outSize, 0 ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 1 ^ XorTestCodec::kMask ), out[0] );
+}
+
+/**
+ * @brief [CompressionTest] 종료(`shutdown`) 전에 내준 등록 구독이 다시 선 레지스트리의 내장 코덱을 거두지 않는다
+ * @details 종료가 코덱 표만 비우고 구독의 주인 표를 남기면, 다시 선 뒤(`initialize` 가 내장 RLE 를 되올린다) 옛 구독이 풀릴 때 그 종류를 지운다.
+ */
+SW_TEST_CASE( CompressionTest, SubscriptionFromBeforeShutdownKeepsBuiltinAfterRestart )
+{
+    sw::CompressionCodecRegistrySubsystem registry;
+    sw::Subscription                      overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecKind::RLE ) );
+    registry.shutdown();
+    registry.initialize();
+    SW_REQUIRE_TRUE( registry.isCodecRegistered( sw::CompressionCodecKind::RLE ) );
+
+    overRLE.reset();
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
+    SW_REQUIRE_NOT_NULL( pRLE.get() );
+    SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 }
 
 /**

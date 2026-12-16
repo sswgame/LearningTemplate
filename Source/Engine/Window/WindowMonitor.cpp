@@ -69,6 +69,11 @@ namespace sw
     void WindowMonitor::normalizeResolutions()
     {
         (void)VectorUtil::removeIf( _listResolution, &WindowMonitorInternal::isTooSmall );
+        // 지금 크기(`_area`)는 작아도 남긴다. 빼면 640 보다 작은 패널(휴대용 · 보조 화면)은 목록이 비어 지금 해상도조차 고를 수 없다.
+        const int2 current         = _area._size;
+        const bool bSmallButActive = current._x > 0 && current._y > 0 && WindowMonitorInternal::isTooSmall( current );
+        if ( bSmallButActive )
+            _listResolution.push_back( current );
         VectorUtil::sortUnique( _listResolution, &WindowMonitorInternal::isResolutionBefore );
     }
 

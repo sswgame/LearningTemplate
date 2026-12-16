@@ -56,6 +56,8 @@ namespace sw
         // 교환으로 "내가 설치할 차례" 를 한 스레드만 얻는다 — 두 스레드가 동시에 부르면 같은 처리기가 두 번 걸려 첫 Ctrl+C 가 둘째 호출로 세어진다.
         if ( WindowsShutdownSignalInternal::s_bInstalled.exchange( true, std::memory_order_acq_rel ) )
             return true;
+        // 인터럽트 수는 설치 한 번마다 센다. 앞 설치에서 받은 Ctrl+C 가 남으면 다시 건 뒤의 첫 Ctrl+C 가 둘째로 세어져 바로 끝난다.
+        WindowsShutdownSignalInternal::s_interruptCount.store( 0, std::memory_order_relaxed );
         // 완료 사건을 먼저 만든다. 처리기만 걸고 false 를 돌려주면 설치됨으로 남아 다음 호출이 true 가 된다.
         const bool bInstalled = WindowsShutdownSignalInternal::completeEvent() != nullptr && SetConsoleCtrlHandler( &WindowsShutdownSignalInternal::onConsoleControl, TRUE ) != FALSE;
         if ( bInstalled == false )

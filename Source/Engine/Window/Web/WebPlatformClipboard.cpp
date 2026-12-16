@@ -9,6 +9,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformClipboard.h"
 
 #if defined( SW_PLATFORM_WEB )
@@ -34,9 +35,14 @@ namespace sw
         utf8* const pText = swWebClipboardRead();
         if ( pText == nullptr )
             return false; // 아직 붙여넣은 글이 없다
-        outText = pText;
+        // 받기 한도는 데스크톱 창과 같다(`GenericWindow::kClipboardMaxBytes`). 넘는 글은 잘라 받지 않고 버린다.
+        const bool bWithinMax = strlen( pText ) <= GenericWindow::kClipboardMaxBytes;
+        if ( bWithinMax )
+            outText = pText;
         free( pText );
-        return true;
+        if ( bWithinMax == false )
+            SW_LOG_WARNING_ID( "WebClipboard.TextTooLarge", "붙여넣은 글이 %# 바이트를 넘어 받지 않는다", static_cast<uint64>( GenericWindow::kClipboardMaxBytes ) );
+        return bWithinMax;
     }
 
     bool PlatformClipboard::writeText( string_view text )

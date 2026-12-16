@@ -226,6 +226,12 @@ namespace sw
             _pPublished.store( pSnapshot.get(), std::memory_order_release );
             _listOwned.push_back( std::move( pSnapshot ) );
         }
+        /** @brief 빈 판을 발행합니다(묘비의 답). 모든 칸이 함께 쓰는 정적 빈 판 하나라 묘비를 만들 때마다 판이 쌓이지 않는다. */
+        void publishEmpty()
+        {
+            static const Snapshot s_emptySnapshot{};
+            _pPublished.store( &s_emptySnapshot, std::memory_order_release );
+        }
         /** @brief 발행을 거둡니다(다음 조회는 "짓지 않았다"). 판 자체는 지우지 않는다 — 든 읽기가 있을 수 있다. */
         void withdraw() { _pPublished.store( nullptr, std::memory_order_release ); }
 

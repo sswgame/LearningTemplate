@@ -256,9 +256,17 @@ namespace sw::editor
                         int64                     integer{ 0 };
                         const ReflectBuiltinIndex index = static_cast<ReflectBuiltinIndex>( builtin._index );
                         if ( ReflectBuiltinInfo::readInteger( index, pValue, integer ) )
-                            textBuffer.assignFormat( "%#", integer );
+                        {
+                            // readInteger 는 uint64 를 비트 그대로 int64 에 옮긴다. 2^63 위의 값을 음수로 보이지 않게 부호 없이 쓴다.
+                            if ( index == ReflectBuiltinIndex::kuint64 )
+                                textBuffer.assignFormat( "%#", static_cast<uint64>( integer ) );
+                            else
+                                textBuffer.assignFormat( "%#", integer );
+                        }
                         else if ( ReflectBuiltinInfo::readNumber( index, pValue, number ) )
+                        {
                             textBuffer.assignFormat( "%#", number * static_cast<float64>( scale ) );
+                        }
                         break;
                     }
                     case PropertyGridValueWidget::Duration:

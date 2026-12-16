@@ -35,4 +35,17 @@ SW_TEST_CASE( WindowFileDropTest, UntrustedLinesAreRejected )
     SW_EXPECT_TRUE( listPath[0] == "/tmp/ok.png" );
 }
 
+/**
+ * @brief [WindowFileDropTest] `%` 로 적지 않은 날 NUL 바이트가 든 줄도 버린다 — 경로 뒤를 자르는 것은 `%00` 과 같다
+ */
+SW_TEST_CASE( WindowFileDropTest, RawNulLineIsRejected )
+{
+    static constexpr utf8  kText[] = "file:///tmp/e\0.png\nfile:///tmp/ok.png\n";
+    sw::vector<sw::string> listPath;
+    const uint32           rejected = sw::WindowFileDropEvent::parseURIList( sw::string_view( kText, sizeof( kText ) - 1 ), listPath );
+    SW_EXPECT_EQUAL( 1u, rejected );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
+    SW_EXPECT_TRUE( listPath[0] == "/tmp/ok.png" );
+}
+
 SW_TEST_FILE_END()

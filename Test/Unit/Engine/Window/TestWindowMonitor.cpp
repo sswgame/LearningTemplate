@@ -107,6 +107,20 @@ SW_TEST_CASE( WindowMonitorTest, ModeIdsBecomeSortedUniqueResolutions )
 }
 
 /**
+ * @brief [WindowMonitorTest] 640 보다 작은 패널도 지금 크기는 목록에 남는다 — 작은 옛 모드만 빠진다
+ */
+SW_TEST_CASE( WindowMonitorTest, SmallCurrentResolutionStaysListed )
+{
+    WindowMonitor monitor = WindowMonitorTestUtil::makeMonitor( "handheld", int2{ 0, 0 }, int2{ 480, 800 }, true );
+    monitor._listResolution.push_back( int2{ 480, 800 } );
+    monitor._listResolution.push_back( int2{ 320, 240 } );
+    monitor.normalizeResolutions();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, monitor._listResolution.size() );
+    SW_EXPECT_EQUAL( 480, monitor._listResolution[0]._x );
+    SW_EXPECT_EQUAL( 800, monitor._listResolution[0]._y );
+}
+
+/**
  * @brief [WindowMonitorTest] 주 모니터가 0 번으로 온다. 표시가 없으면 첫 모니터가 주 모니터다. 빈 목록은 주 모니터가 없다
  */
 SW_TEST_CASE( WindowMonitorTest, PrimaryComesFirst )

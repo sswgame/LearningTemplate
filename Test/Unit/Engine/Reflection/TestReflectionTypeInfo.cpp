@@ -689,6 +689,19 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
 }
 
 /**
+ * @brief [ReflectionTypeInfoTest] 이름 · 기본 인자를 적지 않은 인자 서술자 줄은 빈 이름 · 기본 인자 없음이다(nullptr 을 글로 옮기지 않는다)
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, ParameterDescWithoutNameOrDefaultIsEmpty )
+{
+    sw::FunctionParameterDesc desc{};
+    desc._pTypeName = "int32";
+    const sw::FunctionParameterInfo parameter{ desc };
+    SW_EXPECT_TRUE( parameter._name.empty() );
+    SW_EXPECT_FALSE( parameter.hasDefaultValue() );
+    SW_EXPECT_TRUE( parameter._defaultArgument.empty() );
+}
+
+/**
  * @brief [ReflectionTypeInfoTest] REFLECT 생성자 placement new
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
@@ -1628,13 +1641,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 
     const sw::string text( "abcde" );
     size_t           length = 0;
-    SW_REQUIRE_TRUE( makeCounted( "string", 4 ).readMaxCountLength( &text, length ) );
+    SW_REQUIRE_TRUE( makeCounted( "string", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kstring, &text, length ) );
     SW_EXPECT_EQUAL( size_t( 5 ), length );
     const sw::DynamicBitset bits( 9u );
-    SW_REQUIRE_TRUE( makeCounted( "DynamicBitset", 4 ).readMaxCountLength( &bits, length ) );
+    SW_REQUIRE_TRUE( makeCounted( "DynamicBitset", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kNone, &bits, length ) );
     SW_EXPECT_EQUAL( size_t( 9 ), length );
     const int32 number = 3;
-    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).readMaxCountLength( &number, length ) );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).readMaxCountLength( sw::ReflectBuiltinIndex::kint32, &number, length ) );
 }
 
 /**

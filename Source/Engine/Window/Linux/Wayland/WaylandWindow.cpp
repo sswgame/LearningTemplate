@@ -59,6 +59,7 @@ namespace sw
         int2         _size{};            ///< 지금 모드의 픽셀 크기
         int32        _scale{ 1 };
         bool         _bEntered{ SW_FALSE };
+        bool         _bModesDone{ false }; ///< 지난 `done` 뒤로 모드가 아직 오지 않았다 — 다음 `mode` 가 새 묶음이라 목록을 비우고 받는다
     };
 } // namespace sw
 
@@ -359,7 +360,7 @@ namespace sw
             static constexpr uint32 kSubcompositorVersion = 1;
             static constexpr uint32 kOutputVersion        = 2; ///< 2 에서 `scale` 이벤트가 생긴다
             static constexpr uint32 kTextInputVersion     = 1;
-            /** @brief 1 로 바인드해 끌어다 놓기(판 3) 이벤트가 오지 않게 한다 — 선택(클립보드)만 쓴다. */
+            /** @brief 1 로 바인드한다. 파일 놓기는 판 1 의 `enter` · `drop` 으로 받고, 판 3 의 동작 협상(`source_actions` · `action`)은 쓰지 않아 그 이벤트가 오지 않게 한다. */
             static constexpr uint32 kDataDeviceManagerVersion = 1;
             /** @brief 세 확장은 모두 판 1 만 있다 — 리스너 구조체도 판 1 의 이벤트를 모두 채운다. 판이 오르면 여기와 리스너를 함께 올린다(컴파일러가 알려 주지 않는다). */
             static constexpr uint32 kFractionalScaleVersion    = 1;
@@ -461,6 +462,13 @@ namespace sw
                 WaylandOutput* pEntry = state.findOutput( pOutput );
                 if ( pEntry == nullptr )
                     return;
+                // 모드는 `done` 으로 끝나는 묶음으로 다시 온다(모드가 바뀐 출력). 앞 묶음을 비우지 않으면 지난 모드가 목록에 쌓인다.
+                // 출처: https://wayland.app/protocols/wayland#wl_output:event:done
+                if ( pEntry->_bModesDone )
+                {
+                    pEntry->_listResolution.clear();
+                    pEntry->_bModesDone = false;
+                }
                 pEntry->_listResolution.push_back( int2{ width, height } );
                 if ( ( flags & WL_OUTPUT_MODE_CURRENT ) != 0 )
                     pEntry->_size = int2{ width, height };
@@ -469,8 +477,11 @@ namespace sw
             /** @brief 출력의 값이 한 묶음 끝났습니다(`done`). 받는 쪽은 `GenericWindow::getMonitorGeneration` 으로 다시 읽는다. */
             static void onOutputDone( void* pData, wl_output* pOutput )
             {
-                (void)pOutput;
-                static_cast<State*>( pData )->_bOutputsChanged = true;
+                State&         state  = *static_cast<State*>( pData );
+                WaylandOutput* pEntry = state.findOutput( pOutput );
+                if ( pEntry != nullptr )
+                    pEntry->_bModesDone = true;
+                state._bOutputsChanged = true;
             }
 
             static void onOutputScale( void* pData, wl_output* pOutput, int32 factor )
@@ -518,7 +529,7 @@ namespace sw
             {
                 (void)pData;
                 (void)pOffer;
-                (void)sourceActions; // 판 1 로 바인드해 오지 않는다 — 끌어다 놓기는 하지 않는다
+                (void)sourceActions; // 판 1 로 바인드해 오지 않는다 — 파일 놓기는 동작 협상 없이 복사로 받는다
             }
 
             static void onDataOfferAction( void* pData, wl_data_offer* pOffer, uint32 action )
@@ -609,10 +620,16 @@ namespace sw
                 utf8           arrBuffer[4096];
                 while ( deadline.isExpired() == false )
                 {
-                    pollfd waitEntry{ arrPipeEnd[0], POLLIN, 0 };
-                    if ( poll( &waitEntry, 1, kClipboardWaitMs ) <= 0 )
+                    // 신호가 끊은 기다림 · 읽기(EINTR)는 실패가 아니다 — 시한 안에서 다시 한다.
+                    pollfd      waitEntry{ arrPipeEnd[0], POLLIN, 0 };
+                    const int32 ready = poll( &waitEntry, 1, kClipboardWaitMs );
+                    if ( ready < 0 && errno == EINTR )
+                        continue;
+                    if ( ready <= 0 )
                         break;
                     const ssize_t count = read( arrPipeEnd[0], arrBuffer, sizeof( arrBuffer ) );
+                    if ( count < 0 && errno == EINTR )
+                        continue;
                     if ( count < 0 )
                         break;
                     if ( count == 0 )
@@ -678,9 +695,19 @@ namespace sw
                     }
                     const int32 writeError = written == -1 ? errno : 0;
                     pipeSignalBlock.consumeBrokenPipeSignal( writeError );
-                    pollfd     waitEntry{ fd, POLLOUT, 0 };
-                    const bool bWouldBlock = ( writeError == EAGAIN || writeError == EWOULDBLOCK ) && deadline.isExpired() == false;
-                    if ( bWouldBlock == false || poll( &waitEntry, 1, kClipboardWaitMs ) <= 0 )
+                    // 신호가 끊은 쓰기 · 기다림(EINTR)은 실패가 아니다 — 시한 안에서 다시 한다.
+                    const bool bRetry = ( writeError == EAGAIN || writeError == EWOULDBLOCK || writeError == EINTR ) && deadline.isExpired() == false;
+                    if ( bRetry == false )
+                    {
+                        bCompleted = false;
+                        break;
+                    }
+                    if ( writeError == EINTR )
+                        continue;
+                    pollfd      waitEntry{ fd, POLLOUT, 0 };
+                    const int32 ready       = poll( &waitEntry, 1, kClipboardWaitMs );
+                    const bool  bWaitFailed = ready == 0 || ( ready < 0 && errno != EINTR );
+                    if ( bWaitFailed )
                     {
                         bCompleted = false;
                         break;
@@ -1405,10 +1432,12 @@ namespace sw
         {
             WindowFileDropEvent drop{ WindowFileDropPhase::Drop, state._dragX, state._dragY, {} };
             string              listText;
+            // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다. 못 받았을 때 찍는 시한은 한 번 기다림(`kClipboardWaitMs`)이 아니라 전체 시한이다.
+            const int64 timeoutMs = GenericWindow::kClipboardTransferTimeout.toMilliseconds();
             if ( WaylandWindowInternal::receiveOfferText( state._pDisplay, state._pDragOffer, WaylandWindowInternal::kMimeURIList, listText ) )
-                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다
+                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath );
             else
-                SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", WaylandWindowInternal::kClipboardWaitMs );
+                SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", timeoutMs );
             state.dropDragOffer();
             state._listPendingFileDrop.push_back( std::move( drop ) );
         }
@@ -1621,7 +1650,8 @@ namespace sw
         const bool bCompleted = Internal::receiveOfferText( state._pDisplay, state._pSelectionOffer, pMime, bytes );
         if ( bCompleted == false )
         {
-            SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardOwnerDid", "Wayland clipboard: the owner did not finish sending within %# ms (%# bytes received) - nothing pasted", Internal::kClipboardWaitMs, static_cast<uint64>( bytes.size() ) );
+            SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardOwnerDid", "Wayland clipboard: the owner did not finish sending within %# ms (%# bytes received) - nothing pasted",
+                               GenericWindow::kClipboardTransferTimeout.toMilliseconds(), static_cast<uint64>( bytes.size() ) ); // 전체 시한이다
             return false;
         }
         outText = std::move( bytes );

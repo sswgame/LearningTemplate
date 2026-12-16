@@ -69,10 +69,13 @@ namespace sw
              * @details 길이 읽기는 `PropertyInfo::readMaxCountLength` 하나다(레이아웃 스키마의 길이와 같은 수). 셀 수 없는 칸에 적은 상한은 등록이 멈추므로 여기까지 오지 않는다.
              *          넘는 값은 잘라 받지 않고 읽기를 거절한다.
              */
-            static bool isLengthWithinMaxCount( const PropertyInfo& prop, const void* pValue, size_t& outLength )
+            static bool isLengthWithinMaxCount( const PropertyInfo& prop, const TypeRegistry& registry, const void* pValue, size_t& outLength )
             {
                 outLength = 0;
-                if ( prop._metadata->_maxCount == 0 || prop.readMaxCountLength( pValue, outLength ) == false )
+                if ( prop._metadata->_maxCount == 0 )
+                    return true;
+                const ReflectBuiltinIndex builtinIndex = prop._bIsContainer == SW_TRUE ? ReflectBuiltinIndex::kNone : prop.resolveValueFacts( registry )._builtinIndex;
+                if ( prop.readMaxCountLength( builtinIndex, pValue, outLength ) == false )
                     return true;
                 return outLength <= prop._metadata->_maxCount;
             }
@@ -93,7 +96,7 @@ namespace sw
                         continue;
                     const void* const pValue = prop.getRawPointer( pInstance );
                     size_t            length = 0;
-                    if ( isLengthWithinMaxCount( prop, pValue, length ) == false )
+                    if ( isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
                         return false;
                     if ( prop._bIsContainer == SW_TRUE )
                     {
@@ -231,7 +234,7 @@ namespace sw
         if ( pListRestored != nullptr && VectorUtil::contains( *pListRestored, RestoredPropertyValue{ pValue, &prop } ) )
             return;
         size_t length = 0;
-        if ( Internal::isLengthWithinMaxCount( prop, pValue, length ) == false )
+        if ( Internal::isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );

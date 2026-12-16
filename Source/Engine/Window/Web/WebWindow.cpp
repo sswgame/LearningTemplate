@@ -320,9 +320,12 @@ namespace sw
             const EmscriptenTouchPoint& touch = pEvent->touches[touchIndex];
             if ( touch.isChanged == false )
                 continue;
+            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( touch.identifier ), kind ); // 브라우저 식별자는 누적 번호다 — 빈 칸에 묶는다
+            if ( slot.has_value() == false )
+                continue;
             PlatformInputEvent input{};
             input._kind         = kind;
-            input._pointerIndex = static_cast<uint16>( touch.identifier & 0xF ); // 브라우저 식별자는 누적 번호다 — 터치 장치의 손가락 칸(16)으로 접는다
+            input._pointerIndex = *slot;
             input._x            = WebWindowInternal::toPixel( touch.targetX, pWindow->_devicePixelRatio );
             input._y            = WebWindowInternal::toPixel( touch.targetY, pWindow->_devicePixelRatio );
             pWindow->queueInput( input );

@@ -285,20 +285,6 @@ namespace sw
             if ( name.empty() )
                 return false;
 
-            {
-                // 찾기만 한다. 열거자 이름은 등록할 때 intern 됐으므로 결과가 같고, 에셋의 모르는 문자열이 전역 이름 테이블에 들어가지 않는다.
-                // `hashed_string` 은 대소문자를 구분하지 않으므로 찾은 뒤 철자를 한 번 더 견준다 — 대소문자 무시는 이름마다 별칭을 만든다.
-                const hashed_string key = hashed_string::findInterned( name );
-                const auto          it  = _mapNameToValue.find( key );
-                if ( it != _mapNameToValue.end() && it->first.toString() == name )
-                {
-                    if ( isValidValue( it->second ) == false )
-                        return false;
-                    outValue = it->second;
-                    return true;
-                }
-            }
-
             int64 namedValue{ 0 };
             if ( findValueByText( name, namedValue ) )
             {
@@ -396,18 +382,18 @@ namespace sw
             return false;
         }
 
-        /** @brief 이름 → 값 표 하나에서 글(철자 그대로)로 찾습니다. 글을 intern 하지 않습니다. */
+        /**
+         * @brief 이름 → 값 표 하나에서 글(철자 그대로)로 찾습니다. 글을 intern 하지 않습니다.
+         * @details 열거자 이름은 등록할 때 intern 됐으므로 찾기만 해도 같은 키가 나오고, 에셋의 모르는 글은 전역 이름 표에 들어가지 않는다.
+         *          `hashed_string` 같음은 대소문자를 무시하므로 찾은 키의 철자를 한 번 더 견준다(대소문자 무시는 이름마다 별칭을 만든다).
+         */
         [[nodiscard]] static bool findInMapByText( const unordered_map<hashed_string, int64>& mapNameToValue, string_view text, int64& outValue )
         {
-            for ( const auto& [nameKey, enumValue] : mapNameToValue )
-            {
-                if ( text == nameKey.toString() )
-                {
-                    outValue = enumValue;
-                    return true;
-                }
-            }
-            return false;
+            const auto foundIt = mapNameToValue.find( hashed_string::findInterned( text ) );
+            if ( foundIt == mapNameToValue.end() || foundIt->first.toString() != text )
+                return false;
+            outValue = foundIt->second;
+            return true;
         }
 
         /**

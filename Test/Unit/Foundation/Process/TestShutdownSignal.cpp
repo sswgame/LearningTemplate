@@ -77,6 +77,20 @@ SW_TEST_CASE( ShutdownSignalTest, TerminateSignalSetsTheFlag, ._timeout = Durati
     ShutdownSignal::uninstall();
 }
 
+/**
+ * @brief 인터럽트 수는 설치마다 새로 센다 — 내렸다 다시 건 뒤의 첫 SIGINT 는 깃발만 세운다(앞 설치의 SIGINT 와 합쳐 둘째로 세면 `_exit(130)` 으로 자식이 죽는다)
+ */
+SW_TEST_CASE( ShutdownSignalTest, ReinstallCountsInterruptsAfresh, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    SW_REQUIRE_TRUE( ShutdownSignal::install() );
+    SW_EXPECT_EQUAL( 0, std::raise( SIGINT ) );
+    ShutdownSignal::uninstall();
+    SW_REQUIRE_TRUE( ShutdownSignal::install() );
+    SW_EXPECT_EQUAL( 0, std::raise( SIGINT ) );
+    SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Interrupt );
+    ShutdownSignal::uninstall();
+}
+
 /** @brief 두 번째 SIGINT 는 기다리지 않고 끝낸다. SIGHUP 은 Hangup 이다. */
 SW_TEST_CASE( ShutdownSignalTest, SignalDecisions )
 {

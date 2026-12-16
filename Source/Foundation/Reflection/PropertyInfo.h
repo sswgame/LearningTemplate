@@ -389,8 +389,9 @@ namespace sw
         /**
          * @brief `MaxCount` 가 세는 길이를 값 주소 @p pValue 에서 읽습니다. 컨테이너는 원소 수, string 은 바이트 수, DynamicBitset 은 비트 수입니다.
          * @details 레이아웃 스키마가 쓰고 읽는 길이(`LayoutFieldCodec::writeCount`)와 같은 수다. 비트필드 · 접근자 칸이나 그 밖의 형식이면 false 입니다.
+         *          @p builtinIndex 는 이 칸의 내장 형식 자리다(`resolveValueFacts` 의 `_builtinIndex`). 값마다 형식 이름으로 표를 다시 찾지 않는다(`readNumber` 와 같은 꼴).
          */
-        [[nodiscard]] bool readMaxCountLength( const void* pValue, size_t& outLength ) const;
+        [[nodiscard]] bool readMaxCountLength( ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const;
         /** @brief `MaxCount` 를 적은 칸이면 그 길이를 셀 수 있는지입니다. 적지 않은 칸은 true 입니다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다. */
         [[nodiscard]] bool isDeclaredMaxCountReadable() const;
 

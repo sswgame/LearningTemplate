@@ -153,9 +153,9 @@ namespace sw
     /** @brief 함수나 이벤트의 인자 하나입니다. */
     struct FunctionParameterDesc
     {
-        const utf8*           _pName{};                          ///< 선언에 적힌 이름(없으면 "")
+        const utf8*           _pName{ "" };                      ///< 선언에 적힌 이름(없으면 ""). 적지 않은 줄도 빈 글이라 `string` 으로 옮길 때 nullptr 이 없다
         const utf8*           _pTypeName{};                      ///< 정규 타입 이름
-        const utf8*           _pDefaultValue{};                  ///< 기본 인자 식 그대로(없으면 ""). 보여 주기만 한다
+        const utf8*           _pDefaultValue{ "" };              ///< 기본 인자 식 그대로(없으면 ""). 보여 주기만 한다
         const ReflectTypeOps* _pType{};                          ///< 이벤트 인자는 nullptr(`EventInfo::setOps` 가 채운다)
         const utf8*           _pHandleTargetTypeName{ nullptr }; ///< 타입 핸들 인자의 대상(아니면 nullptr)
         /** @brief 파서가 값으로 평가한 기본 인자 글입니다(`FunctionParameterInfo::_defaultArgument`). 빈 글은 그 형식의 기본 생성, nullptr 은 기본 인자 없음이다. */

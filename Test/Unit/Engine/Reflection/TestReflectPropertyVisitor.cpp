@@ -3,9 +3,12 @@
 #include "Engine/Base/EngineSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Reflection/ScopedTestModule.h"
 
 SW_TEST_FILE_BEGIN( TestReflectPropertyVisitor )
 
@@ -152,6 +155,45 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     SW_EXPECT_TRUE( shapes._mapIDToName.size() == 1 && shapes._mapIDToName.find( 109 ) != shapes._mapIDToName.end() );
     SW_EXPECT_TRUE( shapes._mapGroupToID["g"].size() == 1 && shapes._mapGroupToID["g"].find( 110 ) != shapes._mapGroupToID["g"].end() );
     SW_EXPECT_EQUAL( shapes._after, 111 );
+}
+
+/**
+ * @brief [ReflectVisitTest] 순환 타입 A{ vector<B>, 잎 } · B{ vector<A> } 에서 A 를 먼저 물어도 B 가 잎을 품는다(B → A → 잎).
+ *        순환은 컨테이너 원소를 거쳐야 하는데 반사 구조체로 지으면 원소 타입이 불완전해 서술자로 등록한다.
+ */
+SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestLeafCycle" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::PropertyInfo*          pList    = sw::NestedContainerSubject::StaticType()->findProperty( sw::hashed_string( "_listInner" ) );
+    SW_REQUIRE_NOT_NULL( pList );
+    SW_REQUIRE_NOT_NULL( pList->_containerWrapper );
+
+    // 칸 배치는 원소 래퍼를 빌린 벡터 하나 뒤에 int32 하나다(값은 걷지 않고 타입 그래프만 묻는다).
+    constexpr size_t                listSize = sizeof( sw::vector<sw::NestedInner> );
+    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::LeafCycleB", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::LeafCycleA", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyDesc          propertiesA[] = {
+        { "_listB", "vector<swtest::LeafCycleB>", 0u, nullptr, &listOfB },
+        { "_leaf", "int32", listSize },
+    };
+    const sw::PropertyDesc propertiesB[] = {
+        { "_listA", "vector<swtest::LeafCycleA>", 0u, nullptr, &listOfA },
+    };
+    registry.registerType( sw::TypeDesc{ "LeafCycleA", "swtest::LeafCycleA", "", "TestLeafCycle", listSize + sizeof( int32 ) }.withProperties( propertiesA ) );
+    registry.registerType( sw::TypeDesc{ "LeafCycleB", "swtest::LeafCycleB", "", "TestLeafCycle", listSize }.withProperties( propertiesB ) );
+    const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::LeafCycleA" ) );
+    const sw::TypeInfo* pB = registry.findType( sw::hashed_string( "swtest::LeafCycleB" ) );
+    SW_REQUIRE_NOT_NULL( pA );
+    SW_REQUIRE_NOT_NULL( pB );
+
+    auto filter = []( const sw::TypeInfo&, const sw::PropertyInfo& )
+    { return true; };
+    auto remap = []( const int32& value, const sw::PropertyInfo& )
+    { return value; };
+    sw::ReflectLeafRemapVisitor<int32, decltype( filter ), decltype( remap )> remapVisitor( registry, sw::hashed_string( "int32" ), filter, remap );
+    SW_EXPECT_TRUE( remapVisitor.hasLeaf( *pA ) );
+    SW_EXPECT_TRUE( remapVisitor.hasLeaf( *pB ) );
 }
 
 SW_TEST_FILE_END()
