@@ -15,6 +15,8 @@
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Visual/Component/PointLightComponent.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw::editor
 {
     SW_TEST_FILE_BEGIN( MapCheckSelfTests )
