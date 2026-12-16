@@ -188,6 +188,31 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ClosingTheViewSavesThePendingEdit )
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getCommandStack().getCommandCount() );
 }
 
+// 쓰기가 지면 기다림을 남긴다 — 지우면 고친 값이 다음 편집까지 파일에 가지 않았다. 다음 쓰기가 되면 기다림이 빈다.
+SW_TEST_CASE_F( PreferencesViewModelTest, FailedSaveKeepsThePendingSave )
+{
+    bool                 bSaveSucceeds = false;
+    uint32               saveCount     = 0;
+    PreferencesViewModel model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]() { return _interaction; } ),
+                                SW_DELEGATE_LAMBDA( PreferencesViewModel::SaveDelegate, [&bSaveSucceeds, &saveCount]()
+    {
+        ++saveCount;
+        return bSaveSucceeds;
+    } ) };
+    model.selectSection( _section );
+    model.recordEdited( "Edit" );
+    SW_REQUIRE_TRUE( model.hasPendingSave() );
+
+    model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 1u, saveCount );
+    SW_EXPECT_TRUE( model.hasPendingSave() );
+
+    bSaveSucceeds = true;
+    model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 2u, saveCount );
+    SW_EXPECT_FALSE( model.hasPendingSave() );
+}
+
 SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
 {
     _model.selectSection( _page );

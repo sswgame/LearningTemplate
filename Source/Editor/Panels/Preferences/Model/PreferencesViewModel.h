@@ -34,8 +34,13 @@ namespace sw::editor
     class PreferencesViewModel
     {
     public:
-        /** @param readInteraction 편집 되돌리기가 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다(`EditorStateTextHistory`). 창은 `EditorWidgets::getEditInteraction` 을 건다. */
+        /** @brief 파일에 쓰는 함수입니다. 썼으면 true 입니다. */
+        using SaveDelegate = Delegate<bool()>;
+
+        /** @param readInteraction 편집 되돌리기가 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다(`EditorStateTextHistory`). 창은 `EditorWidgets::getEditInteraction` 을 건다. 쓰기는 `EditorPreferencesStore::saveOpened` 다. */
         explicit PreferencesViewModel( Delegate<EditInteraction()> readInteraction );
+        /** @brief 쓰기 함수 @p save 를 받아 만듭니다. 쓰기가 지는 경우를 테스트가 정한다(`ProfilerPerformanceViewModel` 이 시계를 받는 것과 같다). */
+        PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save );
         ~PreferencesViewModel();
         PreferencesViewModel( const PreferencesViewModel& )            = delete;
         PreferencesViewModel& operator=( const PreferencesViewModel& ) = delete;
@@ -66,7 +71,7 @@ namespace sw::editor
         void resetSelectedSection();
         /** @brief Ctrl+Z 가 갈 스택입니다. 되돌리면 변경 훅을 부르고 저장을 기다리게 한다(저장 단추가 없는 창이라 되돌림도 저장된다). */
         CommandStack& getCommandStack();
-        /** @brief 기다리는 저장이 있고 첫 편집 뒤 `kSaveDelayNanoseconds` 가 지났거나 @p bForce 면 파일에 씁니다. */
+        /** @brief 기다리는 저장이 있고 첫 편집 뒤 `kSaveDelay` 가 지났거나 @p bForce 면 파일에 씁니다. 쓰기가 지면 기다림을 남겨 `kSaveDelay` 뒤 다시 씁니다. */
         void savePendingChanges( bool bForce );
         /** @brief 창이 닫힐 때 부릅니다. 닫힌 창은 그리지 않아 지연 저장이 돌지 않으므로 쥔 편집을 한 단계로 올리고 바로 씁니다. */
         void closeView();
@@ -87,6 +92,7 @@ namespace sw::editor
     private:
         unique_ptr<CommandStack>                     _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
         unique_ptr<EditorStateTextHistory>           _pHistory;              ///< 편집 되돌리기(`_pStack` 에 쌓인다)
+        SaveDelegate                                 _save;                  ///< 파일 쓰기(기본 `EditorPreferencesStore::saveOpened`)
         vector<const EditorPreferencesRegistration*> _listVisibleSection;    ///< 검색 글에 맞는 섹션(등록 순서)
         string                                       _sectionFilterText;     ///< 목록을 지은 때의 검색 글
         uint32                                       _sectionListGeneration; ///< 목록을 지은 때의 섹션 등록 세대
