@@ -38,7 +38,7 @@ namespace sw
 
     protected:
         // 플랫폼 창이 함께 쓰는 색(0xRRGGBB). Win32 는 COLORREF 로, X11 · Wayland 는 그대로 픽셀 값으로 쓴다.
-        static constexpr uint32 kBackgroundColor = 0x181C24; ///< 이미지가 없을 때의 바탕(리눅스)
+        static constexpr uint32 kBackgroundColor = 0x181C24; ///< 이미지가 없을 때의 바탕(모든 백엔드)
         static constexpr uint32 kTextColor       = 0xBED7F5; ///< 상태 글
         static constexpr uint32 kBarTrackColor   = 0x14181E; ///< 진행 막대 바탕
         static constexpr uint32 kBarFillColor    = 0x4691FF; ///< 진행 막대 채움
