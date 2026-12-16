@@ -22,7 +22,7 @@ namespace sw::editor
         {
             static constexpr const utf8* kThumbnailSlotPrefix = "charactereditor/thumb.";
 
-            /** @brief 에셋 감시 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
+            /** @brief 버전 관리 단계 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
             static void pollCompletions()
             {
                 CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>();
@@ -64,5 +64,5 @@ namespace sw::editor
     }
 
     SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem, 300 );
-    SW_EDITOR_FRAME_STEP( CharacterEditorStoreSubsystem, "charactereditor.localStore", EditorFrameStepOrder::kAssetReload + 50, &CharacterEditorStoreSubsystemInternal::pollCompletions );
+    SW_EDITOR_FRAME_STEP( CharacterEditorStoreSubsystem, "charactereditor.localStore", EditorFrameStepOrder::kSourceControl + 50, &CharacterEditorStoreSubsystemInternal::pollCompletions );
 } // namespace sw::editor

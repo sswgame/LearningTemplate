@@ -194,15 +194,12 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::notifyAssetsMoved( const EditorAssetMoveEvent& event )
     {
-        const vector<string>& listOldID = event._listOldID;
-        const vector<string>& listNewID = event._listNewID;
-        SW_ASSERT( listOldID.size() == listNewID.size() );
         // 옛 id → 새 id 를 한 번 색인하고 받는 쪽마다 찾기만 한다(옮긴 수 × 받는 쪽 칸 수로 훑지 않는다 — 언리얼 리다이렉터 고치기도 옛 경로 → 새 경로 맵이다).
         unordered_map<string, string> mapOldToNew;
-        mapOldToNew.reserve( listOldID.size() );
-        for ( size_t index = 0; index < listOldID.size(); ++index )
+        mapOldToNew.reserve( event._listMove.size() );
+        for ( const EditorAssetIDMove& move : event._listMove )
         {
-            mapOldToNew.insert_or_assign( listOldID[index], listNewID[index] );
+            mapOldToNew.insert_or_assign( move._oldID, move._newID );
         }
 
         const auto itFocused = mapOldToNew.find( _focusedAssetPath );

@@ -54,17 +54,23 @@ namespace sw::editor
      * @class EditorWorkspaceSubsystem
      * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.
      */
+    /** @brief 에셋 하나의 옮김(옛 id → 새 id)입니다. 두 id 를 한 칸에 두어 평행 목록의 길이가 어긋날 수 없다. */
+    struct EditorAssetIDMove
+    {
+        string _oldID;
+        string _newID;
+    };
+
     /**
      * @struct EditorAssetMoveEvent
-     * @brief 에셋 옮김 알림 한 번의 내용입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`). `_listOldID[i]` 가 `_listNewID[i]` 로 갔다(같은 길이).
+     * @brief 에셋 옮김 알림 한 번의 내용입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`).
      * @details 글을 고친 참조 파일 목록도 함께 온다. 깨끗하게 열린 참조 문서는 다시 읽어야 다음 저장에서 옛 id 로 덮어쓰지 않는다.
      *          언리얼은 이름을 바꿀 때 로드된 참조자를 메모리에서 고치지만, 이 엔진은 문서마다 메모리 꼴이 달라 다시 읽기가 그 자리다.
      */
     struct EditorAssetMoveEvent
     {
-        vector<string> _listOldID;       ///< 옮기기마다 옛 에셋 id
-        vector<string> _listNewID;       ///< 같은 칸의 새 에셋 id
-        vector<string> _listRewrittenID; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
+        vector<EditorAssetIDMove> _listMove;        ///< 옮기기마다 옛 · 새 에셋 id
+        vector<string>            _listRewrittenID; ///< 글을 고친 참조 파일(옮긴 뒤의 id — 함께 옮긴 참조자는 새 id)
     };
     /** @brief 에셋 옮김 알림입니다(`EditorWorkspaceSubsystem::notifyAssetsMoved`). */
     using EditorAssetsMovedDelegate = Delegate<void( const EditorAssetMoveEvent& )>;

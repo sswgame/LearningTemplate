@@ -16,6 +16,8 @@ namespace sw::editor
     {
         AbsolutePath _sourceAbs;
         AbsolutePath _destinationAbs;
+        string       _oldID{}; ///< 지금 에셋 id — 계획(`planAssetMoves`)이 채운다. 요청에서는 비어 있다
+        string       _newID{}; ///< 새 에셋 id — 위와 같다
     };
 
     /**
@@ -26,9 +28,7 @@ namespace sw::editor
      */
     struct EditorAssetMovePlan
     {
-        vector<EditorAssetMove> _listMove;            ///< 정규화한 옮기기(폴더는 그 안의 파일마다 하나)
-        vector<string>          _listOldID;           ///< 옮기기마다 지금 에셋 id
-        vector<string>          _listNewID;           ///< 옮기기마다 새 에셋 id
+        vector<EditorAssetMove> _listMove;            ///< 정규화한 옮기기(폴더는 그 안의 파일마다 하나, 옛 · 새 id 를 함께 든다)
         vector<string>          _listReferrerID;      ///< 글을 고칠 참조 파일(지금 id)
         vector<string>          _listUnfixedReferrer; ///< 경로 칸 밖에서 옮기는 에셋을 적은 파일 — 하나라도 있으면 옮기지 않는다
         vector<string>          _listOutsideDomain;   ///< 묶음 밖 참조 파일의 도메인, 설정 · CMake 파일이면 그 경로

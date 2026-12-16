@@ -127,40 +127,32 @@ namespace sw::editor
     }
 
     EditorTransaction::EditorTransaction( string_view label )
+        : _listStack{}
+        , _bCanceled{ SW_FALSE }
     {
-        beginTransaction( label );
-    }
-
-    EditorTransaction::~EditorTransaction()
-    {
-        endTransaction();
-    }
-
-    void EditorTransaction::beginTransaction( string_view label )
-    {
-        vector<CommandStack*> listStack;
-        EditorTransactionInternal::collectRecordStacks( listStack );
-        for ( CommandStack* pStack : listStack )
+        EditorTransactionInternal::collectRecordStacks( _listStack );
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->beginTransaction( label );
         }
     }
 
-    void EditorTransaction::endTransaction()
+    EditorTransaction::~EditorTransaction()
     {
-        vector<CommandStack*> listStack;
-        EditorTransactionInternal::collectRecordStacks( listStack );
-        for ( CommandStack* pStack : listStack )
+        if ( _bCanceled == SW_TRUE )
+            return;
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->endTransaction();
         }
     }
 
-    void EditorTransaction::cancelTransaction()
+    void EditorTransaction::cancel()
     {
-        vector<CommandStack*> listStack;
-        EditorTransactionInternal::collectRecordStacks( listStack );
-        for ( CommandStack* pStack : listStack )
+        if ( _bCanceled == SW_TRUE )
+            return;
+        _bCanceled = SW_TRUE;
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->cancelTransaction();
         }

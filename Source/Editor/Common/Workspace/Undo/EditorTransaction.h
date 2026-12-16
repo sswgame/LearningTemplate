@@ -34,12 +34,15 @@ namespace sw::editor
         using ObjectLifetimeEdit = sw::ObjectLifetimeEdit;
 
         /**
-         * @brief 거래 구간을 엽니다(`beginTransaction`). 구간 안의 기록은 되돌리기 한 단계가 된다.
+         * @brief 거래 구간을 엽니다. 구간 안의 기록은 되돌리기 한 단계가 된다. 안에 구간을 또 열면(이름 붙인 묶음) 바깥 구간에 합쳐진다.
+         * @details 구간을 걸 스택(전역 스택 · 미리보기 창의 스택)은 여기서 한 번 모아 들고, 닫기 · 취소가 같은 스택에 한다 — 구간 사이에 창이 열리거나 닫혀도 짝이 어긋나지 않는다.
          * @param label 단계 이름입니다. 비우면 안쪽 거래의 이름, 그것도 없으면 첫 기록의 이름이 된다(`CommandStack::beginTransaction`).
          */
         explicit EditorTransaction( string_view label = {} );
-        /** @brief 거래 구간을 닫습니다(`endTransaction`). 기록이 없으면 단계도 없다. */
+        /** @brief 거래 구간을 닫습니다. 기록이 없으면 단계도 없다. 취소했으면 아무것도 하지 않는다. */
         ~EditorTransaction();
+        /** @brief 거래 구간을 취소하고 쌓인 기록을 버립니다(`CommandStack::cancelTransaction` — 바깥 구간까지 버린다). 닫기는 하지 않는다. */
+        void cancel();
 
         EditorTransaction( const EditorTransaction& )            = delete;
         EditorTransaction& operator=( const EditorTransaction& ) = delete;
@@ -49,12 +52,6 @@ namespace sw::editor
          * @details 플레이 중이면 아무것도 하지 않는다. 컨텍스트가 없으면(테스트 · 도구) 지역 서비스로 건 워크스페이스에 표시합니다.
          */
         static void markActiveSceneUnsaved();
-        /** @brief 복합 트랜잭션을 시작합니다. */
-        static void beginTransaction( string_view label = "" );
-        /** @brief 복합 트랜잭션을 커밋하고 종료합니다. */
-        static void endTransaction();
-        /** @brief 복합 트랜잭션을 취소하고 버립니다. */
-        static void cancelTransaction();
 
         /**
          * @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다. 한쪽이라도 찍지 못했으면(`ObjectSnapshot::captureSnapshot` 의 오류)
@@ -91,6 +88,10 @@ namespace sw::editor
          * @details 씬 문서 밖의 편집으로 올린다(`CommandStack::pushOutsideDocument` — 에셋 서술 · 리그 파일 · 지형). 씬을 바꾸는 단계면 부르는 쪽이 `markActiveSceneUnsaved` 도 부른다.
          */
         void push( UndoStep undo, UndoStep redo, string_view label );
+
+    private:
+        vector<CommandStack*> _listStack; ///< 연 구간의 스택(만들 때 한 번 모은다 — 닫기 · 취소가 같은 스택에 한다)
+        uint8                 _bCanceled : 1;
     };
 } // namespace sw::editor
 

@@ -210,26 +210,27 @@ namespace sw::editor
                     listInstance.push_back( pOther );
             } );
         }
-        EditorTransaction::beginTransaction( "Apply Prefab Overrides" );
-        if ( bHadFile && bCanRedo )
-        {
-            const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
-            transaction.push( SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, newFileText, oldFileText ),
-                              SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, oldFileText, newFileText ), "Write Prefab" );
-        }
         uint32 updatedCount = 0;
-        for ( GameObject* pInstance : listInstance )
         {
-            const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pInstance );
-            if ( EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ) == false )
+            const EditorTransaction group( "Apply Prefab Overrides" );
+            if ( bHadFile && bCanRedo )
             {
-                SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot2", "Prefab instance '%#' could not take the new prefab state", pInstance->getName().c_str() );
-                continue;
+                const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
+                transaction.push( SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, newFileText, oldFileText ),
+                                  SW_UNDO_STEP( EditorInspectorCommandsInternal::writePrefabFile, savedPrefab, oldFileText, newFileText ), "Write Prefab" );
             }
-            transaction.recordModify( pInstance, before, EditorTransaction::captureSnapshot( pInstance ), "Update Prefab Instance" );
-            ++updatedCount;
+            for ( GameObject* pInstance : listInstance )
+            {
+                const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pInstance );
+                if ( EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ) == false )
+                {
+                    SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot2", "Prefab instance '%#' could not take the new prefab state", pInstance->getName().c_str() );
+                    continue;
+                }
+                transaction.recordModify( pInstance, before, EditorTransaction::captureSnapshot( pInstance ), "Update Prefab Instance" );
+                ++updatedCount;
+            }
         }
-        EditorTransaction::endTransaction();
         if ( updatedCount > 0 )
             SW_LOG_INFO_ID( "Prefab.InstancesUpdated", "Updated %# other instance(s) of %#", updatedCount, string{ prefabPath }.c_str() );
         return true;

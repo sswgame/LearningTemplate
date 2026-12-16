@@ -15,8 +15,7 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )
 {
     EditorAssetMovePlan plan;
-    plan._listOldID.push_back( "game/a/textures/rock.png" );
-    plan._listNewID.push_back( "game/a/textures/stone.png" );
+    plan._listMove.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
     plan._listReferrerID.push_back( "game/a/materials/rock.material" );
 
     vector<EditorOpenDocument> listOpen;
@@ -34,8 +33,7 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, UnsavedNewReferenceBlocksTheMove )
 {
     EditorAssetMovePlan plan;
-    plan._listOldID.push_back( "game/a/textures/rock.png" );
-    plan._listNewID.push_back( "game/a/textures/stone.png" );
+    plan._listMove.push_back( EditorAssetMove{ {}, {}, "game/a/textures/rock.png", "game/a/textures/stone.png" } );
 
     vector<EditorOpenDocument> listOpen;
     listOpen.push_back( EditorOpenDocument{ "game/a/materials/wall.material", true, "<Material><Texture path=\"game/a/textures/rock.png.bak\"/></Material>" } );
@@ -51,8 +49,7 @@ SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, UnsavedNewReferenceBlocksTheMove
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyMovedDocumentFollows )
 {
     EditorAssetMovePlan plan;
-    plan._listOldID.push_back( "scratch/assetmove/target/keep.material" );
-    plan._listNewID.push_back( "scratch/assetmove/target/kept.material" );
+    plan._listMove.push_back( EditorAssetMove{ {}, {}, "scratch/assetmove/target/keep.material", "scratch/assetmove/target/kept.material" } );
 
     vector<EditorOpenDocument> listOpen;
     listOpen.push_back( EditorOpenDocument{ "scratch/assetmove/target/keep.material", true } );

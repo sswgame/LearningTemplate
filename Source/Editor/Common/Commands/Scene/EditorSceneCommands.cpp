@@ -67,12 +67,13 @@ namespace sw::editor
              */
             static void recordAndDestroySubtree( EditorTransaction& transaction, GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy, size_t first, size_t last )
             {
-                EditorTransaction::beginTransaction( "Destroy GameObject" );
-                for ( size_t index = first; index < last; ++index )
                 {
-                    transaction.recordDestruction( listPendingDestroy[index], "Destroy GameObject" );
+                    const EditorTransaction group( "Destroy GameObject" );
+                    for ( size_t index = first; index < last; ++index )
+                    {
+                        transaction.recordDestruction( listPendingDestroy[index], "Destroy GameObject" );
+                    }
                 }
-                EditorTransaction::endTransaction();
                 manager.destroyGameObject( listPendingDestroy[last - 1] );
             }
         };
@@ -166,16 +167,17 @@ namespace sw::editor
         pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();
-        EditorTransaction::beginTransaction( "Duplicate GameObject" );
-        for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
         {
-            const string prefabPath{ ( bEditorActive ) ? editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
-                                                       : string_view{} };
-            if ( prefabPath.empty() == false && bEditorActive )
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
-            transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
+            const EditorTransaction group( "Duplicate GameObject" );
+            for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
+            {
+                const string prefabPath{ ( bEditorActive ) ? editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
+                                                           : string_view{} };
+                if ( prefabPath.empty() == false && bEditorActive )
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
+                transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
+            }
         }
-        EditorTransaction::endTransaction();
         select( pNewObject, SelectionMode::Replace );
         return pNewObject;
     }
@@ -241,14 +243,13 @@ namespace sw::editor
             transactionLabel = "Destroy GameObject";
         else
             transactionLabel.assignFormat( "Destroy %# GameObjects", listRoot.size() );
-        EditorTransaction::beginTransaction( transactionLabel );
-        size_t first = 0;
+        const EditorTransaction group( transactionLabel );
+        size_t                  first = 0;
         for ( const size_t last : listSubtreeEnd )
         {
             EditorSceneCommandsInternal::recordAndDestroySubtree( transaction, *pManager, listPendingDestroy, first, last );
             first = last;
         }
-        EditorTransaction::endTransaction();
         return static_cast<uint32>( listRoot.size() );
     }
 
@@ -277,14 +278,13 @@ namespace sw::editor
             transactionLabel = "Duplicate GameObject";
         else
             transactionLabel.assignFormat( "Duplicate %# GameObjects", listRoot.size() );
-        EditorTransaction::beginTransaction( transactionLabel );
+        const EditorTransaction group( transactionLabel );
         for ( GameObject* pSource : listRoot )
         {
             GameObject* pCopy = duplicate( transaction, pManager, pSource );
             if ( pCopy != nullptr )
                 outListCreated.push_back( pCopy );
         }
-        EditorTransaction::endTransaction();
     }
 
     bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject )
@@ -686,21 +686,22 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "Paste %# GameObject(s)", listCopy.size() );
         const string label{ labelBuilder.view() };
-        EditorTransaction::beginTransaction( label );
-        for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
         {
-            GameObject* pCopy = listCopy[copyIndex];
-            if ( listCopied[copyIndex]._bRoot )
+            const EditorTransaction group( label );
+            for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
             {
-                if ( pCopy->getParent() != nullptr )
-                    pCopy->detachFromParent();
-                outListCreated.push_back( pCopy );
+                GameObject* pCopy = listCopy[copyIndex];
+                if ( listCopied[copyIndex]._bRoot )
+                {
+                    if ( pCopy->getParent() != nullptr )
+                        pCopy->detachFromParent();
+                    outListCreated.push_back( pCopy );
+                }
+                if ( listCopied[copyIndex]._prefabPath.empty() == false && bEditorActive )
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
+                transaction.recordCreation( pCopy, label );
             }
-            if ( listCopied[copyIndex]._prefabPath.empty() == false && bEditorActive )
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
-            transaction.recordCreation( pCopy, label );
         }
-        EditorTransaction::endTransaction();
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
         EditorSelectionSubsystem* pSelection = editor::findSelectionOf( *pManager );
         if ( pSelection != nullptr )

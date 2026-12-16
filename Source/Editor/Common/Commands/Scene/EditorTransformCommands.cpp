@@ -257,11 +257,9 @@ namespace sw::editor
     void EditorTransformCommands::snapObjectsToGround( const vector<GameObject*>& listSelected )
     {
         const vector<GameObject*> listObject = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction;                                                           // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction         transaction{ "Snap to Ground" };                                       // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( listObject.empty() )
             return;
-
-        EditorTransaction::beginTransaction( "Snap to Ground" );
 
         for ( GameObject* pGo : listObject )
         {
@@ -285,8 +283,6 @@ namespace sw::editor
             const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pGo );
             transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, "Snap to Ground" );
         }
-
-        EditorTransaction::endTransaction();
     }
 
     void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
@@ -338,12 +334,11 @@ namespace sw::editor
         if ( type == AlignKind::Center )
             targetAxisValue = sumValue / static_cast<float32>( validCount );
 
-        EditorTransaction::beginTransaction( "Align Objects" );
+        const EditorTransaction group( "Align Objects" );
         for ( GameObject* pGo : listSel )
         {
             EditorTransformCommandsInternal::moveAlongWorldAxis( pGo, axis, targetAxisValue, "Align Objects" );
         }
-        EditorTransaction::endTransaction();
     }
 
     void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
@@ -378,12 +373,11 @@ namespace sw::editor
         const float32 maxValue = EditorTransformCommandsInternal::getAxisValue( lastPosition, axis );
         const float32 step     = ( maxValue - minValue ) / static_cast<float32>( listSel.size() - 1 );
 
-        EditorTransaction::beginTransaction( "Distribute Objects" );
+        const EditorTransaction group( "Distribute Objects" );
         for ( size_t index = 0; index < listSel.size(); ++index )
         {
             const float32 targetValue = minValue + step * static_cast<float32>( index );
             EditorTransformCommandsInternal::moveAlongWorldAxis( listSel[index], axis, targetValue, "Distribute Objects" );
         }
-        EditorTransaction::endTransaction();
     }
 } // namespace sw::editor

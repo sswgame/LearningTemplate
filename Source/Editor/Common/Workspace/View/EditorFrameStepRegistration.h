@@ -23,9 +23,7 @@ namespace sw::editor
         /// 1) 단축키 · 메뉴가 미룬 패널 열기 · 씬 세션. 패널보다 앞이라 이번 프레임에 연 패널과 단축키 결과가 그대로 그려진다.
         static constexpr int32 kCommands = 100;
         /// 2) 버전 관리 상태 · 저장 직후 검증. 에셋 감시 · 리로드는 게임 단계다(`EditorGameStepOrder::kAssetReload`).
-        static constexpr int32 kAssetReload = 200;
-        /// 활성 씬의 자동 저장 사본 쓰기와 복원 마무리(`EditorAutosaveCommands::update`). 씬 편집 명령 뒤라 이번 프레임 편집이 사본에 든다.
-        static constexpr int32 kAutosave = 300;
+        static constexpr int32 kSourceControl = 200;
         /// 3) 패널 · 팝업 · 알림 그리기.
         static constexpr int32 kPanels = 300;
         /// 4) 자체 테스트 한 단계. 패널 뒤라 테스트가 이번 프레임의 패널 상태를 본다.

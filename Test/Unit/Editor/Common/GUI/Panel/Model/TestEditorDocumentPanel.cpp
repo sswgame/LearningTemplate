@@ -140,8 +140,8 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelWithNoOpenDocumentDoesNotAskAgain )
 SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer )
 {
     EditorAssetMoveEvent event;
-    event._listOldID       = { "game/a/textures/rock.png", "game/a/materials/rock.material" };
-    event._listNewID       = { "game/a/textures/stone.png", "game/b/materials/rock.material" };
+    event._listMove        = { EditorAssetIDMove{ "game/a/textures/rock.png", "game/a/textures/stone.png" },
+                               EditorAssetIDMove{ "game/a/materials/rock.material", "game/b/materials/rock.material" } };
     event._listRewrittenID = { "game/a/maps/level.scene.xml", "game/b/materials/rock.material" }; // 옮긴 참조자는 새 id 로 온다
 
     // 옮긴 에셋 자신(참조자가 아니다): 경로만 따라가고 다시 읽지 않는다
