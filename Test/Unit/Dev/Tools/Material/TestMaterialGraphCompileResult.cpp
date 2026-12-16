@@ -617,12 +617,13 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     SW_EXPECT_EQUAL( string( "Scale" ), listInput[0]._name );
     SW_EXPECT_EQUAL( string( "Doubled" ), listOutput[0]._name );
 
-    // 스스로를 펼치는 하위 그래프
-    string selfNodes = MaterialGraphTestUtil::makeNode( "Self", "Subgraph" );
+    // 스스로를 펼치는 하위 그래프 — 바깥 노드가 거는 `Scale` 핀은 있어야 순환이 먼저 보인다(없으면 핀 이름 검사 `UnknownPin` 이 앞선다).
+    string selfNodes = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
+    selfNodes.append( MaterialGraphTestUtil::makeNode( "Self", "Subgraph" ) );
     selfNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Self.Doubled", "Name=Doubled" ) );
     MaterialGraphDef selfGraph;
     SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
-    selfGraph._listNode[0]._subgraph = subgraphID;
+    selfGraph._listNode[1]._subgraph = subgraphID; // `Self` (앞에 `In` 이 있다)
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToString() ).has_value() );
     MaterialGraphCompileResult cycleResult;
     SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
