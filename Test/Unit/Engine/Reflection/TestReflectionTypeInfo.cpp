@@ -689,6 +689,19 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
 }
 
 /**
+ * @brief [ReflectionTypeInfoTest] 이름 · 기본 인자를 적지 않은 인자 서술자 줄은 빈 이름 · 기본 인자 없음이다(nullptr 을 글로 옮기지 않는다)
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, ParameterDescWithoutNameOrDefaultIsEmpty )
+{
+    sw::FunctionParameterDesc desc{};
+    desc._pTypeName = "int32";
+    const sw::FunctionParameterInfo parameter{ desc };
+    SW_EXPECT_TRUE( parameter._name.empty() );
+    SW_EXPECT_FALSE( parameter.hasDefaultValue() );
+    SW_EXPECT_TRUE( parameter._defaultArgument.empty() );
+}
+
+/**
  * @brief [ReflectionTypeInfoTest] REFLECT 생성자 placement new
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
