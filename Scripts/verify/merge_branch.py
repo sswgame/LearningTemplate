@@ -20,7 +20,7 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext
 from common.compile_database import INCLUDE_INDEX_FOLDER_NAME, IncludeIndex
 from common.exit_code import ExitCode
-from common.git import run_git, run_git_or_raise
+from common.git import list_changed_files, run_git, run_git_or_raise
 from common.run_process import ProcessResult, run_process
 from common.time_limits import read_script_time_limit
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
@@ -106,7 +106,8 @@ class MergeBranchCommand(Command):
                     print(f"[{ref}] 병합 멈춤 — 충돌을 풀어 커밋한 뒤 `merge-branch @last` 로 잇는다:")
                     print("\n".join(line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()))
                     return ExitCode.FAILURE
-            list_changed = run_git_or_raise(["diff", "--name-only", before, "HEAD"], cwd=root).split()
+            # `-z` 정본(list_changed_files) — 빈칸으로 가르면 빈칸 · 인용(core.quotePath 의 비 ASCII 경로) 든 경로가 깨진다
+            list_changed = list_changed_files(root, before, "HEAD")
             # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다). 캐시는 시각 · 크기가 바뀐 파일만 다시 읽는다
             selection, editor = select_suite_list(list_changed, root, make_include_index(root, context.main_root / CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME))
             print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}", flush=True)

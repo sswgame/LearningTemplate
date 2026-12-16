@@ -6,10 +6,12 @@ merge_branch · affected_unit_tests 의 회귀 검사: 바뀐 소스에서 그�
 
 from __future__ import annotations
 
+import argparse
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
@@ -28,6 +30,36 @@ class EvaluateRunTest(unittest.TestCase):
         self.assertIsNone(evaluate_run(ProcessResult(return_code=0, stdout="x\nTEST_RESULT=PASSED run=3\n"), ("PASSED", "NO_TESTS"), 900))
         self.assertEqual("TEST_RESULT=FAILED run=3", evaluate_run(ProcessResult(return_code=1, stdout="TEST_RESULT=FAILED run=3\n"), ("PASSED",), 900))
         self.assertEqual("TEST_RESULT=?", evaluate_run(ProcessResult(return_code=0, stdout=""), ("PASSED",), 900))
+
+
+class ChangedPathsTest(unittest.TestCase):
+    def test_paths_with_spaces_and_hangul_reach_the_selection(self) -> None:
+        """병합이 바꾼 파일은 -z 로 읽는다 — 빈칸으로 가르면 `Source/A B.h` 가 둘로, core.quotePath 는 한글 경로를 8진 인용으로 깼다."""
+        from common.git import run_git
+        from common.script_command import ScriptContext
+        from verify import merge_branch
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.txt").write_text("a", encoding="utf-8")
+            commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]
+            for arguments in (["init", "-q"], ["add", "."], commit):
+                self.assertTrue(run_git(arguments, cwd=root).succeeded, arguments)
+            first = run_git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+            for name in ("A B.h", "한글.h"):
+                (root / "Source" / name).parent.mkdir(exist_ok=True)
+                (root / "Source" / name).write_text("", encoding="utf-8")
+            for arguments in (["add", "."], commit):
+                self.assertTrue(run_git(arguments, cwd=root).succeeded, arguments)
+            seen: list[list[str]] = []
+
+            def stop(list_changed: list[str], *_: object) -> None:
+                seen.append(list_changed)
+                raise StopIteration
+            with mock.patch.object(merge_branch, "select_suite_list", side_effect=stop), mock.patch.object(merge_branch, "make_include_index", return_value=None), \
+                    self.assertRaises(StopIteration):
+                command = merge_branch.MergeBranchCommand()
+                command.run(ScriptContext(root), argparse.Namespace(refs=[f"@since:{first}"], jobs=1))
+        self.assertEqual(sorted(seen[0]), ["Source/A B.h", "Source/한글.h"])
 
 
 class SelectSuiteListTest(unittest.TestCase):

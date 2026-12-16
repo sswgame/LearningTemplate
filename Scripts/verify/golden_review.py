@@ -154,6 +154,8 @@ def find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Pa
 def to_golden_path(root: Path, text: str) -> str:
     """`--golden` 글(엔진 id · 저장소 경로 · 절대 경로)을 골든 저장소 경로로. 골든 뿌리 밖이면 멈춘다."""
     path = Path(text)
+    if path.is_absolute() and not path.resolve().is_relative_to(root.resolve()):
+        raise CommandError(f"저장소 밖 경로다(골든은 {GOLDEN_ROOT} 아래): {text}")
     relative = path.resolve().relative_to(root.resolve()).as_posix() if path.is_absolute() else text.replace("\\", "/")
     golden_path = relative if is_golden_path(relative) else make_golden_path(root, relative)
     if golden_path is None:

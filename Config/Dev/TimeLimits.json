@@ -33,6 +33,7 @@
         "_sessionScenarioSeconds": 400,
         "_destructionSessionSeconds": 180,
         "_lockstepSessionSeconds": 900,
+        "_hotReloadDebugSeconds": 1800,
         "_webLoadAllowanceSeconds": 60,
         "_webStopSeconds": 10,
         "_webScenarioSeconds": 180,

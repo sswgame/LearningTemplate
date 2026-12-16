@@ -250,12 +250,13 @@ def retry_failed_stages(paths: list[str], failed: Sequence[tuple[str, str]], run
             print(f'{backend} {stage}: 고쳤을 수 있다 — 혼자 통과({code_change}). 체인에서만 지는지는 체인을 다시 돌려 본다', flush=True)
             continue
         print(f'{backend} {stage}: 체인에서만 진다 — 앞 {index} 단계를 붙여 다시 돈다', flush=True)
-        if not run(paths[:index + 1], stage, backend):
+        # 앞 단계 전부를 붙인 실행은 이분 탐색의 첫 걸음이 한다 — 따로 돌리면 가장 긴 묶음을 두 번 돈다
+        first_bad = find_first_bad_step(paths[:index], lambda prefix: run(prefix + [paths[index]], stage, backend))
+        if first_bad is None:
             print(f'{backend} {stage}: 앞 단계를 붙여도 통과 — 흔들림(같은 체인을 한 번 더 돌려 확인한다)', flush=True)
             continue
         still_failing += 1
-        first_bad = find_first_bad_step(paths[:index], lambda prefix: run(prefix + [paths[index]], stage, backend))
-        print(f'{backend} {stage}: 시작 단계 {paths[first_bad] if first_bad is not None else "재현 안 됨"}', flush=True)
+        print(f'{backend} {stage}: 시작 단계 {paths[first_bad]}', flush=True)
     return 1 if still_failing else 0
 
 

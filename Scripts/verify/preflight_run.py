@@ -148,6 +148,8 @@ class StageContext:
         self.stage_notes: dict[str, tuple[str, str]] = {}
         # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
         self.skipped_records: list[str] = []
+        # 실패 요약(build/verify.failures.*)에 적는가. 떼어 낸 단계(`BackgroundStage.run_detached`)는 끈다 — 결과는 제 로그 끝 줄에만 남고 요약에 섞이면 push 를 막지 않는 단계가 묶음의 실패로 읽힌다.
+        self.writes_failure_summary = True
 
     def record_stage_note(self, record: str, note: str, time_record: str = "") -> None:
         self.stage_notes[record] = (note, time_record or record)
@@ -212,12 +214,13 @@ class StageContext:
         self.record_failures([VerifyFailure(self.stage_scope[0], item, kind, reason, backend, log, dump, rerun=rerun)])
 
     def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
-        """실패 요약(build/verify.failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않는다."""
+        """실패 요약(build/verify.failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다."""
         if self.options.dry_run or not list_failure:
             return
         list_failure = [failure if failure.rerun else replace(failure,rerun=self.stage_scope[2]) for failure in list_failure]
-        append_failures(self.root, list_failure)
-        self._local.recorded = self.recorded_count + len(list_failure)
+        if self.writes_failure_summary:
+            append_failures(self.root, list_failure)
+            self._local.recorded = self.recorded_count + len(list_failure)
         for failure in list_failure:
             self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}"
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
@@ -256,8 +259,7 @@ class StageContext:
         with open(cwd / log, "a", encoding="utf-8", newline="\n") as stream:
             stream.write(f"{reason}\n")
         self.write_line(f"{reason}: {' '.join(command)}")
-        if self.stage_scope[0]:   # 떼어 낸 프로세스(tidy)는 단계 밖이다 — 제 로그 끝 줄에만 남기고 다음 실행의 실패 요약에 섞지 않는다
-            self.record_failure(" ".join(command[:4]), "Timeout", reason, log=(Path(folder) / log).as_posix() if folder else log, rerun=" ".join(command))
+        self.record_failure(" ".join(command[:4]), "Timeout", reason, log=(Path(folder) / log).as_posix() if folder else log, rerun=" ".join(command))
         return code or ExitCode.FAILURE
 
     def run_record_command(self, *arguments: str) -> bool:
@@ -559,6 +561,7 @@ class BackgroundStage(Stage):
         """떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
         started = time.monotonic()
         shell.use_time_limit(TimeLimit.start(self.time_limit))   # 실행기 밖에서 돌므로 여기서 잰다
+        shell.writes_failure_summary = False   # 결과는 아래 끝 줄 · 기록에만 — 본 실행의 실패 요약에 섞지 않는다
         code, detail = self.run_body(shell)
         result = "passed" if code == 0 else "failed"
         path = shell.root / self.log

@@ -98,7 +98,7 @@ class LinuxVerifyTest(unittest.TestCase):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)
 
     def test_all_records_failed_names_and_only_option(self) -> None:
-        """all 은 빌드 뒤 지면 통과하지 못한 이름(unit · server · 체인)을 LINUX_FAILED_TESTS= 줄에 찍고, --only= 는 그 이름만 돈다(preflight --rerun-failed 의 linux 칸)."""
+        """all 은 빌드 뒤 지면 통과하지 못한 이름(unit · server · 체인)을 LINUX_FAILED_TESTS= 줄에 찍고, --only= 는 그 이름만 돈다(앞 실행의 진 기록을 잇는 preflight 의 linux 칸)."""
         every = ["unit", "server", *CHAINS]
         self.assertEqual(linux_verify.split_only_option(["--record"], CHAINS), (["--record"], tuple(every)))
         self.assertEqual(linux_verify.split_only_option(["--only=editor,unit", "--record"], CHAINS), (["--record"], ("unit", "editor")), "차례는 all 의 차례")

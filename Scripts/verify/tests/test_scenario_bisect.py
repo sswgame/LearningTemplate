@@ -106,6 +106,18 @@ class RetryFailedStagesTest(unittest.TestCase):
                 self.assertEqual(retry_failed_stages(['x', 'y'], [('vk', 'y')], run, change), want_code)
             self.assertEqual(len(list_run), want_runs, (change, list_run))
 
+    def test_full_prefix_runs_once(self) -> None:
+        """앞 단계를 모두 붙인 실행(가장 긴 묶음)은 한 번만 돈다 — 이분 탐색의 첫 걸음과 같은 실행이다."""
+        list_run: list[int] = []
+
+        def run(stage_paths: list[str], stage: str, backend: str) -> bool:
+            list_run.append(len(stage_paths))
+            return 'c' in stage_paths[:-1]   # 혼자는 통과, 앞에 c 가 있으면 진다
+
+        with mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: path):
+            self.assertEqual(retry_failed_stages(['a', 'b', 'c', 'y'], [('vk', 'y')], run, None), 1)
+        self.assertEqual(list_run.count(4), 1, list_run)
+
 
 class SelectDeterminismStagesTest(unittest.TestCase):
     def test_split_chain_uses_backend_log_order_or_target_alone(self) -> None:

@@ -21,9 +21,10 @@ from __future__ import annotations
 
 import argparse
 import re
+from pathlib import Path
 from typing import Iterable
 
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
 
@@ -42,6 +43,15 @@ def list_items(next_text: str) -> list[str]:
     return [line.rstrip() for line in next_text.splitlines() if LIST_HEAD.match(line)]
 
 
+def is_line_head(line: str, words: str) -> bool:
+    """정규화한 줄이 정규화한 앞말 @p words 로 시작하고 그 뒤가 낱말 경계인가(`물리` 가 `물리학:` 줄에 맞지 않게). 한글도 낱말 글자다."""
+    text, head = normalize(line), normalize(words)
+    if not text.startswith(head):
+        return False
+    rest = text[len(head):]
+    return rest == "" or not (rest[0].isalnum() or rest[0] == "_")
+
+
 def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> tuple[list[str], list[str]]:
     """(남은 줄, 알림). `base_text` · `head_text` 는 기준과 HEAD 의 NEXT 글이다."""
     list_base = list_items(base_text)
@@ -49,10 +59,10 @@ def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> t
     list_remaining: list[str] = []
     list_warning: list[str] = []
     for words in dict.fromkeys(match for message in messages for match in DONE_LINE.findall(message)):
-        list_match = [line for line in list_base if normalize(line).startswith(normalize(words))]
+        list_match = [line for line in list_base if is_line_head(line, words)]
         if not list_match:
             # 기준 뒤에 더한 줄을 같은 묶음에서 끝낸 경우 — 기준 문서에는 없고 HEAD 에만 있다(2026-11-28 0.2 여섯 줄이 이렇게 남았다).
-            list_match = [line for line in set_head if normalize(line).startswith(normalize(words))]
+            list_match = [line for line in set_head if is_line_head(line, words)]
         if len(list_match) != 1:
             list_warning.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(list_match)} 개에 맞는다 — 손으로 본다")
         elif list_match[0] in set_head:
@@ -72,6 +82,14 @@ def remove_lines(head_text: str, list_remove: list[str]) -> str:
     return "".join(list_kept)
 
 
+def read_next_text(root: Path, revision: str) -> str:
+    """@p revision 의 NEXT 글. 읽지 못하면(모르는 기준 · 문서가 없는 커밋) 멈춘다 — 빈 글로 보면 남은 줄이 없다고 통과했다."""
+    result = run_git(["show", f"{revision}:{NEXT_PATH}"], cwd=root)
+    if not result.succeeded:
+        raise CommandError(f"git show {revision}:{NEXT_PATH} 실패: {(result.stderr or result.stdout).strip()}")
+    return result.stdout
+
+
 class NextDoneCommand(Command):
     name = "check-next-done"
     help = "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"
@@ -83,14 +101,13 @@ class NextDoneCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
         messages = run_git_or_raise(["log", "--format=%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
-        base = run_git(["show", f"{args.base}:{NEXT_PATH}"], cwd=root)
-        head = run_git(["show", f"HEAD:{NEXT_PATH}"], cwd=root)
-        list_remaining, list_warning = find_remaining(messages, base.stdout, head.stdout)
+        base_text, head_text = read_next_text(root, args.base), read_next_text(root, "HEAD")
+        list_remaining, list_warning = find_remaining(messages, base_text, head_text)
         for warning in list_warning:
             print(f"[check-next-done] 알림: {warning}")
         if args.fix and list_remaining:
             path = root / NEXT_PATH
-            path.write_text(remove_lines(head.stdout, list_remaining), encoding="utf-8", newline="")
+            path.write_text(remove_lines(head_text, list_remaining), encoding="utf-8", newline="")
             for line in list_remaining:
                 print(f"[check-next-done] 지움: {line}")
             print(f"[check-next-done] {NEXT_PATH} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")

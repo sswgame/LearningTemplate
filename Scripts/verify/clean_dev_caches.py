@@ -8,7 +8,8 @@ Scripts/verify/clean_dev_caches.py
 
 폴더마다 파일을 쓰기 시각이 오래된 것부터 지운다. 나이를 넘었거나 합계가 상한을 넘는 동안 지우고, 둘 다 아니면 멈춘다. 찾기 히트가 쓰기 시각을 올리므로
 (엔진 `DerivedDataCache` 의 touch, `ResultCache` 의 적중) 시각 순이 곧 LRU 이고, 지문이 바뀐 옛 항목이 먼저 지워진다. 다른 프로세스가 연 파일은 지우기가 져서
-건너뛴다(다음 정리가 지운다). DDC 층 루트에서 버킷이 아닌 폴더(버킷이 없던 때의 배치)는 통째로 지운다. 지워서 빈 폴더도 지운다.
+건너뛴다(다음 정리가 지운다). `Saved` 아래 DDC 층 루트에서 버킷이 없던 때의 항목 폴더(키 앞 두 글자, 소문자 16진)는 통째로 지운다. 그 밖의 모르는 폴더와
+환경 변수 층(사람이 고른 폴더)의 버킷 밖은 남기고 알리기만 한다. 지워서 빈 폴더도 지운다.
 언리얼 Zen 캐시처럼 정리는 엔진 밖 프로세스가 맡는다. 엔진은 쿠킹 시작에서만 정리해서 셰이더 · 임포트만 쓰는 날에는 아무도 지우지 않았다(2026-12-05 `Saved/DDC` 36.9 GB).
 preflight 의 build 단계 시작과 사람이 부른 `setup` 이 부른다.
 
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +36,7 @@ SAVED_FOLDER = "Saved"   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/Save
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30
 REMOVE_ALL = None   # 버킷이 아닌 폴더 — 나이 · 상한 없이 모두 지운다
+LEGACY_ENTRY_FOLDER = re.compile(r"[0-9a-f]{2}")   # 키(16 자리 소문자 16진)의 앞 두 글자 폴더
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,7 @@ class EvictionResult:
     kept_bytes: int = 0
     skipped_files: int = 0   # 다른 프로세스가 열어 지우지 못했다
     list_removed: list[str] = field(default_factory=list)   # 지운 것이 있는 폴더(이름 · 수 · 바이트)
+    kept_foreign: list[str] = field(default_factory=list)   # 층 루트에 있지만 모양을 몰라 남긴 폴더(알리기만 한다)
 
     def add(self, name: str, other: EvictionResult) -> None:
         self.removed_files += other.removed_files
@@ -154,17 +158,22 @@ def read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, Evictio
     return map_policy
 
 
-def list_writable_layer_roots(config: Mapping[str, Any], saved_root: Path, environment: Mapping[str, str]) -> list[Path]:
-    """`_derivedData._listLayer` 의 쓰기 가능 층 루트. 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
-    list_root: list[Path] = []
+def list_writable_layer_roots(config: Mapping[str, Any], saved_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
+    """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `Saved` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
+    list_root: list[tuple[Path, bool]] = []
     for entry in require_value(require_value(config, "_derivedData", dict, DEV_CONFIG_PATH), "_listLayer", list, DEV_CONFIG_PATH):
         if require_value(entry, "_access", str, DEV_CONFIG_PATH) != "ReadWrite":
             continue
         root = require_value(entry, "_root", str, DEV_CONFIG_PATH)
         environment_root = environment.get(require_value(entry, "_rootEnvironment", str, DEV_CONFIG_PATH), "") if not root else ""
         if root or environment_root:
-            list_root.append(saved_root / root if root else Path(environment_root))
+            list_root.append((saved_root / root, True) if root else (Path(environment_root), False))
     return list_root
+
+
+def is_legacy_entry_folder(path: Path) -> bool:
+    """버킷이 없던 때 층 루트에 바로 둔 항목 폴더인가 — 엔진 `DerivedDataCache::makePath` 의 키 앞 두 글자(소문자 16진) 모양이다."""
+    return LEGACY_ENTRY_FOLDER.fullmatch(path.name) is not None
 
 
 def evict_caches(config: Mapping[str, Any], saved_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
@@ -172,10 +181,14 @@ def evict_caches(config: Mapping[str, Any], saved_root: Path, now: float, dry_ru
     map_bucket = read_policy_table(section, "_listDerivedDataBucket")
     map_folder = read_policy_table(section, "_listSavedFolder")
     total = EvictionResult()
-    for layer_root in list_writable_layer_roots(config, saved_root, environment):
+    for layer_root, is_saved_layer in list_writable_layer_roots(config, saved_root, environment):
+        # 통째로 지우는 것은 이 도구가 아는 옛 배치(`Saved` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
         list_foreign = sorted(path for path in layer_root.iterdir() if path.is_dir() and path.name not in map_bucket) if layer_root.is_dir() else []
         for foreign in list_foreign:
-            total.add(f"{layer_root.name}/{foreign.name}(버킷 아님)", evict_folder(foreign, REMOVE_ALL, now, dry_run))
+            if is_saved_layer and is_legacy_entry_folder(foreign):
+                total.add(f"{layer_root.name}/{foreign.name}(버킷 아님)", evict_folder(foreign, REMOVE_ALL, now, dry_run))
+            else:
+                total.kept_foreign.append(str(foreign))
         for name, policy in map_bucket.items():
             total.add(f"{layer_root.name}/{name}", evict_folder(layer_root / name, policy, now, dry_run))
     for name, policy in map_folder.items():
@@ -197,4 +210,6 @@ class CacheEvictCommand(Command):
         detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""
         print(f"[clean-dev-caches] {verb} {result.removed_files} 파일 · {format_size(result.removed_bytes)}{skipped} · 남은 {format_size(result.kept_bytes)}{detail}", flush=True)
+        for folder in result.kept_foreign:
+            print(f"[clean-dev-caches] 남김: DDC 층 루트의 모르는 폴더 {folder} — 버킷도 옛 항목 폴더도 아니라 지우지 않는다", flush=True)
         return ExitCode.PASSED
