@@ -85,7 +85,7 @@ endfunction()
 #   LINK_PUBLIC · LINK_PRIVATE   링크(PRIVATE 끝에 sw_global_options 가 붙는다)
 #   DEFINITIONS 더 붙일 PRIVATE 정의
 #   REFLECTION_HEADERS  리플렉션 입력 헤더. 비우면 폴더를 재귀로 훑는다(`sw_add_reflection_step` 자동 훑기)
-#   REFLECTION_EXCLUDE  자동 훑기에서 뺄 경로 정규식(하위 폴더의 다른 모듈 — 키트 · 게임의 `/Editor/`)
+#   REFLECTION_EXCLUDE  자동 훑기에서 뺄 경로 정규식(하위 폴더의 다른 모듈 — 키트 · 게임의 `Editor/`, 모듈 폴더에 묶은 절대 경로 꼴)
 #   NO_REFLECTION       리플렉션 단계를 두지 않는다(RHI 백엔드)
 #   NO_REGISTRY         동적 모듈 레지스트리에 넣지 않는다 — App 이 `Bin/Modules` 에서 올리지 않는 게임 팩(`sw_add_game_module`, 활성 게임이 아닌 것)
 #   MODULE_NAME         매니페스트 · 산출물 · ABI 다이제스트 · 리플렉션 타입의 모듈 이름(기본 타깃 이름) — 게임은 타깃 `SWGame_<게임>`, 모듈 `SWGame` 이다
@@ -364,12 +364,13 @@ function(sw_add_game_framework_kit KIT_NAME)
 		return()
 	endif()
 	sw_glob_source_tree(list_kit_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
 	# 키트의 에디터 확장은 Plugin/Editor/<이름>/ 의 별도 모듈이다(Game_EditorPlugin_<이름>) — 키트 DLL(배포본 포함)에 섞지 않는다. 게임의 Editor/ 도 같다.
-	list(FILTER list_kit_source EXCLUDE REGEX "/Editor/")
+	# 키트 폴더 아래의 `Editor/` 만 본다 — 앵커 없는 `/Editor/` 는 저장소를 담은 상위 폴더 이름(`D:/Editor/…`)에도 맞아 소스를 모두 뺀다.
+	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(.*/)?Editor/")
 	# 장르 키트의 클라이언트 · 서버 몫은 키트 폴더 안 `Client/` · `Server/` 의 따로 짓는 모듈(Game_Client_<X> · Game_Server_<X>)이다 — 공유 키트 DLL 에 섞지 않는다
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
-	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
 	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
 	# 키트는 개발 헤더 · EngineDev 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
 	sw_add_module_library(${KIT_NAME}
@@ -379,7 +380,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 		FOLDER "Source/Game/Framework/Kits"
 		SOURCES ${list_kit_source}
 		LINK_PUBLIC GameFramework Engine sw_public_source_includes
-		REFLECTION_EXCLUDE "/Editor/|${kit_directory_regex}/(Client|Server)/"   # 리플렉션 자동 훑기도 하위 모듈 폴더를 넘지 않는다
+		REFLECTION_EXCLUDE "${kit_directory_regex}/(.*/)?Editor/|${kit_directory_regex}/(Client|Server)/"   # 리플렉션 자동 훑기도 하위 모듈 폴더를 넘지 않는다
 	)
 	# 매니페스트의 키트 의존(`_listDependency` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(Game_Server_<X> · Game_Client_<X>)가 같은 기능의
 	# 런타임 키트(Game_<X>)와 Game_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
@@ -422,8 +423,9 @@ function(sw_add_game_module MODULE_NAME)
 	sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
 
 	sw_glob_source_tree(list_game_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor).
-	list(FILTER list_game_source EXCLUDE REGEX "/Editor/")
+	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor). 게임 폴더 아래에 묶는다(키트와 같은 까닭).
+	sw_get_module_folder_regex(game_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}")
+	list(FILTER list_game_source EXCLUDE REGEX "${game_directory_regex}/(.*/)?Editor/")
 	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가, 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
 	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/ · 테스트)만 본다
 	sw_add_module_library(${target_name}
@@ -433,7 +435,7 @@ function(sw_add_game_module MODULE_NAME)
 		FOLDER "Source/Game/Samples"
 		SOURCES ${list_game_source}
 		LINK_PRIVATE Engine GameFramework ${list_kit}
-		REFLECTION_EXCLUDE "/Editor/"
+		REFLECTION_EXCLUDE "${game_directory_regex}/(.*/)?Editor/"
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
 	)

@@ -5,7 +5,7 @@
 
 add_library(sw_build_release INTERFACE)
 target_compile_definitions(sw_build_release INTERFACE
-	$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:SW_RELEASE>
+	$<$<CONFIG:Release>:SW_RELEASE>   # 구성은 Debug · Release 둘이다(BuildOptions.cmake)
 )
 
 list(APPEND SW_FLAG_LIBRARIES sw_build_release)

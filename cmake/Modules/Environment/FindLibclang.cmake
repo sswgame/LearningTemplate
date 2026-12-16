@@ -33,6 +33,15 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 		list(APPEND libclang_names "${libclang_name}")
 	endforeach()
 
+	# find_library · find_path 는 캐시에 값이 있으면 다시 찾지 않는다. 캐시 값을 찾은 LLVM 폴더에 묶어, setup 이 다른 LLVM 을 고르거나 그 파일이 사라지면
+	# 옛 libclang(다른 판)을 그대로 링크하지 않고 새로 찾는다.
+	if(NOT "${SW_LIBCLANG_SEARCH_PREFIX}" STREQUAL "${llvm_install_prefix}" OR (LIBCLANG_LIB AND NOT EXISTS "${LIBCLANG_LIB}")
+	   OR (LIBCLANG_INCLUDE_DIR AND NOT EXISTS "${LIBCLANG_INCLUDE_DIR}/clang-c/Index.h"))
+		unset(LIBCLANG_LIB CACHE)
+		unset(LIBCLANG_INCLUDE_DIR CACHE)
+		set(SW_LIBCLANG_SEARCH_PREFIX "${llvm_install_prefix}" CACHE INTERNAL "LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR 를 찾은 LLVM 폴더")
+	endif()
+
 	find_library(LIBCLANG_LIB
 		NAMES ${libclang_names}
 		PATHS "${llvm_install_prefix}/lib" "${llvm_install_prefix}/bin" "${llvm_install_prefix}"
