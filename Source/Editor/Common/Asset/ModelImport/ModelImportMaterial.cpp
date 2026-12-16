@@ -418,8 +418,10 @@ namespace sw::editor
         }
         // 원본이 가리키는 바깥 파일을 못 읽으면 흰 텍스처로 임포트하지 않고 실패한다(빠진 파일이 결과에 말없이 묻힌다).
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
-        outTexture._extension        = PathText::getExtension( imagePath.str() );
-        outTexture._sourcePath       = imagePath.str();
+        if ( imagePath.empty() )
+            return false; // 원본 뿌리 밖이거나 풀지 못했다 — resolveURI 가 까닭을 남겼다
+        outTexture._extension  = PathText::getExtension( imagePath.str() );
+        outTexture._sourcePath = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImport.ImageFileMissing", "glTF '%#': cannot read its image file %#", sourcePath.str(), imagePath.c_str() );

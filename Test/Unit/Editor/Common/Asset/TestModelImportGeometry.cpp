@@ -1,6 +1,7 @@
 // ModelImportGeometry — 임포트 메시를 고유 정점 + 인덱스로 만들기: 노멀이 있는 원본 정점은 한 번만 싣고, 노멀이 없는 정점은 삼각형마다 나눠 면 노멀을 준다.
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -66,6 +67,23 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._listMorphTarget.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._listMorphTarget[0]._listDelta.size() );
     SW_EXPECT_EQUAL( 1u, data._listMorphTarget[0]._listDelta[0]._vertexIndex ); // 원본 2 의 출력 정점
+}
+
+/**
+ * @brief [ModelImportGeometryTest] glTF URI 가 원본이 든 뿌리 밖(`../` 로 벗어남 · 절대 경로)을 가리키면 풀지 않는지 검증 — 받아 온 원본 한 벌이 디스크의 아무 파일을 공유 원본으로 꺼내지 못한다
+ * @details 원본 트리는 `models` 조상의 부모(여기서는 `ModelImportURI`)다. 그 안의 텍스처는 풀리고, 고치기 전에는 밖을 가리킨 세 URI 도 경로로 풀렸다.
+ */
+SW_TEST_CASE( ModelImportGeometryTest, URIOutsideTheSourceTreeIsRefused )
+{
+    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportURI" ).join( "models/hero.gltf" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, string_view{ "{}" } ).has_value() );
+    SW_EXPECT_FALSE( ModelImportUtil::resolveURI( sourcePath, "textures/hero%20diffuse.png" ).empty() );
+    SW_EXPECT_FALSE( ModelImportUtil::resolveURI( sourcePath, "../textures/hero.png" ).empty() ); // 이웃 텍스처 원본 폴더(Polyhaven · Quaternius glTF 의 꼴)
+    SW_EXPECT_LOG( "ModelImporter.GlTFURIOutsideSourceTree" );
+    SW_EXPECT_TRUE( ModelImportUtil::resolveURI( sourcePath, "../../secret.txt" ).empty() );
+    SW_EXPECT_TRUE( ModelImportUtil::resolveURI( sourcePath, "..%2F..%2Fsecret.txt" ).empty() );
+    SW_EXPECT_TRUE( ModelImportUtil::resolveURI( sourcePath, sourcePath.getParent().getParent().getParent().join( "secret.txt" ).c_str() ).empty() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent().getParent() ).has_value() );
 }
 
 /**

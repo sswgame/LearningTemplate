@@ -62,8 +62,47 @@ namespace sw::editor
         // `../` 을 푼다. 원본 옆이 아닌 텍스처 원본 폴더의 이미지를 가리키는 glTF 가 있다(`join` 은 상위 탈출을 거절한다).
         const optional<AbsolutePath> path = AbsolutePath::tryResolve( decoded, sourcePath.getParent() );
         if ( path.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFURIUnresolved", "glTF '%#' 의 URI '%#' 를 경로로 풀지 못했습니다", sourcePath.str(), decoded );
             return {};
-        return FileUtil::makeCanonicalPath( *path ).value_or( *path );
+        }
+        const AbsolutePath resolved = FileUtil::makeCanonicalPath( *path ).value_or( *path );
+        // 원본이 든 뿌리 밖(절대 경로 · 뿌리를 벗어난 `../` · 밖을 가리키는 링크)은 열지 않는다. 판정은 링크를 푼 실제 자리로 한다.
+        const AbsolutePath root = findSourceTreeRoot( sourcePath );
+        if ( FileUtil::isPathUnderFolder( root, resolved ) == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.GlTFURIOutsideSourceTree", "glTF '%#' 의 URI '%#' 가 원본 뿌리 '%#' 밖을 가리켜 열지 않습니다", sourcePath.str(), decoded, root.str() );
+            return {};
+        }
+        return resolved;
+    }
+
+    AbsolutePath ModelImportUtil::findSourceTreeRoot( const AbsolutePath& sourcePath )
+    {
+        // 원본의 가장 가까운 `models` 조상의 부모다(`Content_Raw/<팩>` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
+        // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
+        const AbsolutePath sourceFolder = sourcePath.getParent();
+        for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
+        {
+            const AbsolutePath parent = folder.getParent();
+            if ( StringUtil::equals( PathText::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+                return parent;
+            if ( parent.empty() || parent.isSamePath( folder ) )
+                break;
+            folder = parent;
+        }
+        return sourceFolder;
+    }
+
+    bool ModelImportUtil::areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath )
+    {
+        for ( cgltf_size bufferIndex = 0; bufferIndex < data.buffers_count; ++bufferIndex )
+        {
+            const utf8* pURI = data.buffers[bufferIndex].uri;
+            if ( isExternalURI( pURI ) && resolveURI( sourcePath, pURI ).empty() )
+                return false; // resolveURI 가 까닭을 남겼다
+        }
+        return true;
     }
 
     uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput )

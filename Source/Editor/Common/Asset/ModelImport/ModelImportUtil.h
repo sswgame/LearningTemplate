@@ -106,8 +106,20 @@ namespace sw::editor
         /**
          * @brief 원본 @p sourcePath 옆 URI @p pURI 의 디스크 경로입니다 — 퍼센트 표기(`%20`)와 `../` 를 풉니다.
          * @details glTF 의 URI 는 RFC 3986 이라 공백 · 한글이 든 파일 이름이 퍼센트 표기로 온다. 버퍼 · 이미지를 여는 곳과 해시를 재는 곳이 모두 이것을 지난다.
+         *          받아 온 원본은 믿지 않는다: 풀어 낸 자리(링크까지 푼 실제 자리)가 원본이 든 뿌리(`findSourceTreeRoot`) 밖이면 오류를 남기고 빈 경로다.
+         *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 공유 원본으로 꺼내 커밋하게 한다.
          */
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
+        /**
+         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content_Raw/common`).
+         *        그런 조상이 없으면 원본의 폴더다(`../` 를 받지 않는다).
+         */
+        [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& sourcePath );
+        /**
+         * @brief 바깥 파일을 가리키는 버퍼 URI 가 모두 `resolveURI` 로 풀리면 true 입니다. `cgltf_load_buffers` 는 버퍼 파일을 스스로 열어 앞에서 거른다.
+         * @return 하나라도 뿌리 밖이면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath );
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
          * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.

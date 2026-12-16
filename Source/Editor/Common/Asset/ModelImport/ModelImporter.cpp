@@ -633,6 +633,9 @@ namespace sw::editor
                 const string        path   = string( sourcePath.str() );
                 const cgltf_options params = ModelImportUtil::makeParams();
                 cgltf_result        result = ModelImportGeometry::parseDocument( params, inoutBytes, sourcePath.str(), outData._pData );
+                // cgltf 는 버퍼 파일을 스스로 연다 — 원본 뿌리 밖을 가리키는 버퍼는 열기 전에 거른다(이미지는 readImageBytes 가 같은 길로 연다).
+                if ( result == cgltf_result_success && ModelImportUtil::areBufferFilesConfined( *outData._pData, sourcePath ) == false )
+                    return false;
                 if ( result == cgltf_result_success )
                     result = cgltf_load_buffers( &params, outData._pData, path.c_str() );
                 if ( result == cgltf_result_success )
