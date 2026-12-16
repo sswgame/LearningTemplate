@@ -1,0 +1,12 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="c69bd84d01fcf0de"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/nature/bark_twistedtree.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/nature/bark_twistedtree_normal.dds" name="_normalMap" />
+	</_properties>
+</MaterialDef>

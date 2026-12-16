@@ -1,8 +1,0 @@
-<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7" formatVersion="0" name="aa1af6ac5e2b6bb3">
-	<_properties>
-		<item defaultValue="0.6" name="_roughness" />
-		<item defaultValue="0" name="_metallic" />
-		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="game/starskirmish/textures/kaykit_space.dds" name="_albedoMap" />
-	</_properties>
-</MaterialDef>

@@ -5,14 +5,14 @@
 			                       _localID="1"
 			                       _bActive="true"
 			                       _meshID="common/models/quaternius/outfits/female_ranger_arms.mesh"
-			                       _materialPath="common/_store/materials/10b2c69c92966478.material"
+			                       _materialPath="common/_store/materials/10b2c79c9296662b.material"
 			                       _sectionName="mi_ranger"
 			                       _skeletonPath="common/models/quaternius/outfits/female_ranger_arms/female_ranger_arms.skeleton.xml" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/_store/materials/f04b140e673293e0.material"
+			                      _materialPath="common/_store/materials/f04b150e67329593.material"
 			                      _sectionName="mi_regular_female" />
 		</_listComponent>
 	</GameObject>

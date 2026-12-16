@@ -1,0 +1,11 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="d2be5a9248b93ce0"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="game/themepark/textures/coaster_colormap.dds" name="_albedoMap" />
+	</_properties>
+</MaterialDef>

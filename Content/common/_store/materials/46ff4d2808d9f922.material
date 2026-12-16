@@ -1,8 +1,0 @@
-<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7" formatVersion="0" name="46ff4d2808d9f922">
-	<_properties>
-		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="common/textures/polyhaven/propane_tank/propane_tank_diff_2k.dds" name="_albedoMap" />
-		<item assetPath="common/textures/polyhaven/propane_tank/propane_tank_nor_gl_2k.dds" name="_normalMap" />
-		<item assetPath="common/textures/polyhaven/propane_tank/propane_tank_arm_2k.dds" name="_ormMap" />
-	</_properties>
-</MaterialDef>

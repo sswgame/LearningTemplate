@@ -1,0 +1,13 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="22ea3520c56c8b91"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0.345455" name="_roughness" />
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/characters/t_eye_brown.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/characters/t_eye_normal.dds" name="_normalMap" />
+	</_properties>
+</MaterialDef>

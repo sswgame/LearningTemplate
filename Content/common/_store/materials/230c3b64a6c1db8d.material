@@ -1,0 +1,12 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="230c3b64a6c1db8d"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/polyhaven/barrel_03/barrel_03_diff_2k.dds" name="_albedoMap" />
+		<item assetPath="common/textures/polyhaven/barrel_03/barrel_03_nor_gl_2k.dds" name="_normalMap" />
+		<item assetPath="common/textures/polyhaven/barrel_03/barrel_03_arm_2k.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

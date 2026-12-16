@@ -1,0 +1,13 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="a2802c4b7313c1ba"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/characters/t_superhero_female_dark_basecolor.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/characters/t_superhero_female_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/characters/t_superhero_female_roughness.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

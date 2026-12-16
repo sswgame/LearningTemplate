@@ -1,0 +1,12 @@
+<MaterialDef _base="guid:027f22b2a80340535c5b72aeb67190a7"
+             formatVersion="0"
+             name="0ce2d03bd41cb3e9"
+             cullMode="None"
+             twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/props/t_trim_furniture_basecolor.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/props/t_trim_furniture_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/props/t_trim_furniture_orm.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

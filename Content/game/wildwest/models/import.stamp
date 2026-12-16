@@ -1,12 +1,12 @@
 SWMODELIMPORT 0
 < raw/game/wildwest/models
-0d6489d48e64cc44 68384b5031212e4d cactus_short.glb
+3f3c07fc03ab4a3d 68384b5031212e4d cactus_short.glb
 @ raw/game/wildwest/models/cactus_short.clips.json
-1c1419af7ca565cf 07b2eb74bda6a672 cactus_tall.glb
+b1dd8bb2f1dc0376 07b2eb74bda6a672 cactus_tall.glb
 @ raw/game/wildwest/models/cactus_tall.clips.json
-b7ab16346feb8c14 27bb0abded469deb fence_corner.glb
+74b5bd93285d4b8d 27bb0abded469deb fence_corner.glb
 @ raw/game/wildwest/models/fence_corner.clips.json
-754f0d42d294ee94 3adf797556c12b62 fence_gate.glb
+a182ba06c6ba7c0d 3adf797556c12b62 fence_gate.glb
 @ raw/game/wildwest/models/fence_gate.clips.json
-3f0dd3265489cb05 17e0a3c7d3ac9e0a horse.glb
+0940e24af41f514c 17e0a3c7d3ac9e0a horse.glb
 @ raw/game/wildwest/models/horse.clips.json
