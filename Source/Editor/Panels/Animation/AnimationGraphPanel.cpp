@@ -426,6 +426,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::fitNodeRules( AnimationGraphAsset& inoutGraph ) const
     {
+        AnimationGraphEditModel::fitStateNames( inoutGraph ); // 더하기 · 붙여 넣기 · 복제가 같은 이름을 들인다
         AnimationGraphEditModel::fitEntryNode( inoutGraph );
     }
 
@@ -461,7 +462,7 @@ namespace sw::editor
     {
         GraphNode n{};
         n._id                 = nextNodeID();
-        n._name               = ( pName != nullptr ) ? pName : "Node";
+        n._name               = ( pName != nullptr ) ? pName : "Node"; // 겹치면 아래 `fitNodeRules` 가 번호를 붙인다
         n._position._x        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 40.0f;
         n._position._y        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 30.0f;
         const uint32 nodeID   = n._id;
@@ -667,8 +668,8 @@ namespace sw::editor
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
-        if ( bStateNameCommitted )
-            AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
+        if ( bStateNameCommitted && AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer ) == false )
+            _nameEditBuffer = pNode->_name; // 다른 상태가 쓰는 이름이다 — 칸을 지금 이름으로 되돌린다
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();

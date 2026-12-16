@@ -59,12 +59,31 @@ namespace sw::editor
         recorder.notifyEdited( "Link Animation Graph Nodes" );
     }
 
-    void AnimationGraphEditModel::renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name )
+    bool AnimationGraphEditModel::renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name )
     {
+        const bool bRejected = name.empty() || inoutStateName == name || inoutGraph.findNodeByName( name ) != nullptr;
+        if ( bRejected )
+            return false;
         if ( inoutGraph._entryNode == inoutStateName )
             inoutGraph._entryNode = string{ name };
         inoutStateName = string{ name };
         recorder.notifyEdited( "Rename Animation State" );
+        return true;
+    }
+
+    void AnimationGraphEditModel::fitStateNames( AnimationGraphAsset& inoutGraph )
+    {
+        vector<AnimationGraphNode>& listNode = inoutGraph._listNode;
+        for ( size_t nodeIndex = 1; nodeIndex < listNode.size(); ++nodeIndex )
+        {
+            const string& name      = listNode[nodeIndex]._name;
+            const bool    bRepeated = std::any_of( listNode.begin(), listNode.begin() + static_cast<ptrdiff_t>( nodeIndex ), [&name]( const AnimationGraphNode& earlier )
+               { return earlier._name == name; } );
+            if ( bRepeated == false )
+                continue;
+            listNode[nodeIndex]._name = EditorNaming::makeUnique( name, "", [&inoutGraph]( string_view candidate )
+            { return inoutGraph.findNodeByName( candidate ) != nullptr; } );
+        }
     }
 
     bool AnimationGraphEditModel::setEntryNode( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view stateName )

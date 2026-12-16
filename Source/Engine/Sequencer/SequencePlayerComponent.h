@@ -160,7 +160,7 @@ namespace sw
         /** @brief 재생할 시퀀스 파일 경로입니다. */
         const string& getSequencePath() const { return _sequencePath.path(); }
 
-        /** @brief 바인딩 @p bindingID 를 @p object 에 묶습니다(이미 칸이 있으면 바꾼다, 무효 핸들이면 칸을 지운다). 코드 · 테스트 · 에디터가 쓴다 — 씬 파일은 PROPERTY 로 든다. */
+        /** @brief 바인딩 @p bindingID 를 @p object 에 묶습니다(이미 칸이 있으면 바꾼다, 무효 핸들이면 칸을 지운다). `kSequenceNoBinding` 은 오류를 남기고 무시한다. 코드 · 테스트 · 에디터가 쓴다 — 씬 파일은 PROPERTY 로 든다. */
         void setBinding( uint32 bindingID, GameObjectHandle object );
         /** @brief 씬의 바인딩 표입니다. */
         const vector<SequenceBindingSlot>& getBindings() const { return _listBinding; }

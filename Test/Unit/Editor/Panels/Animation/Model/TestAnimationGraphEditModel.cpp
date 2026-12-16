@@ -27,11 +27,50 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )
     graph._listNode.emplace_back()._name = "Idle";
     graph._listNode.back()._id           = 1;
     graph._entryNode                     = "Idle";
-    AnimationGraphEditModel::renameState( graph, graph._listNode[0]._name, recorder, "Run" );
+    SW_EXPECT_TRUE( AnimationGraphEditModel::renameState( graph, graph._listNode[0]._name, recorder, "Run" ) );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation State" );
     SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
     SW_EXPECT_TRUE( graph._entryNode == "Run" );
+}
+
+/**
+ * @brief [AnimationGraphEditModelTest] 다른 상태가 쓰는 이름으로는 바꾸지 않는다 — 알림 없이 false 이고 이름 · 진입이 그대로다
+ * @details 겹친 이름은 `findNodeByName` 이 첫 상태만 찾아, 진입이던 상태 이름을 겹치게 바꾸면 진입이 다른 상태로 간다.
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateRejectsATakenName )
+{
+    uint32                     count{ 0 };
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&count]( string_view /*label*/ )
+    { ++count; } ) };
+    AnimationGraphAsset graph;
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.back()._id           = 1;
+    graph._listNode.emplace_back()._name = "Run";
+    graph._listNode.back()._id           = 2;
+    graph._entryNode                     = "Run";
+    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._listNode[1]._name, recorder, "Idle" ) );
+    SW_EXPECT_FALSE( AnimationGraphEditModel::renameState( graph, graph._listNode[1]._name, recorder, "" ) );
+    SW_EXPECT_EQUAL( count, 0u );
+    SW_EXPECT_TRUE( graph._listNode[1]._name == "Run" );
+    SW_EXPECT_TRUE( graph._entryNode == "Run" );
+}
+
+/**
+ * @brief [AnimationGraphEditModelTest] 더하기 · 붙여 넣기가 들인 같은 이름의 상태는 번호를 받고, 먼저 있던 상태가 이름을 지킨다
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, FitStateNamesNumbersRepeatedNames )
+{
+    AnimationGraphAsset graph;
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.emplace_back()._name = "Idle2";
+    graph._listNode.emplace_back()._name = "Idle";
+    AnimationGraphEditModel::fitStateNames( graph );
+    SW_EXPECT_TRUE( graph._listNode[0]._name == "Idle" );
+    SW_EXPECT_TRUE( graph._listNode[1]._name == "Idle3" );
+    SW_EXPECT_TRUE( graph._listNode[2]._name == "Idle2" );
+    SW_EXPECT_TRUE( graph._listNode[3]._name == "Idle4" );
 }
 
 /**

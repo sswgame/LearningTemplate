@@ -35,6 +35,27 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
     SW_EXPECT_EQUAL( count, 1u );
 }
 
+/**
+ * @brief [AudioGraphViewModelTest] 복사 버퍼 글은 `,` · 줄바꿈이 든 노드 이름도 그대로 되읽고, 꼴이 틀린 글은 거절한다
+ * @details 이름을 `,` 로 이으면 `Mix,Left` 가 `Mix` 와 `Left` 로 쪼개져 다른 노드를 붙였다.
+ */
+SW_TEST_CASE( AudioGraphViewModelTest, NodeNameClipboardRoundTripsAnyName )
+{
+    const vector<hashed_string> listName = { hashed_string( "Mix,Left" ), hashed_string( "Sine2" ), hashed_string( "Two\nLines" ) };
+    vector<hashed_string>       listRead;
+    SW_REQUIRE_TRUE( AudioGraphViewModel::readNodeNames( AudioGraphViewModel::writeNodeNames( listName ), listRead ) );
+    SW_REQUIRE_EQUAL( listRead.size(), listName.size() );
+    for ( size_t index = 0; index < listName.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listRead[index] == listName[index] );
+    }
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "Mix,Left", listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "9:short", listRead ) );
+    SW_EXPECT_TRUE( AudioGraphViewModel::readNodeNames( "", listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+}
+
 /** @brief [AudioGraphViewModelTest] 검사를 아직 통과하지 못하는 편집 중 상태(입력 없는 처리 노드 · 출력 없음)도 되돌리면 그 노드들이 돌아온다 — 검사에 져서 그래프가 비면 안 된다 */
 SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
 {

@@ -265,8 +265,11 @@ namespace sw::editor
         , _bRulerVisible{ SW_FALSE }
     {
         _document.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
-        (void)_document.addItem( SequenceItemKind::Event, "Event" );
-        _document._asset._listItem[0]._name = "Intro";
+        // 빈 문서의 이벤트는 바인딩 · 필수 칸이 없어 늘 들어간다. 초안으로 빠지면 목록이 비어 있으니 번호를 가정하지 않는다.
+        const optional<int32> intro = _document.addItem( SequenceItemKind::Event, "Event" );
+        SW_ASSERT( intro.has_value() );
+        if ( intro.has_value() )
+            _document._asset._listItem[static_cast<size_t>( *intro )]._name = "Intro";
     }
 
     SequencerPanel::~SequencerPanel() = default;

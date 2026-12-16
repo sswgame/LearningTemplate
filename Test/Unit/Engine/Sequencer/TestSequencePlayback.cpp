@@ -210,6 +210,24 @@ SW_TEST_CASE( SequencePlaybackTest, UnboundBindingDoesNotPlay )
     SW_EXPECT_TRUE( pPlayer->getBindings().empty() );
 }
 
+/**
+ * @brief [SequencePlaybackTest] 바인딩 id 0(`kSequenceNoBinding`)에는 묶지 않는다 — 오류를 남기고 표가 그대로다
+ * @details 에디터의 "선택으로 바인딩 더하기" 는 이름이 비면 0 을 돌려받는데, 그 0 으로 묶으면 어느 바인딩도 찾지 않는 칸이 씬에 남았다.
+ */
+SW_TEST_CASE( SequencePlaybackTest, NoBindingIDIsNotBound )
+{
+    using Util = SequencePlaybackTestUtil;
+    SW_EXPECT_LOG( "SequencePlayer.BindingIDNone" );
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+
+    pPlayer->setBinding( kSequenceNoBinding, pHero->getHandle() );
+    SW_EXPECT_TRUE( pPlayer->getBindings().empty() );
+    SW_EXPECT_TRUE( pPlayer->findBoundObject( kSequenceNoBinding ) == nullptr );
+}
+
 /** @brief [SequencePlaybackTest] 같은 시퀀스를 다른 오브젝트에 묶어 다시 쓴다 — 바인딩은 플레이어(씬)의 것이다 */
 SW_TEST_CASE( SequencePlaybackTest, SameSequenceDrivesAnotherBinding )
 {

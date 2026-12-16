@@ -163,6 +163,13 @@ namespace sw::editor
          * @return 새 노드의 이름입니다(원본 순서).
          */
         static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
+        /**
+         * @brief 노드 이름 @p listName 을 복사 버퍼 글로 씁니다. 이름마다 `<바이트 수>:<이름>` 이라 이름에 어떤 글자(`,` · 줄바꿈)가 있어도 다시 읽힌다.
+         * @details 이름은 사용자가 그리드에서 고치는 글이다. 구분자로 이으면 그 글자가 든 이름이 둘로 쪼개져 엉뚱한 노드를 붙인다.
+         */
+        [[nodiscard]] static string writeNodeNames( const vector<hashed_string>& listName );
+        /** @brief `writeNodeNames` 글을 이름 목록으로 읽습니다(비우고 채운다). 꼴이 틀리면 false 이고 @p outListName 은 빈다. */
+        [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outListName );
         /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. 같은 그래프는 늘 같은 자리에 놓는다. */
         static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 

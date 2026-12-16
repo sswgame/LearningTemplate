@@ -566,6 +566,12 @@ namespace sw
 
     void SequencePlayerComponent::setBinding( uint32 bindingID, GameObjectHandle object )
     {
+        // 0 은 "바인딩 없음" 이라 시퀀스의 어느 바인딩도 이 칸을 찾지 않는다. 받으면 쓸 수 없는 칸이 표에 남는다.
+        if ( bindingID == kSequenceNoBinding )
+        {
+            SW_LOG_ERROR_ID( "SequencePlayer.BindingIDNone", "바인딩 id 0(바인딩 없음)에는 오브젝트를 묶을 수 없다" );
+            return;
+        }
         for ( auto it = _listBinding.begin(); it != _listBinding.end(); ++it )
         {
             if ( it->_binding != bindingID )
