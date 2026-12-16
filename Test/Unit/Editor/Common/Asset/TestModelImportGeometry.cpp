@@ -69,6 +69,22 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
 }
 
 /**
+ * @brief [ModelImportGeometryTest] 모프 노멀 차이는 노드 스케일에 끌려 줄거나 늘지 않고(균등 스케일), 회전은 노멀처럼 따른다
+ * @details 위치 차이처럼 3x3 만 곱하면 스케일 0.01 노드의 노멀 차이가 0.01 배가 되어 모프가 음영을 거의 바꾸지 못한다.
+ */
+SW_TEST_CASE( ModelImportGeometryTest, MorphNormalDeltaIgnoresUniformScale )
+{
+    const float32 arrScaled[16]{ 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    const float3  scaled = ModelImportGeometry::transformNormal( arrScaled, float3{ 0.0f, 0.5f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
+    SW_EXPECT_NEAR( 0.5f, scaled._y, 1e-4f );
+    // Z 축 90 도 회전: X 가 Y 가 된다.
+    const float32 arrRotated[16]{ 0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    const float3  rotated = ModelImportGeometry::transformNormal( arrRotated, float3{ 0.25f, 0.0f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
+    SW_EXPECT_NEAR( 0.25f, rotated._y, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, rotated._x, 1e-5f );
+}
+
+/**
  * @brief [ModelImportGeometryTest] 프리미티브 정점 밖을 가리키는 인덱스가 있으면 삼각형을 버리고 이어 가지 않고 실패하는지 검증
  * @details 앞 프리미티브 정점 셋 뒤에 정점 셋인 프리미티브를 더한다. 인덱스 0xFFFFFFFF 는 기준 정점 3 에 더해 uint32 로 감기면 앞 프리미티브의 정점 2 가 된다.
  */

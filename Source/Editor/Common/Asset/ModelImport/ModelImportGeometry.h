@@ -55,11 +55,19 @@ namespace sw::editor
         /** @brief 열 우선 4x4 행렬의 왼쪽 위 3x3 행렬식을 구합니다. 음수면 노드가 거울상이므로 삼각형 감김이 뒤집힙니다. */
         static float32 computeDeterminant3( const float32 ( &arrMatrix )[16] );
 
+        /** @brief `transformNormal` 이 옮기는 값의 종류입니다. */
+        enum class NormalVector : uint8
+        {
+            Unit,  ///< 바탕 노멀 — 옮긴 뒤 정규화한다
+            Delta, ///< 모프 노멀 차이 — 정규화한 바탕 노멀과 같은 눈금에 둔다
+        };
+
         /**
-         * @brief 노멀을 변환합니다. 3x3 여인수 행렬(행렬식 × 역전치)을 곱하고 행렬식 부호를 맞춘 뒤 정규화합니다.
+         * @brief 노멀을 변환합니다. 3x3 여인수 행렬(행렬식 × 역전치)을 곱하고 행렬식 부호를 맞춥니다. `Unit` 은 정규화하고, `Delta` 는 단위 노멀이 받는 길이 |행렬식|^(2/3) 으로 나눕니다.
          * @details 비균등 스케일에서도 면에 수직을 유지한다. 여인수 행렬은 역행렬 없이 구하므로 행렬식이 0 에 가까워도 값이 터지지 않는다.
+         *          `Delta` 는 회전 · 균등 스케일에서 정확하고(노드 스케일 0.01 이 차이를 0.01 배로 줄이지 않는다) 비균등 스케일은 바탕 노멀마다 길이가 달라 근삿값이다. 행렬식이 0 에 가까우면 0 이다.
          */
-        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal );
+        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector kind );
 
         /** @brief 방향(차이 벡터)을 변환합니다. 3x3 만 곱하고 정규화하지 않습니다. 모프 위치 차이에 씁니다. */
         static float3 transformDirection( const float32 ( &arrMatrix )[16], const float3& direction );
