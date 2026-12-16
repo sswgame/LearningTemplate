@@ -44,6 +44,16 @@ SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
     SW_EXPECT_TRUE( bGameScenario );
 }
 
+// 벽시계 배율은 0 · 음수 · NaN 을 받지 않는다 - 받으면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 졌다(변이: 범위 없는 변수로 되돌리면 첫 두 단언이 진다).
+SW_TEST_CASE( ScenarioFilesTest, WallScaleRejectsNonPositiveValues )
+{
+    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "0" ) );
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "-1" ) );
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "nan" ) );
+    SW_EXPECT_TRUE( AutomationRunner::scaleWall( Duration::fromSeconds( 1 ) ) > Duration::zero() );
+}
+
 // 개발 명령 줄의 `{gv_…}` 은 그 전역 변수의 값이다 - 실행마다 다른 주소를 시나리오에 적지 않는다. 없는 변수 · 안 닫힌 자리는 오류다.
 SW_TEST_CASE( ScenarioFilesTest, DevCommandLineTakesGlobalVariables )
 {

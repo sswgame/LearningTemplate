@@ -74,6 +74,15 @@ namespace sw
     /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setWorldPlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
+    /** @brief 씬 로드 요청 하나의 지금 상태입니다(`SceneSubsystem::readLoadProgress`). */
+    enum class SceneLoadProgress : uint8
+    {
+        Loading, ///< 아직 답이 없다
+        Failed,  ///< 답이 왔는데 씬이 없다(읽기 실패 · 다른 요청에 밀려남 — 까닭은 로그)
+        Loaded,  ///< 씬이 섰지만 아직 활성이 아니다(전환 중)
+        Active,  ///< 그 씬이 활성이다
+    };
+
     /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */
     enum class SceneRole : uint8
     {
@@ -151,6 +160,11 @@ namespace sw
         TaskFuture<SceneHandle> requestLoadFuture( string_view path, SceneLoadKind kind );
         /** @brief @p handle 의 씬입니다. 내려갔거나 빈 핸들이면 nullptr 입니다. */
         [[nodiscard]] Scene* resolveScene( const SceneHandle& handle ) const;
+        /**
+         * @brief @p future(`requestLoadFuture` 의 답)의 지금 상태입니다. 답이 왔는데 씬이 풀리지 않으면 `Failed` 다.
+         * @details 기다리는 쪽(시나리오 `LoadScene` · 시작 씬)이 실패한 로드를 시한까지 붙잡지 않고 바로 실패로 끝내게 판정을 한 곳에 둔다.
+         */
+        [[nodiscard]] SceneLoadProgress readLoadProgress( const TaskFuture<SceneHandle>& future ) const;
         /** @brief 씬 파일의 비동기 로드를 요청합니다(TaskSubsystem 워커). */
         bool requestLoadAsync( string_view path, SceneLoadKind kind );
         /**

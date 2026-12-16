@@ -55,7 +55,14 @@
 // AutomationStepTimeline
 namespace sw
 {
-    SW_TEST_GLOBAL_VARIABLE( float32, gv_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)" );
+    namespace
+    {
+        // 0 · 음수 · NaN 이면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 진다 — 범위가 받는 입구(명령줄 · 콘솔)에서 거절한다.
+        constexpr float32 kMinScenarioWallScale = 0.1f;
+        constexpr float32 kMaxScenarioWallScale = 100.0f;
+    } // namespace
+    SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)", kMinScenarioWallScale,
+                                   kMaxScenarioWallScale );
 
     AutomationStepTimeline::AutomationStepTimeline()
         : _listPendingScreenshot{}
@@ -302,17 +309,17 @@ namespace sw
             SW_LOG_INFO_ID( "Automation.OpeningStartScene", "[Scenario] %#: opening the start scene %#", _scenario.getName().c_str(), _startScenePath.c_str() );
             return true;
         }
-        if ( _startSceneLoad.isReady() == false )
+        const SceneLoadProgress progress = sceneManager.readLoadProgress( _startSceneLoad );
+        if ( progress == SceneLoadProgress::Loading )
             return true;
-        const Scene* const pLoaded = sceneManager.resolveScene( _startSceneLoad.get() );
-        if ( pLoaded == nullptr )
+        if ( progress == SceneLoadProgress::Failed )
         {
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "the start scene '%#' failed to load (see the log)", _startScenePath );
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
             return true;
         }
-        if ( sceneManager.getActiveScene() != pLoaded )
+        if ( progress == SceneLoadProgress::Loaded )
             return true; // 전환이 끝나기를 기다린다
         _startScenePath.clear();
         return false;
