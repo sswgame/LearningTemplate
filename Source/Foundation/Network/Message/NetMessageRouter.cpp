@@ -779,13 +779,19 @@ namespace sw
         const bool bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
-        const bool   bMissingHandler = bReliable && _arrKindHandler[kind] == nullptr && kind >= NetMessageRange::kFramework;
-        const uint32 maxPerPoll      = bMissingHandler ? kMissingHandlerMaxPerPoll : _arrKindMaxPerPoll[kind];
+        const bool bMissingHandler = bReliable && _arrKindHandler[kind] == nullptr && kind >= NetMessageRange::kFramework;
+        // 라우터 종류(판 · 들고 남 · 전달 실패 알림)는 채널과 무관하게 센다 — 비신뢰로 몰아 보내면 알림마다 판 비교 · 처리기 순회를 시켰다.
+        const bool   bRouterKind = NetMessageRange::isRouterKind( kind );
+        const uint32 maxPerPoll  = bMissingHandler || bRouterKind ? kMissingHandlerMaxPerPoll : _arrKindMaxPerPoll[kind];
         if ( maxPerPoll == 0 || connectionID < 0 )
             return false;
-        const size_t stride = static_cast<size_t>( _limitedKindCount ) + 1; // 끝 칸이 처리기 없는 종류다
-        const size_t slot   = bMissingHandler ? static_cast<size_t>( _limitedKindCount ) : _arrKindLimitIndex[kind];
-        const size_t index  = static_cast<size_t>( connectionID ) * stride + slot;
+        const size_t stride = static_cast<size_t>( _limitedKindCount ) + 2; // 끝 두 칸이 처리기 없는 종류 · 라우터 종류다
+        size_t       slot   = _arrKindLimitIndex[kind];
+        if ( bMissingHandler )
+            slot = static_cast<size_t>( _limitedKindCount );
+        else if ( bRouterKind )
+            slot = static_cast<size_t>( _limitedKindCount ) + 1;
+        const size_t index = static_cast<size_t>( connectionID ) * stride + slot;
         if ( index >= _listPollCount.size() )
             _listPollCount.resize( ( static_cast<size_t>( connectionID ) + 1 ) * stride, uint16{ 0 } );
         if ( _listPollCount[index] >= maxPerPoll )
@@ -906,6 +912,14 @@ namespace sw
             _kindStats.add( pData, message._size );
             if ( VectorUtil::contains( _listRefusedConnection, message._connectionID ) )
                 continue; // 판이 달라 끊은 연결이다 — 다른 표로 읽지 않는다
+            // 라우터가 스스로 읽는 종류도 poll 당 상한 안에서만 읽는다(아래 처리기 종류의 상한보다 먼저 처리되므로 따로 센다).
+            const bool bRouterKind  = message._size > 0 && NetMessageRange::isRouterKind( pData[0] );
+            const bool bCountRouter = bRouterKind && role == NetPeerRole::Server;
+            if ( bCountRouter && countOverLimit( message._connectionID, pData[0], message._channel ) )
+            {
+                refuseOverLimit( peers, message._connectionID, pData[0], message._channel );
+                continue;
+            }
             if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWireVersionKind )
             {
                 receiveWireVersions( peers, message._connectionID, pData, message._size );

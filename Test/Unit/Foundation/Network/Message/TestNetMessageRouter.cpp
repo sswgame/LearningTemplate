@@ -1195,6 +1195,34 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
 }
 
 /**
+ * @brief [NetMessageRouterTest] 라우터가 스스로 읽는 알림(전달 실패)도 poll 당 상한으로 센다 — 신뢰로 넘기면 끊고, 비신뢰로 넘기면 버린다
+ * @details 고치기 전에는 라우터 종류를 처리기 종류의 상한보다 먼저 읽어 셈이 없었다. 몇 개를 보내든 끊기지도 버려지지도 않아 `_listDisconnected` 가 빈다.
+ */
+SW_TEST_CASE( NetMessageRouterTest, RouterNoticesHaveAPerPollLimit )
+{
+    test::FakeNetPeers peers( NetPeerRole::Server );
+    peers.connect( 0 );
+    peers.connect( 1 );
+    NetMessageRouter router;
+    NetMessageWriter writer;
+    BitWriter&       body = writer.begin( NetMessageRange::kRouterDeliveryFailedKind );
+    body.writeBits( NetMessageRange::kGame, 8 ); // 전하지 못한 종류
+    body.writeBits( 0, 2 );                      // 까닭
+    body.writeVarUint( 1u );                     // 보류 열쇠
+    const int32 size = static_cast<int32>( writer.getByteCount() );
+    for ( uint32 index = 0; index < NetMessageRouter::kMissingHandlerMaxPerPoll + 1; ++index )
+    {
+        peers.receive( 0, NetChannelKind::Unreliable, writer.getBytes().data(), size );
+        peers.receive( 1, NetChannelKind::ReliableOrdered, writer.getBytes().data(), size );
+    }
+    SW_EXPECT_LOG( "Net.RouterRequestLimit" );
+    (void)router.poll( peers );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );
+    SW_EXPECT_EQUAL( 1, peers._listDisconnected[0] );
+    SW_EXPECT_EQUAL( uint64{ 2 }, router.getOverLimitCount().get() ); // 연결 0 의 넘친 비신뢰 하나 + 연결 1 의 넘친 신뢰 하나
+}
+
+/**
  * @brief [NetMessageRouterTest] 알림 안에서 구독을 풀어도 남은 처리기는 한 번씩 받고, 풀린 처리기는 받지 않는다(`MulticastDelegate::broadcast` 와 같은 규칙)
  * @details 인덱스로 돌던 때는 앞 처리기가 자기 구독을 풀면 한 칸씩 당겨져 바로 뒤 처리기를 건너뛰고, 그 뒤 처리기가 푼 처리기를 불렀다.
  */
