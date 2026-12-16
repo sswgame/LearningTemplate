@@ -145,15 +145,20 @@ def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: st
         USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": make_service_user_text(),
         FOLDER_FRAGMENT_ROOT / f"swserver-{game}.conf": make_writable_folder_text(game),
     }
+    install_arcname = str((INSTALL_ROOT / game).relative_to("/"))
+    executable_arcname = f"{install_arcname}/{SERVER_EXECUTABLE}"
     with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
         with tarfile.open(out_path, "w:gz") as archive:
             def set_mode(info: tarfile.TarInfo) -> tarfile.TarInfo:
+                # 호스트 파일의 모드를 옮기지 않는다. Windows 에서 묶으면 0777 · 0666 이라 `tar -xzf … -C /` 가 /opt · /etc 에 누구나 쓰는 파일을 둔다.
                 info.uid = info.gid = 0
                 info.uname = info.gname = "root"
-                if info.name.endswith(f"/{SERVER_EXECUTABLE}"):
+                if info.isdir():
                     info.mode = 0o755
+                elif info.isfile():
+                    info.mode = 0o755 if info.name == executable_arcname else 0o644
                 return info
-            archive.add(package_dir, arcname=str((INSTALL_ROOT / game).relative_to("/")), filter=set_mode)
+            archive.add(package_dir, arcname=install_arcname, filter=set_mode)
             archive.add(config_path, arcname=str((CONFIG_ROOT / f"{game}.json").relative_to("/")), filter=set_mode)
             for index, (path, text) in enumerate(map_text.items()):
                 text_file = Path(folder) / str(index)
@@ -192,6 +197,6 @@ class ServerImageCommand(Command):
         parser.add_argument("--image", help="docker 이미지 태그 — 주면 deploy/docker/Dockerfile 로 이미지도 짓는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        out_path = make_server_image(args.package, args.config, GAME_NAME, Path("Saved") / "ServerImages", args.image)
+        out_path = make_server_image(args.package, args.config, GAME_NAME, context.root / "Saved" / "ServerImages", args.image)
         print(f"[server-image] OK: {out_path}")
         return ExitCode.PASSED

@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -111,12 +112,17 @@ def find_required_extensions(integration_root: Path) -> list[Path] | None:
     extensions_root = Path.home() / ".vscode" / "extensions"
     list_found: list[Path] = []
     for prefix in json.loads(list_file.read_text(encoding="utf-8")):
-        list_match = sorted(path for path in extensions_root.iterdir() if path.is_dir() and path.name.startswith(prefix)) if extensions_root.is_dir() else []
+        list_match = [path for path in extensions_root.iterdir() if path.is_dir() and path.name.startswith(prefix)] if extensions_root.is_dir() else []
         if not list_match:
             print(f"[integration] {prefix}* 가 ~/.vscode/extensions 에 없어 돌 수 없다", file=sys.stderr)
             return None
-        list_found.append(list_match[-1])
+        list_found.append(max(list_match, key=lambda path: make_version_key(path.name[len(prefix):])))
     return list_found
+
+
+def make_version_key(version_text: str) -> tuple[int, ...]:
+    """폴더 이름의 판 글(`1.10.0` · `1.9.2-win32-x64`)을 숫자 튜플로 — 글자 순이면 1.9 가 1.10 보다 높다."""
+    return tuple(int(number) for number in re.findall(r"\d+", version_text))
 
 
 def run_host_test(code_path: Path, extension_root: Path) -> bool:
@@ -218,12 +224,19 @@ def get_package_path(extension_root: Path) -> Path:
     return extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
 
 
+def make_content_types(extension_root: Path, list_file: list[Path]) -> str:
+    """`[Content_Types].xml` 의 항목들. 확장자로 정하는 `Default` 는 빈 확장자를 받지 않아(OPC) 확장자 없는 파일(`LICENSE`)은 파일마다 `Override` 를 둔다."""
+    set_suffix = {".vsixmanifest", ".json"} | {path.suffix.lower() for path in list_file if path.suffix}
+    content_types = "".join(f'<Default Extension="{suffix}" ContentType="{MAP_CONTENT_TYPE.get(suffix, "application/octet-stream")}"/>' for suffix in sorted(set_suffix))
+    return content_types + "".join(f'<Override PartName="/extension/{escape(path.relative_to(extension_root).as_posix())}" ContentType="application/octet-stream"/>'
+                                   for path in list_file if not path.suffix)
+
+
 def write_package(extension_root: Path) -> Path:
     """`dist/<name>-<version>.vsix` 를 쓴다."""
     package_json = read_package_json(extension_root)
     list_file = collect_package_files(extension_root, package_json)
-    set_suffix = {".vsixmanifest", ".json"} | {path.suffix.lower() for path in list_file}
-    content_types = "".join(f'<Default Extension="{suffix}" ContentType="{MAP_CONTENT_TYPE.get(suffix, "application/octet-stream")}"/>' for suffix in sorted(set_suffix))
+    content_types = make_content_types(extension_root, list_file)
     output = get_package_path(extension_root)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -257,6 +270,11 @@ class VscodeExtensionCommand(Command):
         parser.add_argument("--skip-tests", action="store_true", help="package: 단위 테스트를 먼저 돌지 않는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        # 테스트를 건너뛴 패키징은 VS Code 를 띄우지 않으므로 찾지 않는다(VS Code 가 없는 기계에서도 VSIX 를 쓴다).
+        if args.mode == "package" and args.skip_tests:
+            for extension in args.extension:
+                write_package((context.root / extension).resolve())
+            return ExitCode.PASSED
         code_path = find_code_executable(args.code)
         list_passed = [self.run_one(args, code_path, (context.root / extension).resolve()) for extension in args.extension]
         return ExitCode.PASSED if all(list_passed) else ExitCode.FAILURE
@@ -265,7 +283,7 @@ class VscodeExtensionCommand(Command):
         if args.mode == "test":
             return run_unit_tests(code_path, extension_root) and (not args.integration or run_host_test(code_path, extension_root))
         if args.mode == "package":
-            if not args.skip_tests and not run_unit_tests(code_path, extension_root):
+            if not run_unit_tests(code_path, extension_root):
                 print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
                 return False
             write_package(extension_root)

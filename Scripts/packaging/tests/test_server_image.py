@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tarfile
 import tempfile
@@ -44,6 +45,27 @@ class ServerImageTest(unittest.TestCase):
             raise AssertionError("빠진 칸은 멈춘다")
         except ServerImageError:
             pass
+
+    def test_archive_modes_do_not_follow_the_host(self) -> None:
+        """묶음의 모드는 폴더 0755 · 파일 0644 · 설치 폴더 맨 위 Server 0755 다. 호스트가 누구나 쓰게 둔 파일(Windows 0666)의 모드를 옮기지 않는다."""
+        with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
+            package_dir = Path(folder) / "package"
+            (package_dir / "tools").mkdir(parents=True)
+            for path in (package_dir / SERVER_EXECUTABLE, package_dir / "libEngine.so", package_dir / "tools" / SERVER_EXECUTABLE):
+                path.write_bytes(b"")
+                os.chmod(path, 0o666)
+            os.chmod(package_dir / "tools", 0o777)
+            config_path = Path(folder) / "server.json"
+            config_path.write_text("{}", encoding="utf-8")
+            archive_path = Path(folder) / "out.tar.gz"
+            write_archive(archive_path, package_dir, config_path, "Arena", make_unit_text("Arena", 60))
+            with tarfile.open(archive_path) as archive:
+                modes = {member.name: member.mode for member in archive.getmembers()}
+        self.assertEqual(modes["opt/swserver/Arena/Server"], 0o755)
+        self.assertEqual(modes["opt/swserver/Arena/libEngine.so"], 0o644)
+        self.assertEqual(modes["opt/swserver/Arena/tools/Server"], 0o644, "실행 파일은 설치 폴더 맨 위 Server 하나다")
+        self.assertEqual(modes["opt/swserver/Arena/tools"], 0o755)
+        self.assertEqual(modes["etc/swserver/Arena.json"], 0o644)
 
     def test_game_name_is_checked(self) -> None:
         self.assertEqual(require_game_name("Arena_2-x"), "Arena_2-x")

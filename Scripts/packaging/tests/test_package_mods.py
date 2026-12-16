@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from packaging.build_package import PackageError, MOD_EXPORT_FOLDER, select_staged_mods  # noqa: E402
+from packaging.build_package import PackageError, PackageRequest, MOD_EXPORT_FOLDER, select_staged_mods, stage_package  # noqa: E402
 
 
 class PackageModsTest(unittest.TestCase):
@@ -34,6 +34,22 @@ class PackageModsTest(unittest.TestCase):
             with self.assertRaises(PackageError) as context:
                 select_staged_mods(Path(folder), ["demo_lantern"])
             self.assertIn("mod.pack demo_lantern", str(context.exception))
+
+    def test_failed_checks_keep_the_previous_package(self) -> None:
+        """틀린 모드 id · 빠진 서버 설정은 옛 스테이징 폴더를 지우기 전에 멈춘다(지운 뒤 멈추면 앞 패키지도 잃는다)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bin_dir = root / "Bin"
+            bin_dir.mkdir()
+            staging_dir = root / "Out" / "Game-Server"
+            staging_dir.mkdir(parents=True)
+            kept = staging_dir / "previous.txt"
+            kept.write_text("앞 패키지", encoding="utf-8")
+            for request in (PackageRequest(target="Server", rhi="", output_root=root / "Out"),
+                            PackageRequest(target="Client", rhi="", output_root=root / "Out", list_mod_id=["../escape"])):
+                with self.subTest(target=request.target), self.assertRaises(PackageError):
+                    stage_package(request, root, bin_dir, staging_dir)
+                self.assertTrue(kept.is_file())
 
     def test_bad_id_fails_before_touching_paths(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
