@@ -9,7 +9,6 @@
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -418,15 +417,17 @@ namespace sw::editor
              */
             static DevCommandResult runScaleScene( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager   = editor::getActiveObjectManager();
-                uint64             count      = 0;
-                const bool         bCountRead = pManager != nullptr && StringUtil::parseUint64( listArgument[0], count ) && count != 0;
-                if ( bCountRead == false )
-                    return DevCommandFailure::make( "usage: editor.undoScaleScene <count> (needs an edited scene)" );
+                // 수는 공용 개수 읽기가 상한까지 본다. 상한 없이 받으면 큰 수 하나가 그만큼 오브젝트를 만들고 목록을 예약한다.
+                uint32 count = 0;
+                if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], count ) == false || count == 0 )
+                    return DevCommandFailure::invalidArguments();
+                GameObjectManager* pManager = editor::getActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::make( "no edited scene" );
                 const hashed_string name( "UndoScale" );
                 vector<GameObject*> listObject;
                 listObject.reserve( static_cast<size_t>( count ) );
-                for ( uint64 index = 0; index < count; ++index )
+                for ( uint32 index = 0; index < count; ++index )
                 {
                     GameObject* pObject = pManager->createGameObject( name );
                     if ( pObject != nullptr && pObject->addComponent<SceneComponent>() != nullptr )
