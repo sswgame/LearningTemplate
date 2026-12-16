@@ -485,6 +485,19 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
     SW_EXPECT_TRUE_MSG( overlappedWrite >= kMinOverlappedWrite, "쓰기가 읽기와 거의 겹치지 않았다 — 아무것도 테스트하지 않은 것이다" );
 }
 
+/** @brief [GlobalVariableTest] `GlobalString` 의 세대는 값을 쓸 때마다 오른다 — 사본을 캐시한 쪽이 글 대신 세대만 견준다 */
+SW_TEST_CASE( GlobalVariableTest, GlobalStringGenerationRisesOnEveryWrite )
+{
+    sw::GlobalString value( "a" );
+    const uint32     first = value.getGeneration();
+    value.set( "b" );
+    const uint32 afterChange = value.getGeneration();
+    SW_EXPECT_TRUE( afterChange != first );
+    value.set( "b" ); // 같은 글이라도 쓰기는 쓰기다 — 캐시가 다시 읽을 뿐 틀리지 않는다
+    SW_EXPECT_TRUE( value.getGeneration() != afterChange );
+    SW_EXPECT_EQUAL( sw::string( "b" ), value.get() );
+}
+
 /**
  * @brief `findVariable` 이 준 포인터는 다른 변수를 등록·해제해도 살아 있다
  * @details 패널은 이름을 훑어 포인터를 모아 두었다가 한 번에 그린다 — 헤더가 권하는 사용법이다.

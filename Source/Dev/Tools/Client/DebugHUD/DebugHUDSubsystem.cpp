@@ -357,13 +357,13 @@ namespace sw
                 , _writer{ DevSceneIterationAccess::getKey() }
                 , _listView{}
                 , _listShownScratch{}
-                , _seenState{}
                 , _seenRevision{ constant::invalid_index::kUint64 }
                 , _panel{ std::move( panel ) }
                 , _column{ std::move( column ) }
                 , _sinceRefresh{ DebugHUDInternal::kRefreshInterval }
                 , _seenOpacity{ -1.0f }
                 , _seenCorner{ constant::invalid_index::kInt32 }
+                , _seenStateGeneration{ 0 }
                 , _seenDrawMode{ 0 }
             {
             }
@@ -400,16 +400,16 @@ namespace sw
                 _writer.recordFrameSeconds( deltaSeconds );
                 applyPlacement();
                 _sinceRefresh += Duration::fromSeconds( deltaSeconds );
-                const DebugHUDRegistrySubsystem& registry     = engine::getSubsystem<DebugHUDRegistrySubsystem>();
-                const uint8                      drawMode     = readDrawMode();
-                string                           sectionState = gv_debugHUDSections.get();
-                const bool                       bListChanged = registry.getRevision() != _seenRevision || sectionState != _seenState || drawMode != _seenDrawMode;
+                const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const uint8                      drawMode        = readDrawMode();
+                const uint32                     stateGeneration = gv_debugHUDSections.getGeneration(); // 글 사본은 바뀐 때만 — 섹션 판정(`isSectionShown`)이 읽는다
+                const bool                       bListChanged    = registry.getRevision() != _seenRevision || stateGeneration != _seenStateGeneration || drawMode != _seenDrawMode;
                 if ( bListChanged == false && _sinceRefresh < DebugHUDInternal::kRefreshInterval )
                     return;
-                _sinceRefresh = Duration::zero();
-                _seenRevision = registry.getRevision();
-                _seenState    = std::move( sectionState );
-                _seenDrawMode = drawMode;
+                _sinceRefresh        = Duration::zero();
+                _seenRevision        = registry.getRevision();
+                _seenStateGeneration = stateGeneration;
+                _seenDrawMode        = drawMode;
                 refreshSections();
             }
 
@@ -579,14 +579,14 @@ namespace sw
             DebugHUDSectionWriter                      _writer;
             vector<SectionView>                        _listView;
             vector<const DebugHUDSectionRegistration*> _listShownScratch; ///< 이번 갱신에서 켜진 섹션입니다(호출 안에서만 쓰며, 모듈이 언로드되면 빠집니다).
-            string                                     _seenState;        ///< 마지막으로 본 `gv_debugHUDSections`
             uint64                                     _seenRevision;     ///< 마지막으로 본 레지스트리 버전입니다.
             WidgetID                                   _panel;
             WidgetID                                   _column;
             Duration                                   _sinceRefresh;
             float32                                    _seenOpacity;
             int32                                      _seenCorner;
-            uint8                                      _seenDrawMode; ///< 마지막으로 본 `readDrawMode`
+            uint32                                     _seenStateGeneration; ///< 마지막으로 본 `gv_debugHUDSections` 의 세대
+            uint8                                      _seenDrawMode;        ///< 마지막으로 본 `readDrawMode`
         };
 
         /**
@@ -701,11 +701,11 @@ namespace sw
         , _toggleAction{ kToggleActionName }
         , _screen{}
         , _window{}
-        , _seenSectionState{}
         , _seenSectionRevision{ ~uint64{ 0 } }
         , _listShownSection{}
         , _listHiddenSection{}
         , _profilerRequest{}
+        , _seenSectionStateGeneration{ 0 }
         , _bSectionsNeedProfiler{ SW_FALSE }
         , _bRunVisibilityRead{ SW_FALSE }
         , _bOffScreenRun{ SW_FALSE }
@@ -948,10 +948,10 @@ namespace sw
     {
         // HUD 가 떠 있으면 프레임마다 온다. 섹션 목록 복사(할당)는 레지스트리 판 번호나 켜짐 글이 바뀐 프레임에만 한다.
         // 잠금 안에서 콜백을 부르는 순회는 섹션 쪽이 레지스트리를 다시 부르면 교착하므로 쓰지 않는다.
-        const DebugHUDRegistrySubsystem& registry     = engine::getSubsystem<DebugHUDRegistrySubsystem>();
-        const uint64                     revision     = registry.getRevision();
-        string                           sectionState = gv_debugHUDSections.get();
-        if ( revision == _seenSectionRevision && sectionState == _seenSectionState )
+        const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+        const uint64                     revision        = registry.getRevision();
+        const uint32                     stateGeneration = gv_debugHUDSections.getGeneration();
+        if ( revision == _seenSectionRevision && stateGeneration == _seenSectionStateGeneration )
             return;
         _listShownSection.clear();
         _listHiddenSection.clear();
@@ -970,9 +970,9 @@ namespace sw
                 _listHiddenSection.push_back( pRegistration );
             }
         }
-        _bSectionsNeedProfiler = bNeedsProfiler ? SW_TRUE : SW_FALSE;
-        _seenSectionRevision   = revision;
-        _seenSectionState      = std::move( sectionState );
+        _bSectionsNeedProfiler      = bNeedsProfiler ? SW_TRUE : SW_FALSE;
+        _seenSectionRevision        = revision;
+        _seenSectionStateGeneration = stateGeneration;
     }
 
     void DebugHUDSubsystem::drawSections()

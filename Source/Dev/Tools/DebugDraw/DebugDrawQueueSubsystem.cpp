@@ -20,9 +20,58 @@ namespace sw
             /** @brief 이보다 짧은 축 · 선은 0 으로 봅니다. */
             static constexpr float32 kDegenerateLength = 1e-6f;
 
+            /** @brief 구를 그리는 단위 원의 꼭짓점입니다(`kSphereCircleSegmentCount` 칸 + 닫는 점). 한 번 풀어 모든 구 · 축이 같이 읽는다. */
+            struct UnitCircle
+            {
+                float32 _arrCos[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
+                float32 _arrSin[DebugDrawQueueSubsystem::kSphereCircleSegmentCount + 1];
+            };
+
+            static UnitCircle makeUnitCircle()
+            {
+                constexpr float32 kStep = ( MathUtil::kPi * 2.0f ) / static_cast<float32>( DebugDrawQueueSubsystem::kSphereCircleSegmentCount );
+                UnitCircle        circle{};
+                for ( uint32 index = 0; index <= DebugDrawQueueSubsystem::kSphereCircleSegmentCount; ++index )
+                {
+                    circle._arrCos[index] = MathUtil::cos( kStep * static_cast<float32>( index ) );
+                    circle._arrSin[index] = MathUtil::sin( kStep * static_cast<float32>( index ) );
+                }
+                return circle;
+            }
+
+            /**
+             * @brief 멈춘 프레임(델타 0)에 한 프레임짜리(남은 시간 0)를 새로 넣은 카테고리는, 앞 프레임에서 남겨 둔 그 카테고리의 한 프레임짜리를 뺍니다.
+             * @details 멈춘 동안에도 도는 그리기(디버그 HUD 섹션)가 프레임마다 다시 넣으면 남겨 둔 것과 쌓여 큐가 끝없이 자랐다. 멈춘 그리기(씬 틱)의 카테고리는 새로 넣지 않으니
+             *          마지막 프레임의 도형이 그대로 남는다. @p carriedCount 는 앞 `endFrame` 이 남긴 항목 수다(그 뒤가 이번 프레임에 넣은 것).
+             */
+            template <typename T>
+            static void dropRefreshedOneFrameItems( vector<T>& inoutList, size_t carriedCount )
+            {
+                unordered_set<hashed_string> uniqueRefreshed;
+                for ( size_t index = carriedCount; index < inoutList.size(); ++index )
+                {
+                    if ( inoutList[index]._lifetime.isActive() == false )
+                        uniqueRefreshed.insert( inoutList[index]._category );
+                }
+                if ( uniqueRefreshed.empty() )
+                    return;
+                size_t keepCount = 0;
+                for ( size_t index = 0; index < inoutList.size(); ++index )
+                {
+                    T&         item        = inoutList[index];
+                    const bool bSuperseded = index < carriedCount && item._lifetime.isActive() == false && uniqueRefreshed.count( item._category ) != 0;
+                    if ( bSuperseded )
+                        continue;
+                    if ( keepCount != index )
+                        inoutList[keepCount] = std::move( item );
+                    ++keepCount;
+                }
+                inoutList.resize( keepCount );
+            }
+
             /**
              * @brief 남은 시간을 흘려 끝난 것을 뺍니다. 지속 시간 0 인 것은 한 번 보인 뒤 빠집니다.
-             * @details 델타가 0 이면(일시정지) 아무것도 빼지 않습니다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 그대로 본다.
+             * @details 델타가 0 이면(일시정지) 아무것도 빼지 않습니다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 그대로 본다(다시 넣은 카테고리는 `dropRefreshedOneFrameItems` 가 앞서 뺐다).
              */
             template <typename T>
             static void age( vector<T>& inoutList, GameSeconds deltaTime )
@@ -82,6 +131,9 @@ namespace sw
         , _listVisibleSphere{}
         , _listVisibleText{}
         , _setCategory{}
+        , _carriedLineCount{ 0 }
+        , _carriedSphereCount{ 0 }
+        , _carriedTextCount{ 0 }
     {
     }
 
@@ -94,6 +146,9 @@ namespace sw
         _listVisibleLine.clear();
         _listVisibleSphere.clear();
         _listVisibleText.clear();
+        _carriedLineCount   = 0;
+        _carriedSphereCount = 0;
+        _carriedTextCount   = 0;
     }
 
     void DebugDrawQueueSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
@@ -110,7 +165,14 @@ namespace sw
 
     void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
     {
+        using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex> lock{ _mutex };
+        if ( deltaTime <= GameSeconds{} )
+        {
+            Internal::dropRefreshedOneFrameItems( _listLine, _carriedLineCount );
+            Internal::dropRefreshedOneFrameItems( _listSphere, _carriedSphereCount );
+            Internal::dropRefreshedOneFrameItems( _listText, _carriedTextCount );
+        }
 
         _listVisibleLine.clear();
         for ( const DebugLine& line : _listLine )
@@ -131,9 +193,12 @@ namespace sw
                 _listVisibleText.push_back( text );
         }
 
-        DebugDrawQueueSubsystemInternal::age( _listLine, deltaTime );
-        DebugDrawQueueSubsystemInternal::age( _listSphere, deltaTime );
-        DebugDrawQueueSubsystemInternal::age( _listText, deltaTime );
+        Internal::age( _listLine, deltaTime );
+        Internal::age( _listSphere, deltaTime );
+        Internal::age( _listText, deltaTime );
+        _carriedLineCount   = _listLine.size();
+        _carriedSphereCount = _listSphere.size();
+        _carriedTextCount   = _listText.size();
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -333,18 +398,20 @@ namespace sw
         outListLine.insert( outListLine.end(), _listVisibleLine.begin(), _listVisibleLine.end() );
 
         // 구는 축마다 대원 하나씩 — 어느 방향에서 봐도 윤곽이 보인다. 2D 뷰는 XY 원 하나다.
-        constexpr float32 kStep       = ( MathUtil::kPi * 2.0f ) / static_cast<float32>( kSphereCircleSegmentCount );
-        const uint32      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
+        if ( _listVisibleSphere.empty() )
+            return;
+        const DebugDrawQueueSubsystemInternal::UnitCircle circle      = DebugDrawQueueSubsystemInternal::makeUnitCircle(); // 부를 때 한 번(구 · 축 · 선분마다가 아니다)
+        const uint32                                      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
         for ( const DebugSphere& sphere : _listVisibleSphere )
         {
             for ( uint32 axisIndex = 0; axisIndex < circleCount; ++axisIndex )
             {
                 for ( uint32 segmentIndex = 0; segmentIndex < kSphereCircleSegmentCount; ++segmentIndex )
                 {
-                    const float32 cosA = MathUtil::cos( kStep * static_cast<float32>( segmentIndex ) ) * sphere._radius;
-                    const float32 sinA = MathUtil::sin( kStep * static_cast<float32>( segmentIndex ) ) * sphere._radius;
-                    const float32 cosB = MathUtil::cos( kStep * static_cast<float32>( segmentIndex + 1 ) ) * sphere._radius;
-                    const float32 sinB = MathUtil::sin( kStep * static_cast<float32>( segmentIndex + 1 ) ) * sphere._radius;
+                    const float32 cosA = circle._arrCos[segmentIndex] * sphere._radius;
+                    const float32 sinA = circle._arrSin[segmentIndex] * sphere._radius;
+                    const float32 cosB = circle._arrCos[segmentIndex + 1] * sphere._radius;
+                    const float32 sinB = circle._arrSin[segmentIndex + 1] * sphere._radius;
                     float3        offsetA{};
                     float3        offsetB{};
                     if ( axisIndex == 0 )

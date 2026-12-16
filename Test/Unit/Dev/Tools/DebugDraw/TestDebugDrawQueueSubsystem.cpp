@@ -73,6 +73,26 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
 }
 
 /**
+ * @brief [DebugDrawQueueSubsystemTest] 멈춘 동안 한 카테고리에 한 프레임짜리를 프레임마다 다시 넣어도 쌓이지 않고, 다시 넣지 않는 카테고리는 마지막 것이 남는다
+ * @details 변이: 멈춘 프레임에 아무것도 빼지 않으면 멈춘 동안에도 도는 그리기(디버그 HUD 섹션)가 넣은 도형이 프레임 수만큼 쌓인다.
+ */
+SW_TEST_CASE( DebugDrawQueueSubsystemTest, PausedRedrawsReplaceOneFrameItems )
+{
+    DebugDrawQueueSubsystem queue;
+    queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Frozen" );
+    for ( uint32 frameIndex = 0; frameIndex < 5; ++frameIndex )
+    {
+        queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::zero(), "HUD" );
+        queue.drawSphere( float3{}, 1.0f, kWhite, Duration::zero(), "HUD" );
+        queue.drawText( float3{}, "hp", kWhite, Duration::zero(), "HUD" );
+        queue.endFrame( GameSeconds{} );
+        SW_EXPECT_EQUAL( size_t( 2 ), queue.getVisibleLines().size() ); // 멈춘 "Frozen" 하나와 이번 프레임의 "HUD" 하나
+        SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
+        SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleTexts().size() );
+    }
+}
+
+/**
  * @brief [DebugDrawQueueSubsystemTest] 끈 카테고리는 보이는 목록에서 빠지고, 빈 카테고리는 Default 다
  */
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )

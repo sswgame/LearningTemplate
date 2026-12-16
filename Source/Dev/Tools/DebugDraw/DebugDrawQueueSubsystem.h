@@ -103,7 +103,7 @@ namespace sw
         void clear();
         /**
          * @brief 이번 프레임에 넣은 것과 아직 남은 것을 보이는 목록으로 확정하고, 시간을 흘려 끝난 것을 뺍니다. 프레임마다 한 번 부릅니다.
-         * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 아무것도 빼지 않습니다.
+         * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 시간이 흐르지 않아 남은 것을 빼지 않습니다. 다만 이번 프레임에 한 프레임짜리를 다시 넣은 카테고리는 앞 프레임의 한 프레임짜리를 바꿔 낀다.
          */
         void endFrame( GameSeconds deltaTime );
 
@@ -216,6 +216,9 @@ namespace sw
         vector<DebugSphere>                       _listVisibleSphere;
         vector<DebugText>                         _listVisibleText;
         unordered_set<hashed_string> _setCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
+        size_t _carriedLineCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)
+        size_t _carriedSphereCount                SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 구 수
+        size_t _carriedTextCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
         /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
         ToolState<unordered_set<hashed_string>> _setDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
         EngineView                                                   _engineView{ *this };

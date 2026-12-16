@@ -121,6 +121,7 @@ namespace sw
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
         GlobalString( const utf8* pValue ) // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
             : _value( pValue )
+            , _generation{ 0 }
         {
         }
         /** @brief 복사를 금지합니다(변수는 등록 주소로 찾는다). */
@@ -142,9 +143,13 @@ namespace sw
             {
                 UniqueLock<shared_mutex> lock{ _mutex };
                 _value.swap( newValue );
+                _generation.fetch_add( 1, std::memory_order_release );
             }
             Memory::secureZero( newValue.data(), newValue.size() ); // 옛 값이 비밀(`GlobalSecret`)일 수 있다 — 버퍼를 놓기 전에 지운다
         }
+
+        /** @brief 값을 바꿀 때마다 오르는 세대입니다. 사본을 캐시한 쪽(프레임마다 보는 HUD)은 이것만 견주고 바뀐 때만 `get` 한다. */
+        [[nodiscard]] uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
         /** @brief 값이 비었으면 true 입니다. 사본을 만들지 않는다(비밀 변수가 값이 있는지만 볼 때). */
         [[nodiscard]] bool isEmpty() const
@@ -166,11 +171,13 @@ namespace sw
             UniqueLock<shared_mutex> lock{ _mutex };
             Memory::secureZero( _value.data(), _value.size() );
             _value.clear();
+            _generation.fetch_add( 1, std::memory_order_release );
         }
 
     private:
         mutable shared_mutex _mutex;
         string _value        SW_GUARDED_BY( _mutex );
+        atomic<uint32>       _generation; ///< `set` · `secureZero` 마다 하나 오른다(처음 0)
     };
 
     /** @brief 문자열 변수입니다. */
