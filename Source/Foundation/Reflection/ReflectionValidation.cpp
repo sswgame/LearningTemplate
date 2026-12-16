@@ -247,6 +247,7 @@ namespace sw
         , _typeName{}
         , _propertyName{}
         , _sourceID{ 0 }
+        , _componentID{ 0 }
     {
     }
 
@@ -332,6 +333,7 @@ namespace sw
     {
         _sourceID    = sourceID;
         _sourceLabel = string( sourceLabel );
+        _componentID = 0;
     }
 
     void ValidationContext::setScope( const hashed_string& typeName, const hashed_string& propertyName )
@@ -356,6 +358,7 @@ namespace sw
         issue._typeName     = _typeName;
         issue._propertyName = _propertyName;
         issue._sourceID     = _sourceID;
+        issue._componentID  = _componentID;
         issue._line         = line;
         issue._pLogID       = pLogID;
         issue._severity     = severity;

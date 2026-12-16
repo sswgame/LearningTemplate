@@ -50,6 +50,7 @@ namespace sw
         hashed_string          _typeName;     ///< 검증 함수가 속한 타입(FQN)
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
+        uint64                 _componentID{ 0 };              ///< 출처 오브젝트 안에서 검증한 컴포넌트의 id(0 은 컴포넌트가 아님). 같은 타입 컴포넌트가 여럿이어도 고침이 그 컴포넌트에 간다
         uint32                 _line{ 0 };                     ///< 출처 안의 줄(1 부터, 0 은 모름). `report` 가 `출처:줄:` 로 낸다
         const utf8*            _pLogID{ nullptr };             ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
         LogLevel               _severity{ LogLevel::Warning }; ///< `addError` 는 Error, `addWarning` 은 Warning 만 적는다(`report` 가 이 수준으로 로그를 낸다)
@@ -59,7 +60,7 @@ namespace sw
         {
             const bool bSameLogID = _pLogID == other._pLogID || ( _pLogID != nullptr && other._pLogID != nullptr && string_view{ _pLogID } == string_view{ other._pLogID } );
             return bSameLogID && _fix == other._fix && _message == other._message && _sourceLabel == other._sourceLabel && _typeName == other._typeName &&
-                   _propertyName == other._propertyName && _sourceID == other._sourceID && _line == other._line && _severity == other._severity;
+                   _propertyName == other._propertyName && _sourceID == other._sourceID && _componentID == other._componentID && _line == other._line && _severity == other._severity;
         }
         bool operator!=( const ValidationIssue& other ) const { return ( *this == other ) == false; }
     };
@@ -151,8 +152,10 @@ namespace sw
         /** @brief 오류가 없으면 빈 값, 있으면 `InvalidArgument` 오류 값입니다. 오류 글(`detail`)은 출처 이름과 결과 글(`joinMessages`)이다. */
         [[nodiscard]] expected<void> toExpected() const;
 
-        /** @brief 결과에 붙일 출처(오브젝트)입니다. */
+        /** @brief 결과에 붙일 출처(오브젝트)입니다. 컴포넌트 id 는 비운다(`setSourceComponent`). */
         void setSource( uint64 sourceID, string_view sourceLabel );
+        /** @brief 출처 오브젝트 안에서 지금 검증하는 컴포넌트의 id 입니다(0 은 컴포넌트가 아님). 결과가 이 id 를 들어 고침이 같은 타입의 다른 컴포넌트에 가지 않는다. */
+        void setSourceComponent( uint64 componentID ) { _componentID = componentID; }
         /** @brief 지금 돌리는 검증 함수의 타입 · 프로퍼티입니다(`ReflectionValidation` 이 부른다). */
         void setScope( const hashed_string& typeName, const hashed_string& propertyName );
 
@@ -172,6 +175,7 @@ namespace sw
         hashed_string           _typeName;
         hashed_string           _propertyName;
         uint64                  _sourceID;
+        uint64                  _componentID;
     };
 } // namespace sw
 

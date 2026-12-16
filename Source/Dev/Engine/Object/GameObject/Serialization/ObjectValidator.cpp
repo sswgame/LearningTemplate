@@ -68,6 +68,7 @@ namespace sw
                     const TypeInfo* pType = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? pComp->getTypeInfo() : nullptr;
                     if ( pType == nullptr )
                         continue;
+                    context.setSourceComponent( pComp->getComponentID() ); // 같은 타입 컴포넌트가 둘이면 맵 검사 고침이 첫째에 갔다
                     issueCount += ObjectValidatorInternal::forEachEmptyRequiredName( *pType, pComp, [&context, pType]( const PropertyInfo& prop )
                     {
                         context.setScope( pType->_name, prop._name );
@@ -77,6 +78,7 @@ namespace sw
                         continue;
                     issueCount += ReflectionValidation::validateObject( *pType, pComp, context );
                 }
+                context.setSourceComponent( 0 ); // 부르는 쪽이 이어 적는 결과가 마지막 컴포넌트에 붙지 않게
                 return issueCount;
             }
 

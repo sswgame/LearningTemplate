@@ -44,12 +44,12 @@ namespace sw::editor
         /**
          * @struct MapCheckFixCommands
          * @brief 검증 결과의 고침을 컴포넌트 프로퍼티에 입힙니다. 고침은 검증 함수가 데이터로 적은 것이고(`ValidationContext::addErrorWithFix`), 여기서는 그 값을 쓰기만 한다.
-         * @details 대상은 결과의 출처 오브젝트(`_sourceID`)에서 타입(`_typeName`)이 같은 컴포넌트다. 여러 고침은 트랜잭션 하나라 되돌리기 한 번에 모두 돌아간다
+         * @details 대상은 결과의 출처 오브젝트(`_sourceID`)의 그 컴포넌트(`_componentID`, 타입 `_typeName` 이 같아야 한다)다. 여러 고침은 트랜잭션 하나라 되돌리기 한 번에 모두 돌아간다
          *          (언리얼 Map Check 의 일괄 수정 · Godot 구성 경고와 같은 자리). Play 중에는 고치지 않는다(씬 편집 거절).
          */
         struct MapCheckFixCommands
         {
-            /** @brief 고칠 수 있는 결과면 true 입니다(고침이 있고 출처가 있다). 그 오브젝트가 지금 씬에 있는지는 보지 않는다. */
+            /** @brief 고칠 수 있는 결과면 true 입니다(고침이 있고 출처 오브젝트 · 컴포넌트가 있다). 그 오브젝트가 지금 씬에 있는지는 보지 않는다. */
             static bool canFix( const ValidationIssue& issue );
             /**
              * @brief @p listIssue 중 고칠 수 있는 것을 모두 적용합니다. 되돌리기 한 단계(@p pUndoLabel)로 묶고, 고친 오브젝트를 다시 검증합니다.
@@ -285,24 +285,21 @@ namespace sw::editor
     {
         struct MapCheckFixCommandsInternal
         {
-            /** @brief 오브젝트에서 타입 이름이 @p typeName 인 첫 컴포넌트입니다. 없으면 nullptr 입니다. */
-            static Component* findComponent( const GameObject& object, const hashed_string& typeName )
+            /**
+             * @brief 결과 @p issue 를 낸 컴포넌트입니다. 결과가 든 컴포넌트 id 로 찾고, 그 컴포넌트가 이제 다른 타입이면(같은 id 를 다시 썼다) 없는 것으로 본다. 없으면 nullptr 입니다.
+             * @details 타입 이름으로 첫 컴포넌트를 고르면 같은 타입이 둘인 오브젝트에서 둘째의 고침이 첫째에 써졌다.
+             */
+            static Component* findComponent( const GameObject& object, const ValidationIssue& issue )
             {
-                Component* pFound = nullptr;
-                object.forEachComponent( [&pFound, &typeName]( Component* pComponent )
-                {
-                    const TypeInfo* pType     = pComponent->findCachedTypeInfo();
-                    const bool      bSameType = pType != nullptr && pType->_fullyQualifiedName == typeName;
-                    if ( pFound == nullptr && bSameType )
-                        pFound = pComponent;
-                } );
-                return pFound;
+                Component* const      pComponent = issue._componentID != 0 ? object.findComponentByID( issue._componentID ) : nullptr;
+                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->findCachedTypeInfo() : nullptr;
+                return pType != nullptr && pType->_fullyQualifiedName == issue._typeName ? pComponent : nullptr;
             }
 
             /** @brief 고침 하나를 씁니다. 쓰면 true 이고, 찾지 못했거나 쓰지 못했으면 이유를 경고하고 false 입니다. */
             static bool applyOne( GameObject& object, const ValidationIssue& issue )
             {
-                Component* pComponent = findComponent( object, issue._typeName );
+                Component* pComponent = findComponent( object, issue );
                 if ( pComponent == nullptr )
                 {
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.ComponentGone", "Fix skipped - '%#' has no %# any more", object.getName().c_str(), issue._typeName.c_str() );
@@ -328,7 +325,7 @@ namespace sw::editor
 
     bool MapCheckFixCommands::canFix( const ValidationIssue& issue )
     {
-        return issue._fix.isValid() && issue._sourceID != 0;
+        return issue._fix.isValid() && issue._sourceID != 0 && issue._componentID != 0;
     }
 
     uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel )
