@@ -3,6 +3,7 @@
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -73,7 +74,24 @@ namespace sw::editor
                 return outDef;
             }
 
-            /** @brief 의미를 봅니다 — 부품 · 텍스처 종류가 있고, 종류마다 부품마다 텍스처가 하나씩이다. */
+            /** @brief 맵 이름이 옆 폴더의 파일 이름 하나로 쓸 수 있는 글이면 true 입니다(영숫자 · `_` · `-`). 구분자 · `.` 이 들면 파일이 옆 폴더 밖이나 하위 폴더로 간다. */
+            static bool isMapFileName( string_view name )
+            {
+                if ( name.empty() )
+                    return false;
+                for ( const utf8 character : name )
+                {
+                    if ( CharUtil::isAlphaNumeric( character ) == false && CharUtil::isAnyOf( character, "_-" ) == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 의미를 봅니다 — 부품 · 텍스처 종류가 있고, 부품 이름은 겹치지 않으며, 종류마다 부품마다 텍스처가 정확히 하나씩이다.
+             * @details 맵 이름은 소문자로 바꿔 파일 이름이 된다(`makeMapTexturePath`) — 대소문자만 다른 두 맵은 한 파일에 쓰므로 소문자 기준으로 유일해야 한다.
+             *          개수만 맞추면 한 부품을 두 번 적고 다른 부품을 빠뜨린 맵을 받는다(빠진 부품은 빈 텍스처로 구워진다).
+             */
             static void validateDef( const OutfitAtlasDef& def, CharacterDataReader& reader )
             {
                 if ( def._listPart.empty() )
@@ -82,12 +100,45 @@ namespace sw::editor
                     reader.addError( "Outfit.NoMap", "OutfitAtlas needs at least one Map" );
                 if ( def._size <= 0 || def._padding < 0 )
                     reader.addError( "Outfit.SizeInvalid", "OutfitAtlas size must be positive and padding 0 or more" );
-                for ( const OutfitAtlasMapDef& map : def._listMap )
+                for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
                 {
-                    if ( map._listSource.size() != def._listPart.size() )
+                    for ( size_t otherIndex = 0; otherIndex < partIndex; ++otherIndex )
+                    {
+                        if ( def._listPart[otherIndex]._name != def._listPart[partIndex]._name )
+                            continue;
+                        fixed_string<constant::buffer::kMax256> errorText;
+                        errorText.assignFormatTruncated( "부품 '%#' 이 두 번 적혀 있습니다", def._listPart[partIndex]._name.c_str() );
+                        reader.addError( "Outfit.PartDuplicate", errorText );
+                    }
+                }
+                for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
+                {
+                    const OutfitAtlasMapDef& map = def._listMap[mapIndex];
+                    if ( isMapFileName( map._name.c_str() ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormatTruncated( "Map '%#' needs one Source per Part", map._name.c_str() );
+                        errorText.assignFormatTruncated( "맵 이름 '%#' 은 영숫자 · '_' · '-' 로만 적습니다(옆 폴더의 파일 이름이 된다)", map._name.c_str() );
+                        reader.addError( "Outfit.MapNameInvalid", errorText );
+                    }
+                    for ( size_t otherIndex = 0; otherIndex < mapIndex; ++otherIndex )
+                    {
+                        if ( StringUtil::equals( def._listMap[otherIndex]._name.c_str(), map._name.c_str(), TextCase::IgnoreCase ) == false )
+                            continue;
+                        fixed_string<constant::buffer::kMax256> errorText;
+                        errorText.assignFormatTruncated( "맵 '%#' 과 '%#' 은 소문자로 같은 파일 이름이 됩니다", def._listMap[otherIndex]._name.c_str(), map._name.c_str() );
+                        reader.addError( "Outfit.MapNameDuplicate", errorText );
+                    }
+                    for ( const OutfitAtlasPartDef& part : def._listPart )
+                    {
+                        size_t sourceCount = 0;
+                        for ( const OutfitAtlasSourceDef& source : map._listSource )
+                        {
+                            sourceCount += source._part == part._name ? 1u : 0u;
+                        }
+                        if ( sourceCount == 1 )
+                            continue;
+                        fixed_string<constant::buffer::kMax256> errorText;
+                        errorText.assignFormatTruncated( "Map '%#' needs one Source for part '%#' (has %#)", map._name.c_str(), part._name.c_str(), static_cast<uint64>( sourceCount ) );
                         reader.addError( "Outfit.MapSourceCount", errorText );
                     }
                     for ( const OutfitAtlasSourceDef& source : map._listSource )
