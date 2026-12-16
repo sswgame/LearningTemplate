@@ -132,6 +132,7 @@ namespace sw
 {
     struct EngineConfig;
     struct GameConfig;
+    struct RenderSettings;
 
     /**
      * @class ConfigSubsystem
@@ -204,7 +205,7 @@ namespace sw
         /**
          * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
          * @details 사용자 옵션 `graphics.renderQuality` 가 `gv_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
-         *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드에서만 부른다(Debug 단언).
+         *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드가 아니면 모든 구성에서 오류를 남기고 false 다(`Config.EngineConfigWrongThread`).
          *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
          * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
          */
@@ -219,7 +220,7 @@ namespace sw
 
         /**
          * @brief 파일에서 읽은 설정 중 경로(바탕 · 덮어쓰기 · 품질 단계 표 파일)가 @p changedPath 인 것을 제자리에서 다시 읽고 `onConfigReloaded` 를 알립니다.
-         * @details 설정 객체는 바꾸지 않고 값만 덮어쓴다. 기동 때 받아 둔 포인터(`Engine::_pEngineConfig`)가 그대로 유효하다. JSON 이
+         * @details 설정 객체는 바꾸지 않고 값만 덮어쓴다(엔진 설정은 `_render` 만, `overwriteEngineConfig`). 기동 때 받아 둔 포인터(`Engine::_pEngineConfig`)가 그대로 유효하다. JSON 이
          *          깨졌으면 경고를 남기고 이전 값을 그대로 둔다. 경로는 `PathText::isSameDiskPath` 로 비교한다.
          * @return 다시 읽었으면 `Reloaded`, 파일에서 읽은 설정이 아닌 경로면 `NotTracked`, 깨진 파일이면(오류를 남겼다) `Failed`
          */
@@ -268,8 +269,8 @@ namespace sw
             auto         iter = _mapConfig.find( key );
             if ( iter != _mapConfig.end() )
             {
-                waitWriteFence();
-                *static_cast<T*>( iter->second.get() ) = std::move( *newConfig );
+                if ( overwriteLoaded( *static_cast<T*>( iter->second.get() ), *newConfig ) == false )
+                    return false;
             }
             else
             {
@@ -543,8 +544,8 @@ namespace sw
                 SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# could not be read or is not valid - keeping the previous values", source._resolvedPath.c_str() );
                 return false;
             }
-            manager.waitWriteFence();
-            *pExisting = std::move( *reloaded );
+            if ( manager.overwriteLoaded( *pExisting, *reloaded ) == false )
+                return false;
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigReloaded", "Config reloaded from %#", label.c_str() );
             manager._onConfigReloaded.broadcast( T::StaticType()->_fullyQualifiedName );
             return true;
@@ -567,6 +568,34 @@ namespace sw
          * @details 첫 읽기가 끝나면 자리의 객체가 표(`_mapConfig`)로 옮겨가 자리는 비지만, 객체의 주소는 그대로다.
          */
         unique_ptr<IConfig>* findHostSlot( const TypeInfo& type );
+        /**
+         * @brief 표에 있는 설정 @p existing 을 새로 읽은 @p reloaded 로 덮습니다(이미 읽은 설정을 덮는 길은 모두 여기를 지난다). 엔진 설정은 `overwriteEngineConfig` 로 갑니다.
+         * @return 덮었으면 true, 엔진 설정을 처음 읽은 스레드 밖에서 덮으려 했으면(오류를 남겼다) false
+         */
+        template <typename T>
+        [[nodiscard]] bool overwriteLoaded( T& existing, T& reloaded )
+        {
+            if constexpr ( std::is_same_v<T, EngineConfig> )
+            {
+                return overwriteEngineConfig( existing, reloaded );
+            }
+            else
+            {
+                waitWriteFence();
+                existing = std::move( reloaded );
+                return true;
+            }
+        }
+        /**
+         * @brief 다시 읽은 엔진 설정에서 `_render` 만 덮습니다. 다른 칸이 바뀌었으면 다시 시작해야 반영된다고 경고합니다(`Config.ReloadNeedsRestart`).
+         * @details `_render` 밖 칸(목록 · 문자열 · 맵)은 워커 · 에셋 로더가 울타리 없이 읽는다. 통째로 덮으면 읽는 중인 버퍼가 풀린다(언리얼 `ConfigRestartRequired` 와 같은 자리).
+         */
+        [[nodiscard]] bool overwriteEngineConfig( EngineConfig& existing, EngineConfig& reloaded );
+        /**
+         * @brief 엔진 설정의 `_render` 를 울타리 뒤에 @p render 로 바꿉니다. 처음 읽은 스레드(`loadEngineConfig`)가 아니면 오류를 남기고 false 입니다(모든 구성).
+         * @details 울타리는 렌더 스레드만 기다린다. 다른 스레드가 덮으면 게임 스레드의 읽기와 겹친다.
+         */
+        [[nodiscard]] bool overwriteEngineRender( EngineConfig& existing, RenderSettings&& render );
         /** @brief 걸린 울타리(`setWriteFence`)를 부릅니다 — 이미 읽은 설정 객체를 덮기 직전에만. */
         void waitWriteFence() const
         {
@@ -584,7 +613,7 @@ namespace sw
         GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
         unordered_map<uint32, HotReloadKind>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
-        uint64                                     _engineLoadThread{ 0 };     ///< `loadEngineConfig` 를 부른 스레드의 해시 — `applyRenderQuality` 는 같은 스레드에서만 덮는다
+        optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 해시 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
         Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
         ConfigReloadedDelegate                     _onConfigReloaded;
         ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다
