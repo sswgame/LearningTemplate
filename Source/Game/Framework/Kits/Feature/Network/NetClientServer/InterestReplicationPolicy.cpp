@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 
@@ -19,6 +20,7 @@ namespace sw
         , _listMergeScratch{}
         , _listUnpositionedIndex{}
         , _listRelevancyChanged{}
+        , _relevancyCountAfterCompact{ 0 }
     {
     }
 
@@ -33,20 +35,37 @@ namespace sw
         _mapPosition.clear();
         _observerTable.clear();
         _listRelevancyChanged.clear();
+        _relevancyCountAfterCompact = 0;
         return true;
+    }
+
+    void InterestReplicationPolicy::compactRelevancyChanged()
+    {
+        constexpr size_t kMinCompactSize = 256; // 작은 목록은 겹쳐도 거둘 때 한 번에 지나간다
+        // 지난번 줄인 크기의 두 배를 넘을 때만 줄인다 — 서로 다른 id 가 많아도 정렬이 더하기마다 돌지 않는다(분할 상환).
+        if ( _listRelevancyChanged.size() <= MathUtil::max( kMinCompactSize, _relevancyCountAfterCompact * 2 ) )
+            return;
+        VectorUtil::sortUnique( _listRelevancyChanged ); // 깨울 id 의 차례는 뜻이 없다(받는 쪽이 id 로 찾는다)
+        _relevancyCountAfterCompact = _listRelevancyChanged.size();
     }
 
     void InterestReplicationPolicy::setNetObjectPosition( uint32 netObjectID, const AbsolutePosition& position )
     {
         if ( _mapPosition.insert_or_assign( netObjectID, position._value ).second )
+        {
             _listRelevancyChanged.push_back( netObjectID ); // 모두에게 가던 자리 없는 복제 객체가 공간 판단을 받기 시작한다
+            compactRelevancyChanged();
+        }
         _interest.setPoint( netObjectID, position._value );
     }
 
     void InterestReplicationPolicy::removeNetObject( uint32 netObjectID )
     {
         if ( _mapPosition.erase( netObjectID ) > 0 )
+        {
             _listRelevancyChanged.push_back( netObjectID ); // 자리 없는 복제 객체가 되어 모두에게 간다
+            compactRelevancyChanged();
+        }
         _interest.removePoint( netObjectID );
     }
 
@@ -62,6 +81,7 @@ namespace sw
         if ( const Observer* const pObserver = _observerTable.find( connectionID ) )
             _listRelevancyChanged.insert( _listRelevancyChanged.end(), pObserver->_listVisible.begin(), pObserver->_listVisible.end() ); // 이 연결에 보이던 것이 빠진다
         _observerTable.reset( connectionID );
+        compactRelevancyChanged();
     }
 
     void InterestReplicationPolicy::updateRelevancy()
@@ -95,6 +115,7 @@ namespace sw
             std::set_union( observer._listVisible.begin(), observer._listVisible.end(), _listEnterScratch.begin(), enterEnd, std::back_inserter( _listMergeScratch ) );
             observer._listVisible.swap( _listMergeScratch );
         }
+        compactRelevancyChanged();
     }
 
     const InterestReplicationPolicy::Observer* InterestReplicationPolicy::findObserver( int32 connectionID ) const
@@ -157,6 +178,7 @@ namespace sw
     {
         outListNetObjectID.insert( outListNetObjectID.end(), _listRelevancyChanged.begin(), _listRelevancyChanged.end() );
         _listRelevancyChanged.clear();
+        _relevancyCountAfterCompact = 0;
     }
 
     void InterestReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,

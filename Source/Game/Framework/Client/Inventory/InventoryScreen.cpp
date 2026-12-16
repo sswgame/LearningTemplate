@@ -158,7 +158,14 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr || _listSlotWidget.empty() )
             return;
-        const Inventory&   bag      = pCharacter->getBag();
+        const Inventory& bag = pCharacter->getBag();
+        if ( static_cast<int32>( _listSlotWidget.size() ) != bag.getSlotCount() )
+        {
+            // 가방 칸 수가 화면을 지은 뒤 바뀌었다(가방 바꿈 · 칸 늘림). 옛 칸 수로 돌면 줄어든 가방의 칸 밖을 읽는다. 여기서 바로 다시 지으면 칸 처리기(이 호출을 부른
+            // 칸 위젯)를 지우므로, 짓기는 다음 틱(`onTick`)으로 미룬다.
+            _bBuilt = SW_FALSE;
+            return;
+        }
         const ItemCatalog* pCatalog = bag.getCatalog();
         for ( InventorySlotWidget* pWidget : _listSlotWidget )
         {
@@ -520,7 +527,10 @@ namespace sw
             return;
         }
         if ( _bBuilt == SW_FALSE )
+        {
+            buildWidgets(); // 칸 수가 바뀌어 `refresh` 가 미룬 짓기다(짓기가 끝에서 `refresh` 한다)
             return;
+        }
         if ( pCharacter->getBag().getRevision() != _shownBagRevision || pCharacter->getEquipment().getRevision() != _shownEquipmentRevision )
             refresh();
         refreshDetails();

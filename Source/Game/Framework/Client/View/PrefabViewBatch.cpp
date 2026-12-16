@@ -49,7 +49,13 @@ namespace sw
             slot._prefabScale  = pMesh->getLocalScale();
         }
         if ( pMesh == nullptr )
-            return false; // 세운 뒤 메시를 뗀 인스턴스다 — 다른 쪽이 한 일이라 다시 붙이지 않는다
+        {
+            // 세운 뒤 메시를 뗀 인스턴스다 — 다른 쪽이 한 일이라 다시 붙이지 않는다. 그 칸은 건너뛰어 숨긴다(칸을 넘기지 않으면 뒤 모습이 모두 이 칸에 걸려 하나도 보이지 않는다).
+            if ( pObject->isActive() )
+                pObject->setActive( false );
+            ++_shownCount;
+            return false;
+        }
         if ( pObject->isActive() == false )
             pObject->setActive( true );
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( position + slot._prefabOffset ) );

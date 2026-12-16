@@ -78,9 +78,8 @@ namespace sw
 
         /** @brief 문서에서 이 이름의 위젯을 돌립니다. 속도는 초당 라디안이며 3π/2 는 270° 입니다. */
         static constexpr float32 kSpinnerRadiansPerSecond = MathUtil::kPi * 1.5f;
-        /** @brief 로딩 문서에서 돌릴 위젯과 팁 글 위젯의 이름입니다. */
+        /** @brief 로딩 문서에서 돌릴 위젯의 이름입니다. */
         static constexpr const utf8* kSpinnerWidgetName = "Spinner";
-        /** @brief 로딩 문서의 진행 슬라이더 이름입니다(0~1). 없으면 진행률을 그리지 않는다. */
 
         /**
          * @brief 팁 목록 파일(`<LoadingTips><Tip text="원문"/>…</LoadingTips>`)을 읽어 @p outListTip 을 채웁니다(먼저 비운다). 파일을 못 읽거나 `text` 가 빈 팁이 있으면 오류를 남기고 false 입니다.

@@ -31,7 +31,8 @@ namespace sw
         ObjectiveMarkerComponent();
         ~ObjectiveMarkerComponent() override;
 
-        void          setLabel( string_view label ) { _label = label; }
+        /** @brief 이름을 바꿉니다. 문서가 이미 섰으면 이름 글 위젯도 바꾼다(문서를 세울 때만 옮기면 뒤의 바꿈이 보이지 않는다). */
+        void          setLabel( string_view label );
         const string& getLabel() const { return _label; }
 
     protected:
