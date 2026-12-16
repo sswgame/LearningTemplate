@@ -103,6 +103,57 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
     SW_EXPECT_EQUAL( 2, static_cast<int32>( buffer.size() ) );
 }
 
+/**
+ * @brief [StreamNetTransportTest] 한 연결이 몰아 보내도 편지함의 제 몫(256)만 차지한다 — 다른 연결의 데이터그램은 버려지지 않는다
+ * @details 고치기 전에는 편지함 상한(4096)을 연결들이 나눠 써, 먼저 5000 개를 보낸 연결이 편지함을 채우면 뒤 연결의 데이터그램이 버려졌다(`quietCount` 가 0).
+ */
+SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
+{
+    constexpr int32 kFloodCount = 5000;
+    StreamNetRig    rig;
+    SW_REQUIRE_TRUE( rig.start() );
+    unique_ptr<StreamNetTransport> quiet = rig.makeClient();
+    SW_REQUIRE_TRUE( quiet != nullptr );
+    const auto pollEverything = [&]()
+    {
+        for ( int32 round = 0; round < 64; ++round )
+        {
+            (void)rig._server->pollIO( 0 );
+            (void)rig._client->pollIO( 0 );
+            (void)quiet->pollIO( 0 );
+        }
+    };
+    const uint8 arrByte[] = { 1 };
+    (void)rig._client->send( rig._serverAddress, arrByte, 1 ); // 첫 보내기가 연결을 건다(버려진다)
+    (void)quiet->send( rig._serverAddress, arrByte, 1 );
+    pollEverything();
+    NetAddress   from;
+    SecretBuffer buffer;
+    while ( rig._server->receive( from, buffer ) )
+    {
+    }
+    for ( int32 index = 0; index < kFloodCount; ++index )
+    {
+        SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
+    }
+    pollEverything();
+    const uint8 arrQuiet[] = { 2 };
+    SW_REQUIRE_TRUE( quiet->send( rig._serverAddress, arrQuiet, 1 ) );
+    pollEverything();
+
+    int32 floodCount = 0;
+    int32 quietCount = 0;
+    while ( rig._server->receive( from, buffer ) )
+    {
+        if ( buffer.data()[0] == 2 )
+            ++quietCount;
+        else
+            ++floodCount;
+    }
+    SW_EXPECT_EQUAL( 1, quietCount );
+    SW_EXPECT_EQUAL( 256, floodCount ); // 연결 몫 — 넘는 것은 그 연결의 것만 버렸다
+}
+
 /** @brief [StreamNetTransportTest] 깨진 프레임을 보낸 연결은 닫히고 그 앞까지만 닿는다. 클라이언트의 다음 보내기가 다시 건다 */
 SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
 {

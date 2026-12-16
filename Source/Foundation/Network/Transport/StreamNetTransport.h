@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         /** @brief 서버는 리슨 주소, 클라이언트는 무효 주소(포트 0)입니다 — 나가는 연결의 로컬 포트는 쓰는 곳이 없다. */
-        NetAddress getLocalAddress() const override { return _localAddress; }
+        NetAddress getLocalAddress() const override;
         bool       waitForReceive( Duration timeout ) override;
         void       wake() override;
         /** @brief 서버 — @p remote 의 연결이 엔드포인트 핸드셰이크를 마쳤습니다. 스트림 전송의 핸드셰이크 기한을 풉니다. */
@@ -100,10 +100,11 @@ namespace sw
         unordered_map<NetAddress, StreamConnectionHandle, NetAddress::Hash> _mapHandleByAddress;
         unordered_map<uint64, shared_ptr<Peer>>                             _mapPeer; ///< 키 `StreamConnectionHandle::packed`
         deque<NetReceivedDatagram>                                          _listInbox;
-        NetAddress                                                          _localAddress;
-        NetAddress                                                          _serverAddress;      ///< 클라이언트 — 걸 서버(서버면 무효 주소)
-        uint8                                                               _bOpen          : 1; ///< `listen` · `connect` 뒤 `close` 전
-        uint8                                                               _bConnecting    : 1; ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
+        unordered_map<NetAddress, int32, NetAddress::Hash>                  _mapInboxCountByAddress; ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
+        NetAddress                                                          _localAddress;           ///< `_mutex` 아래에서 쓰고 읽는다(네트워크 스레드가 읽는다)
+        NetAddress                                                          _serverAddress;          ///< 클라이언트 — 걸 서버(서버면 무효 주소)
+        uint8                                                               _bOpen          : 1;     ///< `listen` · `connect` 뒤 `close` 전
+        uint8                                                               _bConnecting    : 1;     ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
         uint8                                                               _bWakeRequested : 1;
         unique_ptr<IStreamTransport>                                        _pStream; ///< 마지막 멤버라 맨 먼저 사라진다 — 닫힘 콜백이 위 멤버를 만진다
     };
