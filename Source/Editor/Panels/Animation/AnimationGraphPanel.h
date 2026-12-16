@@ -128,10 +128,8 @@ namespace sw::editor
         AnimationGraphLayerEditor      _layerEditor;          ///< 레이어 탭의 레이어 · 본 마스크 편집
         AnimationGraphParameterEditor  _parameterEditor;      ///< 파라미터 탭의 선언 목록 편집
         string                         _nameEditBuffer;       ///< 상태 이름 입력란의 텍스트
-        string                         _nameFieldBuffer;      ///< 치는 중인 이름 칸의 텍스트(`drawNameField`)
-        string                         _nameFieldShown;       ///< 치지 않는 이름 칸이 보이는 텍스트(프레임마다 값에서 다시 쓴다)
+        AnimationGraphNameDraft        _nameDraft;            ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
         vector<hashed_string>          _listPoseTypeName;     ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
-        uint32                         _nameFieldID;          ///< 치는 중인 이름 칸의 ImGui id(0 = 없음)
         AnimationGraphPoseNodeDef      _poseDraft;            ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;      ///< 초안의 노드 id(0 = 초안 없음)
         vector<uint32>                 _listSelectionOrder;   ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다

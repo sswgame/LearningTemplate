@@ -7,10 +7,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 
+#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
+
 namespace sw::editor
 {
-    class ProjectSettingsJSONDocument;
-
     /**
      * @class ProjectSettingsTableView
      * @brief 표 문서 하나를 트리 행으로 그리고 편집을 문서에 넣습니다. 더하기 · 빼기는 행을 다 그린 뒤에 적용한다(그리는 중에 자식 목록을 바꾸지 않는다 — `EditorPropertyGrid` 와 같다).
@@ -42,12 +42,13 @@ namespace sw::editor
         void drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path );
         void drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex, const string& path );
         bool applyPendingEdit( ProjectSettingsJSONDocument& document );
+        /** @brief 수 초안을 넣은 결과 @p result 를 이번 그리기에 반영합니다(넣었으면 바뀜, 수가 아니면 상태 글). */
+        void applyDraftResult( const expected<bool>& result );
 
     private:
-        string                        _draftText;     ///< 고치는 중인 수 칸의 글
+        ProjectSettingsNumberDraft    _numberDraft;   ///< 고치는 중인 수 칸의 초안
         string                        _pendingKey;    ///< 더할 객체 멤버 키
         string                        _status;        ///< 이번 그리기의 상태 글(넣지 못한 수)
-        uint32                        _draftNode;     ///< 초안이 가리키는 수 노드(없으면 `kNoNode`)
         uint32                        _pendingNode;   ///< 더하기 · 빼기의 대상 컨테이너
         size_t                        _pendingIndex;  ///< 뺄 자식 번호
         unordered_map<uint32, string> _mapNewKeyText; ///< 객체마다 "새 키" 칸의 글(길이 상한 없음, 키는 객체 노드 번호 — 칸마다 따로다)

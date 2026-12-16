@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Panels/Animation/Model/AnimationGraphNameDraft.h"
+
 namespace sw
 {
     enum class AnimationParameterKind : uint8;
@@ -39,7 +41,6 @@ namespace sw::editor
                                 bool bAllowNone );
 
     private:
-        string _nameBuffer;       ///< 치는 중인 이름 칸의 글
-        uint32 _nameFieldID{ 0 }; ///< 치는 중인 이름 칸의 ImGui id(0 = 없음)
+        AnimationGraphNameDraft _nameDraft; ///< 파라미터 이름 칸의 초안
     };
 } // namespace sw::editor
