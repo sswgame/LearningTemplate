@@ -122,6 +122,14 @@ namespace sw
         if ( hasFocus() == bFocused )
             return;
         GenericWindow::setFocusState( bFocused );
+        if ( bFocused == false )
+        {
+            // 입력 관리자가 포커스를 잃을 때 손가락을 모두 놓는다(장치 리셋). 칸도 비워 맞춘다 — 뗌을 놓친 손가락이 칸을 영영 쥐지 않는다(웹 식별자는 다시 쓰이지 않는다).
+            for ( int64& touchID : _arrTouchID )
+            {
+                touchID = kFreeTouchSlot;
+            }
+        }
         PlatformInputEvent event{};
         event._kind = bFocused ? PlatformInputKind::FocusGained : PlatformInputKind::FocusLost;
         queueInput( event );

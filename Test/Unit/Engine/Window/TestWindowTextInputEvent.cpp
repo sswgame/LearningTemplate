@@ -388,6 +388,12 @@ SW_TEST_CASE( WindowTouchSlotTest, PlatformTouchIdsGetDistinctSlots )
         SW_EXPECT_TRUE( window.mapTouchSlot( touchID, PlatformInputKind::TouchDown ).has_value() );
     }
     SW_EXPECT_FALSE( window.mapTouchSlot( 500, PlatformInputKind::TouchDown ).has_value() );
+
+    // 포커스를 잃으면 칸을 모두 비운다(입력 관리자가 손가락을 놓는다) — 뗌을 놓친 손가락이 칸을 쥐고 남지 않는다
+    (void)window.sendFocusEvent( true ); // 처음 포커스 상태와 상관없이 잃는 바뀜을 낸다
+    (void)window.sendFocusEvent( false );
+    SW_EXPECT_FALSE( window.mapTouchSlot( 17, PlatformInputKind::TouchMove ).has_value() );
+    SW_EXPECT_TRUE( window.mapTouchSlot( 500, PlatformInputKind::TouchDown ).has_value() );
 }
 
 SW_TEST_FILE_END()
