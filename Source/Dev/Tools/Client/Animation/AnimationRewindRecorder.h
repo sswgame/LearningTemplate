@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -47,8 +48,9 @@ namespace sw
         vector<uint8>       _poseByte;         ///< 압축 포즈(스프라이트는 비었다)
         AnimationDebugState _state;            ///< 그래프 상태 · 알림 · 커브 · 루트 모션 · 스프라이트 프레임
         float32             _translationRange{ 0.0f };
-        float32             _scaleRange{ 0.0f }; ///< 0 이면 스케일을 싣지 않았다(모두 1)
+        float32             _scaleRange{ 0.0f }; ///< 스케일 양자화 범위(모든 스케일이 0 이면 0 이어도 스케일을 실었다 — `_bHasScale` 가 정한다)
         uint32              _boneCount{ 0 };
+        bool                _bHasScale{ false }; ///< 본마다 스케일 셋을 실었다(1 이 아닌 스케일이 있었다). 해석기가 본 하나의 바이트 수를 이것으로 정한다
     };
 } // namespace sw
 
@@ -148,13 +150,18 @@ namespace sw
         /** @brief 창 밖 프레임과 빈 트랙을 버립니다. */
         void trimToWindow();
 
+        /** @brief 트랙 목록에 맞춰 핸들 색인을 다시 짓습니다(트랙을 지운 뒤). */
+        void rebuildTrackIndex();
+
     private:
         vector<AnimationRewindTrack> _listTrack;
-        float64                      _clock;
-        float64                      _scrubTime;
-        Duration                     _window;
-        uint8                        _bEnabled   : 1;
-        uint8                        _bScrubbing : 1;
-        [[maybe_unused]] uint8       _reserved   : 6;
+        /** @brief 대상 핸들 → `_listTrack` 자리입니다. 유닛마다 프레임마다 트랙을 찾으므로 목록을 훑지 않는다(유닛 N 이면 프레임에 N²). */
+        unordered_map<ComponentHandle, uint32> _mapTrackIndex;
+        float64                                _clock;
+        float64                                _scrubTime;
+        Duration                               _window;
+        uint8                                  _bEnabled   : 1;
+        uint8                                  _bScrubbing : 1;
+        [[maybe_unused]] uint8                 _reserved   : 6;
     };
 } // namespace sw
