@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Capture/PortraitStudio.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/AABB.h"
@@ -258,6 +259,12 @@ namespace sw
             SW_LOG_ERROR_ID( "PortraitStudio.PortraitSizeOutOfRange", "초상화 크기 %# 가 %#..%# 밖이다", size, kMinSize, kMaxSize );
             return false;
         }
+        const expected<vector<string>> parsedList = parsePrefabList( prefabList );
+        if ( parsedList.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "PortraitStudio.PrefabListRejected", "초상화 목록을 굽지 않는다: %#", parsedList.error() );
+            return false;
+        }
         const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._saved.join( "Portraits" ) : outputFolder;
 
         // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
@@ -286,13 +293,12 @@ namespace sw
             listPath.clear();
             heldBytes = 0;
         };
-        for ( const string_view part : StringUtil::split( prefabList, ",", { ._bDropEmpty = true } ) )
+        for ( const string& path : *parsedList )
         {
-            const string_view path = StringUtil::trim( part );
-            if ( path.empty() || bAllSucceeded == false )
+            if ( bAllSucceeded == false )
                 continue;
             PortraitRequest request;
-            request._prefabPath = string( path );
+            request._prefabPath = path;
             request._width      = size;
             request._height     = request._width;
             PortraitCapture capture;
@@ -303,13 +309,30 @@ namespace sw
             }
             heldBytes += capture._bytes.size();
             listCapture.push_back( std::move( capture ) );
-            listPath.push_back( string( path ) );
+            listPath.push_back( path );
             if ( heldBytes >= PortraitStudioInternal::kMaxHeldCaptureBytes )
                 flushWrites();
         }
         portrait.shutdown();
         flushWrites();
         return bAllSucceeded;
+    }
+
+    expected<vector<string>> PortraitStudio::parsePrefabList( string_view prefabList )
+    {
+        // 장은 묶음마다 워커가 제 칸에 쓴다 — 줄기가 같은 두 장은 같은 파일에 함께 쓰거나 뒤 묶음이 앞 장을 덮는다. 목록 전체를 그리기 전에 본다.
+        vector<string>        listPath;
+        unordered_set<string> uniqueStem;
+        for ( const string_view part : StringUtil::split( prefabList, ",", { ._bDropEmpty = true } ) )
+        {
+            const string_view path = StringUtil::trim( part );
+            if ( path.empty() )
+                continue;
+            if ( uniqueStem.insert( string( makeFileStem( path ) ) ).second == false )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "another prefab in the list has the same portrait file name", path } );
+            listPath.emplace_back( path );
+        }
+        return listPath;
     }
 
     string_view PortraitStudio::makeFileStem( string_view prefabPath )

@@ -2,8 +2,10 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Client/Capture/BugReport.h"
+#include "Dev/Tools/Console/DevConsoleHost.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -58,6 +60,37 @@ SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
     const vector<string> listLine = BugReport::findEnvironmentMismatches( recorded, current );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLine.size() );
     SW_EXPECT_EQUAL( string( "scene_hash: aaaa -> bbbb" ), listLine[0] );
+}
+
+/**
+ * @brief [BugReportTest] 재현 명령을 셸 · 시작 명령 나누기 · 콘솔 낱말 나누기 차례로 풀면 goto 의 인자가 폴더 하나다(공백 · `;` 가 든 폴더, 공백 든 실행 파일 이름)
+ * @details 변이: 폴더를 따옴표로 묶지 않으면 낱말이 셋 이상이 되고, 시작 명령을 따옴표 없이 `;` 로 나누면 명령이 둘로 갈린다. 실행 파일 이름을 `App.exe` 로 박으면 첫 낱말이 진다.
+ */
+SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
+{
+    BugReportInputs inputs;
+    inputs._root           = test::makeScratchPath( "Sw Bug Report; Space" );
+    inputs._executableName = "Test App.exe";
+    AbsolutePath folder;
+    SW_REQUIRE_TRUE( BugReport::capture( inputs, folder ) );
+    string repro;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( folder.join( BugReport::kReproFileName ), repro ).has_value() );
+    SW_EXPECT_TRUE( StringUtil::startsWith( repro, "\"Test App.exe\"" ) );
+
+    // 셸이 하는 일: 바깥 따옴표 안의 값을 꺼내 `\"` 를 푼다.
+    constexpr string_view kPrefix = "-gv_devConsoleExec=\"";
+    const string_view     text    = repro;
+    const size_t          begin   = text.find( kPrefix );
+    const size_t          end     = text.rfind( '"' );
+    SW_REQUIRE_TRUE( begin != string_view::npos && end > begin + kPrefix.size() );
+    const string value = StringUtil::replace( text.substr( begin + kPrefix.size(), end - begin - kPrefix.size() ), "\\\"", "\"" );
+
+    const vector<string_view> listCommand = DevConsoleHost::splitStartupCommands( value );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCommand.size() );
+    const vector<string> listWord = StringUtil::splitQuotedTokens( listCommand[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listWord.size() );
+    SW_EXPECT_EQUAL( string( "bugreport.goto" ), listWord[0] );
+    SW_EXPECT_EQUAL( folder.str(), listWord[1] );
 }
 
 /** @brief [BugReportTest] 폴더 해시는 바이트와 상대 경로를 모두 접고, 같은 내용이면 같다(열거 순서와 무관) */

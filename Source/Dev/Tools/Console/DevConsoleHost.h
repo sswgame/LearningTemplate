@@ -3,8 +3,10 @@
  * @brief 게임 창의 개발 콘솔(`~`)과 표준 입력 명령 채널 — 만들기, 시작 명령 실행, 프레임 갱신, 종료입니다(개발 도구 `DevTools`, 배포 빌드는 짓지 않는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Module/IHostDevLayer.h"
@@ -46,6 +48,9 @@ namespace sw
          * @details 창 닫기를 보낼 수 없는 부모나 콘솔이 없는 부모도 이 경로로 클라이언트를 정상 종료합니다.
          */
         [[nodiscard]] bool pollStandardInputCommands();
+
+        /** @brief `-gv_devConsoleExec` 글을 `;` 로 명령마다 나눕니다. `"…"` 안의 `;` 는 나누지 않는다(따옴표는 명령에 남아 콘솔 낱말 나누기가 뗀다). */
+        [[nodiscard]] SW_DEV_TOOLS_API static vector<string_view> splitStartupCommands( string_view commandText );
 
     private:
         /** @brief 표준 입력의 종료 아닌 줄을 개발 콘솔에 넘깁니다. */

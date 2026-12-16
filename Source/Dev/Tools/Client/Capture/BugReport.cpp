@@ -399,6 +399,7 @@ namespace sw
         inputs._report._platform           = build::kPlatformName;
         inputs._report._target             = build::kTargetName;
         inputs._report._configHash         = BugReportInternal::computeConfigHash();
+        inputs._executableName             = string( PathText::getFileNamePart( FileUtil::getExecutablePath().str() ) );
         inputs._root                       = BugReport::getRoot();
         inputs._localTime                  = ScreenshotLocalTime::getLocalTimeNow();
         inputs._bRequestScreenshot         = true;
@@ -490,13 +491,14 @@ namespace sw
                 SW_LOG_WARNING_ID( "BugReport.BugreportSceneCopyCould", "bugreport: the scene copy could not be saved" );
         }
 
+        // 폴더는 콘솔 낱말 하나로 묶는다(안쪽 `\"`). 묶지 않으면 공백 든 경로가 낱말 여럿으로 갈려 goto 가 거절한다.
         StringBuilder<constant::buffer::kMax1024> repro;
-        repro.append( "App.exe" );
+        repro.appendFormat( "\"%#\"", inputs._executableName );
         if ( inputs._backendFlag.empty() == false )
             repro.appendFormat( " -%#", inputs._backendFlag );
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
-        repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto %#\"\n", directory.str() );
+        repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto \\\"%#\\\"\"\n", directory.str() );
         if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 

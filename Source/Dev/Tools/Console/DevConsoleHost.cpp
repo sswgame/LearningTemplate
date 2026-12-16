@@ -77,10 +77,16 @@ namespace sw
             return;
         _bExecPending            = SW_FALSE;
         const string commandText = gv_devConsoleExec.get();
-        for ( const string_view command : StringUtil::split( string_view{ commandText }, ";", { ._bDropEmpty = true } ) )
+        for ( const string_view command : splitStartupCommands( commandText ) )
         {
             (void)_devConsoleController->getConsole().submit( command ); // 응답과 실패는 로그에 남는다.
         }
+    }
+
+    vector<string_view> DevConsoleHost::splitStartupCommands( string_view commandText )
+    {
+        // 따옴표 안의 `;` 는 낱말의 일부다(경로 · 메모). 콘솔 낱말 나누기(`StringUtil::splitQuotedTokens`)와 같은 따옴표를 쓴다.
+        return StringUtil::split( commandText, ";", { ._bDropEmpty = true, ._quote = '"' } );
     }
 
     void DevConsoleHost::update( InputMap* pShellMap )

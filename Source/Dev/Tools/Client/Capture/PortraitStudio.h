@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -90,6 +91,12 @@ namespace sw
          */
         [[nodiscard]] static bool renderPrefabList( RenderThread& renderThread, const SceneEngineSubsystems& services, string_view prefabList, const AbsolutePath& outputFolder,
                                                     uint32 size );
+
+        /**
+         * @brief @p prefabList(쉼표로 여럿, 앞뒤 공백은 뗀다)를 프리팹 경로 목록으로 나눕니다. `renderPrefabList` 가 그리기 전에 부른다.
+         * @return 두 프리팹의 초상화 파일 이름(`makeFileStem`)이 같으면 `AlreadyExists` 이고 대상은 뒤의 경로입니다 — 같은 파일에 두 장을 쓰게 된다.
+         */
+        [[nodiscard]] static expected<vector<string>> parsePrefabList( string_view prefabList );
 
     private:
         /** @brief 초상화 파일 이름의 기본 부분입니다. 경로의 마지막 조각에서 첫 점 앞까지입니다(`game/heroes/hero.prefab.xml` → `hero`). */

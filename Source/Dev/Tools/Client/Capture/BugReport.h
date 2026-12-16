@@ -134,6 +134,7 @@ namespace sw
         AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `Saved/BugReports`)
         ScreenshotLocalTime           _localTime{};                 ///< 폴더 이름의 시각
         AbsolutePath                  _logFilePath;                 ///< log.txt 로 복사할 이 프로세스의 로그 파일(`ILogBackend::getLogFilePath`). 비면 건너뛴다
+        string                        _executableName;              ///< 재현 명령의 실행 파일 이름(이 프로세스의 `FileUtil::getExecutablePath` 파일 이름 — 타깃마다 다르다)
         string                        _backendFlag;                 ///< 재현 명령의 백엔드 플래그(쿠킹 표의 명령줄 이름 `dx12` · `wgpu`, `RHIBackendInfoTable::findCommandLineName`). 장치가 없으면 빔
         SceneSubsystem*               _pSceneManager{ nullptr };    ///< 활성 씬 사본을 저장할 씬 관리자. 활성 씬이 없으면 null
         const FrameProfilerSubsystem* _pFrameProfiler{ nullptr };   ///< 최근 프레임 trace 를 담을 프로파일러. null 이면 건너뛴다
