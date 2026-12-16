@@ -65,6 +65,28 @@ SW_TEST_CASE( EditorBackgroundJobTest, StaleGenerationIsIgnored )
     SW_EXPECT_EQUAL( 30, value );
 }
 
+/**
+ * @brief [EditorBackgroundJobTest] 버린 요청은 끝난 결과도, 아직 도는 워커가 나중에 싣는 결과도 다음 `take` 에 나오지 않는다
+ * @details 취소한 반사 프로브 베이크의 접기 결과가 다음 베이크의 첫 `take` 에 나와 옛 경로에 쓰고 다른 프로브에 넘겨지던 자리다.
+ */
+SW_TEST_CASE( EditorBackgroundJobTest, DiscardedRequestNeverYieldsAResult )
+{
+    ProtocolJob  task;
+    const uint32 finished = task.begin( 1 );
+    task.finish( finished, 10 );
+    task.discard(); // 끝났지만 가져가지 않은 결과
+    int32 value = 0;
+    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Idle );
+    SW_EXPECT_FALSE( task.isPending() );
+
+    const uint32 running = task.begin( 2 );
+    task.discard(); // 아직 도는 워커
+    SW_EXPECT_FALSE( task.read( running, value ) );
+    task.finish( running, 20 );
+    SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Idle );
+    SW_EXPECT_EQUAL( 0, value );
+}
+
 /** @brief [EditorExternalToolJobTest] 스크립트 명령은 검색 경로의 실행기에 `-m Scripts <명령>` 을 주고, 요청하지 않은 잡은 줄도 결과도 없다 */
 SW_TEST_CASE( EditorExternalToolJobTest, ScriptCommandAndIdleJob )
 {
