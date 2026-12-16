@@ -255,8 +255,10 @@ namespace sw
             datagram._buffer.assign( frame._pBody, static_cast<size_t>( frame._bodySize ) );
             datagram._from = peer->_address;
             ScopedLock<mutex> lock{ _mutex };
-            int32&            queuedCount = _mapInboxCountByAddress[datagram._from];
-            const bool        bHasRoom    = _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
+            // 연결 몫은 서버만 둔다 — 클라이언트는 연결이 하나라 몫이 편지함 전체다(탭이 멈췄다 깨어난 브라우저가 몫에 걸려 버리지 않게)
+            const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( StreamNetTransportInternal::kMaxInboxPackets ) : StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
+            int32&      queuedCount     = _mapInboxCountByAddress[datagram._from];
+            const bool  bHasRoom        = _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < connectionShare;
             if ( bHasRoom )
             {
                 ++queuedCount;
