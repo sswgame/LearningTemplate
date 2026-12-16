@@ -499,27 +499,40 @@ namespace sw
         return sendFrame( handle, StreamFrameKind::Message, pBody, bodySize );
     }
 
+    IStreamTransport* StreamMessageEndpoint::findTransport() const
+    {
+        ScopedLock<mutex> lock{ _tableMutex }; // `shutdown` 이 이 잠금 아래에서 놓는다 — 칸을 잠금 없이 읽지 않는다
+        return _pTransport.get();
+    }
+
     StreamConnectionHandle StreamMessageEndpoint::connect( const NetAddress& remote )
     {
-        return _pTransport.get() != nullptr ? _pTransport->connect( remote ) : StreamConnectionHandle{};
+        IStreamTransport* const pTransport = findTransport();
+        return pTransport != nullptr ? pTransport->connect( remote ) : StreamConnectionHandle{};
     }
 
     void StreamMessageEndpoint::close( StreamConnectionHandle handle, StreamCloseMode mode )
     {
-        if ( _pTransport.get() == nullptr )
-            return;
         const shared_ptr<Connection> connection = findConnection( handle );
-        if ( connection != nullptr && mode == StreamCloseMode::Graceful )
+        if ( connection == nullptr )
+        {
+            // 표에 없는 핸들(열리기 전의 건 연결 · 이미 닫힌 연결)은 전송이 답한다
+            IStreamTransport* const pTransport = findTransport();
+            if ( pTransport != nullptr )
+                pTransport->close( handle, mode );
+            return;
+        }
+        // 연결 잠금 안에서 뗐는지 보고 닫는다 — `shutdown` 은 연결마다 이 잠금을 잡고 뗀 뒤에야 전송을 놓는다(`sendFrame` 과 같은 규칙).
+        // 전송의 닫힘 콜백(`onStreamClosed`)은 표 잠금만 잡으므로 연결 잠금을 쥔 채 불러도 잠금 순서(연결 → 표)가 같다.
+        ScopedLock<mutex> lock{ connection->_mutex };
+        if ( connection->_bDetached == SW_TRUE )
+            return;
+        const bool bEstablished = connection->_tlsSession != nullptr && connection->_tlsSession->getState() == TLSSessionState::Established;
+        if ( mode == StreamCloseMode::Graceful && bEstablished )
         {
             // 우아한 종료이므로 close_notify 를 먼저 보낸다(상대가 잘린 연결과 정상 종료를 구분할 수 있다).
-            ScopedLock<mutex> lock{ connection->_mutex };
-            const bool        bAttached    = connection->_bDetached == SW_FALSE;
-            const bool        bEstablished = connection->_tlsSession != nullptr && connection->_tlsSession->getState() == TLSSessionState::Established;
-            if ( bAttached && bEstablished )
-            {
-                connection->_tlsSession->close();
-                (void)flushCiphertextLocked( *connection );
-            }
+            connection->_tlsSession->close();
+            (void)flushCiphertextLocked( *connection );
         }
         _pTransport->close( handle, mode );
     }
