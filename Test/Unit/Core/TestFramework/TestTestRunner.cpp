@@ -147,6 +147,59 @@ SW_TEST_CASE( TestRunnerTest, PlainCaseHasNoStepContext )
     SW_EXPECT_NULL( test::findRunningStepContext() );
 }
 
+namespace
+{
+    /** @brief 먼저 만든 프로브 상태 — 놓일 때 1 을 적습니다. */
+    struct ReleaseOrderFirstProbe
+    {
+        vector<uint32>* _pListOrder{ nullptr };
+
+        ~ReleaseOrderFirstProbe()
+        {
+            if ( _pListOrder != nullptr )
+                _pListOrder->push_back( 1 );
+        }
+    };
+
+    /** @brief 나중에 만든 프로브 상태 — 놓일 때 2 를 적고, 그때 목록에 자신이 없고 앞 상태가 살아 있으면 3 을 적습니다. */
+    struct ReleaseOrderSecondProbe
+    {
+        vector<uint32>*        _pListOrder{ nullptr };
+        test::TestStepContext* _pContext{ nullptr };
+
+        ~ReleaseOrderSecondProbe()
+        {
+            if ( _pListOrder == nullptr )
+                return;
+            _pListOrder->push_back( 2 );
+            const bool bSelfGone   = _pContext->findTestState<ReleaseOrderSecondProbe>() == nullptr;
+            const bool bFirstAlive = _pContext->findTestState<ReleaseOrderFirstProbe>() != nullptr;
+            if ( bSelfGone && bFirstAlive )
+                _pListOrder->push_back( 3 );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [TestRunnerTest] 프로브 상태는 늦게 만든 것부터 놓이고, 놓이는 상태의 소멸자가 목록을 보아도 자신은 이미 빠져 있고 앞 상태는 아직 산다
+ * @details 뒤 상태가 앞 상태가 바꿔 단 콜백 위에 제 것을 걸었을 수 있다 — 앞 것부터 되돌리면 놓인 상태를 가리키는 콜백이 되살아난다.
+ */
+SW_TEST_CASE( TestRunnerTest, StepStateIsReleasedNewestFirst )
+{
+    vector<uint32> listOrder;
+    {
+        test::TestStepContext context{ __FILE__, __LINE__ };
+        context.getTestState<ReleaseOrderFirstProbe>()._pListOrder = &listOrder;
+        ReleaseOrderSecondProbe& second = context.getTestState<ReleaseOrderSecondProbe>();
+        second._pListOrder              = &listOrder;
+        second._pContext                = &context;
+        context.clearTestState();
+        SW_EXPECT_NULL( context.findTestState<ReleaseOrderFirstProbe>() );
+    }
+    const vector<uint32> listExpected{ 2, 3, 1 };
+    SW_EXPECT_TRUE( listOrder == listExpected );
+}
+
 /** @brief 자식 역할 — 환경이 없다고 건너뛴다(단언 없음). */
 SW_TEST_CHILD_ROLE( TestRunnerTest, SkipChildSkipsWithAReason )
 {

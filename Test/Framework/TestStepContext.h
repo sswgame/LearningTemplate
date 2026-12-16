@@ -33,6 +33,10 @@ namespace sw::test
     public:
         /** @param pFile @param line 케이스를 정의한 자리. `expect` 의 실패 줄이 이 자리를 가리킨다. */
         TestStepContext( const utf8* pFile, int32 line );
+        /** @brief 남은 프로브 상태를 `clearTestState` 와 같은 차례(늦게 만든 것부터)로 놓습니다. */
+        ~TestStepContext() { clearTestState(); }
+        TestStepContext( const TestStepContext& )            = delete;
+        TestStepContext& operator=( const TestStepContext& ) = delete;
 
         /** @brief 이 케이스의 몇 번째 단계인지 반환합니다. 0 부터 시작하며 단계 하나가 호스트 프레임 하나입니다. */
         uint32 getStepIndex() const { return _stepIndex; }
@@ -42,8 +46,20 @@ namespace sw::test
 
         /** @brief 실행기가 단계를 하나 넘깁니다. */
         void advanceStep() { ++_stepIndex; }
-        /** @brief 실행기가 마지막 단계 뒤에 프로브 상태를 놓습니다. 본문과 같은 호스트 스레드에서 부른다(프로브 소멸자가 호스트 쪽 콜백 · 등록을 되돌린다). */
-        void clearTestState() { _listState.clear(); }
+        /**
+         * @brief 실행기가 마지막 단계 뒤에 프로브 상태를 놓습니다. 본문과 같은 호스트 스레드에서 부른다(프로브 소멸자가 호스트 쪽 콜백 · 등록을 되돌린다).
+         * @details 늦게 만든 상태부터 놓는다(지역 변수의 소멸 차례). 뒤 상태는 앞 상태가 바꿔 단 콜백 위에 제 것을 걸었을 수 있어, 앞 것부터 되돌리면 뒤 것이 놓인 상태를
+         *          가리키는 콜백을 되살린다. 칸은 목록에서 떼어 낸 뒤 놓는다 — 소멸자가 `findTestState` 로 목록을 훑어도 이미 놓은 칸을 읽지 않는다.
+         */
+        void clearTestState()
+        {
+            while ( _listState.empty() == false )
+            {
+                shared_ptr<void> pState = std::move( _listState.back()._pState );
+                _listState.pop_back();
+                pState.reset();
+            }
+        }
 
         /**
          * @brief 이 케이스의 @p T 형 프로브 상태입니다. 처음 부르면 기본 생성하고, 케이스가 끝날 때까지(컨텍스트가 사라질 때까지) 같은 객체를 돌려줍니다.
