@@ -5,6 +5,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -217,10 +218,11 @@ namespace sw::editor
             const ImGuiDockNode* const pNode = ImGui::DockBuilderGetNode( dockspaceID );
             const bool                 bEmpty =
                 ( pNode == nullptr ) || ( pNode->IsSplitNode() == false && pNode->Windows.Size == 0 );
+            const bool bBuild = bEmpty || _bResetDefault == SW_TRUE;
+            if ( bBuild && applyDefaultDockLayout( dockspaceID ) == false )
+                return; // 작업 영역이 나눌 수 없게 작다(최소화) — 적용을 남겨 다음 프레임에 다시 본다
             if ( bEmpty && _bResetDefault == SW_FALSE )
                 SW_LOG_INFO_ID( "EditorDockLayout.DockTreeEditorMainDockSpaceV8", "Dock tree for 'EditorMainDockSpace_v8' is missing or from an older layout version - building the default layout." );
-            if ( bEmpty || _bResetDefault == SW_TRUE )
-                applyDefaultDockLayout( dockspaceID );
             _bApplied      = SW_TRUE;
             _bResetDefault = SW_FALSE;
         }
@@ -297,15 +299,50 @@ namespace sw::editor
         _lastDockspaceHeight = workSize.y;
     }
 
-    void EditorDockLayout::applyDefaultDockLayout( uint32 dockspaceID )
+    optional<EditorDefaultDockSplit> EditorDockLayout::computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize )
+    {
+        using Internal       = EditorDockLayoutInternal;
+        const float32 width  = dockspaceSize._x;
+        const float32 height = dockspaceSize._y;
+        const float32 column = textCellSize._x;
+        // 최소화한 창(0×0)을 나누면 비율이 0 / 0 이 되어 NaN 으로 굳는다 — 창이 다시 커져도 첫 적용이 끝난 것으로 남는다.
+        if ( width < Internal::kMinScaledDockspaceSize || height < Internal::kMinScaledDockspaceSize )
+            return nullopt;
+        // 좌우 도크 폭은 넓은 창에서는 비율을 따르고, 좁은 창에서는 글자 너비의 배수 아래로 내려가지 않는다(Hierarchy · Inspector 가 말줄임으로 뭉개진다).
+        // 두 도크의 합이 작업 영역 폭의 절반을 넘으면 같은 비율로 줄여 가운데 영역을 남긴다. `Editor.PanelContentColumns`(defaultlayout 시나리오)가 지킨다.
+        float32       leftWidth  = MathUtil::max( Internal::kLeftDockMinColumns * column, width * Internal::kLeftDockRatio );
+        float32       rightWidth = MathUtil::max( Internal::kRightDockMinColumns * column, width * Internal::kRightDockRatio );
+        const float32 sideLimit  = width * Internal::kMaxSideDockRatio;
+        if ( leftWidth + rightWidth > sideLimit )
+        {
+            const float32 shrink = sideLimit / ( leftWidth + rightWidth );
+            leftWidth *= shrink;
+            rightWidth *= shrink;
+        }
+        // 아래 도크 높이는 비율이 아니라 글자 높이의 배수다. 비율이면 창 높이에 따라 Output Log 가 몇 줄 보일지가 달라져 낮은 창에서 한두 줄만 남는다.
+        // 배수에는 탭 줄 · 로그 툴바 · 명령 입력 줄이 든다. 남는 로그 줄은 `Editor.PanelContentLines`(defaultlayout 시나리오)가 지킨다.
+        // 창이 너무 낮으면 가운데 영역이 사라지지 않게 절반에서 멈춘다.
+        const float32          bottomHeight = Internal::kBottomDockTextLines * textCellSize._y;
+        EditorDefaultDockSplit split{};
+        split._leftRatio   = leftWidth / width;
+        split._rightRatio  = rightWidth / ( width - leftWidth ); // 오른쪽 비율은 왼쪽을 뺀 나머지에 대한 값이다
+        split._bottomRatio = MathUtil::min( bottomHeight / height, Internal::kMaxBottomDockRatio );
+        return split;
+    }
+
+    bool EditorDockLayout::applyDefaultDockLayout( uint32 dockspaceID )
     {
         const ImGuiID id = dockspaceID;
         // 작업 영역(`WorkSize`)은 앞 프레임의 사이드 바로 정해진다 — 첫 프레임은 메뉴 · 툴바가 없는 창 전체다. 그 크기로 나눈 뒤 다음 프레임에 비율로 늘리면
         // 칸이 앞 프레임에 무엇이 그려졌느냐에 따라 화소 하나씩 달랐다(체인에서 넷 플레이 단계 뒤 screen 골든). 이번 프레임에 이미 그린 메뉴 · 툴바까지 뺀
         // 크기(`GetBuildWorkRect` — 둘은 도크스페이스보다 먼저 그린다)로 한 번에 나누고, 크기 맞춤의 기준도 그 크기로 둔다.
-        const ImVec2 workSize = static_cast<ImGuiViewportP*>( ImGui::GetMainViewport() )->GetBuildWorkRect().GetSize();
-        _lastDockspaceWidth   = workSize.x;
-        _lastDockspaceHeight  = workSize.y;
+        const ImVec2                           workSize = static_cast<ImGuiViewportP*>( ImGui::GetMainViewport() )->GetBuildWorkRect().GetSize();
+        const optional<EditorDefaultDockSplit> split =
+            computeDefaultDockSplit( float2{ workSize.x, workSize.y }, float2{ ImGui::CalcTextSize( "0" ).x, ImGui::GetTextLineHeightWithSpacing() } );
+        if ( split.has_value() == false )
+            return false; // 창이 다시 커진 프레임에 나눈다
+        _lastDockspaceWidth  = workSize.x;
+        _lastDockspaceHeight = workSize.y;
 
         ImGui::DockBuilderRemoveNode( id );
         ImGui::DockBuilderAddNode( id, ImGuiDockNodeFlags_DockSpace );
@@ -317,28 +354,9 @@ namespace sw::editor
         ImGuiID dockBottom{ 0 };
         ImGuiID dockTop{ 0 };
 
-        // 좌우 도크 폭은 넓은 창에서는 비율을 따르고, 좁은 창에서는 글자 너비의 배수 아래로 내려가지 않는다(Hierarchy · Inspector 가 말줄임으로 뭉개진다).
-        // 두 도크의 합이 작업 영역 폭의 절반을 넘으면 같은 비율로 줄여 가운데 영역을 남긴다. `Editor.PanelContentColumns`(defaultlayout 시나리오)가 지킨다.
-        const float32 columnWidth = ImGui::CalcTextSize( "0" ).x;
-        const float32 workWidth   = workSize.x;
-        float32       leftWidth   = MathUtil::max( EditorDockLayoutInternal::kLeftDockMinColumns * columnWidth, workWidth * EditorDockLayoutInternal::kLeftDockRatio );
-        float32       rightWidth  = MathUtil::max( EditorDockLayoutInternal::kRightDockMinColumns * columnWidth, workWidth * EditorDockLayoutInternal::kRightDockRatio );
-        const float32 sideLimit   = workWidth * EditorDockLayoutInternal::kMaxSideDockRatio;
-        if ( leftWidth + rightWidth > sideLimit )
-        {
-            const float32 shrink = sideLimit / ( leftWidth + rightWidth );
-            leftWidth *= shrink;
-            rightWidth *= shrink;
-        }
-        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Left, leftWidth / workWidth, &dockLeft, &dockMain );
-        // 오른쪽 비율은 왼쪽을 뺀 나머지에 대한 값이다.
-        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Right, rightWidth / ( workWidth - leftWidth ), &dockRight, &dockMain );
-        // 아래 도크 높이는 비율이 아니라 글자 높이의 배수다. 비율이면 창 높이에 따라 Output Log 가 몇 줄 보일지가 달라져 낮은 창에서 한두 줄만 남는다.
-        // 배수에는 탭 줄 · 로그 툴바 · 명령 입력 줄이 든다. 남는 로그 줄은 `Editor.PanelContentLines`(defaultlayout 시나리오)가 지킨다.
-        // 창이 너무 낮으면 가운데 영역이 사라지지 않게 절반에서 멈춘다.
-        const float32 bottomHeight = EditorDockLayoutInternal::kBottomDockTextLines * ImGui::GetTextLineHeightWithSpacing();
-        const float32 bottomRatio  = MathUtil::min( bottomHeight / workSize.y, EditorDockLayoutInternal::kMaxBottomDockRatio );
-        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Down, bottomRatio, &dockBottom, &dockMain );
+        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Left, split->_leftRatio, &dockLeft, &dockMain );
+        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Right, split->_rightRatio, &dockRight, &dockMain );
+        ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Down, split->_bottomRatio, &dockBottom, &dockMain );
         (void)dockTop;
 
         // 패널마다 제가 밝힌 영역(`EditorPanel::getDefaultDockSlot`)에 등록된 제목으로 붙인다. 제목을 여기 따로 적으면 패널 쪽에서 제목이 바뀔 때
@@ -356,6 +374,7 @@ namespace sw::editor
         ImGui::DockBuilderFinish( id );
         _bFrontTabPending   = SW_TRUE;
         _frontTabFrameCount = 0;
+        return true;
     }
 
     const ImGuiDockNode* EditorDockLayout::findMainDockspace()

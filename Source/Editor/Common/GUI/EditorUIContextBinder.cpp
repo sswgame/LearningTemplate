@@ -151,14 +151,14 @@ namespace sw::editor
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            /** @brief 문서 패널의 문서를 dirty 와 무관하게 디스크에서 다시 읽습니다(`EditorDocumentPanelBase::reloadDocument`). */
+            /** @brief 문서 패널의 문서를 dirty 와 무관하게 디스크에서 다시 읽습니다(`EditorDocumentPanelBase::revertDocumentAndClearDirty`). */
             static DevCommandResult runPanelReloadDocument( const vector<string>& listArgument )
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return unexpected<DevCommandFailure>( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
-                pDocument->reloadDocument();
+                pDocument->revertDocumentAndClearDirty();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reloaded the document of %#", listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

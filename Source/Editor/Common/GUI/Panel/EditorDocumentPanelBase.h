@@ -68,8 +68,9 @@ namespace sw::editor
         /**
          * @brief dirty 와 무관하게 디스크(또는 기본값)에서 문서를 다시 읽고 dirty 를 지웁니다(`revertDocument`).
          * @details 저장 왕복 확인(`panel.reloadDocument` — 저장 → 다시 읽기 → 저장이 같은 바이트인지)이 쓴다. 편집을 버리는 사용자 동작은 `discardDirtyDocument` 다.
+         *          이름이 `saveDocumentAndClearDirty` 와 짝이다. 파생(`EditorDocumentPanel::reloadDocument`)과 같은 이름이던 때는 기반 포인터와 파생 형식으로 부른 길이 다른 함수였다.
          */
-        void reloadDocument()
+        void revertDocumentAndClearDirty()
         {
             revertDocument();
             clearDocumentDirty();

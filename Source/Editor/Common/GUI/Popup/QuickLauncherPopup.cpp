@@ -203,6 +203,7 @@ namespace sw::editor
         , _fileIndexJob{}
         , _searchBuffer{}
         , _selectedIndex{}
+        , _scrollFollow{}
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
         , _mode{ QuickLauncherMode::QuickOpen }
@@ -254,6 +255,7 @@ namespace sw::editor
     {
         _bJustOpened = true;
         _selectedIndex.select( 0 );
+        _scrollFollow.reset();
         _bExecuteWhenIndexed = SW_FALSE;
         _searchBuffer.clear();
         rebuildIndex();
@@ -336,7 +338,7 @@ namespace sw::editor
                         bClicked = true;
                     }
 
-                    if ( bSelected )
+                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
                         ImGui::SetScrollHereY( 0.5f );
                 }
             }
@@ -381,6 +383,9 @@ namespace sw::editor
                         bChosen = true;
                         break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
                     }
+
+                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
+                        ImGui::SetScrollHereY( 0.5f ); // 키로 고른 줄이 화면 밖이면 따라간다(Enter 가 실행할 줄이 보인다)
 
                     if ( item._detail.empty() == false )
                     {

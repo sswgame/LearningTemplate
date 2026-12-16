@@ -11,6 +11,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Input/Model/EditorSearchItem.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw::editor
@@ -84,6 +85,7 @@ namespace sw::editor
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         ListSelection                           _selectedIndex;
+        EditorListScrollFollow                  _scrollFollow;            ///< 고른 줄이 바뀐 프레임에만 그 줄로 스크롤한다(그 사이 휠 스크롤을 되돌리지 않는다)
         float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickLauncherMode                       _mode;                    ///< 연 입구

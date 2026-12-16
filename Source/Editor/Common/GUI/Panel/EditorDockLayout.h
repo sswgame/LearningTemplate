@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -12,8 +13,21 @@
 
 struct ImGuiDockNode;
 
+namespace sw
+{
+    struct float2;
+} // namespace sw
+
 namespace sw::editor
 {
+    /** @brief 기본 배치가 도크스페이스를 나누는 비율입니다(`ImGui::DockBuilderSplitNode` 에 차례로 넘긴다). */
+    struct EditorDefaultDockSplit
+    {
+        float32 _leftRatio{ 0.0f };   ///< 작업 영역 폭 가운데 왼쪽 도크
+        float32 _rightRatio{ 0.0f };  ///< 왼쪽을 뺀 나머지 폭 가운데 오른쪽 도크
+        float32 _bottomRatio{ 0.0f }; ///< 좌우를 뺀 가운데 높이 가운데 아래 도크
+    };
+
     /** @brief 메인 도크 레이아웃과 패널 가시성을 저장합니다. */
     class EditorDockLayout
     {
@@ -68,13 +82,19 @@ namespace sw::editor
         [[nodiscard]] static const ImGuiDockNode* findMainDockspace();
         /** @brief @p pNode 아래의 보이는 잎 노드(패널이 붙는 영역)를 @p outListLeaf 에 더합니다. 보이지 않는 가지는 건너뜁니다. */
         static void collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outListLeaf );
+        /**
+         * @brief 도크스페이스 크기 @p dockspaceSize(화면 픽셀)를 기본 배치로 나눌 비율입니다. 글자 칸 @p textCellSize(숫자 "0" 의 폭 · 줄 높이)가 도크의 최소 폭 · 아래 도크 높이를 정한다.
+         * @details 최소화한 창처럼 나눌 수 없게 작은 영역은 없음이다 — 0 으로 나누면 NaN 비율이 도크 트리에 굳고 첫 적용이 끝난 것으로 남았다. 부르는 쪽은 적용을 다음 프레임으로 미룬다.
+         */
+        [[nodiscard]] static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize );
 
     private:
         /** @brief 지금 패널 가시성과 ImGui 설정 글 @p imguiINIText 를 이름 붙인 레이아웃으로 씁니다(`saveNamedLayout` 의 파일 절반). */
         [[nodiscard]] bool storeNamedLayout( string_view name, const AbsolutePath& folder, string_view imguiINIText ) const;
         /** @brief 패널 가시성을 windows.json 에 씁니다(`save` 의 절반). 시작 스위치가 정한 가시성은 쓰지 않는다. */
         void savePanelVisibility() const;
-        void applyDefaultDockLayout( uint32 dockspaceID );
+        /** @brief 기본 배치를 짓습니다. 작업 영역이 나눌 수 없게 작으면 아무것도 하지 않고 false 입니다(`computeDefaultDockSplit`). */
+        [[nodiscard]] bool applyDefaultDockLayout( uint32 dockspaceID );
         /**
          * @brief 메인 뷰포트 크기가 바뀌었으면 도크 트리의 기준 크기(SizeRef)를 같은 비율로 맞춥니다. `DockSpaceOverViewport` 앞에서 호출합니다.
          * @details ImGui 는 중앙 노드 옆 노드에 마지막 픽셀 크기(SizeRef)를 그대로 주고 나머지를 중앙에 준다. 그대로 두면 창을 줄일 때 옆 패널은

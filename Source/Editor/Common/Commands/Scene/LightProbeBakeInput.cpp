@@ -123,8 +123,9 @@ namespace sw
         using Internal = LightProbeBakerInternal;
         if ( _bBegun == false )
             return false;
-        const IPhysicsScene3D& physics  = *_input._pPhysics;
-        const uint32           endIndex = MathUtil::min( getProbeCount(), _nextProbeIndex + maxProbeCount );
+        const IPhysicsScene3D& physics = *_input._pPhysics;
+        // 남은 수로 먼저 자른다 — `_nextProbeIndex + maxProbeCount` 는 큰 걸음(`UINT32_MAX` = "끝까지")에서 넘쳐 작은 끝이 되고 베이크가 끝나지 않았다.
+        const uint32 endIndex = _nextProbeIndex + MathUtil::min( maxProbeCount, getProbeCount() - _nextProbeIndex );
         for ( ; _nextProbeIndex < endIndex; ++_nextProbeIndex )
         {
             const float3 probePosition = _grid._layout.computeProbePosition( _nextProbeIndex );

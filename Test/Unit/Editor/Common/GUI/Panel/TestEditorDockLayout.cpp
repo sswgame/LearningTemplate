@@ -1,0 +1,52 @@
+// EditorDockLayoutTest — 기본 배치의 나눔 비율(ImGui 없음).
+#include "pch.h"
+
+#include "Core/Math/VectorMath.h"
+
+#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestEditorDockLayout )
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
+{
+    const float2 kTextCell{ 7.0f, 17.0f };
+
+    bool isUnitRatio( float32 ratio )
+    {
+        return 0.0f < ratio && ratio < 1.0f; // NaN 은 두 비교 모두 거짓이다
+    }
+} // namespace
+
+/**
+ * @brief [EditorDockLayoutTest] 최소화한 창(0×0)처럼 작은 도크스페이스는 나누지 않는다 — 나누면 0 / 0 비율이 NaN 으로 도크 트리에 굳었다
+ */
+SW_TEST_CASE( EditorDockLayoutTest, ATinyDockspaceIsNotSplit )
+{
+    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 0.0f, 0.0f }, kTextCell ).has_value() );
+    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 1920.0f, 0.0f }, kTextCell ).has_value() );
+    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 0.0f, 1080.0f }, kTextCell ).has_value() );
+}
+
+/**
+ * @brief [EditorDockLayoutTest] 나눌 수 있는 도크스페이스는 모든 비율이 0 과 1 사이이고, 좌우 도크 합은 폭의 절반을 넘지 않는다
+ */
+SW_TEST_CASE( EditorDockLayoutTest, SplitRatiosStayInsideTheDockspace )
+{
+    for ( const float32 width : { 200.0f, 800.0f, 1920.0f, 3840.0f } )
+    {
+        const optional<EditorDefaultDockSplit> split = EditorDockLayout::computeDefaultDockSplit( float2{ width, 600.0f }, kTextCell );
+        SW_REQUIRE_TRUE( split.has_value() );
+        SW_EXPECT_TRUE( isUnitRatio( split->_leftRatio ) );
+        SW_EXPECT_TRUE( isUnitRatio( split->_rightRatio ) );
+        SW_EXPECT_TRUE( isUnitRatio( split->_bottomRatio ) );
+        const float32 sideWidth = split->_leftRatio * width + split->_rightRatio * width * ( 1.0f - split->_leftRatio );
+        SW_EXPECT_TRUE( sideWidth <= width * 0.5f + 0.01f );
+    }
+}
+
+SW_TEST_FILE_END()
