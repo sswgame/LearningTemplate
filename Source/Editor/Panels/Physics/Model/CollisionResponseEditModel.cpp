@@ -35,8 +35,8 @@ namespace sw::editor
                         continue;
                     if ( attribute.empty() )
                         return static_cast<int32>( index );
-                    const optional<uint32> attributeIndex = element.findAttribute( attribute );
-                    if ( attributeIndex.has_value() && element._listAttribute[*attributeIndex]._value == value )
+                    const string* pValue = element.findAttributeValue( attribute );
+                    if ( pValue != nullptr && *pValue == value )
                         return static_cast<int32>( index );
                 }
                 return nullopt;

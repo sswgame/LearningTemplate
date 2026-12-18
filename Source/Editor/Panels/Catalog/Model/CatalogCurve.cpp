@@ -31,17 +31,6 @@ namespace sw::editor
             static constexpr float32 kNewKeyTimeStep   = 0.1f;
             static constexpr float32 kNewKeyFirstValue = 1.0f;
 
-            /** @brief 이름이 @p name 인 첫 자식 원소입니다. 없으면 비어 있습니다. */
-            static optional<int32> findChildNamed( const CatalogXMLText& parsed, const CatalogXMLElement& element, string_view name )
-            {
-                for ( const int32 childIndex : element._listChild )
-                {
-                    if ( string_view{ parsed.getElement( childIndex )._name } == name )
-                        return childIndex;
-                }
-                return nullopt;
-            }
-
             /** @brief 보간의 파일 이름입니다(`makeFloatCurve` 가 읽는 철자 — 리플렉션 열거자 이름). */
             [[nodiscard]] static string getInterpolationName( CurveInterpolation interpolation )
             {
@@ -181,7 +170,7 @@ namespace sw::editor
                     if ( repeatOrdinal.has_value() )
                         labelBuilder.appendFormat( "[%#]", *repeatOrdinal );
                     const string          label( labelBuilder.view() );
-                    const optional<int32> listKeyIndex = findChildNamed( parsed, child, CatalogCurve::kKeyListName );
+                    const optional<int32> listKeyIndex = parsed.findChildIndex( child, CatalogCurve::kKeyListName );
                     // 키가 없는 채널(`<_red/>`)은 모양만으로는 곡선인지 알 수 없다 - 그래디언트 형식이 선언한 칸이면 빈 곡선이다.
                     const optional<uint32> gradientChannel = findGradientChannel( pElementType, child._name );
                     if ( listKeyIndex.has_value() || gradientChannel.has_value() )
@@ -337,7 +326,7 @@ namespace sw::editor
         CommandStack    draftStack{ UndoBufferLimit::makeDraft() };
         CatalogDocument draft{ draftStack };
         (void)draft.load( inoutDocument.getText() ); // 위에서 훑어진 글이다
-        optional<int32> listKeyIndex = Internal::findChildNamed( draft.getParsed(), draft.getParsed().getElement( curveElementIndex ), kKeyListName );
+        optional<int32> listKeyIndex = draft.getParsed().findChildIndex( draft.getParsed().getElement( curveElementIndex ), kKeyListName );
         if ( listKeyIndex.has_value() == false )
         {
             if ( draft.addChild( curveElementIndex, kKeyListName, {} ) == false )
@@ -346,7 +335,7 @@ namespace sw::editor
                 return false;
             }
             // 고치면 문서가 다시 훑여 인덱스가 바뀐다 - 곡선 원소는 더한 원소보다 앞이라 같은 인덱스로 남는다. 방금 더한 자식이므로 반드시 찾는다.
-            listKeyIndex = Internal::findChildNamed( draft.getParsed(), draft.getParsed().getElement( curveElementIndex ), kKeyListName );
+            listKeyIndex = draft.getParsed().findChildIndex( draft.getParsed().getElement( curveElementIndex ), kKeyListName );
         }
 
         // 새 키의 시각과 값: 마지막 키 뒤 한 걸음에 같은 값, 키가 없으면 시각 0 값 1.
@@ -443,9 +432,9 @@ namespace sw::editor
         }
         if ( edited._listKey.size() > listReadKey.size() )
         {
-            optional<int32> listKeyIndex = Internal::findChildNamed( draft.getParsed(), draft.getParsed().getElement( curve._elementIndex ), kKeyListName );
+            optional<int32> listKeyIndex = draft.getParsed().findChildIndex( draft.getParsed().getElement( curve._elementIndex ), kKeyListName );
             if ( listKeyIndex.has_value() == false && draft.addChild( curve._elementIndex, kKeyListName, {} ) )
-                listKeyIndex = Internal::findChildNamed( draft.getParsed(), draft.getParsed().getElement( curve._elementIndex ), kKeyListName );
+                listKeyIndex = draft.getParsed().findChildIndex( draft.getParsed().getElement( curve._elementIndex ), kKeyListName );
             for ( size_t keyIndex = sharedCount; keyIndex < edited._listKey.size() && listKeyIndex.has_value(); ++keyIndex )
             {
                 const FloatCurveKey&           key = edited._listKey[keyIndex];

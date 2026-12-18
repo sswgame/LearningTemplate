@@ -40,40 +40,9 @@ namespace sw::editor
                 return result;
             }
 
-            /** @brief @p begin 이 있는 줄의 들여쓰기입니다. */
-            static string readIndent( string_view text, uint32 begin )
-            {
-                size_t lineStart = begin;
-                while ( lineStart > 0 && text[lineStart - 1] != '\n' )
-                {
-                    --lineStart;
-                }
-                size_t     end     = lineStart;
-                const auto isBlank = []( utf8 character )
-                { return character == ' ' || character == '\t'; };
-                while ( end < begin && isBlank( text[end] ) )
-                {
-                    ++end;
-                }
-                return string( text.substr( lineStart, end - lineStart ) );
-            }
-
             static const CatalogXMLElement* findList( const CatalogXMLText& parsed, string_view listName )
             {
-                if ( parsed.isParsed() == false )
-                    return nullptr;
-                for ( const int32 childIndex : parsed.getRowIndices() )
-                {
-                    if ( string_view{ parsed.getElement( childIndex )._name } == listName )
-                        return &parsed.getElement( childIndex );
-                }
-                return nullptr;
-            }
-
-            static string_view getAttribute( const CatalogXMLElement& element, string_view name )
-            {
-                const optional<uint32> attributeIndex = element.findAttribute( name );
-                return attributeIndex.has_value() ? string_view{ element._listAttribute[*attributeIndex]._value } : string_view{};
+                return parsed.isParsed() ? parsed.findChild( parsed.getElement( parsed.getRootIndex() ), listName ) : nullptr;
             }
 
             /** @brief 목록 @p listName 에서 열쇠 속성 @p keyAttribute 가 @p key 인 원소입니다. 없으면 nullptr 입니다. */
@@ -85,18 +54,8 @@ namespace sw::editor
                 for ( const int32 itemIndex : pList->_listChild )
                 {
                     const CatalogXMLElement& item = parsed.getElement( itemIndex );
-                    if ( getAttribute( item, keyAttribute ) == key )
+                    if ( item.getAttributeValue( keyAttribute ) == key )
                         return &item;
-                }
-                return nullptr;
-            }
-
-            static const CatalogXMLElement* findChild( const CatalogXMLText& parsed, const CatalogXMLElement& element, string_view name )
-            {
-                for ( const int32 childIndex : element._listChild )
-                {
-                    if ( string_view{ parsed.getElement( childIndex )._name } == name )
-                        return &parsed.getElement( childIndex );
                 }
                 return nullptr;
             }
@@ -116,7 +75,7 @@ namespace sw::editor
             /** @brief 원소 @p target 의 프로퍼티 @p pName 을 @p sourceRoot 의 속성 · 자식으로 쓴 원문입니다. @p sourceRoot 에 없으면 적힌 것을 뺍니다. 자리가 없거나 실패하면 @p text 그대로입니다. */
             static string writeProperty( string_view text, const CatalogXMLText& parsed, const CatalogXMLElement& target, const XMLNode& sourceRoot, const utf8* pName )
             {
-                const CatalogXMLElement* pWrittenChild = findChild( parsed, target, pName );
+                const CatalogXMLElement* pWrittenChild = parsed.findChild( target, pName );
                 const bool               bWrittenValue = target.findAttribute( pName ).has_value();
                 const utf8*              pValue        = sourceRoot.findAttribute( pName );
                 const XMLNode            child         = sourceRoot.findChild( pName );
@@ -127,11 +86,11 @@ namespace sw::editor
                 }
                 else if ( child.isValid() && pWrittenChild != nullptr )
                 {
-                    edited = CatalogXMLText::replaceElement( text, *pWrittenChild, indentLines( child.toString(), readIndent( text, pWrittenChild->_begin ) ) );
+                    edited = CatalogXMLText::replaceElement( text, *pWrittenChild, indentLines( child.toString(), CatalogXMLText::readLineIndent( text, pWrittenChild->_begin ) ) );
                 }
                 else if ( child.isValid() )
                 {
-                    string indent = readIndent( text, target._begin );
+                    string indent = CatalogXMLText::readLineIndent( text, target._begin );
                     indent += '\t';
                     edited = CatalogXMLText::appendChildText( text, target, parsed.getElements(), indentLines( child.toString(), indent ) );
                 }
@@ -357,7 +316,7 @@ namespace sw::editor
         const string             keyAttribute = pList != nullptr ? findKeyAttribute( listName ) : string{};
         if ( keyAttribute.empty() || index >= pList->_listChild.size() )
             return {};
-        return string( ReflectedXMLDocumentInternal::getAttribute( _flatParsed.getElement( pList->_listChild[index] ), keyAttribute ) );
+        return string( _flatParsed.getElement( pList->_listChild[index] ).getAttributeValue( keyAttribute ) );
     }
 
     const CatalogXMLElement* ReflectedXMLDocument::findParentItem( string_view listName, string_view key ) const
@@ -422,7 +381,7 @@ namespace sw::editor
         const string             key         = isInherited() ? findItemKey( listName, index ) : string{};
         const CatalogXMLElement* pParentItem = findParentItem( listName, key );
         const CatalogXMLElement* pTarget     = findItem( listName, index );
-        const bool               bReplaces   = pTarget != nullptr && Internal::getAttribute( *pTarget, DataInheritance::kOpAttribute ) == string_view{ DataInheritance::kOpReplace };
+        const bool               bReplaces   = pTarget != nullptr && pTarget->getAttributeValue( DataInheritance::kOpAttribute ) == string_view{ DataInheritance::kOpReplace };
         if ( pParentItem != nullptr && bReplaces == false )
         {
             if ( commitInheritedProperty( listName, key, *pParentItem, itemText, itemType, property ) == false )
@@ -437,7 +396,7 @@ namespace sw::editor
             if ( bBothParsed == false )
                 return false;
             // 적혀 있지 않고 기본값이면 적을 것이 없다.
-            const bool bWritten = Internal::findChild( _parsed, *pTarget, pName ) != nullptr || pTarget->findAttribute( pName ).has_value();
+            const bool bWritten = _parsed.findChild( *pTarget, pName ) != nullptr || pTarget->findAttribute( pName ).has_value();
             if ( bWritten == false && Internal::isSameProperty( itemDocument.getRoot(), defaultDocument.getRoot(), pName ) )
                 return false;
             if ( acceptText( Internal::writeProperty( _text, _parsed, *pTarget, itemDocument.getRoot(), pName ), false ) == false ) // 인스턴스는 그리드가 이미 고쳤다
@@ -470,7 +429,7 @@ namespace sw::editor
                 return false;
             const CatalogXMLElement& list = *Internal::findList( parsed, listName );
             copyIndex                     = static_cast<uint32>( list._listChild.size() ); // 이 파일의 목록 끝
-            string indent                 = Internal::readIndent( text, list._begin );
+            string indent                 = CatalogXMLText::readLineIndent( text, list._begin );
             indent += '\t';
             text                   = CatalogXMLText::appendChildText( text, list, parsed.getElements(), Internal::indentLines( string_view{ _flatText }.substr( pItem->_begin, pItem->_end - pItem->_begin ), indent ) );
             const bool bCopyParsed = parsed.parse( text ).has_value();
@@ -488,7 +447,7 @@ namespace sw::editor
             const expected<string>   copied  = pTarget != nullptr ? CatalogXMLText::duplicateElement( _text, *pTarget ) : expected<string>{ unexpected( Error{ ErrorKind::NotFound, "no such item" } ) };
             if ( copied.has_value() == false )
                 return false;
-            key  = string( Internal::getAttribute( *pTarget, keyAttribute ) );
+            key  = string( pTarget->getAttributeValue( keyAttribute ) );
             text = *copied;
         }
         // 복사본의 열쇠를 겹치지 않게 바꾼다 — 같은 열쇠 둘은 로더가 거절한다.

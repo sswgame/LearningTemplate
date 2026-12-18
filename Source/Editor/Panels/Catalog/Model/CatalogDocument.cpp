@@ -145,9 +145,7 @@ namespace sw::editor
         const bool bInvalidElementIndex = _parsed.hasElement( elementIndex ) == false;
         if ( bInvalidElementIndex )
             return nullptr;
-        const CatalogXMLElement& element        = _parsed.getElement( elementIndex );
-        const optional<uint32>   attributeIndex = element.findAttribute( column );
-        return attributeIndex.has_value() ? &element._listAttribute[*attributeIndex]._value : nullptr;
+        return _parsed.getElement( elementIndex ).findAttributeValue( column );
     }
 
     const utf8* CatalogDocument::findInheritedValue( int32 elementIndex, string_view column ) const
