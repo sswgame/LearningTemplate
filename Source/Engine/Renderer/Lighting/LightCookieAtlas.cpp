@@ -2,6 +2,8 @@
 
 #include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -51,12 +53,8 @@ namespace sw
     {
         for ( uint32 cell = 0; cell < shaderslot::kLightCookieCellCount; ++cell )
         {
-            bool bTaken = false;
-            for ( const Entry& entry : _listEntry )
-            {
-                bTaken = bTaken || entry._cell == cell;
-            }
-            if ( bTaken == false )
+            if ( VectorUtil::containsIf( _listEntry, [cell]( const Entry& entry )
+            { return entry._cell == cell; } ) == false )
                 return cell;
         }
         return shaderslot::kLightCookieCellCount;
@@ -99,27 +97,38 @@ namespace sw
         const bool             bAtlasRecreated = atlasHandle != _drawnAtlasHandle;
         _drawnAtlasHandle                      = atlasHandle;
 
+        const auto isDrawable = [pAtlas, &inoutListLight]( const GPULightCookie& cookie )
+        { return pAtlas != nullptr && cookie._lightIndex < inoutListLight.size(); };
+        const auto findEntry = [this]( const GPULightCookie& cookie )
+        { return VectorUtil::findIf( _listEntry, [&cookie]( const Entry& entry )
+          { return entry._path == cookie._texturePath; } ); };
         for ( const GPULightCookie& cookie : listCookie )
         {
-            if ( pAtlas == nullptr || cookie._lightIndex >= inoutListLight.size() )
+            Entry* pEntry = isDrawable( cookie ) ? findEntry( cookie ) : nullptr;
+            if ( pEntry != nullptr )
+                pEntry->_bUsed = SW_TRUE;
+        }
+        // 안 쓰인 쿠키는 칸과 텍스처를 돌려준다. 새 쿠키가 칸을 찾기 전에 비워야, 쿠키 묶음이 통째로 바뀌는 프레임(씬 전환)에 칸이 다 차 있어도 거짓 "칸 부족" 이 나지 않는다.
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._bUsed == SW_FALSE; } );
+
+        bool bOverflow = false;
+        for ( const GPULightCookie& cookie : listCookie )
+        {
+            if ( isDrawable( cookie ) == false )
                 continue;
-            Entry* pEntry = nullptr;
-            for ( Entry& entry : _listEntry )
-            {
-                if ( entry._path == cookie._texturePath )
-                    pEntry = &entry;
-            }
+            Entry* pEntry = findEntry( cookie );
             if ( pEntry == nullptr )
             {
                 const uint32 cell = findFreeCell();
                 if ( cell >= shaderslot::kLightCookieCellCount )
                 {
-                    if ( _bOverflowReported == SW_FALSE )
+                    if ( _bOverflowReported == SW_FALSE && bOverflow == false )
                     {
                         SW_LOG_ERROR_ID( "LightCookieAtlas.CellsExhausted", "Light cookies need more than %# atlas cells ('%#' has none) - that light draws without its cookie",
                                          shaderslot::kLightCookieCellCount, cookie._texturePath.c_str() );
                     }
-                    _bOverflowReported = SW_TRUE;
+                    bOverflow = true;
                     continue;
                 }
                 // 렌더 스레드는 디스크를 기다리지 않는다 — 요청만 내고, 업로드는 이 스레드의 펌프(`TextureCache::completePendingLoads`)가 한다.
@@ -130,7 +139,6 @@ namespace sw
                 _listEntry.push_back( std::move( entry ) );
                 pEntry = &_listEntry.back();
             }
-            pEntry->_bUsed = SW_TRUE;
             if ( pEntry->_load.hasFailed() && pEntry->_bFailureReported == SW_FALSE )
             {
                 SW_LOG_ERROR_ID( "LightCookieAtlas.CookieLoadFailed", "Light cookie '%#' could not be loaded (%#) - that light draws without its cookie", cookie._texturePath.c_str(),
@@ -142,17 +150,9 @@ namespace sw
             inoutListLight[cookie._lightIndex]._extra._w = static_cast<float32>( pEntry->_cell );
             _bHasCookies                                 = SW_TRUE;
         }
+        // 부족이 풀린 뒤 다시 모자라면 또 알린다. 모자란 동안은 한 번만 남긴다.
+        _bOverflowReported = bOverflow ? SW_TRUE : SW_FALSE;
 
-        // 안 쓰인 쿠키는 칸과 텍스처를 돌려준다(다음 프레임에 다른 쿠키가 그 칸을 받는다).
-        for ( size_t index = 0; index < _listEntry.size(); )
-        {
-            if ( _listEntry[index]._bUsed == SW_TRUE )
-            {
-                ++index;
-                continue;
-            }
-            _listEntry.erase( _listEntry.begin() + static_cast<std::ptrdiff_t>( index ) );
-        }
         // 그릴 칸 — 새 칸, 텍스처가 다시 읽힌 칸(핸들이 바뀜), 아틀라스가 새로 만들어진 프레임의 모든 칸.
         for ( Entry& entry : _listEntry )
         {
