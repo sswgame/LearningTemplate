@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Commands/Scene/ReflectionProbeBaker.h"
+#include "Editor/Common/Commands/Scene/ReflectionProbeCapture.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
@@ -70,7 +70,7 @@ namespace sw::editor
             EditorReflectionProbeFilterResult result;
             result._assetPath         = input._assetPath;
             result._objectID          = input._objectID;
-            const expected<void> made = ReflectionProbeBaker::makeProbeData( *input._pCapture, result._data );
+            const expected<void> made = input._pCapture->makeProbeData( result._data );
             result._bSucceeded        = made.has_value();
             if ( made.has_value() == false )
                 result._error = toString( made.error() );
@@ -216,11 +216,11 @@ namespace sw::editor
             reportFailure( EditorReflectionProbeBakeSubsystemInternal::makeWriteError( assetPath ) ); // 쓸 자리가 없으면 찍지 않는다
             return;
         }
-        // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeBaker`).
+        // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeCapture::captureProbes`).
         vector<ReflectionProbeComponent*> listProbe;
         listProbe.push_back( pProbe );
         vector<ReflectionProbeCapture> listCapture;
-        const expected<void>           captured = ReflectionProbeBaker::captureProbes( *pRenderThread, scene, listProbe, listCapture );
+        const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, listProbe, listCapture );
         if ( captured.has_value() == false || listCapture.empty() )
         {
             reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : toString( captured.error() ) );
