@@ -437,12 +437,12 @@ namespace sw
     {
         for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
-            const AbsolutePath path = makePath( layerIndex, key );
-            if ( CookRecordInternal::reportEntry( path, validateEntry( path, keyDescription, outBytes ) ) == false )
+            const AbsolutePath path        = makePath( layerIndex, key );
+            uint64             payloadHash = 0; // 검증이 읽으며 구한 본문 해시라 채우기가 본문을 다시 해시하지 않는다
+            if ( CookRecordInternal::reportEntry( path, validateEntry( path, keyDescription, outBytes, payloadHash ) ) == false )
                 continue;
             CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
             // 뒤 층 히트는 앞의 쓰기 가능 층에 채운다 — 다음 찾기는 가까운 층에서 끝난다. 채우기 실패는 히트를 무르지 않는다(다음에 다시 채운다).
-            const uint64 payloadHash = ContentHash::computeBytes( outBytes );
             for ( size_t fillIndex = 0; fillIndex < layerIndex; ++fillIndex )
             {
                 const bool bFilled = _listLayer[fillIndex]._access == DerivedDataAccess::ReadOnly ||
@@ -529,18 +529,17 @@ namespace sw
         return bAllWritten;
     }
 
-    DerivedDataEntryState DerivedDataCache::validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes )
+    DerivedDataEntryState DerivedDataCache::validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash )
     {
         outBytes.clear();
-        uint64                      payloadHash = 0;
-        const DerivedDataEntryState state       = CookRecordInternal::scanEntry(
+        const DerivedDataEntryState state = CookRecordInternal::scanEntry(
             path, keyDescription,
             [&]( const uint8* pData, size_t size )
         {
             outBytes.insert( outBytes.end(), pData, pData + size );
             return true;
         },
-            payloadHash );
+            outPayloadHash );
         if ( state != DerivedDataEntryState::Valid )
             outBytes.clear();
         return state;

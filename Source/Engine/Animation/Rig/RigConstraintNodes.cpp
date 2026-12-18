@@ -294,6 +294,15 @@ namespace sw
 
                 auto [params, bOk] = reader.readProperties<RigLimitRotationParams>();
                 _params            = params;
+                // 축마다 [min, max] 로 자른다 — 거꾸로 적은 축은 MathUtil::clamp 가 한쪽 끝으로 붙여 본이 그 각에 굳는다.
+                const float3 low            = _params._min.radians();
+                const float3 high           = _params._max.radians();
+                const bool   bInvertedRange = high._x < low._x || high._y < low._y || high._z < low._z;
+                if ( bOk && bInvertedRange )
+                {
+                    reader.fail( "'min_degrees' must not be above 'max_degrees' on any axis" );
+                    return false;
+                }
                 return bOk;
             }
 

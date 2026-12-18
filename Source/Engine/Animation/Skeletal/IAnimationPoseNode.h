@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -177,10 +178,11 @@ namespace sw
     private:
         const IAnimationPlayable* _pInput;
         AnimationMirrorAxis       _axis;
-        mutable Pose              _scratchPose;        ///< 레퍼런스 포즈(평가 임시)
         mutable vector<float4x4>  _listModel;          ///< 입력 포즈의 모델 공간(평가 임시)
-        mutable vector<float4x4>  _listReferenceModel; ///< 레퍼런스 포즈의 모델 공간(평가 임시)
         mutable vector<float4x4>  _listMirroredModel;  ///< 뒤집은 모델 공간(평가 임시)
+        mutable vector<float4x4>  _listFrameOffset;    ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
+        mutable IdentityToken     _cachedSkeletonID;   ///< `_listFrameOffset` 을 구한 스켈레톤의 내용 토큰(`Skeleton::getContentID`, 기준 포즈가 바뀌면 새로 받는다)
+        mutable vector<uint32>    _listCachedMirrored; ///< `_listFrameOffset` 을 구한 짝 표(내용으로 견준다)
     };
 
     /**
@@ -323,7 +325,7 @@ namespace sw
     /**
      * @class AnimationPoseNodeSet
      * @brief 그래프 에셋의 "pose_node" 정의로 포즈 노드를 만들어 가지고, 상태 이름을 재생할 것으로 풉니다.
-     * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름도 클립 풀이로 푼다.
+     * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름은 같은 길로 푼다 — 입력이 다른 포즈 노드면 적은 차례와 무관하게 그것을 먼저 짓는다.
      *          그래프 플레이어에는 클립 풀이 대신 이 표를 건다(`AnimationGraphPlayer::setPlayableSource`).
      */
     class SW_API AnimationPoseNodeSet final : public IAnimationPlayableSource
@@ -336,7 +338,7 @@ namespace sw
 
         /**
          * @brief @p graph 의 포즈 노드를 모두 다시 만듭니다. @p clipSource 는 빌리며, 이 표보다 오래 살아야 합니다.
-         * @return 입력 이름을 클립 풀이에서 찾지 못하면 오류를 남기고 false 입니다(표는 빕니다).
+         * @return 입력 이름을 포즈 노드 · 클립 풀이 어디서도 찾지 못하거나 포즈 노드끼리 순환하면 오류를 남기고 false 입니다(표는 빕니다).
          */
         [[nodiscard]] bool rebuild( const AnimationGraphAsset& graph, const IAnimationPlayableSource& clipSource );
         /** @brief 포즈 노드가 있는 이름이면 그 노드, 아니면 클립 풀이의 결과입니다. */
@@ -349,8 +351,8 @@ namespace sw
         uint32 getNodeCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
-        /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력을 찾지 못하면 오류를 남기고 nullptr 입니다. */
-        unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node, const IAnimationPlayableSource& clipSource ) const;
+        /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
+        unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node ) const;
 
     private:
         /** @brief 상태 이름과 그 포즈 노드입니다. */

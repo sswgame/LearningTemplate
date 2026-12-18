@@ -264,7 +264,7 @@ namespace sw
         , _deferredPlayLoopMode{ LoopMode::Loop }
         , _mapTrackToBone{}
         , _clipReload{}
-        , _pTrackMapSkeleton{ nullptr }
+        , _trackMapSkeletonID{}
         , _listLayer{}
         , _listGraphLayer{}
         , _listBlendSpace{}
@@ -991,7 +991,7 @@ namespace sw
             const float32 phase = layer._player.getCurrentNormalizedTime();
             layer._player.stop();
             layer._clip.reset();
-            layer._pMaskSkeleton = nullptr;
+            layer._maskSkeletonID.reset();
             if ( preloadClip( layer._desc._clipName ) == false )
             {
                 SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerClipNot", "Animation layer clip '%#' was not found in '%#'", layer._desc._clipName.c_str(), _animationSetPath.c_str() );
@@ -1490,17 +1490,17 @@ namespace sw
 
     const vector<optional<uint32>>& SkeletalAnimatorComponent::getTrackMap( const AnimationClip& clip, const Skeleton& skeleton )
     {
-        if ( _pTrackMapSkeleton != &skeleton )
+        if ( _trackMapSkeletonID != skeleton.getContentID() )
         {
             _mapTrackToBone.clear();
-            _pTrackMapSkeleton = &skeleton;
+            _trackMapSkeletonID = skeleton.getContentID();
             for ( LayerState& layer : _listGraphLayer )
             {
-                layer._pMaskSkeleton = nullptr;
+                layer._maskSkeletonID.reset();
             }
             for ( LayerState& layer : _listLayer )
             {
-                layer._pMaskSkeleton = nullptr;
+                layer._maskSkeletonID.reset();
             }
         }
         vector<optional<uint32>>& listBone = _mapTrackToBone[&clip];
@@ -1529,9 +1529,9 @@ namespace sw
 
     void SkeletalAnimatorComponent::refreshLayerMask( LayerState& layer, const Skeleton& skeleton )
     {
-        if ( layer._pMaskSkeleton == &skeleton )
+        if ( layer._maskSkeletonID == skeleton.getContentID() )
             return;
-        layer._pMaskSkeleton   = &skeleton;
+        layer._maskSkeletonID  = skeleton.getContentID();
         const uint32 boneCount = skeleton.getBoneCount();
         if ( layer._pBoneMask != nullptr )
         {

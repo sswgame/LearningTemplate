@@ -136,8 +136,8 @@ namespace sw
         , _pushedWrinkleInstance{}
         , _animator{}
         , _pSkeletalMesh{ nullptr }
-        , _pBoundMesh{ nullptr }
-        , _pBoundSkeleton{ nullptr }
+        , _boundMeshID{}
+        , _boundSkeletonID{}
         , _lookAtWorld{}
         , _lookAtModel{}
         , _saccadeOffset{}
@@ -211,8 +211,8 @@ namespace sw
     {
         _pRig = SharedAssetRef<FacialRig>{ std::move( pRig ) };
         _listExpressionWeight.assign( getFacialRig().getExpressions().size(), 0.0f );
-        _pBoundMesh     = nullptr;
-        _pBoundSkeleton = nullptr;
+        _boundMeshID.reset();
+        _boundSkeletonID.reset();
         // 말하는 중인 트랙의 비즘 번호를 새 리그로 다시 잇는다.
         remapTrackVisemes();
         linkToUnit();
@@ -474,12 +474,13 @@ namespace sw
 
     void FacialAnimationComponent::refreshBindings( const SkeletalMeshComponent& skeletalMesh )
     {
-        const Mesh*     pMesh     = skeletalMesh.getRawMesh();
-        const Skeleton* pSkeleton = &skeletalMesh.getSkeleton();
-        if ( pMesh == _pBoundMesh && pSkeleton == _pBoundSkeleton )
+        const Mesh*         pMesh     = skeletalMesh.getRawMesh();
+        const Skeleton*     pSkeleton = &skeletalMesh.getSkeleton();
+        const IdentityToken meshID    = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
+        if ( meshID == _boundMeshID && pSkeleton->getContentID() == _boundSkeletonID )
             return;
-        _pBoundMesh     = pMesh;
-        _pBoundSkeleton = pSkeleton;
+        _boundMeshID     = meshID;
+        _boundSkeletonID = pSkeleton->getContentID();
 
         vector<hashed_string> listMorphTargetName;
         if ( pMesh != nullptr )

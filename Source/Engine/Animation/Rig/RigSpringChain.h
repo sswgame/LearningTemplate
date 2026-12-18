@@ -128,9 +128,11 @@ namespace sw
         vector<float3>  _listPreviousPosition;
         vector<float3>  _listAnimated; ///< 이번 프레임 애니메이션 자세다(월드).
         vector<float32> _listLength;   ///< 부모 입자까지의 길이다(애니메이션 자세에서 측정한다).
-        float3          _lastRootPosition;
-        float32         _accumulator;
-        float32         _lastStep; ///< 지난 시뮬레이션의 스텝 길이(초) — 입자 속도(`computeMaxSpeed`)를 낸다
-        uint8           _bInitialized;
+        /** @brief 이번 프레임 충돌체를 월드로 옮긴 사본이다(점이 월드, `_bone` 은 쓰지 않는다). 프레임 안에서 본이 움직이지 않으므로 스텝 · 입자마다 다시 옮기지 않는다. */
+        vector<RigSpringCollider> _listWorldCollider;
+        float3                    _lastRootPosition;
+        float32                   _accumulator;
+        float32                   _lastStep; ///< 지난 시뮬레이션의 스텝 길이(초) — 입자 속도(`computeMaxSpeed`)를 낸다
+        uint8                     _bInitialized;
     };
 } // namespace sw

@@ -3,6 +3,7 @@
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -152,6 +153,12 @@ namespace sw
                 inoutListSourceBone.push_back( listChainSource[sourceIndex] );
                 inoutListTargetBone.push_back( listChainTarget[targetIndex] );
             }
+            if ( chain._bIKGoal == SW_TRUE && listChainTarget.size() > RigIKSolver::kMaxChainBone )
+            {
+                SW_LOG_ERROR_ID( "PoseRetargeter.RetargetIKChainTooLong", "Retarget: IK goal chain '%#' has %# target bones, more than a FABRIK chain holds (%#)", chain._name.c_str(),
+                                 listChainTarget.size(), RigIKSolver::kMaxChainBone );
+                return false;
+            }
             if ( chain._bIKGoal == SW_TRUE && listChainTarget.size() >= 2 )
             {
                 IKChain ikChain{};
@@ -262,6 +269,13 @@ namespace sw
         outTargetPose = _targetReference;
         if ( _bInitialized == SW_FALSE )
             return;
+        // 묶은 원본 스켈레톤과 본 수가 다른 포즈(다른 스켈레톤의 클립 · 핫 리로드 뒤 남은 포즈)는 짝 번호가 그 포즈를 가리키지 않는다 — 레퍼런스를 내고 한 번 알린다.
+        if ( sourcePose.getBoneCount() != _listSourceParent.size() )
+        {
+            SW_LOG_ERROR_ONCE_ID( "PoseRetargeter.RetargetSourcePoseBones", "Retarget: the source pose has %# bones but the bound source skeleton has %#", sourcePose.getBoneCount(),
+                                  _listSourceParent.size() );
+            return;
+        }
         _sourceBuffer.initialize( sourcePose, _listSourceParent );
         _targetBuffer.initialize( _targetReference, _listTargetParent );
 

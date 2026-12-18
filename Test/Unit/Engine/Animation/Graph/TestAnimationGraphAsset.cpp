@@ -143,6 +143,30 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsRepeatedNodeNames )
 }
 
 /**
+ * @brief [AnimationGraphAssetTest] 이름 없는 상태는 로드 오류다 — 빈 이름은 겹침 검사를 지나도 진입 · 재생이 그 상태를 찾을 길이 없다
+ * @details 변이: `loadNodes` 의 빈 이름 검사를 빼면 이름 없는 둘째 노드가 읽혀 단언이 진다.
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, RejectsEmptyNodeName )
+{
+    SW_EXPECT_LOG( "AnimationGraphAsset.NodeNameEmpty" );
+    sw::AnimationGraphAsset graph;
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\"/><node id=\"2\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\"/><node id=\"2\" name=\"\"/></nodes></AnimationGraphAsset>" ) );
+}
+
+/**
+ * @brief [AnimationGraphAssetTest] 포즈 노드의 `<inputs>` 는 `<item>` 만 받는다 — 다른 태그의 글을 입력 이름으로 읽지 않는다
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeInputsHoldOnlyItems )
+{
+    SW_EXPECT_LOG( "AnimationGraphAsset.UnexpectedElement" );
+    sw::AnimationGraphAsset graph;
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"W\" kind=\"Float\"/></parameters><nodes><node id=\"1\" name=\"Idle\"/>"
+                                                 "<node id=\"2\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>Idle</item><input>Hello</input></inputs></pose_node></node>"
+                                                 "</nodes></AnimationGraphAsset>" ) );
+}
+
+/**
  * @brief [AnimationGraphAssetTest] 진입 노드는 루트의 `entry` 로 적는다 — 노드가 있는데 비었거나 없는 노드를 가리키면 로드 오류이고, 들어오는 링크로 추정하지 않는다
  * @details 변이: 옛 추정(들어오는 링크 없는 첫 노드)으로 돌리면 kGraph 의 진입이 Wave 가 되어 진다.
  */

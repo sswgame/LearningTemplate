@@ -108,4 +108,65 @@ SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
     SW_EXPECT_FALSE( pRetarget->isRetargeting() );
 }
 
+/**
+ * @brief [PoseRetargeterTest] 묶은 원본 스켈레톤과 본 수가 다른 포즈는 레퍼런스를 내고 알린다 — 짝 번호가 그 포즈의 본을 가리키지 않는다
+ * @details 변이: `retarget` 의 본 수 검사를 빼면 짧은 포즈를 짝 번호로 읽어 범위 밖을 읽거나 알림 없이 엉뚱한 자세를 낸다.
+ */
+SW_TEST_CASE( PoseRetargeterTest, SourcePoseOfOtherBoneCountKeepsTheReference )
+{
+    using Util            = PoseRetargeterTestUtil;
+    const Skeleton source = Util::makeArm( { "upper", "hand" }, { 0.0f, 0.3f } );
+    const Skeleton target = Util::makeArm( { "t_upper", "t_hand" }, { 0.0f, 0.3f } );
+    RetargetProfile profile;
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="pelvis" target="pelvis" />
+        <chains><item name="Arm"><source><item>upper</item><item>hand</item></source><target><item>t_upper</item><item>t_hand</item></target></item></chains></RetargetProfile>)",
+                                                   "arm.retarget.xml" ) );
+    PoseRetargeter retargeter;
+    SW_REQUIRE_TRUE( retargeter.initialize( profile, source, target, nullptr ) );
+
+    Pose shortPose;
+    shortPose.resize( source.getBoneCount() - 1 );
+    Pose targetPose;
+    SW_EXPECT_LOG( "PoseRetargeter.RetargetSourcePoseBones" );
+    retargeter.retarget( shortPose, targetPose );
+    SW_REQUIRE_EQUAL( target.getBoneCount(), targetPose.getBoneCount() );
+    const uint32 hand = *target.findBoneIndex( hashed_string( "t_hand" ) );
+    SW_EXPECT_NEAR( 0.0f, ( targetPose.getBoneTransform( hand )._translation - retargeter.getTargetReference().getBoneTransform( hand )._translation ).getLength(), 1.0e-6f );
+}
+
+/**
+ * @brief [PoseRetargeterTest] IK 목표 사슬의 대상 본이 FABRIK 상한(`RigIKSolver::kMaxChainBone`)을 넘으면 묶기가 실패한다 — 넘는 사슬은 프레임마다 IK 가 조용히 꺼졌다
+ */
+SW_TEST_CASE( PoseRetargeterTest, IKGoalChainLongerThanTheSolverFailsToBind )
+{
+    using Util = PoseRetargeterTestUtil;
+    vector<string>      listTargetName;
+    vector<const utf8*> listTargetNamePointer;
+    vector<float32>     listTargetLength;
+    StringBuilder<constant::buffer::kMax2048> targetItems;
+    for ( uint32 index = 0; index <= RigIKSolver::kMaxChainBone; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "t%#", index );
+        listTargetName.push_back( string( name.view() ) );
+        listTargetLength.push_back( index == 0 ? 0.0f : 0.05f );
+        targetItems.appendFormat( "<item>t%#</item>", index );
+    }
+    for ( const string& name : listTargetName )
+    {
+        listTargetNamePointer.push_back( name.c_str() );
+    }
+    const Skeleton source = Util::makeArm( { "upper", "hand" }, { 0.0f, 0.3f } );
+    const Skeleton target = Util::makeArm( listTargetNamePointer, listTargetLength );
+    StringBuilder<constant::buffer::kMax2048> xml;
+    xml.appendFormat( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="pelvis" target="pelvis" />
+        <chains><item name="Arm" ik_goal="true"><source><item>upper</item><item>hand</item></source><target>%#</target></item></chains></RetargetProfile>)",
+                      targetItems.view() );
+    RetargetProfile profile;
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml.view(), "long.retarget.xml" ) );
+    PoseRetargeter retargeter;
+    SW_EXPECT_LOG( "PoseRetargeter.RetargetIKChainTooLong" );
+    SW_EXPECT_FALSE( retargeter.initialize( profile, source, target, nullptr ) );
+}
+
 SW_TEST_FILE_END()

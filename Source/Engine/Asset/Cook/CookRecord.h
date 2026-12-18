@@ -172,8 +172,8 @@ namespace sw
         [[nodiscard]] bool readRecord( uint64 actionKey, CookRecord& outRecord ) const;
         /** @brief 동작 키의 기록을 쓰기 가능 층 모두에 씁니다. 하나라도 못 쓰면 false 입니다. */
         [[nodiscard]] bool writeRecord( uint64 actionKey, const CookRecord& record ) const;
-        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을 담습니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes );
+        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytes( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
+        [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
         /** @brief 층 @p layerIndex 의 키 파일 경로입니다. */
         [[nodiscard]] AbsolutePath      makePath( size_t layerIndex, uint64 key ) const;
         const vector<DerivedDataLayer>& getLayers() const { return _listLayer; }

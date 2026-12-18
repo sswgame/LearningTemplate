@@ -105,6 +105,14 @@ SW_TEST_CASE( RigAssetTest, RejectsKeyOutsideMode )
     SW_EXPECT_FALSE( loadNode( R"(<item type="Position" name="Follow" bone="weapon" target="Grip" position="false" />)" ) );
 }
 
+/** @brief [RigAssetTest] 회전 제한은 축마다 min 이 max 를 넘지 않아야 한다 — 거꾸로 적은 축은 본을 한 각에 굳힌다 */
+SW_TEST_CASE( RigAssetTest, LimitRotationRejectsInvertedAxis )
+{
+    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="LimitRotation" name="Neck" bone="a" min_degrees="-10,30,-10" max_degrees="10,-30,10" />)" ) );
+    SW_EXPECT_TRUE( loadNode( R"(<item type="LimitRotation" name="Neck" bone="a" min_degrees="-10,-30,-10" max_degrees="10,30,10" />)" ) );
+}
+
 /** @brief [RigAssetTest] 열거 칸은 이름으로 읽는다 — 모르는 이름은 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsUnknownEnumName )
 {

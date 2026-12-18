@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Content/ContentHash.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
@@ -143,8 +144,10 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( cache.find( kKey, "job-a", bytes ) );
     SW_EXPECT_TRUE( bytes == changed );
-    SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-a", bytes ) == DerivedDataEntryState::Valid );
-    SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-b", bytes ) == DerivedDataEntryState::KeyCollision );
+    uint64 payloadHash = 0;
+    SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-a", bytes, payloadHash ) == DerivedDataEntryState::Valid );
+    SW_EXPECT_EQUAL( ContentHash::computeBytes( changed ), payloadHash ); // 뒤 층 히트의 채우기가 이 값을 머리에 적는다
+    SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-b", bytes, payloadHash ) == DerivedDataEntryState::KeyCollision );
 }
 
 /**

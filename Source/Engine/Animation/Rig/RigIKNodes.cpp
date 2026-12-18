@@ -57,6 +57,11 @@ namespace sw
                         reader.fail( "malformed limit (type is Cone or Hinge)" );
                         return false;
                     }
+                    if ( params._maxAngle < params._minAngle )
+                    {
+                        reader.fail( "limit 'min_degrees' must not be above 'max_degrees'" );
+                        return false;
+                    }
                     NamedJointLimit namedLimit{};
                     namedLimit._bone              = params._bone;
                     namedLimit._limit._type       = params._type;
@@ -273,6 +278,12 @@ namespace sw
                 if ( bOk && _listBoneName.size() < 2 )
                 {
                     reader.fail( "'bones' needs at least two bones" );
+                    return false;
+                }
+                const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _listBoneName.size() > RigIKSolver::kMaxChainBone;
+                if ( bOk && bFABRIKTooLong )
+                {
+                    reader.fail( "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
                     return false;
                 }
                 return bOk;
@@ -928,6 +939,11 @@ namespace sw
                     if ( bOk && chain._listBoneName.size() < 2 )
                     {
                         reader.fail( "each chain needs at least two 'bones'" );
+                        return false;
+                    }
+                    if ( bOk && chain._listBoneName.size() > RigIKSolver::kMaxChainBone )
+                    {
+                        reader.fail( "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
                         return false;
                     }
                     _listChain.push_back( std::move( chain ) );

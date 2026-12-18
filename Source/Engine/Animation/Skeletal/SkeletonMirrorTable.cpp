@@ -93,14 +93,14 @@ namespace sw
         : _table{}
         , _listMirroredBone{}
         , _builtRevision{}
-        , _pBuiltSkeleton{ nullptr }
+        , _builtSkeletonID{}
     {
     }
 
     void SkeletonMirrorBoneMap::setTable( shared_ptr<const SkeletonMirrorTable> table )
     {
-        _table          = SharedAssetRef<SkeletonMirrorTable>{ std::move( table ) };
-        _pBuiltSkeleton = nullptr;
+        _table = SharedAssetRef<SkeletonMirrorTable>{ std::move( table ) };
+        _builtSkeletonID.reset();
         _listMirroredBone.clear();
     }
 
@@ -108,10 +108,10 @@ namespace sw
     {
         if ( _table == nullptr )
             return nullptr;
-        if ( _pBuiltSkeleton != &skeleton || _builtRevision != _table->getRevision() )
+        if ( _builtSkeletonID != skeleton.getContentID() || _builtRevision != _table->getRevision() )
         {
-            _pBuiltSkeleton = &skeleton;
-            _builtRevision  = _table->getRevision();
+            _builtSkeletonID = skeleton.getContentID();
+            _builtRevision   = _table->getRevision();
             (void)_table->buildBoneMap( skeleton, _listMirroredBone, sourceLabel ); // 틀리면 오류를 남기고 비운다 — 같은 내용으로 다시 만들지 않는다
         }
         return _listMirroredBone.empty() ? nullptr : &_listMirroredBone;

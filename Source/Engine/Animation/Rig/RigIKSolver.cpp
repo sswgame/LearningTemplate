@@ -12,9 +12,6 @@ namespace sw
     {
         struct RigIKSolverInternal
         {
-            /** @brief 사슬 하나가 가질 수 있는 본 수의 상한입니다. 풀이가 스택 배열을 쓰므로, 프레임마다 힙을 할당하지 않게 합니다. */
-            static constexpr uint32 kMaxChainBone = 32;
-
             /** @brief @p direction 에 수직인 아무 단위 벡터입니다. */
             static float3 makePerpendicular( const float3& direction, const RigSolveSpace& space )
             {
@@ -138,10 +135,11 @@ namespace sw
                                    const RigChainSettings& settings, const RigSolveSpace& space )
     {
         const uint32 count = static_cast<uint32>( listChainBone.size() );
-        if ( count < 2 || count > RigIKSolverInternal::kMaxChainBone )
+        SW_ASSERT( count <= kMaxChainBone ); // 읽는 쪽(리그 노드 · 리타깃)이 긴 사슬을 로드 오류로 거절한다
+        if ( count < 2 || count > kMaxChainBone )
             return false;
-        float3  arrPosition[RigIKSolverInternal::kMaxChainBone];
-        float32 arrLength[RigIKSolverInternal::kMaxChainBone]{}; // `readChain` 이 앞 count - 1 칸을 채운다. 분석기가 그 짝을 몰라 빈 칸 읽기로 보므로 0 으로 시작한다
+        float3  arrPosition[kMaxChainBone];
+        float32 arrLength[kMaxChainBone]{}; // `readChain` 이 앞 count - 1 칸을 채운다. 분석기가 그 짝을 몰라 빈 칸 읽기로 보므로 0 으로 시작한다
         RigIKSolverInternal::readChain( pose, listChainBone, arrPosition, arrLength );
 
         const float3 root  = arrPosition[0];

@@ -4,6 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
+#include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -918,6 +919,52 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal" aim_axis="0,0,0" />)" ) );
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal"><chain><item bone="arm" weight="2" /></chain></item>)" ) );
     SW_EXPECT_FALSE( parses( R"(<item type="FullBodyIK" name="A" pelvis="pelvis" max_pelvis_offset="1"><chains /></item>)" ) );
+    // 경첩 제한의 min 이 max 를 넘으면 오류다.
+    {
+        StringBuilder<constant::buffer::kMax512> xml;
+        xml.appendFormat( R"(<item type="CCDChain" name="A" target="Goal">%#<limits><item bone="fore" type="Hinge" min_degrees="30" max_degrees="-30" /></limits></item>)", kArmBones );
+        SW_EXPECT_FALSE( parses( xml.view() ) );
+    }
+    // FABRIK 사슬은 풀이의 스택 배열 상한(RigIKSolver::kMaxChainBone)을 넘는 본을 받지 않는다 — 넘으면 평가 때 IK 가 조용히 꺼지던 모양을 읽을 때 막는다.
+    {
+        StringBuilder<constant::buffer::kMax1024> bones;
+        bones.append( "<bones>" );
+        for ( uint32 index = 0; index <= RigIKSolver::kMaxChainBone; ++index )
+        {
+            bones.appendFormat( "<item>b%#</item>", index );
+        }
+        bones.append( "</bones>" );
+        StringBuilder<constant::buffer::kMax1024> fabrik;
+        fabrik.appendFormat( R"(<item type="FABRIKChain" name="A" target="Goal">%#</item>)", bones.view() );
+        SW_EXPECT_FALSE( parses( fabrik.view() ) );
+        StringBuilder<constant::buffer::kMax1024> fullBody;
+        fullBody.appendFormat( R"(<item type="FullBodyIK" name="A" pelvis="pelvis" max_pelvis_offset="1"><chains><item target="Goal">%#</item></chains></item>)", bones.view() );
+        SW_EXPECT_FALSE( parses( fullBody.view() ) );
+    }
+}
+
+/**
+ * @brief [RigIKChainTest] 중력을 덮어쓰는 스프링 사슬에서 `joints` 가 gravity 를 적지 않은 관절은 사슬 중력을 쓴다 — 관절 칸 없이 돈 사슬과 같은 자리로 처진다
+ * @details 변이: `RigSpringChainNode::parse` 의 관절 중력 시작값을 빼면 관절 중력이 0 이 되어 팔이 옆으로 처지지 않고 단언이 진다.
+ */
+SW_TEST_CASE( RigIKChainTest, SpringJointWithoutGravityUsesTheChainOverride )
+{
+    const auto simulateTip = []( const utf8* pJoints )
+    {
+        RigIKTest                                rig;
+        StringBuilder<constant::buffer::kMax1024> xml;
+        xml.appendFormat( R"(<item type="SpringChain" name="Arm" stiffness="0" gravity="20,0,0">%#%#</item>)", kArmBones, pJoints );
+        SW_EXPECT_TRUE( rig.load( xml.view() ) );
+        for ( uint32 frame = 0; frame < 30; ++frame )
+        {
+            rig.run();
+        }
+        return rig.position( kTip );
+    };
+    const float3 chainOnly = simulateTip( "" );
+    const float3 withJoint = simulateTip( R"(<joints><item stiffness="0" /><item stiffness="0" /><item stiffness="0" /></joints>)" );
+    SW_EXPECT_TRUE( chainOnly._x > 0.05f ); // 덮어쓴 중력(+X)으로 처졌다
+    SW_EXPECT_NEAR( ( withJoint - chainOnly ).getLength(), 0.0f, 1.0e-4f );
 }
 
 // 접촉 대상 읽기 오류: 광선 길이 · 방향은 필수이고, 출처는 하나이며, 광선 칸만 적은 대상은 오류다.

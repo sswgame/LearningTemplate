@@ -308,6 +308,128 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
 }
 
 /**
+ * @brief [AnimationPoseNodeTest] 미러 노드가 아껴 둔 레퍼런스 차이는 스켈레톤의 레퍼런스가 바뀌면 다시 구한다 — 같은 노드로 다른 체형을 평가해도 새 노드와 같은 포즈다
+ * @details 변이: 차이 캐시를 짝 표만으로 견주면 둘째 스켈레톤(오른팔 레퍼런스를 돌린 체형)이 첫 스켈레톤의 차이를 써서 새 노드와 다른 포즈가 나온다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheReferenceChanges )
+{
+    const Skeleton first = Util::makeArmSkeleton();
+    Skeleton       second;
+    (void)second.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)second.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    BoneTransform turnedRight = test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } );
+    turnedRight._rotation     = quaternion::makeFromAxisAngle( float3{ 1.0f, 0.0f, 0.0f }, 0.7f ); // 짝의 본 축이 거울상이 아니다
+    (void)second.addBone( hashed_string( "arm_r" ), 0, turnedRight );
+    (void)second.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+
+    SkeletonMirrorTable table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    vector<uint32> listMirrored;
+    SW_REQUIRE_TRUE( table.buildBoneMap( first, listMirrored, "arms" ) );
+
+    const Util::FixedPlayable clip( 1.0f );
+    Util::RecordingSampler    sampler;
+    AnimationParameterSet     parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
+    AnimationPoseParams params;
+    params._pSampler      = &sampler;
+    params._pParameter    = &parameter;
+    params._pMirroredBone = &listMirrored;
+
+    const MirrorPoseNode reused( clip, AnimationMirrorAxis::X );
+    params._pSkeleton = &first;
+    sampler._pose.setToReference( first );
+    Pose pose;
+    pose.setToReference( first );
+    SW_REQUIRE_TRUE( reused.evaluatePose( params, 0.0f, pose ) );
+
+    params._pSkeleton = &second;
+    sampler._pose.setToReference( second );
+    pose.setToReference( second );
+    SW_REQUIRE_TRUE( reused.evaluatePose( params, 0.0f, pose ) );
+    const MirrorPoseNode fresh( clip, AnimationMirrorAxis::X );
+    Pose                 expected;
+    expected.setToReference( second );
+    SW_REQUIRE_TRUE( fresh.evaluatePose( params, 0.0f, expected ) );
+    for ( uint32 boneIndex = 0; boneIndex < second.getBoneCount(); ++boneIndex )
+    {
+        SW_EXPECT_TRUE( Util::isSameRotation( expected.getBoneTransform( boneIndex )._rotation, pose.getBoneTransform( boneIndex )._rotation ) );
+        SW_EXPECT_NEAR( 0.0f, ( expected.getBoneTransform( boneIndex )._translation - pose.getBoneTransform( boneIndex )._translation ).getLength(), 1.0e-5f );
+    }
+    SW_EXPECT_TRUE( Util::isSameRotation( turnedRight._rotation, pose.getBoneTransform( 2u )._rotation ) ); // 레퍼런스를 넣으면 레퍼런스가 나온다
+}
+
+/**
+ * @brief [AnimationPoseNodeTest] 짝 번호 표는 같은 자리(주소)의 스켈레톤이 다른 본 배치로 바뀌면 다시 만든다 — 핫 리로드가 같은 주소에 새 스켈레톤을 두어도 낡은 번호를 내지 않는다
+ * @details 변이: `SkeletonMirrorBoneMap::find` 가 `Skeleton::getContentID` 대신 스켈레톤 주소만 견주면 둘째 `find` 가 옛 번호(arm_l 이 1)를 그대로 내 단언이 진다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAtTheSameAddress )
+{
+    shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SkeletonMirrorBoneMap boneMap;
+    boneMap.setTable( table );
+    Skeleton              skeleton = Util::makeArmSkeleton();
+    const vector<uint32>* pFirst   = boneMap.find( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_EXPECT_EQUAL( 2u, ( *pFirst )[1] );
+
+    // 같은 객체에 본 차례가 다른 스켈레톤을 담는다(척추가 앞).
+    Skeleton reordered;
+    (void)reordered.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
+    skeleton                     = reordered;
+    const vector<uint32>* pAgain = boneMap.find( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pAgain );
+    SW_EXPECT_EQUAL( 1u, ( *pAgain )[1] ); // 척추는 자기 자신
+    SW_EXPECT_EQUAL( 3u, ( *pAgain )[2] );
+    SW_EXPECT_EQUAL( 2u, ( *pAgain )[3] );
+}
+
+/**
+ * @brief [SkeletonTest] 내용 토큰은 사본이 함께 들고, 본 · 부품 여부를 바꾸면 새로 받는다 — 스켈레톤에서 지은 표가 주소 대신 이 토큰으로 낡은 것을 알아챈다
+ * @details 변이: `Skeleton::addBone` 이나 `setPartial` 이 토큰을 새로 받지 않으면 바꾼 뒤의 비교가 같다고 나와 단언이 진다.
+ */
+SW_TEST_CASE( SkeletonTest, ContentIDFollowsCopiesAndChangesWithContent )
+{
+    Skeleton            skeleton = Util::makeArmSkeleton();
+    const IdentityToken before   = skeleton.getContentID();
+    SW_REQUIRE_TRUE( before.isValid() );
+    const Skeleton copy = skeleton;
+    SW_EXPECT_TRUE( copy.getContentID() == before );
+
+    SW_REQUIRE_TRUE( skeleton.addBone( hashed_string( "hand_l" ), 1, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) ).has_value() );
+    const IdentityToken afterBone = skeleton.getContentID();
+    SW_EXPECT_TRUE( afterBone != before );
+    SW_EXPECT_TRUE( copy.getContentID() == before ); // 사본은 제 내용 그대로다
+    skeleton.setPartial( true );
+    SW_EXPECT_TRUE( skeleton.getContentID() != afterBone );
+}
+
+/**
+ * @brief [SkeletonTest] 스켈레톤은 같은 이름의 본을 둘 받지 않는다 — 이름이 본을 찾는 열쇠라 뒤 본은 리그 · 클립 트랙에서 찾을 수 없다. 레퍼런스 모델 공간은 붙인 본만 쌓인다
+ * @details 변이: `Skeleton::addBone` 의 이름 검사를 빼면 둘째 `arm_l` 이 붙고 글 읽기도 통과해 단언이 진다.
+ */
+SW_TEST_CASE( SkeletonTest, RejectsRepeatedBoneNames )
+{
+    Skeleton skeleton = Util::makeArmSkeleton();
+    SW_EXPECT_FALSE( skeleton.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 0.0f, 0.0f, 1.0f } ) ).has_value() );
+    SW_EXPECT_EQUAL( 4u, skeleton.getBoneCount() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, skeleton.getReferenceModel().size() );
+    SW_EXPECT_NEAR( 1.0f, skeleton.getReferenceModel()[3].getTranslation()._y, 1.0e-6f );
+
+    SW_EXPECT_LOG( "Skeleton.SkeletonBoneRejected" );
+    Skeleton loaded;
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<Skeleton><_listBone>
+        <SkeletonBone _name="root" _parentIndex="-1"><_referencePose _translation="0,0,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
+        <SkeletonBone _name="root" _parentIndex="0"><_referencePose _translation="0,1,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone>
+        </_listBone><_listAttachment /></Skeleton>)",
+                                                  "repeated.skeleton.xml" ) );
+}
+
+/**
  * @brief [AnimationPoseNodeTest] 미러 표의 없는 본 · 자기 짝 · 두 번 쓴 본은 오류다
  */
 SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
@@ -392,6 +514,33 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     pMirrored = boneMap.find( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
+}
+
+/**
+ * @brief [AnimationPoseNodeTest] 포즈 노드의 입력이 뒤에 적은 포즈 노드여도 노드 셋이 짓는다 — 입력이 다 지어진 노드부터 짓고, 서로를 입력으로 삼는 순환은 오류다
+ * @details 변이: `rebuild` 가 적은 차례대로 한 번만 지으면 Outer 의 입력 Inner 를 아직 찾지 못해 노드 셋이 실패한다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, PoseNodeInputCanBeALaterPoseNode )
+{
+    const Util::SingleClipSource clipSource( hashed_string( "Wave" ), 1.0f );
+    AnimationGraphAsset          graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Outer\"><nodes>"
+                                                 "<node id=\"1\" name=\"Outer\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Inner</item></inputs></pose_node></node>"
+                                                 "<node id=\"2\" name=\"Inner\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node>"
+                                                 "</nodes></AnimationGraphAsset>" ) );
+    AnimationPoseNodeSet poseNodes;
+    SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
+    SW_EXPECT_EQUAL( 2u, poseNodes.getNodeCount() );
+    SW_EXPECT_NOT_NULL( poseNodes.findNode( hashed_string( "Outer" ) ) );
+
+    AnimationGraphAsset cycle;
+    SW_REQUIRE_TRUE( cycle.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes>"
+                                                 "<node id=\"1\" name=\"A\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>B</item></inputs></pose_node></node>"
+                                                 "<node id=\"2\" name=\"B\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>A</item></inputs></pose_node></node>"
+                                                 "</nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeInputNot" );
+    SW_EXPECT_FALSE( poseNodes.rebuild( cycle, clipSource ) );
+    SW_EXPECT_EQUAL( 0u, poseNodes.getNodeCount() );
 }
 
 /**

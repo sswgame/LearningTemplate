@@ -296,6 +296,8 @@ namespace sw
         }
         for ( XMLNode input = poseNodeXML.findChild( "inputs" ).findChild(); input.isValid(); input = input.findNextSibling() )
         {
+            if ( Internal::isTag( input, "item", "inputs", context ) == false )
+                return false;
             def._listInput.push_back( hashed_string( string_view{ input.getText() } ) );
         }
         for ( XMLNode sectionXML = poseNodeXML.findChild( "sections" ).findChild(); sectionXML.isValid(); sectionXML = sectionXML.findNextSibling() )
@@ -450,7 +452,13 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            // 이름이 상태를 찾는 열쇠다(`findNodeByName` 은 첫 일치) — 겹치면 진입 · 전이가 뒤 상태를 찾지 못한다.
+            // 이름이 상태를 찾는 열쇠다(`findNodeByName` 은 첫 일치). 겹치면 진입 · 전이가 뒤 상태를 찾지 못하고, 비면 재생 이름이 없는 상태가 된다.
+            if ( params._name.empty() )
+            {
+                context.addError( "AnimationGraphAsset.NodeNameEmpty", "노드 %# 에 'name' 이 없다", params._id );
+                bValid = false;
+                continue;
+            }
             if ( findNodeByName( params._name ) != nullptr )
             {
                 context.addError( "AnimationGraphAsset.NodeNameRepeats", "노드 이름 '%#' 이 겹친다", params._name.c_str() );

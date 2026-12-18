@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -498,8 +499,8 @@ namespace sw
             SharedAssetRef<AnimationClip> _clip;
             LinkedLayerGraph*             _pLinkedGraph{ nullptr }; ///< 슬롯 레이어를 채운 그래프다(`_listLinkedGraph` 안). 클립 레이어와 비어 있는 슬롯은 nullptr 이다
             AnimationPlayer               _player;
-            vector<float32>               _listBoneWeight; ///< 본 마스크(본 수 크기)다. 스켈레톤이 바뀌면 다시 만든다
-            const Skeleton*               _pMaskSkeleton{ nullptr };
+            vector<float32>               _listBoneWeight;              ///< 본 마스크(본 수 크기)다. 스켈레톤이 바뀌면 다시 만든다
+            IdentityToken                 _maskSkeletonID;              ///< 본 마스크를 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`). 비면 다음 평가가 다시 짓는다
             const AnimationGraphLayerDef* _pGraphLayer{ nullptr };      ///< 그래프 레이어면 그 데이터다(`_graph` 안). 코드 레이어면 nullptr 이다
             const AnimationBoneMaskDef*   _pBoneMask{ nullptr };        ///< 그래프 레이어의 본 마스크다(`_graph` 안). nullptr 이면 `_desc._maskRootBone` 을 쓴다
             Pose                          _additiveReference;           ///< 가산 기준(클립 시각 0, 본 포즈)
@@ -692,8 +693,8 @@ namespace sw
         PROPERTY( Transient )
         unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
         PROPERTY( Transient )
-        AssetReloadWatch<AnimationClip> _clipReload; ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
-        const Skeleton*                 _pTrackMapSkeleton;
+        AssetReloadWatch<AnimationClip> _clipReload;         ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
+        IdentityToken                   _trackMapSkeletonID; ///< `_mapTrackToBone` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         PROPERTY( Transient )
         vector<LayerState> _listLayer;
         PROPERTY( Transient )

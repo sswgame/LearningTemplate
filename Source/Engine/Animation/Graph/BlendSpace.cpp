@@ -43,6 +43,16 @@ namespace sw
                 return MathUtil::roundToInt<int64>( static_cast<float64>( MathUtil::saturate( normalized ) ) * static_cast<float64>( kGridSteps ) );
             }
 
+            /** @brief 정규화 좌표 a → b → c 의 부호 있는 넓이 × 2 입니다(float64. 무게중심 좌표의 분모 · 분자). */
+            static float64 cross( const float2& a, const float2& b, const float2& c )
+            {
+                const float64 abX = static_cast<float64>( b._x ) - static_cast<float64>( a._x );
+                const float64 abY = static_cast<float64>( b._y ) - static_cast<float64>( a._y );
+                const float64 acX = static_cast<float64>( c._x ) - static_cast<float64>( a._x );
+                const float64 acY = static_cast<float64>( c._y ) - static_cast<float64>( a._y );
+                return abX * acY - acX * abY;
+            }
+
             /** @brief a → b → c 가 반시계면 양수, 한 줄이면 0 입니다(정확한 정수). */
             static int64 orient( const GridPoint& a, const GridPoint& b, const GridPoint& c )
             {
@@ -351,14 +361,18 @@ namespace sw
         }
         for ( const BlendSpaceTriangle& triangle : _listTriangle )
         {
-            const float2  a          = toNormalized( _listSample[triangle._sampleA]._position );
-            const float2  b          = toNormalized( _listSample[triangle._sampleB]._position );
-            const float2  c          = toNormalized( _listSample[triangle._sampleC]._position );
-            const float32 doubleArea = ( b._x - a._x ) * ( c._y - a._y ) - ( c._x - a._x ) * ( b._y - a._y );
-            const float32 weightA    = ( ( b._x - point._x ) * ( c._y - point._y ) - ( c._x - point._x ) * ( b._y - point._y ) ) / doubleArea;
-            const float32 weightB    = ( ( c._x - point._x ) * ( a._y - point._y ) - ( a._x - point._x ) * ( c._y - point._y ) ) / doubleArea;
-            const float32 weightC    = 1.0f - weightA - weightB;
-            const bool    bOutside   = weightA < Internal::kInsideTolerance || weightB < Internal::kInsideTolerance || weightC < Internal::kInsideTolerance;
+            const float2 a = toNormalized( _listSample[triangle._sampleA]._position );
+            const float2 b = toNormalized( _listSample[triangle._sampleB]._position );
+            const float2 c = toNormalized( _listSample[triangle._sampleC]._position );
+            // 삼각분할은 격자로 반올림한 점으로 굽는다 — 격자에서는 넓이가 있어도 실수 자리로는 한 줄(넓이 0)일 수 있다. float32 면 얇은 삼각형의 넓이가 소거로 0 이 되어
+            // 0 나눗셈이 NaN 가중치를 낸다. float64 로 구하고(float32 곱은 정확하다) 넓이가 0 인 삼각형은 건너뛰어 변 처리에 맡긴다.
+            const float64 doubleArea = Internal::cross( a, b, c );
+            if ( doubleArea == 0.0 )
+                continue;
+            const float32 weightA  = static_cast<float32>( Internal::cross( point, b, c ) / doubleArea );
+            const float32 weightB  = static_cast<float32>( Internal::cross( a, point, c ) / doubleArea );
+            const float32 weightC  = 1.0f - weightA - weightB;
+            const bool    bOutside = weightA < Internal::kInsideTolerance || weightB < Internal::kInsideTolerance || weightC < Internal::kInsideTolerance;
             if ( bOutside )
                 continue;
             // 변 위의 점은 맞은편 꼭짓점 몫이 반올림으로 아주 작게 남는다 — 여유 안의 몫은 0 으로 둬 켜지는 표본을 늘리지 않는다.

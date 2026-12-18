@@ -90,6 +90,9 @@ namespace sw
         const int32 boneCount = static_cast<int32>( _listName.size() );
         if ( parentIndex < -1 || parentIndex >= boneCount )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
+        // `findBone` 은 첫 일치다 — 같은 이름의 뒤 본은 소켓 · 맞춤이 찾지 못한다(`Skeleton::addBone` 과 같은 규칙).
+        if ( findBone( name ).has_value() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a bone with this name already exists", name.c_str() } );
         _listName.push_back( name );
         _listParent.push_back( parentIndex );
         _listLocal.push_back( localTransform );

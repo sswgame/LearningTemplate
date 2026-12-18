@@ -34,21 +34,34 @@ namespace sw
                 return parent + offset * ( length / current );
             }
 
-            /** @brief 입자 위치 @p next 를 충돌체(구 · 캡슐) 밖으로 밀어냅니다. 입자 반지름만큼 띄운다. */
-            static float3 pushOutOfColliders( const float3& next, float32 particleRadius, span<const RigSpringCollider> listCollider, RigPoseBuffer& pose, const float4x4& worldFromModel )
+            /** @brief 충돌체를 월드로 옮겨 @p outListWorld 에 씁니다(점이 월드). 없는 본에 붙은 충돌체는 뺀다. 프레임마다 한 번 부른다. */
+            static void transformColliders( span<const RigSpringCollider> listCollider, RigPoseBuffer& pose, const float4x4& worldFromModel, vector<RigSpringCollider>& outListWorld )
             {
-                float3 result = next;
+                outListWorld.clear();
                 for ( const RigSpringCollider& collider : listCollider )
                 {
                     const bool bModelSpace = collider._bone == RigSpringCollider::kModelSpaceBone;
                     if ( bModelSpace == false && collider._bone >= pose.getBoneCount() )
                         continue;
-                    const float4x4 boneWorld = bModelSpace ? worldFromModel : pose.getModelMatrix( collider._bone ) * worldFromModel;
-                    const float3   pointA    = float3::transform( collider._pointA, boneWorld );
-                    const float3   closest   = ( collider._shape == RigSpringColliderShape::Capsule ) ? findClosestOnSegment( result, pointA, float3::transform( collider._pointB, boneWorld ) ) : pointA;
-                    const float3   away      = result - closest;
-                    const float32  distance  = away.getLength();
-                    const float32  minimum   = collider._radius + particleRadius;
+                    const float4x4    boneWorld = bModelSpace ? worldFromModel : pose.getModelMatrix( collider._bone ) * worldFromModel;
+                    RigSpringCollider world     = collider;
+                    world._pointA               = float3::transform( collider._pointA, boneWorld );
+                    world._pointB               = float3::transform( collider._pointB, boneWorld );
+                    world._bone                 = RigSpringCollider::kModelSpaceBone;
+                    outListWorld.push_back( world );
+                }
+            }
+
+            /** @brief 입자 위치 @p next 를 월드 충돌체(구 · 캡슐, `transformColliders` 의 결과) 밖으로 밀어냅니다. 입자 반지름만큼 띄운다. */
+            static float3 pushOutOfColliders( const float3& next, float32 particleRadius, span<const RigSpringCollider> listWorldCollider )
+            {
+                float3 result = next;
+                for ( const RigSpringCollider& collider : listWorldCollider )
+                {
+                    const float3  closest  = ( collider._shape == RigSpringColliderShape::Capsule ) ? findClosestOnSegment( result, collider._pointA, collider._pointB ) : collider._pointA;
+                    const float3  away     = result - closest;
+                    const float32 distance = away.getLength();
+                    const float32 minimum  = collider._radius + particleRadius;
                     if ( distance < minimum && distance > 1e-8f )
                         result = closest + away * ( minimum / distance );
                 }
@@ -94,6 +107,7 @@ namespace sw
         , _listPreviousPosition{}
         , _listAnimated{}
         , _listLength{}
+        , _listWorldCollider{}
         , _lastRootPosition{}
         , _accumulator{ 0.0f }
         , _lastStep{ 0.0f }
@@ -201,6 +215,7 @@ namespace sw
             return RigSpringParticleSettings{ chainGravity, settings._stiffness, settings._axisPull, settings._damping, settings._particleRadius };
         };
         const float3 previousRoot = _lastRootPosition;
+        RigSpringChainInternal::transformColliders( listCollider, pose, worldFromModel, _listWorldCollider );
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             // 루트는 애니메이션을 따른다. 스텝마다 지난 프레임 위치에서 이번 위치까지 나눠 옮겨서, 빠른 움직임에도 끝이 튀지 않게 한다.
@@ -223,7 +238,7 @@ namespace sw
                 if ( space._bPlanar == SW_TRUE )
                     next = next - planeNormal * ( next - root ).dot( planeNormal );
                 next = RigSpringChainInternal::keepLength( _listPosition[index - 1], next, _listLength[index] );
-                next = RigSpringChainInternal::pushOutOfColliders( next, particle._radius, listCollider, pose, worldFromModel );
+                next = RigSpringChainInternal::pushOutOfColliders( next, particle._radius, _listWorldCollider );
                 if ( settings._maxSwing > Radians{} )
                     next = RigSpringChainInternal::limitSwing( _listPosition[index - 1], next, animatedOffset, settings._maxSwing.radians() );
                 _listPosition[index] = RigSpringChainInternal::keepLength( _listPosition[index - 1], next, _listLength[index] );

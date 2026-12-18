@@ -93,10 +93,11 @@ namespace sw
     MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis )
         : _pInput{ &input }
         , _axis{ axis }
-        , _scratchPose{}
         , _listModel{}
-        , _listReferenceModel{}
         , _listMirroredModel{}
+        , _listFrameOffset{}
+        , _cachedSkeletonID{}
+        , _listCachedMirrored{}
     {
     }
 
@@ -121,19 +122,28 @@ namespace sw
         params._pSampler->samplePose( *_pInput, time, inoutPose );
         const vector<int32>& listParent = skeleton.getParentIndices();
         inoutPose.computeModelSpace( listParent, _listModel );
-        _scratchPose.setToReference( skeleton );
-        _scratchPose.computeModelSpace( listParent, _listReferenceModel );
 
         // 축에 수직인 면으로 비추기 — 두 번 곱해(S M S) 회전 행렬식이 양으로 남는다.
-        const float3   reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
-        const float4x4 reflect = float4x4::makeScale( reflectScale );
+        const float3            reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
+        const float4x4          reflect            = float4x4::makeScale( reflectScale );
+        const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
+        const bool              bOffsetsFresh      = _cachedSkeletonID == skeleton.getContentID() && _listCachedMirrored == listMirrored;
+        if ( bOffsetsFresh == false )
+        {
+            // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽). 레퍼런스 · 짝 표가 바뀔 때만 구한다.
+            _listFrameOffset.resize( boneCount );
+            for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+            {
+                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverse();
+            }
+            _cachedSkeletonID   = skeleton.getContentID();
+            _listCachedMirrored = listMirrored;
+        }
         _listMirroredModel.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const uint32 sourceIndex = listMirrored[boneIndex];
-            // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽).
-            const float4x4 frameOffset    = _listReferenceModel[boneIndex] * ( reflect * _listReferenceModel[sourceIndex] * reflect ).inverse();
-            _listMirroredModel[boneIndex] = frameOffset * ( reflect * _listModel[sourceIndex] * reflect );
+            const uint32 sourceIndex      = listMirrored[boneIndex];
+            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * ( reflect * _listModel[sourceIndex] * reflect );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
@@ -518,17 +528,43 @@ namespace sw
     {
         _listEntry.clear();
         _pClipSource = &clipSource;
+        // 포즈 노드의 입력이 다른 포즈 노드일 수 있다 — 적은 차례와 무관하게 입력이 다 지어진 노드부터 짓는다. 한 바퀴에 하나도 못 지으면 남은 것은 순환이거나 없는 입력이다.
+        vector<const AnimationGraphNode*> listPending;
         for ( const AnimationGraphNode& node : graph._listNode )
         {
-            if ( node.hasPoseNode() == false )
-                continue;
-            unique_ptr<IAnimationPoseNode> poseNode = createNode( node, clipSource );
-            if ( poseNode == nullptr )
+            if ( node.hasPoseNode() )
+                listPending.push_back( &node );
+        }
+        while ( listPending.empty() == false )
+        {
+            bool bBuilt = false;
+            for ( const AnimationGraphNode*& pNode : listPending )
             {
+                bool bInputsReady = true;
+                for ( const hashed_string& input : pNode->_poseNode._listInput )
+                {
+                    bInputsReady = bInputsReady && findPlayable( input ) != nullptr;
+                }
+                if ( bInputsReady == false )
+                    continue;
+                unique_ptr<IAnimationPoseNode> poseNode = createNode( *pNode );
+                if ( poseNode == nullptr )
+                {
+                    _listEntry.clear();
+                    return false;
+                }
+                _listEntry.push_back( Entry{ hashed_string( pNode->_name ), std::move( poseNode ) } );
+                pNode  = nullptr; // 지은 것은 바퀴 뒤에 뺀다
+                bBuilt = true;
+            }
+            if ( bBuilt == false )
+            {
+                (void)createNode( *listPending.front() ); // 남은 노드는 입력을 못 찾는다(없는 이름 · 순환) — 그 입력 오류를 남긴다
                 _listEntry.clear();
                 return false;
             }
-            _listEntry.push_back( Entry{ hashed_string( node._name ), std::move( poseNode ) } );
+            VectorUtil::removeIf( listPending, []( const AnimationGraphNode* pNode )
+            { return pNode == nullptr; } );
         }
         return true;
     }
@@ -557,13 +593,13 @@ namespace sw
         _pClipSource = nullptr;
     }
 
-    unique_ptr<IAnimationPoseNode> AnimationPoseNodeSet::createNode( const AnimationGraphNode& node, const IAnimationPlayableSource& clipSource ) const
+    unique_ptr<IAnimationPoseNode> AnimationPoseNodeSet::createNode( const AnimationGraphNode& node ) const
     {
         const AnimationGraphPoseNodeDef&  def = node._poseNode;
         vector<const IAnimationPlayable*> listInput;
         for ( const hashed_string& inputName : def._listInput )
         {
-            const IAnimationPlayable* pInput = clipSource.findPlayable( inputName );
+            const IAnimationPlayable* pInput = findPlayable( inputName ); // 이미 지은 포즈 노드, 아니면 클립 풀이
             if ( pInput == nullptr )
             {
                 SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeInputNot", "Pose node '%#' input '%#' was not found", node._name.c_str(), inputName.c_str() );
