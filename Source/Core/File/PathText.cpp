@@ -244,6 +244,21 @@ namespace sw
         return true;
     }
 
+    bool PathText::tryStripFolderPrefix( string_view key, string_view folderKey, string_view& outRest )
+    {
+        if ( key.size() < folderKey.size() || key.compare( 0, folderKey.size(), folderKey ) != 0 )
+            return false;
+        if ( key.size() == folderKey.size() )
+        {
+            outRest = {};
+            return true;
+        }
+        if ( key[folderKey.size()] != '/' )
+            return false; // `<folder>x` 는 다른 폴더다
+        outRest = key.substr( folderKey.size() + 1 );
+        return true;
+    }
+
     bool PathText::isPathUnderRoot( string_view root, string_view path, RootInclusion inclusion )
     {
         if ( hasParentComponent( root ) || hasParentComponent( path ) )

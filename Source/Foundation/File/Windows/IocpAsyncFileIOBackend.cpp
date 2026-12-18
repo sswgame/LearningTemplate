@@ -141,9 +141,10 @@ namespace sw
             if ( _listOperation.empty() )
                 return;
             SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IocpAbandonedReads", "The IO completion port failed with %# read(s) still in the OS - canceling and failing them", _listOperation.size() );
-            for ( IocpReadOperation* pOperation : _listOperation )
+            for ( size_t index = 0; index < _listOperation.size(); ++index )
             {
-                const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
+                IocpReadOperation* const pOperation = _listOperation[index];
+                const HANDLE             hFile      = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다. 아래 확인이 같게 다룬다
             }
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kFailureReap );

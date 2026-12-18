@@ -44,11 +44,6 @@ namespace
             count( path.str() );
             return _inner.readFile( path, range, outBytes );
         }
-        bool readTextFile( const DiskPath& path, string& outText ) const override
-        {
-            count( path.str() );
-            return _inner.readTextFile( path, outText );
-        }
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             count( path.str() );

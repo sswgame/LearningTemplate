@@ -260,25 +260,26 @@ namespace sw
         /** @brief 요청 하나의 연산을 만들어 목록에 넣습니다. OS 가 완료를 알릴 때까지 목록이 소유하고 `finish` 가 지웁니다. */
         TOperation* add( shared_ptr<AsyncReadRequest> pRequest )
         {
-            TOperation* pOperation = make_unique<TOperation>().release();
-            pOperation->_pRequest  = std::move( pRequest );
-            pOperation->_listIndex = _listOperation.size();
-            _listOperation.push_back( pOperation );
-            return pOperation;
+            unique_ptr<TOperation> pOperation = make_unique<TOperation>();
+            pOperation->_pRequest             = std::move( pRequest );
+            pOperation->_listIndex            = _listOperation.size();
+            _listOperation.push_back( std::move( pOperation ) );
+            return _listOperation.back().get();
         }
 
         /** @brief 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
         void finish( TOperation* pOperation, AsyncIOStatus status )
         {
-            const size_t index = pOperation->_listIndex;
+            const size_t           index  = pOperation->_listIndex;
+            unique_ptr<TOperation> pOwned = std::move( _listOperation[index] );
             if ( index + 1 != _listOperation.size() )
             {
-                _listOperation[index]             = _listOperation.back();
+                _listOperation[index]             = std::move( _listOperation.back() );
                 _listOperation[index]->_listIndex = index;
             }
             _listOperation.pop_back();
-            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
-            sw_delete( pOperation );
+            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOwned->_pRequest );
+            pOwned.reset();
             _pQueue->finish( pRequest, status );
         }
 
@@ -289,24 +290,23 @@ namespace sw
          */
         void abandonAll()
         {
-            for ( TOperation* pOperation : _listOperation )
+            for ( unique_ptr<TOperation>& pOperation : _listOperation )
             {
                 const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
                 pOperation->_abandonedBytes                 = std::move( pRequest->_result._bytes );
                 _pQueue->finish( pRequest, AsyncIOStatus::ReadFailed );
+                (void)pOperation.release(); // OS 가 아직 쓸 수 있어 일부러 새게 둔다(위 설명)
             }
             _listOperation.clear();
         }
 
         bool        empty() const { return _listOperation.empty(); }
         size_t      size() const { return _listOperation.size(); }
-        TOperation* operator[]( size_t index ) const { return _listOperation[index]; }
-        TOperation* back() const { return _listOperation.back(); }
-        auto        begin() const { return _listOperation.begin(); }
-        auto        end() const { return _listOperation.end(); }
+        TOperation* operator[]( size_t index ) const { return _listOperation[index].get(); }
+        TOperation* back() const { return _listOperation.back().get(); }
 
     private:
-        AsyncFileIOQueue*   _pQueue;
-        vector<TOperation*> _listOperation;
+        AsyncFileIOQueue*              _pQueue;
+        vector<unique_ptr<TOperation>> _listOperation;
     };
 } // namespace sw

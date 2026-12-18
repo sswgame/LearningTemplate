@@ -44,6 +44,18 @@ namespace sw
                     pBackend->wake();
                 } ) );
             }
+
+            /** @brief 읽기 입구 셋이 함께 쓰는 요청 칸(구간 · 우선순위 · 부른 쪽 메모리 태그 · 완료 콜백)을 채운 새 요청입니다. 파일 칸은 부른 쪽이 채운다. */
+            static shared_ptr<AsyncReadRequest> makeRequest( ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
+            {
+                shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
+                pRequest->_offset                     = range._offset;
+                pRequest->_size                       = range._size;
+                pRequest->_priority                   = priority;
+                pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
+                pRequest->_onComplete                 = onComplete;
+                return pRequest;
+            }
         };
     } // namespace
 } // namespace sw
@@ -167,19 +179,17 @@ namespace sw
             return true;
         if ( pDestination == nullptr )
             return false;
+        // 메모리 · 구간 파일 모두 OS 파일 끝이 아니라 열린 구간 끝에서 멈춘다. 크기 kToEnd 뜻이 없는 정확한 구간이라 ByteRange 대신 직접 견준다.
+        const uint64 fileSize = _pOpenFile->_size;
+        if ( offset > fileSize || size > fileSize - offset )
+            return false;
         if ( _pOpenFile->_pMemoryBytes != nullptr )
         {
-            const uint64 fileSize = _pOpenFile->_size;
-            if ( offset > fileSize || size > fileSize - offset )
-                return false;
             std::memcpy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
             return true;
         }
         SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
-        size_t       readBytes{ 0 };
-        const uint64 fileSize = _pOpenFile->_size;
-        if ( offset > fileSize || size > fileSize - offset )
-            return false; // 구간 파일은 OS 파일 끝이 아니라 구간 끝에서 멈춘다
+        size_t     readBytes{ 0 };
         const bool bRead = PlatformFileUtil::readNativeFileAt( _pOpenFile->_handle, _pOpenFile->_baseOffset + offset, pDestination, size, readBytes );
         return bRead && readBytes == size;
     }
@@ -682,7 +692,6 @@ namespace sw
     AsyncFileIOSubsystem::AsyncFileIOSubsystem()
         : _queue{}
         , _backend{}
-        , _startedSettings{}
         , _bShutDown{ SW_FALSE }
     {
     }
@@ -697,12 +706,9 @@ namespace sw
         if ( _queue != nullptr )
         {
             // 큐 · 백엔드는 한 번만 만든다. 다른 스레드의 요청이 잠금 없이 읽으므로 내린 뒤에도 바꿔 끼우지 않는다.
-            const bool bSameSettings = _startedSettings._backendKind == settings._backendKind && _startedSettings._maxInFlightCount == settings._maxInFlightCount &&
-                                       _startedSettings._threadPoolThreadCount == settings._threadPoolThreadCount && _startedSettings._pTaskManager == settings._pTaskManager;
-            if ( bSameSettings && _bShutDown == SW_FALSE )
-                return true;
-            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.InitializeAgain", "Async file IO is already %# - initialize runs once per instance and with the same settings",
-                             _bShutDown == SW_TRUE ? "shut down" : "running with other settings" );
+            // 두 번째 호출은 설정과 상관없이 거절한다. 설정을 칸마다 견주면 AsyncFileIODesc 에 칸을 더할 때 비교가 빠진다(배포 호출은 initializeSubsystem 하나).
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.InitializeAgain", "Async file IO is already %# - initialize runs once per instance",
+                             _bShutDown == SW_TRUE ? "shut down" : "running" );
             return false;
         }
 
@@ -734,9 +740,8 @@ namespace sw
             if ( backend->start() == false )
                 return false;
         }
-        _startedSettings = settings;
-        _backend         = std::move( backend );
-        _queue           = std::move( queue );
+        _backend = std::move( backend );
+        _queue   = std::move( queue );
         SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getKind() ) );
         return true;
     }
@@ -767,13 +772,8 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
-        shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
-        pRequest->_path                       = filePath;
-        pRequest->_offset                     = range._offset;
-        pRequest->_size                       = range._size;
-        pRequest->_priority                   = priority;
-        pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
-        pRequest->_onComplete                 = onComplete;
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
+        pRequest->_path                             = filePath;
         if ( filePath.empty() )
         {
             AsyncFileIOQueue::completeDetached( pRequest, AsyncIOStatus::FileNotFound );
@@ -784,13 +784,8 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::read( const AsyncFileHandle& file, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
-        shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
-        pRequest->_pFile                      = file.getOpenFile();
-        pRequest->_offset                     = range._offset;
-        pRequest->_size                       = range._size;
-        pRequest->_priority                   = priority;
-        pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
-        pRequest->_onComplete                 = onComplete;
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
+        pRequest->_pFile                            = file.getOpenFile();
         if ( pRequest->_pFile == nullptr )
         {
             AsyncFileIOQueue::completeDetached( pRequest, AsyncIOStatus::FileNotFound );
@@ -801,13 +796,8 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::openAndRead( const AsyncFileOpenDelegate& onOpen, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
-        shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
-        pRequest->_onOpen                     = onOpen;
-        pRequest->_offset                     = range._offset;
-        pRequest->_size                       = range._size;
-        pRequest->_priority                   = priority;
-        pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
-        pRequest->_onComplete                 = onComplete;
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
+        pRequest->_onOpen                           = onOpen;
         return submit( pRequest );
     }
 
@@ -873,3 +863,16 @@ namespace sw
         return kArrDependency;
     }
 } // namespace sw
+
+#if defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+namespace sw
+{
+    // Android · Web 에는 커널 비동기 읽기 백엔드가 없어 Auto 는 스레드 풀 백엔드로 간다(initialize).
+    // Android 는 seccomp · SELinux 가 io_uring 을 막고(언리얼 Android 도 스레드 풀 읽기), 브라우저 파일 시스템은 동기 MEMFS · IDBFS 라 워커 스레드의 pread 가 답이다.
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, [[maybe_unused]] AsyncIOBackendKind kind,
+                                                                         [[maybe_unused]] uint32 maxInFlightCount )
+    {
+        return nullptr;
+    }
+} // namespace sw
+#endif
