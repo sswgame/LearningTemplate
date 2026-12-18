@@ -59,8 +59,8 @@ namespace sw
     class ModuleCompiler : public IModuleCompiler
     {
     public:
-        /** @brief 컴파일러를 만듭니다. */
-        ModuleCompiler( ModuleBuildWatch* pBuildWatch = nullptr );
+        /** @brief 빌드 시작 · 끝을 @p buildWatch 에 알리는 컴파일러를 만듭니다. */
+        explicit ModuleCompiler( ModuleBuildWatch& buildWatch );
         /** @brief 컴파일러를 파괴하고 진행 중인 빌드 스레드를 정리합니다. */
         ~ModuleCompiler() override;
 
@@ -124,8 +124,8 @@ namespace sw
         void notifyBuildFinished( bool bSucceeded, const string& moduleName );
 
     private:
-        /// @brief 빌드 시작 · 끝을 받을 핫 리로드의 빌드 감시입니다(없으면 빌드만 한다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.
-        ModuleBuildWatch*      _pBuildWatch;
+        /// @brief 빌드 시작 · 끝을 받을 핫 리로드의 빌드 감시입니다(만든 매니저가 든다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.
+        ModuleBuildWatch&      _buildWatch;
         ModuleBuildProcessSlot _currentProcess; ///< 지금 도는 빌드(취소가 끊는다)
         sw::thread             _workerThread;
         Stopwatch              _buildTimer;

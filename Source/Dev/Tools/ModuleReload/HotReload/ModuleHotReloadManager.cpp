@@ -348,11 +348,11 @@ namespace sw
             return;
         }
 
-        auto iter = _mapModule.find( string( moduleName ) );
-        if ( iter == _mapModule.end() )
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        if ( pRecord == nullptr )
             return;
 
-        ModuleRecord& context = *iter->second;
+        ModuleRecord& context = *pRecord;
         SW_LOG_INFO_ID( "HotReload.ManualQueued", "Manual hot reload queued for %# (debounce %#ms)...",
                         moduleName, kMtimeDebounce.toMilliseconds() );
         context._debounceStat = FileStat{};
@@ -532,28 +532,31 @@ namespace sw
 
     DynamicLibraryView ModuleHotReloadManager::getModuleHandle( string_view moduleName ) const
     {
-        auto it = _mapModule.find( string( moduleName ) );
-        return it != _mapModule.end() ? it->second->_library.getView() : DynamicLibraryView{};
+        const ModuleRecord* const pRecord = findRecord( moduleName );
+        return pRecord != nullptr ? pRecord->_library.getView() : DynamicLibraryView{};
     }
 
     bool ModuleHotReloadManager::registerModuleTypes( string_view moduleName )
     {
-        const auto it = _mapModule.find( string( moduleName ) );
-        if ( it == _mapModule.end() )
-            return false;
-        return it->second->_library.registerTypes();
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        return pRecord != nullptr && pRecord->_library.registerTypes();
     }
 
     void ModuleHotReloadManager::unregisterModuleTypes( string_view moduleName )
     {
+        if ( ModuleRecord* const pRecord = findRecord( moduleName ) )
+            pRecord->_library.unregisterTypes();
+    }
+
+    ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
+    {
         const auto it = _mapModule.find( string( moduleName ) );
-        if ( it != _mapModule.end() )
-            it->second->_library.unregisterTypes();
+        return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 
     unique_ptr<IModuleCompiler> ModuleHotReloadManager::createModuleCompiler()
     {
-        return make_unique<ModuleCompiler>( &_buildWatch );
+        return make_unique<ModuleCompiler>( _buildWatch );
     }
 
     ModuleHotReloadManager::ModuleRecord& ModuleHotReloadManager::getOrCreateRecord( string_view moduleName )
@@ -784,13 +787,13 @@ namespace sw
 
     bool ModuleHotReloadManager::runAfterReload( string_view moduleName )
     {
-        const auto it = _mapModule.find( string( moduleName ) );
-        if ( it == _mapModule.end() || it->second->_library.isValid() == false )
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        if ( pRecord == nullptr || pRecord->_library.isValid() == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotLoadedNothing", "Module %# is not loaded - nothing to start", moduleName );
             return false;
         }
-        invokeAfterReload( *it->second );
+        invokeAfterReload( *pRecord );
         return _bReloadGraphBroken == SW_FALSE;
     }
 
@@ -845,19 +848,6 @@ namespace sw
 
     bool ModuleHotReloadManager::flushTasksBeforeUnload()
     {
-        const bool bFlushed = flushWorkersBeforeUnload();
-        // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
-        // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
-                pEventDispatcher->processEvents();
-        }
-        return bFlushed;
-    }
-
-    bool ModuleHotReloadManager::flushWorkersBeforeUnload()
-    {
         // App 경로에서는 _flushWorkers(= GameHostLoop::flushRenderWorkers)가 실제로 비우고, 아래 폴백은 헤드리스 · 테스트에서만
         // 돈다. 제한 시간 상수는 양쪽이 함께 쓴다.
 
@@ -870,16 +860,18 @@ namespace sw
 
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
         if ( _flushWorkers.isBound() )
-        {
             _flushWorkers.get()();
-            if ( _bReloadGraphBroken == SW_TRUE )
-                return false;
-            return true;
-        }
-
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameHostLoop::flushRenderWorkers` 의 같은 주석).
-        if ( engine::isEveryEngineSubsystemBound() )
+        else if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
+
+        // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
+        // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
+        if ( engine::isEveryEngineSubsystemBound() )
+        {
+            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
+                pEventDispatcher->processEvents();
+        }
         return _bReloadGraphBroken == SW_FALSE;
     }
 
