@@ -119,6 +119,46 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
+/** @brief [PrefabEditorViewModelTest] 자식 줄은 단계 루트 · 구조 세대 · 선택이 그대로면 다시 펴지 않고, 이름 · 선택이 바뀌면 다시 편다 */
+SW_TEST_CASE( PrefabEditorViewModelTest, RowsRebuildOnlyWhenStructureOrSelectionChanges )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "rows.prefab.xml" ),
+                                          "<Prefab formatVersion=\"0\" name=\"Rows\"><GameObject _schemaVersion=\"0\" _name=\"Rows\" _bActive=\"true\"><_listComponent>"
+                                          "</_listComponent></GameObject></Prefab>" )
+                         .has_value() );
+    const string prefabPath = test::ScopedScratchDomain::makeID( "rows.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( editor::isEditorShellActive() );
+    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    Scene* const pScene = pSceneManager->createPreviewScene( "PrefabRows" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    {
+        EditorSelectionSubsystem selection;
+        PrefabEditorViewModel    model;
+        SW_REQUIRE_TRUE( model.rebuildRoot( pScene, selection, prefabPath ) );
+        PrefabEditorViewState state;
+        model.gather( pScene, selection, state );
+        SW_REQUIRE_EQUAL( state._listChildRow.size(), size_t{ 1 } );
+        SW_EXPECT_TRUE( state._listChildRow[0]._bSelected == SW_TRUE );
+
+        state._listChildRow[0]._name = "Stale"; // 다시 펴지 않았으면 이 값이 남는다
+        model.gather( pScene, selection, state );
+        SW_EXPECT_TRUE( state._listChildRow[0]._name == "Stale" );
+
+        GameObject* const pRoot = pScene->getObjectManager()->findGameObjectByID( state._listChildRow[0]._objectID );
+        SW_REQUIRE_NOT_NULL( pRoot );
+        pRoot->setName( hashed_string( "Renamed" ) );
+        model.gather( pScene, selection, state );
+        SW_EXPECT_TRUE( state._listChildRow[0]._name == "Renamed" );
+
+        selection.clearObjectSelection();
+        model.gather( pScene, selection, state );
+        SW_EXPECT_TRUE( state._listChildRow[0]._bSelected == SW_FALSE );
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+}
+
 /** @brief [PrefabEditorViewModelTest] 격리 중인 프리팹 파일을 옮기면 그 단계의 저장 자리가 새 자리다 — 옛 자리면 저장이 옛 파일을 되살린다 */
 SW_TEST_CASE( PrefabEditorViewModelTest, IsolationFollowsAMovedPrefab )
 {

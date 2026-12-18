@@ -54,6 +54,9 @@ namespace sw::editor
     PrefabEditorViewModel::PrefabEditorViewModel()
         : _pIsolation{ make_unique<EditorPrefabIsolation>() }
         , _pendingNestedPath{}
+        , _gatheredRootID{ 0 }
+        , _gatheredGeneration{ 0 }
+        , _gatheredSelectionRevision{ 0 }
         , _bRootSpawned{ SW_FALSE }
     {
     }
@@ -94,17 +97,31 @@ namespace sw::editor
                                                                     NotificationKind::Info } );
     }
 
-    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const
+    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState )
     {
-        outState._listChildRow.clear();
         outState._prefabPath        = getPrefabPath();
         outState._status            = _status;
         outState._bIsolating        = _pIsolation->isActive() ? SW_TRUE : SW_FALSE;
         outState._bNested           = _pIsolation->getDepth() > 1 ? SW_TRUE : SW_FALSE;
         GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
-        const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( _pIsolation->getRootObjectID() ) : nullptr;
-        if ( pTop != nullptr )
-            PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
+        const uint64       rootID   = _pIsolation->getRootObjectID();
+        const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( rootID ) : nullptr;
+        // 줄은 단계 루트 · 구조 세대(이름 · 부모 · 생성 · 파괴) · 선택 차례가 같으면 그대로다. 창이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다(BoneHierarchyViewModel 과 같은 열쇠).
+        const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool   bUnchanged = pTop != nullptr && outState._listChildRow.empty() == false && _gatheredRootID == rootID && _gatheredGeneration == generation &&
+                                _gatheredSelectionRevision == selection.getRevision();
+        if ( bUnchanged )
+            return;
+        outState._listChildRow.clear();
+        _gatheredRootID            = 0;
+        _gatheredGeneration        = 0;
+        _gatheredSelectionRevision = 0;
+        if ( pTop == nullptr )
+            return;
+        PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
+        _gatheredRootID            = rootID;
+        _gatheredGeneration        = generation;
+        _gatheredSelectionRevision = selection.getRevision();
     }
 
     bool PrefabEditorViewModel::isIsolating() const
