@@ -48,7 +48,7 @@ namespace
         {
             ModManifest manifest;
             manifest._id                = string{ id };
-            manifest._version           = ModVersion{ 1, 0, 0 };
+            manifest._version           = ModuleVersion{ 1, 0, 0 };
             manifest._minContentVersion = 1;
             manifest._maxContentVersion = 3;
             manifest._priority          = priority;
@@ -59,7 +59,7 @@ namespace
         {
             ModDependency dependency;
             dependency._id         = string{ id };
-            dependency._minVersion = ModVersion{ 1, 0, 0 };
+            dependency._minVersion = ModuleVersion{ 1, 0, 0 };
             dependency._bOptional  = bOptional;
             manifest._listDependency.push_back( dependency );
         }
@@ -220,7 +220,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
     SW_EXPECT_LOG( "ModResolver.MissingDependency" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { needsBase } ) );
 
-    needsBase._listDependency[0]._minVersion = ModVersion{ 2, 0, 0 };
+    needsBase._listDependency[0]._minVersion = ModuleVersion{ 2, 0, 0 };
     SW_EXPECT_LOG( "ModResolver.DependencyTooOld" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { needsBase, Internal::makeManifest( "base", 0 ) } ) );
 
@@ -275,13 +275,13 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_EQUAL( 0x1234u, empty.foldWireVersion( 0x1234u ) ); // 모드 없는 실행의 와이어 버전은 그대로다
 
     const ModSetDigest one   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest again = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest other = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
     } );
     SW_EXPECT_EQUAL( one._configHash, again._configHash );
     SW_EXPECT_TRUE( one._configHash != other._configHash ); // 같은 판의 다른 내용
@@ -323,15 +323,15 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
 SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 {
     const ModSetDigest saved   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
     } );
     const ModSetDigest none    = ModSetDigest::make( {} );
     const ModSetDigest more    = ModSetDigest::make( {
-        ModDigestEntry{"lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 2 )},
-        ModDigestEntry{  "extra", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 3 )}
+        ModDigestEntry{"lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 2 )},
+        ModDigestEntry{  "extra", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 3 )}
     } );
     const ModSetDigest updated = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 2, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 2, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
     } );
     SW_EXPECT_TRUE( none.validateSaveCompatible( none ) ); // 모드 없는 세이브 · 실행은 그대로다
     SW_EXPECT_TRUE( more.validateSaveCompatible( saved ) );
@@ -346,16 +346,16 @@ SW_TEST_CASE( ModAllowListTest, AllowsOnlyListedContent )
     ModAllowList list;
     SW_REQUIRE_TRUE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {} ) ) );
     SW_EXPECT_LOG( "ModAllowList.Mismatch" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.NotAllowed" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "cheat", ModVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "cheat", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.BadEntry" );
     SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="abcd"/></ModAllowList>)", "test", list ) );

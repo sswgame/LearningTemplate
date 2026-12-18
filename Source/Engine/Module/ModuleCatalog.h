@@ -68,19 +68,24 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `major.minor.patch` 버전입니다. */
+    /** @brief `major.minor.patch` 버전입니다. 모듈 매니페스트와 모드 매니페스트(`ModManifest`)가 함께 씁니다. */
     struct SW_API ModuleVersion
     {
+        static constexpr uint64 kMaxPart = 1000000; ///< 칸 하나의 상한(포함)
+
         uint32 _major{ 0 };
         uint32 _minor{ 0 };
         uint32 _patch{ 0 };
 
-        /** @brief `"1.2.3"` 를 읽습니다(세 숫자가 모두 있어야 한다). 형식이 틀리면 false 입니다. */
+        /** @brief `"1.2.3"` 를 읽습니다(세 숫자가 모두 있고 칸마다 0 ~ `kMaxPart`). 형식이 틀리면 false 입니다(로그는 부르는 쪽이 남긴다). */
         [[nodiscard]] static bool parse( string_view text, ModuleVersion& outVersion );
         /** @brief @p minimum 보다 같거나 높으면 true 입니다. */
         bool isAtLeast( const ModuleVersion& minimum ) const;
         /** @brief `"1.2.3"` 형식의 문자열로 만듭니다. */
         string toString() const;
+
+        bool operator==( const ModuleVersion& other ) const { return _major == other._major && _minor == other._minor && _patch == other._patch; }
+        bool operator!=( const ModuleVersion& other ) const { return ( *this == other ) == false; }
     };
 } // namespace sw
 

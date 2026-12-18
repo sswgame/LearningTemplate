@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -32,11 +31,11 @@ namespace sw
             }
 
             /** @brief 읽은 판 글 @p text(`major.minor.patch`)를 풉니다. 틀리면 이유를 남기고 false 입니다. */
-            [[nodiscard]] static bool parseVersion( string_view text, const utf8* pName, const utf8* pElement, ValidationContext& context, ModVersion& outVersion )
+            [[nodiscard]] static bool parseVersion( string_view text, const utf8* pName, const utf8* pElement, ValidationContext& context, ModuleVersion& outVersion )
             {
-                if ( ModVersion::parse( text, outVersion ) == false )
+                if ( ModuleVersion::parse( text, outVersion ) == false )
                 {
-                    context.addError( "ModManifest.BadVersion", "'%#' of <%#> is '%#', not major.minor.patch (each 0 to 65535)", pName, pElement, text );
+                    context.addError( "ModManifest.BadVersion", "'%#' of <%#> is '%#', not major.minor.patch (each 0 to %#)", pName, pElement, text, ModuleVersion::kMaxPart );
                     return false;
                 }
                 return true;
@@ -69,32 +68,6 @@ namespace sw
 
 namespace sw
 {
-    bool ModVersion::parse( string_view text, ModVersion& outVersion )
-    {
-        const vector<string_view> listPart = StringUtil::split( text, "." );
-        if ( listPart.size() != 3 )
-            return false;
-        uint16 arrValue[3]{};
-        for ( size_t index = 0; index < 3; ++index )
-        {
-            int32      value    = 0;
-            const bool bParsed  = listPart[index].empty() == false && StringUtil::parseInt( listPart[index], value );
-            const bool bInRange = bParsed && 0 <= value && value <= 65535;
-            if ( bInRange == false )
-                return false;
-            arrValue[index] = static_cast<uint16>( value );
-        }
-        outVersion = ModVersion{ arrValue[0], arrValue[1], arrValue[2] };
-        return true;
-    }
-
-    string ModVersion::toString() const
-    {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#.%#.%#", _major, _minor, _patch );
-        return string( resultBuilder.view() );
-    }
-
     bool ModManifest::isValidID( string_view id )
     {
         if ( id.empty() || id.size() > kMaxIDLength )

@@ -19,9 +19,9 @@ namespace sw
     /** @struct ModDigestEntry @brief 켠 모드 하나입니다. */
     struct ModDigestEntry
     {
-        string     _id;
-        ModVersion _version;
-        PackDigest _contentHash{}; ///< 마운트한 팩 파일 바이트의 SHA-256 요약(`ModSession::validatePack`) — 같은 판의 다른 내용을 가르고, 허용 목록이 출처를 이것으로 믿는다
+        string        _id;
+        ModuleVersion _version;
+        PackDigest    _contentHash{}; ///< 마운트한 팩 파일 바이트의 SHA-256 요약(`ModSession::validatePack`) — 같은 판의 다른 내용을 가르고, 허용 목록이 출처를 이것으로 믿는다
     };
 
     /**

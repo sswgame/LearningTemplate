@@ -484,7 +484,6 @@
     "Source/Foundation/Network/Transport/Windows/IocpStreamTransport.cpp": {"integer": 2},
     "Source/Foundation/Reflection/EnumInfo.h": {"integer": 1},
     "Source/Foundation/Reflection/TypeRegistry.cpp": {"integer": 1},
-    "Source/Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.cpp": {"float": 3},
     "Source/Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h": {"integer": 1},
