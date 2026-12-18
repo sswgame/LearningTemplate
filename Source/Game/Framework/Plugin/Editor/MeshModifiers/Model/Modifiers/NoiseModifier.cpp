@@ -11,8 +11,14 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "hash.hlsli" // GPU 판(mesh_modifier.hlsli)이 쓰는 값 노이즈 축 이동
+
 namespace sw::editor
 {
+    // GPU 판과 CPU 판(`ValueNoise::sampleVector3D`)이 같은 표본 점을 써야 미리보기와 굽기가 같은 모양이다. Core 는 셰이더 헤더를 보지 못해 둘을 보는 이 TU 에서 견준다.
+    static_assert( shadermath::kValueNoiseVectorOffsetY == ValueNoise::kVectorOffsetY && shadermath::kValueNoiseVectorOffsetZ == ValueNoise::kVectorOffsetZ,
+                   "hash.hlsli 의 값 노이즈 축 이동이 ValueNoise 와 다르다" );
+
     /** @brief 값 노이즈 흔들기입니다. */
     class NoiseModifier final : public MeshModifier
     {

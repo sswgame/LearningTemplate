@@ -497,7 +497,7 @@ static float3 MeshDeform::sampleNoise( uint kind, float3 location, inout Modifie
         const float3 samplePoint = location * frequency + flow;
         SW_LOOP for ( uint axis = 0u; axis < ( bVector ? 3u : 1u ); ++axis )
         {
-            const float3 axisOffset = axis == 1u ? float3( 31.416f, 0.0f, 0.0f ) : ( axis == 2u ? float3( 0.0f, 0.0f, 67.123f ) : float3( 0.0f, 0.0f, 0.0f ) );
+            const float3 axisOffset = axis == 1u ? float3( kValueNoiseVectorOffsetY, 0.0f, 0.0f ) : ( axis == 2u ? float3( 0.0f, 0.0f, kValueNoiseVectorOffsetZ ) : float3( 0.0f, 0.0f, 0.0f ) );
             result                  = MeshDeform::set( result, axis, MeshDeform::valueNoise3D( samplePoint + axisOffset, seed ) );
         }
     }

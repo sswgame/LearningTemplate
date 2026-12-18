@@ -19,6 +19,9 @@ static const uint kHashMixMultiplier0 = 0x7feb352du;
 static const uint kHashMixMultiplier1 = 0x846ca68bu;
 // 24 비트(float32 가수에 손실 없이 드는 비트 수)를 [0, 1) 로 펴는 배율.
 static const float kHashToUnit = 1.0f / 16777216.0f;
+// 축마다 다른 값 노이즈 셋(메시 변형 NOISE · CRUMPLE)의 y · z 성분이 표본 점을 옮기는 거리. C++ 짝은 `ValueNoise::kVectorOffsetY` · `kVectorOffsetZ` 이고 NoiseModifier.cpp 의 static_assert 가 견준다.
+SW_SHADER_SHARED_CONSTANT float kValueNoiseVectorOffsetY = 31.416f;
+SW_SHADER_SHARED_CONSTANT float kValueNoiseVectorOffsetZ = 67.123f;
 
 struct HashMix
 {
