@@ -177,9 +177,7 @@ namespace sw::editor
 
     ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument( string_view path )
     {
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-        return _model.loadDocument( path );
+        return loadModelDocument( _model, path );
     }
 
     void AnimationClipPreviewPanel::populatePreviewScene( Scene& /*scene*/ )

@@ -90,15 +90,12 @@ namespace sw::editor
 
     ToolAssetLoadResult CollisionResponsePanel::loadDocument( string_view path )
     {
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing; // 아직 고르지 않았다
-        return _model.loadDocument( path );
+        return loadModelDocument( _model, path );
     }
 
     bool CollisionResponsePanel::saveDocument( AssetWriter& writer )
     {
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
-        return diskPath.has_value() && _model.saveDocument( writer, *diskPath ); // 까닭은 상태 줄에 있다
+        return saveModelDocument( _model, writer ); // 까닭은 상태 줄에 있다
     }
 
     void CollisionResponsePanel::drawDocumentContent()

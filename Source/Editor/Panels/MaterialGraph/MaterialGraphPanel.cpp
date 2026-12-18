@@ -180,8 +180,7 @@ namespace sw::editor
 
     bool MaterialGraphPanel::saveDocument( AssetWriter& writer )
     {
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
-        return diskPath.has_value() && _model.saveDocument( writer, *diskPath );
+        return saveModelDocument( _model, writer );
     }
 
     void MaterialGraphPanel::populatePreviewScene( Scene& scene )
