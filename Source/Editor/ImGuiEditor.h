@@ -118,28 +118,27 @@ namespace sw::editor
         // 실패하면 목록이 초기화에 성공한 단계만 역순으로 종료한다. 초기화가 실패하면 그 단계가 만든 것은 그 시점에 해제한다.
         // ------------------------------------------------------------------------------
         /** @brief 환경설정과 에디터 데이터(`EditorToolDefaults`)를 읽습니다. 단계 `EditorData`. */
-        SubsystemInitResult initializeEditorData();
-        void                shutdownEditorData();
+        [[nodiscard]] bool initializeEditorData();
+        void               shutdownEditorData();
         /** @brief ImGui · ImPlot 컨텍스트, IO, 도킹 저장 경로, 글꼴을 세웁니다. 단계 `ImGuiContext`(글꼴이 에디터 데이터를 읽는다). */
-        SubsystemInitResult initializeImGuiContext();
-        void                shutdownImGuiContext();
+        [[nodiscard]] bool initializeImGuiContext();
+        void               shutdownImGuiContext();
         /** @brief 플랫폼 백엔드. 단계 `PlatformBackend`. */
-        SubsystemInitResult initializePlatformBackend();
-        void                shutdownPlatformBackend();
+        [[nodiscard]] bool initializePlatformBackend();
+        void               shutdownPlatformBackend();
         /** @brief 렌더러 백엔드(플랫폼 백엔드 뒤). 단계 `RendererBackend`. */
-        SubsystemInitResult initializeRendererBackend();
-        void                shutdownRendererBackend();
+        [[nodiscard]] bool initializeRendererBackend();
+        void               shutdownRendererBackend();
         /** @brief 에디터 범위(서브시스템), 테마, 기본 패널, 단축키, Undo 편집 리스너, UI 배율, 시작 씬. 단계 `EditorScope`. */
-        SubsystemInitResult initializeEditorScope();
-        void                shutdownEditorScope();
+        [[nodiscard]] bool initializeEditorScope();
+        void               shutdownEditorScope();
         /** @brief 창 닫기 질의 · OS 파일 끌어 놓기 처리기를 겁니다(이 DLL 의 메서드를 가리킨다 — 가장 먼저 종료한다). 종료는 처리기를 놓고 창 제목을 팩 설정으로 되돌린다. 단계 `WindowCloseQuery`. */
-        SubsystemInitResult initializeWindowCloseQuery();
-        void                shutdownWindowCloseQuery();
-        bool                onWindowCloseQuery();
+        [[nodiscard]] bool initializeWindowCloseQuery();
+        void               shutdownWindowCloseQuery();
+        bool               onWindowCloseQuery();
         /** @brief 기동 단계를 채우고 의존 순서로 세웁니다(`initialize` · `initializeHeadless` 공통). 실패하면 선 단계만 역순으로 내린다. */
         [[nodiscard]] bool startStages();
 
-        class StartupStage;
         // ------------------------------------------------------------------------------
         // 3) ImGui 프레임과 백엔드 렌더
         // ------------------------------------------------------------------------------

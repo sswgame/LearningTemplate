@@ -186,7 +186,9 @@ namespace sw
             // 형식 없는 길(`Subsystem*` → `void*` → 반사 호출 · 칸 캐스트)은 기반이 객체 맨 앞에 있어야 맞다. 다중 상속으로 밀리면 여기서 멈춘다(RTTI 가 없어 다른 길로 못 고친다).
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
                 ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
-            static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag; // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`)
+            // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다.
+            if ( static_cast<Subsystem&>( added )._memoryTag == Subsystem::kSubsystemMemoryTag )
+                static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag;
             if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
             {
                 static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),

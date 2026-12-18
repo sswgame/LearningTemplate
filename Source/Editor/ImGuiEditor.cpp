@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -206,26 +207,21 @@ namespace sw::editor
             static constexpr const utf8* kArrWindowCloseQueryDependency[] = { kEditorScopeStage };
 
             /**
-             * @brief 에디터 UI 배율을 정해 스타일 · 글자에 겁니다. 차례는 스위치(`gv_editorUiScale`, 자동화), 환경설정(General 의 UI 배율), 모니터 DPI 이고 0 이면 다음 차례로 넘어간다.
-             * @details 기동(@p bForce)과 프레임마다 이 함수 하나를 부른다. 프레임 쪽이 스위치만 보던 때는 환경설정 배율이 첫 프레임에 모니터 DPI 로 덮였다.
-             *          배율을 정했으면 모니터를 옮겨도 ImGui 가 글자 배율을 덮어쓰지 않게 `ConfigDpiScaleFonts` 를 끈다. 스위치 · 환경설정을 실행 중에 바꾸면 다음 프레임에 걸린다.
+             * @brief 에디터 UI 배율(`EditorThemeUtil::chooseUIScale`)을 스타일 · 글자에 겁니다. 기동(@p bForce)과 프레임마다 부른다 — 스위치 · 환경설정을 실행 중에 바꾸면 다음 프레임에 걸린다.
+             * @details 배율을 정했으면 모니터를 옮겨도 ImGui 가 글자 배율을 덮어쓰지 않게 `ConfigDpiScaleFonts` 를 끈다.
              */
             static void applyUIScale( const IImGuiPlatformBackend* pPlatformBackend, bool bForce )
             {
-                const float32 fixedScale   = gv_editorUiScale > 0.0f ? static_cast<float32>( gv_editorUiScale ) : getPreferences<EditorGeneralPreferences>()._uiScale;
-                const bool    bFixed       = fixedScale > 0.0f;
-                const float32 monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
-                const float32 scale        = bFixed ? fixedScale : monitorScale;
-                ImGuiIO&      io           = ImGui::GetIO();
-                const bool    bModeChanged = io.ConfigDpiScaleFonts == bFixed;
-                const bool    bFixedMoved  = bFixed && MathUtil::abs( scale - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
-                const bool    bChanged     = bModeChanged || bFixedMoved;
-                if ( bForce == false && bChanged == false )
+                ImGuiIO&                             io           = ImGui::GetIO();
+                const float32                        monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
+                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), getPreferences<EditorGeneralPreferences>()._uiScale,
+                                                                                                    monitorScale, io.ConfigDpiScaleFonts, EditorThemeUtil::getDPIScale() );
+                if ( bForce == false && choice._bChanged == false )
                     return;
-                io.ConfigDpiScaleFonts     = bFixed == false;
-                io.ConfigDpiScaleViewports = bFixed == false;
-                EditorThemeUtil::setDPIScale( scale );
-                SW_LOG_INFO_ID( "ImGuiEditor.EditorUIScale", "Editor UI scale %# (%#, frame padding %#x%#)", EditorThemeUtil::getDPIScale(), bFixed ? "fixed" : "monitor DPI",
+                io.ConfigDpiScaleFonts     = choice._bFixed == false;
+                io.ConfigDpiScaleViewports = choice._bFixed == false;
+                EditorThemeUtil::setDPIScale( choice._scale );
+                SW_LOG_INFO_ID( "ImGuiEditor.EditorUIScale", "Editor UI scale %# (%#, frame padding %#x%#)", EditorThemeUtil::getDPIScale(), choice._bFixed ? "fixed" : "monitor DPI",
                                 ImGui::GetStyle().FramePadding.x, ImGui::GetStyle().FramePadding.y );
             }
 
@@ -382,44 +378,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /**
-     * @brief 에디터 기동 단계 하나입니다. 단계마다 이름 · 먼저 설 단계 · 셸의 시작 · 정지 함수만 다르다(`ImGuiEditor::startStages`).
-     * @details `DelegateSubsystem` 을 쓰지 않는 까닭: 단계가 만드는 것(ImGui 컨텍스트 · 에디터 데이터)을 `MemoryTag::Editor` 로 세고 클라이언트 호스트에서만 세운다.
-     */
-    class ImGuiEditor::StartupStage final : public Subsystem
-    {
-    public:
-        using InitializeFunc = SubsystemInitResult ( ImGuiEditor::* )();
-        using ShutdownFunc   = void ( ImGuiEditor::* )();
-
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
-
-        StartupStage( ImGuiEditor& editor, const utf8* pName, span<const utf8* const> listDependency, InitializeFunc pInitialize, ShutdownFunc pShutdown )
-            : _editor{ editor }
-            , _pName{ pName }
-            , _listDependency{ listDependency }
-            , _pInitialize{ pInitialize }
-            , _pShutdown{ pShutdown }
-        {
-        }
-
-        SubsystemInitResult     initializeSubsystem() override { return ( _editor.*_pInitialize )(); }
-        void                    shutdownSubsystem() override { ( _editor.*_pShutdown )(); }
-        const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-
-    private:
-        ImGuiEditor&            _editor;
-        const utf8*             _pName;
-        span<const utf8* const> _listDependency;
-        InitializeFunc          _pInitialize;
-        ShutdownFunc            _pShutdown;
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     ImGuiEditor::ImGuiEditor()
         : _startup{}
         , _pWindow{ nullptr }
@@ -484,14 +442,26 @@ namespace sw::editor
     bool ImGuiEditor::startStages()
     {
         // 단계마다 먼저 서야 하는 단계를 적는다. 목록이 그 순서로 초기화하고, 실패하면 초기화한 단계만 역순으로 종료한다.
+        // 단계는 셸 함수 짝 하나씩이라 `DelegateSubsystem` 이고, 단계가 만드는 것(ImGui 컨텍스트 · 에디터 데이터)은 에디터 용도로 센다.
         using Internal = ImGuiEditorInternal;
-        _startup.add( make_unique<StartupStage>( *this, Internal::kEditorDataStage, span<const utf8* const>{}, &ImGuiEditor::initializeEditorData, &ImGuiEditor::shutdownEditorData ) );
-        _startup.add( make_unique<StartupStage>( *this, Internal::kImGuiContextStage, Internal::kArrImGuiContextDependency, &ImGuiEditor::initializeImGuiContext, &ImGuiEditor::shutdownImGuiContext ) );
-        _startup.add( make_unique<StartupStage>( *this, Internal::kPlatformBackendStage, Internal::kArrPlatformBackendDependency, &ImGuiEditor::initializePlatformBackend, &ImGuiEditor::shutdownPlatformBackend ) );
-        _startup.add( make_unique<StartupStage>( *this, Internal::kRendererBackendStage, Internal::kArrRendererBackendDependency, &ImGuiEditor::initializeRendererBackend, &ImGuiEditor::shutdownRendererBackend ) );
-        _startup.add( make_unique<StartupStage>( *this, Internal::kEditorScopeStage, Internal::kArrEditorScopeDependency, &ImGuiEditor::initializeEditorScope, &ImGuiEditor::shutdownEditorScope ) );
+        using Start    = DelegateSubsystem::StartDelegate;
+        using Stop     = DelegateSubsystem::StopDelegate;
+        const span<const utf8* const> listNone{};
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, listNone, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ), listNone, MemoryTag::Editor ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ), listNone, MemoryTag::Editor ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ), listNone, MemoryTag::Editor ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ), listNone, MemoryTag::Editor ) );
+        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
+                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ), listNone, MemoryTag::Editor ) );
         if ( _bHeadless == SW_FALSE )
-            _startup.add( make_unique<StartupStage>( *this, Internal::kWindowCloseQueryStage, Internal::kArrWindowCloseQueryDependency, &ImGuiEditor::initializeWindowCloseQuery, &ImGuiEditor::shutdownWindowCloseQuery ) );
+        {
+            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
+                                                          SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ), listNone, MemoryTag::Editor ) );
+        }
         SubsystemTimingReport::enableTiming( _startup ); // 종료 요약 줄(`ImGuiEditor.ShutdownMs`) — 백엔드 교체 · 리로드의 에디터 몫
         if ( _startup.initializeAll( EngineSubsystemHost::kClient ) == false )
         {
@@ -504,7 +474,7 @@ namespace sw::editor
         return true;
     }
 
-    SubsystemInitResult ImGuiEditor::initializeEditorData()
+    bool ImGuiEditor::initializeEditorData()
     {
         // 사용자 환경설정은 사용자 파일이다 — 처음 실행이면 없고, 깨졌으면 옆으로 치우고 새로 쓴다(`EditorPreferencesStore::loadAll`). 닫을 때까지 저장이 이 파일에 간다.
         if ( EditorPreferencesStore::open() == EditorUserFileResult::Missing )
@@ -512,19 +482,19 @@ namespace sw::editor
         // 도구 시드는 에디터 필수 데이터다. 대신 쓸 값이 없으므로 읽지 못하면 기동을 멈춘다(이유는 로드가 키 이름과 남겼다).
         _editorToolDefaults = make_unique<EditorToolDefaults>();
         if ( _editorToolDefaults->loadFromHost() == false )
-            return SubsystemInitResult::Failed;
+            return false;
         // 에디터가 이름으로 여는 데이터의 표 — 아래 아이콘 표도 여기서 경로를 얻는다.
         _defaultAssets = make_unique<EditorDefaultAssets>();
         if ( EditorDefaultAssets::load( *_defaultAssets ) == false )
-            return SubsystemInitResult::Failed;
+            return false;
         // 아이콘 표 둘도 에디터 필수 데이터다 — 글꼴(아이콘 글리프 범위)이 이 단계 뒤에 서고, 그리기가 이름으로 찾는다. 못 읽으면 이유를 남겼고 멈춘다.
         _pIconGlyphTable     = make_unique<EditorIconGlyphTable>();
         _pComponentIconTable = make_unique<EditorComponentIconTable>();
         if ( _pIconGlyphTable->loadFromAsset( AssetID{ _defaultAssets->_iconGlyphTable.get() } ) == false ||
              _pComponentIconTable->loadFromAsset( AssetID{ _defaultAssets->_componentIconTable.get() } ) == false )
-            return SubsystemInitResult::Failed;
+            return false;
         // 정적 칸에 걸지 않는다 — 범위가 서기 전의 단계(글꼴)는 인자로 받고, 에디터 범위가 자기 범위에 빌려 건다(`initializeEditorScope`).
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownEditorData()
@@ -538,7 +508,7 @@ namespace sw::editor
         _editorToolDefaults.reset();
     }
 
-    SubsystemInitResult ImGuiEditor::initializeImGuiContext()
+    bool ImGuiEditor::initializeImGuiContext()
     {
         SW_LOG_TRACE_ID( "ImGuiEditor.CheckingImGuiVersionCreating", "Checking ImGui version and creating context" );
         IMGUI_CHECKVERSION();
@@ -566,9 +536,9 @@ namespace sw::editor
         if ( _fontSetup.apply( *_editorToolDefaults, *_pIconGlyphTable ) == false )
         {
             shutdownImGuiContext();
-            return SubsystemInitResult::Failed;
+            return false;
         }
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownImGuiContext()
@@ -581,21 +551,21 @@ namespace sw::editor
             ImGui::DestroyContext();
     }
 
-    SubsystemInitResult ImGuiEditor::initializePlatformBackend()
+    bool ImGuiEditor::initializePlatformBackend()
     {
         if ( _bHeadless == SW_TRUE )
-            return SubsystemInitResult::Succeeded; // 창이 없다
+            return true; // 창이 없다
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingPlatformBackend", "Creating Platform Backend" );
         if ( _pWindow == nullptr )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.FailedCreatePlatformBackend", "Failed to create platform backend: the editor has no window" );
-            return SubsystemInitResult::Failed;
+            return false;
         }
         _platformBackend = IImGuiPlatformBackend::createPlatformBackendFor( *_pWindow );
         if ( _platformBackend == nullptr )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.FailedCreatePlatformBackend2", "Failed to create platform backend" );
-            return SubsystemInitResult::Failed;
+            return false;
         }
 
         SW_LOG_TRACE_ID( "ImGuiEditor.InitializingPlatformBackend", "Initializing Platform Backend" );
@@ -603,7 +573,7 @@ namespace sw::editor
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.PlatformBackendInitializationFailed", "Platform backend initialization failed" );
             shutdownPlatformBackend();
-            return SubsystemInitResult::Failed;
+            return false;
         }
         ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
         if ( platformIO.Platform_ShowWindow != nullptr )
@@ -612,7 +582,7 @@ namespace sw::editor
             ImGuiEditorInternal::s_pMainWindow           = _pWindow;
             platformIO.Platform_ShowWindow               = &ImGuiEditorInternal::showPlatformWindow;
         }
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownPlatformBackend()
@@ -624,10 +594,10 @@ namespace sw::editor
         _platformBackend.reset();
     }
 
-    SubsystemInitResult ImGuiEditor::initializeRendererBackend()
+    bool ImGuiEditor::initializeRendererBackend()
     {
         if ( _bHeadless == SW_TRUE )
-            return SubsystemInitResult::Succeeded; // 디바이스가 없다 — 프레임을 돌지 않아 그릴 것도 없다
+            return true; // 디바이스가 없다 — 프레임을 돌지 않아 그릴 것도 없다
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingRendererBackend", "Creating Renderer Backend" );
         // 네 RHI 백엔드가 같은 렌더러 하나를 쓴다(ImGuiRenderer — RHI 로 그린다).
         _renderer = make_unique<ImGuiRenderer>();
@@ -635,9 +605,9 @@ namespace sw::editor
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.RendererBackendInitializationFailed", "Renderer backend initialization failed" );
             shutdownRendererBackend();
-            return SubsystemInitResult::Failed;
+            return false;
         }
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownRendererBackend()
@@ -648,7 +618,7 @@ namespace sw::editor
         _renderer.reset();
     }
 
-    SubsystemInitResult ImGuiEditor::initializeEditorScope()
+    bool ImGuiEditor::initializeEditorScope()
     {
         _editorScope = make_unique<SubsystemCollection>();
         // 셸 자신(`isEditorShellActive`)과 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
@@ -682,7 +652,7 @@ namespace sw::editor
                 setEditorScope( nullptr );
             _editorScope->shutdownAll(); // 초기화에 성공한 것만 역순으로 내린다
             _editorScope.reset();
-            return SubsystemInitResult::Failed;
+            return false;
         }
         const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
         SW_ASSERT( bDockBound );
@@ -693,13 +663,13 @@ namespace sw::editor
         if ( EditorThemeUtil::loadFromConfig() == false )
         {
             shutdownEditorScope();
-            return SubsystemInitResult::Failed;
+            return false;
         }
         // 컴포넌트 선언의 메타(`Icon=` · `IconColor=`)와 아이콘 표가 드는 이름 — 엔진 선언은 에디터 목록을 몰라 컴파일로 막지 못한다. 이유는 줄마다 남았다.
         if ( EditorComponentIconRow::validateNames() == false )
         {
             shutdownEditorScope();
-            return SubsystemInitResult::Failed;
+            return false;
         }
         _editorScope->get<EditorRenderViewSubsystem>().setRHIDevice( _pRHIDevice );
         EditorUITextureSink uiTextureSink; // 헤드리스(단위 테스트)는 렌더러가 없다 — 빈 창구로 둔다(`isBound` 가 false)
@@ -735,7 +705,7 @@ namespace sw::editor
             if ( EditorSceneFileCommands::loadSceneWithoutPrompt( startupScene ) == false )
                 SW_LOG_ERROR_ID( "ImGuiEditor.FailedOpenStartupScene", "Failed to open the startup scene: %#", startupScene.c_str() );
         }
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownEditorScope()
@@ -776,14 +746,14 @@ namespace sw::editor
         _editorScope.reset(); // 빌려 건 셸 데이터 · 도킹 레이아웃 칸은 범위와 함께 사라진다(뷰 렌더 타깃은 EditorRenderViewSubsystem 의 종료가 놓았다)
     }
 
-    SubsystemInitResult ImGuiEditor::initializeWindowCloseQuery()
+    bool ImGuiEditor::initializeWindowCloseQuery()
     {
         // 창의 닫기 확인 칸은 주인이 하나다 — 이 단계가 구독을 쥐고, 내려갈 때 이 에디터가 건 것만 놓는다(창이 먼저 사라졌으면 구독은 이미 무효다).
         _closeQuery = _pWindow->registerCloseQueryHandler( SW_DELEGATE_METHOD( WindowCloseQueryDelegate, &ImGuiEditor::onWindowCloseQuery, this ) );
         // OS 파일 끌어 놓기도 창의 칸 하나다 — 같은 수명(에디터 범위 뒤 · 앞)으로 쥔다. 받는 창(콘텐츠 브라우저)은 `EditorFileDrop` 에서 꺼낸다.
         _fileDrop = _pWindow->registerFileDropHandler( SW_DELEGATE_LAMBDA( WindowFileDropDelegate, []( const WindowFileDropEvent& event )
         { EditorFileDrop::post( event ); } ) );
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 
     void ImGuiEditor::shutdownWindowCloseQuery()

@@ -27,8 +27,10 @@ namespace sw
         /**
          * @param pName 프로그램 내내 사는 글(의존 선언이 이 글로 찾는다) @param listDependency 프로세스 수명 배열(`static constexpr`)
          * @param listDependent 이것 뒤에 서야 하는 이름(역방향 의존, `Subsystem::getSubsystemDependents`). 프로세스 수명 배열
+         * @param memoryTag 시작 · 정지가 할당하는 용도(`Subsystem::getSubsystemMemoryTag`, 예: 에디터 기동 단계는 `MemoryTag::Editor`)
          */
-        DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent = {} );
+        DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent = {},
+                           MemoryTag memoryTag = Subsystem::kSubsystemMemoryTag );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;

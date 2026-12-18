@@ -4,8 +4,10 @@
 
 namespace sw
 {
-    DelegateSubsystem::DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent )
-        : _pName{ pName }
+    DelegateSubsystem::DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent,
+                                          MemoryTag memoryTag )
+        : Subsystem{ memoryTag }
+        , _pName{ pName }
         , _listDependency{ listDependency }
         , _listDependent{ listDependent }
         , _onStart{ std::move( onStart ) }
