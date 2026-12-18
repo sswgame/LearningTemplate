@@ -12,9 +12,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 
 namespace sw
 {
@@ -80,7 +80,7 @@ namespace sw
          * @brief `<root>/<yyyyMMdd-HHmmss>` 폴더를 만들고 경로를 돌려줍니다. 같은 이름이 이미 있으면 `-2`, `-3` … 을 붙입니다.
          * @return 만든 폴더 경로. 만들지 못하면 빈 문자열입니다.
          */
-        static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const ScreenshotLocalTime& localTime );
+        static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime );
         /** @brief @p root 아래 BugReport 폴더 가운데 가장 최근(이름 순으로 마지막)의 경로입니다. 없으면 빈 문자열입니다. */
         static AbsolutePath findLatestFolder( const AbsolutePath& root );
         /** @brief 시선 벡터를 pitch 와 yaw(도, roll 0)로 바꿉니다. */
@@ -132,7 +132,7 @@ namespace sw
     {
         BugReport                     _report;                      ///< info.txt 에 쓸 값(메모, 씬, 백엔드, 빌드, 게임, 카메라)
         AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `Saved/BugReports`)
-        ScreenshotLocalTime           _localTime{};                 ///< 폴더 이름의 시각
+        LocalCalendarTime             _localTime{};                 ///< 폴더 이름의 시각
         AbsolutePath                  _logFilePath;                 ///< log.txt 로 복사할 이 프로세스의 로그 파일(`ILogBackend::getLogFilePath`). 비면 건너뛴다
         string                        _executableName;              ///< 재현 명령의 실행 파일 이름(이 프로세스의 `FileUtil::getExecutablePath` 파일 이름 — 타깃마다 다르다)
         string                        _backendFlag;                 ///< 재현 명령의 백엔드 플래그(쿠킹 표의 명령줄 이름 `dx12` · `wgpu`, `RHIBackendInfoTable::findCommandLineName`). 장치가 없으면 빔

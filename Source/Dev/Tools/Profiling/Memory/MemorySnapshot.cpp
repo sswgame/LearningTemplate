@@ -315,8 +315,7 @@ namespace sw
 
     string MemorySnapshot::makeTimeLabel()
     {
-        LocalCalendarTime localTime{};
-        (void)WallClock::toLocalCalendar( WallClock::nowUnixMilliseconds().toSeconds(), localTime ); // 바꾸지 못하면 0 날짜 이름이다(스크린샷 이름과 같은 규칙)
+        const LocalCalendarTime                 localTime = WallClock::getLocalCalendarNow(); // 바꾸지 못하면 0 날짜 이름이다(스크린샷 이름과 같은 규칙)
         StringBuilder<constant::buffer::kMax32> label;
         label.appendFormat( "%04d%02d%02d-%02d%02d%02d", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute, localTime._second );
         return string{ label.view() };

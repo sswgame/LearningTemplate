@@ -2,6 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 
@@ -14,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestScreenshotPathUtil )
  */
 SW_TEST_CASE( ScreenshotPathUtilTest, DefaultPathIsTimestampPNGUnderSaved )
 {
-    sw::ScreenshotLocalTime localTime{};
+    sw::LocalCalendarTime localTime{};
     localTime._year   = 2026;
     localTime._month  = 3;
     localTime._day    = 7;

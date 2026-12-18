@@ -35,4 +35,11 @@ namespace sw
         outCalendar._second = calendar.tm_sec;
         return true;
     }
+
+    LocalCalendarTime WallClock::getLocalCalendarNow() noexcept
+    {
+        LocalCalendarTime calendar{};
+        (void)toLocalCalendar( nowUnixMilliseconds().toSeconds(), calendar );
+        return calendar;
+    }
 } // namespace sw

@@ -45,5 +45,7 @@ namespace sw
          * @return 바꿨으면 true. 플랫폼이 그 시각을 달력으로 나타내지 못하면 false 이고 @p outCalendar 는 건드리지 않습니다.
          */
         [[nodiscard]] static bool toLocalCalendar( int64 unixSeconds, LocalCalendarTime& outCalendar ) noexcept;
+        /** @brief 지금의 지역 시각 달력입니다(스크린샷 · 버그 보고 · 메모리 스냅숏 이름). 바꾸지 못하면 0 날짜라 이름에서 눈에 띕니다. */
+        static LocalCalendarTime getLocalCalendarNow() noexcept;
     };
 } // namespace sw
