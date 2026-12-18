@@ -210,31 +210,13 @@ namespace sw
         , _routerSubscription{}
         , _connectSecurity{}
         , _tickWriter{}
-        , _connectFuture{}
+        , _state{}
         , _listEventScratch{}
         , _listReplicaStat{}
-        , _serverAddress{}
-        , _credentials{}
-        , _latestServerTick{ 0 }
         , _runWireContent{}
-        , _deferredListen{}
-        , _wireContent{}
-        , _listenPort{ 0 }
-        , _role{ NetSessionRole::None }
-        , _worldTimeShare{}
-        , _bTicketBound{ SW_FALSE }
-        , _bConnectFailureReported{ SW_FALSE }
         , _pMetricRegistry{ nullptr }
         , _digestComparer{ composition }
-        , _digestSentRevision{ 0 }
-        , _digestServerConnection{ constant::invalid_index::kInt32 }
-        , _shutdownNotice{}
-        , _lostReason{}
-        , _bServerJoined{ SW_FALSE }
-        , _bShutdownNoticeKnown{ SW_FALSE }
-        , _bServerTickKnown{ SW_FALSE }
         , _clientHostFrameNumber{ 0 }
-        , _bFrameClockShown{ SW_FALSE }
     {
     }
 
@@ -478,10 +460,10 @@ namespace sw
         }
         if ( bServer )
         {
-            _listenPort = _listShard.front()->_transport->getLocalAddress()._port;
+            _state._listenPort = _listShard.front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityDesc& security = params._hostSettings._security;
-            _bTicketBound                   = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
+            _state._bTicketBound            = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
                 _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );
@@ -498,16 +480,16 @@ namespace sw
         }
         if ( bServer == false )
         {
-            _serverAddress = params._serverAddress;
-            _credentials   = params._credentials;
-            _bTicketBound  = bHasTicket ? SW_TRUE : SW_FALSE;
-            _connectFuture = startClientConnect();
+            _state._serverAddress = params._serverAddress;
+            _state._credentials   = params._credentials;
+            _state._bTicketBound  = bHasTicket ? SW_TRUE : SW_FALSE;
+            _state._connectFuture = startClientConnect();
         }
         // 미룬 서버는 소켓만 묶었다. 핸드셰이크는 읽지 않고 소켓에 쌓여 `startListening` 뒤에 인증기를 지난다.
         const bool bDeferred = bServer && params._bDeferListen;
         if ( bDeferred )
         {
-            _deferredListen = params;
+            _state._deferredListen = params;
         }
         else if ( startShards( params ) == false )
         {
@@ -517,12 +499,12 @@ namespace sw
         // 봉인기는 제공자의 모듈이 만든 객체다 — 제공자가 내려가기 전에 닫는다(종료 순서에 기대지 않는다).
         if ( INetSecurityProvider* const pProvider = params._hostSettings._security._pProvider )
             _providerRetiring = pProvider->subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &NetSessionSubsystem::shutdown, this ) );
-        _role = params._role;
+        _state._role = params._role;
         if ( GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>() )
-            _worldTimeShare = pTimeScale->shareWorldTime(); // 이 기계만 멈추면 상대보다 뒤처진다 — 정지 메뉴는 열려도 시간은 흐른다
-        _wireContent = *_runWireContent;                    // 위의 shutdown 이 앞 세션 것을 지웠다 — 연 뒤에 적는다
-        if ( _role == NetSessionRole::Client )
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionConnecting", "Net session connecting to %#", _serverAddress.toString() );
+            _state._worldTimeShare = pTimeScale->shareWorldTime(); // 이 기계만 멈추면 상대보다 뒤처진다 — 정지 메뉴는 열려도 시간은 흐른다
+        _state._wireContent = *_runWireContent;                    // 위의 shutdown 이 앞 세션 것을 지웠다 — 연 뒤에 적는다
+        if ( _state._role == NetSessionRole::Client )
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionConnecting", "Net session connecting to %#", _state._serverAddress.toString() );
         else if ( bDeferred == false )
             logListening( params );
         return true;
@@ -530,19 +512,19 @@ namespace sw
 
     bool NetSessionSubsystem::startListening()
     {
-        if ( _deferredListen.has_value() == false )
+        if ( _state._deferredListen.has_value() == false )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.NoDeferredListen", "Net session has no server waiting to listen - open it with makeServerParams (or the dedicated server launch) first" );
             return false;
         }
-        if ( _deferredListen->_hostSettings._security._pAuthenticator == &_connectSecurity && _connectSecurity.isAuthenticatorBound() == false )
+        if ( _state._deferredListen->_hostSettings._security._pAuthenticator == &_connectSecurity && _connectSecurity.isAuthenticatorBound() == false )
         {
             SW_LOG_ERROR_ID( "NetSessionSubsystem.ListenBeforeAuthenticator",
                              "The ticket game port does not listen before an online kit binds the game connect authenticator (add the account kit 'gameConnect')" );
             return false;
         }
-        const NetSessionParams params = std::move( *_deferredListen );
-        _deferredListen.reset();
+        const NetSessionParams params = std::move( *_state._deferredListen );
+        _state._deferredListen.reset();
         if ( startShards( params ) == false )
         {
             shutdown();
@@ -579,11 +561,11 @@ namespace sw
     void NetSessionSubsystem::logListening( const NetSessionParams& params ) const
     {
         if ( params._shardCount == 1 )
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %#", _listenPort );
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %#", _state._listenPort );
         else if ( params._bShardsSharePort )
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards share the port)", _listenPort, params._shardCount );
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards share the port)", _state._listenPort, params._shardCount );
         else
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards, ports %#-%#)", _listenPort, params._shardCount, _listenPort, _listenPort + params._shardCount - 1 );
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %# (%# shards, ports %#-%#)", _state._listenPort, params._shardCount, _state._listenPort, _state._listenPort + params._shardCount - 1 );
         const int32 streamShardCount = NetSessionInternal::getStreamShardCount( params );
         if ( streamShardCount > 0 )
             SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningStream", "Net session listening on stream port %# (%# port(s), browser clients)", params._streamListenPort, streamShardCount );
@@ -606,11 +588,11 @@ namespace sw
         if ( isActive() )
         {
             // 리로드로 다시 선 게임 인스턴스 — 열린 세션과 연결을 이어받는다. 콘텐츠 구성 · 복제 스키마가 바뀌었으면 붙은 상대와 어긋나므로 잇지 않는다.
-            if ( wireContent == _wireContent )
+            if ( wireContent == _state._wireContent )
                 return true;
             SW_LOG_ERROR_ID( "NetSessionSubsystem.ContentConfigChanged",
                              "The open net session was made with content config %# / replicated schema %# but the reloaded game has %# / %# - restart the session to change mods or replicated fields",
-                             _wireContent._contentConfigHash, _wireContent._replicatedSchemaHash, wireContent._contentConfigHash, wireContent._replicatedSchemaHash );
+                             _state._wireContent._contentConfigHash, _state._wireContent._replicatedSchemaHash, wireContent._contentConfigHash, wireContent._replicatedSchemaHash );
             return false;
         }
         setRunWireContent( wireContent ); // 지금 열지 않아도 적는다 — 나중에 티켓으로 여는 세션도 같은 내용을 섞는다
@@ -652,14 +634,14 @@ namespace sw
 
     void NetSessionSubsystem::shutdown()
     {
-        _wireContent = NetSessionWireContent{};
-        _deferredListen.reset();
         // 이 세션이 정한 전역 로그 시계(`finishServerTick` · 리슨 호스트 프레임)를 거둔다 — 남기면 세션 뒤의 줄에 옛 `[tick=N]` 이 붙는다
-        if ( _bServerTickKnown == SW_TRUE || _bFrameClockShown == SW_TRUE )
+        if ( _state._bServerTickKnown == SW_TRUE || _state._bFrameClockShown == SW_TRUE )
             Logger::clearClockNumber();
-        _bFrameClockShown = SW_FALSE;
-        if ( _role == NetSessionRole::None && _listShard.empty() )
+        if ( _state._role == NetSessionRole::None && _listShard.empty() )
+        {
+            _state = SessionState{};
             return;
+        }
         // 스레드를 먼저 멈춘다 — 끊기 패킷은 disconnectAll 이 바로 보낸다(update 를 돌 스레드가 없어도).
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
@@ -667,7 +649,7 @@ namespace sw
         }
         // 마지막 update 뒤에 쌓인 연결 사건도 로그에 남긴다 — 접속 직후 종료 명령이 같은 틱에 오면 update 없이 여기로 온다.
         // 처리기에는 나눠 주지 않는다(키트 처리기는 onShutdown 에서 내려갔다).
-        if ( _role != NetSessionRole::None )
+        if ( _state._role != NetSessionRole::None )
         {
             _listEventScratch.clear();
             vector<NetEndpointEvent> listShardEvent;
@@ -688,35 +670,22 @@ namespace sw
         {
             shard->_host.disconnectAll();
         }
-        if ( _role != NetSessionRole::None )
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosed", "Net session closed (%#)", getEnumName( _role ) );
+        if ( _state._role != NetSessionRole::None )
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosed", "Net session closed (%#)", getEnumName( _state._role ) );
         _providerRetiring.reset();
         _routerSubscription.reset();
-        if ( _role != NetSessionRole::None )
+        if ( _state._role != NetSessionRole::None )
             _router.closeSession(); // 씬의 컴포넌트가 쥔 처리기 등록 · 링크가 여기서 함께 끝난다 — 다음 세션이 닫힌 세션의 처리기를 부르지 않는다
         _peers.shutdown();
         _listShard.clear(); // 샤드마다 스레드 → 호스트 → 흉내 → 소켓 순으로 내린다(`Shard` 의 선언 순서)
-        _connectFuture = TaskFuture<NetConnectResult>{};
-        _credentials   = NetConnectCredentials{};
-        _bTicketBound  = SW_FALSE;
         _digestComparer.clear();
-        _digestSentRevision     = 0;
-        _digestServerConnection = constant::invalid_index::kInt32;
         _listEventScratch.clear();
-        _latestServerTick = 0;
-        _listenPort       = 0;
-        _role             = NetSessionRole::None;
-        _worldTimeShare.reset();
-        _bConnectFailureReported = SW_FALSE;
-        _bServerTickKnown        = SW_FALSE;
-        _bShutdownNoticeKnown    = SW_FALSE;
-        _bServerJoined           = SW_FALSE;
-        _lostReason.reset();
+        _state = SessionState{}; // 연결 대기 · 티켓 · 서버 주소 · 시간 공유까지 한 번에 비운다
     }
 
     void NetSessionSubsystem::update()
     {
-        if ( _role == NetSessionRole::None )
+        if ( _state._role == NetSessionRole::None )
             return;
         reportConnectResult();
         _listEventScratch.clear();
@@ -729,16 +698,16 @@ namespace sw
 
     void NetSessionSubsystem::recordServerLoss()
     {
-        if ( _role != NetSessionRole::Client )
+        if ( _state._role != NetSessionRole::Client )
             return;
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
             const bool bConnected = event._kind == NetEndpointEvent::Kind::Connected;
             if ( bConnected )
-                _lostReason.reset();
-            else if ( _bServerJoined == SW_TRUE ) // 붙지 못한 시도의 끝은 잃은 것이 아니다(`hasConnectFailed`)
-                _lostReason = event._reason;
-            _bServerJoined = bConnected ? SW_TRUE : SW_FALSE;
+                _state._lostReason.reset();
+            else if ( _state._bServerJoined == SW_TRUE ) // 붙지 못한 시도의 끝은 잃은 것이 아니다(`hasConnectFailed`)
+                _state._lostReason = event._reason;
+            _state._bServerJoined = bConnected ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -746,7 +715,7 @@ namespace sw
     {
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
-            if ( _role == NetSessionRole::Server )
+            if ( _state._role == NetSessionRole::Server )
             {
                 if ( event._kind == NetEndpointEvent::Kind::Connected )
                 {
@@ -760,12 +729,12 @@ namespace sw
             }
             else if ( event._kind == NetEndpointEvent::Kind::Disconnected && phase == EventPhase::Running )
             {
-                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _serverAddress.toString(), getEnumName( event._reason ) );
+                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
             }
             else if ( event._kind == NetEndpointEvent::Kind::Disconnected )
             {
                 // 세션은 엔진 수명이라 종료의 끝에서 닫힌다 — 같이 끝나는 서버(에디터 netplay.stop)가 먼저 나간 끊김이 여기서 읽힌다. 이상이 아니다.
-                SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _serverAddress.toString(), getEnumName( event._reason ) );
+                SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
             }
         }
     }
@@ -784,7 +753,7 @@ namespace sw
 
     void NetSessionSubsystem::refreshShardMetrics()
     {
-        const bool bServer = _role == NetSessionRole::Server;
+        const bool bServer = _state._role == NetSessionRole::Server;
         // 셈의 기준(`_reported`)은 두고 시리즈만 바꾼다 — 같은 레지스트리를 다시 걸어도 같은 시리즈라 두 번 세지 않는다.
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
         {
@@ -821,7 +790,7 @@ namespace sw
 
     void NetSessionSubsystem::recordMetrics()
     {
-        if ( _role != NetSessionRole::Server || _pMetricRegistry == nullptr )
+        if ( _state._role != NetSessionRole::Server || _pMetricRegistry == nullptr )
             return;
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
@@ -850,7 +819,7 @@ namespace sw
 
     int32 NetSessionSubsystem::getConnectedCount() const
     {
-        return _role == NetSessionRole::None ? 0 : _peers.getConnectedCount();
+        return _state._role == NetSessionRole::None ? 0 : _peers.getConnectedCount();
     }
 
     INetTransport* NetSessionSubsystem::findTransportDecorator( int32 shardIndex )
@@ -866,16 +835,16 @@ namespace sw
 
     TaskFuture<NetConnectResult> NetSessionSubsystem::startClientConnect()
     {
-        return getClientHost().connectAsync( NetConnectDesc{ _serverAddress, _bTicketBound == SW_TRUE ? &_credentials : nullptr } );
+        return getClientHost().connectAsync( NetConnectDesc{ _state._serverAddress, _state._bTicketBound == SW_TRUE ? &_state._credentials : nullptr } );
     }
 
     void NetSessionSubsystem::finishServerTick( uint64 tick )
     {
-        _latestServerTick = tick;
-        _bServerTickKnown = SW_TRUE;
+        _state._latestServerTick = tick;
+        _state._bServerTickKnown = SW_TRUE;
         Logger::setClockNumber( LogClock::Tick, tick );
         // 이력을 남기는 서버만 번호를 보낸다. 클라이언트가 그 번호로 자기 해시를 남긴다(S7).
-        if ( recordStateHashAtServerTick() == false || _role != NetSessionRole::Server )
+        if ( recordStateHashAtServerTick() == false || _state._role != NetSessionRole::Server )
             return;
         GameServerTickBody body;
         body._tick = tick;
@@ -885,7 +854,7 @@ namespace sw
 
     void NetSessionSubsystem::sendShutdownNotice( const GameShutdownNotice& notification )
     {
-        if ( _role != NetSessionRole::Server )
+        if ( _state._role != NetSessionRole::Server )
             return;
         if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::ShutdownNotice>( notification ) == false )
             return;                                                               // 등록 열거자 밖 사유다 — 오류 로그가 남았다
@@ -895,17 +864,17 @@ namespace sw
 
     bool NetSessionSubsystem::tryGetShutdownNotice( GameShutdownNotice& outNotification ) const
     {
-        if ( _role != NetSessionRole::Client || _bShutdownNoticeKnown == SW_FALSE )
+        if ( _state._role != NetSessionRole::Client || _state._bShutdownNoticeKnown == SW_FALSE )
             return false;
-        outNotification = _shutdownNotice;
+        outNotification = _state._shutdownNotice;
         return true;
     }
 
     bool NetSessionSubsystem::tryGetServerTick( uint64& outTick ) const
     {
-        if ( _bServerTickKnown == SW_FALSE )
+        if ( _state._bServerTickKnown == SW_FALSE )
             return false;
-        outTick = _latestServerTick;
+        outTick = _state._latestServerTick;
         return true;
     }
 
@@ -919,12 +888,12 @@ namespace sw
 
     void NetSessionSubsystem::onClientHostFrameBegin( const EngineFrameContext& /*context*/ )
     {
-        const bool bListenHost = _role == NetSessionRole::Server;
+        const bool bListenHost = _state._role == NetSessionRole::Server;
         if ( bListenHost )
             Logger::setClockNumber( LogClock::Frame, _clientHostFrameNumber );
-        else if ( _bFrameClockShown == SW_TRUE )
+        else if ( _state._bFrameClockShown == SW_TRUE )
             Logger::clearClockNumber();
-        _bFrameClockShown = bListenHost ? SW_TRUE : SW_FALSE;
+        _state._bFrameClockShown = bListenHost ? SW_TRUE : SW_FALSE;
         ++_clientHostFrameNumber;
     }
 
@@ -971,8 +940,8 @@ namespace sw
     {
         if ( _role != NetSessionRole::Client )
             return;
-        _owner._digestServerConnection = connectionID;
-        _owner._digestSentRevision     = 0;
+        _owner._state._digestServerConnection = connectionID;
+        _owner._state._digestSentRevision     = 0;
         _owner.sendAssetDigest( connectionID );
     }
 
@@ -980,17 +949,17 @@ namespace sw
     {
         (void)reason;
         if ( _role == NetSessionRole::Client )
-            _owner._digestServerConnection = constant::invalid_index::kInt32;
+            _owner._state._digestServerConnection = constant::invalid_index::kInt32;
         else
             _owner._digestComparer.removePeer( connectionID );
     }
 
     void NetSessionSubsystem::updateAssetDigest()
     {
-        if ( _role == NetSessionRole::Client )
+        if ( _state._role == NetSessionRole::Client )
         {
-            if ( _digestServerConnection >= 0 )
-                sendAssetDigest( _digestServerConnection );
+            if ( _state._digestServerConnection >= 0 )
+                sendAssetDigest( _state._digestServerConnection );
             return;
         }
         vector<AssetDigestMismatch> listMismatch;
@@ -1009,7 +978,7 @@ namespace sw
     void NetSessionSubsystem::sendAssetDigest( int32 connectionID )
     {
         vector<AssetDigestEntry> listEntry;
-        engine::getSubsystem<AssetComposition>().collectTagDependentChanges( _digestSentRevision, listEntry );
+        engine::getSubsystem<AssetComposition>().collectTagDependentChanges( _state._digestSentRevision, listEntry );
         if ( listEntry.empty() )
             return;
         const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
@@ -1065,8 +1034,8 @@ namespace sw
     NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotice, const NetMessageContext& context, const GameShutdownNotice& body )
     {
         (void)context;
-        _shutdownNotice       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
-        _bShutdownNoticeKnown = SW_TRUE;
+        _state._shutdownNotice       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
+        _state._bShutdownNoticeKnown = SW_TRUE;
         SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientNotified", "Net session client was told the server is shutting down (reason %#, grace %# s)", static_cast<uint32>( body._reason ), body._graceSeconds );
         return NetHandleResult::Handled;
     }
@@ -1076,8 +1045,8 @@ namespace sw
         (void)context;
         const uint64 tick = body._tick;
         // 순서 있는 비신뢰 채널이라 옛 번호는 이미 걸러졌다. 다시 띄운 서버의 작은 번호도 그대로 받는다(새 연결의 첫 번호다).
-        _latestServerTick = tick;
-        _bServerTickKnown = SW_TRUE;
+        _state._latestServerTick = tick;
+        _state._bServerTickKnown = SW_TRUE;
         return NetHandleResult::Handled;
     }
 
@@ -1090,36 +1059,36 @@ namespace sw
 
     void NetSessionSubsystem::disconnectPeers()
     {
-        if ( _role == NetSessionRole::None )
+        if ( _state._role == NetSessionRole::None )
             return;
-        _connectFuture = TaskFuture<NetConnectResult>{}; // 붙는 중이던 것도 버린다 — 끊긴 채로 남는다
+        _state._connectFuture = TaskFuture<NetConnectResult>{}; // 붙는 중이던 것도 버린다 — 끊긴 채로 남는다
         for ( const unique_ptr<Shard>& shard : _listShard )
         {
             shard->_host.disconnectAll();
         }
-        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionDisconnectedPeers", "Net session disconnected its peers on request (%#)", getEnumName( _role ) );
+        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionDisconnectedPeers", "Net session disconnected its peers on request (%#)", getEnumName( _state._role ) );
     }
 
     bool NetSessionSubsystem::reconnect()
     {
-        const bool bCannotReconnect = _role != NetSessionRole::Client || _connectFuture.isValid() || getClientHost().getConnectedCount() > 0;
+        const bool bCannotReconnect = _state._role != NetSessionRole::Client || _state._connectFuture.isValid() || getClientHost().getConnectedCount() > 0;
         if ( bCannotReconnect )
             return false;
-        if ( _bTicketBound == SW_TRUE && _credentials._tokenSize <= 0 )
+        if ( _state._bTicketBound == SW_TRUE && _state._credentials._tokenSize <= 0 )
         {
-            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCannotReconnect", "Net session cannot reconnect to %# - the server refused the game connect ticket, ask for a new one", _serverAddress.toString() );
+            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCannotReconnect", "Net session cannot reconnect to %# - the server refused the game connect ticket, ask for a new one", _state._serverAddress.toString() );
             return false;
         }
-        _bConnectFailureReported = SW_FALSE;
-        _connectFuture           = startClientConnect();
-        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionReconnecting", "Net session reconnecting to %#", _serverAddress.toString() );
+        _state._bConnectFailureReported = SW_FALSE;
+        _state._connectFuture           = startClientConnect();
+        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionReconnecting", "Net session reconnecting to %#", _state._serverAddress.toString() );
         return true;
     }
 
     NetEmulationReport NetSessionSubsystem::makeConnectionReport() const
     {
         NetEmulationReport report;
-        if ( _role == NetSessionRole::None )
+        if ( _state._role == NetSessionRole::None )
             return report;
         vector<int32> listConnection;
         _peers.collectConnected( listConnection );
@@ -1139,7 +1108,7 @@ namespace sw
     NetStatsReport NetSessionSubsystem::makeStatsReport()
     {
         NetStatsReport report;
-        if ( _role == NetSessionRole::None )
+        if ( _state._role == NetSessionRole::None )
             return report;
         vector<int32> listConnection;
         _peers.collectConnected( listConnection );
@@ -1248,28 +1217,28 @@ namespace sw
 
     void NetSessionSubsystem::reportConnectResult()
     {
-        if ( _connectFuture.isValid() == false || _connectFuture.isReady() == false )
+        if ( _state._connectFuture.isValid() == false || _state._connectFuture.isReady() == false )
             return;
-        const NetConnectResult result = _connectFuture.get();
-        _connectFuture                = TaskFuture<NetConnectResult>{};
+        const NetConnectResult result = _state._connectFuture.get();
+        _state._connectFuture         = TaskFuture<NetConnectResult>{};
         if ( result.isConnected() )
         {
-            SW_LOG_INFO_ID( SW_LOG_ID_NET_SESSION_CONNECTED, "Net session connected to %# as client %#", _serverAddress.toString(), result._clientIndex.value() );
+            SW_LOG_INFO_ID( SW_LOG_ID_NET_SESSION_CONNECTED, "Net session connected to %# as client %#", _state._serverAddress.toString(), result._clientIndex.value() );
             return;
         }
         // 시간 초과는 다시 시도한다 — 같이 띄운 서버가 아직 기동 중일 수 있다(멀티 프로세스 재생 · 느린 Debug 기동). 거절 · 판 불일치는 다시 해도 같다.
         const bool bRetry = result._reason == NetDisconnectReason::Timeout;
-        if ( _bConnectFailureReported == SW_FALSE || bRetry == false )
-            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _serverAddress.toString(), getEnumName( result._reason ), bRetry ? " - retrying" : "" );
-        _bConnectFailureReported = SW_TRUE;
+        if ( _state._bConnectFailureReported == SW_FALSE || bRetry == false )
+            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _state._serverAddress.toString(), getEnumName( result._reason ), bRetry ? " - retrying" : "" );
+        _state._bConnectFailureReported = SW_TRUE;
         if ( bRetry )
         {
-            _connectFuture = startClientConnect();
+            _state._connectFuture = startClientConnect();
         }
         else
         {
-            _credentials = NetConnectCredentials{}; // 거절된 티켓은 다시 내밀지 않는다 — 새 티켓이 필요하다
-            _lostReason  = result._reason;
+            _state._credentials = NetConnectCredentials{}; // 거절된 티켓은 다시 내밀지 않는다 — 새 티켓이 필요하다
+            _state._lostReason  = result._reason;
         }
     }
 } // namespace sw

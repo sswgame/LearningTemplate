@@ -49,6 +49,7 @@
  * @warning 리로드로 다시 선 키트는 이미 붙은 연결의 `Connected` 사건을 받지 못한다 — 처리기를 단 뒤 `getPeers().collectConnected` 로 받는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
@@ -292,7 +293,7 @@ namespace sw
          */
         static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
         /** @brief 세션을 연 콘텐츠 구성 해시입니다(열지 않았으면 0). */
-        uint64 getContentConfigHash() const { return _wireContent._contentConfigHash; }
+        uint64 getContentConfigHash() const { return _state._wireContent._contentConfigHash; }
 
         /** @brief 주소에 포트가 없을 때의 기본 게임 포트입니다. 언리얼 기본 포트와 같으며 `ServerConfig::_gamePort` 기본값도 같습니다. */
         static constexpr uint16 kDefaultPort = 7777;
@@ -347,27 +348,27 @@ namespace sw
          */
         [[nodiscard]] bool startListening();
         /** @brief `_bDeferListen` 으로 열고 아직 `startListening` 하지 않은 서버면 true 입니다. */
-        bool isListenPending() const { return _deferredListen.has_value(); }
+        bool isListenPending() const { return _state._deferredListen.has_value(); }
         /** @brief 모든 연결을 끊고 네트워크 스레드와 소켓을 닫습니다. 라우터의 처리기 등록도 모두 풀립니다(`NetMessageRouter::closeSession`). 두 번 불러도 됩니다. */
         void shutdown();
         /** @brief 쌓인 연결 이벤트와 받은 메시지를 처리기에 나눠 주고, 연결과 끊김을 로그에 남깁니다. 게임 스레드에서 프레임마다 부릅니다. */
         void update();
 
-        bool           isActive() const { return _role != NetSessionRole::None; }
-        NetSessionRole getRole() const { return _role; }
+        bool           isActive() const { return _state._role != NetSessionRole::None; }
+        NetSessionRole getRole() const { return _state._role; }
         /** @brief 클라이언트가 붙은(붙는 중인) 서버 주소입니다. 클라이언트가 아니면 빈 주소입니다 — 다른 세션으로 옮겼다 돌아올 자리를 적어 둘 때 읽는다. */
-        const NetAddress& getServerAddress() const { return _serverAddress; }
+        const NetAddress& getServerAddress() const { return _state._serverAddress; }
         /** @brief 클라이언트가 접속 티켓으로 붙은 세션이면 true 입니다 — 돌아올 때 새 티켓이 있어야 한다(티켓은 되쓰지 않는다). */
-        bool isTicketBound() const { return _bTicketBound == SW_TRUE; }
+        bool isTicketBound() const { return _state._bTicketBound == SW_TRUE; }
         /** @brief 클라이언트의 접속 시도가 한 번이라도 실패했으면 true 입니다(시간 초과로 뒤에서 다시 시도하거나 거절). 붙은 뒤에도 남으므로 `getConnectedCount` 를 먼저 본다. 세션을 다시 열면 지워진다. */
-        bool hasConnectFailed() const { return _bConnectFailureReported == SW_TRUE; }
+        bool hasConnectFailed() const { return _state._bConnectFailureReported == SW_TRUE; }
         /**
          * @brief 서버가 없어진 까닭입니다 — 붙어 있던 서버를 잃었거나 서버가 거절했다. 붙는 중이거나(시간 초과는 다시 시도한다) 붙어 있으면 비어 있습니다.
          * @details 저절로 다시 붙지 않으므로 게임이 보고 정한다(`tryGetShutdownNotice` 의 사유와 함께). 남은 월드는 서버의 것이다(`SceneNetLinkSubsystem::isServerWorld`).
          */
-        const optional<NetDisconnectReason>& getLostReason() const { return _lostReason; }
+        const optional<NetDisconnectReason>& getLostReason() const { return _state._lostReason; }
         /** @brief 서버면 첫 샤드가 연 UDP 포트를 반환합니다(샤드 `n` 은 이 포트 + n, 한 포트를 나누면 모두 이 포트). 포트로 0 을 줬으면 운영체제가 고른 포트입니다. 클라이언트면 0 입니다. */
-        uint16 getListenPort() const { return _listenPort; }
+        uint16 getListenPort() const { return _state._listenPort; }
         /** @brief 포트 샤드 수입니다. 클라이언트와 샤딩하지 않는 서버는 1, 세션을 열지 않았으면 0 입니다. */
         int32 getShardCount() const { return static_cast<int32>( _listShard.size() ); }
         /** @brief 서버면 붙은 클라이언트 수(모든 샤드)를 반환하고, 클라이언트면 서버에 붙었을 때 1 을 반환합니다. */
@@ -388,8 +389,8 @@ namespace sw
          */
         [[nodiscard]] NetLinkValue makeNetLink()
         {
-            const bool bServer = _role == NetSessionRole::Server;
-            return NetLinkValue{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _bTicketBound : uint8{ SW_FALSE } };
+            const bool bServer = _state._role == NetSessionRole::Server;
+            return NetLinkValue{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE } };
         }
         /** @brief 키트와 게임이 메시지 처리기를 다는 라우터입니다. `update` 가 모든 샤드를 poll 합니다. */
         NetMessageRouter& getRouter() { return _router; }
@@ -468,6 +469,32 @@ namespace sw
             MetricCounter*                                 _pAuthenticationFailureCounter{ nullptr }; ///< net_authentication_failures_total
             MetricCounter*                                 _pReplayRejectedCounter{ nullptr };        ///< net_replay_rejected_packets_total
             EnumArray<NetDisconnectReason, MetricCounter*> _arrDisconnectCounter{};                   ///< net_disconnects_total, 사유가 첨자(None 은 비었다)
+        };
+        /**
+         * @brief 열린 세션 하나가 사는 동안의 상태입니다. 기본값이 곧 닫힌 세션이다.
+         * @details `shutdown` 이 `_state = SessionState{}` 한 줄로 비운다. 칸마다 생성자와 `shutdown` 에 따로 적으면 새 칸의 비우기를 빠뜨린다(서버 주소가 닫은 뒤에도 남았다, 감사 NW-05).
+         */
+        struct SessionState
+        {
+            TaskFuture<NetConnectResult>  _connectFuture{};                                           ///< 클라이언트 — 기다리는 연결(결과를 알리면 비운다)
+            NetAddress                    _serverAddress{};                                           ///< 클라이언트 — 붙은(붙는 중인) 서버. 서버 세션은 비었다
+            NetConnectCredentials         _credentials{};                                             ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
+            uint64                        _latestServerTick{ 0 };                                     ///< 전용 서버는 끝낸 틱, 클라이언트는 받은 가장 새 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
+            optional<NetSessionParams>    _deferredListen{};                                          ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
+            NetSessionWireContent         _wireContent{};                                             ///< 열린 세션에 섞은 와이어 내용
+            Subscription                  _worldTimeShare{};                                          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
+            GameShutdownNotice            _shutdownNotice{};                                          ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNoticeKnown` 일 때만 뜻이 있다)
+            optional<NetDisconnectReason> _lostReason{};                                              ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
+            uint64                        _digestSentRevision{ 0 };                                   ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
+            int32                         _digestServerConnection{ constant::invalid_index::kInt32 }; ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다
+            uint16                        _listenPort{ 0 };
+            NetSessionRole                _role{ NetSessionRole::None };
+            uint8                         _bTicketBound{ SW_FALSE };            ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
+            uint8                         _bConnectFailureReported{ SW_FALSE }; ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
+            uint8                         _bServerJoined{ SW_FALSE };           ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
+            uint8                         _bShutdownNoticeKnown{ SW_FALSE };    ///< 클라이언트 — 서버 종료 통지를 받았다
+            uint8                         _bServerTickKnown{ SW_FALSE };        ///< 서버 틱을 한 번이라도 끝냈거나(전용 서버) 받았다(클라이언트)
+            uint8                         _bFrameClockShown{ SW_FALSE };        ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
         };
         /** @brief 올린 복제 셈과 지난 보고에 실은 바이트입니다(늘어난 양 = 지금 − 지난 보고 때). */
         struct ReplicaStat
@@ -579,35 +606,17 @@ namespace sw
         NetSessionLaunchOverrideDelegate     _launchOverride;     ///< `setLaunchOverride` 가 건 것(없으면 비었다)
         ShardedNetPeers                      _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
         NetMessageRouter                     _router;
-        EngineMessageHandler                 _engineMessageHandler; ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
-        Subscription                         _routerSubscription;   ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
-        GameConnectSecurity                  _connectSecurity;      ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
-        NetMessageWriter                     _tickWriter;           ///< 서버 — `finishServerTick` 이 다시 쓴다
-        TaskFuture<NetConnectResult>         _connectFuture;        ///< 클라이언트 — 기다리는 연결(결과를 알리면 비운다)
-        vector<NetEndpointEvent>             _listEventScratch;     ///< `update` 가 다시 쓴다
-        vector<ReplicaStat>                  _listReplicaStat;      ///< 복제 키트가 올린 셈(`setReplicaStats`)
-        NetAddress                           _serverAddress;
-        NetConnectCredentials                _credentials;      ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
-        uint64                               _latestServerTick; ///< 전용 서버는 끝낸 틱, 클라이언트는 받은 가장 새 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
-        optional<NetSessionWireContent>      _runWireContent;   ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
-        optional<NetSessionParams>           _deferredListen;   ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
-        NetSessionWireContent                _wireContent;      ///< 열린 세션에 섞은 와이어 내용(닫으면 비운다)
-        uint16                               _listenPort;
-        NetSessionRole                       _role;
-        Subscription                         _worldTimeShare;          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
-        uint8                                _bTicketBound;            ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
-        uint8                                _bConnectFailureReported; ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
-        MetricRegistry*                      _pMetricRegistry;         ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
-        AssetDigestComparer                  _digestComparer;          ///< 서버 — 클라이언트마다 받은 합성 줄과 자기 합성을 맞댄다
-        uint64                               _digestSentRevision;      ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
-        int32                                _digestServerConnection;  ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다
-        GameShutdownNotice                   _shutdownNotice;          ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNoticeKnown` 일 때만 뜻이 있다)
-        optional<NetDisconnectReason>        _lostReason;              ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
-        uint8                                _bServerJoined;           ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
-        uint8                                _bShutdownNoticeKnown;    ///< 클라이언트 — 서버 종료 통지를 받았다
-        uint8                                _bServerTickKnown;        ///< 서버 틱을 한 번이라도 끝냈거나(전용 서버) 받았다(클라이언트)
-        uint64                               _clientHostFrameNumber;   ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
-        uint8                                _bFrameClockShown;        ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
+        EngineMessageHandler                 _engineMessageHandler;  ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
+        Subscription                         _routerSubscription;    ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
+        GameConnectSecurity                  _connectSecurity;       ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
+        NetMessageWriter                     _tickWriter;            ///< 서버 — `finishServerTick` 이 다시 쓴다
+        SessionState                         _state;                 ///< 열린 세션 하나의 상태. `shutdown` 이 통째로 비운다
+        vector<NetEndpointEvent>             _listEventScratch;      ///< `update` 가 다시 쓴다
+        vector<ReplicaStat>                  _listReplicaStat;       ///< 복제 키트가 올린 셈(`setReplicaStats`)
+        optional<NetSessionWireContent>      _runWireContent;        ///< 이 실행의 와이어 내용(`openFromLaunch` 가 적는다) — `initialize` 가 어느 길로 연 세션에든 섞는다
+        MetricRegistry*                      _pMetricRegistry;       ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
+        AssetDigestComparer                  _digestComparer;        ///< 서버 — 클라이언트마다 받은 합성 줄과 자기 합성을 맞댄다
+        uint64                               _clientHostFrameNumber; ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
 
         SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required );
     };
