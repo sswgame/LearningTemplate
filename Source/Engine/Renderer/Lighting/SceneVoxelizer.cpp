@@ -113,10 +113,10 @@ namespace sw
             /** @brief 월드 행렬 네 행(행 벡터 규약 — 셰이더는 mul( float4( p, 1 ), world ))을 붙입니다. 지우기는 읽지 않으므로 단위 행렬이다. */
             static void appendMatrixRows( const float4x4& world, vector<float4>& inoutListRow )
             {
-                inoutListRow.push_back( float4{ world._11, world._12, world._13, world._14 } );
-                inoutListRow.push_back( float4{ world._21, world._22, world._23, world._24 } );
-                inoutListRow.push_back( float4{ world._31, world._32, world._33, world._34 } );
-                inoutListRow.push_back( float4{ world._41, world._42, world._43, world._44 } );
+                for ( uint32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+                {
+                    inoutListRow.push_back( world.getRow( rowIndex ) );
+                }
             }
 
             /** @brief 되돌리기 일의 행렬 자리 — 첫 행에 정적 사본의 점유 · 발광 첫 단어, 나머지는 읽지 않는다. */

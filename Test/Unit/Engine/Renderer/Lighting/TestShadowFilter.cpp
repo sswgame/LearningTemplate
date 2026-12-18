@@ -1,10 +1,11 @@
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 
-#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestShadowFilter )
@@ -41,16 +42,17 @@ namespace
 } // namespace
 
 /**
- * @brief [ShadowFilterTest] 범위 밖 필터 값은 단언으로 알리고(검사 구성), 범위 안 값은 그대로 고른다
- * @details 변이: 단언을 빼고 조용히 3x3 PCF 로 바꾸면 가로챈 단언 수가 0 이다.
+ * @brief [ShadowFilterTest] 필터 변수는 `ShadowFilterMode` 밖의 값을 거절하고 지금 값을 둔다 — 읽는 쪽(FrameRecorder)은 검사 없이 형 변환한다
+ * @details 변이: 변수를 범위 없는 정의로 되돌리면 7 이 들어간다.
  */
-SW_TEST_CASE( ShadowFilterTest, OutOfRangeModeAsserts )
+SW_TEST_CASE( ShadowFilterTest, VariableRejectsOutOfRangeMode )
 {
-    SW_EXPECT_TRUE( sw::ShadowFilter::getActiveMode( 1 ) == sw::ShadowFilterMode::Pcss );
-    SW_EXPECT_LOG( "ShadowFilter.InvalidMode" );
-    sw::test::ScopedAssertCapture capture;
-    (void)sw::ShadowFilter::getActiveMode( 7 );
-    SW_EXPECT_EQUAL( sw::test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+    sw::GlobalVariableInfo* pVariable = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_shadowFilter" );
+    SW_REQUIRE_NOT_NULL( pVariable );
+    const sw::int32 before = pVariable->getValue<sw::int32>();
+    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( static_cast<sw::int32>( sw::ShadowFilterMode::Count ) ) );
+    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( -1 ) );
+    SW_EXPECT_EQUAL( before, pVariable->getValue<sw::int32>() );
 }
 
 /**

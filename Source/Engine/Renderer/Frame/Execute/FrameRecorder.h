@@ -834,8 +834,6 @@ namespace sw
         uint32 _disabledInputRoleMask;
         /// @brief 지난 프레임에 그린 추가 뷰 수입니다.
         uint32 _lastRenderedExtraViewCount;
-        /// @brief 컬러 타깃이 없어 패스를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다. 패스 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
-        atomic<uint8> _bMissingColorTargetLogged;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

@@ -145,7 +145,6 @@ namespace sw
         , _baseFallbackPSOBatchCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _lastRenderedExtraViewCount{ 0 }
-        , _bMissingColorTargetLogged{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {
         _pDebugChecks = IRenderDebugChecks::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
@@ -465,7 +464,7 @@ namespace sw
         {
             context._passValues.setFloat4( names.get( EngineConstant::ShadowCascade0, cascadeIndex ), shadow._arrCascade[cascadeIndex] );
         }
-        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( ShadowFilter::getActiveMode( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
+        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( static_cast<ShadowFilterMode>( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
         // 접촉 그림자 채널은 프레임 공통이다(빛 목록이 프레임 공통이다) — 추가 뷰도 같은 값이다. 채널의 값은 목록 번호라 올라간 버퍼의 번호로 옮긴다
         // (상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 빠진 빛의 채널은 빈 채널 -1).
         const float4& sourceLights                                            = _state._frameShadow._contactShadowLights;

@@ -96,10 +96,10 @@ namespace sw
         unordered_map<uint64, CachedTile> _mapNextCached; ///< 이번 프레임에 채워 `_mapCached` 와 맞바꾼다(저장소를 돌려 쓴다)
         vector<ShadowCacheTileAction>     _listAction;
         TransientAttachmentPool           _layerPool;
-        uint64                            _staticGeneration;
-        uint32                            _atlasResolution;
-        uint32                            _layerResolution;
-        RHIFormat                         _layerFormat;
+        uint64                            _staticGeneration{ 0 };
+        uint32                            _atlasResolution{ 0 };
+        uint32                            _layerResolution{ 0 };
+        RHIFormat                         _layerFormat{ RHIFormat::Unknown };
         uint8                             _bNeedsRebuild : 1;
         uint8                             _bUsesLayer    : 1;
         [[maybe_unused]] uint8            _reserved      : 6;

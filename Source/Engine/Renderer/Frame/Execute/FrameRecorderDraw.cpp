@@ -137,11 +137,11 @@ namespace sw
             // 잃은 장치에서 못 만든 첨부는 손실의 결과라 알리지 않는다. 한 번 표시도 쓰지 않아 다시 만든 장치의 결함은 그대로 알린다.
             if ( target._texture == nullptr )
             {
-                if ( _pDevice->isDeviceLost() == false && _bMissingColorTargetLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
+                if ( _pDevice->isDeviceLost() == false )
                 {
-                    SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
-                                                                         "Check _listOutput and _listAttachment of the pipeline.",
-                                     pColorNames[colorTargetIndex].c_str() );
+                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
+                                                                              "Check _listOutput and _listAttachment of the pipeline.",
+                                          pColorNames[colorTargetIndex].c_str() );
                 }
                 return false;
             }

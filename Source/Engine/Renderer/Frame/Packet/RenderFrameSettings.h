@@ -52,7 +52,7 @@ namespace sw
         int32                   _postQuality{ 2 };                                        ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                           ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
         uint32                  _psoVariantDelayFrames{ 0 };                              ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`-gv_psoVariantDelayFrames`, 대신 그리기 시나리오 — 배포는 0)
-        int32                   _shadowFilter{ 0 };                                       ///< 그림자 필터 요청(0 PCF 3x3, 1 PCSS — 범위 밖은 `ShadowFilter::getActiveMode` 가 알리고 PCF 로 그린다)
+        int32                   _shadowFilter{ 0 };                                       ///< 그림자 필터(`ShadowFilterMode` 값 — 범위 밖은 변수 정의가 거절한다, 사용자 설정 graphics.shadowFilter)
         MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal };         ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
         RHISurfaceTransform     _forcedSurfaceTransform{ RHISurfaceTransform::Identity }; ///< 데스크톱 화면 회전 시험(`-gv_forceScreenRotation`, `IRHIDevice::setForcedSurfaceTransform` — 배포는 Identity)
         AntiAliasingMethod      _antiAliasing{ AntiAliasingMethod::TAA };                 ///< 안티에일리어싱 요청(사용자 설정 graphics.antiAliasing). 그리는 방식은 `resolveAntiAliasing` 이 정한다

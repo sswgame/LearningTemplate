@@ -292,7 +292,7 @@ namespace sw
         for ( size_t lightIndex = 0; lightIndex < lightCount; ++lightIndex )
         {
             const GPULight& light     = lights[lightIndex];
-            const uint32    lightType = RealtimeProbeUpdaterInternal::toCount( light._directionType._w );
+            const uint32    lightType = light.getLightType();
             if ( LightKindTable::hasAbility( lightType, LightAbility::RealtimeProbe ) == false )
                 continue; // 광선이 닿은 면을 비추지 않는다(처리 표 — probe_update.hlsl computeIncidence 가 같은 마스크를 본다)
             rows.push_back( light._positionRadius );

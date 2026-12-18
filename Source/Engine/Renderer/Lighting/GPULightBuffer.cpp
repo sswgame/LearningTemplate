@@ -614,13 +614,13 @@ namespace sw
             uint32 end = first + 1u;
             while ( end < sourceCount )
             {
-                const uint32 tailType = MathUtil::roundToInt<uint32>( inoutListLight[end]._directionType._w );
+                const uint32 tailType = inoutListLight[end].getLightType();
                 if ( tailType != shaderslot::kLightTypeFreeform2DEdge && tailType != shaderslot::kLightTypeExtension )
                     break;
                 ++end;
             }
             const GPULight& head      = inoutListLight[first];
-            const uint32    lightType = MathUtil::roundToInt<uint32>( head._directionType._w );
+            const uint32    lightType = head.getLightType();
             float32         importance{ kAfterLights };
             const bool      bLightHead = lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge && lightType != shaderslot::kLightTypeExtension;
             if ( lightType == shaderslot::kLightTypeDirectional || lightType == shaderslot::kLightTypeGlobal2D )
@@ -879,10 +879,10 @@ namespace sw
             const uint32 arrCount[4]{ _count, gridBase, 0u, 0u };
             float4       counts{};
             Memory::copy( &counts, arrCount, sizeof( counts ) );
-            _listGridViewScratch.push_back( float4{ viewProj._11, viewProj._12, viewProj._13, viewProj._14 } );
-            _listGridViewScratch.push_back( float4{ viewProj._21, viewProj._22, viewProj._23, viewProj._24 } );
-            _listGridViewScratch.push_back( float4{ viewProj._31, viewProj._32, viewProj._33, viewProj._34 } );
-            _listGridViewScratch.push_back( float4{ viewProj._41, viewProj._42, viewProj._43, viewProj._44 } );
+            for ( uint32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+            {
+                _listGridViewScratch.push_back( viewProj.getRow( rowIndex ) );
+            }
             _listGridViewScratch.push_back( float4{ slicing._nearDepth, slicing._sliceScale, slicing._bPerspective == SW_TRUE ? 1.0f : 0.0f, 0.0f } );
             _listGridViewScratch.push_back( counts );
             _listGridBase[viewIndex] = gridBase;

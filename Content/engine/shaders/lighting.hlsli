@@ -273,7 +273,7 @@ static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, fl
     return lit * ( 1.0f / 9.0f );
 }
 
-/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilter::getActiveMode). 0 이면 위의 3x3 PCF 그대로다. */
+/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilterMode). 0 이면 위의 3x3 PCF 그대로다. */
 static bool Shadow::usesSoftFilter()
 {
     return g_ShadowFilter.x > 0.5f;

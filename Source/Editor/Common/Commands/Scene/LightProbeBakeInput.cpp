@@ -35,9 +35,6 @@ namespace sw
             /// @brief 반경 · 거리의 하한 — 셰이더 `LightData::computeIncidence` 의 1e-4 와 같은 자리다.
             static constexpr float32 kMinDistance = 1e-4f;
 
-            /** @brief 라이트 원소의 종류입니다. */
-            static uint32 loadLightType( const GPULight& light ) { return MathUtil::roundToInt<uint32>( light._directionType._w ); }
-
             /** @brief 면에서 라이트 쪽으로 쏜 레이가 라이트보다 가까이에서 닿으면 가려진 것입니다. 방향광은 끝이 없다. */
             static bool isOccluded( const IPhysicsScene3D& physics, const float3& origin, const float3& toLight, float32 distance )
             {
@@ -185,7 +182,7 @@ namespace sw
     bool LightProbeBakeInput::computeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance )
     {
         using Internal         = LightProbeBakerInternal;
-        const uint32 lightType = Internal::loadLightType( light );
+        const uint32 lightType = light.getLightType();
         outToLight             = float3{ -light._directionType._x, -light._directionType._y, -light._directionType._z };
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;

@@ -95,9 +95,9 @@ namespace sw
             {
                 for ( const float4x4& matrix : listPalette )
                 {
-                    *pRow++ = float4{ matrix._11, matrix._21, matrix._31, matrix._41 };
-                    *pRow++ = float4{ matrix._12, matrix._22, matrix._32, matrix._42 };
-                    *pRow++ = float4{ matrix._13, matrix._23, matrix._33, matrix._43 };
+                    *pRow++ = matrix.getColumn( 0 );
+                    *pRow++ = matrix.getColumn( 1 );
+                    *pRow++ = matrix.getColumn( 2 );
                 }
             }
 #if defined( SW_DO_CHECKS )
