@@ -276,6 +276,8 @@ namespace sw
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
         void               resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         [[nodiscard]] bool handleInput( ClientState& client, BitReader& reader );
+        /** @brief @p tick 의 입력(없으면 늦게 온 가장 새 입력)을 `_lastInput` 에 두고 창을 그 틱 뒤로 밉니다. 받은 입력이 한 번도 없으면 false 입니다(`popInput` · `popIntent` 가 같은 규칙). */
+        [[nodiscard]] bool takeInput( ClientState& client, uint32 tick, bool& outbExact );
         /** @brief 읽지 못한 의도를 셉니다. 그 바이트는 되풀이 입력으로 남기지 않고, `kMaxMalformedIntentCount` 번째에 연결을 끊습니다. */
         void rejectMalformedIntent( int32 connectionID, ClientState& client );
         /** @brief 지금 틱에 휴면인가입니다 — 깨어난 틱에서 `_dormancyTicks` 가 지났다. 틱이 뒤로 갔으면 깨어 있다고 본다. */

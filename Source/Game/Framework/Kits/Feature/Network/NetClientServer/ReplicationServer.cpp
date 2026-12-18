@@ -361,9 +361,15 @@ namespace sw
     {
         outbExact                  = false;
         ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr )
+        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
-        ClientState& client = *pClient;
+        outInputBuffer = pClient->_lastInput;
+        return true;
+    }
+
+    bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& outbExact )
+    {
+        outbExact = false;
         // 그 틱의 입력이 있으면 그것을 쓴다. 없으면 지난번에 꺼낸 틱 뒤로 늦게 도착한 입력 중 가장 새로운 것을 쓴다. 반복할 값을 새 값으로 바꾸는 것이다.
         const NetInputEntry* pEntry = client._input.findLatestAtOrBefore( tick, client._input.getWindowFirst() );
         if ( pEntry != nullptr )
@@ -377,18 +383,20 @@ namespace sw
             return false;
         // 이 틱까지는 다 썼다. 더 받지 않고, 확인 틱이 넘어가므로 클라이언트도 다시 싣지 않는다.
         client._input.setWindow( tick + 1u, NetInputReceiveBuffer::kNoWindowEnd );
-        outInputBuffer = client._lastInput;
         return true;
     }
 
     bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
     {
+        // 연결마다 틱마다 부른다 — 입력 바이트를 복사하지 않고 연결의 마지막 입력을 그 자리에서 읽고, 주장은 부른 쪽 목록에 바로 채워 그 용량을 다시 쓴다.
         outListClaim.clear();
-        vector<uint8> listInput;
-        if ( popInput( connectionID, tick, listInput, outbExact ) == false )
+        outbExact                  = false;
+        ClientState* const pClient = _clientTable.find( connectionID );
+        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
-        ClientState&  client = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
-        BitReader     reader( listInput.data(), static_cast<int32>( listInput.size() ) );
+        ClientState&  client     = *pClient;
+        const int32   inputBytes = static_cast<int32>( client._lastInput.size() );
+        BitReader     reader( client._lastInput.data(), inputBytes );
         ControlIntent received;
         if ( received.read( reader ) == false )
         {
@@ -396,25 +404,25 @@ namespace sw
             if ( bFirstMalformed )
             {
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
-                                   static_cast<int32>( listInput.size() ) );
+                                   inputBytes );
             }
             rejectMalformedIntent( connectionID, client );
             return false;
         }
-        const uint32          claimCount = reader.readVarUint<uint32>();
-        bool                  bClaimsOk  = reader.hasFailed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
-        vector<MeleeHitClaim> listClaim;
+        const uint32 claimCount = reader.readVarUint<uint32>();
+        bool         bClaimsOk  = reader.hasFailed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
         for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
         {
             MeleeHitClaim claim;
             bClaimsOk = MeleeHitClaim::read( reader, claim );
             if ( bClaimsOk )
-                listClaim.push_back( claim );
+                outListClaim.push_back( claim );
         }
         const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
         bClaimsOk                    = bClaimsOk && reader.hasFailed() == false;
         if ( bClaimsOk == false )
         {
+            outListClaim.clear(); // 반쯤 읽은 주장을 남기지 않는다
             if ( client._malformedIntentCount == 0 )
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
             rejectMalformedIntent( connectionID, client );
@@ -424,7 +432,7 @@ namespace sw
         if ( outbExact == false )
         {
             received._listTrigger.clear();
-            listClaim.clear();
+            outListClaim.clear();
         }
         // 서버 클램프: 보던 시각은 서버의 지금 틱보다 앞일 수 없고, `_maxViewLagTicks` 보다 오래 되감지 않으며, 이 연결이 앞서 본 시각보다 뒤로 가지 않는다(랙 보정 남용을 막는다 — Valve `sv_maxunlag`).
         // 기준은 꺼내는 입력 틱이 아니라 서버 틱이다 — 두 시계는 다르다. 입력 틱으로 자르면 늦게 붙은 클라이언트의 보던 시각이 틱 0 근처로 잘린다.
@@ -432,8 +440,7 @@ namespace sw
         const float64 rewindLimit = MathUtil::max( 0.0, presentTick - static_cast<float64>( _settings._maxViewLagTicks ) );
         received.clampViewTicks( MathUtil::min( presentTick, MathUtil::max( rewindLimit, client._viewTick ) ), presentTick );
         client._viewTick = received._viewTick.getServerTick( presentTick );
-        outIntent        = received;
-        outListClaim     = std::move( listClaim );
+        outIntent        = std::move( received );
         if ( pOutPawnNetObjectID != nullptr )
             *pOutPawnNetObjectID = pawnNetObjectID;
         return true;
@@ -477,7 +484,7 @@ namespace sw
         client._inputBudget -= 1.0f;
         bool bExact = false;
         if ( popIntent( connectionID, *oldestTick, outIntent, bExact, outListClaim, &outPawnNetObjectID ) == false )
-            return nullopt; // 깨진 입력 — 그 틱은 지나갔다(`popInput` 이 창을 밀었다)
+            return nullopt; // 깨진 입력 — 그 틱은 지나갔다(`takeInput` 이 창을 밀었다)
         return oldestTick;
     }
 
