@@ -51,7 +51,8 @@ namespace sw
 
         /**
          * @brief 틱 뒤 플러시: 켜졌으면 AI 조종자(없으면 @p spawn 으로 세운다)가 @p pawn 을 쥐고, 꺼졌으면 플레이어 0 의 조종자가 되찾고 AI 를 지웁니다.
-         * @return 이 칸의 AI 조종자입니다(컷신 · 다른 AI 가 폰을 쥔 동안은 세우기만 하고 쥐지 않는다). 꺼졌거나 세우지 못했으면 nullptr 다.
+         * @return 이 칸의 AI 조종자입니다. 꺼졌거나 세우지 못했으면 nullptr 다. 컷신 · 다른 AI 가 폰을 쥔 동안은 세우지도 쥐지도 않는다.
+         *         그때 세워 두면, 끈 뒤 그 조종자가 플레이어에게 폰을 돌려줄 때 `isStale` 이 맞은 것으로 보아 AI 가 `reset` 까지 남는다.
          */
         template <typename TSpawn>
         AIControllerComponent* sync( GameObjectManager& manager, PawnComponent& pawn, bool bAutoPlay, TSpawn&& spawn )
@@ -61,9 +62,11 @@ namespace sw
                 release( manager, pawn );
                 return nullptr;
             }
+            if ( canTake( manager, pawn ) == false )
+                return findController( manager ); // 이 칸의 AI 가 이미 쥐었거나 남이 쥐었다
             AIControllerComponent* const pController = ensureController( manager, spawn );
             if ( pController != nullptr )
-                take( manager, pawn, *pController );
+                take( pawn, *pController );
             return pController;
         }
 
@@ -77,7 +80,7 @@ namespace sw
         AIControllerComponent* acceptSpawned( GameObjectManager& manager, GameObject* pSpawned );
         /** @brief 폰이 비었거나 플레이어 조종자가 쥐었을 때만 자동 플레이가 가져갑니다. 컷신 · 재생 · 다른 AI 가 쥔 폰은 놓을 때까지 기다린다. */
         [[nodiscard]] static bool canTake( const GameObjectManager& manager, const PawnComponent& pawn );
-        static void               take( const GameObjectManager& manager, PawnComponent& pawn, AIControllerComponent& controller );
+        static void               take( PawnComponent& pawn, AIControllerComponent& controller );
         void                      release( GameObjectManager& manager, PawnComponent& pawn );
 
     private:

@@ -73,11 +73,8 @@ namespace sw
         return nullptr;
     }
 
-    void AutoPlayPossession::take( const GameObjectManager& manager, PawnComponent& pawn, AIControllerComponent& controller )
+    void AutoPlayPossession::take( PawnComponent& pawn, AIControllerComponent& controller )
     {
-        const bool bHeld = controller.getPawn() == pawn.getHandle();
-        if ( bHeld || canTake( manager, pawn ) == false )
-            return;
         controller.possess( pawn );
         SW_LOG_INFO_ID( "AutoPlay.TookPawn", "Auto play controller '%#' took pawn '%#'", controller.getOwner() != nullptr ? controller.getOwner()->getName().c_str() : "?",
                         pawn.getOwner() != nullptr ? pawn.getOwner()->getName().c_str() : "?" );
