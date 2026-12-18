@@ -145,16 +145,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Nav.AgentStatus` — 대상의 내비메시 에이전트 이동 상태 글(`Idle` · `Moving` · `Arrived` · `Failed`)입니다. 에이전트가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool tryGetAgentStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( outValue );
-                if ( pAgent == nullptr )
-                    return false;
-                outValue.setEnum( pAgent->getMoveStatus() );
-                return true;
-            }
-
             /** @brief 마련한 종류 모두의 스트리밍 길찾기 상태에서 @p member 를 더합니다. */
             template <typename TValue>
             [[nodiscard]] static bool sumStreamStats( const GameObjectManager* pManager, TValue NavStreamStats::* member, float64& outValue )
@@ -194,7 +184,6 @@ namespace sw
     SW_AUTOMATION_WATCH( navCompletedPathRequests, "Nav.CompletedPathRequests", "Async navmesh path requests harvested so far (cancelled ones are not counted)",
                          &SceneNavigationWatchesInternal::tryGetCompletedPathRequests, Simulation );
     SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &SceneNavigationWatchesInternal::tryGetAgentCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( navAgentStatus, "Nav.AgentStatus", "Move status of the target's navmesh agent: Idle, Moving, Arrived or Failed", &SceneNavigationWatchesInternal::tryGetAgentStatus, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navAreaCost, "Nav.AreaCost", "Path cost multiplier of a navigation area for an agent type (key = <agent type>:<area>; empty agent = default); -1 when the area is closed to it",
                                &SceneNavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLength, "Nav.PathLength", "Length (m) of the navmesh path from the target to the object named by key (coarse points past streamed-out tiles included); absent without one reaching it",

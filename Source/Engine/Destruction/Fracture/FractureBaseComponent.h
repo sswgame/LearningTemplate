@@ -190,6 +190,7 @@ namespace sw
          */
         bool isReachedBy( const float3& worldCenter, float32 radius ) const;
         /** @brief 쪼갠 상태로 바뀌었는지 반환합니다. 처음 떨어진 조각이 생긴 뒤에 true 입니다. */
+        FUNCTION( Watch = "Fracture.Fractured", Tooltip = "1 once the fracture component on target has broken" )
         bool isFractured() const { return _bFractured == SW_TRUE; }
         /** @brief 잎이 앵커까지 이어진 그룹에 속하면 true 입니다. 쪼갠 뒤 그 위치에 정적 바디로 서 있는 조각입니다. 쪼개기 전이면 false 입니다. */
         bool isLeafInAnchoredGroup( uint32 leaf ) const;
@@ -207,8 +208,10 @@ namespace sw
         [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
         const FractureAsset*                             findAsset() const { return _asset.get(); }
         /** @brief 지금 있는 동적 바디 수(떨어진 그룹)입니다. */
+        FUNCTION( Watch = "Fracture.DynamicBodies", Tooltip = "Flying piece bodies of the fracture component on target" )
         uint32 getDynamicBodyCount() const;
         /** @brief 지금 있는 정적 조각 바디 수(붙은 조각)입니다. */
+        FUNCTION( Watch = "Fracture.StaticBodies", Tooltip = "Static bodies of the pieces still anchored on the fracture component on target" )
         uint32 getStaticBodyCount() const;
         /** @brief 아직 그려지는 떨어진 그룹 수입니다. */
         uint32 getDebrisGroupCount() const;

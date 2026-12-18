@@ -143,16 +143,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 질의 감시 값 `Facial.Speaking` 입니다. 대상 오브젝트의 얼굴이 말하는 중이면 1 입니다. */
-            [[nodiscard]] static bool tryGetSpeaking( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const FacialAnimationComponent* pFace = query.findTargetComponent<FacialAnimationComponent>( outValue );
-                if ( pFace == nullptr )
-                    return false;
-                outValue.setNumber( pFace->isSpeaking() ? 1.0 : 0.0 );
-                return true;
-            }
-
             /** @brief `face.expression <object> <expression> <weight>` — 얼굴의 표정 가중치를 정합니다. */
             static DevCommandResult runExpression( const vector<string>& listArgument )
             {
@@ -231,7 +221,6 @@ namespace sw
                          &AnimationWatchesInternal::tryGetPoseEvaluatedUnits, Render );
     SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( facialSpeaking, "Facial.Speaking", "1 while the target object's face speaks", &AnimationWatchesInternal::tryGetSpeaking, true, false, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
     SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::tryGetState, true, false, Simulation );

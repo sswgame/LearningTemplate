@@ -71,9 +71,15 @@ namespace sw
         void                 setHelmInput( const BoatHelmInput& input );
         const BoatHelmInput& getHelmInput() const { return _input; }
         const BoatState&     getState() const { return _state; }
+        FUNCTION( Watch = "Boat.ForwardSpeed", Tooltip = "Forward speed (m/s, over ground) of the boat on target" )
+        float32 getForwardSpeed() const { return _state._forwardSpeed; }
+        FUNCTION( Watch = "Boat.SailForce", Tooltip = "Forward force (N) the sail of the boat on target gave in the last physics step" )
+        float32 getSailForce() const { return _state._sailForce; }
         /** @brief 최근 `kPeakWindowSeconds` ~ 그 두 배 동안 옆 기울기 크기의 최댓값(rad)입니다. */
+        FUNCTION( Watch = "Boat.RollPeak", Tooltip = "Largest roll (rad) of the boat on target over the last 4-8 seconds" )
         float32 getRollPeak() const { return MathUtil::max( _arrRollPeak[0], _arrRollPeak[1] ); }
         /** @brief 최근 같은 창의 앞뒤 기울기 크기 최댓값(rad)입니다. */
+        FUNCTION( Watch = "Boat.PitchPeak", Tooltip = "Largest pitch (rad) of the boat on target over the last 4-8 seconds" )
         float32 getPitchPeak() const { return MathUtil::max( _arrPitchPeak[0], _arrPitchPeak[1] ); }
 
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }

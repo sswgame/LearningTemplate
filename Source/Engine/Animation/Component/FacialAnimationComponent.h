@@ -96,6 +96,7 @@ namespace sw
         /** @brief 말하기를 멈춥니다. */
         void stopSpeaking();
         /** @brief 말하는 중인지입니다(트랙 · 표본 끝까지). */
+        FUNCTION( Watch = "Facial.Speaking", Tooltip = "1 while the target object's face speaks" )
         bool isSpeaking() const;
         /** @brief 립싱크 표를 정합니다(테스트). 정하지 않으면 첫 말하기가 `EngineDefaultAssets::_lipSyncSettings` 를 공유 캐시에서 받습니다. */
         void setLipSyncSettings( shared_ptr<const LipSyncSettings> pSettings );

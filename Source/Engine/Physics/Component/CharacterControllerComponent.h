@@ -165,6 +165,7 @@ namespace sw
          */
         void applyMoveScale( float32 scale );
         /** @brief 지난 물리 프레임에 걷는 속도에 곱한 계수입니다(진단 · 감시 값). */
+        FUNCTION( Watch = "Surface.MoveScale", Tooltip = "Move scale the target's character controller applied to its walk speed last physics frame" )
         float32 getMoveScale() const { return _reportedMoveScale.load( std::memory_order_relaxed ); }
         /**
          * @brief 이번 게임 프레임에 받는 물리 필드(중력 배율 · 가속 · 흐름 · 저항 · 부력 · 마찰)를 얹습니다. 여러 지역이면 `PhysicsFieldSample::combine` 으로 합친다.

@@ -166,15 +166,6 @@ namespace sw
             outValue.setText( pOwner->getName().c_str() );
             return true;
         }
-        /** @brief 감시 값 `Camera.DrawnAspect` 입니다. 대상 오브젝트의 카메라가 마지막으로 그린 뷰의 가로세로 비이고, 그린 적이 없으면 0 입니다. */
-        [[nodiscard]] bool tryGetCameraDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            const CameraComponent* pCamera = query.findTargetComponent<CameraComponent>( outValue );
-            if ( pCamera == nullptr )
-                return false;
-            outValue.setNumber( static_cast<float64>( pCamera->getDrawnAspect() ) );
-            return true;
-        }
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &tryGetObjectAxis<0>, true, false, Simulation );
@@ -184,6 +175,5 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
                                &tryGetObjectProperty, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &tryGetCameraDrawnAspect, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
 } // namespace sw

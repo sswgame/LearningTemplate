@@ -1,6 +1,6 @@
 /**
  * @file VisualWatches.cpp
- * @brief 보이는 계통(메시 LOD · 빛 · VFX 풀)의 자동화 감시 값과 개발 명령입니다.
+ * @brief 보이는 계통(메시 LOD · VFX 풀)의 자동화 감시 값과 개발 명령입니다. 메시 LOD 단계 · 빛 세기는 컴포넌트의 `FUNCTION( Watch )` 다.
  * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
@@ -48,7 +48,6 @@
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXEffectPoolSubsystem.h"
-#include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -105,40 +104,11 @@ namespace sw
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
                 return DevCommandReply::ok( replyText );
             }
-
-            /** @brief 감시 값 `Mesh.LODIndex` — 대상 오브젝트 첫 메시 컴포넌트의 지금 단계입니다. */
-            [[nodiscard]] static bool tryGetLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const MeshComponent* pMesh = query.findTargetComponent<MeshComponent>( outValue );
-                if ( pMesh == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pMesh->getLODIndex() ) );
-                return true;
-            }
         };
     } // namespace
 
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::tryGetLODIndex, true, false, Simulation );
-
-    namespace
-    {
-        struct LightWatchesInternal
-        {
-            /** @brief 감시 값 `Light.Intensity` 입니다. 대상 빛의 지금 세기(적은 세기 × 날씨 배율)입니다. */
-            [[nodiscard]] static bool tryGetIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const LightComponent* pLight = query.findTargetComponent<LightComponent>( outValue );
-                if ( pLight == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pLight->getIntensity() ) );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::tryGetIntensity, true, false, Simulation );
 
     namespace
     {

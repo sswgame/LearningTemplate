@@ -59,7 +59,6 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
@@ -312,18 +311,9 @@ namespace sw
 
     namespace
     {
+        // 값 하나를 읽는 배 감시 값(속도 · 돛 힘 · 기울기 최댓값)은 `BoatComponent` 의 `FUNCTION( Watch )` 다. 수 또는 글을 내는 회전 반경만 여기 있다.
         struct BoatWatchesInternal
         {
-            /** @brief 감시 값 `Boat.ForwardSpeed` 입니다. 선수 방향 속도(m/s, 땅 기준)입니다. */
-            [[nodiscard]] static bool tryGetForwardSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getState()._forwardSpeed ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Boat.TurnRadius` 입니다. 선수 방향 속도 / 위 축 회전 속도(m)이고, 거의 돌지 않으면 글 `straight` 입니다. */
             [[nodiscard]] static bool tryGetTurnRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -337,63 +327,11 @@ namespace sw
                     outValue.setNumber( static_cast<float64>( MathUtil::abs( state._forwardSpeed / state._yawRate ) ) );
                 return true;
             }
-
-            /** @brief 감시 값 `Boat.RollPeak` 입니다. 최근 4 ~ 8 초의 옆 기울기 크기 최댓값(rad)입니다. */
-            [[nodiscard]] static bool tryGetRollPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getRollPeak() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Boat.PitchPeak` 입니다. 최근 4 ~ 8 초의 앞뒤 기울기 크기 최댓값(rad)입니다. */
-            [[nodiscard]] static bool tryGetPitchPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getPitchPeak() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Boat.SailForce` 입니다. 마지막 스텝에 돛이 낸 앞 힘(N)입니다. */
-            [[nodiscard]] static bool tryGetSailForce( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getState()._sailForce ) );
-                return true;
-            }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( boatForwardSpeed, "Boat.ForwardSpeed", "Forward speed (m/s, over ground) of the boat on target", &BoatWatchesInternal::tryGetForwardSpeed, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
                                &BoatWatchesInternal::tryGetTurnRadius, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatRollPeak, "Boat.RollPeak", "Largest roll (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetRollPeak, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatPitchPeak, "Boat.PitchPeak", "Largest pitch (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetPitchPeak, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatSailForce, "Boat.SailForce", "Forward force (N) the sail of the boat on target gave in the last physics step", &BoatWatchesInternal::tryGetSailForce, true, false, Simulation );
-
-    namespace
-    {
-        struct WaterBodyWatchesInternal
-        {
-            /** @brief 감시 값 `Water.RiverPointCount` 입니다. 대상 물의 강 경로 점 수입니다(스플라인 어댑터가 몰면 곡선을 샘플한 수). */
-            [[nodiscard]] static bool tryGetRiverPointCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const WaterBodyComponent* pWater = query.findTargetComponent<WaterBodyComponent>( outValue );
-                if ( pWater == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pWater->getRiverPoints().size() ) );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_QUERY_WATCH( waterRiverPointCount, "Water.RiverPointCount", "River path points of the target's water body", &WaterBodyWatchesInternal::tryGetRiverPointCount, true, false, Simulation );
 
     namespace
     {
@@ -458,16 +396,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.MoveScale` 입니다. 대상 캐릭터 컨트롤러가 지난 물리 프레임에 걷는 속도에 곱한 계수입니다. */
-            [[nodiscard]] static bool tryGetMoveScale( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( outValue );
-                if ( pController == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pController->getMoveScale() ) );
-                return true;
-            }
-
             /** @brief `surface.probe <object> [length]` — 오브젝트 발 아래의 표면(종류 · 형식 · 재질 · 지형 레이어 · 법선 · 표면 속도 · 물 깊이 · 젖음 · 이동 계수)을 적습니다. */
             static DevCommandResult runProbe( const vector<string>& listArgument )
             {
@@ -501,8 +429,6 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( surfaceGroundKind, "Surface.GroundKind", "Surface kind the target's GroundSurfaceComponent stood on last", &GroundSurfaceComponentWatchesInternal::tryGetGroundKind, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceMoveScale, "Surface.MoveScale", "Move scale the target's character controller applied to its walk speed last physics frame",
-                               &GroundSurfaceComponentWatchesInternal::tryGetMoveScale, true, false, Simulation );
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
                     "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &GroundSurfaceComponentWatchesInternal::runProbe );
