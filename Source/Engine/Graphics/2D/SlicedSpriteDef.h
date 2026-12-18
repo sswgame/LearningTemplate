@@ -33,7 +33,7 @@ namespace sw
         size_t computeHash() const;
 
         // 9-슬라이스와 타일 스프라이트의 정점을 만듭니다. 유니티의 `SpriteRenderer.drawMode`(Sliced, Tiled), Godot 의 `NinePatchRect` 에 해당합니다.
-        // 정점 규약은 `PrimitiveMeshBuilder::createSpriteQuad` 와 같습니다. XY 평면에 앞면(-Z 노멀)과 그것을 X 로 거울에 비친 뒷면(+Z 노멀)이 같은 UV 를 쓰므로
+        // 정점 규약은 내장 도형 "Sprite"(`PrimitiveMeshBuilder.cpp` 의 `buildSpriteQuad`)와 같습니다. XY 평면에 앞면(-Z 노멀)과 그것을 X 로 거울에 비친 뒷면(+Z 노멀)이 같은 UV 를 쓰므로
         /** @brief 한 축의 타일 수 상한입니다. 넘으면 타일을 더 만들지 않고 마지막 타일을 늘려 채웁니다. 정점 수를 제한하기 위해서입니다. */
         static constexpr uint32 kMaxTileCountPerAxis = 64;
 

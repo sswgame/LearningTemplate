@@ -207,7 +207,7 @@ namespace sw
             return nullptr;
         AnimationCrowdBucketKey key{};
         key._pSkeleton         = skeleton.get();
-        key._skinDataID        = sourceMesh->getSkinDataID();
+        key._skinDataID        = sourceMesh->getContentID();
         key._pClip             = request._pClip;
         key._playRate          = request._playRate;
         key._bAnchorRootMotion = request._bAnchorRootMotion;
@@ -231,7 +231,7 @@ namespace sw
             return nullptr;
         AnimationCrowdBucketKey key{};
         key._pSkeleton         = skeleton.get();
-        key._skinDataID        = sourceMesh->getSkinDataID();
+        key._skinDataID        = sourceMesh->getContentID();
         key._pClip             = request._pClip;
         key._playRate          = request._playRate;
         key._bAnchorRootMotion = request._bAnchorRootMotion;
@@ -275,7 +275,7 @@ namespace sw
         // 리더가 칸을 옮기면 따라 옮긴다(`isSameState` 로 칸을 붙들지 않는다 — 붙들면 부품이 몸과 다른 위상으로 돈다).
         AnimationCrowdBucketKey key   = leaderBucket._key;
         key._pSkeleton                = skeleton.get();
-        key._skinDataID               = sourceMesh->getSkinDataID();
+        key._skinDataID               = sourceMesh->getContentID();
         key._skinningMethod           = skinningMethod; // 부품은 제 방식으로 그린다 — 몸과 다르면 다른 묶음이다
         AnimationCrowdBucket* pBucket = ( pCurrent != nullptr && pCurrent->_key == key ) ? pCurrent : nullptr;
         if ( pBucket == nullptr )
@@ -393,7 +393,7 @@ namespace sw
             return nullptr;
         AnimationCrowdBucketKey key{};
         key._pSkeleton               = skeleton.get();
-        key._skinDataID              = sourceMesh->getSkinDataID();
+        key._skinDataID              = sourceMesh->getContentID();
         key._pClip                   = clip.get();
         key._bAnchorRootMotion       = bAnchorRootMotion ? SW_TRUE : SW_FALSE;
         const auto [entryIter, bNew] = _mapVertexAnimation.try_emplace( key );

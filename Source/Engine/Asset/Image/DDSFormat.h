@@ -120,6 +120,10 @@ namespace sw
         static constexpr uint32 kCaps2CubemapFlag = 0x200u;
         /** @brief DX10 머리 misc 플래그 D3D11_RESOURCE_MISC_TEXTURECUBE(배열 원소마다 면 여섯)입니다. */
         static constexpr uint32 kDx10MiscTextureCubeFlag = 0x4u;
+        /** @brief 엔진 코드가 이름으로 적는 DXGI 번호입니다(dxgiformat.h). 표와 쓰는 쪽(`ImageFileWriter` · 임포스터 굽기 · 3 성분 실수 펴기 · 옛 머리 읽기)이 같은 상수를 본다. */
+        static constexpr uint32 kDXGIR32G32B32A32Float = 2;
+        static constexpr uint32 kDXGIR8G8B8A8Unorm     = 28;
+        static constexpr uint32 kDXGIR8G8B8A8UnormSRGB = 29;
         /** @brief DX10 머리 형식 번호 DXGI_FORMAT_ASTC_4X4_UNORM 입니다(옛 dxgiformat.h · NVTT 와 같은 값 — 기억에 의존). 쿠킹한 형식 변형만 쓴다. */
         static constexpr uint32 kDXGIASTC4x4Unorm = 134;
         /** @brief DXGI_FORMAT_ASTC_4X4_UNORM_SRGB 입니다(UNORM 다음 번호, 기억에 의존). sRGB 규칙의 색 변형은 BC7_UNORM_SRGB 처럼 이 번호를 적는다. */
@@ -142,13 +146,13 @@ namespace sw
         [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
         {
             static const map<uint32, DDSFormatRow> s_mapFormatRow{
-                {                       2,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
+                {  kDXGIR32G32B32A32Float,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
                 {                       6,              { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
                 {                      10,         { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
                 {                      16,                     { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
                 {                      24,           { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
-                {                      28,                 { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
-                {                      29,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
+                {      kDXGIR8G8B8A8Unorm,                 { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
+                {  kDXGIR8G8B8A8UnormSRGB,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
                 {                      34,                     { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
                 {                      41,                           { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
                 {                      54,                             { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다

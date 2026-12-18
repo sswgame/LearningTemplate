@@ -17,7 +17,6 @@ namespace sw
     {
         struct ImageFileWriterInternal
         {
-            static constexpr uint32 kDXGIR8G8B8A8Unorm = 28;
             /** @brief PNG 의 deflate 레벨입니다 - 캡처는 자주 쓰고 크기보다 시간이 중요하다(zlib `Z_BEST_SPEED`). */
             static constexpr int32 kPNGDeflateLevel = 1;
 
@@ -55,7 +54,7 @@ namespace sw
         if ( Internal::isSizeValid( rgbaBytes, width, height ) == false )
             return false;
         const vector<uint8> payload( rgbaBytes.begin(), rgbaBytes.begin() + static_cast<ptrdiff_t>( static_cast<size_t>( width ) * height * 4u ) );
-        return writeDDS( path, payload, width, height, 1, Internal::kDXGIR8G8B8A8Unorm );
+        return writeDDS( path, payload, width, height, 1, DDSFormat::kDXGIR8G8B8A8Unorm );
     }
 
     bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat )

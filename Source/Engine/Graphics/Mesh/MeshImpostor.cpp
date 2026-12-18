@@ -2,14 +2,17 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/BakeStageList.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -22,17 +25,12 @@ namespace sw
     {
         struct MeshImpostorInternal
         {
-            /** @brief DXGI 형식 번호입니다(DDSLoader 표와 같다). */
-            static constexpr uint32 kDXGIR8G8B8A8Unorm     = 28;
-            static constexpr uint32 kDXGIR8G8B8A8UnormSRGB = 29;
             /** @brief 텍셀 하나의 바이트 수(RGBA8)입니다. */
             static constexpr uint32 kTexelBytes = 4;
             /** @brief 빈 텍셀을 이웃 표면 색으로 채우는 횟수입니다(밉 · 쌍선형이 끌어오는 거리만큼). */
             static constexpr uint32 kPaddingPassCount = 4;
             /** @brief 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(impostor.hlsl 과 같은 정의). */
             static constexpr float32 kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
-            /** @brief 바이트 채널의 최댓값입니다. */
-            static constexpr float32 kByteMax = 255.0f;
             /** @brief 덮인 텍셀의 알파 바이트입니다. */
             static constexpr uint8 kCoveredAlpha = 255u;
             /** @brief 이보다 작은 화면 넓이의 삼각형은 프레임에 그리지 않는다(옆에서 본 면). */
@@ -50,9 +48,6 @@ namespace sw
                 float32 _depth{ 0.0f }; ///< 카메라 쪽 높이(+ 가 가깝다). 깊이 시험이 큰 값을 남긴다
                 uint8   _bCovered{ SW_FALSE };
             };
-
-            static uint8   toByte( float32 value ) { return MathUtil::roundToInt<uint8>( MathUtil::saturate( value ) * kByteMax ); }
-            static float32 toUnit( uint8 value ) { return static_cast<float32>( value ) / kByteMax; }
 
             /** @brief sRGB 텍셀을 반복(wrap) 최근접으로 읽어 선형 색으로 냅니다. 텍스처가 없으면 흰색이다. */
             static float4 sampleSurface( const MeshImpostorSurface& surface, float32 u, float32 v )
@@ -174,14 +169,14 @@ namespace sw
                         const Color  srgb    = Color{ texel._albedo._x, texel._albedo._y, texel._albedo._z, 1.0f }.toSRGB();
                         uint8*       pAlbedo = inoutAtlas._listAlbedo.data() + offset;
                         uint8*       pNormal = inoutAtlas._listNormalDepth.data() + offset;
-                        pAlbedo[0]           = toByte( srgb._r );
-                        pAlbedo[1]           = toByte( srgb._g );
-                        pAlbedo[2]           = toByte( srgb._b );
+                        pAlbedo[0]           = unorm8::fromFloat( srgb._r ).getRaw();
+                        pAlbedo[1]           = unorm8::fromFloat( srgb._g ).getRaw();
+                        pAlbedo[2]           = unorm8::fromFloat( srgb._b ).getRaw();
                         pAlbedo[3]           = texel._bCovered == SW_TRUE ? kCoveredAlpha : 0u;
-                        pNormal[0]           = toByte( texel._normal._x * 0.5f + 0.5f );
-                        pNormal[1]           = toByte( texel._normal._y * 0.5f + 0.5f );
-                        pNormal[2]           = toByte( texel._normal._z * 0.5f + 0.5f );
-                        pNormal[3]           = toByte( 0.5f - texel._depth * 0.5f ); // 카메라 쪽 구 끝 0 · 먼 끝 1
+                        pNormal[0]           = unorm8::fromFloat( texel._normal._x * 0.5f + 0.5f ).getRaw();
+                        pNormal[1]           = unorm8::fromFloat( texel._normal._y * 0.5f + 0.5f ).getRaw();
+                        pNormal[2]           = unorm8::fromFloat( texel._normal._z * 0.5f + 0.5f ).getRaw();
+                        pNormal[3]           = unorm8::fromFloat( 0.5f - texel._depth * 0.5f ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
                     }
                 }
             }
@@ -255,18 +250,18 @@ namespace sw
                             if ( bAlbedo )
                             {
                                 const Color   linear = Color::fromBytes( pTexel[0], pTexel[1], pTexel[2], pTexel[3] ).toLinear();
-                                const float32 weight = toUnit( pTexel[3] ) + kEmptyTexelWeight;
+                                const float32 weight = unorm8::fromRaw( pTexel[3] ).toFloat() + kEmptyTexelWeight;
                                 arrSum[0] += linear._r * weight;
                                 arrSum[1] += linear._g * weight;
                                 arrSum[2] += linear._b * weight;
-                                arrSum[3] += toUnit( pTexel[3] );
+                                arrSum[3] += unorm8::fromRaw( pTexel[3] ).toFloat();
                                 weightSum += weight;
                             }
                             else
                             {
                                 for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
                                 {
-                                    arrSum[channel] += toUnit( pTexel[channel] );
+                                    arrSum[channel] += unorm8::fromRaw( pTexel[channel] ).toFloat();
                                 }
                             }
                         }
@@ -274,16 +269,16 @@ namespace sw
                         if ( bAlbedo )
                         {
                             const Color srgb = Color{ arrSum[0] / weightSum, arrSum[1] / weightSum, arrSum[2] / weightSum, 1.0f }.toSRGB();
-                            pOut[0]          = toByte( srgb._r );
-                            pOut[1]          = toByte( srgb._g );
-                            pOut[2]          = toByte( srgb._b );
-                            pOut[3]          = toByte( arrSum[3] * kBoxAverage );
+                            pOut[0]          = unorm8::fromFloat( srgb._r ).getRaw();
+                            pOut[1]          = unorm8::fromFloat( srgb._g ).getRaw();
+                            pOut[2]          = unorm8::fromFloat( srgb._b ).getRaw();
+                            pOut[3]          = unorm8::fromFloat( arrSum[3] * kBoxAverage ).getRaw();
                             continue;
                         }
                         // 노멀은 정규화하지 않는다. 짧아진 길이가 잎 노멀의 갈림이고 impostor.hlsl 이 그 길이로 확산을 줄인다(Toksvig 2004 의 평균 노멀 길이).
                         for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
                         {
-                            pOut[channel] = toByte( arrSum[channel] * kBoxAverage );
+                            pOut[channel] = unorm8::fromFloat( arrSum[channel] * kBoxAverage ).getRaw();
                         }
                     }
                 }
@@ -297,7 +292,7 @@ namespace sw
                 {
                     payload.insert( payload.end(), level.begin(), level.end() );
                 }
-                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm );
+                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? DDSFormat::kDXGIR8G8B8A8UnormSRGB : DDSFormat::kDXGIR8G8B8A8Unorm );
             }
 
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
@@ -419,22 +414,11 @@ namespace sw
             return false;
         }
         // 경계 구는 메시와 같은 상자 중심 · 그 중심에서 가장 먼 정점이다(`Mesh::getLocalBoundsCenter` · `getBoundingRadius`).
-        float3 minimum = data._listVertex.front().getPosition();
-        float3 maximum = minimum;
-        for ( const MeshVertex& vertex : data._listVertex )
-        {
-            const float3 position = vertex.getPosition();
-            minimum               = float3{ MathUtil::min( minimum._x, position._x ), MathUtil::min( minimum._y, position._y ), MathUtil::min( minimum._z, position._z ) };
-            maximum               = float3{ MathUtil::max( maximum._x, position._x ), MathUtil::max( maximum._y, position._y ), MathUtil::max( maximum._z, position._z ) };
-        }
         MeshImpostor impostor{};
         impostor._framesPerAxis   = framesPerAxis;
         impostor._frameResolution = frameResolution;
-        impostor._center          = ( minimum + maximum ) * 0.5f;
-        for ( const MeshVertex& vertex : data._listVertex )
-        {
-            impostor._radius = MathUtil::max( impostor._radius, ( vertex.getPosition() - impostor._center ).getLength() );
-        }
+        impostor._center          = Mesh::computeLocalBounds( data._listVertex ).getCenter();
+        impostor._radius          = Mesh::computeBoundingRadius( data._listVertex, impostor._center );
         if ( impostor.isValid() == false )
         {
             SW_LOG_ERROR_ID( "MeshImpostor.BakeSettings", "Impostor bake settings are out of range: %# frames per axis (even, %#..%#), %# px frames (power of two, %#..%#), atlas at most %# px, radius %#",

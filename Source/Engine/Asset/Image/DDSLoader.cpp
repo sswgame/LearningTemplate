@@ -49,11 +49,9 @@ namespace sw
         constexpr uint32 kDXGIFormatBC3Unorm          = 77;
         constexpr uint32 kDXGIFormatBC4Unorm          = 80;
         constexpr uint32 kDXGIFormatBC5Unorm          = 83;
-        constexpr uint32 kDXGIFormatR8G8B8A8Unorm     = 28;
         constexpr uint32 kDXGIFormatB8G8R8A8Unorm     = 87;
         constexpr uint32 kDXGIFormatB8G8R8A8UnormSRGB = 91;
         constexpr uint32 kDXGIFormatB8G8R8X8Unorm     = 88;
-        constexpr uint32 kDXGIFormatR32G32B32A32Float = 2;
         constexpr uint32 kDXGIFormatR16G16B16A16Float = 10;
         constexpr uint32 kDXGIFormatR32G32Float       = 16;
         constexpr uint32 kDXGIFormatR16G16Float       = 34;
@@ -67,21 +65,21 @@ namespace sw
         {
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */
             static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
-                {            kFourCC_DXT1,          kDXGIFormatBC1Unorm},
-                {            kFourCC_DXT2,          kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT3,          kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT4,          kDXGIFormatBC3Unorm},
-                {            kFourCC_DXT5,          kDXGIFormatBC3Unorm},
-                {            kFourCC_ATI1,          kDXGIFormatBC4Unorm},
-                {            kFourCC_BC4U,          kDXGIFormatBC4Unorm},
-                {            kFourCC_ATI2,          kDXGIFormatBC5Unorm},
-                {            kFourCC_BC5U,          kDXGIFormatBC5Unorm},
-                {         kD3dFormat_R16F,          kDXGIFormatR16Float},
-                {      kD3dFormat_G16R16F,       kDXGIFormatR16G16Float},
-                {kD3dFormat_A16B16G16R16F, kDXGIFormatR16G16B16A16Float},
-                {         kD3dFormat_R32F,          kDXGIFormatR32Float},
-                {      kD3dFormat_G32R32F,       kDXGIFormatR32G32Float},
-                {kD3dFormat_A32B32G32R32F, kDXGIFormatR32G32B32A32Float},
+                {            kFourCC_DXT1,               kDXGIFormatBC1Unorm},
+                {            kFourCC_DXT2,               kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT3,               kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT4,               kDXGIFormatBC3Unorm},
+                {            kFourCC_DXT5,               kDXGIFormatBC3Unorm},
+                {            kFourCC_ATI1,               kDXGIFormatBC4Unorm},
+                {            kFourCC_BC4U,               kDXGIFormatBC4Unorm},
+                {            kFourCC_ATI2,               kDXGIFormatBC5Unorm},
+                {            kFourCC_BC5U,               kDXGIFormatBC5Unorm},
+                {         kD3dFormat_R16F,               kDXGIFormatR16Float},
+                {      kD3dFormat_G16R16F,            kDXGIFormatR16G16Float},
+                {kD3dFormat_A16B16G16R16F,      kDXGIFormatR16G16B16A16Float},
+                {         kD3dFormat_R32F,               kDXGIFormatR32Float},
+                {      kD3dFormat_G32R32F,            kDXGIFormatR32G32Float},
+                {kD3dFormat_A32B32G32R32F, DDSFormat::kDXGIR32G32B32A32Float},
             };
 
             /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */
@@ -101,10 +99,10 @@ namespace sw
              *          R8G8B8A8 로 읽는다(알파 바이트는 그 파일이 쓴 값이다).
              */
             static constexpr DDSLegacyRGBMask kArrRGBMaskRow[] = {
-                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, kDXGIFormatR8G8B8A8Unorm},
-                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000, kDXGIFormatR8G8B8A8Unorm},
-                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000, kDXGIFormatB8G8R8A8Unorm},
-                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000, kDXGIFormatB8G8R8X8Unorm},
+                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, DDSFormat::kDXGIR8G8B8A8Unorm},
+                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000, DDSFormat::kDXGIR8G8B8A8Unorm},
+                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000,      kDXGIFormatB8G8R8A8Unorm},
+                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000,      kDXGIFormatB8G8R8X8Unorm},
             };
 
             /**

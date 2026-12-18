@@ -260,7 +260,7 @@ namespace sw
 
         struct PrimitiveMeshBuilderInternal
         {
-            /** @brief 기준 이름(`canonicalPrimitiveIDValue`)으로 흰색 도형을 짓습니다. */
+            /** @brief 기준 이름(`MeshAssetFormat::kArrBuiltinName` 의 철자)으로 흰색 도형을 짓습니다. */
             static shared_ptr<Mesh> createSharedPrimitive( const hashed_string& canonicalID ) { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); }
 
             /** @brief 내장 도형 표입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
@@ -319,263 +319,193 @@ namespace sw
         return mesh;
     }
 
-    /**
-     * @brief 프리미티브 id 를 공유 캐시 키 하나로 바꿉니다. 모르면 nullptr 입니다.
-     * @details 만들기와 공유 캐시가 같은 판정을 써야 합니다. id 는 표의 철자 그대로만 받는다 — 별칭(`Rect` · `Ground`)과 대소문자 무시는
-     *          같은 기하를 여러 철자로 적게 해 캐시 자리와 배치를 가르므로 두지 않는다. 빈 id 는 큐브다(기본 메시).
-     *          이름 표는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`) 한 벌이다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
-     */
-    static const utf8* canonicalPrimitiveIDValue( string_view meshID )
+    namespace
     {
-        if ( meshID.empty() )
-            return "Cube";
-        for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
+        /**
+         * @brief 원점 중심 UV 구입니다(지름 1). @p stackCount 는 위아래 분할 수(2 이상), @p sliceCount 는 둘레 분할 수(3 이상)입니다.
+         * @details 큐브 하나만으로는 검증이 부족합니다. 삼각형이 12개뿐이고 면이 축에 정렬돼 있어서 래스터화, 보간, 컬링 어느 것도 제대로 검증하지 못합니다.
+         */
+        shared_ptr<Mesh> buildSphere( const uint32 stackCount, const uint32 sliceCount )
         {
-            if ( name == meshID )
-                return name.data(); // 표의 글은 문자열 리터럴이라 끝에 0 이 있다
-        }
-        return nullptr;
-    }
+            shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+            vector<MeshVertex> listVert;
+            listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 6 );
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createPrimitive( string_view meshID, PrimitiveVertexColor vertexColor )
-    {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const utf8*           pCanonical = canonicalPrimitiveIDValue( meshID );
-        if ( pCanonical == nullptr )
-            return {};
-
-        const string_view canonical( pCanonical );
-        shared_ptr<Mesh>  pMesh;
-        if ( canonical == "Cube" )
-            pMesh = createUnitCube();
-        else if ( canonical == "Quad" )
-            pMesh = createRectMesh();
-        else if ( canonical == "Sprite" )
-            pMesh = createSpriteQuad();
-        else if ( canonical == "Plane" )
-            pMesh = createPlane();
-        else if ( canonical == "PlaneDense" )
-            pMesh = createPlane( kDensePlaneSegmentCount );
-        else if ( canonical == "Sphere" )
-            pMesh = createSphere();
-        else if ( canonical == "Cylinder" )
-            pMesh = createCylinder();
-        else if ( canonical == "Capsule" )
-            pMesh = createCapsule();
-        else if ( canonical == "GrassClump" )
-            pMesh = createGrassClump();
-        else
-            pMesh = createCone();
-        if ( pMesh == nullptr )
-            return pMesh;
-        vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();
-        vector<uint32>     listIndex  = pMesh->getIndices();
-        Mesh::refineSeamEdges( listVertex, listIndex ); // 내장 도형도 임포트한 메시처럼 이음매 변을 가른다
-        if ( vertexColor == PrimitiveVertexColor::White )
-        {
-            // 생성기는 검증 색으로 만든다. 게임이 쓰는 도형은 색을 모두 1 로 — 머티리얼 색이 그대로 보이게.
-            for ( MeshVertex& vertex : listVertex )
-            {
-                vertex._arrColor[0] = 1.0f;
-                vertex._arrColor[1] = 1.0f;
-                vertex._arrColor[2] = 1.0f;
-                vertex._arrColor[3] = 1.0f;
-            }
-        }
-        // 색 · 변 묶음은 탄젠트 묶기 키가 아니다 — 정점 · 인덱스 · 탄젠트 방향은 생성기의 것 그대로다.
-        (void)pMesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
-        return pMesh;
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
-    {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const utf8*           pCanonical = canonicalPrimitiveIDValue( meshID );
-        if ( pCanonical == nullptr )
-            return {};
-
-        // 캐시는 약한 참조다. 소유는 쓰는 쪽에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
-        // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다.
-        return PrimitiveMeshBuilderInternal::getPrimitiveCache().acquire( hashed_string( pCanonical ), &PrimitiveMeshBuilderInternal::createSharedPrimitive );
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createSphere( uint32 stackCount, uint32 sliceCount )
-    {
-        stackCount = MathUtil::max( stackCount, 2u );
-        sliceCount = MathUtil::max( sliceCount, 3u );
-
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> listVert;
-        listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 6 );
-
-        constexpr float32 kRadius = 0.5f;
-        for ( uint32 stack = 0; stack < stackCount; ++stack )
-        {
-            for ( uint32 slice = 0; slice < sliceCount; ++slice )
-            {
-                const BuildVertex topLeft     = makeSphereVertex( stack, slice, stackCount, sliceCount, kRadius );
-                const BuildVertex topRight    = makeSphereVertex( stack, slice + 1, stackCount, sliceCount, kRadius );
-                const BuildVertex bottomLeft  = makeSphereVertex( stack + 1, slice, stackCount, sliceCount, kRadius );
-                const BuildVertex bottomRight = makeSphereVertex( stack + 1, slice + 1, stackCount, sliceCount, kRadius );
-                // 구의 노멀은 원점 기준 방향 그대로다. 면 노멀을 쓰면 각져 보인다.
-                // 극에서는 한 쪽이 한 점으로 모여 퇴화 삼각형이 된다. 그건 넣지 않는다.
-                if ( stack != 0 )
-                    pushTriangle( listVert, topLeft, bottomLeft, topRight );
-                if ( stack + 1 != stackCount )
-                    pushTriangle( listVert, topRight, bottomLeft, bottomRight );
-            }
-        }
-
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createCylinder( uint32 sliceCount )
-    {
-        sliceCount = MathUtil::max( sliceCount, 3u );
-
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> listVert;
-        listVert.reserve( static_cast<size_t>( sliceCount ) * 12 );
-
-        constexpr float32 kRadius = 0.5f;
-        constexpr float32 kHalfY  = 0.5f;
-        for ( uint32 slice = 0; slice < sliceCount; ++slice )
-        {
-            // 옆면 UV: u 는 둘레, v 는 높이. 뚜껑은 평면 투영이라 `pushFlatTriangle` 이 알아서 한다.
-            const RevolvedQuad quad = makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY );
-            pushRevolvedSide( listVert, quad, slice, sliceCount, 0.0f, 1.0f );
-            // 뚜껑은 실제로 평평하다. 면 노멀(±Y)이 맞다.
-            pushFlatTriangle( listVert, float3{ 0.0f, kHalfY, 0.0f }, quad._upper0, quad._upper1 );
-            pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, quad._lower1, quad._lower0 );
-        }
-
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createCapsule( uint32 stackCount, uint32 sliceCount )
-    {
-        stackCount = MathUtil::max( stackCount, 2u );
-        sliceCount = MathUtil::max( sliceCount, 3u );
-
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> listVert;
-        listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 12 );
-
-        constexpr float32 kRadius = 0.5f;
-        constexpr float32 kHalfY  = 0.5f;
-        // 반구는 중심을 ±kHalfY 로 옮긴 구면이다. 원통부와 이어 붙이면 캡슐이 된다.
-        const CapsuleShape shape{ stackCount, sliceCount, kRadius, kHalfY };
-
-        for ( uint32 slice = 0; slice < sliceCount; ++slice )
-        {
-            // 원통부의 v 는 [0.25, 0.75] 를 쓴다. 위아래 반구가 나머지 절반을 나눠 갖는다.
-            pushRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, 0.25f, 0.75f );
-
+            constexpr float32 kRadius = 0.5f;
             for ( uint32 stack = 0; stack < stackCount; ++stack )
             {
-                for ( uint32 capIndex = 0; capIndex < 2; ++capIndex )
+                for ( uint32 slice = 0; slice < sliceCount; ++slice )
                 {
-                    const bool bTop = ( capIndex == 0 );
+                    const BuildVertex topLeft     = makeSphereVertex( stack, slice, stackCount, sliceCount, kRadius );
+                    const BuildVertex topRight    = makeSphereVertex( stack, slice + 1, stackCount, sliceCount, kRadius );
+                    const BuildVertex bottomLeft  = makeSphereVertex( stack + 1, slice, stackCount, sliceCount, kRadius );
+                    const BuildVertex bottomRight = makeSphereVertex( stack + 1, slice + 1, stackCount, sliceCount, kRadius );
+                    // 구의 노멀은 원점 기준 방향 그대로다. 면 노멀을 쓰면 각져 보인다.
+                    // 극에서는 한 쪽이 한 점으로 모여 퇴화 삼각형이 된다. 그건 넣지 않는다.
+                    if ( stack != 0 )
+                        pushTriangle( listVert, topLeft, bottomLeft, topRight );
+                    if ( stack + 1 != stackCount )
+                        pushTriangle( listVert, topRight, bottomLeft, bottomRight );
+                }
+            }
 
-                    const BuildVertex nearLeft  = makeCapVertex( shape, stack, slice, bTop );
-                    const BuildVertex nearRight = makeCapVertex( shape, stack, slice + 1, bTop );
-                    const BuildVertex farLeft   = makeCapVertex( shape, stack + 1, slice, bTop );
-                    const BuildVertex farRight  = makeCapVertex( shape, stack + 1, slice + 1, bTop );
-                    if ( bTop )
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
+        }
+
+        /** @brief 원점 중심 실린더입니다(지름 1, 높이 1). 옆면과 위아래 뚜껑으로 이루어집니다. */
+        shared_ptr<Mesh> buildCylinder( const uint32 sliceCount )
+        {
+            shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+            vector<MeshVertex> listVert;
+            listVert.reserve( static_cast<size_t>( sliceCount ) * 12 );
+
+            constexpr float32 kRadius = 0.5f;
+            constexpr float32 kHalfY  = 0.5f;
+            for ( uint32 slice = 0; slice < sliceCount; ++slice )
+            {
+                // 옆면 UV: u 는 둘레, v 는 높이. 뚜껑은 평면 투영이라 `pushFlatTriangle` 이 알아서 한다.
+                const RevolvedQuad quad = makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY );
+                pushRevolvedSide( listVert, quad, slice, sliceCount, 0.0f, 1.0f );
+                // 뚜껑은 실제로 평평하다. 면 노멀(±Y)이 맞다.
+                pushFlatTriangle( listVert, float3{ 0.0f, kHalfY, 0.0f }, quad._upper0, quad._upper1 );
+                pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, quad._lower1, quad._lower0 );
+            }
+
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
+        }
+
+        /** @brief 원점 중심 캡슐입니다(지름 1, 원통부 높이 1). 반구, 옆면, 반구로 이루어집니다. */
+        shared_ptr<Mesh> buildCapsule( const uint32 stackCount, const uint32 sliceCount )
+        {
+            shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+            vector<MeshVertex> listVert;
+            listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 12 );
+
+            constexpr float32 kRadius = 0.5f;
+            constexpr float32 kHalfY  = 0.5f;
+            // 반구는 중심을 ±kHalfY 로 옮긴 구면이다. 원통부와 이어 붙이면 캡슐이 된다.
+            const CapsuleShape shape{ stackCount, sliceCount, kRadius, kHalfY };
+
+            for ( uint32 slice = 0; slice < sliceCount; ++slice )
+            {
+                // 원통부의 v 는 [0.25, 0.75] 를 쓴다. 위아래 반구가 나머지 절반을 나눠 갖는다.
+                pushRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, 0.25f, 0.75f );
+
+                for ( uint32 stack = 0; stack < stackCount; ++stack )
+                {
+                    for ( uint32 capIndex = 0; capIndex < 2; ++capIndex )
                     {
-                        pushTriangle( listVert, nearLeft, farLeft, nearRight );
-                        if ( stack + 1 != stackCount )
-                            pushTriangle( listVert, nearRight, farLeft, farRight );
-                    }
-                    else
-                    {
-                        pushTriangle( listVert, nearLeft, nearRight, farLeft );
-                        if ( stack + 1 != stackCount )
-                            pushTriangle( listVert, nearRight, farRight, farLeft );
+                        const bool bTop = ( capIndex == 0 );
+
+                        const BuildVertex nearLeft  = makeCapVertex( shape, stack, slice, bTop );
+                        const BuildVertex nearRight = makeCapVertex( shape, stack, slice + 1, bTop );
+                        const BuildVertex farLeft   = makeCapVertex( shape, stack + 1, slice, bTop );
+                        const BuildVertex farRight  = makeCapVertex( shape, stack + 1, slice + 1, bTop );
+                        if ( bTop )
+                        {
+                            pushTriangle( listVert, nearLeft, farLeft, nearRight );
+                            if ( stack + 1 != stackCount )
+                                pushTriangle( listVert, nearRight, farLeft, farRight );
+                        }
+                        else
+                        {
+                            pushTriangle( listVert, nearLeft, nearRight, farLeft );
+                            if ( stack + 1 != stackCount )
+                                pushTriangle( listVert, nearRight, farRight, farLeft );
+                        }
                     }
                 }
             }
+
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
         }
 
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createCone( uint32 sliceCount )
-    {
-        sliceCount = MathUtil::max( sliceCount, 3u );
-
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> listVert;
-        listVert.reserve( static_cast<size_t>( sliceCount ) * 6 );
-
-        constexpr float32 kRadius = 0.5f;
-        constexpr float32 kHalfY  = 0.5f;
-        const float3      apex{ 0.0f, kHalfY, 0.0f };
-        for ( uint32 slice = 0; slice < sliceCount; ++slice )
+        /** @brief 원점 중심 원뿔입니다(밑지름 1, 높이 1). 옆면과 밑면으로 이루어집니다. */
+        shared_ptr<Mesh> buildCone( const uint32 sliceCount )
         {
-            const float32 angleStart = sliceAngle( slice, sliceCount );
-            const float32 angleEnd   = sliceAngle( slice + 1, sliceCount );
-            const float3  base0{ kRadius * MathUtil::cos( angleStart ), -kHalfY, kRadius * MathUtil::sin( angleStart ) };
-            const float3  base1{ kRadius * MathUtil::cos( angleEnd ), -kHalfY, kRadius * MathUtil::sin( angleEnd ) };
+            shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+            vector<MeshVertex> listVert;
+            listVert.reserve( static_cast<size_t>( sliceCount ) * 6 );
 
-            // 옆면 노멀은 기울기를 반영한다(`coneSideNormal`).
-            constexpr float32 kHeight     = kHalfY * 2.0f;
-            const float3      sideNormal0 = coneSideNormal( base0, kHeight, kRadius );
-            const float3      sideNormal1 = coneSideNormal( base1, kHeight, kRadius );
-            // 꼭짓점의 노멀은 정의되지 않는다. 양옆 노멀의 평균을 쓴다(관례). UV 도 같은 이유로 중간이다.
-            const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalize();
-            const float32 apexU      = ( static_cast<float32>( slice ) + 0.5f ) / static_cast<float32>( sliceCount );
-            pushTriangle( listVert, BuildVertex{
-                                        base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
-            },
-                          BuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, BuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
-            // 밑면은 실제로 평평하다. 면 노멀(-Y)이 맞다.
-            pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, base1, base0 );
+            constexpr float32 kRadius = 0.5f;
+            constexpr float32 kHalfY  = 0.5f;
+            const float3      apex{ 0.0f, kHalfY, 0.0f };
+            for ( uint32 slice = 0; slice < sliceCount; ++slice )
+            {
+                const float32 angleStart = sliceAngle( slice, sliceCount );
+                const float32 angleEnd   = sliceAngle( slice + 1, sliceCount );
+                const float3  base0{ kRadius * MathUtil::cos( angleStart ), -kHalfY, kRadius * MathUtil::sin( angleStart ) };
+                const float3  base1{ kRadius * MathUtil::cos( angleEnd ), -kHalfY, kRadius * MathUtil::sin( angleEnd ) };
+
+                // 옆면 노멀은 기울기를 반영한다(`coneSideNormal`).
+                constexpr float32 kHeight     = kHalfY * 2.0f;
+                const float3      sideNormal0 = coneSideNormal( base0, kHeight, kRadius );
+                const float3      sideNormal1 = coneSideNormal( base1, kHeight, kRadius );
+                // 꼭짓점의 노멀은 정의되지 않는다. 양옆 노멀의 평균을 쓴다(관례). UV 도 같은 이유로 중간이다.
+                const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalize();
+                const float32 apexU      = ( static_cast<float32>( slice ) + 0.5f ) / static_cast<float32>( sliceCount );
+                pushTriangle( listVert, BuildVertex{
+                                            base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
+                },
+                              BuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, BuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
+                // 밑면은 실제로 평평하다. 면 노멀(-Y)이 맞다.
+                pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, base1, base0 );
+            }
+
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
         }
 
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
+        /** @brief 원점 중심 단위 2D 쿼드입니다(범위 [-0.5,0.5]). XY 평면이라 화면을 마주 봅니다. */
+        shared_ptr<Mesh> buildRect()
+        {
+            shared_ptr<Mesh>   mesh     = Mesh::create( MeshCPUAccess::Keep );
+            vector<MeshVertex> listVert = {
+                makeRectVertex( -0.5f, -0.5f ),
+                makeRectVertex( 0.5f, -0.5f ),
+                makeRectVertex( 0.5f, 0.5f ),
+                makeRectVertex( -0.5f, -0.5f ),
+                makeRectVertex( 0.5f, 0.5f ),
+                makeRectVertex( -0.5f, 0.5f ),
+            };
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
+        }
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createRectMesh()
-    {
-        shared_ptr<Mesh>   mesh     = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> listVert = {
-            makeRectVertex( -0.5f, -0.5f ),
-            makeRectVertex( 0.5f, -0.5f ),
-            makeRectVertex( 0.5f, 0.5f ),
-            makeRectVertex( -0.5f, -0.5f ),
-            makeRectVertex( 0.5f, 0.5f ),
-            makeRectVertex( -0.5f, 0.5f ),
-        };
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
-
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createSpriteQuad()
-    {
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        // 감김은 이 엔진의 앞면 규약((b - a) x (c - a) 가 그 면의 노멀)을 따른다. 앞 · 뒷면의 u 방향은 `makeSpriteVertex` 주석.
-        vector<MeshVertex> listVert = {
-            makeSpriteVertex( -0.5f, -0.5f, -1.0f ),
-            makeSpriteVertex( 0.5f, 0.5f, -1.0f ),
-            makeSpriteVertex( 0.5f, -0.5f, -1.0f ),
-            makeSpriteVertex( -0.5f, -0.5f, -1.0f ),
-            makeSpriteVertex( -0.5f, 0.5f, -1.0f ),
-            makeSpriteVertex( 0.5f, 0.5f, -1.0f ),
-            makeSpriteVertex( -0.5f, -0.5f, 1.0f ),
-            makeSpriteVertex( 0.5f, -0.5f, 1.0f ),
-            makeSpriteVertex( 0.5f, 0.5f, 1.0f ),
-            makeSpriteVertex( -0.5f, -0.5f, 1.0f ),
-            makeSpriteVertex( 0.5f, 0.5f, 1.0f ),
-            makeSpriteVertex( -0.5f, 0.5f, 1.0f ),
-        };
-        mesh->setTriangleListWelded( std::move( listVert ) );
-        return mesh;
-    }
+        /**
+         * @brief 스프라이트 사각형입니다(XY 평면, 한 변 1). 양면이고 어느 쪽에서 봐도 텍스처가 바로 읽힙니다.
+         * @details 앞면은 -Z 를 향합니다. 카메라의 기본 방향(+Z 를 보고 화면 오른쪽이 +X, 위가 +Y)이 마주 보는 면이고 2D 게임의 화면입니다.
+         *          그 면의 u 는 +X 로 늘어납니다. 뒷면(+Z 를 향하며, -Z 를 보는 카메라가 봅니다. 씬의 기본 GameCamera 가 그렇습니다)은 u 가 -X 로 늘어 글자가
+         *          뒤집히지 않습니다. v 는 두 면 모두 위가 0 입니다.
+         *          주의: 스프라이트에 3D 쿼드(`buildRect`, +Z 한 면, u 가 +X)를 쓰지 마십시오. 그 면은 -Z 를 보는 카메라에서만 보이는데
+         *          그 카메라의 화면 오른쪽은 -X 라서 모든 스프라이트가 좌우로 뒤집혀 그려지고, 2D 카메라(+Z 를 봄)에서는 후면 컬링으로
+         *          아예 사라집니다. 유니티 스프라이트도 양면입니다(Cull Off). 투명 패스는 후면을 걸러 내므로 한 시점에서는 한 면만 그려집니다.
+         */
+        shared_ptr<Mesh> buildSpriteQuad()
+        {
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            // 감김은 이 엔진의 앞면 규약((b - a) x (c - a) 가 그 면의 노멀)을 따른다. 앞 · 뒷면의 u 방향은 `makeSpriteVertex` 주석.
+            vector<MeshVertex> listVert = {
+                makeSpriteVertex( -0.5f, -0.5f, -1.0f ),
+                makeSpriteVertex( 0.5f, 0.5f, -1.0f ),
+                makeSpriteVertex( 0.5f, -0.5f, -1.0f ),
+                makeSpriteVertex( -0.5f, -0.5f, -1.0f ),
+                makeSpriteVertex( -0.5f, 0.5f, -1.0f ),
+                makeSpriteVertex( 0.5f, 0.5f, -1.0f ),
+                makeSpriteVertex( -0.5f, -0.5f, 1.0f ),
+                makeSpriteVertex( 0.5f, -0.5f, 1.0f ),
+                makeSpriteVertex( 0.5f, 0.5f, 1.0f ),
+                makeSpriteVertex( -0.5f, -0.5f, 1.0f ),
+                makeSpriteVertex( 0.5f, 0.5f, 1.0f ),
+                makeSpriteVertex( -0.5f, 0.5f, 1.0f ),
+            };
+            mesh->setTriangleListWelded( std::move( listVert ) );
+            return mesh;
+        }
+    } // namespace
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::createPlane( uint32 segmentCount )
     {
@@ -618,60 +548,155 @@ namespace sw
         return mesh;
     }
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createGrassClump( uint32 bladeCount )
+    namespace
     {
-        bladeCount = MathUtil::max( bladeCount, 1u );
-        // 고정 씨앗 — 포기 모양이 실행마다 같아야 스크린샷이 비교된다.
-        DeterministicRandom32 random{ 0x2545F491u };
-
-        constexpr uint32   kSegmentCount = 3;
-        vector<MeshVertex> listVertex;
-        listVertex.reserve( static_cast<size_t>( bladeCount ) * kSegmentCount * 12 );
-        for ( uint32 bladeIndex = 0; bladeIndex < bladeCount; ++bladeIndex )
+        /**
+         * @brief 풀 한 포기입니다. 뿌리가 원점(y = 0)에 있고 끝으로 갈수록 가는 잎 @p bladeCount 장으로 이루어집니다(반지름 약 0.25, 높이 약 0.5..0.8).
+         * @details 잎은 양면(두 감김)입니다. 패스의 후면 컬링 아래에서도 어느 쪽에서나 보입니다. 노멀은 잎 면보다 위쪽으로 기울여(풀밭이 하늘
+         *          빛을 받는 흔한 근사) 양면이 같은 빛을 받습니다. 잎 배치는 고정 시드를 쓰므로 늘 같은 풀 포기가 나옵니다.
+         */
+        shared_ptr<Mesh> buildGrassClump( const uint32 bladeCount )
         {
-            const float32 angle  = random.nextFloat() * MathUtil::kTwoPi;
-            const float32 radius = random.nextFloat() * 0.22f;
-            const float32 height = 0.5f + random.nextFloat() * 0.3f;
-            const float32 width  = 0.05f + random.nextFloat() * 0.03f;
-            const float32 lean   = 0.08f + random.nextFloat() * 0.18f;
-            const float32 facing = random.nextFloat() * MathUtil::kTwoPi;
-            const float3  root{ MathUtil::cos( angle ) * radius, 0.0f, MathUtil::sin( angle ) * radius };
-            const float3  across{ MathUtil::cos( facing ), 0.0f, MathUtil::sin( facing ) };
-            const float3  outward{ -across._z, 0.0f, across._x };
-            const float3  normal = ( outward * 0.35f + float3::Up ).normalize();
-            // 잎은 위로 갈수록 가늘어지고 outward 쪽으로 휜다(포물선). 마디마다 (왼쪽, 오른쪽) 두 점.
-            float3 arrLeft[kSegmentCount + 1];
-            float3 arrRight[kSegmentCount + 1];
-            for ( uint32 node = 0; node <= kSegmentCount; ++node )
+            // 고정 씨앗 — 포기 모양이 실행마다 같아야 스크린샷이 비교된다.
+            DeterministicRandom32 random{ 0x2545F491u };
+
+            constexpr uint32   kSegmentCount = 3;
+            vector<MeshVertex> listVertex;
+            listVertex.reserve( static_cast<size_t>( bladeCount ) * kSegmentCount * 12 );
+            for ( uint32 bladeIndex = 0; bladeIndex < bladeCount; ++bladeIndex )
             {
-                const float32 ratio     = static_cast<float32>( node ) / static_cast<float32>( kSegmentCount );
-                const float32 halfWidth = 0.5f * width * ( 1.0f - ratio );
-                const float3  center    = root + float3::Up * ( height * ratio ) + outward * ( lean * ratio * ratio );
-                arrLeft[node]           = center - across * halfWidth;
-                arrRight[node]          = center + across * halfWidth;
+                const float32 angle  = random.nextFloat() * MathUtil::kTwoPi;
+                const float32 radius = random.nextFloat() * 0.22f;
+                const float32 height = 0.5f + random.nextFloat() * 0.3f;
+                const float32 width  = 0.05f + random.nextFloat() * 0.03f;
+                const float32 lean   = 0.08f + random.nextFloat() * 0.18f;
+                const float32 facing = random.nextFloat() * MathUtil::kTwoPi;
+                const float3  root{ MathUtil::cos( angle ) * radius, 0.0f, MathUtil::sin( angle ) * radius };
+                const float3  across{ MathUtil::cos( facing ), 0.0f, MathUtil::sin( facing ) };
+                const float3  outward{ -across._z, 0.0f, across._x };
+                const float3  normal = ( outward * 0.35f + float3::Up ).normalize();
+                // 잎은 위로 갈수록 가늘어지고 outward 쪽으로 휜다(포물선). 마디마다 (왼쪽, 오른쪽) 두 점.
+                float3 arrLeft[kSegmentCount + 1];
+                float3 arrRight[kSegmentCount + 1];
+                for ( uint32 node = 0; node <= kSegmentCount; ++node )
+                {
+                    const float32 ratio     = static_cast<float32>( node ) / static_cast<float32>( kSegmentCount );
+                    const float32 halfWidth = 0.5f * width * ( 1.0f - ratio );
+                    const float3  center    = root + float3::Up * ( height * ratio ) + outward * ( lean * ratio * ratio );
+                    arrLeft[node]           = center - across * halfWidth;
+                    arrRight[node]          = center + across * halfWidth;
+                }
+                for ( uint32 node = 0; node < kSegmentCount; ++node )
+                {
+                    const float32 v0 = 1.0f - static_cast<float32>( node ) / static_cast<float32>( kSegmentCount );
+                    const float32 v1 = 1.0f - static_cast<float32>( node + 1 ) / static_cast<float32>( kSegmentCount );
+                    // 앞면과 뒷면(감김을 뒤집은 같은 삼각형) — 끝 마디는 폭이 0 이라 삼각형 하나가 납작해지지만 그대로 둔다(넓이 0 은 그려지지 않는다).
+                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
+                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
+                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
+                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                }
             }
-            for ( uint32 node = 0; node < kSegmentCount; ++node )
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            mesh->setTriangleListWelded( std::move( listVertex ) );
+            return mesh;
+        }
+
+        using PrimitiveBuildFunction = shared_ptr<Mesh> ( * )();
+
+        constexpr uint32 kSphereStackCount  = 12; ///< 구의 위아래 분할 수
+        constexpr uint32 kCapsuleStackCount = 6;  ///< 캡슐 반구 하나의 위아래 분할 수
+        constexpr uint32 kRoundSliceCount   = 16; ///< 회전체(구 · 실린더 · 캡슐 · 원뿔)의 둘레 분할 수
+        constexpr uint32 kGrassBladeCount   = 8;  ///< 풀 포기의 잎 수
+
+        /** @brief 내장 도형 생성 함수입니다. 차례는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 같다 — 이름을 더하고 함수를 빠뜨리면 컴파일이 멈춘다. */
+        constexpr PrimitiveBuildFunction kArrPrimitiveBuild[] = {
+            &PrimitiveMeshBuilder::createUnitCube, // Cube
+            &buildRect,                            // Quad
+            &buildSpriteQuad,                      // Sprite
+            []
+        { return PrimitiveMeshBuilder::createPlane(); }, // Plane
+            []
+        { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }, // PlaneDense
+            []
+        { return buildSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
+            []
+        { return buildCylinder( kRoundSliceCount ); }, // Cylinder
+            []
+        { return buildCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
+            []
+        { return buildCone( kRoundSliceCount ); }, // Cone
+            []
+        { return buildGrassClump( kGrassBladeCount ); }, // GrassClump
+        };
+        static_assert( SW_COUNT_OF( kArrPrimitiveBuild ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
+
+        /**
+         * @brief 프리미티브 id 의 이름 표 칸입니다. 모르면 nullptr 입니다.
+         * @details 만들기와 공유 캐시가 같은 판정을 써야 합니다. id 는 표의 철자 그대로만 받는다 — 별칭(`Rect` · `Ground`)과 대소문자 무시는
+         *          같은 기하를 여러 철자로 적게 해 캐시 자리와 배치를 가르므로 두지 않는다. 빈 id 는 큐브다(기본 메시).
+         *          이름 표는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`) 한 벌이다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
+         */
+        const string_view* findBuiltinName( const string_view meshID )
+        {
+            if ( meshID.empty() )
+                return &MeshAssetFormat::kArrBuiltinName[0];
+            for ( const string_view& name : MeshAssetFormat::kArrBuiltinName )
             {
-                const float32 v0 = 1.0f - static_cast<float32>( node ) / static_cast<float32>( kSegmentCount );
-                const float32 v1 = 1.0f - static_cast<float32>( node + 1 ) / static_cast<float32>( kSegmentCount );
-                // 앞면과 뒷면(감김을 뒤집은 같은 삼각형) — 끝 마디는 폭이 0 이라 삼각형 하나가 납작해지지만 그대로 둔다(넓이 0 은 그려지지 않는다).
-                pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
-                pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
-                pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
-                pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                if ( name == meshID )
+                    return &name;
+            }
+            return nullptr;
+        }
+    } // namespace
+
+    shared_ptr<Mesh> PrimitiveMeshBuilder::createPrimitive( string_view meshID, PrimitiveVertexColor vertexColor )
+    {
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string_view*    pName = findBuiltinName( meshID );
+        if ( pName == nullptr )
+            return {};
+
+        shared_ptr<Mesh> pMesh = kArrPrimitiveBuild[pName - MeshAssetFormat::kArrBuiltinName]();
+        if ( pMesh == nullptr )
+            return pMesh;
+        vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();
+        vector<uint32>     listIndex  = pMesh->getIndices();
+        Mesh::refineSeamEdges( listVertex, listIndex ); // 내장 도형도 임포트한 메시처럼 이음매 변을 가른다
+        if ( vertexColor == PrimitiveVertexColor::White )
+        {
+            // 생성기는 검증 색으로 만든다. 게임이 쓰는 도형은 색을 모두 1 로 — 머티리얼 색이 그대로 보이게.
+            for ( MeshVertex& vertex : listVertex )
+            {
+                vertex._arrColor[0] = 1.0f;
+                vertex._arrColor[1] = 1.0f;
+                vertex._arrColor[2] = 1.0f;
+                vertex._arrColor[3] = 1.0f;
             }
         }
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setTriangleListWelded( std::move( listVertex ) );
-        return mesh;
+        // 색 · 변 묶음은 탄젠트 묶기 키가 아니다 — 정점 · 인덱스 · 탄젠트 방향은 생성기의 것 그대로다.
+        (void)pMesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
+        return pMesh;
+    }
+
+    shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
+    {
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string_view*    pName = findBuiltinName( meshID );
+        if ( pName == nullptr )
+            return {};
+
+        // 캐시는 약한 참조다. 소유는 쓰는 쪽에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
+        // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다. 표의 글은 문자열 리터럴이라 끝에 0 이 있다.
+        return PrimitiveMeshBuilderInternal::getPrimitiveCache().acquire( hashed_string( pName->data() ), &PrimitiveMeshBuilderInternal::createSharedPrimitive );
     }
 } // namespace sw
 

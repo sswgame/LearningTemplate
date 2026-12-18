@@ -136,7 +136,7 @@ namespace sw
             {
                 arrCount[kSkinDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
             }
-            SkinSourceEntry& source = _skinSources.mark( pMesh->getSkinDataID(), arrCount );
+            SkinSourceEntry& source = _skinSources.mark( pMesh->getContentID(), arrCount );
             source._payload._pMesh  = pMesh;
         }
         const bool bChanged = _skinSources.sweep( []( const SkinSourceEntry& ) {} );
@@ -403,7 +403,7 @@ namespace sw
             const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidBase;
             if ( bSkipMesh )
                 continue;
-            const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getSkinDataID() );
+            const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getContentID() );
             if ( pSource == nullptr || pSource->isPlaced() == false )
                 continue; // 원본이 상한을 넘어 풀에 못 들어갔다(오류는 갱신에서 남겼다)
             // 칸이 그리는 단계 하나만 변형한다 — LOD 0 은 [0, 정점 수), 낮은 단계 k 는 그 단계의 정점 흐름 범위, 무효(군중 묶음)는 모든 단계다.

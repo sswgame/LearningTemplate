@@ -69,13 +69,12 @@ namespace sw
     {
         constexpr uint32 kSourceTexelBytes = 12;
         constexpr uint32 kTargetTexelBytes = 16;
-        constexpr uint32 kDXGIR32G32B32A32 = 2;
         if ( toRHIFormatFromDXGI( image._dxgiFormat ) != RHIFormat::R32G32B32_FLOAT || image._bytes.size() % kSourceTexelBytes != 0 )
             return false;
         const size_t      texelCount = image._bytes.size() / kSourceTexelBytes;
         constexpr float32 kOne       = 1.0f;
         DDSImageData      expanded   = image;
-        expanded._dxgiFormat         = kDXGIR32G32B32A32;
+        expanded._dxgiFormat         = DDSFormat::kDXGIR32G32B32A32Float;
         expanded._bytes.resize( texelCount * kTargetTexelBytes );
         for ( size_t texel = 0; texel < texelCount; ++texel )
         {

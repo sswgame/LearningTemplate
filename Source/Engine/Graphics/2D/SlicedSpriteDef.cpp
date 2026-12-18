@@ -103,7 +103,7 @@ namespace sw
 
             /**
              * @brief 사각형 하나를 삼각형 둘로 붙입니다. @p mirror 가 -1 이면 X 를 거울에 비춘 뒷면입니다.
-             * @details 감김은 `createSpriteQuad` 와 같다. 앞면은 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 순서이다. X 를 뒤집으면 감김이 뒤집혀 노멀이 +Z 가 된다.
+             * @details 감김은 내장 도형 "Sprite"(`PrimitiveMeshBuilder.cpp` 의 `buildSpriteQuad`)와 같다. 앞면은 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 순서이다. X 를 뒤집으면 감김이 뒤집혀 노멀이 +Z 가 된다.
              */
             static void appendQuad( const Span& column, const Span& row, float32 mirror, vector<MeshVertex>& outListVertex )
             {

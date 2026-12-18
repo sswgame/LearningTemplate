@@ -320,7 +320,6 @@
     "Source/Engine/Graphics/Mesh/Mesh.cpp": {"float": 1, "integer": 1},
     "Source/Engine/Graphics/Mesh/MeshAssetFormat.cpp": {"integer": 3},
     "Source/Engine/Graphics/Mesh/PrimitiveMeshBuilder.cpp": {"float": 29, "integer": 4, "hex": 1},
-    "Source/Engine/Graphics/Mesh/PrimitiveMeshBuilder.h": {"integer": 5},
     "Source/Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.cpp": {"integer": 1},
     "Source/Engine/Graphics/RHI/DX/DX11/D3D11RHIDeviceResources.cpp": {"integer": 2},
     "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.cpp": {"integer": 1},

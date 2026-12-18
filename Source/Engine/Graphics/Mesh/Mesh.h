@@ -40,6 +40,7 @@ namespace sw
 
 namespace sw
 {
+    struct AABB; // 값은 Core/Math/AABB.h — 경계 상자를 구하는 쪽이 include 한다
     struct MeshVertexAnimation;
     class MeshRenderData;
 
@@ -429,30 +430,27 @@ namespace sw
          *          약한 참조라 그리는 유닛이 없으면 사라지고, 핫 리로드한 원본은 내용 번호가 바뀌어 새 것을 받는다. 어느 스레드에서 불러도 된다.
          */
         static shared_ptr<Mesh> acquireRigidSkinSource( const Mesh& source );
-        /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`acquireRigidSkinSource` 의 캐시가 없을 때 부른다). */
-        static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
 
         /**
          * @brief 고유 정점과 인덱스를 설정합니다. 탄젠트는 받은 값을 버리고 `computeTangents` 로 다시 구합니다.
          * @details 인덱스 수가 3 의 배수이고 번호가 정점 수보다 작아야 한다 — 아니면 오류를 남기고 메시를 비운 채 false 다.
          */
         [[nodiscard]] bool setGeometry( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex );
-        /** @brief 탄젠트가 이미 들어 있는 고유 정점과 인덱스를 그대로 설정합니다(`.mesh` 를 읽은 값, 다른 메시의 사본). 검사는 `setGeometry` 와 같습니다. */
+        /**
+         * @brief 탄젠트가 이미 들어 있는 고유 정점과 인덱스를 그대로 설정합니다(`.mesh` 를 읽은 값, 다른 메시의 사본). 검사는 `setGeometry` 와 같습니다.
+         * @details 정점 수가 바뀌면 스킨 · 모프 타깃을, 인덱스 수가 바뀌면 구간을 뗀다(옛 번호 · 범위가 새 기하 밖을 가리킨다). 실패로 비운 메시도 같다.
+         */
         [[nodiscard]] bool setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex );
         /**
          * @brief 삼각형 목록 정점(정점 셋이 삼각형 하나, 공유 정점 없음)을 설정합니다 — 인덱스는 0..n-1 입니다. 탄젠트는 `computeTangents` 로 다시 구합니다.
          * @details 탄젠트는 위치 · 노멀 · UV 에서 나오는 값이라(경계 반지름처럼) 메시가 정한다. 정점을 만드는 쪽(도형 · 지형 · 물 · 잘린 조각 · 테스트)은
-         *          탄젠트를 채우지 않아도 되고, 채우지 않은 정점이 0 탄젠트로 그려지는 일이 없다. 이미 구한 탄젠트(`.mesh`)는 `setVerticesWithTangents` 로 넣는다.
+         *          탄젠트를 채우지 않아도 되고, 채우지 않은 정점이 0 탄젠트로 그려지는 일이 없다. 이미 구한 탄젠트(`.mesh`)는 `setGeometryWithTangents` 로 넣는다
+         *          (임포트가 `computeTangents` 로 구해 파일에 실은 값이라 런타임이 로드마다 다시 구하지 않는다 — 언리얼 · 유니티가 임포트 때 MikkTSpace 를 베이크하는 것과 같다).
          */
         void setVertices( const vector<MeshVertex>& listVertex );
         void setVertices( vector<MeshVertex>&& listVertex );
         /** @brief 게임 코드의 정점(`MeshBuildVertex`)으로 `setVertices` 와 같이 설정합니다 — GPU 정점 칸으로 옮기는 일은 여기 하나다. */
         void setBuildVertices( const vector<MeshBuildVertex>& listVertex );
-        /**
-         * @brief 탄젠트가 이미 들어 있는 정점 배열을 그대로 설정합니다(`.mesh` 를 읽은 값, 다른 메시의 사본).
-         * @details 임포트가 `computeTangents` 로 구해 파일에 실은 값이다. 런타임이 로드마다 다시 구하지 않는다(언리얼 · 유니티가 임포트 때 MikkTSpace 를 베이크하는 것과 같다).
-         */
-        void setVerticesWithTangents( vector<MeshVertex>&& listVertex );
         /**
          * @brief 인덱스 삼각형의 탄젠트(`MeshVertex::_arrTangent`)를 위치 · 노멀 · UV 로 구합니다. 기준은 이 함수 하나입니다(런타임 · 임포트 · `.mesh` 쓰기).
          * @details MikkTSpace 와 같은 규약이다 — 면마다 UV 기울기에서 탄젠트 · 바이탄젠트를 구해 모서리 각도로 가중하고, 위치 · 노멀 · UV 가 비트까지 같은 정점끼리
@@ -623,12 +621,6 @@ namespace sw
         uint32 getMorphTargetCount() const { return static_cast<uint32>( _listMorphTarget.size() ); }
         /** @brief 이름으로 모프 타깃 번호를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findMorphTargetIndex( const hashed_string& name ) const;
-        /**
-         * @brief 스킨 데이터(레스트 정점과 가중치)의 식별자입니다 — 내용 번호입니다.
-         * @details 모프 풀이 같은 번호의 스킨 인스턴스(칸)들을 한 원본 구간으로 묶는다(언리얼 스킨 캐시가 같은 스켈레탈 메시의 정점 팩토리를 공유하는 것과 같은 방식이다).
-         *          캐릭터마다 사본을 두지 않는다 — 결과는 스킨 칸(`AnimationSkinSlot`)마다다.
-         */
-        const IdentityToken& getSkinDataID() const { return _contentID; }
 
         /**
          * @brief 정점 애니메이션 테이블(VAT)을 설정합니다. 설정한 메시는 스키닝 대신 정점 셰이더가 테이블을 인스턴스마다의 시각으로 읽습니다(먼 군중). 내용 번호가 바뀝니다.
@@ -660,6 +652,10 @@ namespace sw
         float32 getMeanEdgeLength() const { return _meanEdgeLength; }
         /** @brief 삼각형 @p listIndex 의 메시 공간 면적 합과 수로 평균 변 길이를 구합니다(`getMeanEdgeLength`). */
         [[nodiscard]] static float32 computeMeanEdgeLength( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex );
+        /** @brief 정점의 축 정렬 경계 상자입니다(`getLocalBoundsMin` · `getLocalBoundsMax`). 정점이 없으면 원점 한 점입니다. 임포스터 굽기도 같은 정의를 쓴다. */
+        [[nodiscard]] static AABB computeLocalBounds( const vector<MeshVertex>& listVertex );
+        /** @brief @p center 에서 가장 먼 정점까지의 거리입니다. 상자 중심을 넘기면 `getBoundingRadius` 와 같은 구입니다(언리얼 `FBoxSphereBounds` 의 구). */
+        [[nodiscard]] static float32 computeBoundingRadius( const vector<MeshVertex>& listVertex, const float3& center );
         /** @brief 메시 공간 경계 상자의 중심입니다(경계 구의 중심). 정점이 없으면 원점입니다. */
         const float3& getLocalBoundsCenter() const { return _localBoundsCenter; }
         /** @brief 메시 공간의 축 정렬 경계(최소)입니다. 정점이 없으면 원점입니다. `setVertices` 가 구합니다. */
@@ -671,6 +667,8 @@ namespace sw
          * @details 정점 풀과 모프 풀은 메시 집합이 그대로인지를 이 토큰으로 판단한다. 포인터만 보면 메시가 지워진 위치에 새 메시가
          *          생기거나(할당기는 같은 크기의 공간을 곧바로 다시 준다) 같은 메시의 정점을 바꿀 때 "같은 집합" 으로 보여 옛 정점을 그린다.
          *          기억하는 쪽은 토큰을 값으로 들어 주소 재사용이 없다 — 프로세스 번호 발급기를 두지 않는다(언리얼 `FRenderResource` 가 GPU 자원을 객체 수명에 묶는 자리).
+         *          스킨 데이터(레스트 정점과 가중치)의 식별자도 이 토큰이다. 모프 풀이 같은 토큰의 스킨 칸들을 한 원본 구간으로 묶는다(언리얼 스킨 캐시가
+         *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinSlot`)마다다.
          */
         const IdentityToken& getContentID() const { return _contentID; }
 
@@ -681,6 +679,8 @@ namespace sw
         MeshRenderData& getRenderData() const { return *_renderData; }
 
     private:
+        /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`acquireRigidSkinSource` 의 캐시가 없을 때 부른다). */
+        static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 정점에서 경계 반지름을 다시 구합니다. */
         void refreshBoundingRadius();
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
