@@ -5,6 +5,7 @@
 #include "Core/Math/Ray.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RayTestInput.h"
 
 SW_TEST_FILE_BEGIN( TestRayMath )
 
@@ -15,13 +16,7 @@ namespace
 {
     constexpr float64 kTolerance = 1.0e-4;
 
-    sw::Ray makeRay( const sw::float3& origin, const sw::float3& direction )
-    {
-        sw::Ray ray;
-        ray._origin    = origin;
-        ray._direction = direction;
-        return ray;
-    }
+    using RayInput = sw::test::RayTestInput;
 } // namespace
 
 /**
@@ -29,7 +24,7 @@ namespace
  */
 SW_TEST_CASE( RayMathTest, SphereNearestFrontHit )
 {
-    const sw::Ray ray      = makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } );
+    const sw::Ray ray      = RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } );
     float32       distance = -1.0f;
     SW_REQUIRE_TRUE( sw::Ray::intersectSphere( ray, sw::float3{ 0.0f, 0.0f, 10.0f }, 2.0f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 8.0, distance, kTolerance );
@@ -53,19 +48,19 @@ SW_TEST_CASE( RayMathTest, AABBSlabHit )
     const sw::float3 boxMin{ -1.0f, -1.0f, 4.0f };
     const sw::float3 boxMax{ 1.0f, 1.0f, 6.0f };
     float32          distance = -1.0f;
-    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
     SW_EXPECT_NEAR( 4.0, distance, kTolerance );
-    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( makeRay( sw::float3{ 0.0f, 0.0f, 5.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), boxMin, boxMax, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ 0.0f, 0.0f, 5.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), boxMin, boxMax, 100.0f, distance ) );
     SW_EXPECT_NEAR( 0.0, distance, kTolerance );
 
     // z 와 나란하지만 x 슬랩 밖
-    SW_EXPECT_FALSE( sw::Ray::intersectAABB( makeRay( sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectAABB( makeRay( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectAABB( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 3.5f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), boxMin, boxMax, 3.5f, distance ) );
 
     // 대각선으로 x 면(-1)에 들어간다 — 그때 z 는 5 라 상자 안이다
     const float32 inverseRoot2 = 1.0f / sw::MathUtil::sqrt( 2.0f );
-    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( makeRay( sw::float3{ -4.0f, 0.0f, 2.0f }, sw::float3{ inverseRoot2, 0.0f, inverseRoot2 } ), boxMin, boxMax, 100.0f,
+    SW_REQUIRE_TRUE( sw::Ray::intersectAABB( RayInput::make( sw::float3{ -4.0f, 0.0f, 2.0f }, sw::float3{ inverseRoot2, 0.0f, inverseRoot2 } ), boxMin, boxMax, 100.0f,
                                              distance ) );
     SW_EXPECT_NEAR( 3.0 * 1.41421356, distance, 1.0e-3 );
 }
@@ -79,26 +74,26 @@ SW_TEST_CASE( RayMathTest, CapsuleSideAndCaps )
     const sw::float3 top{ 0.0f, 2.0f, 10.0f };
     float32          distance = -1.0f;
 
-    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 9.5, distance, kTolerance ); // 옆면
 
-    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 2.3f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 2.3f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 10.0 - 0.4, distance, 1.0e-3 ); // 위 반구(높이 0.3 위 — 반지름 0.5 원의 반폭 0.4)
 
-    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 2.6f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 9.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 1.0f, 20.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 2.6f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 9.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 1.0f, 20.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
 
-    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.2f, 1.5f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.2f, 1.5f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 0.0, distance, kTolerance ); // 안
 
     // 축과 나란한 광선(옆면 식이 풀리지 않는다)은 반구가 받는다
-    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, -5.0f, 10.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, -5.0f, 10.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } ), bottom, top, 0.5f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 4.5, distance, kTolerance );
 
     float32 sphereDistance = -1.0f;
-    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, bottom, 0.5f, 100.0f, distance ) );
-    SW_REQUIRE_TRUE( sw::Ray::intersectSphere( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, 0.5f, 100.0f, sphereDistance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectCapsule( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, bottom, 0.5f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectSphere( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), bottom, 0.5f, 100.0f, sphereDistance ) );
     SW_EXPECT_NEAR( sphereDistance, distance, kTolerance );
 }
 
@@ -108,11 +103,11 @@ SW_TEST_CASE( RayMathTest, CapsuleSideAndCaps )
 SW_TEST_CASE( RayMathTest, HorizontalPlaneHit )
 {
     float32 distance = -1.0f;
-    SW_REQUIRE_TRUE( sw::Ray::intersectHorizontalPlane( makeRay( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectHorizontalPlane( RayInput::make( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
     SW_EXPECT_NEAR( 8.0, distance, kTolerance );
-    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( makeRay( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( makeRay( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
-    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( makeRay( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } ), 2.0f, 7.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( RayInput::make( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( RayInput::make( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } ), 2.0f, 100.0f, distance ) );
+    SW_EXPECT_FALSE( sw::Ray::intersectHorizontalPlane( RayInput::make( sw::float3{ 0.0f, 10.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } ), 2.0f, 7.0f, distance ) );
 }
 
 /**
@@ -124,27 +119,27 @@ SW_TEST_CASE( RayMathTest, TriangleBothSidesAndSharedEdge )
     const sw::float3   b{ 1.0f, -1.0f, 5.0f };
     const sw::float3   c{ 0.0f, 1.0f, 5.0f };
     sw::RayTriangleHit hit{};
-    SW_REQUIRE_TRUE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 100.0f, hit ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 100.0f, hit ) );
     SW_EXPECT_NEAR( 5.0, hit._distance, kTolerance );
     SW_EXPECT_NEAR( 0.25, hit._baryU, kTolerance ); // (0, 0) 의 무게 — b 0.25 · c 0.5 · a 0.25
     SW_EXPECT_NEAR( 0.5, hit._baryV, kTolerance );
     const uint8 frontFromNear = hit._bFrontFace;
-    SW_REQUIRE_TRUE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), a, b, c, 100.0f, hit ) );
+    SW_REQUIRE_TRUE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), a, b, c, 100.0f, hit ) );
     SW_EXPECT_NEAR( 5.0, hit._distance, kTolerance );   // 뒷면
     SW_EXPECT_TRUE( frontFromNear != hit._bFrontFace ); // 반대쪽에서 보면 앞뒤가 바뀐다
 
     // 두 삼각형이 나누는 모서리(x = 0)를 정확히 지나도 한쪽은 맞는다
     const sw::float3 d{ 0.0f, -1.0f, 5.0f };
-    const sw::Ray    edgeRay = makeRay( sw::float3{ 0.0f, -0.5f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } );
+    const sw::Ray    edgeRay = RayInput::make( sw::float3{ 0.0f, -0.5f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } );
     const bool       bLeft   = sw::Ray::intersectTriangle( edgeRay, a, d, c, 100.0f, hit );
     const bool       bRight  = sw::Ray::intersectTriangle( edgeRay, d, b, c, 100.0f, hit );
     SW_EXPECT_TRUE( bLeft || bRight );
 
     hit._distance = -1.0f;
-    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 100.0f, hit ) );  // 비켜 간다
-    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), a, b, c, 100.0f, hit ) );  // 나란하다
-    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), a, b, c, 100.0f, hit ) ); // 뒤
-    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 4.0f, hit ) );    // 최대 거리 밖
+    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 100.0f, hit ) );  // 비켜 간다
+    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f } ), a, b, c, 100.0f, hit ) );  // 나란하다
+    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ), a, b, c, 100.0f, hit ) ); // 뒤
+    SW_EXPECT_FALSE( sw::Ray::intersectTriangle( RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), a, b, c, 4.0f, hit ) );    // 최대 거리 밖
     SW_EXPECT_EQUAL( -1.0f, hit._distance );
 }
 
@@ -240,11 +235,11 @@ SW_TEST_CASE( RayMathTest, ClosestAxisParameter )
 {
     const sw::float3 axisOrigin{ 1.0f, 2.0f, 3.0f };
     const sw::float3 axisDirection{ 1.0f, 0.0f, 0.0f };
-    const sw::Ray    down = makeRay( sw::float3{ 6.0f, 10.0f, 3.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } );
+    const sw::Ray    down = RayInput::make( sw::float3{ 6.0f, 10.0f, 3.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } );
     SW_EXPECT_NEAR( 5.0, sw::Ray::computeClosestAxisParameter( down, axisOrigin, axisDirection ), kTolerance );
-    const sw::Ray behind = makeRay( sw::float3{ -2.0f, 2.0f, 9.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } );
+    const sw::Ray behind = RayInput::make( sw::float3{ -2.0f, 2.0f, 9.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } );
     SW_EXPECT_NEAR( -3.0, sw::Ray::computeClosestAxisParameter( behind, axisOrigin, axisDirection ), kTolerance );
-    const sw::Ray along = makeRay( sw::float3{ 0.0f, 0.0f, 0.0f }, axisDirection );
+    const sw::Ray along = RayInput::make( sw::float3{ 0.0f, 0.0f, 0.0f }, axisDirection );
     SW_EXPECT_NEAR( 0.0, sw::Ray::computeClosestAxisParameter( along, axisOrigin, axisDirection ), kTolerance );
 }
 

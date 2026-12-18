@@ -14,6 +14,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Shader/Binding/GPUTestLight.h"
 #include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
 
 SW_TEST_FILE_BEGIN( TestLightProbeBakeInput )
@@ -21,26 +22,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 라이트 원소 도우미입니다. */
-    struct LightProbeBakerTestInternal
-    {
-        static GPULight makePointLight( const float3& position, float32 radius, float32 intensity )
-        {
-            GPULight light{};
-            light._positionRadius = float4{ position._x, position._y, position._z, radius };
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
-            light._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
-            return light;
-        }
-
-        static GPULight makeDirectionalLight( const float3& direction, float32 intensity )
-        {
-            GPULight light{};
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, intensity };
-            light._directionType  = float4{ direction._x, direction._y, direction._z, static_cast<float32>( shaderslot::kLightTypeDirectional ) };
-            return light;
-        }
-    };
+    using GPUTestLight = test::GPUTestLight;
 
     /**
      * @brief 물리 씬 — 높이 0 의 무한한 바닥(위를 향한다) 하나입니다. 베이크가 쓰는 질의(레이캐스트)만 답하고 나머지는 닿지 않습니다.
@@ -77,7 +59,7 @@ namespace
         FloorBakeFixture()
         {
             _input._pPhysics      = &_physics;
-            GPULight light        = LightProbeBakerTestInternal::makeDirectionalLight( float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
+            GPULight light        = GPUTestLight::makeDirectional( float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
             light._colorIntensity = float4{ 1.0f, 0.0f, 0.0f, 2.0f }; // 바닥 튕김은 빨강만 — 하늘(파랑)과 채널로 가른다
             _input._listLight.push_back( light );
             _input._sampleCount  = 512;
@@ -96,8 +78,7 @@ namespace
  */
 SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
 {
-    using Internal           = LightProbeBakerTestInternal;
-    const sw::GPULight light = Internal::makePointLight( sw::float3{ 0.0f, 4.0f, 0.0f }, 8.0f, 2.0f );
+    const sw::GPULight light = GPUTestLight::makePoint( sw::float3{ 0.0f, 4.0f, 0.0f }, 8.0f, 2.0f );
     sw::float3         toLight{};
     float32            attenuation = 0.0f;
     float32            distance    = 0.0f;
@@ -114,10 +95,9 @@ SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
  */
 SW_TEST_CASE( LightProbeBakerTest, DirectLightSumsFacingLights )
 {
-    using Internal = LightProbeBakerTestInternal;
     sw::LightProbeBakeInput input{};
-    input._listLight.push_back( Internal::makeDirectionalLight( sw::float3{ 0.0f, -1.0f, 0.0f }, 1.5f ) );
-    input._listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 2.0f, 0.0f }, 4.0f, 2.0f ) );
+    input._listLight.push_back( GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f }, 1.5f ) );
+    input._listLight.push_back( GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, 0.0f }, 4.0f, 2.0f ) );
     const sw::float3 up = sw::LightProbeBakeInput::computeDirectLight( input, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 1.5f + 2.0f * 0.25f, up._x, 1e-4f );
     const sw::float3 down = sw::LightProbeBakeInput::computeDirectLight( input, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, -1.0f, 0.0f } );
@@ -260,7 +240,7 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     input._pPhysics       = pOccluders.get();
     input._sampleCount    = 512;
     input._bounceAlbedo   = 0.5f;
-    sw::GPULight light    = LightProbeBakerTestInternal::makeDirectionalLight( sw::float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
+    sw::GPULight light    = GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f }, 2.0f );
     light._colorIntensity = sw::float4{ 1.0f, 0.0f, 0.0f, 2.0f };
     input._listLight.push_back( light );
     input._sky._zenithColor  = sw::float3{ 0.0f, 0.0f, 1.0f };

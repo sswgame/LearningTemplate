@@ -8,6 +8,7 @@
 #include "Engine/UI/World/WorldWidgetHit.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RayTestInput.h"
 
 SW_TEST_FILE_BEGIN( TestWorldWidgetHit )
 
@@ -29,14 +30,6 @@ namespace
 
         /** @brief 폭 2 · 높이 1, 원점에서 +z 로 5 m 앞에 놓은 사각형(회전 없음)의 월드 행렬입니다. */
         static sw::float4x4 makeQuadWorld() { return sw::float4x4::makeScale( 2.0f, 1.0f, 1.0f ) * sw::float4x4::makeTranslation( 0.0f, 0.0f, 5.0f ); }
-
-        static sw::Ray makeRay( const sw::float3& origin, const sw::float3& direction )
-        {
-            sw::Ray ray{};
-            ray._origin    = origin;
-            ray._direction = direction.normalize();
-            return ray;
-        }
     };
 } // namespace
 
@@ -46,7 +39,7 @@ SW_TEST_CASE( WorldWidgetPickTest, FrontFaceMapsToWidgetPixels )
     using Util = WorldWidgetPickTestUtil;
     const sw::float2   textureSize{ 256.0f, 128.0f };
     sw::WorldWidgetHit hit{};
-    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{}, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, true, hit ) );
+    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{}, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, true, hit ) );
     SW_EXPECT_NEAR( 128.0f, hit._point._x, 1e-3f );
     SW_EXPECT_NEAR( 64.0f, hit._point._y, 1e-3f );
     SW_EXPECT_NEAR( 5.0f, hit._distance, 1e-4f );
@@ -54,7 +47,7 @@ SW_TEST_CASE( WorldWidgetPickTest, FrontFaceMapsToWidgetPixels )
     SW_EXPECT_TRUE( hit._bInsideQuad == SW_TRUE );
 
     // 월드 (0.5, 0.25) = 로컬 (0.25, 0.25) → u 0.75, v 0.25.
-    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 0.5f, 0.25f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, true, hit ) );
+    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{ 0.5f, 0.25f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, true, hit ) );
     SW_EXPECT_NEAR( 192.0f, hit._point._x, 1e-3f );
     SW_EXPECT_NEAR( 32.0f, hit._point._y, 1e-3f );
 }
@@ -67,7 +60,7 @@ SW_TEST_CASE( WorldWidgetPickTest, BackFaceMirrorsU )
 {
     using Util = WorldWidgetPickTestUtil;
     sw::WorldWidgetHit hit{};
-    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 0.5f, 0.25f, 10.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ),
+    SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{ 0.5f, 0.25f, 10.0f }, sw::float3{ 0.0f, 0.0f, -1.0f } ),
                                                         sw::float2{ 256.0f, 128.0f }, true, hit ) );
     SW_EXPECT_TRUE( hit._bBackFace == SW_TRUE );
     SW_EXPECT_NEAR( 64.0f, hit._point._x, 1e-3f );
@@ -81,16 +74,16 @@ SW_TEST_CASE( WorldWidgetPickTest, OutsideParallelAndBehindAreMisses )
     using Util = WorldWidgetPickTestUtil;
     const sw::float2   textureSize{ 256.0f, 128.0f };
     sw::WorldWidgetHit hit{};
-    const sw::Ray      outside = Util::makeRay( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ); // 로컬 x 0.75 — 밖
+    const sw::Ray      outside = sw::test::RayTestInput::make( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ); // 로컬 x 0.75 — 밖
     SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), outside, textureSize, true, hit ) );
     SW_REQUIRE_TRUE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), outside, textureSize, false, hit ) );
     SW_EXPECT_TRUE( hit._bInsideQuad == SW_FALSE );
     SW_EXPECT_NEAR( 1.25f * 256.0f, hit._point._x, 1e-2f ); // u = 0.75 + 0.5
 
-    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit ) );
-    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ),
+    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit ) );
+    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ),
                                                         textureSize, false, hit ) ); // 사각형이 광선 뒤
-    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( sw::float4x4::makeScale( 0.0f, 1.0f, 1.0f ), Util::makeRay( sw::float3{}, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit ) );
+    SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( sw::float4x4::makeScale( 0.0f, 1.0f, 1.0f ), sw::test::RayTestInput::make( sw::float3{}, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit ) );
 }
 
 /**
@@ -103,13 +96,13 @@ SW_TEST_CASE( WorldWidgetPickTest, CapturedWidgetKeepsLastPointWhenRayMissesPlan
     const sw::float2   textureSize{ 256.0f, 128.0f };
     const sw::float2   lastPoint{ 40.0f, 20.0f };
     sw::WorldWidgetHit hit{};
-    const bool         bParallelHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit );
+    const bool         bParallelHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit );
     SW_REQUIRE_FALSE( bParallelHit );
     const sw::float2 missed = sw::UIWorldPointerRouter::resolveCapturedPoint( bParallelHit, hit, lastPoint );
     SW_EXPECT_NEAR( lastPoint._x, missed._x, 1e-6f );
     SW_EXPECT_NEAR( lastPoint._y, missed._y, 1e-6f );
 
-    const bool bOutsideHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit );
+    const bool bOutsideHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit );
     SW_REQUIRE_TRUE( bOutsideHit );
     const sw::float2 dragged = sw::UIWorldPointerRouter::resolveCapturedPoint( bOutsideHit, hit, lastPoint );
     SW_EXPECT_NEAR( hit._point._x, dragged._x, 1e-6f );
