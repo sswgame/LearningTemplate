@@ -40,10 +40,8 @@ namespace sw::editor
         const AbsolutePath textPath = Internal::makePath( sessionFolder, _documentPath, Internal::kTextSuffix );
         if ( FileUtil::writeFile( textPath, _text ).has_value() == false )
             return false;
-        StringBuilder<constant::buffer::kMax512> metaBuilder;
-        metaBuilder.appendFormat( "document=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", AssetIndex::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash,
-                                  FileUtil::getCurrentFileWriteTime() );
-        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ).has_value() == false )
+        const EditorAutosaveMeta meta{ AssetIndex::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash, FileUtil::getCurrentFileWriteTime() };
+        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), meta.makeText() ).has_value() == false )
         {
             (void)FileUtil::tryRemoveFile( textPath ); // 메타 없는 사본은 어디 것인지 모른다
             return false;
@@ -82,35 +80,19 @@ namespace sw::editor
                 string metaText;
                 if ( FileUtil::readTextFile( file, metaText ).has_value() == false )
                     continue;
+                const EditorAutosaveMeta    meta = EditorAutosaveMeta::read( metaText );
                 EditorDocumentAutosaveEntry entry{};
-                entry._documentReference                      = EditorAutosaveCommands::findMetaValue( metaText, "document" );
+                entry._documentReference                      = meta._sourceReference;
                 const expected<AssetReferenceTarget> document = AssetIndex::readReferenceText( entry._documentReference );
                 entry._documentPath                           = document.has_value() ? document->_path : entry._documentReference;
-                entry._panelID                                = EditorAutosaveCommands::findMetaValue( metaText, "panel" );
-                entry._projectRoot                            = EditorAutosaveCommands::findMetaValue( metaText, "project" );
-                (void)StringUtil::parseUint64( EditorAutosaveCommands::findMetaValue( metaText, "sourceHash" ), entry._sourceContentHash ); // 없으면 0 — 새 문서로 본다
-                (void)StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( metaText, "saved" ), entry._savedTicks );              // 없으면 0 — 창이 "-" 로 보인다
-                entry._textAbs = file.removeExtension().appendSuffix( Internal::kTextSuffix );
+                entry._panelID                                = meta._panelID;
+                entry._projectRoot                            = meta._projectRoot;
+                entry._sourceContentHash                      = meta._sourceContentHash;
+                entry._savedTicks                             = meta._savedTicks;
+                entry._textAbs                                = file.removeExtension().appendSuffix( Internal::kTextSuffix );
                 if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
                     continue; // 짝이 없는 메타 — 복구할 글이 없다
-                // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다(씬 자동 저장과 같은 규칙) — 사본이 남의 일을 덮지 않게.
-                // 읽지 못한 원본은 기준과 견줄 수 없다 — 0(새 문서)으로 보면 기록이 0 인 사본이 그 원본을 덮는다.
-                if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
-                {
-                    entry._refusal = "it was written for another project";
-                }
-                else if ( document.has_value() == false )
-                {
-                    entry._refusal = "the original document is gone";
-                }
-                else
-                {
-                    const expected<uint64> currentHash = computeSourceHash( entry );
-                    if ( currentHash.has_value() == false )
-                        entry._refusal = "the original document could not be read";
-                    else if ( *currentHash != entry._sourceContentHash )
-                        entry._refusal = "the original document changed after this copy";
-                }
+                entry._refusal = meta.findRefusal( projectKey, "document", document.has_value(), computeSourceHash( entry ) );
                 outListEntry.push_back( std::move( entry ) );
             }
         }

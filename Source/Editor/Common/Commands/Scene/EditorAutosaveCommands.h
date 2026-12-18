@@ -19,6 +19,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathKey.h"
 
 namespace sw
 {
@@ -41,6 +42,30 @@ namespace sw::editor
         uint64       _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 메타에 없음 — 바뀐 원본으로 거절한다
         uint32       _generationCount{ 0 };   ///< 남은 세대 수
         string       _refusal;                ///< 복원할 수 없는 이유(비면 복원할 수 있다)
+    };
+
+    /**
+     * @struct EditorAutosaveMeta
+     * @brief 사본 옆 메타(`key=value` 줄)입니다. 씬 사본과 문서 사본이 같은 칸과 같은 복원 거절 규칙을 쓴다.
+     */
+    struct EditorAutosaveMeta
+    {
+        string _sourceReference;        ///< 원본의 참조 글(`AssetIndex::makeIndexedReferenceText`). 새 씬은 비어 있다
+        string _panelID;                ///< 사본을 낸 상태 문서 패널. 에셋 문서 · 씬은 비어 있다
+        string _projectRoot;            ///< 사본을 쓴 프로젝트 루트
+        uint64 _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 원본이 아직 없었다(새 문서 · 새 씬)
+        int64  _savedTicks{ 0 };        ///< 사본을 쓴 시각(`FileUtil::getCurrentFileWriteTime` 눈금)
+
+        /** @brief 메타 글입니다. */
+        [[nodiscard]] string makeText() const;
+        /** @brief 메타 글 @p metaText 를 읽습니다. 없는 칸은 빈 글 · 0 입니다. */
+        [[nodiscard]] static EditorAutosaveMeta read( string_view metaText );
+        /**
+         * @brief 복원 거절 이유입니다(비면 복원할 수 있다). 다른 프로젝트, 풀리지 않거나 사라진 원본, 읽지 못한 원본, 사본 뒤에 바뀐 원본을 거절한다.
+         * @param what 원본 종류(`scene` · `document`)로 이유 글에 들어간다.
+         * @param currentHash 지금 원본의 내용 해시입니다. 원본이 없으면 0 이다.
+         */
+        [[nodiscard]] string findRefusal( const ComparableDiskPath& projectKey, string_view what, bool bSourceResolved, const expected<uint64>& currentHash ) const;
     };
 
     /** @brief 세션을 내리는 까닭입니다. 편집기 종료만 폴더를 지운다. */
