@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesProgress.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -1003,18 +1004,16 @@ SW_TEST_CASE_F( PartyArenaRulesTest, SpawnItemsNeedTheirFragment )
  */
 SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
 {
-    PartyRoundSeries series;
+    const PartyRoundSeries empty;
+    PartyRoundSeries       catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<PartySeries><Round id="a"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
+    PartySeriesProgress series;
     SW_EXPECT_NULL( series.getCurrentRound() );
-    SW_EXPECT_FALSE( series.start( 3 ) ); // 라운드가 없다
-    PartyRoundDef roundA;
-    roundA._id = hashed_string( "a" );
-    PartyRoundDef roundB;
-    roundB._id = hashed_string( "b" );
-    series.addRound( roundA );
-    series.addRound( roundB );
-    SW_EXPECT_FALSE( series.start( 1 ) );
+    SW_EXPECT_FALSE( series.start( empty, 3 ) ); // 라운드가 없다
+    SW_EXPECT_FALSE( series.start( catalog, 1 ) );
     SW_EXPECT_FALSE( series.reportRound( { 1, 2, 3 } ) ); // 시작 전
-    SW_REQUIRE_TRUE( series.start( 3 ) );
+    SW_EXPECT_NULL( series.getCurrentRound() );
+    SW_REQUIRE_TRUE( series.start( catalog, 3 ) );
     SW_EXPECT_EQUAL( 3, series.getPlayerCount() );
     SW_EXPECT_TRUE( series.getCurrentRound()->_id == hashed_string( "a" ) );
 
@@ -1054,11 +1053,10 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
  */
 SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
 {
-    PartyRoundSeries series;
-    PartyRoundDef    round;
-    round._id = hashed_string( "only" );
-    series.addRound( round );
-    SW_REQUIRE_TRUE( series.start( 3 ) );
+    PartyRoundSeries catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<PartySeries><Round id="only"/></PartySeries>)", "PartyArenaTest" ) );
+    PartySeriesProgress series;
+    SW_REQUIRE_TRUE( series.start( catalog, 3 ) );
     SW_REQUIRE_TRUE( series.reportRound( { 5, 5, 1 } ) );
     SW_EXPECT_EQUAL( 3, series.getTotal( 0 ) );
     SW_EXPECT_EQUAL( 3, series.getTotal( 1 ) );
@@ -1071,13 +1069,12 @@ SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
     SW_EXPECT_TRUE( series.isFinished() );
     SW_EXPECT_EQUAL( 1, series.getWinner() );
 
-    PartyRoundSeries custom;
-    custom.addRound( round );
-    custom.setPlacementPoints( { 1 } );
-    SW_EXPECT_FALSE( custom.setWinScore( 0 ) );
-    SW_EXPECT_EQUAL( 5, custom.getWinScore() );
-    SW_REQUIRE_TRUE( custom.setWinScore( 2 ) );
-    SW_REQUIRE_TRUE( custom.start( 2 ) );
+    // 순위 점수 · 우승 점수는 카탈로그가 정한다(0 인 우승 점수는 카탈로그 읽기가 거절한다 — SeriesLoadsXMLAllOrNothing)
+    PartyRoundSeries customCatalog;
+    SW_REQUIRE_TRUE( customCatalog.loadFromDetachedText( R"(<PartySeries winScore="2" placementPoints="1"><Round id="only"/></PartySeries>)", "PartyArenaTest" ) );
+    PartySeriesProgress custom;
+    SW_REQUIRE_TRUE( custom.start( customCatalog, 2 ) );
+    SW_EXPECT_EQUAL( 2, custom.getWinScore() );
     SW_REQUIRE_TRUE( custom.reportRound( { 9, 1 } ) );
     SW_EXPECT_EQUAL( 1, custom.getTotal( 0 ) );
     SW_EXPECT_EQUAL( 0, custom.getTotal( 1 ) );
