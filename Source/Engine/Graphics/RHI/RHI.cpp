@@ -7,6 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -80,21 +81,29 @@ namespace sw
 
     bool RHITextureMipSpan::computeLayout( RHIFormat format, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
     {
-        const RHIFormatBlockInfo info                = RHIFormatInfo::getBlockInfo( format );
-        const bool               bInvalidBlockLayout = info._blockBytes == 0 || width == 0 || height == 0;
+        return tryComputeBlockLayout( RHIFormatInfo::getBlockInfo( format ), width, height, mip, outSpan );
+    }
+
+    bool RHITextureMipSpan::tryComputeBlockLayout( const RHIFormatBlockInfo& block, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
+    {
+        const bool bInvalidBlockLayout = block._blockBytes == 0 || width == 0 || height == 0;
         if ( bInvalidBlockLayout )
             return false;
-        const uint32 mipWidth  = ( width >> mip ) > 0 ? ( width >> mip ) : 1u;
-        const uint32 mipHeight = ( height >> mip ) > 0 ? ( height >> mip ) : 1u;
-        const uint32 blocksX   = MathUtil::divideAndRoundUp( mipWidth, info._blockWidth );
-        const uint32 blocksY   = MathUtil::divideAndRoundUp( mipHeight, info._blockHeight );
-        outSpan._pData         = nullptr;
-        outSpan._offsetBytes   = 0;
-        outSpan._rowBytes      = blocksX * info._blockBytes;
-        outSpan._sizeBytes     = outSpan._rowBytes * blocksY;
-        outSpan._width         = mipWidth;
-        outSpan._height        = mipHeight;
-        outSpan._mip           = mip;
+        const uint32 mipWidth  = MathUtil::max( width >> mip, 1u );
+        const uint32 mipHeight = MathUtil::max( height >> mip, 1u );
+        uint64       rowBytes  = 0;
+        uint64       sizeBytes = 0;
+        const bool   bFits     = ByteReader::tryMultiplyCounts( { MathUtil::divideAndRoundUp( mipWidth, block._blockWidth ), block._blockBytes }, rowBytes ) &&
+                           ByteReader::tryMultiplyCounts( { rowBytes, MathUtil::divideAndRoundUp( mipHeight, block._blockHeight ) }, sizeBytes ) && sizeBytes <= std::numeric_limits<uint32>::max();
+        if ( bFits == false )
+            return false;
+        outSpan._pData       = nullptr;
+        outSpan._offsetBytes = 0;
+        outSpan._rowBytes    = static_cast<uint32>( rowBytes );
+        outSpan._sizeBytes   = static_cast<uint32>( sizeBytes );
+        outSpan._width       = mipWidth;
+        outSpan._height      = mipHeight;
+        outSpan._mip         = mip;
         return true;
     }
 

@@ -197,7 +197,6 @@
     "Source/Engine/Graphics/RHI/IRHIDevice.h": {"mutable-query": 2, "try-out": 1},
     "Source/Engine/Graphics/RHI/RHI.h": {"try-out": 1},
     "Source/Engine/Graphics/RHI/RHIBackendInfo.h": {"try-out": 1},
-    "Source/Engine/Graphics/RHI/RHICheckedTextureUpload.cpp": {"try-out": 1},
     "Source/Engine/Graphics/RHI/RHITextureDesc.h": {"try-out": 1},
     "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h": {"try-out": 1},
     "Source/Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h": {"mutable-query": 1},

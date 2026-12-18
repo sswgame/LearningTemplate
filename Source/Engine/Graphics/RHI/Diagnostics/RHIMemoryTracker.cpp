@@ -110,19 +110,16 @@ namespace sw
         RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( desc._format );
         if ( desc._bIsDepthStencil != SW_FALSE )
             block = RHIFormatBlockInfo{ 1, 1, static_cast<uint32>( RHIMemoryTrackerInternal::kDepthStencilTexelBytes ) };
-        if ( block._blockBytes == 0 )
-            return kRHIMemoryUnknownBytes;
 
         const uint32 mipCount   = desc._mipLevels > 0 ? desc._mipLevels : 1u;
         const uint32 sliceCount = desc._arraySize > 0 ? desc._arraySize : 1u;
         uint64       sliceBytes{ 0 };
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const uint32 mipWidth  = ( desc._width >> mip ) > 0 ? ( desc._width >> mip ) : 1u;
-            const uint32 mipHeight = ( desc._height >> mip ) > 0 ? ( desc._height >> mip ) : 1u;
-            const uint64 blocksX   = MathUtil::divideAndRoundUp( mipWidth, block._blockWidth );
-            const uint64 blocksY   = MathUtil::divideAndRoundUp( mipHeight, block._blockHeight );
-            sliceBytes += blocksX * blocksY * block._blockBytes;
+            RHITextureMipSpan span;
+            if ( RHITextureMipSpan::tryComputeBlockLayout( block, desc._width, desc._height, mip, span ) == false )
+                return kRHIMemoryUnknownBytes; // 블록 표가 없는 형식 · 32 비트를 넘는 밉
+            sliceBytes += span._sizeBytes;
         }
         return sliceBytes * sliceCount;
     }
