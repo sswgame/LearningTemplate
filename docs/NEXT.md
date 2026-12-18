@@ -24,6 +24,7 @@
 
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다).
+
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
@@ -50,10 +51,6 @@
 - 캡처 창구 비용: Release 에서 `App -scenario=game/testbed/automation/load/characters.scenario.xml -unattended -rhi-validation=0 -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20` 의 `<Load>` 창 프레임 시간을 `d2f561d38f`(캡처가 렌더러 멤버 `FrameCapture`)와 `96f96408e6`(캡처가 `IFrameCapture` 창구 뒤, 개발 도구가 건다)에서 견준다. 사진이 없는 프레임은 뷰의 Present · Canvas 패스마다 가상 호출 `isPresentActive` 가 늘 뿐이라 잡음 안이어야 한다. 넘으면 `FrameRecorder::resolvePresentTarget` 이 프레임 앞에 한 번 읽어 둔 값을 쓰게 한다.
 
 ## 2. 결함 수정
-
-- 운영 도구 권한을 상용 기준으로 막는다(사용자 결정 2026-12-19): `SetRole` 은 Super 끼리의 강등은 두되 마지막 Super 는 강등하지 못하고 감사 줄을 남긴다(Google Workspace 최고 관리자). GM 은 자기 계정에 지급하지 못한다. 영수증 검증에 계정당 시간 창 제한을 둔다. 차단된 사람의 파티 초대는 받는 계정의 초대 창을 세지 않는다. 차단 거르기의 서버 사이 중계 경로에 끝-끝 테스트를 둔다.
-- 로그인 계정 시도 창을 스마트 잠금으로 바꾼다(사용자 승인 2026-12-19): 낯선 기기 · 주소의 실패를 따로 세어 남의 틀린 비밀번호가 계정 주인을 잠그지 못하게 한다(Microsoft Entra 스마트 잠금).
-- `.cpp` 에 선언한 클래스가 따로 든 `XxxInternal` 을 그 클래스의 private 정적 멤버로 합친다(`App` / `AppInternal` 부터 전부, [CppStyle](agents/CppStyle.md) "Internal 규칙").
 
 ## 3. 단일화
 
