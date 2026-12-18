@@ -56,14 +56,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 창이 못 하는 동작을 알린 기록의 비트입니다(`markUnsupportedReported`). */
-            static constexpr uint32 kUnsupportedPointerLockBit   = 1u << 0; ///< 포인터 묶기
-            static constexpr uint32 kUnsupportedCursorShapeBit   = 1u << 1; ///< 커서 모양
-            static constexpr uint32 kUnsupportedCursorVisibleBit = 1u << 2; ///< 커서 숨기기 · 보이기
-
-            /** @brief @p mask 에 @p featureBit 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
-            static bool markUnsupportedReported( atomic<uint32>& mask, uint32 featureBit ) { return ( mask.fetch_or( featureBit ) & featureBit ) == 0; }
-
             /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
             static MouseButton mapWaylandButton( uint32 button )
             {
@@ -347,7 +339,7 @@ namespace sw
         if ( pWindow == nullptr )
             return;
         // 창이 스스로 커서를 숨긴다(X11 투명 커서 · Wayland `wl_pointer.set_cursor`). 못 하면 커서가 그대로 보이므로 한 번 오류로 알린다.
-        if ( pWindow->setCursorVisible( bVisible ) == false && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedCursorVisibleBit ) )
+        if ( pWindow->setCursorVisible( bVisible ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorVisible ) )
             SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotHideShow", "This window cannot hide or show the cursor (Wayland needs a pointer device and a cursor theme) - the cursor stays as it is" );
     }
 
@@ -360,7 +352,7 @@ namespace sw
         // 다른 모양을 청했는데 못 바꾸는 것은 오류로 한 번 알린다(조용히 건너뛰지 않는다).
         const bool bApplied     = pWindow->supportsCursorShape() && pWindow->setCursorShape( _cursorShape );
         const bool bNeedsReport = bApplied == false && _cursorShape != CursorShape::Arrow;
-        if ( bNeedsReport && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedCursorShapeBit ) )
+        if ( bNeedsReport && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
             SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotChangeCursor", "This window cannot change the cursor shape (Wayland needs the compositor's cursor-shape-v1) - the cursor keeps its current shape" );
     }
 
@@ -380,9 +372,7 @@ namespace sw
             // 잠긴 포인터는 가운데로 되돌릴 필요가 없다(제자리에 서 있고 상대 이동만 온다). 못 걸면 잠그지 않은 채로 한 번 오류로 알린다.
             // "X11 연결 전"과 헷갈리지 않는다: 창은 `initializeWindow` 가 성공한 뒤에야 `MainWindowSubsystem` 에 들어오고(`App.cpp` adopt), 다시 만들기(`recreate`)는 같은 스레드에서 끝나므로 여기 온 X11 창은 항상 연결이 있다.
             // 그래서 이 갈래는 X11 이 아닌 창뿐이다. 실패해도 상태가 바뀌지 않아 다음 동기화가 다시 청한다(포인터 장치가 늦게 생긴 경우).
-            const MouseLockMode     mode = _pMouse->getLockMode();
-            const WindowPointerLock lock = mode == MouseLockMode::LockedInCenter ? WindowPointerLock::Locked : ( mode == MouseLockMode::ConfinedToWindow ? WindowPointerLock::Confined : WindowPointerLock::Released );
-            if ( pWindow->setPointerLock( lock ) == false && X11InputInternal::markUnsupportedReported( _unsupportedReportedMask, X11InputInternal::kUnsupportedPointerLockBit ) )
+            if ( pWindow->setPointerLock( toWindowPointerLock( _pMouse->getLockMode() ) ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
                 SW_LOG_ERROR_ID( "InputManagerX11.WindowCannotLockPointer", "This window cannot lock the pointer (Wayland needs the compositor's pointer-constraints, relative-pointer for a centre lock, and a pointer device) - the pointer stays free" );
             return;
         }

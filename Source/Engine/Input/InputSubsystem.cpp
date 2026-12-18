@@ -1209,6 +1209,26 @@ namespace sw
         return _pMouse != nullptr && _pMouse->getLockMode() != MouseLockMode::None && isPointerOwnedByGame();
     }
 
+    bool InputSubsystem::markUnsupportedReported( UnsupportedWindowFeature feature )
+    {
+        const uint32 featureBit = 1u << static_cast<uint32>( feature );
+        return ( _unsupportedReportedMask.fetch_or( featureBit ) & featureBit ) == 0;
+    }
+
+    WindowPointerLock InputSubsystem::toWindowPointerLock( MouseLockMode mode )
+    {
+        switch ( mode )
+        {
+            case MouseLockMode::LockedInCenter:
+                return WindowPointerLock::Locked;
+            case MouseLockMode::ConfinedToWindow:
+                return WindowPointerLock::Confined;
+            case MouseLockMode::None:
+                return WindowPointerLock::Released;
+        }
+        return WindowPointerLock::Released;
+    }
+
     void InputSubsystem::syncMouseLock()
     {
         if ( isMouseLockActive() )

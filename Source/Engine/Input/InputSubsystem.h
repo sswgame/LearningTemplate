@@ -40,6 +40,8 @@ namespace sw
     class InputMap;
     class InputTriggerRules;
 
+    enum class WindowPointerLock : uint8;
+
     /**
      * @brief 키보드(키 조회와 글자 입력)를 지금 누가 받는지 나타냅니다(`InputSubsystem::claimKeyboardFocus`).
      * @details `Game` 이 아니면 게임 쪽 조회(`InputSubsystem::isKeyDown`, 통합 InputMap 의 키보드 바인딩)는 "안 눌림" 이고, 글자는 그 주인의
@@ -559,6 +561,17 @@ namespace sw
         void applyMouseLockMode();
         /** @brief OS 잠금을 풉니다. */
         void releaseMouseLockMode();
+        /** @brief 창이 못 하는 동작입니다. 처음 한 번만 오류로 알린다(`_unsupportedReportedMask` 의 비트 차례). */
+        enum class UnsupportedWindowFeature : uint8
+        {
+            PointerLock = 0,
+            CursorShape,
+            CursorVisible
+        };
+        /** @brief @p feature 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
+        bool markUnsupportedReported( UnsupportedWindowFeature feature );
+        /** @brief 창이 스스로 포인터를 묶는 플랫폼(Wayland · 웹 · Android)이 마우스 잠금 방식을 창의 묶기로 바꿉니다. */
+        static WindowPointerLock toWindowPointerLock( MouseLockMode mode );
         /**
          * @brief 가운데 고정 잠금이면, 창이 포커스를 가지고 있을 때 커서를 잠금 영역 가운데로 되돌립니다(beginFrame 끝의 플랫폼 훅).
          * @details 프레임마다 되돌린다. 포커스를 얻을 때나 창이 움직일 때만 옮기면 커서가 잠금 영역 가장자리에 닿아 더 돌지 않는다.
