@@ -26,12 +26,12 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
 #include "Foundation/Network/Security/NetSecurity.h"
 
 namespace sw
 {
-    class IPasswordHasher;
     class PasswordHashQueue;
     class TaskSubsystem;
 
@@ -40,13 +40,6 @@ namespace sw
     {
         int32 _maxConcurrentPasswordHashes{ 0 }; ///< 동시에 도는 해시 수(작업 풀 워커를 이만큼까지 잡는다)
         int32 _maxQueuedPasswordHashes{ 0 };     ///< 자리를 기다리는 해시 수. 넘는 요청은 받지 않고 `kBusy` 로 끝난다
-    };
-
-    /** @brief 해시 하나의 솔트와 매개변수입니다. */
-    struct PasswordHashParams
-    {
-        NetPasswordHashParams _params{};
-        uint8                 _arrSalt[LoginConstant::kSaltSize]{};
     };
 
     /** @brief 해시 일 하나입니다 — 비밀번호 하나로 해시를 하나 또는 둘(로그인 확인 + 매개변수가 바뀐 계정의 다시 해시) 계산합니다. */

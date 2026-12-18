@@ -216,8 +216,8 @@ namespace sw
         }
         if ( dependencies._pBus != nullptr )
         {
-            _topicBuffer.push( MatchQueueTopicChange{ makeResultTopic( dependencies._serverID ), SW_TRUE } );
-            _topicBuffer.push( MatchQueueTopicChange{ makeOriginCancelTopic( dependencies._serverID ), SW_TRUE } );
+            _topicBuffer.push( ServerBusTopicChange{ makeResultTopic( dependencies._serverID ), SW_TRUE } );
+            _topicBuffer.push( ServerBusTopicChange{ makeOriginCancelTopic( dependencies._serverID ), SW_TRUE } );
         }
         return true;
     }
@@ -356,9 +356,9 @@ namespace sw
         if ( bHold == ( pState->_bAuthority != SW_FALSE ) )
             return;
         pState->_bAuthority = bHold ? SW_TRUE : SW_FALSE;
-        _topicBuffer.push( MatchQueueTopicChange{ makeQueueTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( MatchQueueTopicChange{ makeCancelTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( MatchQueueTopicChange{ makeBackfillTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ makeQueueTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ makeCancelTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ makeBackfillTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
         if ( bHold == false )
         {
             // 권한을 잃었으므로 매처를 비운다. 티켓은 새 권한 서버가 모르는 채 사라지며, 티켓을 낸 서버의 시한이 이를 알린다.

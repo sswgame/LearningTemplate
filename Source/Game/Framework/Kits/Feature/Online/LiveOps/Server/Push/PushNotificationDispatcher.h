@@ -79,16 +79,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 기기 등록과 해지 요청의 완료입니다. */
-    struct PushDeviceCompletion
-    {
-        uint64               _requestTag{ 0 };
-        LiveOpsServiceResult _result{ LiveOpsResult::Ok };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class PushNotificationDispatcher
      * @brief 푸시 발송기입니다.
@@ -141,7 +131,7 @@ namespace sw
         // 기기 등록 함수들이며 바인딩이 부른다. 완료는 요청 태그로 받고, 태그가 0이면 완료가 없다
         void registerDevice( AccountID accountID, const PushDeviceRegistration& registration, uint64 requestTag );
         void unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag );
-        void takeCompletions( vector<PushDeviceCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
         const PushDispatcherStats& getStats() const { return _stats; }
         int32                      getInFlightCount() const { return static_cast<int32>( _mapDelivery.size() ); }
@@ -193,7 +183,7 @@ namespace sw
         unordered_map<uint64, Delivery>    _mapDelivery;
         vector<IPushNotificationProvider*> _listProvider;
         vector<PushDeliveryResult>         _listResultScratch;
-        EventBuffer<PushDeviceCompletion>  _completionBuffer;
+        EventBuffer<LiveOpsCompletion>     _completionBuffer;
         SharedWindowCounter                _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
         LiveOpsKitConfig                   _settings;      ///< `initialize` 가 받은 운영 값
         PushDispatcherStats                _stats;

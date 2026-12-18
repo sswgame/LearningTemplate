@@ -7,6 +7,7 @@
  *   - HLSL 구조체 칸은 초기화자를 받지 않는다. C++ 기본 멤버 초기화자는 `SW_SHADER_SHARED_VALUE_INIT`(값 초기화 `{}`)이나 `SW_SHADER_SHARED_DEFAULT( 값 )` 으로 적고, HLSL 에서는 지워진다.
  *     값은 C++ 식 하나다. FXC 전처리기의 가변 인자 매크로를 믿지 못해 여러 성분은 `float4( … )` 처럼 생성자 하나로 묶는다.
  *   - HLSL 전용 선언(멤버 함수 · out 인자)은 구조체 안에서도 `#if !defined( __cplusplus )` 로 감싼다.
+ *   - C++ 가 `static_assert` 로 짝 값과 견줄 실수 상수는 `SW_SHADER_SHARED_CONSTANT` 로 적는다. C++ 에서 `static constexpr`(실수 `static const` 는 상수식이 아니다), HLSL 에서 `static const` 다.
  * 비교(기억에 의존): 언리얼은 SHADER_PARAMETER_STRUCT 를 C++ 에 한 번 적고 셰이더 쪽 선언을 만들어 낸다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
  */
 
@@ -24,6 +25,7 @@
         {                               \
         }
     #define SW_SHADER_SHARED_DEFAULT( value ) { value }
+    #define SW_SHADER_SHARED_CONSTANT         static constexpr
 namespace sw::shadermath
 {
     using uint  = uint32;    // HLSL 의 32 비트 부호 없는 정수. 곱의 넘침을 버리는 것도 두 언어가 같다
@@ -36,6 +38,7 @@ namespace sw::shadermath
     #define SW_SHADER_SHARED_END
     #define SW_SHADER_SHARED_VALUE_INIT
     #define SW_SHADER_SHARED_DEFAULT( value )
+    #define SW_SHADER_SHARED_CONSTANT static const
 #endif
 
 #endif // SW_ENGINE_SHADERSHARED_HLSLI

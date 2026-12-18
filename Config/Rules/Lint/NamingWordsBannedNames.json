@@ -8128,6 +8128,20 @@
     "EngineRendererGameInstanceSubsystem": "DelegateGameInstanceSubsystem — 프로세스 수명 주인의 게임 인스턴스 경계 짝은 주인 등록이 더하는 델리게이트 하나다(2026-12-18)",
     "ModVersion": "ModuleVersion — 모드 판은 모듈 매니페스트와 같은 ModuleVersion 을 쓴다",
     "AudioGraphParameterInfo": "AudioEffectParameterInfo — 소리 그래프 노드 값 서술은 이펙트 파라미터 서술과 같은 칸이다",
+    "ResolvedSlotItem": "AppearanceSlotItem — 슬롯 덮어쓰기(SlotOverride)와 해석 결과가 같은 슬롯 · 아이템 쌍 하나를 쓴다",
+    "ChatBusTopicChange": "ServerBusTopicChange — 서버 버스 주제 구독 바뀜은 Runtime ServerBus.h 의 ServerBusTopicChange 하나다",
+    "MatchQueueTopicChange": "ServerBusTopicChange — 서버 버스 주제 구독 바뀜은 Runtime ServerBus.h 의 ServerBusTopicChange 하나다",
+    "EconomyBalanceChange": "LedgerBalanceChange — 원장 이동으로 바뀐 계정 잔액은 LedgerTypes.h 의 LedgerBalanceChange 하나다",
+    "MailboxBalanceChange": "LedgerBalanceChange — 원장 이동으로 바뀐 계정 잔액은 LedgerTypes.h 의 LedgerBalanceChange 하나다",
+    "PushDeviceCompletion": "LiveOpsCompletion — 요청 번호 + 결과만 내는 완료는 OnlineServiceCompletion<TResult>(라이브 운영은 LiveOpsCompletion) 하나다",
+    "LagBodyPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "ChunkPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "PhysicsWheelPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "Frame3D": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "moveRayTo": "moveWithBody — 광선을 과거 자세에서 지금 자세로 옮기기는 Ray::moveWithBody 하나다",
+    "CopiedIdentity": "AssetIndexEntry — GUID + 전체 에셋 id 한 줄은 Engine/Content/AssetIndex 의 AssetIndexEntry 하나다",
+    "AssetIdentityRecord": "AssetIndexEntry — GUID + 전체 에셋 id 한 줄은 Engine/Content/AssetIndex 의 AssetIndexEntry 하나다",
+    "TimeRolloverUtil": "Duration::foldInto — 누적 시간을 주기로 접는 일은 Duration 의 멤버다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

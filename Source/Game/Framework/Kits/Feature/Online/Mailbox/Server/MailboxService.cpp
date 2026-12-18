@@ -333,7 +333,7 @@ namespace sw
         }
         if ( _settings._pBalanceNotification != nullptr )
         {
-            for ( const MailboxBalanceChange& change : stats._listChange )
+            for ( const LedgerBalanceChange& change : stats._listChange )
             {
                 _settings._pBalanceNotification->notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
             }

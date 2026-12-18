@@ -163,7 +163,7 @@ namespace sw
          * @brief 여러 파일이 한 카탈로그에 더하는 곳의 `addUnique` 입니다. 겹친 id 오류에 먼저 정의한 정의의 출처 칸 @p TOriginMember(파일 이름)를 함께 적는다.
          * @details 오류 글에 적힌 새 파일만으로는 어느 파일과 겹쳤는지 모른다. 데이터 작성자가 두 파일을 다 찾게 한다.
          * @code
-         *     (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, XMLSourceText{ sourceName, {} }, context, _presetCatalog );
+         *     (void)GameDataXML::addUnique<&CharacterAppearanceDef::_source>( def, node, source, context, _presetCatalog );
          * @endcode
          */
         template <auto TOriginMember, typename TDef, typename TBase, auto TKeyMember>

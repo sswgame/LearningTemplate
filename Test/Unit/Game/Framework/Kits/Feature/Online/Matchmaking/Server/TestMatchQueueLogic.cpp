@@ -174,9 +174,9 @@ namespace
                 int32 job = _router.poll();
                 if ( _transport != nullptr )
                 {
-                    vector<MatchQueueTopicChange> listChange;
+                    vector<ServerBusTopicChange> listChange;
                     _queue.pollTopicChanges( listChange );
-                    for ( const MatchQueueTopicChange& change : listChange )
+                    for ( const ServerBusTopicChange& change : listChange )
                     {
                         if ( change._bSubscribe == SW_TRUE )
                             _transport->subscribe( change._topic );

@@ -103,6 +103,20 @@ namespace sw
         /** @brief 실수 배율을 곱한 길이입니다(가장 가까운 나노초로 반올림). 정수 `operator*` 와 겹치지 않게 이름을 따로 둔다(`d * 2` 가 모호해진다). */
         [[nodiscard]] constexpr Duration scaledBy( float64 factor ) const noexcept { return fromUnits( static_cast<float64>( _nanoseconds ) * factor, 1 ); }
 
+        /**
+         * @brief 이 길이(누적 시간)를 @p period 주기로 접은 [0, 주기) 길이입니다. 셰이더 상수처럼 float 칸으로 보내는 시간의 정밀도 손실(감사 C-12)을 막는다.
+         * @details float32 초는 10 시간에 한 눈금이 3.9 ms 라 시간으로 도는 애니메이션이 끊긴다. 주기 안의 값만 보내면 눈금은 주기가 정한다(3600 초면 0.24 ms).
+         *          대가는 주기마다 한 번 시간이 0 으로 돌아가는 것이다. Godot 의 `rendering/limits/time/time_rollover_secs`(기본 3600)와 같은 자리이고,
+         *          언리얼 · 유니티는 접지 않고 float 을 그대로 보낸다(긴 실행에서 같은 손실이 난다). 나머지는 정수 나노초로 셈해 바닥 층에서 `fmod` 없이 낸다.
+         *          @p period 는 0 보다 커야 한다. 주기 설정(`EngineConfig::_shaderTimeRollover`)의 `Min` 이 로드에서 막는다. 셰이더 칸에는 결과의 `toSecondsFloat32` 를 싣는다.
+         */
+        [[nodiscard]] constexpr Duration foldInto( Duration period ) const noexcept
+        {
+            SW_ASSERT( period._nanoseconds > 0 );
+            const int64 remainder = _nanoseconds % period._nanoseconds;
+            return Duration{ remainder < 0 ? remainder + period._nanoseconds : remainder };
+        }
+
         // 합 · 차 · 곱은 범위를 보지 않는다(int64 나노초는 약 292 년, 넘으면 부호 있는 넘침이다). 코드 안 상수와 시계 경과에만 쓰고, 바깥 데이터의 수는 범위를 보는
         // `fromKeyUnit` 으로 받는다. 핫 경로(프레임 시간 · 시한 계산)라 포화 검사를 넣지 않는다.
         friend constexpr Duration operator+( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds + right._nanoseconds }; }

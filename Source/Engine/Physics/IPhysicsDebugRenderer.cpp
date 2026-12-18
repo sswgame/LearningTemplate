@@ -3,6 +3,7 @@
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/RigidTransform.h"
 
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
@@ -16,25 +17,16 @@ namespace sw
         {
             static constexpr uint32 kCircleSegmentCount = 16;
 
-            /** @brief 셰이프 로컬 점을 월드로 옮기는 자세 하나입니다. */
-            struct Frame3D
+            static RigidTransform makeShapeFrame( const PhysicsShapeDesc3D& shape, const float3& bodyPosition, const quaternion& bodyRotation )
             {
-                float3     _position{};
-                quaternion _rotation{};
-
-                float3 apply( const float3& local ) const { return _position + float3::transform( local, _rotation ); }
-            };
-
-            static Frame3D makeShapeFrame( const PhysicsShapeDesc3D& shape, const float3& bodyPosition, const quaternion& bodyRotation )
-            {
-                Frame3D frame;
+                RigidTransform frame;
                 frame._rotation = bodyRotation * quaternion::makeFromYawPitchRoll( shape._localRotation );
                 frame._position = bodyPosition + float3::transform( shape._localPosition, bodyRotation );
                 return frame;
             }
 
             /** @brief @p axisA 와 @p axisB 가 펼치는 평면의 원(중심 @p center)을 그립니다. */
-            static void drawCircle( IPhysicsDebugRenderer& renderer, const Frame3D& frame, const float3& center, const float3& axisA, const float3& axisB,
+            static void drawCircle( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& center, const float3& axisA, const float3& axisB,
                                     float32 radius, const float4& color )
             {
                 float3 previous = frame.apply( center + axisA * radius );
@@ -47,7 +39,7 @@ namespace sw
                 }
             }
 
-            static void drawBox( IPhysicsDebugRenderer& renderer, const Frame3D& frame, const float3& half, const float4& color )
+            static void drawBox( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& half, const float4& color )
             {
                 float3 arrCorner[8];
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
@@ -88,10 +80,10 @@ namespace sw
     void IPhysicsDebugRenderer::drawShape3D( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const float3& bodyPosition,
                                              const quaternion& bodyRotation, const float4& color )
     {
-        const PhysicsDebugDrawInternal::Frame3D frame = PhysicsDebugDrawInternal::makeShapeFrame( shape, bodyPosition, bodyRotation );
-        const float3                            axisX{ 1.0f, 0.0f, 0.0f };
-        const float3                            axisY{ 0.0f, 1.0f, 0.0f };
-        const float3                            axisZ{ 0.0f, 0.0f, 1.0f };
+        const RigidTransform frame = PhysicsDebugDrawInternal::makeShapeFrame( shape, bodyPosition, bodyRotation );
+        const float3         axisX{ 1.0f, 0.0f, 0.0f };
+        const float3         axisY{ 0.0f, 1.0f, 0.0f };
+        const float3         axisZ{ 0.0f, 0.0f, 1.0f };
         switch ( shape._type )
         {
             case PhysicsShapeType3D::Box:
@@ -168,10 +160,10 @@ namespace sw
                                              const float4& color )
     {
         // 2D 는 Z 축 둘레 회전 하나라 3D 자세로 바꿔 같은 도우미를 쓴다.
-        PhysicsDebugDrawInternal::Frame3D frame;
-        const quaternion                  bodyRotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, bodyAngle );
-        frame._rotation                                = bodyRotation * quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, shape._localAngle.radians() );
-        frame._position                                = float3{ bodyPosition._x, bodyPosition._y, 0.0f } + float3::transform( float3{ shape._localPosition._x, shape._localPosition._y, 0.0f }, bodyRotation );
+        RigidTransform   frame;
+        const quaternion bodyRotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, bodyAngle );
+        frame._rotation               = bodyRotation * quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, shape._localAngle.radians() );
+        frame._position               = float3{ bodyPosition._x, bodyPosition._y, 0.0f } + float3::transform( float3{ shape._localPosition._x, shape._localPosition._y, 0.0f }, bodyRotation );
         const float3 axisX{ 1.0f, 0.0f, 0.0f };
         const float3 axisY{ 0.0f, 1.0f, 0.0f };
         switch ( shape._type )

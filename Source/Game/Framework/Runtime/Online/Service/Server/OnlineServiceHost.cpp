@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Registry/RegistrationList.h"
@@ -532,6 +533,21 @@ namespace sw
         const uint64 subscriptionID = _busSubscriptionIDAllocator.allocate();
         _listBusSubscription.push_back( BusSubscription{ string( topic ), pService, subscriptionID } );
         return _subscriptions.issue( subscriptionID );
+    }
+
+    void OnlineServiceHost::applyServerBusTopicChanges( const vector<ServerBusTopicChange>& listChange, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutMapSubscription )
+    {
+        for ( const ServerBusTopicChange& change : listChange )
+        {
+            if ( change._bSubscribe == SW_FALSE )
+            {
+                inoutMapSubscription.erase( change._topic ); // 구독이 사라지며 끊는다
+                continue;
+            }
+            const bool bNewSubscribe = getServerBus() != nullptr && ContainerUtil::contains( inoutMapSubscription, change._topic ) == false; // 서버가 한 대면 들을 버스가 없다
+            if ( bNewSubscribe )
+                inoutMapSubscription.emplace( change._topic, subscribeServerBus( change._topic, pService ) );
+        }
     }
 
     void OnlineServiceHost::releaseSubscription( uint64 id )

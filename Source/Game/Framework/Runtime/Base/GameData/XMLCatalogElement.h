@@ -60,6 +60,20 @@ namespace sw
     template <typename TCatalog>
     using XMLCatalogElement = XMLElementRow<TCatalog, GameDataValueRead>;
 
+    /**
+     * @struct XMLCatalogEntryReader
+     * @brief 정의를 손으로 읽어 카탈로그 칸 하나(`GameCatalog<TDef>`)에 더하는 표 읽기가 받는 것입니다. 경로와 원문(`_source`)은 오류에 `경로:줄:` 을 단다.
+     * @details 읽기는 `bool ( XMLCatalogEntryReader<TDef>&, const XMLNode&, ValidationContext& )` 정적 함수(`XMLCatalogElement<…>::of<&함수>`)라 `.cpp` 의 `XxxInternal` 에 둔다.
+     *          카탈로그의 `load` 가 비공개 칸을 넘겨 주므로 읽기 함수가 카탈로그 비공개에 닿으려고 함수 안 지역 형식이 될 까닭이 없다.
+     *          칸이 둘 이상이거나(슬롯 · 점유) 읽는 동안 따로 모으는 목록이 있는 카탈로그(꾸미기 스키마)는 제 읽기 형식을 둔다.
+     */
+    template <typename TDef>
+    struct XMLCatalogEntryReader
+    {
+        GameCatalog<TDef>&   _catalog;
+        const XMLSourceText& _source;
+    };
+
     template <typename TCatalog, size_t Count>
     XMLElementReadResult XMLCatalogLoader::readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
     {

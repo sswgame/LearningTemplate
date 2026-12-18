@@ -2,6 +2,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/RigidTransform.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigIKNodes.h"
@@ -19,26 +20,6 @@ namespace sw
         /** @brief 이 파일의 노드가 함께 쓰는 변환 도우미입니다. */
         struct RigConstraintNodesInternal
         {
-            /** @brief 회전과 이동 한 세트입니다(본 기준 상대 변환과 출력 기억). */
-            struct RigidTransform
-            {
-                float3     _position{};
-                quaternion _rotation{};
-
-                /** @brief @p child 를 @p parent 기준으로 봅니다(스케일 없이). */
-                RigidTransform makeRelative( const RigidTransform& child ) const
-                {
-                    const quaternion inverse = _rotation.inverse();
-                    return RigidTransform{ float3::transform( child._position - _position, inverse ), ( inverse * child._rotation ).normalize() };
-                }
-
-                /** @brief 상대 변환을 @p parent 위에 적용합니다. */
-                RigidTransform compose( const RigidTransform& relative ) const
-                {
-                    return RigidTransform{ _position + float3::transform( relative._position, _rotation ), ( _rotation * relative._rotation ).normalize() };
-                }
-            };
-
             static RigidTransform readBone( RigPoseBuffer& pose, uint32 bone ) { return RigidTransform{ pose.getModelPosition( bone ), pose.getModelRotation( bone ) }; }
         };
 
@@ -95,16 +76,16 @@ namespace sw
 
             void evaluate( RigEvaluateContext& context ) override
             {
-                RigPoseBuffer&                             pose = *context._pPose;
-                RigConstraintNodesInternal::RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target._position, target._rotation ) == false )
+                RigPoseBuffer& pose = *context._pPose;
+                RigidTransform target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _params._bMaintainOffset && _bCaptured == SW_FALSE )
                 {
                     _offset    = target.makeRelative( RigConstraintNodesInternal::readBone( pose, _bone ) );
                     _bCaptured = SW_TRUE;
                 }
-                const RigConstraintNodesInternal::RigidTransform desired =
+                const RigidTransform desired =
                     _params._bMaintainOffset ? target.compose( _offset ) : target;
                 if ( _bRotation == SW_TRUE )
                     pose.setModelRotation( _bone, desired._rotation );
@@ -116,14 +97,14 @@ namespace sw
             void reset() override { _bCaptured = SW_FALSE; }
 
         private:
-            RigCopyTransformParams                     _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            RigConstraintNodesInternal::RigidTransform _offset{};
-            uint32                                     _bone{ 0 };
-            uint32                                     _target{ 0 };
-            Mode                                       _mode{ Mode::CopyTransform };
-            uint8                                      _bPosition{ SW_TRUE };
-            uint8                                      _bRotation{ SW_TRUE };
-            uint8                                      _bCaptured{ SW_FALSE };
+            RigCopyTransformParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigidTransform         _offset{};
+            uint32                 _bone{ 0 };
+            uint32                 _target{ 0 };
+            Mode                   _mode{ Mode::CopyTransform };
+            uint8                  _bPosition{ SW_TRUE };
+            uint8                  _bRotation{ SW_TRUE };
+            uint8                  _bCaptured{ SW_FALSE };
         };
 
         /**
@@ -189,20 +170,20 @@ namespace sw
 
             void evaluate( RigEvaluateContext& context ) override
             {
-                RigPoseBuffer&                             pose = *context._pPose;
-                RigConstraintNodesInternal::RigidTransform parent{};
-                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent._position, parent._rotation ) == false )
+                RigPoseBuffer& pose = *context._pPose;
+                RigidTransform parent{};
+                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent ) == false )
                     return;
                 if ( _bCaptured == SW_FALSE || _bSwitchPending == SW_TRUE )
                 {
                     // 처음이면 현재(애니메이션) 위치를, 바꿈이면 지난 출력 위치를 새 부모 기준으로 측정한다.
-                    const RigConstraintNodesInternal::RigidTransform from = _bCaptured == SW_TRUE ? _lastOutput : RigConstraintNodesInternal::readBone( pose, _bone );
-                    _offset                                               = parent.makeRelative( from );
-                    _settleElapsed                                        = 0.0f;
-                    _bCaptured                                            = SW_TRUE;
-                    _bSwitchPending                                       = SW_FALSE;
+                    const RigidTransform from = _bCaptured == SW_TRUE ? _lastOutput : RigConstraintNodesInternal::readBone( pose, _bone );
+                    _offset                   = parent.makeRelative( from );
+                    _settleElapsed            = 0.0f;
+                    _bCaptured                = SW_TRUE;
+                    _bSwitchPending           = SW_FALSE;
                 }
-                RigConstraintNodesInternal::RigidTransform relative = _offset;
+                RigidTransform relative = _offset;
                 if ( _params._settleTime > Duration::zero() )
                 {
                     const float32 settleSeconds = _params._settleTime.toSecondsFloat32(); // 누적기가 float 라 분모만 초로 바꾼다
@@ -227,16 +208,16 @@ namespace sw
             }
 
         private:
-            RigParentSwitchParams                      _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            vector<hashed_string>                      _listParentName{};
-            vector<uint32>                             _listParent{};
-            RigConstraintNodesInternal::RigidTransform _offset{};
-            RigConstraintNodesInternal::RigidTransform _lastOutput{};
-            float32                                    _settleElapsed{ 0.0f };
-            uint32                                     _bone{ 0 };
-            uint32                                     _activeParent{ 0 };
-            uint8                                      _bCaptured{ SW_FALSE };
-            uint8                                      _bSwitchPending{ SW_FALSE };
+            RigParentSwitchParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            vector<hashed_string> _listParentName{};
+            vector<uint32>        _listParent{};
+            RigidTransform        _offset{};
+            RigidTransform        _lastOutput{};
+            float32               _settleElapsed{ 0.0f };
+            uint32                _bone{ 0 };
+            uint32                _activeParent{ 0 };
+            uint8                 _bCaptured{ SW_FALSE };
+            uint8                 _bSwitchPending{ SW_FALSE };
         };
 
         /** @brief 거리 제한입니다. 키는 `bone`, `target`, `min`, `max` 이며, 본을 대상에서 [min, max] 거리 안으로 옮깁니다. */
@@ -263,12 +244,12 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
-                float3         targetPosition{};
-                quaternion     targetRotation{};
-                if ( context._pInstance->resolveTarget( _target, pose, targetPosition, targetRotation ) == false )
+                RigidTransform target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
-                const float3  offset   = pose.getModelPosition( _bone ) - targetPosition;
-                const float32 distance = offset.getLength();
+                const float3  targetPosition = target._position;
+                const float3  offset         = pose.getModelPosition( _bone ) - targetPosition;
+                const float32 distance       = offset.getLength();
                 if ( distance < MathUtil::kEpsilon )
                     return;
                 const float32 clamped = MathUtil::clamp( distance, _params._min, _params._max );

@@ -20,6 +20,10 @@ namespace sw
      */
     struct SW_API ValueNoise
     {
+        /** @brief `sampleVector3D` 의 y · z 성분이 표본 점을 옮기는 거리입니다. GPU 판은 `hash.hlsli` 의 `kValueNoiseVectorOffsetY` · `Z` 이고 NoiseModifier.cpp 가 static_assert 로 견준다(Core 는 셰이더 헤더를 보지 않는다). */
+        static constexpr float32 kVectorOffsetY = 31.416f;
+        static constexpr float32 kVectorOffsetZ = 67.123f;
+
         /** @brief 정수 격자점의 값(0..1)입니다. `RandomMix::hashCoord` 를 씁니다. */
         static float32 hashLattice( int32 x, int32 z, uint32 seed );
         /** @brief 한 옥타브(0..1)입니다. */

@@ -17,18 +17,16 @@ namespace sw
     namespace
     {
         /** @brief 본 모델 변환 위에 본 기준 오프셋을 적용합니다(행 벡터이므로 오프셋이 먼저). @p bScaled 면 오프셋 이동에 본 스케일을 곱합니다. */
-        void composeOnBone( RigPoseBuffer& pose, uint32 bone, const float3& offsetPosition, const quaternion& offsetRotation, bool bScaled,
-                            float3& outPosition, quaternion& outRotation )
+        RigidTransform composeOnBone( RigPoseBuffer& pose, uint32 bone, const float3& offsetPosition, const quaternion& offsetRotation, bool bScaled )
         {
-            const quaternion boneRotation = pose.getModelRotation( bone );
-            float3           local        = offsetPosition;
+            float3 local = offsetPosition;
             if ( bScaled )
             {
                 const float3 scale = pose.getModelScale( bone );
                 local              = float3::multiply( local, scale );
             }
-            outPosition = pose.getModelPosition( bone ) + float3::transform( local, boneRotation );
-            outRotation = ( boneRotation * offsetRotation ).normalize();
+            const RigidTransform boneModel{ pose.getModelPosition( bone ), pose.getModelRotation( bone ) };
+            return boneModel.compose( RigidTransform{ local, offsetRotation } );
         }
     } // namespace
 } // namespace sw
@@ -207,15 +205,14 @@ namespace sw
         return true;
     }
 
-    bool RigInstance::resolveTarget( uint32 targetIndex, RigPoseBuffer& pose, float3& outPosition, quaternion& outRotation ) const
+    bool RigInstance::resolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const
     {
         if ( targetIndex >= _listTargetDef.size() )
             return false;
         const TargetAnchor& anchor = _listTargetAnchor[targetIndex];
         if ( anchor._kind == TargetAnchorKind::ModelOrigin )
         {
-            outPosition = _listTargetOffset[targetIndex]._translation;
-            outRotation = _listTargetOffset[targetIndex]._rotation;
+            outTarget = RigidTransform{ _listTargetOffset[targetIndex]._translation, _listTargetOffset[targetIndex]._rotation };
             return true;
         }
         if ( _listTargetDef[targetIndex]._kind == RigTargetKind::Trace )
@@ -223,14 +220,14 @@ namespace sw
             const ContactState& contact = _listContact[targetIndex];
             if ( contact._weight <= 0.0f )
                 return false;
-            outPosition = contact._hitModel + contact._normalModel * _listTargetDef[targetIndex]._trace._surfaceOffset;
-            outRotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalize();
+            outTarget._position = contact._hitModel + contact._normalModel * _listTargetDef[targetIndex]._trace._surfaceOffset;
+            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalize();
             return true;
         }
         if ( anchor._kind == TargetAnchorKind::Bone )
         {
             const BoneTransform& offset = _listTargetOffset[targetIndex];
-            composeOnBone( pose, anchor._bone, offset._translation, offset._rotation, true, outPosition, outRotation );
+            outTarget                   = composeOnBone( pose, anchor._bone, offset._translation, offset._rotation, true );
             return true;
         }
         const RigTargetValue& value = _listTargetValue[targetIndex];
@@ -238,11 +235,10 @@ namespace sw
             return false;
         if ( value._relativeBone.has_value() && *value._relativeBone < pose.getBoneCount() )
         {
-            composeOnBone( pose, *value._relativeBone, value._position, value._rotation, false, outPosition, outRotation );
+            outTarget = composeOnBone( pose, *value._relativeBone, value._pose._position, value._pose._rotation, false );
             return true;
         }
-        outPosition = value._position;
-        outRotation = value._rotation;
+        outTarget = value._pose;
         return true;
     }
 

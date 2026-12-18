@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -261,16 +260,7 @@ namespace sw
 
         _listTopicChangeScratch.clear();
         _pQueue->pollTopicChanges( _listTopicChangeScratch );
-        for ( const MatchQueueTopicChange& change : _listTopicChangeScratch )
-        {
-            const bool bSubscribed   = ContainerUtil::contains( _mapTopicSubscription, change._topic );
-            const bool bShouldListen = change._bSubscribe != SW_FALSE && host.getServerBus() != nullptr; // 서버가 한 대면 들을 버스가 없다
-            const bool bNewSubscribe = bShouldListen && bSubscribed == false;
-            if ( bNewSubscribe )
-                _mapTopicSubscription.emplace( change._topic, host.subscribeServerBus( change._topic, this ) );
-            else if ( change._bSubscribe == SW_FALSE && bSubscribed )
-                _mapTopicSubscription.erase( change._topic ); // 구독이 사라지며 끊는다
-        }
+        host.applyServerBusTopicChanges( _listTopicChangeScratch, this, _mapTopicSubscription );
     }
 
     void MatchmakingService::onAccountJoined( OnlineServiceHost& host, AccountID accountID )

@@ -278,6 +278,11 @@ namespace sw
          *          오류를 남기고 빈 구독을 돌려준다 — 서버 한 대인지는 부르는 쪽이 `getServerBus` 로 먼저 가른다. 호스트가 `shutdown` 하면 남은 구독은 무효가 된다.
          */
         [[nodiscard]] Subscription subscribeServerBus( string_view topic, IOnlineServerService* pService );
+        /**
+         * @brief 서비스 로직이 낸 주제 바뀜을 @p inoutMapSubscription(주제 → 구독)에 입힙니다. 구독은 아직 없는 주제만 새로 걸고, 해지는 구독을 놓아 끊습니다.
+         * @details 버스가 없으면(서버 한 대) 구독은 건너뛰고 해지만 입힌다.
+         */
+        void applyServerBusTopicChanges( const vector<ServerBusTopicChange>& listChange, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutMapSubscription );
 
         RemoteConfig* getRemoteConfig() const { return _settings._pRemoteConfig; }
         /** @brief 버스의 타입 있는 앞입니다. 버스가 없으면(서버 한 대) nullptr 입니다. `initialize` 뒤부터 있습니다. */

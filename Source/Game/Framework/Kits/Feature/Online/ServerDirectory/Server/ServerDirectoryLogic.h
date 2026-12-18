@@ -103,16 +103,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 변경 요청의 완료입니다. */
-    struct ServerDirectoryCompletion
-    {
-        uint64                       _requestTag{ 0 };
-        ServerDirectoryServiceResult _result{ ServerDirectoryResult::Ok };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 점검이나 공지를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API ServerDirectoryChanged

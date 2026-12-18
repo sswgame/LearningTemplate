@@ -165,19 +165,19 @@ namespace
             return EconomyStoreLogic::redeemReceipt( _database, _currencies, _offers, input, reply );
         }
 
-        EconomyServiceResult refund( string_view transactionID = "tx1", vector<EconomyBalanceChange>* pOutListChange = nullptr )
+        EconomyServiceResult refund( string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutListChange = nullptr )
         {
             return refundVia( _database, EconomyRefundRecoveryMode::Debt, transactionID, pOutListChange );
         }
 
         /** @brief @p connection 으로 회수 정책 @p recovery 의 환불을 처리합니다. */
-        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<EconomyBalanceChange>* pOutListChange = nullptr ) const
+        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<LedgerBalanceChange>* pOutListChange = nullptr ) const
         {
             ReceiptRefundNotification notification;
             notification._storeName     = "fake";
             notification._transactionID = string( transactionID );
-            vector<EconomyBalanceChange> listChange;
-            EconomyServiceResult         result = EconomyServiceResult::fail( OnlineError::kUnavailable );
+            vector<LedgerBalanceChange> listChange;
+            EconomyServiceResult        result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( connection, [&]( IServiceStoreConnection& entry )
             { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, kNow, listChange ); } );
             if ( pOutListChange != nullptr )
@@ -189,7 +189,7 @@ namespace
         EconomyServiceResult refundUnits( string_view refundID, string_view productID, int64 quantity )
         {
             const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, kNow );
-            vector<EconomyBalanceChange>    listChange;
+            vector<LedgerBalanceChange>     listChange;
             EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
             { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNow, listChange ); } );
@@ -682,7 +682,7 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_EXPECT_TRUE( rig.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
 
     // 지운 계정의 환불: 거둘 이가 없어 회수하지 않고 영수증만 환불로 바꾼다 — 지운 계정에 빚 레코드가 생기지 않는다
-    vector<EconomyBalanceChange> listChange;
+    vector<LedgerBalanceChange> listChange;
     SW_EXPECT_TRUE( rig.refund( "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( listChange.empty() );
     listBalance.clear();
@@ -811,7 +811,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundRevokesOnceIntoDebt )
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     rig.spend( kBuyer, 70 );
 
-    vector<EconomyBalanceChange> listChange;
+    vector<LedgerBalanceChange> listChange;
     SW_EXPECT_TRUE( rig.refund( "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), listChange.size() );
     SW_EXPECT_EQUAL( kBuyer, listChange[0]._accountID );
@@ -854,9 +854,9 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundBetweenReadAndCommitRefusesTheGrant )
  */
 SW_TEST_CASE( EconomyReceiptsTest, GrantBetweenReadAndCommitIsRevokedByTheRefund )
 {
-    ReceiptFixture               rig;
-    InterleavingConnection       cut( rig, InterleavingConnection::Cut::Redeem );
-    vector<EconomyBalanceChange> listChange;
+    ReceiptFixture              rig;
+    InterleavingConnection      cut( rig, InterleavingConnection::Cut::Redeem );
+    vector<LedgerBalanceChange> listChange;
     SW_EXPECT_TRUE( rig.refundVia( cut, EconomyRefundRecoveryMode::Debt, "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( cut._cutResult == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), listChange.size() );
@@ -878,7 +878,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnspentRecoveryTakesOnlyWhatIsLeft )
     rig.spend( kBuyer, 70 );
     rig.spend( kBuyer, 10, "cur.gold" );
 
-    vector<EconomyBalanceChange> listChange;
+    vector<LedgerBalanceChange> listChange;
     SW_EXPECT_TRUE( rig.refundVia( rig._database, EconomyRefundRecoveryMode::Unspent, "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), listChange.size() ); // 금은 다 썼으므로 보석만 움직인다
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );

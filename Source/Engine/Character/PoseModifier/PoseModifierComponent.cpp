@@ -29,10 +29,12 @@ namespace sw
         struct PoseModifierComponentInternal
         {
             /** @brief 행렬의 회전과 이동을 구합니다(스케일은 버립니다). */
-            static void decomposeRigid( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
+            static RigidTransform decomposeRigid( const float4x4& matrix )
             {
-                float3 scale{};
-                (void)matrix.decomposeLossy( scale, outRotation, outPosition );
+                float3         scale{};
+                RigidTransform rigid;
+                (void)matrix.decomposeLossy( scale, rigid._rotation, rigid._position );
+                return rigid;
             }
 
             /**
@@ -773,17 +775,12 @@ namespace sw
 
             RigTargetValue value{};
             value._bValid = SW_TRUE;
-            PoseModifierComponentInternal::decomposeRigid( targetInModel, value._position, value._rotation );
+            value._pose   = PoseModifierComponentInternal::decomposeRigid( targetInModel );
             if ( external._spaceBone.has_value() && *external._spaceBone < listOwnModel.size() )
             {
                 // 지난 프레임의 그 본 기준으로 바꿔 두면 평가할 때 이번 프레임의 그 본에 다시 적용된다.
-                float3     spacePosition{};
-                quaternion spaceRotation{};
-                PoseModifierComponentInternal::decomposeRigid( listOwnModel[*external._spaceBone], spacePosition, spaceRotation );
-                const quaternion inverse = spaceRotation.inverse();
-                value._position          = float3::transform( value._position - spacePosition, inverse );
-                value._rotation          = ( inverse * value._rotation ).normalize();
-                value._relativeBone      = external._spaceBone;
+                value._pose         = PoseModifierComponentInternal::decomposeRigid( listOwnModel[*external._spaceBone] ).makeRelative( value._pose );
+                value._relativeBone = external._spaceBone;
             }
             _instance.setExternalTarget( targetIndex, value );
         }
@@ -815,7 +812,7 @@ namespace sw
                                                                                                                                              : float4x4::Identity;
             RigTargetValue          value{};
             value._bValid = SW_TRUE;
-            PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * boneModel * external._skeletalMeshToModel, value._position, value._rotation );
+            value._pose   = PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * boneModel * external._skeletalMeshToModel );
             _instance.setExternalTarget( targetIndex, value );
         }
         _instance.evaluate( skeletalMesh.getLocalPose(), skeletalMesh.getSkeleton().getParentIndices(), _worldFromModel );

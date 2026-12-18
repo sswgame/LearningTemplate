@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatService.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -85,14 +84,7 @@ namespace sw
     {
         _listTopicScratch.clear();
         _pService->pollBusTopicChanges( _listTopicScratch );
-        for ( const ChatBusTopicChange& change : _listTopicScratch )
-        {
-            const bool bShouldListen = change._bSubscribe == SW_TRUE && host.getServerBus() != nullptr; // 서버가 한 대면 들을 버스가 없다
-            if ( bShouldListen && ContainerUtil::contains( _mapTopicSubscription, change._topic ) == false )
-                _mapTopicSubscription.emplace( change._topic, host.subscribeServerBus( change._topic, this ) );
-            else if ( change._bSubscribe == SW_FALSE )
-                _mapTopicSubscription.erase( change._topic ); // 구독이 사라지며 끊는다
-        }
+        host.applyServerBusTopicChanges( _listTopicScratch, this, _mapTopicSubscription );
 
         _listCompletionScratch.clear();
         _pService->takeCompletions( _listCompletionScratch );

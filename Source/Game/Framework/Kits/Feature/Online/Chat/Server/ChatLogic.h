@@ -47,6 +47,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -117,16 +118,6 @@ namespace sw
     {
         ChatMessage _message{};
         AccountID   _recipientID{ kInvalidAccountID };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 버스 구독 변경입니다. */
-    struct ChatBusTopicChange
-    {
-        string _topic{};
-        uint8  _bSubscribe{ SW_TRUE };
     };
 } // namespace sw
 
@@ -216,7 +207,7 @@ namespace sw
 
         void takeCompletions( vector<ChatCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.moveAllTo( outListDelivery ); }
-        void pollBusTopicChanges( vector<ChatBusTopicChange>& outListChange ) { _busTopicBuffer.moveAllTo( outListChange ); }
+        void pollBusTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _busTopicBuffer.moveAllTo( outListChange ); }
 
         int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
@@ -289,7 +280,7 @@ namespace sw
         deque<ChatMessage>                       _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
         EventBuffer<ChatCompletion>              _completionBuffer;
         EventBuffer<ChatDelivery>                _deliveryBuffer;
-        EventBuffer<ChatBusTopicChange>          _busTopicBuffer;
+        EventBuffer<ServerBusTopicChange>        _busTopicBuffer;
         ChatWordFilter                           _wordFilter;
         ChatSpamGuard                            _spamGuard;
         SharedWindowCounter                      _rateWindow; ///< 말하기 · 신고 한도의 서버 전체 셈이다(`initialize` 가 붙이고 `shutdown` 이 뗀다)

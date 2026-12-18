@@ -28,6 +28,7 @@ namespace sw
     class EquipmentSetCatalog;
     class SlotCatalog;
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 프리셋의 꾸미기 값 하나입니다. 고정 값이거나 범위, 후보 목록입니다. 종류는 스키마가 정합니다. */
     struct CharacterAppearanceValueDef
@@ -132,13 +133,13 @@ namespace sw
     class SW_GAME_API CharacterAppearanceCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         /**
          * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다.
-         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `GameDataXML.DuplicateID` 오류(먼저 정의한 파일 이름이 든다)를 남기고 먼저 것을 둔다.
+         * @details 같은 id 가 같은 출처(@p source)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `GameDataXML.DuplicateID` 오류(먼저 정의한 파일 이름이 든다)를 남기고 먼저 것을 둔다.
          *          읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.
          */
-        [[nodiscard]] bool loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, const XMLSourceText& source );
         /**
          * @brief @p def 를 @p outNode(`<CharacterAppearance>` 원소)에 씁니다. `loadPresetFromNode` 가 같은 값으로 다시 읽는 형식입니다(읽기와 쓰기가 이 파일 한곳에 있다).
          * @details 슬롯의 아이템 인스턴스 꾸미기 값은 종류(슬라이더, 색)를 값만으로 알 수 없어 쓰지 않는다. 그런 슬롯이 있으면 대상이 슬롯 이름인 오류를 돌려준다(조용히 버리지 않는다).

@@ -46,24 +46,17 @@ namespace sw
                 {   "skinlayers.xml", Requirement::Optional},
             };
 
-            /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 원문이나 이름을 받으므로 여기 둔다. */
+            /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 원문을 받아 오류에 줄을 달므로 여기 둔다. */
             template <typename TContent>
             struct SectionReader
             {
                 TContent&            _content;
                 const XMLSourceText& _source;
             };
-            /** @brief 이름 오류에 원문 줄을 다는 카탈로그(`load( …, const XMLSourceText& )`)의 줄입니다. */
             template <auto pCatalog, typename TContent>
             [[nodiscard]] static bool readSection( SectionReader<TContent>& reader, const XMLNode& node, ValidationContext& context )
             {
                 return ( reader._content.*pCatalog ).load( node, context, reader._source );
-            }
-            /** @brief 파일 이름만 받는 카탈로그(`load( …, string_view )`)의 줄입니다. */
-            template <auto pCatalog, typename TContent>
-            [[nodiscard]] static bool readNamedSection( SectionReader<TContent>& reader, const XMLNode& node, ValidationContext& context )
-            {
-                return ( reader._content.*pCatalog ).load( node, context, reader._source._path );
             }
         };
     } // namespace
@@ -228,7 +221,7 @@ namespace sw
             return false;
         }
         ++_revision;
-        return _content._presets.loadPresetFromNode( doc.getRoot(), _content._loadIssues, path );
+        return _content._presets.loadPresetFromNode( doc.getRoot(), _content._loadIssues, XMLSourceText{ path, doc.getSourceText() } );
     }
 
     bool AppearanceDatabase::loadSectionFromDetachedText( string_view xmlText, string_view sourceName )
@@ -252,10 +245,10 @@ namespace sw
             Element::of<&Internal::readSection<&Content::_sets, Content>>( "EquipmentSetCatalog" ),
             Element::of<&Internal::readSection<&Content::_visuals, Content>>( "ItemVisualCatalog" ),
             Element::of<&Internal::readSection<&Content::_schemas, Content>>( "CustomizationSchemaCatalog" ),
-            Element::of<&Internal::readNamedSection<&Content::_rules, Content>>( "AppearanceRuleCatalog" ),
-            Element::of<&Internal::readNamedSection<&Content::_presets, Content>>( "CharacterAppearanceCatalog" ),
-            Element::of<&Internal::readNamedSection<&Content::_bodyProfiles, Content>>( "BodyProfileCatalog" ),
-            Element::of<&Internal::readNamedSection<&Content::_skinLayers, Content>>( "SkinLayerCatalog" ),
+            Element::of<&Internal::readSection<&Content::_rules, Content>>( "AppearanceRuleCatalog" ),
+            Element::of<&Internal::readSection<&Content::_presets, Content>>( "CharacterAppearanceCatalog" ),
+            Element::of<&Internal::readSection<&Content::_bodyProfiles, Content>>( "BodyProfileCatalog" ),
+            Element::of<&Internal::readSection<&Content::_skinLayers, Content>>( "SkinLayerCatalog" ),
         };
         const XMLSourceText              source{ sourceName, document.getSourceText() };
         Internal::SectionReader<Content> reader{ _content, source };

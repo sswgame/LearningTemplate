@@ -99,7 +99,7 @@ namespace sw
          * @brief 대상의 지금 모델 공간 변환입니다(워커). 값이 없으면 false 입니다.
          * @details 접촉 대상(`RigTargetKind::Trace`)은 닿은 면 + 법선 × `surface_offset` 이고, 회전은 모델 +Y 를 면 법선으로 돌린 것 × 데이터 회전이다. 가중치가 0 이면 false 다.
          */
-        [[nodiscard]] bool resolveTarget( uint32 targetIndex, RigPoseBuffer& pose, float3& outPosition, quaternion& outRotation ) const;
+        [[nodiscard]] bool resolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const;
         /** @brief 대상의 이번 프레임 가중치입니다(0..1). 접촉 대상은 닿고 놓을 때 `blend_speed` 로 오르내리고, 그 밖의 대상은 늘 1 입니다. */
         float32 getTargetWeight( uint32 targetIndex ) const;
 

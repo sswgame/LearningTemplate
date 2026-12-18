@@ -97,6 +97,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 해시 하나의 입력(솔트와 매개변수)입니다. 로그인 문제 · 새 비밀번호 기록 · 해시 줄의 일이 같은 묶음을 든다. */
+    struct PasswordHashParams
+    {
+        NetPasswordHashParams _params{};
+        uint8                 _arrSalt[LoginConstant::kSaltSize]{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class IPasswordHasher
      * @brief 느린 비밀번호 해시(Argon2id)입니다. 해시 줄(`PasswordHashQueue`)만 받고 작업 풀 워커에서 부른다 — 저장소 일(`LoginStoreLogic`)은 이것을 받지 않아 저장소

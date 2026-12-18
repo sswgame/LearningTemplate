@@ -61,7 +61,7 @@ namespace sw
     private:
         vector<ChatCompletion>              _listCompletionScratch;
         vector<ChatDelivery>                _listDeliveryScratch;
-        vector<ChatBusTopicChange>          _listTopicScratch;
+        vector<ServerBusTopicChange>        _listTopicScratch;
         unordered_map<string, Subscription> _mapTopicSubscription; ///< 버스 주제 → 그 구독. 서버가 한 대면 비어 있다
         ChatLogic*                          _pService;
     };

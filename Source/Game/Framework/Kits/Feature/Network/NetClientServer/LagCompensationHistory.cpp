@@ -75,22 +75,12 @@ namespace sw
         return VectorUtil::findBy<&LagRecord::_netObjectID>( listRecord, netObjectID );
     }
 
-    Ray LagBodyPose::moveRayTo( const LagBodyPose& now, const Ray& ray ) const
-    {
-        // 행 벡터 규약 — 과거 바디의 로컬로 옮긴 뒤 지금 바디의 월드로.
-        const quaternion turn = quaternion::concatenate( _rotation.inverse(), now._rotation );
-        Ray              moved;
-        moved._origin    = now._position + float3::transform( ray._origin - _position, turn );
-        moved._direction = float3::transform( ray._direction, turn );
-        return moved;
-    }
-
     bool LagRecord::mayIntersect( const Ray& ray, float32 maxDistance ) const
     {
         constexpr float32 kBodyMargin = 0.5f; // 바디 중심에서 셰이프 끝까지(머리 · 몸통 · 팔다리가 이 안이다)
         float3            center      = _position + float3{ 0.0f, _height * 0.5f, 0.0f };
         float32           radius      = MathUtil::max( _radius, _height * 0.5f );
-        for ( const LagBodyPose& body : _listBody )
+        for ( const RigidTransform& body : _listBody )
         {
             radius = MathUtil::max( radius, float3::getDistance( body._position, center ) + kBodyMargin );
         }

@@ -556,8 +556,8 @@ namespace sw
         string code       = io.isWriting() && bSelection == SW_TRUE ? AppearanceSelection::encode( _selection, *pDatabase ) : string{};
         io.value( bSelection );
         io.value( code );
-        vector<SlotOverride> listOverride = io.isWriting() ? _listSlotOverride : vector<SlotOverride>{};
-        io.list( listOverride, 8, [&io]( SlotOverride& slotOverride )
+        vector<AppearanceSlotItem> listOverride = io.isWriting() ? _listSlotOverride : vector<AppearanceSlotItem>{};
+        io.list( listOverride, 8, [&io]( AppearanceSlotItem& slotOverride )
         {
             io.value( slotOverride._slot );
             io.value( slotOverride._itemID );
@@ -623,7 +623,7 @@ namespace sw
             return;
         }
         outSelection = _selection;
-        for ( const SlotOverride& slotOverride : _listSlotOverride )
+        for ( const AppearanceSlotItem& slotOverride : _listSlotOverride )
         {
             AppearanceSlotRequest* pSlot = nullptr;
             for ( AppearanceSlotRequest& slot : outSelection._listSlot )
@@ -644,7 +644,7 @@ namespace sw
 
     void CharacterAppearanceComponent::setSlotItem( const hashed_string& slot, const hashed_string& itemID )
     {
-        for ( SlotOverride& slotOverride : _listSlotOverride )
+        for ( AppearanceSlotItem& slotOverride : _listSlotOverride )
         {
             if ( slotOverride._slot != slot )
                 continue;
@@ -655,7 +655,7 @@ namespace sw
                 requestAssemble();
             return;
         }
-        _listSlotOverride.push_back( SlotOverride{ slot, itemID } );
+        _listSlotOverride.push_back( AppearanceSlotItem{ slot, itemID } );
         if ( _bStarted == SW_TRUE )
             requestAssemble();
     }
@@ -1036,7 +1036,7 @@ namespace sw
         CharacterEquipmentComponent* pWorn = pOwner->getComponent<CharacterEquipmentComponent>();
         if ( pWorn != nullptr )
             pWorn->setCharacterSpec( spec );
-        for ( const SlotOverride& slotOverride : _listSlotOverride )
+        for ( const AppearanceSlotItem& slotOverride : _listSlotOverride )
         {
             AppearanceSlotRequest* pSlot = spec.findSlot( slotOverride._slot );
             if ( pSlot == nullptr )

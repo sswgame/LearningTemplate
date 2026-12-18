@@ -181,13 +181,6 @@ namespace sw::editor
             string       _assetID;
         };
 
-        /** @brief 읽어 낸 정체성 하나입니다. */
-        struct AssetIdentityRecord
-        {
-            AssetGUID _guid;
-            string    _assetID;
-        };
-
         /** @brief 정체성 읽기 잡의 입력입니다. 규칙은 잡이 함께 들어 에디터가 먼저 내려가도 유효하다. */
         struct AssetIdentityReadInput
         {
@@ -200,7 +193,7 @@ namespace sw::editor
      * @class AssetIdentityReadJob
      * @brief 바뀐 파일의 정체성(머리 · `.meta`)을 워커에서 읽습니다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
      */
-    class AssetIdentityReadJob final : public EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIdentityRecord>>
+    class AssetIdentityReadJob final : public EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>
     {
     public:
         /** @brief @p input 의 읽기를 냅니다. 앞 잡의 결과를 꺼낸 뒤에 부른다(도는 잡의 결과는 버려진다). */
@@ -211,7 +204,7 @@ namespace sw::editor
         }
 
         /** @brief 읽기 본문입니다(아무 스레드). */
-        static void readAll( const AssetIdentityReadInput& input, vector<AssetIdentityRecord>& outListRecord )
+        static void readAll( const AssetIdentityReadInput& input, vector<AssetIndexEntry>& outListRecord )
         {
             for ( const AssetIdentityRead& read : input._listRead )
             {
@@ -219,7 +212,7 @@ namespace sw::editor
                     continue;
                 const optional<AssetGUID> guid = input._pRules->readIdentity( read._absPath, read._assetID );
                 if ( guid.has_value() )
-                    outListRecord.push_back( AssetIdentityRecord{ *guid, read._assetID } );
+                    outListRecord.push_back( AssetIndexEntry{ *guid, read._assetID } );
             }
         }
 
@@ -231,7 +224,7 @@ namespace sw::editor
             AssetIdentityReadInput  input{};
             if ( readInput( pState, generation, input ) == false )
                 return;
-            vector<AssetIdentityRecord> listRecord;
+            vector<AssetIndexEntry> listRecord;
             readAll( input, listRecord );
             publish( pState, generation, std::move( listRecord ) );
         }
@@ -483,8 +476,8 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::pollIdentityJob( bool bFlush )
     {
-        vector<AssetIdentityRecord> listRecord;
-        const EditorJobPoll         poll = bFlush ? _pIdentityJob->waitAndTake( listRecord ) : _pIdentityJob->take( listRecord );
+        vector<AssetIndexEntry> listRecord;
+        const EditorJobPoll     poll = bFlush ? _pIdentityJob->waitAndTake( listRecord ) : _pIdentityJob->take( listRecord );
         if ( poll == EditorJobPoll::Running && bFlush == false )
             return;
         if ( _pIdentityRules != nullptr && _listPendingIdentity.empty() == false )
@@ -505,7 +498,7 @@ namespace sw::editor
             else
                 _pIdentityJob->request( std::move( input ) );
         }
-        for ( const AssetIdentityRecord& record : listRecord )
+        for ( const AssetIndexEntry& record : listRecord )
         {
             AssetIndex::record( record._guid, record._assetID );
         }

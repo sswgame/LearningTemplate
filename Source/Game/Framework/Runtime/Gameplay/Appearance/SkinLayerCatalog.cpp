@@ -31,6 +31,19 @@ namespace sw
             }
 
             static float32 applyOverlay( float32 below, float32 layer ) { return below < 0.5f ? 2.0f * below * layer : 1.0f - 2.0f * ( 1.0f - below ) * ( 1.0f - layer ); }
+
+            /** @brief `<SkinLayer>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            static bool readEntry( XMLCatalogEntryReader<SkinLayerDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, reader._source, context );
+                if ( bLayerRead == false )
+                    return true;
+                const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
+                if ( bInvalidRegion )
+                    context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", reader._source._path, layer._id.c_str() );
+                (void)GameDataXML::addUnique( layer, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -76,10 +89,10 @@ namespace sw
         return bMirrorCopy ? float2{ 1.0f - layerUV._x, layerUV._y } : layerUV;
     }
 
-    bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName )
+    bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
     {
         // 속성은 이 형식의 리플렉션 칸이다(필수 층 이름 · 범위 · 모르는 속성은 XMLFields 가 알린다). 회전 범위는 kMaxRotation 과 같다(PROPERTY 는 글자 범위만 받는다).
-        const bool bRead = GameDataXML::overlayProperties( node, *this, XMLSourceText{ sourceName, {} }, context );
+        const bool bRead = GameDataXML::overlayProperties( node, *this, source, context );
         return bRead && _layer.empty() == false;
     }
 
@@ -248,35 +261,18 @@ namespace sw
         return result;
     }
 
-    bool SkinLayerCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool SkinLayerCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
-        struct CatalogReader
-        {
-            SkinLayerCatalog& _catalog;
-            string_view       _sourceName;
-
-            bool readLayer( const XMLNode& node, ValidationContext& context )
-            {
-                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, XMLSourceText{ _sourceName, {} }, context );
-                if ( bLayerRead == false )
-                    return true;
-                const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
-                if ( bInvalidRegion )
-                    context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _sourceName, layer._id.c_str() );
-                (void)GameDataXML::addUnique( layer, node, XMLSourceText{ _sourceName, {} }, context, _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        using Reader                           = XMLCatalogEntryReader<SkinLayerDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readLayer>( "SkinLayer" ),
+            Element::of<&SkinLayerInternal::readEntry>( "SkinLayer" ),
         };
-        CatalogReader reader{ *this, sourceName };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        Reader reader{ _layerCatalog, source };
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

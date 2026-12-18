@@ -22,17 +22,17 @@ namespace sw
         {
             // 외형 문맥 하나가 여러 파일을 모으므로 오류 글마다 파일 이름을 단다(`GameDataXML::relayIssues`). 실패는 문맥에 남아 로드가 진다.
             template <typename T>
-            static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T& inoutValue, ValidationContext& context, string_view sourceName )
+            static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T& inoutValue, ValidationContext& context, const XMLSourceText& source )
             {
-                (void)GameDataXML::relayIssues( XMLSourceText{ sourceName, {} }, node, context, [&]( ValidationContext& issues )
+                (void)GameDataXML::relayIssues( source, node, context, [&]( ValidationContext& issues )
                 { return XMLReadUtil::readAttribute( node, pAttribute, requirement, issues, inoutValue ); } );
             }
 
             template <typename T>
             static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T minValue, T maxValue, T& inoutValue,
-                                              ValidationContext& context, string_view sourceName )
+                                              ValidationContext& context, const XMLSourceText& source )
             {
-                (void)GameDataXML::relayIssues( XMLSourceText{ sourceName, {} }, node, context, [&]( ValidationContext& issues )
+                (void)GameDataXML::relayIssues( source, node, context, [&]( ValidationContext& issues )
                 { return node.readAttributeInRange( pAttribute, requirement, minValue, maxValue, inoutValue, issues ); } );
             }
 
@@ -58,44 +58,44 @@ namespace sw
         };
     } // namespace
 
-    bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName )
+    bool AppearanceXMLUtil::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, const XMLSourceText& source )
     {
         vector<const utf8*> listUnknown;
         if ( node.collectUnknownAttributes( ppKnownName, knownCount, listUnknown ) == 0 )
             return true;
         for ( const utf8* pName : listUnknown )
         {
-            context.addError( "Appearance.UnknownAttribute", "%#: <%#> has unknown attribute '%#'", sourceName, node.getName(), pName );
+            context.addError( "Appearance.UnknownAttribute", "%#: <%#> has unknown attribute '%#'", source._path, node.getName(), pName );
         }
         return false;
     }
 
     void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, hashed_string& inoutValue, ValidationContext& context,
-                                           string_view sourceName )
+                                           const XMLSourceText& source )
     {
-        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
+        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, source );
     }
 
-    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float3& inoutValue, ValidationContext& context, const XMLSourceText& source )
     {
-        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
+        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, source );
     }
 
-    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float4& inoutValue, ValidationContext& context, const XMLSourceText& source )
     {
-        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
+        AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, source );
     }
 
     void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
-                                                  ValidationContext& context, string_view sourceName )
+                                                  ValidationContext& context, const XMLSourceText& source )
     {
-        AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, sourceName );
+        AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, source );
     }
 
     void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
-                                                  ValidationContext& context, string_view sourceName )
+                                                  ValidationContext& context, const XMLSourceText& source )
     {
-        AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, sourceName );
+        AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, source );
     }
 
     void AppearanceXMLUtil::readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName, ValidationContext& context )
@@ -103,40 +103,40 @@ namespace sw
         XMLReadUtil::appendNameList( node.getAttributeText( pAttribute ), context, outListName );
     }
 
-    void AppearanceXMLUtil::readShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, const XMLSourceText& source )
     {
         // 성분 수가 1~4 로 열려 있어 공용 읽기의 정확한 개수 규칙을 쓰지 못한다 — 빠짐 · 모양 오류 id 만 공용 읽기와 맞춘다.
         const utf8* const pText = node.findAttribute( pAttribute );
         if ( pText == nullptr )
-            context.addError( "Xml.MissingRequired", "%#: <%#> has no required attribute '%#'", sourceName, node.getName(), pAttribute );
+            context.addError( "Xml.MissingRequired", "%#: <%#> has no required attribute '%#'", source._path, node.getName(), pAttribute );
         else if ( AppearanceXMLUtilInternal::parseShaderValue( string_view( pText ), outValue ) == false )
-            context.addError( "Xml.AttributeShapeMismatch", "%#: <%#> %#=\"%#\" must be numbers shaped \"x [y [z [w]]]\"", sourceName, node.getName(), pAttribute, pText );
+            context.addError( "Xml.AttributeShapeMismatch", "%#: <%#> %#=\"%#\" must be numbers shaped \"x [y [z [w]]]\"", source._path, node.getName(), pAttribute, pText );
     }
 
-    void AppearanceXMLUtil::readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, const XMLSourceText& source )
     {
         outPlacement._listSocket.clear();
         readNameList( node, pSocketAttribute, outPlacement._listSocket, context );
         outPlacement._offset = float3::Zero;
         float3 degrees       = float3::Zero;
-        readAttribute( node, "offset", Requirement::Optional, outPlacement._offset, context, sourceName );
-        readAttribute( node, "rotation", Requirement::Optional, degrees, context, sourceName );
+        readAttribute( node, "offset", Requirement::Optional, outPlacement._offset, context, source );
+        readAttribute( node, "rotation", Requirement::Optional, degrees, context, source );
         outPlacement._rotation = EulerAngles::fromDegrees( degrees );
     }
 
-    optional<TagID> AppearanceXMLUtil::findTag( string_view name, ValidationContext& context, string_view sourceName )
+    optional<TagID> AppearanceXMLUtil::findTag( string_view name, ValidationContext& context, const XMLSourceText& source )
     {
         const optional<TagID> tag = TagRegistry::find( name );
         if ( tag.has_value() == false )
-            context.addError( "Appearance.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", sourceName, name );
+            context.addError( "Appearance.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", source._path, name );
         return tag;
     }
 
-    void AppearanceXMLUtil::readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags, ValidationContext& context, const XMLSourceText& source )
     {
         StringUtil::forEachToken( node.getAttributeText( pAttribute ), XMLReadUtil::kListSeparators, [&]( string_view token )
         {
-            const optional<TagID> tag = findTag( token, context, sourceName );
+            const optional<TagID> tag = findTag( token, context, source );
             if ( tag.has_value() )
                 outTags.addTag( *tag );
         } );

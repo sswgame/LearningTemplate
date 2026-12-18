@@ -21,13 +21,13 @@ namespace sw
         struct EquipmentSetCatalogInternal
         {
 
-            [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
+            [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
+                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
-                    context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", sourceName, setID.c_str() );
+                    context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
                     return false;
                 }
                 return true;
@@ -48,7 +48,7 @@ namespace sw
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _setID ) == false )
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _setID ) == false )
                         return true;
                     (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _variant._listPiece, _setID.c_str() ); // 한 변형의 같은 슬롯 둘은 오류다(뒤 것이 말없이 이기지 않게)
                     return true;
@@ -64,7 +64,7 @@ namespace sw
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _set._id ) == false )
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _set._id ) == false )
                         return true;
                     (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _set._listPiece, _set._id.c_str() ); // 한 슬롯의 두 조각은 오류로 남는다
                     return true;
@@ -95,6 +95,41 @@ namespace sw
                     return true;
                 }
             };
+
+            /** @brief `<Set>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
+            static bool readEntry( XMLCatalogEntryReader<EquipmentSetDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                const XMLSourceText& source = reader._source;
+                EquipmentSetDef      def    = GameDataXML::readDef<EquipmentSetDef>( node, source, context )._value;
+                if ( def._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).
+                using Element                          = XMLCatalogElement<SetReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&SetReader::readPiece>( "Piece" ),
+                    Element::of<&SetReader::readVariant>( "Variant" ),
+                    Element::of<&SetReader::readComplete>( "Complete" ).once(),
+                };
+                SetReader setReader{ def, source };
+                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source );
+                if ( def._listPiece.empty() )
+                    context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", source._path, def._id.c_str() );
+                for ( const EquipmentSetVariantDef& variant : def._listVariant )
+                {
+                    for ( const EquipmentSetPieceDef& piece : variant._listPiece )
+                    {
+                        if ( hasPieceSlot( def._listPiece, piece._slot ) == false )
+                            context.addError( "Appearance.SetVariantSlotUnknown", "%#: set '%#' variant '%#' replaces slot '%#' the set has no piece for", source._path, def._id.c_str(), variant._bodyType.c_str(), piece._slot.c_str() );
+                    }
+                }
+                for ( const hashed_string& slot : def._listCompleteSlot )
+                {
+                    if ( hasPieceSlot( def._listPiece, slot ) == false )
+                        context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
+                }
+                (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -105,51 +140,13 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source._path );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
-        struct CatalogReader
-        {
-            EquipmentSetCatalog& _catalog;
-            const XMLSourceText& _source;
-
-            bool readSet( const XMLNode& node, ValidationContext& context )
-            {
-                EquipmentSetDef def = GameDataXML::readDef<EquipmentSetDef>( node, _source, context )._value;
-                if ( def._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).
-                using Element                          = XMLCatalogElement<EquipmentSetCatalogInternal::SetReader>;
-                static constexpr Element kArrElement[] = {
-                    Element::of<&EquipmentSetCatalogInternal::SetReader::readPiece>( "Piece" ),
-                    Element::of<&EquipmentSetCatalogInternal::SetReader::readVariant>( "Variant" ),
-                    Element::of<&EquipmentSetCatalogInternal::SetReader::readComplete>( "Complete" ).once(),
-                };
-                EquipmentSetCatalogInternal::SetReader reader{ def, _source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
-                if ( def._listPiece.empty() )
-                    context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", _source._path, def._id.c_str() );
-                for ( const EquipmentSetVariantDef& variant : def._listVariant )
-                {
-                    for ( const EquipmentSetPieceDef& piece : variant._listPiece )
-                    {
-                        if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, piece._slot ) == false )
-                            context.addError( "Appearance.SetVariantSlotUnknown", "%#: set '%#' variant '%#' replaces slot '%#' the set has no piece for", _source._path, def._id.c_str(), variant._bodyType.c_str(), piece._slot.c_str() );
-                    }
-                }
-                for ( const hashed_string& slot : def._listCompleteSlot )
-                {
-                    if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, slot ) == false )
-                        context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", _source._path, def._id.c_str(), slot.c_str() );
-                }
-                (void)GameDataXML::addUnique( def, node, _source, context, _catalog._setCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        using Reader                           = XMLCatalogEntryReader<EquipmentSetDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readSet>( "Set" ),
+            Element::of<&EquipmentSetCatalogInternal::readEntry>( "Set" ),
         };
-        CatalogReader reader{ *this, source };
+        Reader reader{ _setCatalog, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }

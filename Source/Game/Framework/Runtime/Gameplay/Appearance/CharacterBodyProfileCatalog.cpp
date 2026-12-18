@@ -47,43 +47,43 @@ namespace sw
                 return bValid && outListPoint.size() >= 2;
             }
 
-            static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
+            static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, XMLSourceText{ sourceName, {} }, context );
+                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, source, context );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
                 {
-                    context.addError( "Appearance.FluidEffectSocket", "%#: body profile '%#' fluid '%#' has an 'effect' but no 'socket' to spawn it at", sourceName, inoutProfile._id.c_str(),
+                    context.addError( "Appearance.FluidEffectSocket", "%#: body profile '%#' fluid '%#' has an 'effect' but no 'socket' to spawn it at", source._path, inoutProfile._id.c_str(),
                                       fluid._name.c_str() );
                     return;
                 }
                 if ( readPath( node.getAttributeText( "path" ), fluid._listPathPoint ) == false )
                 {
-                    context.addError( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", sourceName, inoutProfile._id.c_str(), fluid._name.c_str() );
+                    context.addError( "Appearance.FluidPathInvalid", "%#: body profile '%#' fluid '%#' needs a 'path' of two or more 'u v' points separated by ';'", source._path, inoutProfile._id.c_str(), fluid._name.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&BodyFluidDef::_name>( fluid, node, XMLSourceText{ sourceName, {} }, context, inoutProfile._listFluid, inoutProfile._id.c_str() ); // 겹친 이름은 오류로 남는다
+                (void)GameDataXML::addUnique<&BodyFluidDef::_name>( fluid, node, source, context, inoutProfile._listFluid, inoutProfile._id.c_str() ); // 겹친 이름은 오류로 남는다
             }
 
-            static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
+            static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, XMLSourceText{ sourceName, {} }, context );
+                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context );
                 if ( bRegionRead == false )
                     return;
                 using Element                          = XMLCatalogElement<WrinkleReader>;
                 static constexpr Element kArrElement[] = {
                     Element::of<&WrinkleReader::readSource>( "Source" ),
                 };
-                WrinkleReader reader{ region, sourceName };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
-                (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, XMLSourceText{ sourceName, {} }, context, inoutProfile._listWrinkle, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
+                WrinkleReader reader{ region, source };
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, source, context, inoutProfile._listWrinkle, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
             }
 
-            static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, string_view sourceName )
+            static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, const XMLSourceText& source )
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
-                (void)GameDataXML::overlayProperties( node, outProfile, XMLSourceText{ sourceName, {} }, context );
+                (void)GameDataXML::overlayProperties( node, outProfile, source, context );
                 // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
                 using Element                          = XMLCatalogElement<ProfileReader>;
                 static constexpr Element kArrElement[] = {
@@ -94,19 +94,19 @@ namespace sw
                     Element::of<&ProfileReader::readPupil>( "Pupil" ).once(),
                     Element::of<&ProfileReader::readFluid>( "Fluid" ),
                 };
-                ProfileReader reader{ outProfile, sourceName };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
+                ProfileReader reader{ outProfile, source };
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
             }
 
             /** @brief 주름 영역의 `<Source>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             struct WrinkleReader
             {
-                WrinkleRegionDef& _region;
-                string_view       _sourceName;
+                WrinkleRegionDef&    _region;
+                const XMLSourceText& _source;
 
                 bool readSource( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [source, bSourceRead] = GameDataXML::readDef<WrinkleSourceDef>( node, XMLSourceText{ _sourceName, {} }, context );
+                    auto [source, bSourceRead] = GameDataXML::readDef<WrinkleSourceDef>( node, _source, context );
                     if ( bSourceRead )
                         _region._listSource.push_back( source );
                     return true;
@@ -117,50 +117,62 @@ namespace sw
             struct ProfileReader
             {
                 CharacterBodyProfileDef& _profile;
-                string_view              _sourceName;
+                const XMLSourceText&     _source;
 
                 bool readChannel( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, XMLSourceText{ _sourceName, {} }, context );
+                    auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
                     if ( bLayerRead )
                         _profile._listChannel.push_back( layer );
                     return true;
                 }
                 bool readJiggle( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [group, bRead] = GameDataXML::readDef<RigJiggleGroupParams>( node, XMLSourceText{ _sourceName, {} }, context );
+                    auto [group, bRead] = GameDataXML::readDef<RigJiggleGroupParams>( node, _source, context );
                     if ( bRead )
-                        (void)GameDataXML::addUnique<&RigJiggleGroupParams::_group>( group, node, XMLSourceText{ _sourceName, {} }, context, _profile._listJiggle, _profile._id.c_str() ); // 겹친 묶음은 오류로 남는다
+                        (void)GameDataXML::addUnique<&RigJiggleGroupParams::_group>( group, node, _source, context, _profile._listJiggle, _profile._id.c_str() ); // 겹친 묶음은 오류로 남는다
                     return true;
                 }
                 bool readActionScale( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [scale, bScaleRead] = GameDataXML::readDef<BodyActionScaleDef>( node, XMLSourceText{ _sourceName, {} }, context );
+                    auto [scale, bScaleRead] = GameDataXML::readDef<BodyActionScaleDef>( node, _source, context );
                     if ( bScaleRead )
                         _profile._listActionScale.push_back( scale );
                     return true;
                 }
                 bool readWrinkle( const XMLNode& node, ValidationContext& context )
                 {
-                    BodyProfileInternal::readWrinkle( node, _profile, context, _sourceName );
+                    BodyProfileInternal::readWrinkle( node, _profile, context, _source );
                     return true;
                 }
                 bool readPupil( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [pupil, bPupilRead] = GameDataXML::readDef<BodyPupilDef>( node, XMLSourceText{ _sourceName, {} }, context );
+                    auto [pupil, bPupilRead] = GameDataXML::readDef<BodyPupilDef>( node, _source, context );
                     _profile._pupil          = std::move( pupil );
                     _profile._bHasPupil      = bPupilRead ? SW_TRUE : SW_FALSE;
                     const bool bInvalidPupil = _profile._pupil._minSize > _profile._pupil._maxSize || _profile._pupil._darkLuminance >= _profile._pupil._brightLuminance;
                     if ( bInvalidPupil )
-                        context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", _sourceName, _profile._id.c_str() );
+                        context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", _source._path, _profile._id.c_str() );
                     return true;
                 }
                 bool readFluid( const XMLNode& node, ValidationContext& context )
                 {
-                    BodyProfileInternal::readFluid( node, _profile, context, _sourceName );
+                    BodyProfileInternal::readFluid( node, _profile, context, _source );
                     return true;
                 }
             };
+
+            /** @brief `<BodyProfile>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
+            static bool readEntry( XMLCatalogEntryReader<CharacterBodyProfileDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                CharacterBodyProfileDef profile;
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, reader._source );
+                if ( profile._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                readProfile( node, profile, context, reader._source );
+                (void)GameDataXML::addUnique( profile, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -228,34 +240,18 @@ namespace sw
         return scale;
     }
 
-    bool CharacterBodyProfileCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool CharacterBodyProfileCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
-        struct CatalogReader
-        {
-            CharacterBodyProfileCatalog& _catalog;
-            string_view                  _sourceName;
-
-            bool readProfile( const XMLNode& node, ValidationContext& context )
-            {
-                CharacterBodyProfileDef profile;
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, _sourceName );
-                if ( profile._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                BodyProfileInternal::readProfile( node, profile, context, _sourceName );
-                (void)GameDataXML::addUnique( profile, node, XMLSourceText{ _sourceName, {} }, context, _catalog._profileCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        using Reader                           = XMLCatalogEntryReader<CharacterBodyProfileDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readProfile>( "BodyProfile" ),
+            Element::of<&BodyProfileInternal::readEntry>( "BodyProfile" ),
         };
-        CatalogReader reader{ *this, sourceName };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        Reader reader{ _profileCatalog, source };
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
 } // namespace sw

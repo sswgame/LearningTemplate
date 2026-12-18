@@ -67,9 +67,8 @@ namespace sw
     /** @brief 해시를 마친 새 비밀번호입니다(가입 · 연동 · 매개변수가 바뀐 계정의 다시 해시). 해시 줄이 새 솔트로 계산한다. */
     struct PasswordHashRecord
     {
-        NetPasswordHashParams _params{};
-        uint8                 _arrSalt[LoginConstant::kSaltSize]{};
-        uint8                 _arrHash[LoginConstant::kPasswordHashSize]{};
+        PasswordHashParams _hashParams{};
+        uint8              _arrHash[LoginConstant::kPasswordHashSize]{};
     };
 
     /**
@@ -79,11 +78,10 @@ namespace sw
      */
     struct PasswordHashChallenge
     {
-        string                _nameKey{};
-        NetPasswordHashParams _params{};
-        uint8                 _arrSalt[LoginConstant::kSaltSize]{};
-        uint8                 _bKnownAccount : 1;
-        uint8                 _bRehash       : 1; ///< 계정의 매개변수가 설정과 다르다 — 해시 단계가 새 솔트 · 설정 매개변수로 한 번 더 계산한다
+        string             _nameKey{};
+        PasswordHashParams _hashParams{};
+        uint8              _bKnownAccount : 1;
+        uint8              _bRehash       : 1; ///< 계정의 매개변수가 설정과 다르다 — 해시 단계가 새 솔트 · 설정 매개변수로 한 번 더 계산한다
 
         PasswordHashChallenge()
             : _bKnownAccount{ SW_FALSE }

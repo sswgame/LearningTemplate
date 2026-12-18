@@ -1171,7 +1171,7 @@ namespace sw
         return float3{};
     }
 
-    void ShooterNetPawnComponent::collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<LagBodyPose>& outListBody )
+    void ShooterNetPawnComponent::collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody )
     {
         outListBody.clear();
         const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
@@ -1180,7 +1180,7 @@ namespace sw
             return;
         for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._listBody )
         {
-            LagBodyPose& pose = outListBody.emplace_back();
+            RigidTransform& pose = outListBody.emplace_back();
             if ( pScene->getBodyTransform( body, pose._position, pose._rotation ) == false )
             {
                 outListBody.clear();
@@ -1194,7 +1194,7 @@ namespace sw
     {
         const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
         const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
-        vector<LagBodyPose>     listNow;
+        vector<RigidTransform>  listNow;
         collectBodyPoses( manager, object, listNow );
         // 바디 수가 다르면 그 사이 바디가 다시 만들어졌다 — 짝이 없어 과거 자세로 물을 수 없다.
         const bool bHasBody       = pRagdoll != nullptr && pScene != nullptr;
@@ -1211,7 +1211,7 @@ namespace sw
         for ( size_t bodyIndex = 0; bodyIndex < listNow.size(); ++bodyIndex )
         {
             // 과거 자세의 바디를 쏜 광선을 지금 자세의 바디로 옮겨 실제 셰이프에 묻는다. 다른 바디에 먼저 닿아도 이 바디만 본다.
-            const Ray               moved = past._listBody[bodyIndex].moveRayTo( listNow[bodyIndex], absoluteRay );
+            const Ray               moved = absoluteRay.moveWithBody( past._listBody[bodyIndex], listNow[bodyIndex] );
             const PhysicsBodyHandle body  = pRagdoll->getRagdoll()._listBody[bodyIndex];
             listHit.clear();
             (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, listHit );
