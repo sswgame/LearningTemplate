@@ -10431,66 +10431,6 @@
 				<item>Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorUIPreview.AnchorBottomCenter" source="Bottom Center">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorBottomLeft" source="Bottom Left">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorBottomRight" source="Bottom Right">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorCenter" source="Center">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorCenterLeft" source="Center Left">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorCenterRight" source="Center Right">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorStretchAll" source="Stretch All">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorStretchHorizontal" source="Stretch Horizontal">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorStretchVertical" source="Stretch Vertical">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorTopCenter" source="Top Center">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorTopLeft" source="Top Left">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.AnchorTopRight" source="Top Right">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorUIPreview.BuildFailed" source="Could not build the document (see the log).">
 			<origins>
 				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewViewModel.cpp</item>
@@ -11018,6 +10958,66 @@
 		<entry key="Enum.StreamingCellPreviewState.Unload" source="Unload">
 			<origins>
 				<item>Source/Editor/Panels/Scene/Model/StreamingCellsViewModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.BottomCenter" source="Bottom Center">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.BottomLeft" source="Bottom Left">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.BottomRight" source="Bottom Right">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.Center" source="Center">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.CenterLeft" source="Center Left">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.CenterRight" source="Center Right">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.StretchAll" source="Stretch All">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.StretchHorizontal" source="Stretch Horizontal">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.StretchVertical" source="Stretch Vertical">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.TopCenter" source="Top Center">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.TopLeft" source="Top Left">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.UIPreviewAnchorPreset.TopRight" source="Top Right">
+			<origins>
+				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h</item>
 			</origins>
 		</entry>
 		<entry key="Evenly space selected objects on X"

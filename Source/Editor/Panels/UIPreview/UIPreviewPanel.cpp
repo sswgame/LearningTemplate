@@ -803,32 +803,15 @@ namespace sw::editor
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._columnSpan, 0.1f, &kOneSpan ); } );
         }
 
-        /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 빈 항목입니다. */
+        /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 모르는 값으로 보입니다. */
         void drawAnchorPreset()
         {
             field( "anchorpreset", SW_LOCKEY( "EditorUIPreview", "SlotAnchorPreset" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             {
-                const utf8* const arrPresetName[] = {
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenterLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenterRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchHorizontal" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchVertical" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchAll" ),
-                };
-                constexpr int32 kPresetCount = static_cast<int32>( UIPreviewAnchorPreset::Count );
-                static_assert( sizeof( arrPresetName ) / sizeof( arrPresetName[0] ) == static_cast<size_t>( kPresetCount ), "anchor preset name count" );
-                const UIPreviewAnchorPreset current = UIPreviewLogic::findAnchorPreset( s );
-                int32                       picked  = current == UIPreviewAnchorPreset::Count ? -1 : static_cast<int32>( current );
-                if ( EditorWidgets::combo( id, &picked, arrPresetName, kPresetCount ) == false || picked < 0 )
+                UIPreviewAnchorPreset picked = UIPreviewLogic::findAnchorPreset( s );
+                if ( EditorWidgets::comboEnum( id, picked ) == false )
                     return false;
-                return UIPreviewLogic::applyAnchorPreset( s, static_cast<UIPreviewAnchorPreset>( picked ), UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
+                return UIPreviewLogic::applyAnchorPreset( s, picked, UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
             } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotAnchorPresetTip" ) );
         }

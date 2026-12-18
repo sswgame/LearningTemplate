@@ -115,7 +115,6 @@
     "Source/Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.cpp": {"try-out": 2},
     "Source/Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.cpp": {"try-out": 2},
     "Source/Editor/Viewport/Model/Visualizers/BillboardVisualizer.cpp": {"try-out": 1},
-    "Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp": {"try-out": 1},
     "Source/Engine/Animation/AnimationClip.h": {"try-out": 2},
     "Source/Engine/Animation/Codec/IAnimationCodec.h": {"try-out": 1},
     "Source/Engine/Animation/Component/SkeletalAnimatorComponent.h": {"mutable-query": 1},

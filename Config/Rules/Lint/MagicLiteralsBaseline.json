@@ -220,7 +220,7 @@
     "Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp": {"minus-one": 2, "integer": 2},
     "Source/Editor/Panels/TileMap/TileMapPanel.cpp": {"float": 4, "integer": 4, "hex": 3},
     "Source/Editor/Panels/TileSet/TileSetPanel.cpp": {"minus-one": 3, "float": 2, "integer": 3},
-    "Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp": {"minus-one": 1, "float": 26, "integer": 1},
+    "Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp": {"float": 26, "integer": 1},
     "Source/Editor/Panels/UserSettings/UserSettingsPanel.cpp": {"float": 1, "integer": 1},
     "Source/Editor/Panels/VFX/VFXPreviewPanel.cpp": {"integer": 1},
     "Source/Editor/Viewport/EditorDebugHUDView.cpp": {"float": 3},
