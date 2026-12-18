@@ -33,17 +33,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 저장되는 배선 하나입니다. "node.Output" 에서 "node.Input" 으로 이어집니다. */
+    /** @brief 배선 하나입니다. "node.Output" 에서 "node.Input" 으로 이어집니다. 컴포넌트가 저장하는 줄이고 회로 XML 의 `<Wire from to invert/>` 도 이 칸으로 읽는다(`GimmickDef::loadWire`). */
     REFLECT()
     struct SW_GAME_API GimmickWireDesc
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Source node.output" )
+        PROPERTY( Required, Tooltip = "Source node.output" )
         string _from{};
-        PROPERTY( Tooltip = "Target node.input" )
+        PROPERTY( Required, Tooltip = "Target node.input" )
         string _to{};
         PROPERTY( Tooltip = "Invert the signal on this wire" )
-        bool _bInvert{ false };
+        bool _bInvert{ false }; ///< 적지 않으면 뒤집지 않는다
     };
 } // namespace sw

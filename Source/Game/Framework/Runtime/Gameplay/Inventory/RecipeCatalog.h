@@ -55,18 +55,6 @@ namespace sw
 
         RecipeDef();
     };
-
-    /** @brief 레시피의 물건 줄(`<In|Tool|Out item count/>`)입니다. */
-    REFLECT()
-    struct SW_GAME_API RecipeItemParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{}; ///< 재료 · 도구 · 결과는 모두 아이템이다(요리 · 연금술 물건도 아이템 카탈로그 항목)
-        PROPERTY( Min = 1 )
-        int32 _count{ 1 };
-    };
 } // namespace sw
 
 namespace sw

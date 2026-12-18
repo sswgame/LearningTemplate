@@ -311,11 +311,7 @@ namespace sw
 
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationNotifyParams params = reader.readProperties<PairedAnimationNotifyParams>( node )._value;
-        PairedAnimationNotifyDef    notify;
-        notify._name = params._name;
-        notify._role = params._role;
-        notify._time = params._time;
+        const PairedAnimationNotifyDef notify = reader.readProperties<PairedAnimationNotifyDef>( node )._value;
         PairedAnimationDefInternal::requireNonNegative( reader, node, "time", notify._time );
         _content._listNotify.push_back( notify );
     }

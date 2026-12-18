@@ -8151,6 +8151,14 @@
     "TradeBalance": "LedgerBalance — 원장 LedgerBalance 의 와이어 칸 사본이었다(과분할 R2-4)",
     "TradeLeg": "LedgerAssetAmount — 원장 LedgerAssetAmount 의 사본이었다(과분할 R2-4)",
     "ServiceMailAttachment": "LedgerAssetAmount — 자산 수량 형식을 원장 층으로 올렸다(과분할 R2-4)",
+    "RecipeItemParams": "ItemStackParams — 과분할 형식: 퀘스트 보상 아이템 줄과 같은 (아이템, 개수) XML 줄 하나로 합친다",
+    "QuestRewardItemRowDef": "ItemStackParams — 과분할 형식: 레시피 아이템 줄과 같은 (아이템, 개수) XML 줄 하나로 합친다",
+    "GimmickWireParams": "GimmickWireDesc — 회로 XML 의 <Wire> 도 컴포넌트가 저장하는 배선 줄로 읽는다(과분할 R2-10)",
+    "EntryTick": "SceneTickScheduler::EntryTask — 같은 다섯 칸의 틱 잡이었다(과분할 R2-8)",
+    "VirtualBoneParams": "VirtualBoneDef — 런타임 형식이 <VirtualBone> 칸을 바로 읽는다(과분할 R2-11)",
+    "RetargetPoseBoneParams": "RetargetPoseBone — 런타임 형식이 <target_pose><item> 칸을 바로 읽고 쓴다(과분할 R2-11)",
+    "PairedAnimationNotifyParams": "PairedAnimationNotifyDef — 런타임 형식이 <Notify> 칸을 바로 읽는다(과분할 R2-11)",
+    "ContentPackDependsParams": "ContentPackDependency — 런타임 형식이 <Depends> 칸을 바로 읽는다(과분할 R2-11)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

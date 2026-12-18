@@ -41,20 +41,6 @@ namespace sw
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };
 
-    /** @brief 전선(`<Wire from="node.port" to="node.port" invert/>`)의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API GimmickWireParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _from{};
-        PROPERTY( Required )
-        string _to{};
-        PROPERTY()
-        bool _bInvert{ false }; ///< 적지 않으면 뒤집지 않는다
-    };
-
     class XMLCatalogRoot;
     class XMLDocument;
     class XMLNode;
