@@ -126,10 +126,21 @@ namespace sw
         static const utf8* getCornerName( UICorner corner );
 
     private:
+        /** @brief 사용자 설정 id 와 그 설정이 대상으로 삼는 전역 변수입니다(스키마 `debughud.settings.xml` 의 짝을 한 곳에 둔다). */
+        struct SettingTarget
+        {
+            const utf8* _pSettingID;
+            const utf8* _pVariableName;
+        };
+        static constexpr SettingTarget kShownSetting{ "debug.hud", "gv_debugHUD" };
+        static constexpr SettingTarget kSectionsSetting{ "debug.hudSections", "gv_debugHUDSections" };
+        static constexpr SettingTarget kCornerSetting{ "debug.hudCorner", "gv_debugHUDCorner" };
+        static constexpr SettingTarget kOpacitySetting{ "debug.hudOpacity", "gv_debugHUDOpacity" };
+
         /** @brief 화면과 창을 닫고 HUD 가 켠 프로파일러를 끕니다. */
         void shutdown();
-        /** @brief 설정 @p settingID 에 @p value 를 쓰고 확정합니다. 스키마가 없으면 @p pVariableName 전역 변수에 바로 씁니다. */
-        void writeSetting( const hashed_string& settingID, const utf8* pVariableName, string_view value );
+        /** @brief 설정 @p setting 에 @p value 를 쓰고 확정합니다. 스키마가 없으면 그 전역 변수에 바로 씁니다. */
+        void writeSetting( const SettingTarget& setting, string_view value );
         /** @brief HUD 화면을 @p bShowScreen 에 맞춰 열거나 닫습니다(사용자 켜짐 또는 실행 상태). */
         void syncScreen( bool bShowScreen );
         /** @brief 이 실행이 창을 띄우지 않는 무인 실행인지를 처음 한 번 읽어 둡니다(`MainWindowSubsystem::shouldRenderOffScreen`). */
