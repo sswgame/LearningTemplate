@@ -142,8 +142,7 @@ namespace sw::editor
 
     const string* CatalogDocument::findCellValue( int32 elementIndex, string_view column ) const
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
+        if ( _parsed.hasElement( elementIndex ) == false )
             return nullptr;
         const CatalogXMLElement& element        = _parsed.getElement( elementIndex );
         const optional<uint32>   attributeIndex = element.findAttribute( column );
@@ -152,8 +151,7 @@ namespace sw::editor
 
     const utf8* CatalogDocument::findInheritedValue( int32 elementIndex, string_view column ) const
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex || _parsed.getElement( elementIndex )._parent != _parsed.getRootIndex() )
+        if ( _parsed.isRowElement( elementIndex ) == false )
             return nullptr;
         return _inheritance.findInherited( _parsed.getElement( elementIndex ), column );
     }
@@ -167,8 +165,7 @@ namespace sw::editor
 
     bool CatalogDocument::canCreateVariant( int32 elementIndex ) const
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex || _parsed.getElement( elementIndex )._parent != _parsed.getRootIndex() )
+        if ( _parsed.isRowElement( elementIndex ) == false )
             return false;
         const CatalogXMLElement& row  = _parsed.getElement( elementIndex );
         const string*            pKey = _inheritance.findKeyAttribute( row._name );
@@ -200,6 +197,14 @@ namespace sw::editor
     void CatalogDocument::setError( const Error& error )
     {
         _error = toString( error );
+    }
+
+    bool CatalogDocument::validateElement( int32 elementIndex )
+    {
+        if ( _parsed.hasElement( elementIndex ) )
+            return true;
+        _error = "the document is not parsed";
+        return false;
     }
 
     void CatalogDocument::rebuildFromText()
@@ -273,12 +278,8 @@ namespace sw::editor
 
     bool CatalogDocument::setCell( int32 elementIndex, string_view column, string_view value )
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
-        {
-            _error = "the document is not parsed";
+        if ( validateElement( elementIndex ) == false )
             return false;
-        }
         // 부모와 같은 값은 적지 않는다 — 부모를 고치면 따라가야 할 칸이 굳는다. 열쇠와 `_base` 는 항목 자신의 칸이라 물려받지 않는다.
         const CatalogXMLElement& target     = _parsed.getElement( elementIndex );
         const string*            pKey       = _inheritance.findKeyAttribute( target._name );
@@ -291,8 +292,7 @@ namespace sw::editor
 
     bool CatalogDocument::canRevertToInherited( int32 elementIndex, string_view column ) const
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex || _parsed.getElement( elementIndex )._parent != _parsed.getRootIndex() )
+        if ( _parsed.isRowElement( elementIndex ) == false )
             return false;
         const CatalogXMLElement& row        = _parsed.getElement( elementIndex );
         const string*            pKey       = _inheritance.findKeyAttribute( row._name );
@@ -302,12 +302,8 @@ namespace sw::editor
 
     bool CatalogDocument::unsetCell( int32 elementIndex, string_view column )
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
-        {
-            _error = "the document is not parsed";
+        if ( validateElement( elementIndex ) == false )
             return false;
-        }
         return applyEdit( CatalogXMLText::removeAttribute( _text, _parsed.getElement( elementIndex ), column ) );
     }
 
@@ -344,35 +340,23 @@ namespace sw::editor
 
     bool CatalogDocument::addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || parentIndex < 0 || static_cast<size_t>( parentIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
-        {
-            _error = "the document is not parsed";
+        if ( validateElement( parentIndex ) == false )
             return false;
-        }
         return applyEdit( CatalogXMLText::appendChildElement( _text, _parsed.getElement( parentIndex ), _parsed.getElements(), name, listAttribute ) );
     }
 
     bool CatalogDocument::removeRow( int32 elementIndex )
     {
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
-        {
-            _error = "the document is not parsed";
+        if ( validateElement( elementIndex ) == false )
             return false;
-        }
         return applyEdit( CatalogXMLText::removeElement( _text, _parsed.getElement( elementIndex ) ) );
     }
 
     bool CatalogDocument::duplicateRow( int32 elementIndex )
     {
-        using Internal                  = CatalogDocumentInternal;
-        const bool bInvalidElementIndex = _parsed.isParsed() == false || elementIndex < 0 || static_cast<size_t>( elementIndex ) >= _parsed.getElements().size();
-        if ( bInvalidElementIndex )
-        {
-            _error = "the document is not parsed";
+        using Internal = CatalogDocumentInternal;
+        if ( validateElement( elementIndex ) == false )
             return false;
-        }
         const CatalogXMLElement& original = _parsed.getElement( elementIndex );
         const Group*             pGroup   = Internal::findGroup( _listGroup, original._name );
         if ( pGroup == nullptr || original._parent != _parsed.getRootIndex() )
