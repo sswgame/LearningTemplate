@@ -2,6 +2,8 @@
 
 #include "Engine/Renderer/Frame/Resource/PathTextureSet.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -94,11 +96,6 @@ namespace sw
 
     const PathTextureSet::Entry* PathTextureSet::findEntry( const hashed_string& path ) const
     {
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._path == path )
-                return &entry;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Entry::_path>( _listEntry, path );
     }
 } // namespace sw

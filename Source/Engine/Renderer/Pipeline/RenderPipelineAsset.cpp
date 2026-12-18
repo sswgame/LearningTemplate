@@ -73,12 +73,7 @@ namespace sw
 
     bool RenderPipelineAsset::hasFramePass( RenderPassKind type ) const
     {
-        for ( const RenderGraphPassDesc& pass : _desc._listFramePass )
-        {
-            if ( pass._type == type )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&RenderGraphPassDesc::_type>( _desc._listFramePass, type );
     }
 
     bool RenderPipelineAsset::hasPass( RenderPassKind type ) const
@@ -326,12 +321,7 @@ namespace sw
         {
             static const RenderPassAttachment* findAttachment( const RenderPipelineDesc& desc, const hashed_string& name )
             {
-                for ( const RenderPassAttachment& attachment : desc._listAttachment )
-                {
-                    if ( attachment._name == name )
-                        return &attachment;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&RenderPassAttachment::_name>( desc._listAttachment, name );
             }
 
             static bool isDepthAttachment( const RenderPassAttachment* pAttachment )
@@ -422,14 +412,7 @@ namespace sw
             static uint32 validateShadingModel( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 const auto hasPassType = [&desc]( RenderPassKind type )
-                {
-                    for ( const RenderGraphPassDesc& pass : desc._listPass )
-                    {
-                        if ( pass._type == type )
-                            return true;
-                    }
-                    return false;
-                };
+                { return VectorUtil::containsBy<&RenderGraphPassDesc::_type>( desc._listPass, type ); };
                 const bool bForward            = desc._shadingModel == RenderPipelineShadingModel::Forward;
                 const bool bDeferred           = desc._shadingModel == RenderPipelineShadingModel::Deferred;
                 const bool bHasGBuffer         = hasPassType( RenderPassKind::GBuffer );
@@ -513,12 +496,8 @@ namespace sw
                 const bool                bComputePass = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
                 if ( info.isViewPass() == false || bComputePass )
                     return false;
-                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
-                {
-                    if ( output._historyResource.empty() == false )
-                        return false;
-                }
-                return true;
+                return VectorUtil::allOf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                { return output._historyResource.empty(); } );
             }
 
             /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
@@ -731,12 +710,7 @@ namespace sw
 
             static const RenderGraphResourceDesc* findResource( const RenderPipelineDesc& desc, const hashed_string& name )
             {
-                for ( const RenderGraphResourceDesc& resource : desc._listResource )
-                {
-                    if ( resource._name == name )
-                        return &resource;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&RenderGraphResourceDesc::_name>( desc._listResource, name );
             }
 
             /**

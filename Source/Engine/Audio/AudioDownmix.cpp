@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioDownmix.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
@@ -38,12 +39,7 @@ namespace sw
             /** @brief 스피커의 계수를 찾습니다. 표에 없으면 nullptr 입니다. */
             static const SpeakerGain* findSpeakerGain( uint32 speakerBit )
             {
-                for ( const SpeakerGain& gain : kArrSpeakerGain )
-                {
-                    if ( gain._speakerBit == speakerBit )
-                        return &gain;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&SpeakerGain::_speakerBit>( kArrSpeakerGain, speakerBit );
             }
         };
     } // namespace

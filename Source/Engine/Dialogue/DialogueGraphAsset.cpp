@@ -261,12 +261,8 @@ namespace sw
 
     const DialogueAssetNode* DialogueGraphAsset::findStartNode() const
     {
-        for ( const DialogueAssetNode& node : _listNode )
-        {
-            if ( node._type == DialogueAssetNodeKind::Start )
-                return &node;
-        }
-        return nullptr; // 읽기 검증이 Start 하나를 보장한다 — 편집 중인 그래프는 없을 수 있다
+        // 읽기 검증이 Start 하나를 보장한다 — 편집 중인 그래프는 없을 수 있다
+        return VectorUtil::findBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeKind::Start );
     }
 
     const DialogueAssetNode* DialogueGraphAsset::findNode( uint32 nodeID ) const

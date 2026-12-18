@@ -100,12 +100,7 @@ namespace sw
 
     const OutfitAtlasRect* OutfitAtlasHooks::findRect( const hashed_string& part ) const
     {
-        for ( const OutfitAtlasRect& rect : _listRect )
-        {
-            if ( rect._part == part )
-                return &rect;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&OutfitAtlasRect::_part>( _listRect, part );
     }
 
     hashed_string OutfitAtlasHooks::getMaterialGroup( const MeshMergeSource& source ) const

@@ -2,6 +2,7 @@
 
 #include "Engine/Content/AssetPath.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -69,12 +70,7 @@ namespace sw
 
     const DomainTable::Entry* DomainTable::find( string_view name ) const
     {
-        for ( const DomainTable::Entry& entry : _listEntry )
-        {
-            if ( entry._name == name )
-                return &entry;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&DomainTable::Entry::_name>( _listEntry, name );
     }
 
     vector<const DomainTable::Entry*> DomainTable::listByPriority() const

@@ -316,12 +316,7 @@ namespace sw
 
     MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name )
     {
-        for ( ValueOverride& valueOverride : _listValueOverride )
-        {
-            if ( valueOverride._name == name )
-                return &valueOverride;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
     }
 
     void MaterialInstance::assignFloats( hashed_string name, ValueKind kind, const float32* pValue, uint32 count )
@@ -683,17 +678,11 @@ namespace sw
 
     bool MaterialInstance::isParameterOverridden( hashed_string name ) const
     {
-        for ( const ValueOverride& valueOverride : _listValueOverride )
-        {
-            if ( valueOverride._name == name )
-                return true;
-        }
-        for ( const TextureOverride& texture : _listTextureOverride )
-        {
-            if ( texture._name == name && texture._assetPath.empty() == false )
-                return true;
-        }
-        return VectorUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
+        if ( VectorUtil::containsBy<&ValueOverride::_name>( _listValueOverride, name ) )
+            return true;
+        const bool bTextureSet = VectorUtil::containsIf( _listTextureOverride, [&name]( const TextureOverride& texture )
+        { return texture._name == name && texture._assetPath.empty() == false; } );
+        return bTextureSet || VectorUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
         { return entry.first == name; } );
     }
 

@@ -29,11 +29,9 @@ namespace sw
 
     PostProcessMaterialManager::Entry* PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._path == path )
-                return &entry;
-        }
+        Entry* pFound = VectorUtil::findBy<&Entry::_path>( _listEntry, path );
+        if ( pFound != nullptr )
+            return pFound;
         if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();

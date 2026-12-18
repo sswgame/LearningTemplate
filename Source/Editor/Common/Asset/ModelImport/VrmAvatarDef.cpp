@@ -860,12 +860,7 @@ namespace sw::editor
 
             static const VrmExpression* findExpression( const VrmAvatarDef& def, string_view name )
             {
-                for ( const VrmExpression& expression : def._listExpression )
-                {
-                    if ( expression._name == name )
-                        return &expression;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&VrmExpression::_name>( def._listExpression, name );
             }
 
             static void writePose( const XMLNode& entry, string_view name, const VrmExpression* pExpression )

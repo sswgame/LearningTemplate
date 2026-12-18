@@ -444,12 +444,7 @@ namespace sw
 
     const PoseModifierComponent::SkeletalMeshBinding* PoseModifierComponent::findUnitBinding( const hashed_string& skeletalMeshName ) const
     {
-        for ( const SkeletalMeshBinding& binding : _listUnitBinding )
-        {
-            if ( binding._name == skeletalMeshName )
-                return &binding;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SkeletalMeshBinding::_name>( _listUnitBinding, skeletalMeshName );
     }
 
     SkeletalMeshComponent* PoseModifierComponent::findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const

@@ -35,11 +35,9 @@ namespace sw
 
     RenderViewScheduler::Entry& RenderViewScheduler::getOrCreateEntry( uint64 viewID )
     {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._viewID == viewID )
-                return entry;
-        }
+        Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _listEntry, viewID );
+        if ( pFound != nullptr )
+            return *pFound;
         Entry entry;
         entry._viewID = viewID;
         _listEntry.push_back( entry );

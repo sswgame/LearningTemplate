@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/Packet/RenderPacketScenePreviews.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
@@ -39,11 +40,9 @@ namespace sw
 
     RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( SceneKey sceneKey )
     {
-        for ( ScenePreviewEntry& entry : _listEntry )
-        {
-            if ( entry._sceneKey == sceneKey )
-                return entry;
-        }
+        ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _listEntry, sceneKey );
+        if ( pFound != nullptr )
+            return *pFound;
         ScenePreviewEntry created;
         created._collector = make_unique<RenderPacketSceneCollector>();
         created._collector->initialize( *_pDevice );

@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioSnapshotMixer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -234,11 +235,9 @@ namespace sw
 
     AudioSnapshotMixer::SnapshotState* AudioSnapshotMixer::getOrCreateSnapshot( const AudioMixer& mixer, const hashed_string& name )
     {
-        for ( SnapshotState& snapshot : _listSnapshot )
-        {
-            if ( snapshot._name == name )
-                return &snapshot;
-        }
+        SnapshotState* pFound = VectorUtil::findBy<&SnapshotState::_name>( _listSnapshot, name );
+        if ( pFound != nullptr )
+            return pFound;
         const AudioSnapshotDef* pDesc = mixer.getDesc().findSnapshot( name );
         if ( pDesc == nullptr )
         {
@@ -254,11 +253,9 @@ namespace sw
 
     AudioSnapshotMixer::BusUserState& AudioSnapshotMixer::getOrCreateBusUserState( const hashed_string& bus )
     {
-        for ( BusUserState& state : _listBusUserState )
-        {
-            if ( state._bus == bus )
-                return state;
-        }
+        BusUserState* pFound = VectorUtil::findBy<&BusUserState::_bus>( _listBusUserState, bus );
+        if ( pFound != nullptr )
+            return *pFound;
         BusUserState state;
         state._bus = bus;
         _listBusUserState.push_back( state );
