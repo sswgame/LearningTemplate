@@ -373,21 +373,21 @@ namespace sw
         _launch.addGameHostSubsystem( _pWindow, {} );
         // 사용자 설정의 화면 적용.
         _launch.addDelegateHostSubsystem(
-            "UserSettings", {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            "UserSettings", {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             _userSettingsHost.initialize( _launch.getEngine().getEngineRenderer(), _pWindow );
             return true;
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         { _userSettingsHost.shutdown(); } ) );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            "RuntimeUIHooks", {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             _uiPlatformBinding.install( _pWindow, _hostKind );
             return true;
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         { _uiPlatformBinding.remove(); } ) );
         _launch.addDevConsoleHostSubsystem( _hostKind );
         if ( _launch.startHostSubsystems() == false )

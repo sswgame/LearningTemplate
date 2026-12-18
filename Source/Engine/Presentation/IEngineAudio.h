@@ -16,7 +16,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 이 창구를 든 서브시스템(`AudioSubsystem`)의 이름입니다 — 서버도 짓는 높은 층(`ModuleUnloadStageSubsystem`)이 오디오 헤더 없이 종료 순서를 적는다.
+         * @brief 이 창구를 든 서브시스템(`AudioSubsystem`)의 이름입니다 — 서버도 짓는 높은 층(`ModuleLoadStageSubsystem::kUnloadStageName` 짝)이 오디오 헤더 없이 종료 순서를 적는다.
          * @details 오디오가 높은 층 이름을 적으면 층을 거스른다(Audio 6 층 → Module 8 층). 서버는 오디오를 짓지 않아 이 이름의 서브시스템이 없고, 역방향 의존은 없는 이름을 건너뛴다.
          */
         static constexpr const utf8* kOwnerSubsystemName = "Audio";
