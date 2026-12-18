@@ -16,6 +16,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     // 시나리오를 띄우는 쪽과 실행기가 나누는 글의 정본이다. 명령줄 철자(`-scenario` · `-unattended` …)는
@@ -140,16 +142,25 @@ namespace sw
      * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 부하 검증이 같은 줄로 App · 온라인 봇 · 루프백 클러스터를 돌린다.
      * @details 엔진이 쓰는 값은 `_duration` 뿐이다 — 시나리오가 시작한 프레임에 그 시간만큼 프레임 측정 창(`gv_profileSeconds`)을 연다. 나머지는 부하 실행기가
      *          명령줄로 옮긴다(메시 수 → `-gv_stressTestMeshes`, 회선 → `-gv_netEmulation*`). 형식을 한 곳에서 검사하려고 엔진도 읽는다.
+     *          받는 속성 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 `AutomationStepParams` 와 같은 읽기).
      */
-    struct AutomationLoad
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationLoad
     {
-        string   _network{};          ///< 회선 프리셋 이름(`NetEmulationPresetTable` 의 `_name`), 비면 흉내 없음
-        Duration _duration{};         ///< 측정 창(`duration`, 워밍업 60 프레임 뒤). 0 보다 커야 한다
-        Duration _rampUp{};           ///< 클라이언트를 이 시간에 걸쳐 늘린다(`rampUp`, 봇 · 클러스터)
-        uint32   _clientCount{ 0 };   ///< 동시 클라이언트 수(봇 · 클러스터). App 하나는 0
-        uint32   _meshCount{ 0 };     ///< 벤치 메시 수(`-gv_stressTestMeshes`), 0 이면 건드리지 않는다
-        uint32   _moverCount{ 0 };    ///< 메시마다 틱에서 움직이는 컴포넌트 수(`-gv_stressTestTickMovers`) — 틱 오브젝트 수 = 메시 × 이 값
-        bool     _bDeclared{ false }; ///< 시나리오에 `<Load>` 가 있으면 true 입니다
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Network emulation preset name (NetEmulationPresetTable); empty means no emulation" )
+        string _network{};
+        PROPERTY( Required, Min = 0, Units = s, Tooltip = "Measurement window after the 60-frame warm-up; must be more than zero" )
+        Duration _duration{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Clients are added over this time (bots and clusters)" )
+        Duration _rampUp{};
+        PROPERTY( Name = "clients", Tooltip = "Concurrent clients (bots and clusters); 0 for one App" )
+        uint32 _clientCount{ 0 };
+        PROPERTY( Name = "meshes", Tooltip = "Bench mesh count (-gv_stressTestMeshes); 0 leaves it alone" )
+        uint32 _meshCount{ 0 };
+        PROPERTY( Name = "movers", Tooltip = "Components each mesh moves in tick (-gv_stressTestTickMovers)" )
+        uint32 _moverCount{ 0 };
     };
 } // namespace sw
 
@@ -167,7 +178,7 @@ namespace sw
         vector<AutomationAttribute>     _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
         vector<AutomationAttribute>     _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
         vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
-        AutomationLoad                  _load{};               ///< 부하 선언(`<Load>`). 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
+        optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
         /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 테스트(`AppScenarioTest`)가 인자를 고른다. `engine/automation/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
         bool _bRequiresEditor{ false };
         /**

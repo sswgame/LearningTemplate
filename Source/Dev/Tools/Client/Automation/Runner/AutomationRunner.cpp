@@ -579,7 +579,7 @@ namespace sw
             if ( bScenarioClockRuns )
                 ++_run._frameIndex;
             // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
-            const bool bLoad                = _scenario.getTestParams()._load._bDeclared;
+            const bool bLoad                = _scenario.getTestParams()._load.has_value();
             const bool bFrameTimeoutReached = isActive() && _run._exitDeadline.has_value() == false && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
             if ( bFrameTimeoutReached )
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
@@ -603,9 +603,10 @@ namespace sw
 
     void AutomationRunner::startLoadWindow()
     {
-        const AutomationLoad& load = _scenario.getTestParams()._load;
-        if ( load._bDeclared == false )
+        const optional<AutomationLoad>& declared = _scenario.getTestParams()._load;
+        if ( declared.has_value() == false )
             return;
+        const AutomationLoad& load = *declared;
         // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
         // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
@@ -737,9 +738,9 @@ namespace sw
         // 더하지 않으면 정당하게 긴 대기(게임 상태를 기다리는 시나리오)가 부하 걸린 기계에서 "wall-clock limit" 으로만 졌다(프레임 시한의 "바깥 < 안쪽 대기 합" 과 같은 모양).
         Duration limit = scenario.getWallTimeout();
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
-        const AutomationLoad& load = scenario.getTestParams()._load;
-        if ( load._bDeclared )
-            limit += Duration::fromSeconds( MathUtil::ceil( load._duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+        const optional<AutomationLoad>& load = scenario.getTestParams()._load;
+        if ( load.has_value() )
+            limit += Duration::fromSeconds( MathUtil::ceil( load->_duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -1210,7 +1211,7 @@ namespace sw
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;
+        const bool bWallClockOrLoad = FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
         if ( bReadsState == false || bWallClockOrLoad )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();

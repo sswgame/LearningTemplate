@@ -131,6 +131,42 @@ namespace sw
         string _as{}; ///< 만들 사본 자리(`scratch/…`) — 아직 없는 자리라 글이다
     };
 
+    /** @brief `<AdvanceSimulation frames [render]>` 의 인자입니다. 고정 프레임 시간이 있는지는 읽는 쪽(`AutomationScenario`)이 본다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationAdvanceSimulationParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1, Tooltip = "Simulation frames to advance" )
+        uint32 _frames{ 1 };
+        PROPERTY( Name = "render", Tooltip = "true draws every frame; by default only the last few frames are drawn" )
+        bool _bRender{ false };
+    };
+
+    /** @brief `<AllowLog id reason>` 의 인자입니다. 빈 글 · 와일드카드는 읽는 쪽이 거절한다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationAllowLogParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Log id this scenario may emit" )
+        string _id{};
+        PROPERTY( Required, Tooltip = "Why the log is allowed here" )
+        string _reason{};
+    };
+
+    /** @brief `<Launch variable value>` 의 인자입니다. `gv_` 앞머리 · 공백 없는 값 · 중복은 읽는 쪽이 본다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationLaunchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _variable{};
+        PROPERTY( Required )
+        string _value{};
+    };
+
     /** @brief `LoadScene` 의 인자입니다. */
     REFLECT()
     struct SW_DEV_ENGINE_API AutomationLoadSceneParams
