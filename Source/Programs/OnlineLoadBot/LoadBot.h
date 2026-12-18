@@ -185,10 +185,7 @@ namespace sw
             (void)client.template call<TMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<TMethod>, &LoadBot::onKitReply<typename TMethod::Reply>, this ) );
         }
 
-        // 응답 처리기 — 키트마다 하나(지연 · 오류만 본다)
-        void onDirectoryStatus( const OnlineResult<ServerDirectoryStatus>& result );
-        void onDirectoryAssignment( const OnlineResult<ServerAssignment>& result );
-        void onFriendAccepted( const OnlineResult<SocialLinkReply>& reply );
+        /** @brief 길드 만들기 응답입니다. 이미 든 길드(`AlreadyInGuild`)는 성공으로 센다 — 그 밖의 키트 응답은 `onKitReply` 가 받는다. */
         void onGuildCreated( const OnlineResult<GuildInfoReply>& result );
 
     private:

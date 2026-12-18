@@ -40,6 +40,8 @@
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
+#include "sw/config/ProcessExitCodes.gen.h"
+
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
@@ -173,15 +175,14 @@ namespace sw
                 } );
             }
 
-            /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드는 `LoadBotModuleEntry` 의 것입니다. */
-            [[nodiscard]] static int32 run( int32 argc, utf8* argv[] )
+            /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 에 적었다. */
+            [[nodiscard]] static ProcessExitCode run( int32 argc, utf8* argv[] )
             {
-                using Exit                                             = LoadBotModuleEntry;
                 const expected<LoadBotParams, string> readParamsResult = readParams( argc, argv );
                 if ( readParamsResult.has_value() == false )
                 {
                     logLines( LogLevel::Error, readParamsResult.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 const LoadBotParams& params       = *readParamsResult;
                 const bool           bLocalServer = params._localServerPort >= 0;
@@ -191,7 +192,7 @@ namespace sw
                 if ( loaded.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", loaded.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 const LoadBotScenario& scenario = *loadedScenario;
 
@@ -208,7 +209,7 @@ namespace sw
                     if ( configRead != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", params._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
-                        return Exit::kExitUsage;
+                        return ProcessExitCode::UsageError;
                     }
                     if ( params._storeConfigPath.empty() == false )
                     {
@@ -217,7 +218,7 @@ namespace sw
                         if ( storeRead != ReadResult::Read )
                         {
                             SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", params._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
-                            return Exit::kExitUsage;
+                            return ProcessExitCode::UsageError;
                         }
                         serverSettings._pStoreConfig = &storeConfig;
                     }
@@ -232,7 +233,7 @@ namespace sw
                     if ( started.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#", started.error() );
-                        return Exit::kExitUsage;
+                        return ProcessExitCode::UsageError;
                     }
                     // 포트 0 이면 OS 가 고른 포트다 — 받은 포트로 붙는다.
                     runnerSettings._serverAddress = NetAddress::makeLoopback( localServer.getListenPort() );
@@ -240,13 +241,13 @@ namespace sw
                 else if ( NetAddress::parse( params._serverAddress, OnlineProtocolConstant::kDefaultPort, runnerSettings._serverAddress ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadServer", "OnlineLoadBot: cannot read server address '%#'", params._serverAddress );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
 
                 if ( params._gameAddress.empty() == false && NetAddress::parse( params._gameAddress, 0, runnerSettings._gameAddress ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadGame", "OnlineLoadBot: cannot read game address '%#' (--game=<ip:port>)", params._gameAddress );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
 
                 unique_ptr<ITLSContext> tlsContext;
@@ -256,7 +257,7 @@ namespace sw
                     if ( created.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %#", created.error() );
-                        return Exit::kExitUsage;
+                        return ProcessExitCode::UsageError;
                     }
                     tlsContext                  = std::move( *created );
                     runnerSettings._pTLSContext = tlsContext.get();
@@ -269,7 +270,7 @@ namespace sw
                 if ( runnerStarted.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", runnerStarted.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 SW_LOG_INFO_ID( "OnlineLoadBot.OnlineLoadBotScenarioBotsAgainst", "OnlineLoadBot: scenario '%#' with %# bots against %#", scenario._name, scenario._botCount, runnerSettings._serverAddress.toString() );
 
@@ -309,19 +310,19 @@ namespace sw
                 localServer.shutdown();
 
                 if ( bReportFailed )
-                    return Exit::kExitReport;
+                    return ProcessExitCode::ReportWriteFailed;
                 if ( bLedgerFailed )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.LedgerNotBalanced", "OnlineLoadBot: the ledger is not balanced after the run (held != issued - burned for %# assets) - currency was created or lost",
                                      metrics.getServerStats()._mismatchedAssetCount );
-                    return Exit::kExitLedger;
+                    return ProcessExitCode::LedgerUnbalanced;
                 }
                 const int64 completedCount = metrics.getTotalCompletedCount();
                 const int64 errorCount     = metrics.getTotalErrorCount();
                 const bool  bTooManyErrors = completedCount == 0 || errorCount * kPercentScale > completedCount * params._maxErrorPercent;
                 if ( bTooManyErrors )
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotErrorsCompletedActions", "OnlineLoadBot: %# errors in %# completed actions - over the limit of %# percent", errorCount, completedCount, params._maxErrorPercent );
-                return bTooManyErrors ? Exit::kExitErrorRate : Exit::kExitOk;
+                return bTooManyErrors ? ProcessExitCode::Failed : ProcessExitCode::Passed;
             }
         };
     } // namespace
@@ -330,5 +331,5 @@ namespace sw
 extern "C" SW_MODULE_API int32 swRunOnlineLoadBot( int32 argc, utf8** argv )
 {
     static_assert( std::is_same_v<decltype( &swRunOnlineLoadBot ), sw::PFN_RunOnlineLoadBot> );
-    return sw::LoadBotModuleEntryInternal::run( argc, argv );
+    return static_cast<int32>( sw::LoadBotModuleEntryInternal::run( argc, argv ) );
 }

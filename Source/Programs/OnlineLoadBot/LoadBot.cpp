@@ -490,7 +490,7 @@ namespace sw
         {
             case LoadBotAction::DirectoryStatus:
             {
-                (void)_directoryClient.call<ServerDirectoryMethod::GetStatus>( SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::GetStatus>, &LoadBot::onDirectoryStatus, this ) );
+                callKit<ServerDirectoryMethod::GetStatus>( _directoryClient, ServerDirectoryMethod::GetStatus::Request{} );
                 return true;
             }
             case LoadBotAction::DirectoryAssign:
@@ -498,7 +498,7 @@ namespace sw
                 ServerAssignmentRequest request;
                 request._kind   = step._text.empty() ? string( LoadBotInternal::kDefaultKind ) : step._text;
                 request._region = region;
-                (void)_directoryClient.call<ServerDirectoryMethod::AssignServer>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::AssignServer>, &LoadBot::onDirectoryAssignment, this ) );
+                callKit<ServerDirectoryMethod::AssignServer>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
                 return true;
             }
             case LoadBotAction::ChatJoin:
@@ -863,7 +863,7 @@ namespace sw
         for ( const SocialNotification& notification : _listSocialNotification )
         {
             if ( notification._kind == SocialNotificationKind::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
-                (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RespondFriend>, &LoadBot::onFriendAccepted, this ) );
+                (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialMethod::RespondFriend>{} );
         }
     }
 
@@ -924,25 +924,10 @@ namespace sw
             finishStep( "wait_match.timeout" );
     }
 
-    void LoadBot::onDirectoryStatus( const OnlineResult<ServerDirectoryStatus>& result )
-    {
-        finishWithResult( result._errorCode, 0 );
-    }
-
-    void LoadBot::onDirectoryAssignment( const OnlineResult<ServerAssignment>& result )
-    {
-        finishWithResult( result._errorCode, 0 );
-    }
-
     void LoadBot::onGuildCreated( const OnlineResult<GuildInfoReply>& result )
     {
         // 같은 씨앗으로 다시 돌리면(저장소가 남는 PostgreSQL) 게스트 계정이 같아 이미 길드에 있다 — 창고 단계가 그 길드를 쓴다
         const bool bAlreadyIn = result._errorCode == 0 && result._reply._result == SocialResult::AlreadyInGuild;
         finishWithResult( result._errorCode, bAlreadyIn ? uint8{ 0 } : static_cast<uint8>( result._reply._result ) );
-    }
-
-    void LoadBot::onFriendAccepted( const OnlineResult<SocialLinkReply>& reply )
-    {
-        (void)reply;
     }
 } // namespace sw
