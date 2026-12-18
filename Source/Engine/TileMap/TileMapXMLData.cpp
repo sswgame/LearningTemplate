@@ -49,7 +49,7 @@ namespace sw
             {
                 if ( isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
                     return false;
-                size_t textLayerCount{ 0 }; // 상수식이라 VectorUtil(std::invoke, C++20 부터 constexpr)을 쓰지 못한다
+                size_t textLayerCount{ 0 }; // 상수식이다. VectorUtil 함수는 constexpr 가 아니라 여기서 부르지 못한다
                 for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
                     if ( info._pXMLAttribute == nullptr )
