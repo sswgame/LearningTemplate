@@ -23,27 +23,8 @@ namespace sw
             /** @brief 명령 `hud` 의 낱말이라 섹션 이름으로 쓰지 않는 것입니다(켬 · 끔 철자는 `isReservedName` 이 불리언 표로 따로 막는다). */
             static constexpr const utf8* kArrReservedName[] = { "list", "corner", "opacity", "window" };
 
-            static bool isSeparator( utf8 character ) { return character == ' ' || character == ',' || character == '\t'; }
-
-            /** @brief @p text 의 @p inoutOffset 부터 다음 낱말을 읽습니다. 없으면 false 입니다. */
-            [[nodiscard]] static bool tryReadNextToken( string_view text, size_t& inoutOffset, string_view& outToken )
-            {
-                size_t begin = inoutOffset;
-                while ( begin < text.size() && isSeparator( text[begin] ) )
-                {
-                    ++begin;
-                }
-                if ( begin >= text.size() )
-                    return false;
-                size_t end = begin;
-                while ( end < text.size() && isSeparator( text[end] ) == false )
-                {
-                    ++end;
-                }
-                outToken    = text.substr( begin, end - begin );
-                inoutOffset = end;
-                return true;
-            }
+            /** @brief 섹션 상태 글(`hud a -b`)의 낱말 구분자입니다. 섹션 이름에는 올 수 없다. */
+            static constexpr string_view kSeparators = " ,\t";
 
             /** @brief 단어 @p token 이 @p name 의 것이면 true 이고, 켬과 끔을 @p outShown 에 씁니다. */
             static bool matchesToken( string_view token, string_view name, bool& outShown )
@@ -149,11 +130,7 @@ namespace sw
         if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
             return {};
         const string_view name          = pRegistration->_pName;
-        bool              bHasSeparator = name[0] == '-';
-        for ( const utf8 character : name )
-        {
-            bHasSeparator = bHasSeparator || DebugHUDRegistryInternal::isSeparator( character );
-        }
+        const bool        bHasSeparator = name[0] == '-' || name.find_first_of( DebugHUDRegistryInternal::kSeparators ) != string_view::npos;
         if ( bHasSeparator || isReservedName( name ) )
         {
             SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDSectionReserved", "Debug HUD section '%#' has a reserved name or a separator - the registration is ignored", pRegistration->_pName );
@@ -221,7 +198,7 @@ namespace sw
         bool        bShown = ( registration._flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
         size_t      offset = 0;
         string_view token{};
-        while ( DebugHUDRegistryInternal::tryReadNextToken( stateText, offset, token ) )
+        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistryInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
         {
             bool bTokenShown = false;
             if ( DebugHUDRegistryInternal::matchesToken( token, registration._pName, bTokenShown ) )
@@ -235,7 +212,7 @@ namespace sw
         string      result;
         size_t      offset = 0;
         string_view token{};
-        while ( DebugHUDRegistryInternal::tryReadNextToken( stateText, offset, token ) )
+        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistryInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
         {
             bool bTokenShown = false;
             if ( DebugHUDRegistryInternal::matchesToken( token, name, bTokenShown ) )

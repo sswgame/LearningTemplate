@@ -22,6 +22,7 @@
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -54,7 +55,7 @@ namespace sw
             /** @brief `contacts` — 대상(`debug.target`)이 낀 최근 시작 · 끝, 대상을 정하지 않았으면 전부. */
             static void writeContacts( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -157,7 +158,7 @@ namespace sw
             /** @brief `movement` — 대상의 3D 컨트롤러, 없으면 2D 컨트롤러(같은 의미의 줄). */
             static void writeMovement( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );

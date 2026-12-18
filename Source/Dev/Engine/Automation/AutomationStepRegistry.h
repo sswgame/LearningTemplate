@@ -95,94 +95,39 @@ namespace sw
         bool _bImageComparison{ false };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
-        [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const
-        {
-            AutomationStepDesc params = *this;
-            params._pPrepare          = pPrepare;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const { return withField( &AutomationStepDesc::_pPrepare, pPrepare ); }
         /** @brief 씬 틱 뒤 차례에 지금 돌릴지 묻습니다(`AutomationStepRegistration::_pHold`). */
-        [[nodiscard]] constexpr AutomationStepDesc withHold( AutomationStepHoldFunction pHold ) const
-        {
-            AutomationStepDesc params = *this;
-            params._pHold             = pHold;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withHold( AutomationStepHoldFunction pHold ) const { return withField( &AutomationStepDesc::_pHold, pHold ); }
         /** @brief 그 프레임의 입력 재생 전에 돕니다(`AutomationStepRegistration::_bBeforeInput`). */
-        [[nodiscard]] constexpr AutomationStepDesc withBeforeInput() const
-        {
-            AutomationStepDesc params = *this;
-            params._bBeforeInput      = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withBeforeInput() const { return withField( &AutomationStepDesc::_bBeforeInput, true ); }
         /** @brief 데스크톱 전역 상태를 읽거나 씁니다(`AutomationStepRegistration::_bUsesDesktop`). */
-        [[nodiscard]] constexpr AutomationStepDesc withDesktop() const
-        {
-            AutomationStepDesc params = *this;
-            params._bUsesDesktop      = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withDesktop() const { return withField( &AutomationStepDesc::_bUsesDesktop, true ); }
         /** @brief 단계 하나가 시나리오 벽시계 상한에 @p wallBudget 을 더합니다(`AutomationStepRegistration::_wallBudget`). */
-        [[nodiscard]] constexpr AutomationStepDesc withWallBudget( Duration wallBudget ) const
-        {
-            AutomationStepDesc params = *this;
-            params._wallBudget        = wallBudget;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withWallBudget( Duration wallBudget ) const { return withField( &AutomationStepDesc::_wallBudget, wallBudget ); }
         /** @brief 렌더 정착을 기다리는지 묻는 함수입니다(`AutomationStepRegistration::_pNeedsRenderStable`). */
-        [[nodiscard]] constexpr AutomationStepDesc withRenderStableWait( AutomationStepRenderStableFunction pNeedsRenderStable ) const
-        {
-            AutomationStepDesc params  = *this;
-            params._pNeedsRenderStable = pNeedsRenderStable;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withRenderStableWait( AutomationStepRenderStableFunction pNeedsRenderStable ) const { return withField( &AutomationStepDesc::_pNeedsRenderStable, pNeedsRenderStable ); }
         /** @brief 나올 로그 id 를 선언합니다(`AutomationStepRegistration::_pDeclaredLog`). */
-        [[nodiscard]] constexpr AutomationStepDesc withLogDeclaration( AutomationStepLogFunction pDeclaredLog ) const
-        {
-            AutomationStepDesc params = *this;
-            params._pDeclaredLog      = pDeclaredLog;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withLogDeclaration( AutomationStepLogFunction pDeclaredLog ) const { return withField( &AutomationStepDesc::_pDeclaredLog, pDeclaredLog ); }
         /** @brief 속성 하나가 다른 등록 표의 이름입니다(`AutomationStepRegistration::_reference`). */
-        [[nodiscard]] constexpr AutomationStepDesc withReference( AutomationStepReference reference ) const
-        {
-            AutomationStepDesc params = *this;
-            params._reference         = reference;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withReference( AutomationStepReference reference ) const { return withField( &AutomationStepDesc::_reference, reference ); }
         /** @brief `hold` 속성이 누르고 있는 프레임 수입니다(`AutomationStepRegistration::_bPressDuration`). */
-        [[nodiscard]] constexpr AutomationStepDesc withPressDuration() const
-        {
-            AutomationStepDesc params = *this;
-            params._bPressDuration    = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withPressDuration() const { return withField( &AutomationStepDesc::_bPressDuration, true ); }
         /** @brief 시나리오를 통과로 끝냅니다(`AutomationStepRegistration::_bEndsWithPass`). */
-        [[nodiscard]] constexpr AutomationStepDesc withPassEnd() const
-        {
-            AutomationStepDesc params = *this;
-            params._bEndsWithPass     = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withPassEnd() const { return withField( &AutomationStepDesc::_bEndsWithPass, true ); }
         /** @brief 앞 프레임들의 값을 읽습니다(`AutomationStepRegistration::_bReadsFrameHistory`). */
-        [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const
-        {
-            AutomationStepDesc params  = *this;
-            params._bReadsFrameHistory = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const { return withField( &AutomationStepDesc::_bReadsFrameHistory, true ); }
         /** @brief `file` 속성에 사진을 씁니다(`AutomationStepRegistration::_bWritesImage`). */
-        [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const
-        {
-            AutomationStepDesc params = *this;
-            params._bWritesImage      = true;
-            return params;
-        }
+        [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
-        [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const
+        [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const { return withField( &AutomationStepDesc::_bImageComparison, true ); }
+
+    private:
+        /** @brief 칸 하나만 바꾼 사본입니다. 잇는 함수들의 몸통입니다. */
+        template <typename T>
+        [[nodiscard]] constexpr AutomationStepDesc withField( T AutomationStepDesc::* pField, T value ) const
         {
             AutomationStepDesc params = *this;
-            params._bImageComparison  = true;
+            params.*pField            = value;
             return params;
         }
     };
@@ -203,12 +148,6 @@ namespace sw
          */
         AutomationReadSource _source;
 
-        /** @brief `SW_AUTOMATION_STEP` 의 몸통입니다. */
-        [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepDesc& params,
-                                                              AutomationReadSource source )
-        {
-            return AutomationStepRegistration{ params, pKind, pRun, pValidate, source };
-        }
         /** @brief @p step 이 렌더 정착을 기다리면 true 입니다(`_pNeedsRenderStable`). */
         [[nodiscard]] bool needsRenderStable( const AutomationStep& step ) const { return _pNeedsRenderStable != nullptr && _pNeedsRenderStable( step ); }
 
@@ -281,16 +220,12 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
         SW_DEV_ENGINE_API static RegistrationList<const AutomationBlocker>& getEntries();
 
-        /** @brief 시작을 미루는 조건(`Start` · `Clock`) 중 하나라도 진행 중이면 true 입니다. */
-        SW_DEV_ENGINE_API static bool isStartBlocked();
-        /** @brief 지금 화면 캡처를 미루는 조건(`Capture` · `Start` · `Clock`)의 첫 진행 중인 것입니다. */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findCaptureBlocker();
-        /** @brief 지금 시계를 잡고 있는 조건(`Clock`)의 첫 진행 중인 것입니다. */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findClockHolder();
-        /** @brief 지금 시나리오 끝(`<Pass/>`)을 미루는 조건(`Finish` 만)의 첫 진행 중인 것입니다. */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findFinishBlocker();
-        /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findStabilityCondition();
+        /**
+         * @brief @p scope 를 미루는 조건 가운데 지금 진행 중인 첫 조건입니다. 해당 없음 · 준비됨은 막지 않는다.
+         * @details `Start` · `Capture` · `Clock` 은 그 범위 이상(넓은 범위가 좁은 범위를 포함)을 보고 — 시작은 `Start` · `Clock`, 캡처는 `Capture` · `Start` · `Clock` —
+         *          `Finish`(`<Pass/>`) · `RenderStable`(사진 앞 렌더 정착)은 같은 범위만 본다.
+         */
+        SW_DEV_ENGINE_API static AutomationWaitingCondition findWaiting( AutomationBlockScope scope );
         /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
         SW_DEV_ENGINE_API static string describeActiveBlockers();
         /**
@@ -326,12 +261,12 @@ namespace sw
  *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
-#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, desc, source )                                                                                                                    \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                               \
-    static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, desc, ::sw::AutomationReadSource::source ); \
-    static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                         \
-    {                                                                                                                                                                                     \
-        &sw_automationStep_##id                                                                                                                                                           \
+#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, desc, source )                                                                           \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                      \
+    static const ::sw::AutomationStepRegistration sw_automationStep_##id{ desc, "" pKind, pRun, pValidate, ::sw::AutomationReadSource::source }; \
+    static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                \
+    {                                                                                                                                            \
+        &sw_automationStep_##id                                                                                                                  \
     }
 
 /**

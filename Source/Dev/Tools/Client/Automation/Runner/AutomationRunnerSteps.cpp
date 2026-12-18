@@ -624,13 +624,13 @@ namespace sw
         }
 
         /**
-         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findFinishBlocker`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
+         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findWaiting( Finish )`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
          *        미룬 `<ExpectImage>` 는 그 뒤 `runPass` 가 판정한다. 상한을 넘기면 실패로 적고 끝낸다.
          */
         static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                       runner   = asRunner( context );
-            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findFinishBlocker()._pName;
+            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findWaiting( AutomationBlockScope::Finish )._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
             waitingFor.assignFormatTruncated( "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
             const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
@@ -714,7 +714,7 @@ namespace sw
         }
 
         /**
-         * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findStabilityCondition`:
+         * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findWaiting( Capture )`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findWaiting( RenderStable )`:
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
@@ -737,14 +737,14 @@ namespace sw
                 pManager->getPrimitiveRegistry().finishTimedAssetWaits();
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( pManager );
-            const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
             if ( bNothingPending && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
             const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
-            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
+            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findWaiting( AutomationBlockScope::RenderStable );
             const bool                       bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
             if ( bStable )
             {
@@ -825,7 +825,7 @@ namespace sw
                 run._stableHoldFrame = run._holdFrameCount;
                 return runner.holdUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
             }
-            const AutomationWaitingCondition cover = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition cover = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
             // 에셋 일 · 뒤 프레임은 세지 않는다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로 기다린 프레임 수도 실행마다 같다.
             const bool bNone           = stability == AutomationScreenshotStability::None;

@@ -19,6 +19,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
@@ -34,7 +35,7 @@ namespace sw
 
             static void writeGimmick( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 const GimmickComponent* const  pCircuit = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<GimmickComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 if ( pCircuit == nullptr )
                 {

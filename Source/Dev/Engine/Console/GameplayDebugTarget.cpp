@@ -12,11 +12,6 @@
 namespace sw
 {
     // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`game::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
-    GameObjectManager* GameplayDebugTarget::findActiveObjectManager()
-    {
-        return engine::findActiveObjectManager();
-    }
-
     GameObjectHandle GameplayDebugTarget::getTarget()
     {
         const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
@@ -37,7 +32,7 @@ namespace sw
 
     string GameplayDebugTarget::getTargetName()
     {
-        const GameObjectManager* const pManager = findActiveObjectManager();
+        const GameObjectManager* const pManager = engine::findActiveObjectManager();
         const GameObject* const        pTarget  = pManager != nullptr ? findTargetObject( *pManager ) : nullptr;
         return pTarget != nullptr ? string( pTarget->getName().c_str() ) : string{};
     }

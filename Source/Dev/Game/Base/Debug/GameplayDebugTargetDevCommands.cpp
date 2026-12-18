@@ -21,7 +21,7 @@ namespace sw
             /** @brief `debug.target [이름|#id|clear]` — 인자가 없으면 지금 대상을 알린다. 저장은 핸들이다(이름은 고르는 입구일 뿐). */
             static DevCommandResult runTarget( const vector<string>& listArgument )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( listArgument.empty() == false && listArgument[0] == "clear" )
                 {
                     GameplayDebugTarget::setTarget( GameObjectHandle{} );

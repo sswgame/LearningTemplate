@@ -13,6 +13,7 @@
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
@@ -28,7 +29,7 @@ namespace sw
 
             static void writeSequence( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const       pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const       pManager = engine::findActiveObjectManager();
                 const SequencePlayerComponent* const pPlayer  = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<SequencePlayerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 if ( pPlayer == nullptr || pPlayer->getOwner() == nullptr )
                 {

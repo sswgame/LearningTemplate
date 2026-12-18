@@ -18,6 +18,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
@@ -39,7 +40,7 @@ namespace sw
 
             static void writeInteraction( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const   pManager    = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const   pManager    = engine::findActiveObjectManager();
                 const InteractorComponent* const pInteractor = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<InteractorComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 const GameObject* const          pOwner      = pInteractor != nullptr ? pInteractor->getOwner() : nullptr;
                 if ( pManager == nullptr )

@@ -14,6 +14,8 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
+
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -28,7 +30,7 @@ namespace sw
 
             static void writeAbility( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const      pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const      pManager = engine::findActiveObjectManager();
                 const AbilitySystemComponent* const pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 if ( pAbility == nullptr )
                 {

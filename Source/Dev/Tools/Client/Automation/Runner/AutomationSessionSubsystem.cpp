@@ -171,7 +171,7 @@ namespace sw
             return;
         Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::isStartBlocked() == false;
+        const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting() == false;
         if ( bReady )
             _recorder.start();
     }

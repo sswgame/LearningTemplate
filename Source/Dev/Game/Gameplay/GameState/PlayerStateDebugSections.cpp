@@ -39,7 +39,7 @@ namespace sw
             template <typename T>
             static const T* findDebugTarget( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager   = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager   = engine::findActiveObjectManager();
                 const T*                       pComponent = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<T>( writer.getSceneIterationKey(), *pManager ) : nullptr;
                 if ( pComponent == nullptr || pComponent->isOpen() == false )
                 {
@@ -66,7 +66,7 @@ namespace sw
                 const WalletComponent* const pWallet = findDebugTarget<WalletComponent>( writer );
                 if ( pWallet == nullptr )
                     return;
-                const GameStateComponent* const pWorld    = GameStateComponent::findOpen( GameplayDebugTarget::findActiveObjectManager() );
+                const GameStateComponent* const pWorld    = GameStateComponent::findOpen( engine::findActiveObjectManager() );
                 const InventoryComponent* const pBag      = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
                 const uint32                    maxLines  = GameplayDebugTarget::kMaxLines;
                 uint32                          lineCount = 0;

@@ -11,6 +11,8 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
+
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -25,7 +27,7 @@ namespace sw
             /** @brief `ability.apply <이펙트 id>` — `debug.target` 의 AbilitySystemComponent(없으면 첫 것)에 건다. 거부되면 까닭이 디버거 기록에 남는다. */
             static DevCommandResult runApply( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 AbilitySystemComponent* const  pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( key, *pManager ) : nullptr;
                 if ( pAbility == nullptr )
                     return DevCommandFailure::make( "ability.apply: no ability component in the active scene" );
@@ -49,7 +51,7 @@ namespace sw
             /** @brief `ability.activate <어빌리티 id>` — 같은 대상에 부여된 어빌리티를 발동 조건대로 발동한다. 시나리오가 어빌리티 도중의 상태(리플레이 키)를 만들 때 쓴다. */
             static DevCommandResult runActivate( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 AbilitySystemComponent* const  pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( key, *pManager ) : nullptr;
                 if ( pAbility == nullptr )
                     return DevCommandFailure::make( "ability.activate: no ability component in the active scene" );

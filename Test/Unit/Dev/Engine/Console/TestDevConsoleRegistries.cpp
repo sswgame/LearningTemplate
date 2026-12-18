@@ -276,11 +276,11 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
     SW_EXPECT_TRUE( relativePath.error()._reason.find( "relative/a.txt" ) != string::npos );
 
     bool bValue = true;
-    SW_EXPECT_TRUE( readOptionalBoolArgument( {}, 0, bValue ) );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readOptionalBoolArgument( {}, 0, bValue ) );
     SW_EXPECT_TRUE( bValue );
-    SW_EXPECT_TRUE( readOptionalBoolArgument( { "off" }, 0, bValue ) );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readOptionalBoolArgument( { "off" }, 0, bValue ) );
     SW_EXPECT_FALSE( bValue );
-    SW_EXPECT_FALSE( readOptionalBoolArgument( { "maybe" }, 0, bValue ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readOptionalBoolArgument( { "maybe" }, 0, bValue ) );
 }
 
 /**

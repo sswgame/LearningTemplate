@@ -27,8 +27,6 @@ namespace sw
         /** @brief 섹션 하나가 쓰는 줄의 상한입니다(넘으면 `… N more` 한 줄). */
         static constexpr uint32 kMaxLines = 24;
 
-        /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
-        static GameObjectManager* findActiveObjectManager();
         /** @brief `debug.target` · 에디터 선택이 정한 대상입니다(무효면 정하지 않았다). */
         static GameObjectHandle getTarget();
         /** @brief 대상을 정합니다(무효 핸들은 지운다). 개발 명령과 테스트가 부른다. */

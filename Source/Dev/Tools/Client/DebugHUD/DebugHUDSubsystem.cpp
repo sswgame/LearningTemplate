@@ -192,7 +192,7 @@ namespace sw
                     return DevCommandFailure::make( reason );
                 }
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
-                if ( readOptionalBoolArgument( listArgument, 1, bShown ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bShown ) == false )
                     return DevCommandFailure::invalidArguments();
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
@@ -208,7 +208,7 @@ namespace sw
                 if ( pHUD == nullptr )
                     return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
                 bool bShown = pHUD->isShown() == false;
-                if ( readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
                     pHUD->setShown( bShown );
                     return DevCommandReply::ok( bShown ? "debug HUD on" : "debug HUD off" );

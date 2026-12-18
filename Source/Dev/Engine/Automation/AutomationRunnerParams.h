@@ -108,13 +108,9 @@ namespace sw
         string _value{};
     };
 
-    /**
-     * @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말).
-     * @details 값을 읽어 기대와 견주는 단언은 이 단계 하나다(언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` — 무엇을 읽을지는 `watch`, 연산은 비교 속성).
-     *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
-     */
+    /** @brief `Record` 의 인자이자 감시 값 하나를 고르는 칸(`watch` · `target` · `key`)입니다. 값을 읽는 단계(`Expect` · `ExpectVisited` · `Store`)가 물려받는다. */
     REFLECT()
-    struct SW_DEV_ENGINE_API AutomationExpectParams
+    struct SW_DEV_ENGINE_API AutomationRecordParams
     {
         REFLECT_BODY();
 
@@ -124,6 +120,18 @@ namespace sw
         string _target{};
         PROPERTY()
         string _key{};
+    };
+
+    /**
+     * @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말).
+     * @details 값을 읽어 기대와 견주는 단언은 이 단계 하나다(언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` — 무엇을 읽을지는 `watch`, 연산은 비교 속성).
+     *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationExpectParams : public AutomationRecordParams
+    {
+        REFLECT_BODY();
+
         PROPERTY( Min = 0 )
         float32 _tolerance{ 0.0f };
         PROPERTY()
@@ -169,36 +177,16 @@ namespace sw
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */
     REFLECT()
-    struct SW_DEV_ENGINE_API AutomationExpectVisitedParams
+    struct SW_DEV_ENGINE_API AutomationExpectVisitedParams : public AutomationRecordParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        string _watch{};
-        PROPERTY()
-        string _target{};
-        PROPERTY()
-        string _key{};
         PROPERTY()
         string _is{};
         PROPERTY()
         string _sequence{};
         PROPERTY()
         uint32 _since{ 0 };
-    };
-
-    /** @brief `Record` 의 인자입니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationRecordParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _watch{};
-        PROPERTY()
-        string _target{};
-        PROPERTY()
-        string _key{};
     };
 
     /** @brief `Store` 의 인자입니다. */
@@ -233,7 +221,7 @@ namespace sw
      * @brief `<Screenshot stability>` 의 값입니다 — 찍기 전에 무엇을 기다리는가.
      * @details `None` 은 찍는 프레임이 정해져야 하는 시나리오(디더 등장의 중간 단계, 프레임마다 움직이는 카메라)가 쓴다 — 자리 잡기를 기다리면 등장이 끝나거나 카메라가 멈춘 뒤를 찍는다.
      *          그런 시나리오는 앞에서 `<WaitRenderStable/>` · `<WaitUntil watch="Assets.Pending" equals="0">` 로 자리를 잡아 둔다.
-     *          화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)는 어느 값이든 기다린다. 덮인 화면은 어느 프레임의 장면도 아니다.
+     *          화면 덮개(`AutomationBlocker::findWaiting( Capture )`: 로딩 화면 · 화면 페이드)는 어느 값이든 기다린다. 덮인 화면은 어느 프레임의 장면도 아니다.
      */
     ENUM()
     enum class AutomationScreenshotStability : uint8

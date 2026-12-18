@@ -115,7 +115,7 @@ namespace sw
             {
                 const bool bExplicit = listArgument.size() == 1;
                 bool       bArgumentOn{ false };
-                if ( readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )

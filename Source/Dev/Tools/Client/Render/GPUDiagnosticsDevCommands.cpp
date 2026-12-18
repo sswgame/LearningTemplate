@@ -122,7 +122,7 @@ namespace sw
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
-                    if ( readOptionalBoolArgument( listArgument, 0, bOn ) == false )
+                    if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                         return DevCommandFailure::invalidArguments();
                     pProfiler->getCommandRequests()._gpuTimings.set( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
                     return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );

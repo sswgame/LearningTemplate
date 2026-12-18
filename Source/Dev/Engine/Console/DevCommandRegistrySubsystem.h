@@ -321,18 +321,6 @@ namespace sw
         {
         }
     };
-
-    /**
-     * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
-     * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
-     * @param index    읽을 인자의 자리입니다.
-     * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
-     * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
-     */
-    [[nodiscard]] inline bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
-    {
-        return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
-    }
 } // namespace sw
 
 namespace sw
@@ -374,6 +362,17 @@ namespace sw
         [[nodiscard]] static bool readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue );
         /** @brief 0 보다 큰 실수 인자(초 · 간격)를 읽습니다. 아래 끝 0 을 빼는 범위라 `readFloatArgument` 로는 적을 수 없다. 0 · 음수 · NaN 은 거절한다. */
         [[nodiscard]] static bool readPositiveFloatArgument( string_view argument, float32& outValue );
+        /**
+         * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
+         * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
+         * @param index    읽을 인자의 자리입니다.
+         * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
+         * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
+         */
+        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
+        {
+            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
+        }
 
         /**
          * @brief 명령을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 명령이 빠진다(정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다).
