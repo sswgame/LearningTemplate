@@ -17,6 +17,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -309,10 +310,10 @@ namespace sw
         _bReported = SW_TRUE;
         profiler.report( "frame breakdown" );
         // 측정 구간의 벽시계 시간이다. 프레임이 실제로 몇 us 마다 나왔는지(처리량)를 본다. 구간 표만으로는 병목이 어디서 기다리는지 알 수 없다.
-        [[maybe_unused]] const int64 elapsedMicro = ( frameEnd - _measureStart ).toMicroseconds();
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, elapsedMicro / constant::time::kMicrosecondsPerMillisecond, elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames ) );
+        // 보고를 먼저 채우고 로그 줄은 그 값을 찍는다(로그와 JSON 이 같은 수를 낸다).
+        fillReport( profiler, frames, ( frameEnd - _measureStart ).toMicroseconds() );
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, _report._elapsedMicro / constant::time::kMicrosecondsPerMillisecond, _report._microPerFrame );
         reportHitches();
-        fillReport( profiler, frames, elapsedMicro );
         reportAllocations( frames );
         // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
         if ( _bTraceRecordingStarted == SW_TRUE )
@@ -370,6 +371,7 @@ namespace sw
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
         report._listWorstFrameMicro.assign( std::begin( _arrWorstFrameMicro ), std::end( _arrWorstFrameMicro ) );
+        static_assert( SW_COUNT_OF( kArrHitchThresholdMicro ) == 3, "보고 칸(_over16ms · _over33ms · _over100ms)은 임계값 셋에 맞춘다" );
         report._over16ms                                = _arrHitchCount[0];
         report._over33ms                                = _arrHitchCount[1];
         report._over100ms                               = _arrHitchCount[2];
@@ -427,11 +429,16 @@ namespace sw
 
     void FrameProfileSessionSubsystem::reportHitches() const
     {
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %# %# %# %# %# us  over16ms %#  over33ms %#  over100ms %#", _arrWorstFrameMicro[0], _arrWorstFrameMicro[1], _arrWorstFrameMicro[2],
-                        _arrWorstFrameMicro[3], _arrWorstFrameMicro[4], _arrHitchCount[0], _arrHitchCount[1], _arrHitchCount[2] );
+#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
+        StringBuilder<constant::buffer::kMax256> worst;
+        for ( const int64 micro : _report._listWorstFrameMicro )
+        {
+            worst.appendFormat( "%# ", micro );
+        }
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %#us  over16ms %#  over33ms %#  over100ms %#", worst.view(), _report._over16ms, _report._over33ms, _report._over100ms );
         // VSync 를 켠 실행이면 중앙 간격이 화면 주기라 over1.5x 가 주기를 하나 이상 놓친 프레임 수다.
-        [[maybe_unused]] const FramePacing pacing = computePacing( _arrPacingBin, kPacingBinCount );
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", pacing._medianMicro, pacing._overOneAndHalfMedian, pacing._overTwoAndHalfMedian );
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
+#endif
     }
 
     FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pArrBin, uint32 binCount )
@@ -467,18 +474,16 @@ namespace sw
     {
         // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성에는 본문을 통째로 뺀다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        if ( _bAllocationTrackingStarted == SW_FALSE || frames == 0 )
-            return;
+        // `fillReport` 가 추적 · 프로파일러 · 프레임 수를 보고 할당 칸을 채웠다.
         MemoryProfiler* pMemory = MemoryProfiler::getActive();
-        if ( pMemory == nullptr )
+        if ( _report._allocationTracked == 0 || pMemory == nullptr )
             return;
 
         MemoryBudgetMonitor::logMemoryReport( *pMemory, "profile window" );
 
-        const uint64 allocationCount = pMemory->getTotalAllocationCount() - _allocationCountAtStart;
-        const uint64 perFrameX10     = ( allocationCount * 10 ) / frames;
+        const int64 perFrameX10 = _report._allocationsPerFrameX10;
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.AllocFrameSwAllocations", "[Profile] alloc/frame  %#.%#   (%# sw allocations / %# frames - std allocator and direct CRT calls excluded)",
-                        perFrameX10 / 10, perFrameX10 % 10, allocationCount, frames );
+                        perFrameX10 / 10, perFrameX10 % 10, _report._allocationCount, frames );
 
         if ( gv_profileAllocSites > 0 )
         {

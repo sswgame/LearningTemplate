@@ -98,9 +98,10 @@ namespace sw
         snapshot._gpuLiveBytes = collectGPUResources( snapshot.getSheet( MemorySheetKind::GPUResources ) );
         collectTypes( snapshot.getSheet( MemorySheetKind::Types ) );
         collectCaches( snapshot.getSheet( MemorySheetKind::Caches ) );
+        const uint32 liveColumn = MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn;
         for ( const MemoryRow& row : snapshot.getSheet( MemorySheetKind::Tags )._listRow )
         {
-            snapshot._cpuLiveBytes += row._listCell[1]._value; // Live 칸
+            snapshot._cpuLiveBytes += row._listCell[liveColumn]._value;
         }
         if ( _pGPUTracker != nullptr )
         {

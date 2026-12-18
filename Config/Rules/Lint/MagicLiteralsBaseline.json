@@ -86,7 +86,7 @@
     "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp": {"integer": 2, "hex": 1},
     "Source/Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.cpp": {"integer": 2},
     "Source/Dev/Tools/Network/ServerPoseOverlaySubsystem.cpp": {"float": 4},
-    "Source/Dev/Tools/Profiling/FrameProfileSessionSubsystem.cpp": {"integer": 7},
+    "Source/Dev/Tools/Profiling/FrameProfileSessionSubsystem.cpp": {"integer": 6},
     "Source/Dev/Tools/Profiling/ProfilerTraceExport.cpp": {"minus-one": 2, "integer": 2},
     "Source/Editor/AssetTypeActions/EditorAssetThumbnailRenderer.cpp": {"float": 59, "integer": 4},
     "Source/Editor/AssetTypeActions/Model/AudioAssetTypeActions.cpp": {"integer": 1},

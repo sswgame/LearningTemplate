@@ -107,13 +107,13 @@ namespace sw
         bool advance();
         /** @brief 보고를 낸 프레임에 엔진 쪽 표(GPU 메모리 · 캐시 적중)를 남기고 `-gv_profileReportPath` 에 JSON 을 씁니다(경로가 비면 쓰지 않는다). */
         void reportEngineTables( string_view activeSceneID );
-        /** @brief 측정 창의 프레임당 할당 수와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. */
+        /** @brief 측정 창의 프레임당 할당 수(`_report` 의 값)와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. `fillReport` 뒤에 부른다. */
         void reportAllocations( uint64 frames ) const;
         /** @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. */
         void recordFrameInterval( int64 intervalMicro );
         /**
-         * @brief 히치 꼬리 줄(`[Profile] hitch`)과 페이싱 줄(`[Profile] pacing`)을 남깁니다 — 최악 프레임 다섯, 임계값을 넘은 프레임 수, 중앙 간격 대비 놓친 주기.
-         *        평균 · 백분위 표가 가리는 한 번의 긴 프레임을 본다.
+         * @brief 히치 꼬리 줄(`[Profile] hitch`)과 페이싱 줄(`[Profile] pacing`)을 `_report` 의 값으로 남깁니다 — 최악 프레임들, 임계값을 넘은 프레임 수, 중앙 간격 대비 놓친 주기.
+         *        평균 · 백분위 표가 가리는 한 번의 긴 프레임을 본다. `fillReport` 뒤에 부른다.
          */
         void reportHitches() const;
         /** @brief 측정 창의 값(벽시계 · 히치 · 페이싱 · 할당 · 구간 표)을 `_report` 에 담습니다. 로그 표와 같은 값이다. */
@@ -144,7 +144,7 @@ namespace sw
         /** @brief 측정 창의 가장 긴 프레임 간격들(마이크로초, 큰 순)입니다. */
         int64 _arrWorstFrameMicro[kWorstFrameCount];
         /** @brief `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수입니다. */
-        uint32 _arrHitchCount[3];
+        uint32 _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )];
         /** @brief 측정 창의 프레임 간격 히스토그램입니다(칸 너비 `kPacingBinMicro`). 할당 없이 중앙값과 놓친 주기를 구한다. */
         uint32 _arrPacingBin[kPacingBinCount];
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */
