@@ -581,6 +581,11 @@ namespace sw
         void advanceMotionHistory();
         /** @brief 지난 월드 행렬 버퍼를 올립니다. 내용이 지난번 올린 것과 같으면(모두 멈춘 씬의 두 번째 프레임부터) 올리지 않는다. */
         void uploadMotionHistory( const RHIUploadPhase& phase );
+        /**
+         * @brief 칸 순 버퍼 @p buffer 에 바뀐 칸(@p dirty)만 구간으로 흩어 올리고 바뀐 칸을 비웁니다. 버퍼를 다시 만들었거나(세대가 @p generationBefore 와 다르다)
+         *        구간이 너무 많으면 @p count 칸 전체를 올리고, 제출이 받아들여지지 않으면 다음 업로드가 전체를 올리게 둡니다. 인스턴스 버퍼와 지난 월드 버퍼가 함께 쓴다.
+         */
+        void uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
 

@@ -328,30 +328,7 @@ namespace sw
             // 칸 순 버퍼다 — 원소 번호가 GPUScene 칸이다. 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다(핸들이 바뀌었으면 다시 만들어진 것이다).
             const uint64 generationBefore = _instances._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
             if ( _instances.ensureCapacity( pDevice, kStride, slotCount, kInstanceUsage, true, true, nullptr ) )
-            {
-                if ( _instances._generation != generationBefore )
-                    _slotBuffer.markFullUpload();
-                RHISubmitResult result = RHISubmitResult::Accepted;
-                if ( _slotBuffer.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
-                {
-                    // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
-                    _listScratchCopyRegion.clear();
-                    _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
-                    for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
-                    {
-                        _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
-                    }
-                    result = _instances.uploadRegions( phase, listSlot.data(), listSlot.size() * sizeof( listSlot[0] ), _listScratchCopyRegion );
-                }
-                else
-                {
-                    result = _instances.upload( phase, listSlot.data(), slotCount * kStride );
-                }
-                _slotBuffer.clearPending();
-                // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
-                if ( result != RHISubmitResult::Accepted )
-                    _slotBuffer.markFullUpload();
-            }
+                uploadDirtySlots( phase, _slotBuffer.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
         }
         uploadInstanceOrder( phase );
 
@@ -525,7 +502,6 @@ namespace sw
         constexpr RHIBufferUsage kPreviousWorldUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
         constexpr uint32         kStride             = static_cast<uint32>( sizeof( float4x4 ) );
         const vector<float4x4>&  listPreviousWorld   = _motionHistory.getPreviousWorlds();
-        GPUSceneDirtySlots&      dirty               = _motionHistory.getDirtySlots();
         const uint32             count               = static_cast<uint32>( listPreviousWorld.size() );
         const uint64             generationBefore    = _previousInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
         if ( _previousInstanceWorlds.ensureCapacity( pDevice, kStride, count, kPreviousWorldUsage, true, false, nullptr ) == false )
@@ -535,26 +511,36 @@ namespace sw
             _previousInstanceWorldCount = 0;
             return;
         }
-        if ( _previousInstanceWorlds._generation != generationBefore )
+        uploadDirtySlots( phase, _motionHistory.getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
+        _previousInstanceWorldCount = count;
+    }
+
+    void GPUScene::uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count,
+                                     uint64 generationBefore )
+    {
+        // 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다. 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다.
+        if ( buffer._generation != generationBefore )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
         if ( dirty.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
         {
+            // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
             _listScratchCopyRegion.clear();
+            _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
-                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
+                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
-            result = _previousInstanceWorlds.uploadRegions( phase, listPreviousWorld.data(), listPreviousWorld.size() * sizeof( listPreviousWorld[0] ), _listScratchCopyRegion );
+            result = buffer.uploadRegions( phase, pData, static_cast<uint64>( count ) * stride, _listScratchCopyRegion );
         }
         else
         {
-            result = _previousInstanceWorlds.upload( phase, listPreviousWorld.data(), count * kStride );
+            result = buffer.upload( phase, pData, count * stride );
         }
         dirty.clear();
+        // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
         if ( result != RHISubmitResult::Accepted )
-            dirty.markFullUpload(); // 다음 프레임에 통째로 다시 낸다
-        _previousInstanceWorldCount = count;
+            dirty.markFullUpload();
     }
 
     RHISubmitResult GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )
@@ -942,8 +928,8 @@ namespace sw
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
         _instances.release( pDevice );
         _instanceOrder.release( pDevice );
-        _slotBuffer.markFullUpload();           // 버퍼를 다시 만들면 전체를 올린다
-        _bInstanceOrderUploadPending = SW_TRUE; // 차례 목록도 다시 올린다
+        _slotBuffer.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
+        _bInstanceOrderUploadPending = SW_TRUE;       // 차례 목록도 다시 올린다
         _pUploadedInstanceOrder.reset();
         _batchInfo.release( pDevice );
         _previousInstanceWorlds.release( pDevice );
