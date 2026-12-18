@@ -67,13 +67,6 @@ namespace sw
         bool _bAutomationOnly{ SW_FALSE }; ///< 자동화 전용 팩(머리 `automationOnly`)에 기대는 줄이다 — 그 팩을 싣지 않은 구성(배포)에는 없어도 된다
     };
 
-    /** @brief 읽은 의존 한 줄입니다. */
-    struct ContentPackDependency
-    {
-        string _pack;
-        bool   _bAutomationOnly{ false }; ///< 자동화 전용 팩에 기대는 줄(`ContentPackDependsParams::_bAutomationOnly`)
-    };
-
     /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. */
     struct ContentPackEntry
     {
@@ -121,19 +114,21 @@ namespace sw
         [[nodiscard]] const ContentPackEntry* findEntry( string_view kind, string_view owner ) const;
         /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
         [[nodiscard]] bool hasDependency( string_view packRoot ) const;
+        /** @brief 두 팩 루트가 같은 팩인지 봅니다(끝 `/` 를 떼고 대소문자를 가리지 않는다). 팩 루트 비교는 모두 이 판정 하나를 쓴다. */
+        [[nodiscard]] static bool isSamePackRoot( string_view left, string_view right );
         /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
         [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
         /** @brief 머리의 `mountPriority` 입니다. 적지 않았으면 0 입니다. */
         [[nodiscard]] int32 getMountPriority() const { return _mountPriority; }
 
-        const vector<ContentPackEntry>&      getEntries() const { return _listEntry; }
-        const vector<ContentPackDependency>& getDependencies() const { return _listDependency; }
+        const vector<ContentPackEntry>&         getEntries() const { return _listEntry; }
+        const vector<ContentPackDependsParams>& getDependencies() const { return _listDependency; }
 
     private:
-        vector<ContentPackDependency> _listDependency;
-        vector<ContentPackEntry>      _listEntry;
-        int32                         _mountPriority{ 0 };
-        bool                          _bAutomationOnly{ SW_FALSE };
+        vector<ContentPackDependsParams> _listDependency;
+        vector<ContentPackEntry>         _listEntry;
+        int32                            _mountPriority{ 0 };
+        bool                             _bAutomationOnly{ SW_FALSE };
     };
 
     /** @brief 팩 목록의 팩 하나입니다. */
@@ -205,25 +200,31 @@ namespace sw
         const vector<ContentPackListEntry>& getPacks() const { return _listPack; }
 
     private:
+        /** @brief 읽는 동안만 쓰는 팩마다의 표시입니다(`_listPack` 과 같은 차례). */
+        struct PackLoadState
+        {
+            bool _bAutomationOnly{ false }; ///< 처음 적은 의존 줄의 `automationOnly`
+            bool _bMissing{ false };        ///< 매니페스트가 없어 건너뛴 자동화 전용 팩
+        };
+
         /** @brief @p packRoot 가 비지 않았고 목록에 없으면 빈 매니페스트로 뒤에 더하고 true 입니다. @p bAutomationOnly 는 처음 적은 의존 줄의 `automationOnly` 다. */
-        bool appendUnlisted( string_view packRoot, bool bAutomationOnly );
+        bool appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState );
         /**
          * @brief 읽기를 마칩니다 — 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
          * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르면 그 이유입니다.
          */
-        [[nodiscard]] expected<void> finishLoad();
+        [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
 
     private:
         vector<ContentPackListEntry> _listPack;
-        vector<uint8>                _listAutomationOnly; ///< 읽는 동안만 — 팩마다 처음 적은 의존 줄의 `automationOnly`
-        vector<uint8>                _listMissing;        ///< 읽는 동안만 — 매니페스트가 없어 건너뛴 자동화 전용 팩
     };
 
     template <typename TLoadManifest>
     expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, TLoadManifest&& loadManifest )
     {
-        ContentPackList list;
-        if ( list.appendUnlisted( gamePackRoot, false ) == false )
+        ContentPackList       list;
+        vector<PackLoadState> listState;
+        if ( list.appendUnlisted( gamePackRoot, false, listState ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
         for ( size_t packIndex = 0; packIndex < list._listPack.size(); ++packIndex )
         {
@@ -231,19 +232,19 @@ namespace sw
             if ( manifest.has_value() == false )
             {
                 // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
-                if ( list._listAutomationOnly[packIndex] == 0 || manifest.error().kind() != ErrorKind::NotFound )
+                if ( listState[packIndex]._bAutomationOnly == false || manifest.error().kind() != ErrorKind::NotFound )
                     return unexpected( manifest.error() );
-                list._listMissing[packIndex] = 1;
+                listState[packIndex]._bMissing = true;
                 continue;
             }
-            const vector<ContentPackDependency> listDependency = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
-            list._listPack[packIndex]._manifest                = std::move( *manifest );
-            for ( const ContentPackDependency& dependency : listDependency )
+            const vector<ContentPackDependsParams> listDependency = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
+            list._listPack[packIndex]._manifest                   = std::move( *manifest );
+            for ( const ContentPackDependsParams& dependency : listDependency )
             {
-                (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly ); // 이미 있는 팩이면 더하지 않는다
+                (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly, listState ); // 이미 있는 팩이면 더하지 않는다
             }
         }
-        const expected<void> finished = list.finishLoad();
+        const expected<void> finished = list.finishLoad( listState );
         if ( finished.has_value() == false )
             return unexpected( finished.error() );
         return list;

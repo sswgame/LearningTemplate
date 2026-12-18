@@ -87,7 +87,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
                 if ( manifest.hasDependency( line._pack ) )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
-                manifest._listDependency.push_back( ContentPackDependency{ std::move( line._pack ), line._bAutomationOnly } );
+                manifest._listDependency.push_back( std::move( line ) );
                 continue;
             }
             if ( child.isNamed( Internal::kDataName ) == false )
@@ -175,13 +175,13 @@ namespace sw
 
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
-        const string root = PathText::trimTrailingSlashes( packRoot );
-        for ( const ContentPackDependency& dependency : _listDependency )
-        {
-            if ( StringUtil::equals( PathText::trimTrailingSlashes( dependency._pack ), root, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependsParams& dependency )
+        { return isSamePackRoot( dependency._pack, packRoot ); } );
+    }
+
+    bool ContentPackManifest::isSamePackRoot( string_view left, string_view right )
+    {
+        return StringUtil::equals( PathText::trimTrailingSlashes( left ), PathText::trimTrailingSlashes( right ), TextCase::IgnoreCase );
     }
 
 } // namespace sw
@@ -194,34 +194,33 @@ namespace sw
         { return ContentPackManifest::load( packRoot ); } );
     }
 
-    bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly )
+    bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState )
     {
         const string root = PathText::trimTrailingSlashes( packRoot );
         if ( root.empty() || contains( root ) )
             return false;
         ContentPackListEntry& entry = _listPack.emplace_back();
         entry._packRoot             = root;
-        _listAutomationOnly.push_back( bAutomationOnly ? uint8{ 1 } : uint8{ 0 } );
-        _listMissing.push_back( 0 );
+        inoutListState.push_back( PackLoadState{ bAutomationOnly, false } );
         return true;
     }
 
-    expected<void> ContentPackList::finishLoad()
+    expected<void> ContentPackList::finishLoad( const vector<PackLoadState>& listState )
     {
         for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
         {
-            if ( _listMissing[packIndex] != 0 )
+            if ( listState[packIndex]._bMissing )
                 continue;
-            for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
+            for ( const ContentPackDependsParams& dependency : _listPack[packIndex]._manifest.getDependencies() )
             {
                 const string root = PathText::trimTrailingSlashes( dependency._pack );
                 for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
                 {
-                    if ( StringUtil::equals( _listPack[targetIndex]._packRoot, root, TextCase::IgnoreCase ) == false )
+                    if ( ContentPackManifest::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
                         continue;
-                    if ( _listMissing[targetIndex] != 0 && dependency._bAutomationOnly == false )
+                    if ( listState[targetIndex]._bMissing && dependency._bAutomationOnly == false )
                         return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
-                    const bool bTargetAutomationOnly = _listMissing[targetIndex] != 0 || _listPack[targetIndex]._manifest.isAutomationOnly();
+                    const bool bTargetAutomationOnly = listState[targetIndex]._bMissing || _listPack[targetIndex]._manifest.isAutomationOnly();
                     if ( bTargetAutomationOnly != dependency._bAutomationOnly )
                     {
                         Error error{ ErrorKind::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _listPack[packIndex]._packRoot };
@@ -234,12 +233,10 @@ namespace sw
         vector<ContentPackListEntry> listKept;
         for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
         {
-            if ( _listMissing[packIndex] == 0 )
+            if ( listState[packIndex]._bMissing == false )
                 listKept.push_back( std::move( _listPack[packIndex] ) );
         }
         _listPack = std::move( listKept );
-        _listAutomationOnly.clear();
-        _listMissing.clear();
         return {};
     }
 
@@ -267,10 +264,9 @@ namespace sw
 
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
-        const string root = PathText::trimTrailingSlashes( packRoot );
         for ( const utf8* pShared : constant::path::kArrSharedPack )
         {
-            if ( StringUtil::equals( root, pShared, TextCase::IgnoreCase ) )
+            if ( ContentPackManifest::isSamePackRoot( packRoot, pShared ) )
                 return true;
         }
         return false;
@@ -278,13 +274,8 @@ namespace sw
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
-        const string root = PathText::trimTrailingSlashes( packRoot );
-        for ( const ContentPackListEntry& pack : _listPack )
-        {
-            if ( StringUtil::equals( pack._packRoot, root, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
+        { return ContentPackManifest::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
     expected<ContentPackKindMatch> ContentPackList::findKind( string_view kind, string_view owner ) const
