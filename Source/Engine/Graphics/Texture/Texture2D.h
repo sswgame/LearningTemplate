@@ -315,6 +315,18 @@ namespace sw
                                                                       const Texture2DMipDrop& drop, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle,
                                                                       RHITransferTicket& outTicket );
         /**
+         * @brief 밉 @p firstMip 부터 끝까지 읽은 바이트 @p mipBytes 로 새 텍스처를 만들고 업로드를 제출합니다(`createAndSubmitMips`). 바이트는 옮겨 쓰고 끝나면 돌려줍니다.
+         * @details 꼬리 첫 로드(`beginUploadTail`)와 밉 바꿔 끼우기(`beginUploadMips`)가 쓴다. 읽은 크기가 밉 구간과 다르면 오류를 남기고 `Failed` 다.
+         * @param requiredFormat 장치에 맞춘 형식이 이것이어야 합니다(바꿔 끼우기는 지금 형식). Unknown 이면 아는 형식이면 됩니다.
+         */
+        [[nodiscard]] static Texture2DUploadStep submitMipRange( IRHIDevice& device, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes,
+                                                                 RHIFormat requiredFormat, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle,
+                                                                 RHITransferTicket& outTicket );
+        /** @brief 제출한 첫 업로드의 텍스처 @p handle 을 넘겨받습니다(SRV 는 `finishUpload` 가 등록한다). 첫 업로드 네 갈래가 이 한 곳으로 적는다. */
+        void attachSubmittedTexture( IRHIDevice* pDevice, string_view path, const RHITextureDesc& desc, RHITextureHandle handle, RHITransferTicket ticket, uint32 streamedMipCount );
+        /** @brief 디바이스에 묶인 상태(핸들 · 번호 · 낸 업로드)를 비웁니다. `clearRHI` · `releaseRHI` 의 같은 끝이다. */
+        void resetDeviceState();
+        /**
          * @brief 새 업로드 앞 정리입니다. 산 SRV 번호가 있으면 아무것도 하지 않고 false 를, 아니면 남은 핸들(낸 업로드 · 실패한 업로드)을 지키던 번호만 남기고 놓은 뒤 true 를 돌려줍니다.
          * @details 첫 업로드 네 갈래가 이 한 곳을 거친다. 산 번호는 머티리얼 · 데칼이 한 번 받아 쥔 값이라(`getStableSRV`), 다시 올리며 놓으면 그 번호가 해제된 칸이 된다
          *          (장치 교체의 `initRHI` 가 먼저 올린 텍스처에 읽던 로드가 다시 올리던 길, `RHI.BindlessIndexDead`). 언리얼 `FTexture2DResource` 도 산 RHI 텍스처를 업데이트로만 바꾼다.

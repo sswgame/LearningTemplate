@@ -334,15 +334,7 @@ namespace sw
             if ( pPinned == nullptr )
                 return;
             pPinned->releaseUnused( pDevice );
-            {
-                UniqueLock<shared_mutex>   lock{ _mutex };
-                const EntryTable::iterator it = _entryTable.find( key );
-                SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
-                it->second._bLoading = false;
-                // 내리는 사이 소유자가 `releaseCPUTexture` 했으면 여기서 지운다(GPU 자원은 이미 내렸다). 텍스처는 잠금을 놓은 뒤 사라진다.
-                (void)_entryTable.eraseIfUnused( it, pErased );
-            }
-            _cvLoaded.notify_all();
+            clearLoadingFlag( key, pDevice ); // 내리는 사이 소유자가 `releaseCPUTexture` 했으면 여기서 지운다
         }
 
         /**
@@ -352,14 +344,40 @@ namespace sw
         bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
         {
             device.activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다
-            const Texture2D* const pMissing  = _pMissingStandIn.load( std::memory_order_acquire );
-            IRHIDevice* const      pResource = &device;
-            const bool             bChecker  = pMissing != nullptr && pMissing->isRHIValid() && pResource != nullptr;
-            if ( bChecker && pResource->rebindBindlessTexture( index, pMissing->getHandle() ) )
+            const Texture2D* const pMissing = _pMissingStandIn.load( std::memory_order_acquire );
+            const bool             bChecker = pMissing != nullptr && pMissing->isRHIValid();
+            if ( bChecker && device.rebindBindlessTexture( index, pMissing->getHandle() ) )
                 return true;
             SW_LOG_ERROR_ID( "TextureCache.MissingCheckerRebindFailed", "TextureCache: the bindless index %# of '%#' could not point at the missing-texture checker - releasing it", index.getValue(), key.c_str() );
             device.releaseBindlessIndex( index );
             return false;
+        }
+
+        /** @brief 다시 만들다 실패한 @p texture 가 지키던 번호를 누락 체커로 다시 묶습니다. 번호는 해제 줄로 간 옛 텍스처를 가리킨다. 텍스처는 그 번호를 계속 지키고, 묶지 못해 놓았으면 내려놓는다(R-6). */
+        void pointKeptSRVAtMissingChecker( IRHIDevice& device, Texture2D& texture, const string& key ) const
+        {
+            const RHITextureSRVIndex kept = texture.getKeptSRV();
+            if ( kept != kInvalidDescriptorIndex && pointAtMissingChecker( device, kept, key ) == false )
+                (void)texture.takeKeptSRV(); // 놓았다
+        }
+
+        /**
+         * @brief 잠금 밖에서 다시 만들거나 내린 항목 @p key 의 진행 중 표시를 내리고 기다리는 쪽을 깨웁니다(`reload` · `resizeRenderTarget` · 고정 항목 내리기).
+         * @details 그사이 마지막 참조가 놓였으면 여기서 항목을 지운다. GPU 자원은 잠금을 놓은 뒤 놓는다(장치 호출, 잠금은 잎 잠금, 결정 5-3). 지키던 번호도 함께 놓는다.
+         */
+        void clearLoadingFlag( const string& key, IRHIDevice* pDevice )
+        {
+            unique_ptr<Texture2D> pErased;
+            {
+                UniqueLock<shared_mutex>   lock{ _mutex };
+                const EntryTable::iterator it = _entryTable.find( key );
+                SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
+                it->second._bLoading = false;
+                (void)_entryTable.eraseIfUnused( it, pErased );
+            }
+            if ( pErased != nullptr )
+                pErased->releaseRHI( pDevice );
+            _cvLoaded.notify_all();
         }
 
         /**
@@ -560,14 +578,6 @@ namespace sw
         {
             return pLoadingStandIn != nullptr && pLoadingStandIn != &texture && pLoadingStandIn->isRHIValid() && texture.getStableSRV() == kInvalidDescriptorIndex;
         };
-        const auto reserveStableSRV = [pDevice, pLoadingStandIn, &key]( Texture2D& texture ) // 잠금 밖에서 부른다
-        {
-            const RHITextureSRVIndex reserved = pDevice->reserveBindlessTexture( pLoadingStandIn->getHandle() );
-            if ( reserved != kInvalidDescriptorIndex )
-                texture.attachReservedSRV( reserved, pDevice );
-            else
-                SW_LOG_ERROR_ID( "TextureCache.ReserveBindlessFailed", "TextureCache: no bindless index could be reserved for '%#' - materials sample the missing-texture checker instead", key.c_str() );
-        };
 
         // 디스크 읽기와 GPU 생성은 잠금 밖에서 한다. 잠금 안에서는 "진행 중" 표시(_bLoading)와 그 로드의 로드 작업만 적고, 같은 키를 동시에
         // 원한 쪽은 같은 로드 작업을 받는다(이중 생성 없음). Texture2D 는 unique_ptr 이라 맵이 원소를 옮겨도 주소가 그대로다. 진행 중인 항목은
@@ -575,6 +585,20 @@ namespace sw
         UniqueLock<shared_mutex>     lock{ _impl->_mutex };
         Texture2D*                   pTexture = nullptr;
         TextureLoadOperation::Source source   = TextureLoadOperation::Source::File;
+        // 잠금을 쥔 채 부르고, 예약하는 동안만 잠금을 놓는다. 그사이 같은 키의 요청과 완료는 표시를 보고 기다리므로 로드 중인 항목은 그대로 있다.
+        const auto reserveStableSRVUnlocked = [this, pDevice, pLoadingStandIn, &key, &lock]( Texture2D& texture )
+        {
+            _impl->_entryTable.getOrCreate( key )._bReservingSRV = true;
+            lock.unlock();
+            const RHITextureSRVIndex reserved = pDevice->reserveBindlessTexture( pLoadingStandIn->getHandle() );
+            if ( reserved != kInvalidDescriptorIndex )
+                texture.attachReservedSRV( reserved, pDevice );
+            else
+                SW_LOG_ERROR_ID( "TextureCache.ReserveBindlessFailed", "TextureCache: no bindless index could be reserved for '%#' - materials sample the missing-texture checker instead", key.c_str() );
+            lock.lock();
+            _impl->_entryTable.getOrCreate( key )._bReservingSRV = false;
+            _impl->_cvLoaded.notify_all();
+        };
         for ( ;; )
         {
             const auto it = _impl->_entryTable.find( key );
@@ -609,14 +633,7 @@ namespace sw
                     pInFlight->_pDevice.store( pDevice, std::memory_order_release );
                     Texture2D& texture = *entry._texture;
                     if ( needsStableSRV( texture ) )
-                    {
-                        entry._bReservingSRV = true;
-                        lock.unlock();
-                        reserveStableSRV( texture );
-                        lock.lock();
-                        _impl->_entryTable.getOrCreate( key )._bReservingSRV = false; // 로드 중이고 완료는 이 표시를 기다리므로 항목은 그대로 있다
-                        _impl->_cvLoaded.notify_all();
-                    }
+                        reserveStableSRVUnlocked( texture );
                     getCacheStats().recordHit();
                     return TextureHandle{ std::move( pInFlight ) };
                 }
@@ -664,15 +681,7 @@ namespace sw
         Impl::EntryTable::Slot& newEntry = _impl->_entryTable.getOrCreate( key );
         newEntry._pLoadOperation         = pOperation;
         if ( needsStableSRV( *pTexture ) )
-        {
-            // 로드를 시작하기 전이라 완료와 겹치지 않는다. 그사이 같은 키의 요청은 표시를 보고 기다린다.
-            newEntry._bReservingSRV = true;
-            lock.unlock();
-            reserveStableSRV( *pTexture );
-            lock.lock();
-            _impl->_entryTable.getOrCreate( key )._bReservingSRV = false;
-            _impl->_cvLoaded.notify_all();
-        }
+            reserveStableSRVUnlocked( *pTexture ); // 로드를 시작하기 전이라 완료와 겹치지 않는다
         lock.unlock();
 
         AssetLoadOperation::startLoad( pOperation, placement );
@@ -1407,27 +1416,14 @@ namespace sw
         // 번호의 디스크립터는 고리 칸마다 따로라 이전 프레임의 칸은 옛 텍스처를 가리킨 채 끝난다(R-6).
         Texture2DRetiredResource retired{};
         pTexture->detachRHIKeepingSRV( pDevice, retired ); // 새 렌더 타깃이 같은 SRV 번호를 받는다(R-6)
+        _impl->_retired.add( pDevice, retired );
         const bool bReady = pTexture->createRenderTarget( pDevice, key, width, height, constant::render::kOffscreenColorFormat, pTexture->getRenderTargetColorSpace() );
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "TextureCache.FailedResizeRenderTexture", "Failed to resize render texture %# to %#x%#", key.c_str(), width, height );
-            // 지키던 번호는 해제 줄로 간 옛 타깃을 가리킨다 — 누락 체커로 다시 묶는다(그 번호를 쥔 머티리얼이 해제된 텍스처를 그리지 않게). 텍스처는 계속 그 번호를 지킨다.
-            const RHITextureSRVIndex kept = pTexture->getKeptSRV();
-            if ( kept != kInvalidDescriptorIndex && _impl->pointAtMissingChecker( *pDevice, kept, key ) == false )
-                (void)pTexture->takeKeptSRV(); // 놓았다
+            _impl->pointKeptSRVAtMissingChecker( *pDevice, *pTexture, key ); // 그 번호를 쥔 머티리얼이 해제된 텍스처를 그리지 않게
         }
-
-        lock.lock();
-        const auto            it = _impl->_entryTable.find( key );
-        unique_ptr<Texture2D> pErased;
-        SW_ASSERT( it != _impl->_entryTable.end() && it->second._bLoading );
-        it->second._bLoading = false;
-        _impl->_retired.add( pDevice, retired );
-        (void)_impl->_entryTable.eraseIfUnused( it, pErased );
-        lock.unlock();
-        if ( pErased != nullptr )
-            pErased->releaseRHI( pDevice ); // 장치 호출은 잠금 밖에서(잠금은 잎 잠금, 결정 5-3) — 지키던 번호도 함께 놓는다
-        _impl->_cvLoaded.notify_all();
+        _impl->clearLoadingFlag( key, pDevice );
         return bReady;
     }
 
@@ -1522,16 +1518,12 @@ namespace sw
     {
         if ( request._albedoTarget.empty() )
             return;
-        ScopedLock<mutex> lock{ _impl->_bakeMutex };
-        for ( TextureLayerBakeRequest& pending : _impl->_listPendingBake )
-        {
-            if ( pending._albedoTarget == request._albedoTarget )
-            {
-                pending = std::move( request ); // 같은 결과의 앞 요청은 낡았다
-                return;
-            }
-        }
-        _impl->_listPendingBake.push_back( std::move( request ) );
+        ScopedLock<mutex>      lock{ _impl->_bakeMutex };
+        const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&TextureLayerBakeRequest::_albedoTarget>( _impl->_listPendingBake, request._albedoTarget );
+        if ( pendingIndex.has_value() )
+            _impl->_listPendingBake[*pendingIndex] = std::move( request ); // 같은 결과의 앞 요청은 낡았다
+        else
+            _impl->_listPendingBake.push_back( std::move( request ) );
     }
 
     void TextureCache::deferLayerBake( TextureLayerBakeRequest request )
@@ -1539,12 +1531,10 @@ namespace sw
         if ( request._albedoTarget.empty() )
             return;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
-        for ( const TextureLayerBakeRequest& pending : _impl->_listPendingBake )
-        {
-            if ( pending._albedoTarget == request._albedoTarget )
-                return; // 그 사이 게임 스레드가 새 요청을 냈다 — 미룬 옛 요청은 버린다
-        }
-        _impl->_listPendingBake.push_back( std::move( request ) );
+        // 그 사이 게임 스레드가 같은 결과의 새 요청을 냈으면 미룬 옛 요청은 버린다.
+        const bool bNewerPending = VectorUtil::findIndexBy<&TextureLayerBakeRequest::_albedoTarget>( _impl->_listPendingBake, request._albedoTarget ).has_value();
+        if ( bNewerPending == false )
+            _impl->_listPendingBake.push_back( std::move( request ) );
     }
 
     void TextureCache::selectReadyLayerBakes()
@@ -1831,12 +1821,7 @@ namespace sw
         if ( isAwaitingCompletion() == false )
             return;
         // 같은 로드 작업이 두 번 들어가지 않게 한다(`Busy` 로 돌아온 로드 작업이 펌프의 되돌림과 겹칠 수 있다).
-        for ( const shared_ptr<TextureLoadOperation>& pQueued : pCache->_listAwaitingUpload )
-        {
-            if ( pQueued.get() == this )
-                return;
-        }
-        pCache->_listAwaitingUpload.push_back( shared_from_this() );
+        VectorUtil::addUnique( pCache->_listAwaitingUpload, shared_from_this() );
     }
 
     void TextureLoadOperation::onUploadSubmitted()
@@ -1848,12 +1833,7 @@ namespace sw
         // 제출을 알린 뒤라 기다리던 스레드가 이미 끝냈을 수 있다 — 그러면 넣지 않는다(`onAwaitingCompletion` 과 같은 이유).
         if ( isUploading() == false )
             return;
-        for ( const shared_ptr<TextureLoadOperation>& pQueued : pCache->_listUploading )
-        {
-            if ( pQueued.get() == this )
-                return;
-        }
-        pCache->_listUploading.push_back( shared_from_this() );
+        VectorUtil::addUnique( pCache->_listUploading, shared_from_this() );
     }
 
     void TextureLoadOperation::removeFromPollLists( TextureCache::Impl& cache )
@@ -2048,24 +2028,10 @@ namespace sw
         if ( bRead && bReloaded == false )
         {
             SW_LOG_ERROR_ID( "TextureCache.HotReloadFailedTexture", "Hot-Reload failed for Texture %#", key.c_str() );
-            // 지키던 번호는 해제 줄로 간 옛 텍스처를 가리킨다 — 누락 체커로 다시 묶는다. 텍스처는 그 번호를 계속 지키고 다음 업로드가 다시 묶는다(R-6).
-            const RHITextureSRVIndex kept = pTexture->getKeptSRV();
-            if ( kept != kInvalidDescriptorIndex && _impl->pointAtMissingChecker( *pDevice, kept, key ) == false )
-                (void)pTexture->takeKeptSRV(); // 놓았다
+            _impl->pointKeptSRVAtMissingChecker( *pDevice, *pTexture, key ); // 다음 업로드가 그 번호를 다시 묶는다
         }
-
-        lock.lock();
-        const auto            it = _impl->_entryTable.find( key );
-        unique_ptr<Texture2D> pErased;
-        SW_ASSERT( it != _impl->_entryTable.end() && it->second._bLoading );
-        it->second._bLoading = false;
-        // 다시 올리는 사이 마지막 참조가 놓였으면 release 대신 여기서 지우고, 장치 호출은 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
-        (void)_impl->_entryTable.eraseIfUnused( it, pErased );
-        lock.unlock();
-        if ( pErased != nullptr )
-            pErased->releaseRHI( pDevice ); // 지키던 번호도 함께 놓는다
+        _impl->clearLoadingFlag( key, pDevice );
         _impl->_arrivalCount.fetch_add( 1, std::memory_order_release );
-        _impl->_cvLoaded.notify_all();
         return bReloaded ? ReloadResult::Reloaded : ReloadResult::Failed;
     }
 } // namespace sw
