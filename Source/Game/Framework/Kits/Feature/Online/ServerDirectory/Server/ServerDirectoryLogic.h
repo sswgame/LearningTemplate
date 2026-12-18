@@ -20,13 +20,13 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAuditedWriteQueue.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryTypes.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryKitConfig.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
@@ -185,19 +185,18 @@ namespace sw
         void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
 
-        void takeCompletions( vector<ServerDirectoryCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void takeCompletions( vector<ServerDirectoryCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
 
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override;
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
 
         uint64 getStatusRevision() const { return _statusRevision; }
         int32  getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
         void applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds now );
-        void applyWrite( uint64 requestTag, ServerDirectoryServiceResult result );
 
     private:
         void                   startReload( UnixMilliseconds now );
@@ -209,17 +208,17 @@ namespace sw
         void             submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<unique_ptr<ServerDirectoryReader>> _listReader;
-        vector<MaintenanceWindow>                 _listMaintenance;
-        vector<ServiceAnnouncement>               _listAnnouncement; ///< 우선순위 내림차순이다
-        EventBuffer<ServerDirectoryCompletion>    _completionBuffer;
-        ServerDirectoryLogicDesc                  _settings;
-        ServerDirectoryDependencies               _dependencies;
-        uint64                                    _lastVisibleHash;
-        uint64                                    _statusRevision;
-        ServicePeriodicJob                        _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
-        ServiceStoreTracker                       _store;     ///< 저장소에 맡긴 일의 앞이다
-        MaintenanceConnectAdmission               _connectAdmission;
-        uint8                                     _bStatusChanged;
+        vector<unique_ptr<ServerDirectoryReader>>           _listReader;
+        vector<MaintenanceWindow>                           _listMaintenance;
+        vector<ServiceAnnouncement>                         _listAnnouncement; ///< 우선순위 내림차순이다
+        ServiceAuditedWriteQueue<ServerDirectoryCompletion> _writeQueue;
+        ServerDirectoryLogicDesc                            _settings;
+        ServerDirectoryDependencies                         _dependencies;
+        uint64                                              _lastVisibleHash;
+        uint64                                              _statusRevision;
+        ServicePeriodicJob                                  _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
+        ServiceStoreTracker                                 _store;     ///< 저장소에 맡긴 일의 앞이다
+        MaintenanceConnectAdmission                         _connectAdmission;
+        uint8                                               _bStatusChanged;
     };
 } // namespace sw
