@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -27,8 +28,8 @@ namespace sw
 {
     class Duration;
     class ServiceCommitAttempt;
-    struct OnlineServerConfig;
-    struct ServiceTTLConfig;
+    struct OnlineServerKitContext;
+    struct OnlineServerKitEntry;
     struct ServiceTTLRule;
 
     /** @brief 멱등 기록 도우미입니다. 저장소 스레드(`ServiceStoreJob::run` 안)에서 씁니다. */
@@ -54,9 +55,12 @@ namespace sw
 
         /** @brief 기록의 쓴 시각을 읽습니다(TTL 쓸기 · 탈퇴 정리). 값이 짧아 시각이 없으면 false 이고 그 기록은 쓸기가 지우지 않습니다. */
         [[nodiscard]] static bool readWrittenTime( const ServiceRecord& record, UnixMilliseconds& outTime );
-        /** @brief 멱등 기록의 보존 설정입니다. 원장 보존(`_ledgerRetention`)과 같은 칸이라 분개 키보다 먼저 지워지지 않는다. */
-        static const ServiceTTLConfig& getTTLConfig( const OnlineServerConfig& config );
-        /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). 기록을 쓰는 키트가 `IOnlineServerKit::addSharedTTLRule` 로 올리고, 먼저 선 키트의 것 하나만 남는다. */
+        /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
+        /**
+         * @brief 기록의 TTL 규칙을 `IOnlineServerKit::addSharedTTLRule` 로 올립니다. 기록을 쓰는 키트가 `initialize` 에서 부르고, 먼저 선 키트의 것 하나만 남는다.
+         * @details 기간은 원장 보존(`OnlineServerConfig::_ledgerRetention`)과 같은 칸이라 분개 키보다 먼저 지워지지 않는다.
+         */
+        [[nodiscard]] static expected<void> addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry );
     };
 } // namespace sw

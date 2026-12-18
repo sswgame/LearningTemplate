@@ -16,28 +16,10 @@
 
 namespace sw
 {
-    /** @brief 같은 계정이 또 로그인할 때의 정책입니다. */
-    enum class LoginDuplicatePolicy : uint8
-    {
-        KickExisting = 0, ///< 새 로그인이 이전 세션을 밀어낸다. MMO 의 관례이며 사용자가 정한 기본값이다
-        RejectNew         ///< 이전 세션이 접속해 있으면 새 로그인을 거절한다. 끊겨서 재접속을 기다리는 세션은 밀어낸다
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 로그인 서비스 설정입니다. */
+    /** @brief 로그인 서비스 설정입니다. 운영 값은 키트 설정(`AccountKitConfig::_login`)을 그대로 품고, 해시 매개변수만 조립이 정한다(DevOnline 의 가벼운 해시). */
     struct LoginLogicDesc : LoginPolicy
     {
-        NetPasswordHashParams _passwordHashParams{};             ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
-        int32                 _attemptBurst{ 10 };               ///< 연결(주소)마다 한꺼번에 할 수 있는 시도 횟수이다. 서버 전체 창으로 옮겨 세므로(`SharedWindowLimit::fromBucket`) 2 이상이다
-        Duration              _sharedAttemptWindow{};            ///< 서버 사이에 나누는 주소 단위 긴 시도 창(휘발 저장소 INCR + TTL)의 길이이다. 0 이면 `initialize` 가 거절한다
-        Duration              _loginNonceLifetime{};             ///< 서버가 낸 외부 로그인 nonce 의 수명이다. 0 이면 nonce 를 내지 못한다(Unavailable)
-        int32                 _sharedAttemptLimit{ 0 };          ///< 긴 창 하나에 주소마다 받는 시도 수(서버 전체)이다. 키트 설정(필수)에서 채운다
-        int32                 _maxConcurrentPasswordHashes{ 0 }; ///< 동시에 도는 비밀번호 해시 상한이다(`PasswordHashQueue`, 작업 풀 위). 1 이상이어야 하며 키트 설정(필수)에서 채운다
-        int32                 _maxQueuedPasswordHashes{ 0 };     ///< 자리를 기다리는 비밀번호 해시 상한이다. 넘으면 읽기 전에 `kBusy` 다. 1 이상이어야 하며 키트 설정(필수)에서 채운다
-        LoginDuplicatePolicy  _duplicatePolicy{ LoginDuplicatePolicy::KickExisting };
-        uint8                 _bKeepGuestDeviceAfterLink{ SW_TRUE }; ///< 연동한 뒤에도 같은 장치가 게스트 비밀로 들어올 수 있게 한다
+        NetPasswordHashParams _passwordHashParams{}; ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
     };
 } // namespace sw
 

@@ -105,10 +105,7 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, ChatLogic::makeWhisperParticipantTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
                     .and_then( [&]
-                {
-                    const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
-                    return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
-                } );
+                { return ServiceIdempotency::addTTLRule( context, entry ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

@@ -51,27 +51,15 @@ namespace sw
                 expected<void>   readSettingsResult = entry.readSettings( kitConfig );
                 if ( readSettingsResult.has_value() == false )
                     return readSettingsResult;
-                const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._receiptProvidersFile, "_receiptProvidersFile" );
-                if ( providersFile.has_value() == false )
-                    return unexpected( providersFile.error() );
-                const expected<optional<AbsolutePath>> trustFile = entry.resolveFile( kitConfig._receiptTrustFile, "_receiptTrustFile" );
-                if ( trustFile.has_value() == false )
-                    return unexpected( trustFile.error() );
-                const string& currencyPath = kitConfig._currencyCatalog.path();
-                const string& offerPath    = kitConfig._offerCatalog.path();
-                _pCurrencyCatalog          = SharedAssetCache<CurrencyCatalog>::acquire( currencyPath ).snapshot();
+                _pCurrencyCatalog = kitConfig._currencyCatalog.acquire().snapshot();
                 if ( _pCurrencyCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the currency catalog could not be read", currencyPath } );
-                _pOfferCatalog = SharedAssetCache<OfferCatalog>::acquire( offerPath );
+                    return unexpected( Error{ ErrorKind::NotFound, "the currency catalog could not be read", kitConfig._currencyCatalog.path() } );
+                _pOfferCatalog = kitConfig._offerCatalog.acquire();
                 if ( _pOfferCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", offerPath } );
-                if ( kitConfig._itemCatalog.empty() == false )
-                {
-                    const string& itemPath = kitConfig._itemCatalog.path();
-                    _pItemCatalog          = SharedAssetCache<ItemCatalog>::acquire( itemPath ).snapshot();
-                    if ( _pItemCatalog == nullptr )
-                        return unexpected( Error{ ErrorKind::NotFound, "the item catalog could not be read", itemPath } );
-                }
+                    return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", kitConfig._offerCatalog.path() } );
+                _pItemCatalog = kitConfig._itemCatalog.acquire().snapshot();
+                if ( kitConfig._itemCatalog.empty() == false && _pItemCatalog == nullptr )
+                    return unexpected( Error{ ErrorKind::NotFound, "the item catalog could not be read", kitConfig._itemCatalog.path() } );
                 const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );
                 if ( undefinedAsset.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
@@ -82,7 +70,7 @@ namespace sw
                         return fake;
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
-                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context ).and_then( [&]
+                expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
                 { return validateRefundRetention( *context._pConfig, kitConfig._bFakeReceipts || _receiptProviders.getProviderCount() > 0 ); } );
                 if ( providers.has_value() == false )
                 {
@@ -151,11 +139,9 @@ namespace sw
 
         private:
             /** @brief 설정 파일을 읽어 실제 영수증 제공자를 만들고 레지스트리에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
-            [[nodiscard]] expected<void> createReceiptProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const OnlineServerKitContext& context )
+            [[nodiscard]] expected<void> createReceiptProviders( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const EconomyKitConfig& kitConfig )
             {
-                HTTP2ConnectionDesc http2Settings;
-                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
-                expected<void> providers                  = _receiptProviders.initialize( providersFile, trustFile, context._clock, http2Settings );
+                expected<void> providers = _receiptProviders.initialize( entry, context, kitConfig._receiptProvidersFile, kitConfig._receiptTrustFile );
                 if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _receiptProviders.getProviderCount(); ++index )

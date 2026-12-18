@@ -49,6 +49,30 @@ namespace sw
         Duration _addressLockout{}; ///< 주소의 비밀번호 로그인 창 길이다. 이름을 바꿔 가며 훑는 크리덴셜 스터핑을 긴 창으로 묶는다
         PROPERTY( Required, Min = 1 )
         int32 _maxAddressAttemptCount{ 0 }; ///< 주소 창 하나에 받는 비밀번호 로그인 수다(성공도 센다 — 지우면 제 계정 로그인을 섞어 셈을 비운다). 이동통신 NAT 를 생각해 넉넉히 둔다
+        /**
+         * @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 한도를 쓴다.
+         * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefill`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
+         */
+        PROPERTY( Required, Min = 2 )
+        int32 _attemptBurst{ 10 };
+        /**
+         * @brief 동시에 도는 비밀번호 해시 수입니다(작업 풀 위의 해시 줄 `PasswordHashQueue`). 메모리 상한은 이 수 × 19 MiB × 2 다(다시 해시). 감사 O-3.
+         * @details 값은 코어 수 · 메모리로 정한다(Keycloak Argon2 의 `cpu-cores` 와 같은 자리). 부하 측정(`login_storm`) 뒤에 맞춘다.
+         */
+        PROPERTY( Required, Min = 1, Max = 64 )
+        int32 _maxConcurrentPasswordHashes{ 0 };
+        /** @brief 자리를 기다리는 비밀번호 해시 수입니다. 넘는 가입 · 로그인 · 연동은 저장소를 읽기 전에 `kBusy`(다시 시도)로 끝난다. "기다릴 시간 × 해시 처리율" 로 정한다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _maxQueuedPasswordHashes{ 0 };
+        /** @brief 서버 전체(휘발 저장소)에서 창 하나에 주소마다 받는 로그인 · 가입 · 이름 연동 시도 수입니다. `_attemptBurst` 의 짧은 창 위에 긴 창 하나를 더 둔다(감사 O-14). */
+        PROPERTY( Required, Min = 1, Max = 100000000 )
+        int32 _sharedAttemptLimit{ 0 };
+        /** @brief 위 시도 창의 길이(초)입니다. 0 이면 `LoginLogic::initialize` 가 거절한다. */
+        PROPERTY( Required, Min = 1, Max = 86400, Units = s )
+        Duration _sharedAttemptWindow{};
+        /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). 0 이면 nonce 를 내지 못한다(Unavailable). */
+        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
+        Duration _loginNonceLifetime{};
     };
 
     /** @brief 접속 상태 기록의 운영 값입니다. 코드 기본값이 없다. */
@@ -104,30 +128,6 @@ namespace sw
         /** @brief 게임 접속 티켓 주 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 비우면 개발 키(DevOnline 단위), 그 단위가 없는 구성(배포)은 기동 실패입니다. */
         PROPERTY()
         string _ticketKeySecretEnvironment{};
-        /**
-         * @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 한도를 쓴다.
-         * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefill`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
-         */
-        PROPERTY( Required, Min = 2 )
-        int32 _attemptBurst{ 0 };
-        /**
-         * @brief 동시에 도는 비밀번호 해시 수입니다(작업 풀 위의 해시 줄 `PasswordHashQueue`). 메모리 상한은 이 수 × 19 MiB × 2 다(다시 해시). 감사 O-3.
-         * @details 값은 코어 수 · 메모리로 정한다(Keycloak Argon2 의 `cpu-cores` 와 같은 자리). 부하 측정(`login_storm`) 뒤에 맞춘다.
-         */
-        PROPERTY( Required, Min = 1, Max = 64 )
-        int32 _maxConcurrentPasswordHashes{ 0 };
-        /** @brief 자리를 기다리는 비밀번호 해시 수입니다. 넘는 가입 · 로그인 · 연동은 저장소를 읽기 전에 `kBusy`(다시 시도)로 끝난다. "기다릴 시간 × 해시 처리율" 로 정한다. */
-        PROPERTY( Required, Min = 1 )
-        int32 _maxQueuedPasswordHashes{ 0 };
-        /** @brief 서버 전체(휘발 저장소)에서 창 하나에 주소마다 받는 로그인 · 가입 · 이름 연동 시도 수입니다. `_attemptBurst` 의 짧은 창 위에 긴 창 하나를 더 둔다(감사 O-14). */
-        PROPERTY( Required, Min = 1, Max = 100000000 )
-        int32 _sharedAttemptLimit{ 0 };
-        /** @brief 위 시도 창의 길이(초)입니다. */
-        PROPERTY( Required, Min = 1, Max = 86400, Units = s )
-        Duration _sharedAttemptWindow{};
-        /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). */
-        PROPERTY( Required, Min = 1, Max = 3600, Units = s )
-        Duration _loginNonceLifetime{};
         /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
         PROPERTY()
         bool _bLightPasswordHash{ false };
@@ -146,7 +146,7 @@ namespace sw
         /** @brief 연동 비밀(애플의 refresh token)을 저장소에 쓰기 전에 암호화할 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 탈퇴 때 연동 토큰을 철회하는 제공자를 쓰면 필수입니다. */
         PROPERTY()
         string _linkSecretKeySecretEnvironment{};
-        /** @brief 로그인 · 세션 · 탈퇴의 운영 값입니다. */
+        /** @brief 로그인 · 시도 창 · 세션 · 탈퇴의 운영 값입니다. 로그인 서비스 설정(`LoginLogicDesc`)이 그대로 품는다. */
         PROPERTY( Required )
         LoginPolicy _login{};
         /** @brief 계정 서버가 도는 주기와 접속 상태 기록입니다. */

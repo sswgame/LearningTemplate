@@ -6,6 +6,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -117,11 +118,6 @@ namespace sw
         return bSkipped;
     }
 
-    const ServiceTTLConfig& ServiceIdempotency::getTTLConfig( const OnlineServerConfig& config )
-    {
-        return config._ledgerRetention;
-    }
-
     ServiceTTLRule ServiceIdempotency::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
@@ -130,5 +126,11 @@ namespace sw
         rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &readWrittenTime; // 지운 뒤 같은 키로 다시 쓴 기록은 새 시각이라 낡은 색인 줄만 지운다
         return rule;
+    }
+
+    expected<void> ServiceIdempotency::addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry )
+    {
+        const ServiceTTLConfig& retention = context._pConfig->_ledgerRetention;
+        return IOnlineServerKit::addSharedTTLRule( context, entry, makeTTLRule( retention.getExpireAfter() ), retention );
     }
 } // namespace sw

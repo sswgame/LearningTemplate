@@ -107,9 +107,8 @@ namespace sw
                 expected<void> table = _guildLogic.setLevelTable( kitConfig._listGuildLevelExperience );
                 if ( table.has_value() == false )
                 {
-                    Error error{ table.error().kind(), table.error().messageText(), "_listGuildLevelExperience: " };
-                    error.appendDetail( table.error().detail() );
-                    return unexpected( error );
+                    Error error = table.error();
+                    return unexpected( error.prependDetail( "_listGuildLevelExperience: " ) );
                 }
                 return registerServerService( context, entry, &_socialService )
                     .and_then( [&]
@@ -119,10 +118,7 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, GuildLogic::makeApplicationTTLRule( kitConfig._expiredApplicationTTL.getExpireAfter() ), kitConfig._expiredApplicationTTL ); } )
                     .and_then( [&]
-                {
-                    const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
-                    return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
-                } );
+                { return ServiceIdempotency::addTTLRule( context, entry ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& unordered ) override

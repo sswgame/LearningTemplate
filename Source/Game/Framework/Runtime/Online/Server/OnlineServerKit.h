@@ -222,8 +222,10 @@ namespace sw
          *          테이블 주인이 보존을 정하는 자리다 — PlayFab 의 데이터 보존 정책, Nakama 의 저장소 TTL 과 같다.
          */
         [[nodiscard]] static expected<void> addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, ServiceTTLRule rule, const ServiceTTLConfig& config );
+
+    public:
         /**
-         * @brief 여러 키트가 함께 쓰는 표(멱등 기록)의 TTL 규칙을 올립니다. 그 표를 쓰는 키트마다 부르고, 먼저 선 키트가 같은 기간으로 올렸으면 할 일이 없다.
+         * @brief 여러 키트가 함께 쓰는 표(멱등 기록)의 TTL 규칙을 올립니다. 공개인 까닭은 표 주인(`ServiceIdempotency::addTTLRule`)이 규칙과 기간을 한 곳에서 짝지어 부르기 때문이다. 그 표를 쓰는 키트마다 부르고, 먼저 선 키트가 같은 기간으로 올렸으면 할 일이 없다.
          * @details 기간은 서버 설정(`OnlineServerConfig`)의 칸이라 기반 규칙처럼 0 은 지우지 않음이고 올리지 않는다. 키트마다 기간이 다르면 대상이 키트 이름인 오류다 —
          *          한 색인 표를 쓸기 둘이 다른 기간으로 지우지 않게 한다.
          */

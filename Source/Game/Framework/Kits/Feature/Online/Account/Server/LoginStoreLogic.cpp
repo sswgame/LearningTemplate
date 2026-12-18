@@ -922,12 +922,7 @@ namespace sw
             profile._displayName        = credential._loginName;
             profile._bGuest             = SW_FALSE;
             ServiceTransaction transaction;
-            transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion );
-            if ( _settings._bKeepGuestDeviceAfterLink == SW_FALSE && profile._guestDigestHex.empty() == false )
-            {
-                transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
-                profile._guestDigestHex.clear();
-            }
+            transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion ); // 게스트 장치 줄은 남긴다 — 연동한 뒤에도 같은 장치가 게스트 비밀로 들어온다(외부 연동과 같다)
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", now ), identity._accountID,
                                          profileVersion );
@@ -1446,10 +1441,7 @@ namespace sw
             Internal::SessionRecord oldSession;
             const bool              bOldReadable = readResult == ServiceStoreResult::Ok && Internal::decodeSession( oldSessionRaw, oldSession );
             const bool              bOldLive     = bOldReadable && Internal::evaluateSession( oldSession, now ) == LoginResult::Ok;
-            const bool              bReject      = bOldLive && _settings._duplicatePolicy == LoginDuplicatePolicy::RejectNew && oldSession._resumeDeadline == UnixMilliseconds{};
-            if ( bReject )
-                return LoginResult::AlreadyLoggedIn;
-            if ( bOldLive )
+            if ( bOldLive ) // 새 로그인이 이전 세션을 밀어낸다(MMO 의 관례, 사용자가 정한 정책)
             {
                 oldSession._revokeReason = LoginRevokeReason::DuplicateLogin;
                 oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, now + _settings._tombstoneLifetime );
