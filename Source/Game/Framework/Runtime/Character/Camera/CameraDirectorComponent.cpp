@@ -158,9 +158,8 @@ namespace sw
     {
         return manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&manager]( const CameraDirectorComponent& director )
         {
-            const GameObject*      pOwner  = director.getOwner();
-            const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
-            return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, pOwner->getHandle() ) );
+            const CameraComponent* pCamera = director.findSiblingComponent<CameraComponent>();
+            return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, director.getOwner()->getHandle() ) );
         } );
     }
 
@@ -221,7 +220,7 @@ namespace sw
 
     optional<float32> CameraDirectorComponent::findOcclusionHoleRadius() const
     {
-        const CameraComponent* const pCamera = getOwner() != nullptr ? getOwner()->getComponent<CameraComponent>() : nullptr;
+        const CameraComponent* const pCamera = findSiblingComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return nullopt;
         return pCamera->getOcclusionHole()._z;
@@ -329,9 +328,8 @@ namespace sw
         if ( pLayerVisibility != nullptr )
             _photoLayerHide = pLayerVisibility->addLayerHideRequest( _photoHiddenUILayers );
         // 시퀀스 컷 · 킬캠이 화면을 쥔 동안 켜면 멈춘 컷 화면만 보인다 — 주 화면의 카메라면 그 위에 컷 자리를 쥔다. 놓으면 아래 컷이 이어진다.
-        GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
         const bool         bCovered = pManager != nullptr && pCamera != nullptr && pManager->getCameraRegistry().getCutCamera() != nullptr;
         if ( bCovered && pCamera->getRenderOutput()._target == CameraOutputTarget::MainView )
             pManager->getCameraRegistry().setCutCamera( _photoCut, pCamera );
@@ -380,8 +378,7 @@ namespace sw
     {
         if ( _director.hasPose() == false )
             return false;
-        const GameObject*      pOwner      = getOwner();
-        const CameraComponent* pCamera     = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        const CameraComponent* pCamera     = findSiblingComponent<CameraComponent>();
         const float32          aspectRatio = pCamera != nullptr ? CameraPose::computeAspectRatio( *pCamera ) : CameraTarget::kDefaultAspectRatio;
         const CameraPose&      pose        = _director.getPose();
         const Ray              ray         = CameraPose::computeScreenRay( pose, aspectRatio, mouseNormalized );
@@ -663,7 +660,7 @@ namespace sw
         _bResolvePending            = false;
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
 
         // 암 충돌: 따로 준 질의가 없으면 씬의 물리(3D · 2D, 2D 콜라이더 포함)에 쓸어 본다(대상 자신의 바디는 모두 뺀다 — 피벗이 그 안에 있다).
         const CameraTarget target = computeTarget();
@@ -795,9 +792,8 @@ namespace sw
     {
         CameraTarget target;
         target._focus                     = _focusPoint; // 대상 오브젝트가 없을 때의 초점(직교 시점 게임)
-        const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();
-        const CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        const CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
         if ( pCamera != nullptr )
             target._aspectRatio = CameraPose::computeAspectRatio( *pCamera );
         if ( pManager == nullptr )

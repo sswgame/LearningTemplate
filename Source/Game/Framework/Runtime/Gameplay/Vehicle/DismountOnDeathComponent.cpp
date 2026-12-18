@@ -47,8 +47,7 @@ namespace sw
 
     void DismountOnDeathComponent::forceDismount()
     {
-        GameObject*    pOwner = getOwner();
-        PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
             (void)VehicleSeatComponent::dismount( *pPawn, true );
     }

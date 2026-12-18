@@ -118,8 +118,7 @@ namespace sw
 
     float32 ZoneContactComponent::computeBodyHeight() const
     {
-        const GameObject* const                   pOwner      = getOwner();
-        const CharacterControllerComponent* const pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pController == nullptr )
             return _bodyHeight;
         const PhysicsShapeDesc3D capsule = pController->getScaledCapsule();

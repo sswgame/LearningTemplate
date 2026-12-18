@@ -91,7 +91,7 @@ namespace sw
                 for ( const PawnComponent* pPawn : pManager->getComponentRegistry().getAll<PawnComponent>() )
                 {
                     const GameObject* const               pOwner    = pPawn->getOwner();
-                    const ShooterPlayerComponent* const   pPlayer   = pOwner != nullptr ? pOwner->getComponent<ShooterPlayerComponent>() : nullptr;
+                    const ShooterPlayerComponent* const   pPlayer   = pPawn->findSiblingComponent<ShooterPlayerComponent>();
                     const ShooterGameModeComponent* const pGameMode = pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
                     if ( pGameMode == nullptr || pGameMode->getPlayer() != pOwner->getHandle() )
                         continue;

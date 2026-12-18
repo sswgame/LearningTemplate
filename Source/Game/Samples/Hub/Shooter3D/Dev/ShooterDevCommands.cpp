@@ -331,8 +331,7 @@ namespace sw
              */
             [[nodiscard]] static bool readHandReachError( const ShooterAvatarComponent& avatar, float64& outValue )
             {
-                const GameObject*            pOwner = avatar.getOwner();
-                const PoseModifierComponent* pRig   = pOwner != nullptr ? pOwner->getComponent<PoseModifierComponent>() : nullptr;
+                const PoseModifierComponent* pRig = avatar.findSiblingComponent<PoseModifierComponent>();
                 if ( pRig == nullptr || pRig->isRigReady() == false )
                     return false;
                 const RigInstance& instance = pRig->getRigInstance();

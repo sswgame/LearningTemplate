@@ -179,8 +179,7 @@ namespace sw
 
     WidgetComponent* HealthBarComponent::findWidgetComponent() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<WidgetComponent>() : nullptr;
+        return findSiblingComponent<WidgetComponent>();
     }
 
     unique_ptr<Widget> HealthBarComponent::createBarWidget()

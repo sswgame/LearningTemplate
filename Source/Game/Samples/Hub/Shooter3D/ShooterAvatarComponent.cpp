@@ -82,9 +82,8 @@ namespace sw
 
     void ShooterAvatarComponent::setPlayer( GameObject* pPlayer )
     {
-        _player                       = pPlayer != nullptr ? pPlayer->getHandle() : GameObjectHandle{};
-        GameObject*            pOwner = getOwner();
-        PoseModifierComponent* pRig   = pOwner != nullptr ? pOwner->getComponent<PoseModifierComponent>() : nullptr;
+        _player                     = pPlayer != nullptr ? pPlayer->getHandle() : GameObjectHandle{};
+        PoseModifierComponent* pRig = findSiblingComponent<PoseModifierComponent>();
         if ( pRig != nullptr && _lookSourceObject.empty() == false )
             pRig->linkObject( _lookSourceObject, pPlayer );
     }
@@ -144,9 +143,8 @@ namespace sw
         const bool bLocomotion = direction != LocomotionDirection::Idle && direction != LocomotionDirection::Airborne;
         if ( bLocomotion == false )
             return 0.0f;
-        const AnimationClip*         pClip  = animator.findClip( animator.getCurrentStateName() );
-        const GameObject*            pOwner = getOwner();
-        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        const AnimationClip*         pClip = animator.findClip( animator.getCurrentStateName() );
+        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pClip == nullptr || pUnit == nullptr )
             return 0.0f;
         auto found = _mapClipFootSpeed.find( pClip );
@@ -165,8 +163,7 @@ namespace sw
 
     void ShooterAvatarComponent::applyStrideWarping( float32 strideScale, const float2& localVelocity )
     {
-        GameObject*            pOwner    = getOwner();
-        PoseModifierComponent* pModifier = pOwner != nullptr ? pOwner->getComponent<PoseModifierComponent>() : nullptr;
+        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
         // 리그는 메시(외형)가 묶인 뒤에 준비된다 — 그 전 프레임은 넣을 곳이 없다.
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return;
@@ -188,7 +185,7 @@ namespace sw
         const GameObject*                   pOwner      = getOwner();
         const GameObjectManager*            pManager    = findManager();
         const SceneComponent*               pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( hashed_string( "MainHand" ) ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
         const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
@@ -212,7 +209,7 @@ namespace sw
         GameObject*                   pOwner              = getOwner();
         const GameObject*             pObject             = context.getManager().resolveGameObject( _player );
         const ShooterPlayerComponent* pPlayer             = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
-        SkeletalAnimatorComponent*    pAnimator           = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent*    pAnimator           = findSiblingComponent<SkeletalAnimatorComponent>();
         SceneComponent*               pScene              = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool                    bMissingAvatarParts = ( pPlayer == nullptr && _bReplicated == SW_FALSE ) || pScene == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingAvatarParts )

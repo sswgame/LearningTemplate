@@ -187,8 +187,7 @@ namespace sw
 
     GameStateComponent* GameStateComponent::findOnOwner( const Component& component )
     {
-        GameObject* pOwner = component.getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<GameStateComponent>() : nullptr;
+        return component.findSiblingComponent<GameStateComponent>();
     }
 
     GameStateComponent* GameStateComponent::findOpen( const GameObjectManager* pManager )
@@ -211,8 +210,7 @@ namespace sw
 
     const GameStateComponent* GameStateComponent::findOpenInOwnScene() const
     {
-        const GameObject* const pOwner = getOwner();
-        return pOwner != nullptr ? findOpen( pOwner->getManager() ) : nullptr;
+        return findOpen( findManager() );
     }
 
     optional<float32> GameStateComponent::findOpenHour() const

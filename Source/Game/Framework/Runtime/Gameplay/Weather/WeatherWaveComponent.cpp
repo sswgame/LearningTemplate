@@ -26,12 +26,11 @@ namespace sw
     void WeatherWaveComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*         pOwner = getOwner();
-        WaterBodyComponent* pWater = pOwner != nullptr ? pOwner->getComponent<WaterBodyComponent>() : nullptr;
+        WaterBodyComponent* pWater = findSiblingComponent<WaterBodyComponent>();
         if ( pWater == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "WeatherWave.NoWater", "'%#' has a WeatherWaveComponent without a WaterBodyComponent - the weather changes no waves",
-                                  pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                                  getOwnerName().c_str() );
             return;
         }
         pWater->setWaveAmplitudeScale( computeAmplitudeScale( GameStateComponent::readWeather( context.getManager(), _weatherValue ), _stormScale ) ); // 날씨가 없는 씬은 잔잔하다(0)

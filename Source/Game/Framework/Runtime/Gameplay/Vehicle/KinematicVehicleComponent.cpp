@@ -105,11 +105,10 @@ namespace sw
     {
         Component::onBeginPlay();
         _bReady                     = false;
-        GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _driftIndex                 = pPawn != nullptr ? pPawn->findButton( _driftButton ) : nullopt;
-        _boostIndex                 = pPawn != nullptr ? pPawn->findButton( _boostButton ) : nullopt;
-        _jumpIndex                  = pPawn != nullptr ? pPawn->findButton( _jumpButton ) : nullopt;
+        GameObject* pOwner          = getOwner();
+        _driftIndex                 = PawnComponent::findOwnerButton( *this, _driftButton );
+        _boostIndex                 = PawnComponent::findOwnerButton( *this, _boostButton );
+        _jumpIndex                  = PawnComponent::findOwnerButton( *this, _jumpButton );
         const SceneComponent* pRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pOwner == nullptr || pRoot == nullptr )
             return;
@@ -229,7 +228,7 @@ namespace sw
         Component::onTick( context );
         _listFrameEvent.clear();
         GameObject*          pOwner   = getOwner();
-        const PawnComponent* pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
         SceneComponent*      pRoot    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool           bStopped = pRoot == nullptr || _bReady == false;
         if ( bStopped || rebindRail() == false )

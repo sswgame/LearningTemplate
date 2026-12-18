@@ -31,7 +31,7 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*    pOwner = getOwner();
-        MeshComponent* pBody  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pBody  = findSiblingComponent<MeshComponent>();
         if ( pBody == nullptr )
             return;
         const float3  position = pBody->getWorldPosition();

@@ -72,7 +72,7 @@ namespace sw
     {
         static const hashed_string    s_amountName( kAmountName );
         GameObject* const             pOwner   = getOwner();
-        AbilitySystemComponent* const pAbility = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
+        AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
         const AbilityCatalog*         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
         if ( pCatalog == nullptr )
         {

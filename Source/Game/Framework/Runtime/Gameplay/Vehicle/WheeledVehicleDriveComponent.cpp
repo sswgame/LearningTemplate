@@ -25,9 +25,7 @@ namespace sw
     void WheeledVehicleDriveComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _handBrakeIndex             = pPawn != nullptr ? pPawn->findButton( _handBrakeButton ) : nullopt;
+        _handBrakeIndex = PawnComponent::findOwnerButton( *this, _handBrakeButton );
     }
 
     WheeledVehicleDriveInput WheeledVehicleDriveComponent::toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed,
@@ -49,8 +47,8 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*              pOwner           = getOwner();
-        const PawnComponent*     pPawn            = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        WheeledVehicleComponent* pVehicle         = pOwner != nullptr ? pOwner->getComponent<WheeledVehicleComponent>() : nullptr;
+        const PawnComponent*     pPawn            = findSiblingComponent<PawnComponent>();
+        WheeledVehicleComponent* pVehicle         = findSiblingComponent<WheeledVehicleComponent>();
         const SceneComponent*    pRoot            = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool               bMissingCarParts = pPawn == nullptr || pVehicle == nullptr || pRoot == nullptr;
         if ( bMissingCarParts )

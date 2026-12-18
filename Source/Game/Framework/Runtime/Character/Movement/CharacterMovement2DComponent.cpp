@@ -28,9 +28,7 @@ namespace sw
     void CharacterMovement2DComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _jumpIndex                  = pPawn != nullptr && _jumpButton.empty() == false ? pPawn->findButton( _jumpButton ) : nullopt;
+        _jumpIndex = PawnComponent::findOwnerButton( *this, _jumpButton );
     }
 
     float32 CharacterMovement2DComponent::computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime )
@@ -44,8 +42,8 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*                     pOwner      = getOwner();
-        const PawnComponent*            pPawn       = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        CharacterController2DComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterController2DComponent>() : nullptr;
+        const PawnComponent*            pPawn       = findSiblingComponent<PawnComponent>();
+        CharacterController2DComponent* pController = findSiblingComponent<CharacterController2DComponent>();
         if ( pPawn == nullptr || pController == nullptr )
             return;
         // 운동을 지우는 순간이동(리스폰 · 문)은 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 다음 틱에 옛 속도를 컨트롤러에 다시 넣어 미끄러져 나간다(3D 이동기와 같다).

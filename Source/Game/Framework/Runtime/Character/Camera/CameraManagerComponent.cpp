@@ -181,8 +181,7 @@ namespace sw
     {
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
-            GameObject*             pOwner         = pCamera != nullptr ? pCamera->getOwner() : nullptr;
-            CameraManagerComponent* pCameraManager = pOwner != nullptr ? pOwner->getComponent<CameraManagerComponent>() : nullptr;
+            CameraManagerComponent* pCameraManager = pCamera != nullptr ? pCamera->findSiblingComponent<CameraManagerComponent>() : nullptr;
             if ( pCameraManager != nullptr && pCameraManager->getLocalPlayerIndex() == playerIndex )
                 return pCameraManager;
         }
@@ -231,8 +230,7 @@ namespace sw
     void CameraManagerComponent::resolveCamera()
     {
         const float32    deltaTime = _pendingDeltaTime;
-        GameObject*      pOwner    = getOwner();
-        CameraComponent* pCamera   = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent* pCamera   = findSiblingComponent<CameraComponent>();
         _pendingDeltaTime          = 0.0f;
         _bResolvePending           = false;
         if ( pCamera == nullptr )

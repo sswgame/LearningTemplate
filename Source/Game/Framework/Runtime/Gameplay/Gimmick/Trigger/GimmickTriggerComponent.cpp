@@ -157,8 +157,7 @@ namespace sw
 
     GimmickTriggerImpulse GimmickTriggerComponent::peekUses() const
     {
-        const GameObject*            pOwner        = getOwner();
-        const InteractableComponent* pInteractable = pOwner != nullptr ? pOwner->getComponent<InteractableComponent>() : nullptr;
+        const InteractableComponent* pInteractable = findSiblingComponent<InteractableComponent>();
         GimmickTriggerImpulse        read;
         read._pending        = _pendingUse.load( std::memory_order_relaxed );
         read._completedCount = pInteractable != nullptr ? pInteractable->getCompletedCount() : _seenCompletedCount.load( std::memory_order_relaxed );

@@ -58,11 +58,10 @@ namespace sw
     void PrecipitationComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*   pOwner  = getOwner();
-        VFXComponent* pEffect = pOwner != nullptr ? pOwner->getComponent<VFXComponent>() : nullptr;
+        VFXComponent* pEffect = findSiblingComponent<VFXComponent>();
         if ( pEffect == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "Precipitation.NoEffect", "'%#' has a PrecipitationComponent without a VFXComponent - nothing falls", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            SW_LOG_ERROR_ONCE_ID( "Precipitation.NoEffect", "'%#' has a PrecipitationComponent without a VFXComponent - nothing falls", getOwnerName().c_str() );
             return;
         }
         const float32 intensity = MathUtil::saturate( GameStateComponent::readWeather( context.getManager(), _weatherValue ) ); // 날씨가 없는 씬은 강수가 없다(0)

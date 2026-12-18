@@ -35,8 +35,7 @@ namespace sw
 
     void TagPostProcessComponent::updateScreen( GameObjectManager& manager, float32 deltaTime )
     {
-        const GameObject* const             pOwner   = getOwner();
-        const AbilitySystemComponent* const pAbility = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
+        const AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
         const bool                          bOn      = pAbility != nullptr && _tag.isValid() && pAbility->getOwnedTagCounts().hasMatchingTag( _tag );
         // 시간이 0 이면 바로 닿는다 — 0 으로 나누지 않는다.
         const float32 fadeTime = ( bOn ? _fadeInTime : _fadeOutTime ).toSecondsFloat32();

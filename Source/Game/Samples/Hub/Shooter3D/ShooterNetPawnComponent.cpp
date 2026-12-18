@@ -803,20 +803,17 @@ namespace sw
 
     ShooterBodyMovementComponent* ShooterNetPawnComponent::findMovement() const
     {
-        GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        return findSiblingComponent<ShooterBodyMovementComponent>();
     }
 
     const PawnComponent* ShooterNetPawnComponent::findPawn() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        return findSiblingComponent<PawnComponent>();
     }
 
     const ShooterPlayerComponent* ShooterNetPawnComponent::findPlayer() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<ShooterPlayerComponent>() : nullptr;
+        return findSiblingComponent<ShooterPlayerComponent>();
     }
 
     RemoteControllerComponent* ShooterNetPawnComponent::findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn )

@@ -71,7 +71,7 @@ namespace sw
     void DestructibleComponent::stepOnce()
     {
         GameObject*              pOwner   = getOwner();
-        GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
         if ( pTrigger == nullptr )
             return;
         if ( isDestroyed() )

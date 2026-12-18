@@ -133,8 +133,7 @@ namespace sw
 
     WidgetComponent* DamageNumberComponent::findWidgetComponent() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<WidgetComponent>() : nullptr;
+        return findSiblingComponent<WidgetComponent>();
     }
 
     const TextWidget* DamageNumberComponent::findTextWidget() const

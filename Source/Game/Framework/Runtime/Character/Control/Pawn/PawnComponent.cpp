@@ -154,6 +154,12 @@ namespace sw
         return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
     }
 
+    optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
+    {
+        const PawnComponent* const pPawn = name.empty() == false ? component.findSiblingComponent<PawnComponent>() : nullptr;
+        return pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
+    }
+
     optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const
     {
         return PawnComponentInternal::findName( _listAnalog, name, ControlIntent::kAnalogCount );

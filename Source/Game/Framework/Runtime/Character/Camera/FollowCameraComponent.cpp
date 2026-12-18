@@ -80,8 +80,7 @@ namespace sw
 
     void FollowCameraComponent::applyToCamera( const float3& focus )
     {
-        GameObject*      pOwner  = getOwner();
-        CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
         const float32    length  = _offset.getLength();
         if ( pCamera == nullptr || length <= MathUtil::kEpsilon )
             return;

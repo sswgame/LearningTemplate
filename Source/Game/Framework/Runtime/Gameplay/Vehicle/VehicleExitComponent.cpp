@@ -59,16 +59,13 @@ namespace sw
     void VehicleExitComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _exitIndex                  = pPawn != nullptr ? pPawn->findButton( _exitButton ) : nullopt;
+        _exitIndex = PawnComponent::findOwnerButton( *this, _exitButton );
     }
 
     void VehicleExitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*          pOwner       = getOwner();
-        const PawnComponent* pPawn        = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pPawn        = findSiblingComponent<PawnComponent>();
         const bool           bNoExitInput = pPawn == nullptr || pPawn->wasButtonTriggered( _exitIndex ) == false;
         if ( bNoExitInput )
             return;
