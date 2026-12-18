@@ -302,7 +302,7 @@ namespace sw
         void countCutInstances();
 
         /** @brief 배치를 계산할 평면 사각형을 반환합니다. 크기가 0 이면 아래 지형 전체이고, 지형도 없으면 빈 사각형입니다. */
-        PlacementRegion computeRegion() const;
+        AABB2D computeRegion() const;
         /**
          * @brief 씬의 Placement 채널 마스크 볼륨 모양입니다(`MaskVolumeComponent::collectPlacedShapes`). 게임 스레드에서 짓기 앞에 한 번 모은다.
          * @details shortcut: 짓는 때의 볼륨만 본다. 뒤에 놓거나 옮긴 볼륨은 다음 `rebuildFoliage` 까지 반영되지 않는다(언리얼 Procedural Foliage Blocking Volume 도
@@ -329,10 +329,10 @@ namespace sw
          * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면이고 후보 판정을 들지 않습니다.
          * @param listExclusion 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
          */
-        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
+        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
                                     vector<PlacementCandidate>* pCandidates, vector<PlacementInstance>& outListInstance ) const;
         /** @brief 레이어마다 `computeLayerInstances` 를 워커에 나눠 돌리고 모두 끝날 때까지 기다립니다(레이어끼리 독립이다). 결과는 레이어 순서다. */
-        void computeAllLayerInstances( const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance );
+        void computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance );
         /** @brief 레이어 @p layerIndex 의 배치를 셀로 나눠, 내용이 바뀐 셀만 배치를 새로 만들고 없어진 셀은 놓습니다. */
         void applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& listInstance );
         /**
@@ -376,7 +376,7 @@ namespace sw
         PROPERTY( Transient )
         vector<vector<MeshHandle>> _listLayerMeshLoad; ///< 레이어마다 메시 로드(레이어의 `_listMesh` 순서, 내장 도형은 빈 핸들). 준비된 메시를 쥐어 다음 짓기가 다시 읽지 않는다
         PROPERTY( Transient )
-        PlacementRegion    _builtRegion;        ///< 배치를 계산한 영역 — 바뀌면 후보 판정을 버린다
+        AABB2D             _builtRegion;        ///< 배치를 계산한 영역 — 바뀌면 후보 판정을 버린다
         PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리다(구조 링크라 생포인터를 쓴다).
         PROPERTY( Transient )
         uint32 _terrainStabilityFrames; ///< 지형 세대가 마지막으로 바뀐 뒤 지난 프레임 수 — 칠하는 동안 다시 계산하지 않는다

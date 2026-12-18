@@ -91,7 +91,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<TradeLeg> _listLeg{};
+        vector<LedgerAssetAmount> _listLeg{};
         PROPERTY()
         uint64 _tradeID{ 0 };
     };
@@ -115,20 +115,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 이동 뒤 잔액 하나입니다. 원장의 계정 잔액이며 게임 미러에 씁니다. 자산 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같은 값입니다. */
-    REFLECT()
-    struct TradeBalance
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        LedgerAssetID _assetID{};
-        PROPERTY()
-        int64 _amount{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 거래 명령의 응답입니다. 결과, 스냅샷, 정산이면 이 계정의 이동 뒤 잔액입니다.
      * @details 여섯 명령이 모두 거래 하나의 상태를 바꾸고 그 상태(스냅샷)를 돌려주므로 응답 형식이 하나다 — 메서드마다 나누면 같은 칸의 사본이 여섯 벌이다.
@@ -140,7 +126,7 @@ namespace sw
         PROPERTY()
         TradeSnapshot _snapshot{};
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<TradeBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
+        vector<LedgerBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
         PROPERTY()
         TradeResult _result{ TradeResult::Ok };
 
@@ -157,7 +143,7 @@ namespace sw
         PROPERTY()
         TradeSnapshot _snapshot{};
         PROPERTY( MaxCount = TradeConstant::kMaxLegsOnWire )
-        vector<TradeBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
+        vector<LedgerBalance> _listBalance{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
     };
 } // namespace sw
 

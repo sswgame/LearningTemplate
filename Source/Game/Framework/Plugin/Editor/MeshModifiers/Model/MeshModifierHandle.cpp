@@ -47,13 +47,13 @@ namespace sw::editor
         /** @brief 고른 모디파이어 한 프레임의 공간 정보입니다(`build` 가 한 번 채우고 그 뒤로는 읽기만 한다). */
         struct ModifierViewFrame
         {
-            MeshModifier*      _pModifier{ nullptr };
-            float4x4           _modifierToWorld{};
-            float4x4           _worldToModifier{};
-            MeshModifierBounds _modifierBox{}; ///< 입력 메시 상자 모서리를 모디파이어 공간으로 옮긴 근사 상자
-            float3             _centerWorld{ 0.0f, 0.0f, 0.0f };
-            float32            _worldSize{ 1.0f }; ///< 원본 상자 대각선의 월드 길이
-            uint32             _axisIndex{ 1 };
+            MeshModifier* _pModifier{ nullptr };
+            float4x4      _modifierToWorld{};
+            float4x4      _worldToModifier{};
+            AABB          _modifierBox{ AABB::empty() }; ///< 입력 메시 상자 모서리를 모디파이어 공간으로 옮긴 근사 상자
+            float3        _centerWorld{ 0.0f, 0.0f, 0.0f };
+            float32       _worldSize{ 1.0f }; ///< 원본 상자 대각선의 월드 길이
+            uint32        _axisIndex{ 1 };
 
             /** @brief 기즈모 기준 공간의 축 @p axisIndex 를 월드 방향(기준 공간 길이 1 = 반환 길이)으로 옮깁니다. */
             float3 computeBaseAxisWorld( uint32 axisIndex ) const
@@ -66,21 +66,21 @@ namespace sw::editor
             bool build( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
             {
                 MeshModifierEvaluation evaluation{};
-                evaluation._meshToWorld          = session.computeMeshToWorld();
-                evaluation._pInputs              = &session.getModifierInputs();
-                const float4x4 localToModifier   = modifier.computeLocalToModifier( evaluation );
-                _pModifier                       = &modifier;
-                _modifierToWorld                 = localToModifier.inverse() * evaluation._meshToWorld;
-                _worldToModifier                 = _modifierToWorld.inverse();
-                _centerWorld                     = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, _modifierToWorld );
-                _axisIndex                       = MathUtil::min( modifier.getGizmo()._axisIndex, 2u );
-                const MeshModifierBounds& source = session.getSourceBounds();
+                evaluation._meshToWorld        = session.computeMeshToWorld();
+                evaluation._pInputs            = &session.getModifierInputs();
+                const float4x4 localToModifier = modifier.computeLocalToModifier( evaluation );
+                _pModifier                     = &modifier;
+                _modifierToWorld               = localToModifier.inverse() * evaluation._meshToWorld;
+                _worldToModifier               = _modifierToWorld.inverse();
+                _centerWorld                   = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, _modifierToWorld );
+                _axisIndex                     = MathUtil::min( modifier.getGizmo()._axisIndex, 2u );
+                const AABB& source             = session.getSourceBounds();
                 if ( source.isValid() == false )
                     return false;
                 // 상자는 입력 메시(앞선 켜진 모디파이어까지 건 결과)의 로컬 상자 모서리를 모디파이어 공간으로 옮겨 근사한다.
                 // 손잡이 크기(_worldSize)는 끌기 중 흔들리지 않도록 원본 상자로 둔다
-                const MeshModifierBounds& input = session.getSelectedModifierInputBounds();
-                vector<float3>            listCorner;
+                const AABB&    input = session.getSelectedModifierInputBounds();
+                vector<float3> listCorner;
                 listCorner.reserve( 8 );
                 for ( uint32 corner = 0; corner < 8; ++corner )
                 {
@@ -88,7 +88,7 @@ namespace sw::editor
                                         ( corner & 4u ) != 0 ? input._max._z : input._min._z };
                     listCorner.push_back( float3::transform( local, localToModifier ) );
                 }
-                _modifierBox          = MeshModifierBounds::makeFromPoints( listCorner );
+                _modifierBox          = AABB::fromPoints( listCorner );
                 const float3 worldMin = float3::transform( source._min, evaluation._meshToWorld );
                 const float3 worldMax = float3::transform( source._max, evaluation._meshToWorld );
                 _worldSize            = MathUtil::max( ( worldMax - worldMin ).getLength(), MeshModifierHandleEditInternal::kMinWorldSize );
@@ -204,7 +204,7 @@ namespace sw::editor
             ModifierPointSet()
                 : _pLattice{ nullptr }
                 , _pFFD2D{ nullptr }
-                , _box{}
+                , _box{ AABB::empty() }
                 , _listWorld{}
                 , _countX{ 0 }
                 , _countY{ 0 }
@@ -339,14 +339,14 @@ namespace sw::editor
             }
 
         private:
-            LatticeModifier*   _pLattice;
-            MeshModifier*      _pFFD2D;
-            MeshModifierBounds _box; ///< 모디파이어 공간 격자 상자
-            vector<float3>     _listWorld;
-            int32              _countX;
-            int32              _countY;
-            int32              _countZ;
-            uint32             _offsetsParam;
+            LatticeModifier* _pLattice;
+            MeshModifier*    _pFFD2D;
+            AABB             _box; ///< 모디파이어 공간 격자 상자
+            vector<float3>   _listWorld;
+            int32            _countX;
+            int32            _countY;
+            int32            _countZ;
+            uint32           _offsetsParam;
         };
 
         /** @brief 끌기 하나의 상태입니다. 뷰포트 마우스 양보의 주인 식별자는 이 객체의 주소다(에디터 범위마다 다르다). */

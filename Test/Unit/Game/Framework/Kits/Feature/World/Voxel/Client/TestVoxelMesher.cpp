@@ -114,7 +114,7 @@ namespace
         {
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
-                const VoxelCoord offset = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
+                const VoxelCoord offset      = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
                 const bool       bSameNormal = static_cast<float32>( offset._x ) == normal._x && static_cast<float32>( offset._y ) == normal._y && static_cast<float32>( offset._z ) == normal._z;
                 if ( bSameNormal )
                     return face;
@@ -126,7 +126,7 @@ namespace
          * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutFaces 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
          *        타일이 늘어나지 않았는지도 봅니다 — 면 안 블록 좌표의 폭 × 높이가 사각형 넓이와 같아야 하고, 타일 칸이 그 자리 블록의 칸이어야 한다.
          */
-        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<VoxelMeshVertex>& listVertex, set<VoxelFaceCell>& inoutFaces,
+        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutFaces,
                                       uint32& outQuadCount )
         {
             const VoxelBlockCatalog& catalog = *world.getCatalog();
@@ -139,7 +139,7 @@ namespace
                 float2 maxUV       = minUV;
                 for ( size_t index = first; index < first + 6; ++index )
                 {
-                    const VoxelMeshVertex& vertex = listVertex[index];
+                    const MeshBuildVertex& vertex = listVertex[index];
                     minPosition                   = float3{ MathUtil::min( minPosition._x, vertex._position._x ), MathUtil::min( minPosition._y, vertex._position._y ),
                                           MathUtil::min( minPosition._z, vertex._position._z ) };
                     maxPosition                   = float3{ MathUtil::max( maxPosition._x, vertex._position._x ), MathUtil::max( maxPosition._y, vertex._position._y ),
@@ -239,7 +239,7 @@ SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
     SW_EXPECT_TRUE( mesh._listTranslucentVertex.empty() );
     // 윗면 사각형의 블록 좌표는 0 ~ 16 이다 — 타일이 16 번 되풀이된다
     bool bFoundTop = false;
-    for ( const VoxelMeshVertex& vertex : mesh._listOpaqueVertex )
+    for ( const MeshBuildVertex& vertex : mesh._listOpaqueVertex )
     {
         if ( vertex._normal._y <= 0.5f )
             continue;

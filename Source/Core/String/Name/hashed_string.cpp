@@ -122,20 +122,4 @@ namespace sw
     {
         return s_pInstance != nullptr ? s_pInstance->_numberedNameCount.load( std::memory_order_relaxed ) : 0u;
     }
-
-    HashedStringPool::ScopedPoolMemoryTag::ScopedPoolMemoryTag() noexcept
-        : _previousTag{ MemoryTag::Unknown }
-    {
-        if constexpr ( kMemoryTagScopesEnabled )
-        {
-            _previousTag = Memory::getCurrentMemoryTag();
-            Memory::setCurrentMemoryTag( MemoryTag::EngineMisc );
-        }
-    }
-
-    HashedStringPool::ScopedPoolMemoryTag::~ScopedPoolMemoryTag() noexcept
-    {
-        if constexpr ( kMemoryTagScopesEnabled )
-            Memory::setCurrentMemoryTag( _previousTag );
-    }
 } // namespace sw

@@ -221,12 +221,12 @@ namespace sw
         }
     }
 
-    void TradeService::collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<TradeBalance>& outListBalance )
+    void TradeService::collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outListBalance )
     {
         for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
         {
             if ( holderBalance._holder._kind == LedgerHolderKind::Account && holderBalance._holder._accountID == accountID )
-                outListBalance.push_back( TradeBalance{ holderBalance._balance._assetID, holderBalance._balance._amount } );
+                outListBalance.push_back( holderBalance._balance );
         }
     }
 } // namespace sw

@@ -8145,6 +8145,12 @@
     "CopiedIdentity": "AssetIndexEntry — GUID + 전체 에셋 id 한 줄은 Engine/Content/AssetIndex 의 AssetIndexEntry 하나다",
     "AssetIdentityRecord": "AssetIndexEntry — GUID + 전체 에셋 id 한 줄은 Engine/Content/AssetIndex 의 AssetIndexEntry 하나다",
     "TimeRolloverUtil": "Duration::foldInto — 누적 시간을 주기로 접는 일은 Duration 의 멤버다",
+    "VoxelMeshVertex": "MeshBuildVertex — 엔진 MeshBuildVertex 와 칸 · 기본값이 같은 사본이었다(과분할 R2-1)",
+    "PlacementRegion": "AABB2D — Core AABB2D 와 칸 · contains 식까지 같은 사본이었다(과분할 R2-2)",
+    "MeshModifierBounds": "AABB — Core AABB 와 칸 · 판정이 같은 사본이었다(과분할 R2-3)",
+    "TradeBalance": "LedgerBalance — 원장 LedgerBalance 의 와이어 칸 사본이었다(과분할 R2-4)",
+    "TradeLeg": "LedgerAssetAmount — 원장 LedgerAssetAmount 의 사본이었다(과분할 R2-4)",
+    "ServiceMailAttachment": "LedgerAssetAmount — 자산 수량 형식을 원장 층으로 올렸다(과분할 R2-4)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

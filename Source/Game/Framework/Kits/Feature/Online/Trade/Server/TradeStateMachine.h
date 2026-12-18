@@ -48,12 +48,12 @@ namespace sw
     /** @brief 명령 하나입니다. */
     struct TradeCommand
     {
-        vector<TradeLeg> _listLeg{}; ///< SetOffer
-        AccountID        _instigatorID{ kInvalidAccountID };
-        uint32           _seenOwnRevision{ 0 };                         ///< Confirm 에서 확정하는 쪽이 본 자기 제시의 버전이다
-        uint32           _seenPeerRevision{ 0 };                        ///< Confirm 에서 본 상대 제시의 버전이다
-        TradeCloseReason _reason{ TradeCloseReason::CancelledByParty }; ///< Cancel
-        TradeCommandKind _kind{ TradeCommandKind::Cancel };
+        vector<LedgerAssetAmount> _listLeg{}; ///< SetOffer
+        AccountID                 _instigatorID{ kInvalidAccountID };
+        uint32                    _seenOwnRevision{ 0 };                         ///< Confirm 에서 확정하는 쪽이 본 자기 제시의 버전이다
+        uint32                    _seenPeerRevision{ 0 };                        ///< Confirm 에서 본 상대 제시의 버전이다
+        TradeCloseReason          _reason{ TradeCloseReason::CancelledByParty }; ///< Cancel
+        TradeCommandKind          _kind{ TradeCommandKind::Cancel };
     };
 } // namespace sw
 
@@ -65,7 +65,7 @@ namespace sw
         /** @brief @p command 를 @p inoutTrade 에 적용합니다. Ok 가 아니면 @p inoutTrade 는 그대로입니다. @p now 는 `_updated` 에 기록합니다. */
         static TradeServiceResult apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, UnixMilliseconds now );
         /** @brief 제시가 규칙을 지키면 true 입니다. 규칙은 항목 수, 자산 id, 수량, 거래 가능 여부, 같은 자산의 중복 금지입니다. */
-        static TradeServiceResult validateOffer( const vector<TradeLeg>& listLeg, const ITradePolicy& policy );
+        static TradeServiceResult validateOffer( const vector<LedgerAssetAmount>& listLeg, const ITradePolicy& policy );
         /** @brief 거래를 닫습니다. 취소, 시한, 떠남, 재시작이 해당하며 아무것도 움직이지 않습니다. 이미 닫혔으면 그대로 둡니다. */
         static void close( TradeSnapshot& inoutTrade, TradeState state, TradeCloseReason reason, UnixMilliseconds now );
     };

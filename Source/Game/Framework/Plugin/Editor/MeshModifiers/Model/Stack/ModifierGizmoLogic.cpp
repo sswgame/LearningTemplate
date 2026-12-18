@@ -107,7 +107,7 @@ namespace sw::editor
         return MathUtil::toDegree( MathUtil::atan2( sine, cosine ) );
     }
 
-    bool ModifierGizmoLogic::tryMakeLimitQuad( const MeshModifierBounds& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner )
+    bool ModifierGizmoLogic::tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner )
     {
         outListCorner.clear();
         if ( bounds.isValid() == false )

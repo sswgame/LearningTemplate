@@ -89,6 +89,19 @@ namespace sw
     };
 
     /**
+     * @struct MeshBuildVertex
+     * @brief 게임 코드가 메시를 지을 때 넘기는 삼각형 목록 정점입니다(위치 · 노멀 · UV · 색, 탄젠트는 메시가 구한다).
+     * @details `MeshVertex` 로 옮기는 일은 `Mesh::setBuildVertices` 가 한다(언리얼 `FDynamicMeshVertex`). 절차 메시(복셀 청크)도 이 형식으로 바로 짓는다.
+     */
+    struct MeshBuildVertex
+    {
+        float3 _position{};
+        float3 _normal{};
+        float2 _uv{};
+        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+    };
+
+    /**
      * @brief GPU 메시 정점의 속성 스트림 형식입니다. 메시마다 고르고(`Mesh::setVertexFormat`), PSO 가 같은 형식으로 레이아웃을 짓는다(`RHIPipelineStateDesc::_meshVertexFormat`).
      * @details 위치 스트림(슬롯 0, float3)은 두 형식이 같다. 언리얼이 메시 종류마다 vertex factory 로 정점 선언을 고르는 자리다.
      *          메시가 고르는 값이라 RHI 헤더가 아니라 여기 둔다 — 게임이 보는 `Mesh.h` 가 RHI 헤더 없이 쓴다(배치 표는 `RHIMeshVertexLayout.h`).

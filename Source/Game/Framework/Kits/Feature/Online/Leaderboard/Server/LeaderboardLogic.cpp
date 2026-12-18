@@ -260,7 +260,7 @@ namespace sw
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
                 ServiceMailMessage mail;
-                mail._listAttachment.push_back( ServiceMailAttachment{ assetID, amount } );
+                mail._listAttachment.push_back( LedgerAssetAmount{ assetID, amount } );
                 mail._titleKey           = string( titleKey );
                 mail._senderName         = string( senderName );
                 mail._idempotencyKey     = std::move( idempotencyKey );

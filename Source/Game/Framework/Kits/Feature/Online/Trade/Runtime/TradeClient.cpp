@@ -34,7 +34,7 @@ namespace sw
         return send<TradeMethod::Respond>( request, key );
     }
 
-    uint64 TradeClient::setOffer( uint64 tradeID, const vector<TradeLeg>& listLeg, const NetIdempotencyKey& key )
+    uint64 TradeClient::setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, const NetIdempotencyKey& key )
     {
         TradeOfferRequest request;
         request._listLeg = listLeg;
@@ -139,7 +139,7 @@ namespace sw
 
 namespace sw
 {
-    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<TradeLeg>& outListLeg )
+    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
     {
         outListLeg.clear();
         if ( pAssetIDFromItem == nullptr )
@@ -165,8 +165,8 @@ namespace sw
             const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
-            TradeLeg* pLeg = nullptr;
-            for ( TradeLeg& leg : outListLeg )
+            LedgerAssetAmount* pLeg = nullptr;
+            for ( LedgerAssetAmount& leg : outListLeg )
             {
                 if ( leg._assetID == *assetID )
                     pLeg = &leg;

@@ -117,7 +117,7 @@ namespace sw
                     const TradeSide& side = trade._arrSide[sideIndex];
                     text += sideIndex == 0 ? "a=" : ";b=";
                     text += ServiceKeyUtil::makeHex64( side._accountID );
-                    for ( const TradeLeg& leg : side._listLeg )
+                    for ( const LedgerAssetAmount& leg : side._listLeg )
                     {
                         StringBuilder<constant::buffer::kMax256> textPart;
                         textPart.appendFormat( ",%#x%#", leg._assetID.getText(), leg._amount );
@@ -509,7 +509,7 @@ namespace sw
         {
             const TradeSide& giver    = inoutNext._arrSide[sideIndex];
             const TradeSide& receiver = inoutNext._arrSide[1 - sideIndex];
-            for ( const TradeLeg& leg : giver._listLeg )
+            for ( const LedgerAssetAmount& leg : giver._listLeg )
             {
                 request._listPosting.push_back(
                     LedgerPosting{ LedgerHolder::makeAccount( giver._accountID ), LedgerHolder::makeAccount( receiver._accountID ), leg._assetID, leg._amount } );
@@ -573,7 +573,7 @@ namespace sw
 
     TradeServiceResult TradeStoreLogic::evaluateFunds( const TradeSide& side )
     {
-        for ( const TradeLeg& leg : side._listLeg )
+        for ( const LedgerAssetAmount& leg : side._listLeg )
         {
             const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( leg._assetID.getText() ); // 제안 때 거른 다리다(`TradeStateMachine::validateOffer`)
             LedgerBalance                 balance;

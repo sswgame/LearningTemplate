@@ -82,12 +82,12 @@ namespace sw
                 }
                 else if ( bOffer && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
-                    const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
-                    vector<TradeLeg> listLeg;
+                    const string&             currency = pSession->getGameSettings()._onlineSoftCurrency;
+                    vector<LedgerAssetAmount> listLeg;
                     if ( amount > 0 && HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                         return DevCommandFailure::invalidArguments();
                     if ( amount > 0 )
-                        listLeg.push_back( TradeLeg{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+                        listLeg.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
                     (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( verb == "lock" && bAlone )
@@ -158,7 +158,7 @@ namespace sw
                     return false;
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 int64         gold     = 0;
-                for ( const TradeLeg& leg : snapshot._arrSide[bOwnSide ? *sideIndex : 1 - *sideIndex]._listLeg )
+                for ( const LedgerAssetAmount& leg : snapshot._arrSide[bOwnSide ? *sideIndex : 1 - *sideIndex]._listLeg )
                 {
                     if ( leg._assetID.getText() == currency )
                         gold += leg._amount;

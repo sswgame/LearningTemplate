@@ -23,7 +23,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Mail/ServiceMailAttachment.h"
+#include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -54,7 +54,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<ServiceMailAttachment> _listAttachment{};
+        vector<LedgerAssetAmount> _listAttachment{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
         string _titleKey{}; ///< 로컬라이제이션 키(`_bLiteralText` 면 GM 이 쓴 글)
         PROPERTY( MaxCount = ServiceMailConstant::kMaxBodySize )
@@ -174,7 +174,7 @@ namespace sw
          * @brief 첨부마다 @p from 에서 @p to 로 가는 다리를 @p inoutRequest 에 붙입니다. 첨부의 자산 id 가 원장 규칙 밖이면 오류 로그를 남기고 false 이며 다리를 붙이지 않습니다.
          * @details 첨부 칸은 아직 글이라 보내기 · 받기 · 만료 · 탈퇴 정리가 모두 여기서 원장 형식으로 바꾼다. 틀린 id 를 빈 id 로 바꿔 넘기지 않는다.
          */
-        [[nodiscard]] static bool addAttachmentLegs( const vector<ServiceMailAttachment>& listAttachment, const LedgerHolder& from, const LedgerHolder& to,
+        [[nodiscard]] static bool addAttachmentLegs( const vector<LedgerAssetAmount>& listAttachment, const LedgerHolder& from, const LedgerHolder& to,
                                                      LedgerTransferRequest& inoutRequest );
         /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
         [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );

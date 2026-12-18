@@ -71,25 +71,25 @@ namespace sw::editor
         /** @brief 항등 격자에서 이 제어점이 있을 정규 좌표입니다. */
         float3 getIdentityControlPoint( int32 index ) const;
         /** @brief 쓰는 격자 상자입니다. 저장된 상자가 무효면 @p fallback 입니다. */
-        MeshModifierBounds        getEffectiveBox( const MeshModifierBounds& fallback ) const;
-        const MeshModifierBounds& getBox() const { return _box; }
-        void                      setBox( const MeshModifierBounds& box ) { _box = box; }
+        AABB        getEffectiveBox( const AABB& fallback ) const;
+        const AABB& getBox() const { return _box; }
+        void        setBox( const AABB& box ) { _box = box; }
 
     protected:
-        void onFitToBounds( const MeshModifierBounds& modifierBounds ) override;
+        void onFitToBounds( const AABB& modifierBounds ) override;
 
     private:
         void elevateAxis( uint32 axisIndex );
         void syncResolutionParams();
 
     private:
-        MeshModifierBounds _box;              ///< 모디파이어 공간의 격자 상자. 무효면 입력 정점의 상자
-        vector<float3>     _listControlPoint; ///< X 가 가장 빨리 도는 순서(index = x + Nx · (y + Ny · z))
-        uint32             _resolutionXParam;
-        uint32             _resolutionYParam;
-        uint32             _resolutionZParam;
-        int32              _countX;
-        int32              _countY;
-        int32              _countZ;
+        AABB           _box;              ///< 모디파이어 공간의 격자 상자. 무효면 입력 정점의 상자
+        vector<float3> _listControlPoint; ///< X 가 가장 빨리 도는 순서(index = x + Nx · (y + Ny · z))
+        uint32         _resolutionXParam;
+        uint32         _resolutionYParam;
+        uint32         _resolutionZParam;
+        int32          _countX;
+        int32          _countY;
+        int32          _countZ;
     };
 } // namespace sw::editor

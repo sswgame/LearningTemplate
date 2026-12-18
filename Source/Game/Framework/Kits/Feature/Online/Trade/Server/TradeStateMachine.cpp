@@ -7,13 +7,13 @@
 
 namespace sw
 {
-    TradeServiceResult TradeStateMachine::validateOffer( const vector<TradeLeg>& listLeg, const ITradePolicy& policy )
+    TradeServiceResult TradeStateMachine::validateOffer( const vector<LedgerAssetAmount>& listLeg, const ITradePolicy& policy )
     {
         if ( static_cast<int32>( listLeg.size() ) > policy.getMaxLegsPerSide() || static_cast<int32>( listLeg.size() ) > TradeConstant::kMaxLegsPerSide )
             return TradeResult::TooManyLegs;
         for ( size_t legIndex = 0; legIndex < listLeg.size(); ++legIndex )
         {
-            const TradeLeg& leg = listLeg[legIndex];
+            const LedgerAssetAmount& leg = listLeg[legIndex];
             if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || LedgerItemInstance::isValidAmount( leg._assetID.getText(), leg._amount ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             if ( policy.isTradable( leg._assetID ) == false )

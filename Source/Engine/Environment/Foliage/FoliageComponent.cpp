@@ -474,15 +474,15 @@ namespace sw
         const TerrainComponent*          pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
         // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
         const bool bCandidatesUsable = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerCandidate.size() == _listLayer.size() &&
-                                       _listLayerMaterial.size() == _listLayer.size() && computeRegion().matchesExactly( _builtRegion ) &&
+                                       _listLayerMaterial.size() == _listLayer.size() && computeRegion() == _builtRegion &&
                                        pTerrain->getSplatRevision() >= _builtSplatRevision;
         if ( bCandidatesUsable == false )
         {
             rebuildFoliage();
             return;
         }
-        PlacementRegion dirtyArea{};
-        const bool      bEdited = pTerrain->findEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
+        AABB2D     dirtyArea{};
+        const bool bEdited      = pTerrain->findEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
         _builtTerrainGeneration = pTerrain->getHeightfieldGeneration();
         _builtSplatRevision     = pTerrain->getSplatRevision();
         _seenTerrainGeneration  = _builtTerrainGeneration;
@@ -502,7 +502,7 @@ namespace sw
 
     bool FoliageComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        const PlacementRegion region = computeRegion();
+        const AABB2D region = computeRegion();
         if ( region._max._x <= region._min._x || region._max._y <= region._min._y )
             return false;
         const float32 height = getWorldPosition()._y;
@@ -513,10 +513,10 @@ namespace sw
         return true;
     }
 
-    PlacementRegion FoliageComponent::computeRegion() const
+    AABB2D FoliageComponent::computeRegion() const
     {
-        const float3    origin = getWorldPosition();
-        PlacementRegion region;
+        const float3 origin = getWorldPosition();
+        AABB2D       region;
         if ( _regionSize._x > 0.0f && _regionSize._y > 0.0f )
         {
             region._min = float2{ origin._x - 0.5f * _regionSize._x, origin._z - 0.5f * _regionSize._y };
@@ -703,7 +703,7 @@ namespace sw
         return listExclusion;
     }
 
-    void FoliageComponent::computeAllLayerInstances( const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance )
+    void FoliageComponent::computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance )
     {
         // 레이어 계산(후보 뽑기 · 정리)은 읽기 전용 입력(규칙 · 영역 · 높이맵 · 제외 영역)과 그 레이어의 후보 목록만 쓴다 - 레이어끼리 독립이라 워커에 나눈다.
         // 적용(셀 · 배치 · 레지스트리)은 부르는 쪽이 게임 스레드에서 차례로 한다. 레이어 다섯이면 한 번 짓기가 0.8 초 → 가장 큰 레이어 하나의 시간이 된다.
@@ -732,7 +732,7 @@ namespace sw
         { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusion, &arrCandidate[layerIndex], outListInstance ); } );
     }
 
-    void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
+    void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
                                                   vector<PlacementCandidate>* pCandidates, vector<PlacementInstance>& outListInstance ) const
     {
         if ( pTerrain == nullptr )

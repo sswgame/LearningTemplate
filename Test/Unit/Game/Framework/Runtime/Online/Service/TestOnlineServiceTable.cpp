@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Mail/ServiceMailAttachment.h"
+#include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
@@ -120,9 +120,9 @@ SW_TEST_CASE( OnlineServiceTableTest, NameOrderHashSeesOrderAndListBoundaries )
 SW_TEST_CASE( OnlineServiceTableTest, MessageTypesHashFollowsTheTypesAndTheirOrder )
 {
     using Balance      = sw::OnlineMessageTypes<sw::LedgerBalance>;
-    using Attachment   = sw::OnlineMessageTypes<sw::ServiceMailAttachment>;
-    using Both         = sw::OnlineMessageTypes<sw::LedgerBalance, sw::ServiceMailAttachment>;
-    using BothReversed = sw::OnlineMessageTypes<sw::ServiceMailAttachment, sw::LedgerBalance>;
+    using Attachment   = sw::OnlineMessageTypes<sw::LedgerAssetAmount>;
+    using Both         = sw::OnlineMessageTypes<sw::LedgerBalance, sw::LedgerAssetAmount>;
+    using BothReversed = sw::OnlineMessageTypes<sw::LedgerAssetAmount, sw::LedgerBalance>;
     SW_EXPECT_EQUAL( sw::Hash::compute( sw::LayoutSerializer::getSchemaHash<sw::LedgerBalance>() ), Balance::computeSchemaHash() );
     SW_EXPECT_NOT_EQUAL( Balance::computeSchemaHash(), Attachment::computeSchemaHash() ); // 필드가 같아도 타입 이름이 정규 문자열에 들어간다
     SW_EXPECT_NOT_EQUAL( Both::computeSchemaHash(), BothReversed::computeSchemaHash() );

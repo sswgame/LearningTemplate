@@ -49,7 +49,7 @@ namespace sw::editor
         }
 
     protected:
-        void onFitToBounds( const MeshModifierBounds& modifierBounds ) override
+        void onFitToBounds( const AABB& modifierBounds ) override
         {
             if ( modifierBounds.isValid() == false )
                 return;

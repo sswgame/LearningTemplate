@@ -186,24 +186,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    MeshModifierBounds MeshModifierBounds::makeFromPoints( const vector<float3>& listPoint )
-    {
-        MeshModifierBounds bounds{};
-        if ( listPoint.empty() )
-            return bounds;
-        bounds._min = listPoint[0];
-        bounds._max = listPoint[0];
-        for ( const float3& point : listPoint )
-        {
-            bounds._min = float3{ MathUtil::min( bounds._min._x, point._x ), MathUtil::min( bounds._min._y, point._y ), MathUtil::min( bounds._min._z, point._z ) };
-            bounds._max = float3{ MathUtil::max( bounds._max._x, point._x ), MathUtil::max( bounds._max._y, point._y ), MathUtil::max( bounds._max._z, point._z ) };
-        }
-        return bounds;
-    }
-} // namespace sw::editor
-
-namespace sw::editor
-{
     float3 MeshModifierGizmo::toModifierSpace( const float3& point ) const
     {
         return toModifierDirection( point - _center );
@@ -279,7 +261,7 @@ namespace sw::editor
         }
 
         MeshModifierInternal::transformMesh( evaluation._pTaskManager, inoutMesh, localToModifier, localToModifierNormal );
-        context._bounds = MeshModifierBounds::makeFromPoints( inoutMesh._listPosition );
+        context._bounds = AABB::fromPoints( inoutMesh._listPosition );
         if ( evaluation._pListInputBounds != nullptr )
             evaluation._pListInputBounds->push_back( context._bounds );
         if ( evaluation._pListInputWeight != nullptr )
@@ -309,7 +291,7 @@ namespace sw::editor
                                     span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
     }
 
-    void MeshModifier::fitToBounds( const MeshModifierBounds& localBounds )
+    void MeshModifier::fitToBounds( const AABB& localBounds )
     {
         if ( localBounds.isValid() == false )
             return;
@@ -322,7 +304,7 @@ namespace sw::editor
                                 ( corner & 4u ) != 0 ? localBounds._max._z : localBounds._min._z };
             listCorner.push_back( _gizmo.toModifierSpace( local ) );
         }
-        onFitToBounds( MeshModifierBounds::makeFromPoints( listCorner ) );
+        onFitToBounds( AABB::fromPoints( listCorner ) );
     }
 
     void MeshModifier::resetParams()
@@ -410,7 +392,7 @@ namespace sw::editor
         return true;
     }
 
-    void MeshModifier::onFitToBounds( const MeshModifierBounds& modifierBounds )
+    void MeshModifier::onFitToBounds( const AABB& modifierBounds )
     {
         (void)modifierBounds;
     }
@@ -616,7 +598,7 @@ namespace sw::editor
         TaskSubsystem::parallelFor( pTaskManager, count, ParallelSchedule::serialBelow( serialThreshold ), body );
     }
 
-    float32 MeshModifier::computeJacobianStep( const MeshModifierBounds& bounds )
+    float32 MeshModifier::computeJacobianStep( const AABB& bounds )
     {
         return MathUtil::max( bounds.getSize().getLength() * kJacobianStepRatio, kMinJacobianStep );
     }

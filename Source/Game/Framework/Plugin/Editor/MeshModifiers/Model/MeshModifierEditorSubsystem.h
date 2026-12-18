@@ -142,7 +142,7 @@ namespace sw::editor
         /** @brief 메시 로컬 → 월드 행렬입니다(대상이 없으면 단위 행렬). */
         float4x4 computeMeshToWorld() const;
         /** @brief 원본 메시의 로컬 경계 상자입니다. */
-        const MeshModifierBounds& getSourceBounds() const { return _sourceBounds; }
+        const AABB& getSourceBounds() const { return _sourceBounds; }
 
         /** @brief 스택을 사이드카 문서에 씁니다. 성공하면 지금 스택이 저장된 상태가 됩니다(`isStackUnsaved`). */
         [[nodiscard]] bool saveSidecar( AssetWriter& writer );
@@ -199,7 +199,7 @@ namespace sw::editor
          * @details 고른 것이 없거나 첫 모디파이어면, 또는 결과가 무효면 원본 상자입니다. 스택이나 고른 번호가 바뀔 때만 다시 계산하고,
          *          단계 미리보기 캐시가 바로 앞까지의 결과면 그것을 재사용한다.
          */
-        const MeshModifierBounds& getSelectedModifierInputBounds();
+        const AABB& getSelectedModifierInputBounds();
 
         /**
          * @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다).
@@ -263,7 +263,7 @@ namespace sw::editor
         void updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
         void makeSegments( const MeshModifierMesh& mesh, vector<float3>& outListSegmentPoint ) const;
         /** @brief 방금 건 CPU 적용의 평가 · 입력 상자로 셰이딩 미리보기를 맞춥니다(GPU 로 못 옮기면 CPU 결과 메시를 끼운다). */
-        void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<MeshModifierBounds>& listInputBounds, const vector<vector<float32>>& listInputWeight );
+        void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds, const vector<vector<float32>>& listInputWeight );
         /** @brief 미리보기 메시 @p mesh 를 대상에 끼웁니다. 대상에 우리 것이 아닌 메시가 걸려 있으면 그것을 원래 메시로 잡아 둡니다. */
         void mountPreviewMesh( MeshComponent& meshComponent, const shared_ptr<Mesh>& mesh );
         /** @brief 대상에 끼워 둔 미리보기 메시를 원래 메시로 되돌립니다. 대상이 지워졌으면 잡아 둔 포인터만 놓습니다. */
@@ -286,7 +286,7 @@ namespace sw::editor
         MeshModifierMesh            _previewMesh;
         MeshModifierMesh            _stagePreviewMesh;      ///< 고른 모디파이어까지만 건 결과(`makeStagePreviewSegments`)
         MeshModifierMesh            _prefixMesh;            ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
-        vector<MeshModifierBounds>  _listPrefixInputBounds; ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
+        vector<AABB>                _listPrefixInputBounds; ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
         vector<vector<float32>>     _listPrefixInputWeight; ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
         string                      _prefixKey;             ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
         float4x4                    _prefixMeshToWorld;     ///< 앞부분을 건 메시 변환
@@ -299,13 +299,13 @@ namespace sw::editor
         Delegate<EditInteraction()> _readWidgetInteraction; ///< `bindWidgetInteraction`. 비면 위젯은 끄지 않는 것으로 본다
         expected<string>            _savedStackText;        ///< 마지막으로 읽거나 쓴 사이드카의 스택 저장 글(`isStackUnsaved` 의 기준). 못 만들었으면 오류 값이다
         string                      _meshPath;
-        MeshModifierBounds          _sourceBounds;
+        AABB                        _sourceBounds;
         GameObjectHandle            _target;
         MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`trySampleTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
         ListSelection               _selectedIndex;
-        MeshModifierBounds          _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
+        AABB                        _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
         ListSelection               _selectedControlPoint;
         const MeshModifier*         _pPointOwner; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어. 스택이 `unique_ptr` 로 들어 지우기 · 옮기기에도 주소가 그대로다

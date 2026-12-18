@@ -143,7 +143,7 @@ namespace sw
         submitCommand( TradeOperation::Respond, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::setOffer( AccountID instigatorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._instigatorID = instigatorID;

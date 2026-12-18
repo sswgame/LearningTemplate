@@ -35,7 +35,7 @@ namespace
         return command;
     }
 
-    TradeCommand makeOffer( AccountID instigatorID, vector<TradeLeg> listLeg )
+    TradeCommand makeOffer( AccountID instigatorID, vector<LedgerAssetAmount> listLeg )
     {
         TradeCommand command = makeCommand( TradeCommandKind::SetOffer, instigatorID );
         command._listLeg     = std::move( listLeg );
@@ -51,9 +51,9 @@ namespace
         return command;
     }
 
-    TradeLeg makeLeg( const string& assetID, int64 amount )
+    LedgerAssetAmount makeLeg( const string& assetID, int64 amount )
     {
-        TradeLeg leg;
+        LedgerAssetAmount leg;
         leg._assetID = sw::LedgerAssetID::parseOrEmpty( std::move( assetID ) );
         leg._amount  = amount;
         return leg;
@@ -133,7 +133,7 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
 /** @brief [TradeStateMachineTest] 제시 규칙 — 항목 수 상한, 수량 1 이상, 인스턴스 아이템은 1 개, 정책 밖 자산, 같은 자산 두 항목. 거절된 제시는 거래를 바꾸지 않는다 */
 SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
 {
-    vector<TradeLeg> listTooMany;
+    vector<LedgerAssetAmount> listTooMany;
     for ( int32 index = 0; index <= TradeConstant::kMaxLegsPerSide; ++index )
     {
         StringBuilder<constant::buffer::kMax64> assetID;

@@ -327,7 +327,7 @@ namespace
 
         TradeReply offer( int32 slot, uint64 tradeID, string_view assetID, int64 amount )
         {
-            TradeLeg leg;
+            LedgerAssetAmount leg;
             leg._assetID = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount  = amount;
             TradeOfferRequest request;
@@ -375,9 +375,9 @@ namespace
         }
 
         /** @brief 잔액 목록에서 자산의 값입니다. 없으면 비어 있습니다. */
-        static optional<int64> findBalance( const vector<TradeBalance>& listBalance, string_view assetID )
+        static optional<int64> findBalance( const vector<LedgerBalance>& listBalance, string_view assetID )
         {
-            for ( const TradeBalance& balance : listBalance )
+            for ( const LedgerBalance& balance : listBalance )
             {
                 if ( balance._assetID.getText() == assetID )
                     return balance._amount;
@@ -480,7 +480,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
     tooMany._tradeID = tradeID;
     for ( int32 index = 0; index <= TradeConstant::kMaxLegsPerSide; ++index )
     {
-        TradeLeg&                               leg = tooMany._listLeg.emplace_back();
+        LedgerAssetAmount&                      leg = tooMany._listLeg.emplace_back();
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "cur.c%#", index );
         leg._assetID = sw::LedgerAssetID::parseOrEmpty( string( assetID.view() ) );
