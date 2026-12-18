@@ -44,12 +44,6 @@ namespace sw
         uint32                          _parameterCount{ 0 };
         /** @brief 만드는 함수입니다. 데이터(@p desc, 임펄스 응답 같은 자원 경로)를 읽지 못하면 오류를 남기고 nullptr 를 돌려줍니다. */
         unique_ptr<AudioEffect> ( *_pCreate )( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& desc, AudioChannelLayout layout ){ nullptr };
-        uint8 _supportedLayoutMask{ 0 }; ///< 처리할 수 있는 레이아웃의 비트(`1 << AudioChannelLayout`)다. 믹서가 맞지 않는 그래프를 초기화 오류로 멈춘다.
-
-        /** @brief 이 종류가 @p layout 을 처리할 수 있는지입니다. */
-        bool supportsLayout( AudioChannelLayout layout ) const { return ( _supportedLayoutMask & makeLayoutBit( layout ) ) != 0; }
-        /** @brief 레이아웃 하나의 비트입니다(`_supportedLayoutMask` 를 채울 때 씁니다). */
-        static constexpr uint8 makeLayoutBit( AudioChannelLayout layout ) { return EnumUtil::bit<uint8>( layout ); }
     };
 } // namespace sw
 

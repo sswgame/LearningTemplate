@@ -234,7 +234,6 @@ namespace sw
             pSource->_info._channelCount = format._channelCount;
             pSource->_info._frameCount   = dataBytes / format.getBlockAlign();
             pSource->_dataOffset         = dataOffset;
-            pSource->_dataBytes          = dataBytes;
             pSource->_format             = bFloat32 ? Format::WAVFloat32 : Format::WAVPCM16;
         }
         else

@@ -810,24 +810,22 @@ namespace sw
                 return pEffect;
             }
 
-            /** @brief 모든 레이아웃(스테레오 · 5.1 · 7.1 · 바이노럴)입니다. 지금 종류는 모두 채널 수에 상관없이 처리합니다. */
-            static constexpr uint8 kAllLayouts =
-                AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Stereo ) | AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Surround51 ) |
-                AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Surround71 ) | AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Binaural );
-
-            /** @brief 이펙트 종류 표입니다. 이름은 데이터가 쓰는 철자이고, 마지막 칸은 처리할 수 있는 레이아웃입니다. */
+            /**
+             * @brief 이펙트 종류 표입니다. 이름은 데이터가 쓰는 철자입니다.
+             * @details 모든 종류가 채널 수에 상관없이 처리한다(스테레오 · 5.1 · 7.1 · 바이노럴, 언리얼 서브믹스 이펙트와 같다). 레이아웃을 가리는 종류가 생기면 그때 칸을 둔다.
+             */
             inline static const AudioEffectTypeInfo kArrEffectType[] = {
-                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadKind::LowPass>, kAllLayouts},
-                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadKind::HighPass>, kAllLayouts},
-                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::BandPass>, kAllLayouts},
-                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadKind::Peaking>, kAllLayouts},
-                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::LowShelf>, kAllLayouts},
-                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadKind::HighShelf>, kAllLayouts},
-                {       "Compressor",  kArrCompressorParameter,  SW_COUNT_OF( kArrCompressorParameter ),      &createEffect<AudioCompressorEffect>, kAllLayouts},
-                {          "Limiter",     kArrLimiterParameter,     SW_COUNT_OF( kArrLimiterParameter ),         &createEffect<AudioLimiterEffect>, kAllLayouts},
-                {           "Reverb",      kArrReverbParameter,      SW_COUNT_OF( kArrReverbParameter ),          &createEffect<AudioReverbEffect>, kAllLayouts},
-                {            "Delay",       kArrDelayParameter,       SW_COUNT_OF( kArrDelayParameter ),           &createEffect<AudioDelayEffect>, kAllLayouts},
-                {"ConvolutionReverb", kArrConvolutionParameter, SW_COUNT_OF( kArrConvolutionParameter ),                        &createConvolution, kAllLayouts},
+                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadKind::LowPass>},
+                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadKind::HighPass>},
+                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::BandPass>},
+                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadKind::Peaking>},
+                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::LowShelf>},
+                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadKind::HighShelf>},
+                {       "Compressor",  kArrCompressorParameter,  SW_COUNT_OF( kArrCompressorParameter ),      &createEffect<AudioCompressorEffect>},
+                {          "Limiter",     kArrLimiterParameter,     SW_COUNT_OF( kArrLimiterParameter ),         &createEffect<AudioLimiterEffect>},
+                {           "Reverb",      kArrReverbParameter,      SW_COUNT_OF( kArrReverbParameter ),          &createEffect<AudioReverbEffect>},
+                {            "Delay",       kArrDelayParameter,       SW_COUNT_OF( kArrDelayParameter ),           &createEffect<AudioDelayEffect>},
+                {"ConvolutionReverb", kArrConvolutionParameter, SW_COUNT_OF( kArrConvolutionParameter ),                        &createConvolution},
             };
         };
     } // namespace
@@ -884,11 +882,6 @@ namespace sw
         if ( pTypeInfo == nullptr )
         {
             SW_LOG_ERROR_ID( "AudioEffect.UnknownAudioEffectType", "Unknown audio effect type '%#'", desc._type.c_str() );
-            return nullptr;
-        }
-        if ( pTypeInfo->supportsLayout( layout ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEffect.AudioEffectDoesNot", "Audio effect '%#' does not support %# output channels", desc._type.c_str(), AudioChannelLayoutInfo::getChannelCount( layout ) );
             return nullptr;
         }
         unique_ptr<AudioEffect> pEffect = pTypeInfo->_pCreate( *pTypeInfo, desc, layout );
