@@ -106,6 +106,18 @@ namespace sw
         }
 
         /**
+         * @brief 부호 있는 번호 @p index 의 원소 주소입니다. 범위 밖(음수 포함)이면 nullptr 입니다(언리얼 `TArray::IsValidIndex` 뒤 색인을 한 번에).
+         * @details 명령 · 저장 바이트 · 데이터에서 온 `int32` 번호를 색인하기 전에 쓴다. `0 <= i && i < static_cast<int32>( size )` 뒤 `static_cast<size_t>` 를 손으로 적지 않는다.
+         *          const 배열이면 const 포인터로 나옵니다. 배열은 lvalue 로만 받습니다.
+         */
+        template <typename TVector>
+        [[nodiscard]] static auto findAt( TVector& list, int32 index ) -> decltype( std::addressof( list[0] ) )
+        {
+            const bool bInRange = 0 <= index && static_cast<size_t>( index ) < std::size( list );
+            return bInRange ? std::addressof( list[static_cast<size_t>( index )] ) : nullptr;
+        }
+
+        /**
          * @brief `predicate` 가 true 인 첫 원소의 주소입니다. 없으면 nullptr 입니다(언리얼 `TArray::FindByPredicate`).
          * @details 조건이 둘 이상이라 `findBy` 의 멤버 키로 표현할 수 없는 찾기에 씁니다. 원소가 값인 배열에만 씁니다(포인터 원소는 가리키는 객체가 아니라 원소의 주소가 나온다).
          *          const 배열이면 const 포인터로 나옵니다. 배열은 lvalue 로만 받습니다.

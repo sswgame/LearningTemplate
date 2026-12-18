@@ -192,6 +192,20 @@ namespace sw
         float32 _blockedRemaining{ 0.0f };
         int32   _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
     };
+
+    /** @brief 판자 하나입니다. */
+    struct AsymmetricHorrorPallet
+    {
+        float3      _position{};
+        PalletState _state{ PalletState::Upright };
+    };
+
+    /** @brief 사물함 하나입니다. */
+    struct AsymmetricHorrorLocker
+    {
+        float3 _position{};
+        int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
+    };
 } // namespace sw
 
 namespace sw
@@ -447,13 +461,9 @@ namespace sw
         PROPERTY( CustomState )
         vector<float3> _listHook;
         PROPERTY( CustomState )
-        vector<float3> _listPallet;
+        vector<AsymmetricHorrorPallet> _listPallet;
         PROPERTY( CustomState )
-        vector<PalletState> _listPalletState;
-        PROPERTY( CustomState )
-        vector<float3> _listLocker;
-        PROPERTY( CustomState )
-        vector<int32> _listLockerOccupant;
+        vector<AsymmetricHorrorLocker> _listLocker;
         PROPERTY( Transient )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         PROPERTY( Transient )
