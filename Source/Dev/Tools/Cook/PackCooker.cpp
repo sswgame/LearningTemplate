@@ -891,15 +891,9 @@ namespace sw
             [[nodiscard]] static bool readSourceFile( string_view relativePath, const AbsolutePath& absPath, const AbsolutePath& contentRoot, const DataCatalogReferenceRules& references,
                                                       bool bLayer, PackCookTiming& ioTiming, vector<uint8>& outBytes )
             {
-                vector<uint8>&  bytes = outBytes;
-                const Stopwatch readWatch;
-                const bool      bRead = AssetIO::readBinaryFile( absPath, bytes );
-                ioTiming._readNanos += readWatch.getElapsed().toNanoseconds();
-                if ( bRead == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.PackCookCouldNot2", "Pack cook: could not read '%#'", absPath.str() );
+                vector<uint8>& bytes = outBytes;
+                if ( readStagedFile( absPath, ioTiming, bytes ) == false )
                     return false;
-                }
                 const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
                 if ( AssetCookPath::isCookableSource( relativePath ) )
                     return true;
