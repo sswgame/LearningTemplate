@@ -105,13 +105,9 @@ namespace sw
     void LiveOpsService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
         (void)host;
-        if ( _pService == nullptr || LiveOpsBus::kChangedTopic.matches( message ) == false )
-            return;
-        if ( message.getOriginServerID() == bus.getServerID() )
-            return; // 이 서버가 낸 것이다. 쓰기 완료 때 이미 다시 읽기를 걸었다
         LiveOpsChanged changed;
-        if ( LiveOpsBus::kChangedTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
-            _pService->notifyChanged(); // 못 읽으면(의미 버전이 다름) 주기 다시 읽기를 기다린다
+        if ( _pService != nullptr && LiveOpsBus::kChangedTopic.readFromPeer( bus, message, changed ) )
+            _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다
     }
 
     void LiveOpsService::announceStarts( UnixMilliseconds now )

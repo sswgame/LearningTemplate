@@ -71,16 +71,12 @@ namespace sw
 
     int32 TradeClient::pollReplies( vector<TradeClientReply>& outListReply )
     {
-        const int32 count = static_cast<int32>( _replyBuffer.getCount() );
-        _replyBuffer.moveAllTo( outListReply );
-        return count;
+        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
     }
 
     int32 TradeClient::pollUpdates( vector<TradeClientUpdate>& outListUpdate )
     {
-        const int32 count = static_cast<int32>( _updateBuffer.getCount() );
-        _updateBuffer.moveAllTo( outListUpdate );
-        return count;
+        return static_cast<int32>( _updateBuffer.moveAllTo( outListUpdate ) );
     }
 
     void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )

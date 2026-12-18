@@ -110,6 +110,17 @@ namespace sw
             return ServerBusTopic<T>::decode( bus, message, outMessage );
         }
 
+        /**
+         * @brief 다른 서버가 이 주제로 낸 메시지를 @p outMessage 로 읽었으면 true 입니다. 주제가 다르거나 이 서버(@p bus)가 낸 것이면 읽지 않고 false 입니다.
+         * @details 이 서버가 낸 것은 낸 자리에서 이미 처리했다. 읽기 거절은 `read` 처럼 @p bus 의 읽기 기록이 센다(받는 쪽은 주기 다시 읽기를 기다린다).
+         */
+        [[nodiscard]] bool readFromPeer( const ServerBus& bus, const ServerBusMessage& message, T& outMessage ) const
+        {
+            if ( matches( message ) == false || message.getOriginServerID() == bus.getServerID() )
+                return false;
+            return ServerBusTopic<T>::decode( bus, message, outMessage ) == ServerBusReadResult::Read;
+        }
+
     private:
         template <typename U>
         friend class ServerBusTopicFamily;

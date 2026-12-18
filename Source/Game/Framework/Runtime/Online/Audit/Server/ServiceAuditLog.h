@@ -118,10 +118,11 @@ namespace sw
     enum class ServiceAuditedWriteResult : uint8
     {
         Ok = 0,
-        NotFound,   ///< 지울 레코드가 없다
-        Forbidden,  ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
-        Busy,       ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
-        Unavailable ///< 저장소에 닿지 못했다(적용됐는지 모른다)
+        NotFound,    ///< 지울 레코드가 없다
+        Forbidden,   ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
+        Busy,        ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
+        Unavailable, ///< 저장소에 닿지 못했다(적용됐는지 모른다)
+        Count        ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
     };
 
     /**
@@ -151,5 +152,7 @@ namespace sw
          *        그사이 바뀌었으면 등급부터 다시 읽어 다시 한다(`ServiceCommitRunner`).
          */
         [[nodiscard]] ServiceAuditedWriteResult commit( IServiceStoreConnection& connection ) const;
+        /** @brief 쓰기 결과를 GM 응답 · 키트 결과에 싣는 공통 범주 코드(`OnlineError`, Ok 는 `kOk`)로 바꿉니다. 운영 쓰기를 거는 키트가 함께 쓴다. */
+        [[nodiscard]] static uint16 toErrorCode( ServiceAuditedWriteResult result );
     };
 } // namespace sw

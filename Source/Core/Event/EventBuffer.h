@@ -63,17 +63,20 @@ namespace sw
         [[nodiscard]] bool claim( ConsumerLease& outLease ) { return _consumerLock.claim( outLease ); }
 
         /** @brief 표를 쥔 쪽이 꺼냅니다. @p lease 가 이 큐의 표가 아니면 어서션입니다. 나머지는 표 없는 `moveAllTo` 와 같습니다. */
-        void moveAllTo( [[maybe_unused]] const ConsumerLease& lease, vector<T>& outList )
+        size_t moveAllTo( [[maybe_unused]] const ConsumerLease& lease, vector<T>& outList )
         {
             SW_ASSERT( _consumerLock.isHeldBy( lease ) && "Claim the drain queue before draining it" );
-            moveTo( outList );
+            return moveTo( outList );
         }
 
-        /** @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p outList 가 비어 있으면 저장소를 맞바꿉니다(복사 없음). 표를 쥔 큐에는 쓸 수 없습니다. */
-        void moveAllTo( vector<T>& outList )
+        /**
+         * @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p outList 가 비어 있으면 저장소를 맞바꿉니다(복사 없음). 표를 쥔 큐에는 쓸 수 없습니다.
+         * @return 넘긴 개수입니다. 버려도 된다. `pollX` 가 개수를 따로 센 뒤 꺼내면 두 값이 갈릴 자리가 생기므로 이 값을 그대로 돌려준다.
+         */
+        size_t moveAllTo( vector<T>& outList )
         {
             SW_ASSERT( _consumerLock.hasHolder() == false && "This drain queue is gated; drain it with the lease" );
-            moveTo( outList );
+            return moveTo( outList );
         }
 
         /**
@@ -108,16 +111,18 @@ namespace sw
             }
         }
 
-        void moveTo( vector<T>& outList )
+        size_t moveTo( vector<T>& outList )
         {
+            const size_t movedCount = _listPending.size();
             if ( outList.empty() )
             {
                 outList.swap( _listPending ); // 비어 있던 저장소(용량 그대로)가 이쪽으로 온다
-                return;
+                return movedCount;
             }
             // 옮긴다 — 알림이 글 · 목록을 들면 복사는 할당이고, 넘긴 뒤 이쪽 것은 어차피 지운다
             outList.insert( outList.end(), std::make_move_iterator( _listPending.begin() ), std::make_move_iterator( _listPending.end() ) );
             _listPending.clear();
+            return movedCount;
         }
 
     private:

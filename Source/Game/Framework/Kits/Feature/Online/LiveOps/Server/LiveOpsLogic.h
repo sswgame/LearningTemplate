@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAuditedWriteQueue.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
@@ -120,15 +121,14 @@ namespace sw
         // ILiveEventControl
         void setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void collectEventJSON( vector<string>& outListJSON ) const override;
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override;
-        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
+        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
 
         const vector<LiveEventDef>& getEvents() const { return _listEvent; }
         int32                       getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
         void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
-        void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
 
     private:
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. */
@@ -148,14 +148,14 @@ namespace sw
         void                submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<LiveEventDef>           _listEvent;
-        vector<OpenWindow>             _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
-        EventBuffer<LiveEventStart>    _startedBuffer;
-        EventBuffer<LiveOpsCompletion> _completionBuffer;
-        LiveOpsDependencies            _dependencies;
-        uint64                         _lastOpenHash;
-        ServicePeriodicJob             _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
-        ServiceStoreTracker            _store;     ///< 저장소에 맡긴 일의 앞이다
-        uint8                          _bStateChanged;
+        vector<LiveEventDef>                        _listEvent;
+        vector<OpenWindow>                          _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
+        EventBuffer<LiveEventStart>                 _startedBuffer;
+        ServiceAuditedWriteQueue<LiveOpsCompletion> _writeQueue;
+        LiveOpsDependencies                         _dependencies;
+        uint64                                      _lastOpenHash;
+        ServicePeriodicJob                          _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
+        ServiceStoreTracker                         _store;     ///< 저장소에 맡긴 일의 앞이다
+        uint8                                       _bStateChanged;
     };
 } // namespace sw

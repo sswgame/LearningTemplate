@@ -211,7 +211,7 @@ namespace sw
         : _listReader{}
         , _listMaintenance{}
         , _listAnnouncement{}
-        , _completionBuffer{}
+        , _writeQueue{}
         , _settings{}
         , _dependencies{}
         , _lastVisibleHash{ 0 }
@@ -467,14 +467,14 @@ namespace sw
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidWindow( window ) == false )
         {
-            _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            _writeQueue.rejectInvalid( requestTag );
             return;
         }
         ServiceAuditedWrite pendingJob;
         pendingJob._change.put( ServerDirectoryLogic::getMaintenanceTable(), window._scope, window );
         if ( pendingJob._change.isWellFormed() == false )
         {
-            _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 표가 오류 로그를 남겼다
+            _writeQueue.rejectInvalid( requestTag ); // 표가 오류 로그를 남겼다
             return;
         }
         StringBuilder<constant::buffer::kMax128> subject;
@@ -487,7 +487,7 @@ namespace sw
     {
         if ( scope != MaintenanceWindow::kScopeAll && ServerRecord::isValidName( scope ) == false )
         {
-            _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            _writeQueue.rejectInvalid( requestTag );
             return;
         }
         ServiceAuditedWrite pendingJob;
@@ -503,7 +503,7 @@ namespace sw
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidAnnouncement( announcement ) == false )
         {
-            _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            _writeQueue.rejectInvalid( requestTag );
             return;
         }
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcement._announcementID );
@@ -511,7 +511,7 @@ namespace sw
         pendingJob._change.put( ServerDirectoryLogic::getAnnouncementTable(), announcementKey, announcement );
         if ( pendingJob._change.isWellFormed() == false )
         {
-            _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 표가 오류 로그를 남겼다
+            _writeQueue.rejectInvalid( requestTag ); // 표가 오류 로그를 남겼다
             return;
         }
         StringBuilder<constant::buffer::kMax128> subject;
@@ -574,40 +574,14 @@ namespace sw
         postAnnouncement( announcement, instigator, now, requestTag );
     }
 
-    void ServerDirectoryLogic::takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
-    {
-        vector<ServerDirectoryCompletion> listCompletion;
-        _completionBuffer.moveAllTo( listCompletion );
-        for ( const ServerDirectoryCompletion& completion : listCompletion )
-        {
-            // 변경은 Ok 아니면 공통 범주로 끝나므로 범주 코드만 넘긴다(업무 결과 NoServer · Maintenance 는 배정만 낸다)
-            outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } );
-        }
-    }
-
     void ServerDirectoryLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )
     {
-        _store.submit( [pendingJob = std::move( pendingJob )]( IServiceStoreConnection& connection )
-        { return pendingJob.commit( connection ); },
-                       [this, requestTag]( ServiceAuditedWriteResult result )
+        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]()
         {
-            const ServerDirectoryServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? ServerDirectoryServiceResult{ ServerDirectoryResult::Ok }
-                                                             : result == ServiceAuditedWriteResult::NotFound  ? ServerDirectoryServiceResult::fail( OnlineError::kNotFound )
-                                                             : result == ServiceAuditedWriteResult::Forbidden ? ServerDirectoryServiceResult::fail( OnlineError::kForbidden )
-                                                             : result == ServiceAuditedWriteResult::Busy      ? ServerDirectoryServiceResult::fail( OnlineError::kBusy )
-                                                                                                              : ServerDirectoryServiceResult::fail( OnlineError::kUnavailable );
-            applyWrite( requestTag, serviceResult );
+            _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
+            if ( _dependencies._pBus != nullptr )
+                (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
-    }
-
-    void ServerDirectoryLogic::applyWrite( uint64 requestTag, ServerDirectoryServiceResult result )
-    {
-        _completionBuffer.push( ServerDirectoryCompletion{ requestTag, result } );
-        if ( result != ServerDirectoryResult::Ok )
-            return;
-        _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
-        if ( _dependencies._pBus != nullptr )
-            (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
     }
 } // namespace sw
 

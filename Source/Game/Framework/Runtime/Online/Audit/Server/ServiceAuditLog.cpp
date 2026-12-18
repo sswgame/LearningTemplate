@@ -2,9 +2,11 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -206,5 +208,17 @@ namespace sw
                 return nullopt;
             return committed == ServiceStoreResult::Ok ? ServiceAuditedWriteResult::Ok : ServiceAuditedWriteResult::Unavailable;
         } );
+    }
+
+    uint16 ServiceAuditedWrite::toErrorCode( ServiceAuditedWriteResult result )
+    {
+        static constexpr auto kArrErrorCode = makeKeyedEnumTable<ServiceAuditedWriteResult, uint16>( {
+            {         ServiceAuditedWriteResult::Ok,          OnlineError::kOk},
+            {   ServiceAuditedWriteResult::NotFound,    OnlineError::kNotFound},
+            {  ServiceAuditedWriteResult::Forbidden,   OnlineError::kForbidden},
+            {       ServiceAuditedWriteResult::Busy,        OnlineError::kBusy},
+            {ServiceAuditedWriteResult::Unavailable, OnlineError::kUnavailable},
+        } );
+        return kArrErrorCode[result];
     }
 } // namespace sw

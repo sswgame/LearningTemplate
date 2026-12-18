@@ -7,8 +7,11 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
@@ -34,6 +37,39 @@ namespace sw
         uint64             _deliveryID{ 0 };
         Duration           _retryAfter{};
         PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class PushDeliveryQueue
+     * @brief 제공자가 끝난 배달의 결과를 `pollResults` 까지 쌓고, HTTP 로 보낸 요청 id 를 배달 id 로 이어 두는 곳입니다. 제공자가 멤버로 든다(서비스 스레드 하나).
+     * @details 응답을 배달로 되돌리는 일(잇기 꺼내기)과 결과 쌓기 · 넘기기만 맡는다. 응답을 상태로 바꾸는 규칙 · 자격 버리기는 제품마다 달라 제공자에 남는다.
+     */
+    class PushDeliveryQueue
+    {
+    public:
+        /** @brief 배달 @p deliveryID 를 끝내고 결과를 쌓습니다. */
+        void complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter = Duration::zero() ) { _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } ); }
+        /** @brief HTTP 요청 @p requestID 의 응답이 배달 @p deliveryID 의 것임을 적어 둡니다. */
+        void trackRequest( uint64 requestID, uint64 deliveryID ) { _mapRequestToDelivery[requestID] = deliveryID; }
+        /** @brief 요청 @p requestID 에 이어 둔 배달 id 를 꺼내고 잇기를 지웁니다. 이 큐가 이은 요청이 아니면(토큰 요청 등) 빈 값입니다. */
+        [[nodiscard]] optional<uint64> takeDelivery( uint64 requestID )
+        {
+            const auto requestIt = _mapRequestToDelivery.find( requestID );
+            if ( requestIt == _mapRequestToDelivery.end() )
+                return nullopt;
+            const uint64 deliveryID = requestIt->second;
+            _mapRequestToDelivery.erase( requestIt );
+            return deliveryID;
+        }
+        /** @brief 쌓인 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 돌려줍니다(`IPushNotificationProvider::pollResults` 의 몸통). */
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) ); }
+
+    private:
+        EventBuffer<PushDeliveryResult> _resultBuffer{};
+        unordered_map<uint64, uint64>   _mapRequestToDelivery{}; ///< HTTP 요청 id → 배달 id
     };
 } // namespace sw
 

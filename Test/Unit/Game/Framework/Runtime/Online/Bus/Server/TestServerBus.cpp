@@ -38,6 +38,13 @@ namespace
         changed._accountID = accountID;
         return changed;
     }
+
+    /** @brief 버스 발행과 같이 받는 받은편지함마다 @p message 의 사본을 넣습니다. 받은 수입니다. */
+    int32 deliverCopy( sw::LocalServerBusHub& hub, const sw::ServerBusMessage& message )
+    {
+        return hub.deliver( message.getTopic(), [&message]()
+        { return message; } );
+    }
 } // namespace
 
 /**
@@ -101,14 +108,14 @@ SW_TEST_CASE( ServerBusTest, LocalHubStopsDeliveringAfterUnsubscribeOrDestroy )
         busA.subscribe( "test.local" );
         busB.subscribe( "test.local" );
         const sw::ServerBusMessage message( {}, "test.local", kServerA, 1 );
-        SW_EXPECT_EQUAL( 2, hub.deliver( message ) );
+        SW_EXPECT_EQUAL( 2, deliverCopy( hub, message ) );
 
         busA.unsubscribe( "test.local" );
-        SW_EXPECT_EQUAL( 1, hub.deliver( message ) );
+        SW_EXPECT_EQUAL( 1, deliverCopy( hub, message ) );
         busA.unsubscribe( "test.never" ); // 구독하지 않은 주제를 풀어도 아무 일 없다
     }
     const sw::ServerBusMessage message( {}, "test.local", kServerA, 2 );
-    SW_EXPECT_EQUAL( 0, hub.deliver( message ) ); // busB 가 사라지며 받은편지함도 지워졌다
+    SW_EXPECT_EQUAL( 0, deliverCopy( hub, message ) ); // busB 가 사라지며 받은편지함도 지워졌다
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, busA.pollMessages( listMessage ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
@@ -204,6 +211,35 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
     const sw::ServerBusMessage current( listCurrentBytes, kTestTopic.getName(), kServerB, 3 );
     SW_REQUIRE_TRUE( kTestTopic.read( bus, current, read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 99 ), read._accountID );
+}
+
+/**
+ * @brief [ServerBusTest] readFromPeer 는 다른 서버가 낸 이 주제 메시지만 읽는다. 자기 서버가 낸 것 · 다른 주제는 읽지 않고(거절로 세지 않는다), 깨진 바이트는 거절로 센다
+ */
+SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
+{
+    SW_EXPECT_LOG( "ServerBus.MessageRejected" );
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
+    sw::LocalServerBusHub hub;
+    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::ServerBus         bus( transport, readLog );
+    sw::vector<uint8>     listBytes;
+    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 11 ), listBytes ) );
+    const sw::ServerBusMessage fromPeer( listBytes, kTestTopic.getName(), kServerB, 1 );
+    const sw::ServerBusMessage fromSelf( listBytes, kTestTopic.getName(), kServerA, 2 );
+    const sw::ServerBusMessage otherTopic( listBytes, kOtherTopic.getName(), kServerB, 3 );
+    const sw::ServerBusMessage broken( { 1, 0 }, kTestTopic.getName(), kServerB, 4 );
+
+    sw::ServiceSanctionChanged read = makeChanged( 0 );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, fromSelf, read ) );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, otherTopic, read ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), read._accountID );
+    SW_EXPECT_EQUAL( uint64( 0 ), readLog.getRejectedCount() );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, broken, read ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), readLog.getRejectedCount() );
+    SW_REQUIRE_TRUE( kTestTopic.readFromPeer( bus, fromPeer, read ) );
+    SW_EXPECT_EQUAL( uint64( 11 ), read._accountID );
 }
 
 /**

@@ -54,9 +54,7 @@ namespace sw::test
 
     int32 FakePlatformLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        const int32 count = static_cast<int32>( _verificationBuffer.getCount() );
-        _verificationBuffer.moveAllTo( outListVerification );
-        return count;
+        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
     }
 
     void FakePlatformLoginProvider::update( UnixMilliseconds now )

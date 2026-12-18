@@ -18,7 +18,7 @@ namespace sw
         , _mapHandleToSession{}
         , _mapHostToTLSContext{}
         , _uniqueHTTP1Keys{}
-        , _listDone{}
+        , _doneBuffer{}
         , _progressBroadcast{}
         , _transport{}
         , _settings{}
@@ -453,7 +453,7 @@ namespace sw
 
     void HTTPClient::addDoneLocked( HTTPClientResponse&& response )
     {
-        _listDone.push_back( std::move( response ) );
+        _doneBuffer.push( std::move( response ) );
         _progressBroadcast.notifyAll(); // 대기자가 없으면 원자 읽기 하나다
     }
 
@@ -572,7 +572,7 @@ namespace sw
         Duration     waitTime = maxWait;
         {
             ScopedLock<mutex>           lock{ _mutex };
-            bool                        bProgressed = _listDone.empty() == false;
+            bool                        bProgressed = _doneBuffer.isEmpty() == false;
             const MonotonicMilliseconds now         = _clock.nowMilliseconds();
             for ( const auto& [sessionID, session] : _mapSession )
             {
@@ -605,13 +605,7 @@ namespace sw
     int32 HTTPClient::pollResponses( vector<HTTPClientResponse>& outListResponse )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const int32       count = static_cast<int32>( _listDone.size() );
-        for ( HTTPClientResponse& response : _listDone )
-        {
-            outListResponse.push_back( std::move( response ) );
-        }
-        _listDone.clear();
-        return count;
+        return static_cast<int32>( _doneBuffer.moveAllTo( outListResponse ) );
     }
 
     int32 HTTPClient::getPendingCount() const

@@ -17,8 +17,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Event/InboxHub.h"
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
@@ -27,7 +27,9 @@ namespace sw
 {
     /**
      * @class MemoryCacheDatabase
-     * @brief 키별 값과 만료, 정렬 집합, 채널 구독과 받은편지함입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다).
+     * @brief 키별 값과 만료, 정렬 집합, 채널 구독과 받은편지함입니다. 프런트 여럿이 같이 쓴다.
+     * @details 값 · 정렬 집합은 데이터 잠금(`_mutex`) 하나로, 채널 구독 · 받은편지함은 허브(`_inboxHub`)의 잎 잠금으로 직렬화한다.
+     *          발행은 데이터 잠금을 쥔 채 허브 잠금을 잡는다(이 순서 하나뿐이다).
      */
     class SW_GAME_API MemoryCacheDatabase
     {
@@ -43,11 +45,11 @@ namespace sw
         CacheReply execute( const CacheRequest& request );
 
         /** @brief 앞 하나를 받은편지함 주인으로 등록하고 그 구독을 돌려줍니다. 구독이 사라지면 받은편지함과 그 채널 구독을 모두 지웁니다. 번호는 @p outInboxID 로 받습니다. */
-        [[nodiscard]] Subscription registerInbox( uint64& outInboxID );
-        void                       subscribe( uint64 inboxID, string_view channel );
-        void                       unsubscribe( uint64 inboxID, string_view channel );
+        [[nodiscard]] Subscription registerInbox( uint64& outInboxID ) { return _inboxHub.registerInbox( outInboxID ); }
+        void                       subscribe( uint64 inboxID, string_view channel ) { _inboxHub.subscribe( inboxID, channel ); }
+        void                       unsubscribe( uint64 inboxID, string_view channel ) { _inboxHub.unsubscribe( inboxID, channel ); }
         /** @brief @p inboxID 에 온 메시지를 @p outListMessage 뒤에 붙이고 비웁니다. 붙인 수입니다. */
-        int32 takeMessages( uint64 inboxID, vector<CacheMessage>& outListMessage );
+        int32 takeMessages( uint64 inboxID, vector<CacheMessage>& outListMessage ) { return _inboxHub.takeMessages( inboxID, outListMessage ); }
 
         /** @brief 받은 시계의 지금 시각(밀리초)입니다. */
         MonotonicMilliseconds getNow() const { return _clock.nowMilliseconds(); }
@@ -69,14 +71,6 @@ namespace sw
             MonotonicMilliseconds _expiresAt{};
         };
 
-        struct Inbox
-        {
-            vector<CacheMessage> _listMessage{};
-            vector<string>       _listChannel{};
-        };
-
-        /** @brief 받은편지함 @p id 의 구독이 풀렸습니다. 받은편지함을 지웁니다(`_mutex`). */
-        void releaseSubscription( uint64 id );
         /** @brief 만료됐으면 지우고, 살아 있는 값이면 그것입니다. */
         ValueEntry*    findValue( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         ScoreSetEntry* findScoreSet( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
@@ -94,11 +88,8 @@ namespace sw
         mutable mutex                                     _mutex;
         unordered_map<string, ValueEntry> _mapValue       SW_GUARDED_BY( _mutex );
         unordered_map<string, ScoreSetEntry> _mapScoreSet SW_GUARDED_BY( _mutex );
-        unordered_map<uint64, Inbox> _mapInbox            SW_GUARDED_BY( _mutex );
-        IDAllocator<uint64> _inboxIDAllocator             SW_GUARDED_BY( _mutex );
         size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
-        /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &MemoryCacheDatabase::releaseSubscription, this ) };
+        InboxHub<CacheMessage>                            _inboxHub;               ///< 채널 구독과 받은편지함. 제 잎 잠금을 든다(맨 끝 멤버라 구독을 먼저 무효화한다)
     };
 } // namespace sw
 

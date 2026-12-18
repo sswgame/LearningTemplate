@@ -34,8 +34,7 @@ namespace sw
         : _settings{ std::move( settings ) }
         , _providerToken{}
         , _deviceURLPrefix{}
-        , _resultBuffer{}
-        , _mapRequestToDelivery{}
+        , _deliveryQueue{}
         , _pSecurity{ pSecurity }
         , _pHTTPClient{ pHTTPClient }
         , _tokenIssued{ 0 }
@@ -139,16 +138,16 @@ namespace sw
         (void)locale; // 문구는 현지화 키라 기기가 푼다
         if ( isValidDeviceToken( deviceToken ) == false )
         {
-            complete( deliveryID, PushDeliveryStatus::InvalidToken ); // 경로에 넣을 수 없는 토큰이다 — 보내지 않는다
+            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::InvalidToken ); // 경로에 넣을 수 없는 토큰이다 — 보내지 않는다
             return;
         }
         const Duration refreshWait = ensureProviderToken( now );
         if ( refreshWait != Duration::zero() )
         {
             if ( refreshWait > Duration::zero() )
-                complete( deliveryID, PushDeliveryStatus::RateLimited, refreshWait ); // 다시 서명할 수 있을 때 발송기가 다시 보낸다
+                _deliveryQueue.complete( deliveryID, PushDeliveryStatus::RateLimited, refreshWait ); // 다시 서명할 수 있을 때 발송기가 다시 보낸다
             else
-                complete( deliveryID, PushDeliveryStatus::Rejected );
+                _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
         StringBuilder<constant::buffer::kMax512> url;
@@ -158,7 +157,7 @@ namespace sw
         {
             // 토큰 모양은 위에서 걸렀으니 설정의 기반 주소 탓이다. 제공자 토큰을 다른 출처로 보내지 않는다.
             SW_LOG_ERROR_ID( "ApnsPushProvider.RequestLeavesBaseURL", "The APNs request was not sent: %#", sameOrigin.error() );
-            complete( deliveryID, PushDeliveryStatus::Rejected );
+            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
         const bool        bAlert = message.hasAlert();
@@ -173,7 +172,7 @@ namespace sw
         request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
         if ( bAlert == false )
             request._listHeader.push_back( HTTPHeader{ "apns-priority", Internal::kBackgroundPriority } );
-        _mapRequestToDelivery[_pHTTPClient->submitRequest( request )] = deliveryID;
+        _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 
     void APNSPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now )
@@ -184,12 +183,7 @@ namespace sw
             _providerToken.clear();
             SW_LOG_WARNING_ID( "ApnsPushProvider.APNsRejectedProviderToken", "APNs rejected the provider token (status %#) - it will be signed again after the minimum interval", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
-    }
-
-    void APNSPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
-    {
-        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
+        _deliveryQueue.complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
     }
 
     void APNSPushProvider::update( UnixMilliseconds now )
@@ -200,19 +194,14 @@ namespace sw
         (void)_pHTTPClient->pollResponses( listResponse );
         for ( const HTTPClientResponse& response : listResponse )
         {
-            const auto requestIt = _mapRequestToDelivery.find( response._requestID );
-            if ( requestIt == _mapRequestToDelivery.end() )
-                continue;
-            const uint64 deliveryID = requestIt->second;
-            _mapRequestToDelivery.erase( requestIt );
-            finishSend( deliveryID, response, now );
+            const optional<uint64> deliveryID = _deliveryQueue.takeDelivery( response._requestID );
+            if ( deliveryID.has_value() )
+                finishSend( *deliveryID, response, now );
         }
     }
 
     int32 APNSPushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
     {
-        const int32 count = static_cast<int32>( _resultBuffer.getCount() );
-        _resultBuffer.moveAllTo( outListResult );
-        return count;
+        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw

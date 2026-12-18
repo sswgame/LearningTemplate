@@ -6,7 +6,7 @@ namespace sw
 {
     FakePushProvider::FakePushProvider()
         : _listSent{}
-        , _resultBuffer{}
+        , _deliveryQueue{}
         , _mapTokenToScript{}
     {
     }
@@ -36,22 +36,19 @@ namespace sw
 
     void FakePushProvider::queueResult( uint64 deliveryID, const string& scriptKey )
     {
-        PushDeliveryResult result;
-        result._deliveryID  = deliveryID;
         const auto scriptIt = _mapTokenToScript.find( scriptKey );
-        if ( scriptIt != _mapTokenToScript.end() && scriptIt->second._remainingCount > 0 )
+        if ( scriptIt == _mapTokenToScript.end() || scriptIt->second._remainingCount <= 0 )
         {
-            result._status     = scriptIt->second._status;
-            result._retryAfter = scriptIt->second._retryAfter;
-            --scriptIt->second._remainingCount;
+            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Delivered );
+            return;
         }
-        _resultBuffer.push( result );
+        Script& script = scriptIt->second;
+        --script._remainingCount;
+        _deliveryQueue.complete( deliveryID, script._status, script._retryAfter );
     }
 
     int32 FakePushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
     {
-        const int32 count = static_cast<int32>( _resultBuffer.getCount() );
-        _resultBuffer.moveAllTo( outListResult );
-        return count;
+        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw

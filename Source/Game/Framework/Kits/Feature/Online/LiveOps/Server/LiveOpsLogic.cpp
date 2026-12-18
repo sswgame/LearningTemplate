@@ -85,7 +85,7 @@ namespace sw
         : _listEvent{}
         , _listOpenWindow{}
         , _startedBuffer{}
-        , _completionBuffer{}
+        , _writeQueue{}
         , _dependencies{}
         , _lastOpenHash{ 0 }
         , _reloadJob{}
@@ -310,14 +310,14 @@ namespace sw
     {
         if ( LiveEventRules::isValid( definition ) == false )
         {
-            _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            _writeQueue.rejectInvalid( requestTag );
             return;
         }
         ServiceAuditedWrite pendingJob;
         pendingJob._change.put( LiveOpsLogicInternal::getEventTable(), definition._eventID, definition );
         if ( pendingJob._change.isWellFormed() == false )
         {
-            _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 표가 오류 로그를 남겼다
+            _writeQueue.rejectInvalid( requestTag ); // 표가 오류 로그를 남겼다
             return;
         }
         StringBuilder<constant::buffer::kMax128> subject;
@@ -331,7 +331,7 @@ namespace sw
         LiveEventDef definition;
         if ( LiveOpsProtocol::readEventJSON( definitionJSON, definition ) == false )
         {
-            _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // JSON 이 아니거나 모르는 필드가 있다
+            _writeQueue.rejectInvalid( requestTag ); // JSON 이 아니거나 모르는 필드가 있다
             return;
         }
         setEvent( definition, instigator, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
@@ -353,21 +353,11 @@ namespace sw
         }
     }
 
-    void LiveOpsLogic::takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
-    {
-        vector<LiveOpsCompletion> listCompletion;
-        _completionBuffer.moveAllTo( listCompletion );
-        for ( const LiveOpsCompletion& completion : listCompletion )
-        {
-            outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } ); // LiveOpsResult 는 Ok 하나라 범주 코드만으로 결과가 정해진다
-        }
-    }
-
     void LiveOpsLogic::removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveOpsLimit::isValidKey( eventID, LiveOpsLimit::kMaxIDSize ) == false )
         {
-            _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            _writeQueue.rejectInvalid( requestTag );
             return;
         }
         ServiceAuditedWrite pendingJob;
@@ -380,26 +370,11 @@ namespace sw
 
     void LiveOpsLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )
     {
-        _store.submit( [pendingJob = std::move( pendingJob )]( IServiceStoreConnection& connection )
-        { return pendingJob.commit( connection ); },
-                       [this, requestTag]( ServiceAuditedWriteResult result )
+        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]()
         {
-            const LiveOpsServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? LiveOpsServiceResult{ LiveOpsResult::Ok }
-                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult::fail( OnlineError::kNotFound )
-                                                     : result == ServiceAuditedWriteResult::Forbidden ? LiveOpsServiceResult::fail( OnlineError::kForbidden )
-                                                     : result == ServiceAuditedWriteResult::Busy      ? LiveOpsServiceResult::fail( OnlineError::kBusy )
-                                                                                                      : LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-            applyWrite( requestTag, serviceResult );
+            _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
+            if ( _dependencies._pBus != nullptr )
+                (void)LiveOpsBus::kChangedTopic.publish( *_dependencies._pBus, LiveOpsChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
-    }
-
-    void LiveOpsLogic::applyWrite( uint64 requestTag, LiveOpsServiceResult result )
-    {
-        _completionBuffer.push( LiveOpsCompletion{ requestTag, result } );
-        if ( result != LiveOpsResult::Ok )
-            return;
-        _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
-        if ( _dependencies._pBus != nullptr )
-            (void)LiveOpsBus::kChangedTopic.publish( *_dependencies._pBus, LiveOpsChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
     }
 } // namespace sw
