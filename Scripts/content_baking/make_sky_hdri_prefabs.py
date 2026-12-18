@@ -6,21 +6,26 @@
 원본을 바꾸면 다시 돌린다: py -3 -m Scripts make-sky-hdri-prefabs
 방향 식은 sky.hlsl 의 evaluateHdri 와 같고, 기저 순서는 Core/Math/SH9Color.cpp 의 computeBasis 와,
 옥타헤드럴 접기는 ReflectionProbeAsset::encodeOctahedral 과 같다.
+프리팹의 에셋 칸은 `guid:` 참조다. 텍스처는 원본 .hdr .meta 의 산출물 표 줄, .radiancemap 은 곁 .meta 의 GUID 를 쓰고, 있던 프리팹의 머리 GUID · 컴포넌트 `_localID` 는 지킨다.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import re
 import struct
 from pathlib import Path
+from typing import TYPE_CHECKING, Sequence
 
-import numpy as np
-
-from common.script_command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from assets.asset_guid import write_keeping_identity  # noqa: E402 — 다시 지어도 있던 프리팹의 정체성(머리 GUID)을 지킨다
+from assets.asset_guid import (GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid,  # noqa: E402
+                               parse_meta, write_keeping_identity)
+
+if TYPE_CHECKING:
+    import numpy as np   # 굽는 함수만 numpy 를 import 한다. 프리팹 글 테스트는 numpy 없이 돈다
 
 _ROOT = get_project_root()
 _SOURCE = _ROOT / "Content_Raw/engine/textures/sky"
@@ -30,10 +35,14 @@ _RADIANCE_RESOLUTION = 128
 # OctahedralRadianceMap 파일 머리말(매직 SWRM · 버전 · 한 변) — C++ kMagic(ByteOrderCodec::makeFourCC 는 첫 글자가 낮은 바이트) · kVersion 과 같다.
 _RADIANCE_MAGIC = b"SWRM"
 _RADIANCE_VERSION = 0
+# 원본 .hdr 에서 임포트가 내는 텍스처 산출물의 이름(원본 .meta `_listOutput` 줄)
+_TEXTURE_OUTPUT_NAME = ".dds"
+_LOCAL_ID = re.compile(r'<SkyComponent _localID="(\d+)"')
 
 
 def _read_hdr(path: Path) -> np.ndarray:
     """Radiance RGBE(새 RLE 형식)를 (높이, 너비, 3) 선형 float 배열로 읽는다."""
+    import numpy as np
     data = path.read_bytes()
     position = data.index(b"\n\n") + 2
     line_end = data.index(b"\n", position)
@@ -66,6 +75,7 @@ def _read_hdr(path: Path) -> np.ndarray:
 
 def _make_pixel_direction(height: int, width: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """등장방형 픽셀 중심의 방향(x, y, z)과 입체각이다. 행 0 이 +Y, u 0.5 가 +Z 다(sky.hlsl evaluateHdri)."""
+    import numpy as np
     theta = (np.arange(height) + 0.5) / height * math.pi
     phi = ((np.arange(width) + 0.5) / width - 0.5) * 2.0 * math.pi
     sin_theta = np.sin(theta)[:, None]
@@ -76,8 +86,9 @@ def _make_pixel_direction(height: int, width: int) -> tuple[np.ndarray, np.ndarr
     return x, y, z, solid_angle
 
 
-def _project(image: np.ndarray) -> np.ndarray:
-    """등장방형 그림의 SH9 계수(9 × 3)다."""
+def _project(image: np.ndarray) -> list[float]:
+    """등장방형 그림의 SH9 계수(9 × 3, 기저마다 RGB 차례로 편 목록)다."""
+    import numpy as np
     x, y, z, weight = _make_pixel_direction(*image.shape[:2])
 
     band0 = 0.5 / math.sqrt(math.pi)
@@ -96,11 +107,12 @@ def _project(image: np.ndarray) -> np.ndarray:
         cross * x * z,
         square * (x * x - y * y),
     ]
-    return np.array([[float(np.sum(image[..., channel] * basis * weight)) for channel in range(3)] for basis in bases])
+    return [float(np.sum(image[..., channel] * basis * weight)) for basis in bases for channel in range(3)]
 
 
 def _fold_octahedral(image: np.ndarray, resolution: int) -> np.ndarray:
     """등장방형 그림을 옥타헤드럴 사각형(행 → 열, +Y 가 가운데)으로 접는다. 텍셀은 그 안에 드는 픽셀의 입체각 가중 평균이라 해 원반의 빛이 줄지 않는다."""
+    import numpy as np
     height, width = image.shape[:2]
     x, y, z, solid_angle = _make_pixel_direction(height, width)
     axis_sum = np.maximum(np.abs(x) + np.abs(y) + np.abs(z), 1e-8)
@@ -124,13 +136,36 @@ def _write_radiance_map(name: str, folded: np.ndarray, resolution: int) -> None:
     (_OUTPUT / f"{name}.radiancemap").write_bytes(data)
 
 
-def _write_prefab(name: str, coefficients: np.ndarray) -> None:
-    items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in coefficients.flatten())
-    text = f"""<!-- Scripts/content_baking/make_sky_hdri_prefabs.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
+def read_texture_guid(source_meta: Path) -> str:
+    """원본 .hdr .meta 의 텍스처 산출물 GUID. 표에 줄이 아직 없으면 임포터가 그 줄에 줄 GUID(`make_output_guid`)다. .meta 가 없거나 깨졌으면 멈춘다."""
+    meta = parse_meta(source_meta.read_text(encoding="utf-8")) if source_meta.is_file() else None
+    if meta is None:
+        raise CommandError(f"{source_meta}: 원본 .meta 가 없거나 읽지 못했다(`asset-ids --fix` 로 만든다)")
+    return next((guid for name, guid in meta[3] if name == _TEXTURE_OUTPUT_NAME), None) or make_output_guid(meta[0], _TEXTURE_OUTPUT_NAME)
+
+
+def ensure_radiance_map_guid(radiance_map: Path) -> str:
+    """.radiancemap 곁 .meta 의 GUID. 처음 짓는 하늘이면 새 GUID 로 .meta 를 쓴다. 있던 .meta 가 깨졌으면 멈춘다(새 GUID 로 덮으면 참조가 끊긴다)."""
+    meta_path = radiance_map.with_name(radiance_map.name + META_EXTENSION)
+    if not meta_path.is_file():
+        guid = create_guid()
+        meta_path.write_bytes(make_meta_text(radiance_map.name, guid).encode("utf-8"))
+        return guid
+    meta = parse_meta(meta_path.read_text(encoding="utf-8"))
+    if meta is None:
+        raise CommandError(f"{meta_path}: .meta 를 읽지 못했다 — 손으로 고친다")
+    return meta[0]
+
+
+def make_prefab_text(name: str, list_coefficient: Sequence[float], texture_guid: str, radiance_map_guid: str, local_id: str | None) -> str:
+    """하늘 프리팹 글(머리 줄 없이 — `write_keeping_identity` 가 있던 머리를 옮긴다). @p local_id 는 있던 컴포넌트의 `_localID`(처음이면 None)."""
+    items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in list_coefficient)
+    local_id_attribute = f' _localID="{local_id}"' if local_id else ""
+    return f"""<!-- Scripts/content_baking/make_sky_hdri_prefabs.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
 <Prefab formatVersion="0" name="Sky_{name}">
 	<GameObject _schemaVersion="0" _name="Sky_{name}" _bActive="true">
 		<_listComponent>
-			<SkyComponent _intensity="1" _mode="Hdri" _hdriTexture="engine/textures/sky/{name}.dds" _hdriRotation="0" _hdriRadianceMap="engine/prefabs/sky/{name}.radiancemap">
+			<SkyComponent{local_id_attribute} _intensity="1" _mode="Hdri" _hdriTexture="{GUID_REFERENCE_PREFIX}{texture_guid}" _hdriRotation="0" _hdriRadianceMap="{GUID_REFERENCE_PREFIX}{radiance_map_guid}">
 				<_listHdriAmbient>
 {items}
 				</_listHdriAmbient>
@@ -139,7 +174,19 @@ def _write_prefab(name: str, coefficients: np.ndarray) -> None:
 	</GameObject>
 </Prefab>
 """
-    write_keeping_identity(_OUTPUT / f"{name}.prefab.xml", text)
+
+
+def read_local_id(prefab: Path) -> str | None:
+    """있던 프리팹의 SkyComponent `_localID`. 지켜야 그 컴포넌트를 가리키는 덮어쓰기가 남는다."""
+    match = _LOCAL_ID.search(prefab.read_text(encoding="utf-8")) if prefab.is_file() else None
+    return match.group(1) if match else None
+
+
+def _write_prefab(name: str, list_coefficient: list[float]) -> None:
+    prefab = _OUTPUT / f"{name}.prefab.xml"
+    texture_guid = read_texture_guid(_SOURCE / f"{name}.hdr{META_EXTENSION}")
+    radiance_map_guid = ensure_radiance_map_guid(_OUTPUT / f"{name}.radiancemap")
+    write_keeping_identity(prefab, make_prefab_text(name, list_coefficient, texture_guid, radiance_map_guid, read_local_id(prefab)))
 
 
 class MakeSkyHdriPrefabsCommand(Command):
@@ -149,8 +196,7 @@ class MakeSkyHdriPrefabsCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         for path in sorted(_SOURCE.glob("*.hdr")):
             image = _read_hdr(path)
-            _write_prefab(path.stem, _project(image))
             _write_radiance_map(path.stem, _fold_octahedral(image, _RADIANCE_RESOLUTION), _RADIANCE_RESOLUTION)
+            _write_prefab(path.stem, _project(image))
             print(path.stem)
         return ExitCode.PASSED
-
