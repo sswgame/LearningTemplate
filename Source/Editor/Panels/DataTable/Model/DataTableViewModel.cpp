@@ -23,6 +23,7 @@
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
 
 namespace sw::editor
 {
@@ -507,7 +508,7 @@ namespace sw::editor
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", path );
-            outStatus = "The game data table could not be read";
+            outStatus = SW_LOCKEY( "EdStatus", "GameDataTableReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
         outStaged._diskPath = *diskPath;

@@ -225,6 +225,7 @@
 		<entry source="Atlas cell index to paint, 0 to 255." text="칠할 아틀라스 칸 인덱스(0~255)입니다." />
 		<entry source="Atlas cells (click: selected frame, Shift+click: new frame)"
 		       text="아틀라스 칸(누르면 고른 프레임, Shift+누르면 새 프레임)" />
+		<entry source="Atlas from focused texture" text="포커스한 텍스처를 아틀라스로 씁니다" />
 		<entry source="Atlas size" text="아틀라스 크기" />
 		<entry source="Atlas width and height in pixels. Pixel borders need it."
 		       text="아틀라스의 픽셀 너비와 높이입니다. 픽셀 테두리에 필요합니다." />
@@ -538,10 +539,15 @@
 		<entry source="Could not open the nested prefab" text="중첩 프리팹을 열지 못했습니다" />
 		<entry source="Could not read the buffer. Press Read to try again."
 		       text="버퍼를 읽지 못했습니다. 읽기를 눌러 다시 시도합니다." />
+		<entry source="Could not read the file" text="파일을 읽지 못했습니다" />
+		<entry source="Could not read the file on disk - not overwritten"
+		       text="디스크의 파일을 읽지 못해 덮어쓰지 않았습니다" />
 		<entry source="Could not register this target as an ImGui texture."
 		       text="이 타깃을 ImGui 텍스처로 등록하지 못했습니다." />
+		<entry source="Could not restore the file" text="파일을 되살리지 못했습니다" />
 		<entry source="Could not save the prefab" text="프리팹을 저장하지 못했습니다" />
 		<entry source="Could not spawn the prefab" text="프리팹을 스폰하지 못했습니다" />
+		<entry source="Could not write the file" text="파일을 쓰지 못했습니다" />
 		<entry source="Counters" text="카운터" />
 		<entry source="Create Action" text="액션 만들기" />
 		<entry source="Create Child GameObject" text="자식 GameObject 만들기" />
@@ -777,6 +783,7 @@
 		<entry source="Failed to launch the Tracy viewer (see the log)"
 		       text="Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)" />
 		<entry source="Failed to open the scene" text="씬을 열지 못했습니다" />
+		<entry source="Failed to read {path}" text="{path} 를 읽지 못했습니다" />
 		<entry source="Failed to save {path} (see the log)"
 		       text="{path} 를 저장하지 못했습니다(로그를 확인하십시오)" />
 		<entry source="Failed to write the preset file" text="프리셋 파일을 쓰지 못했습니다" />
@@ -829,6 +836,7 @@
 		<entry source="Fix All" text="모두 고치기" />
 		<entry source="Fix applies the safe change of one row and Fix All applies every one as a single undo step. Double-click a row to frame its object."
 		       text="Fix 는 그 줄의 안전한 고침을, Fix All 은 모두를 되돌리기 한 단계로 적용합니다. 줄을 두 번 누르면 오브젝트를 화면에 맞춥니다." />
+		<entry source="Fix the XML before saving" text="저장하기 전에 XML 을 고치세요" />
 		<entry source="Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed."
 		       text="빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다." />
 		<entry source="Fixed range" text="범위 고정" />
@@ -1107,10 +1115,14 @@
 		       text="저장한 기록을 불러오거나, 이 기록을 같은 형식(줄마다 &lt;틱> &lt;16진 해시>)으로 저장합니다" />
 		<entry source="Load failed - saving is disabled so the file is not overwritten"
 		       text="읽기 실패 - 파일을 덮어쓰지 않도록 저장을 막았습니다" />
+		<entry source="Load failed: {reason}" text="읽지 못했습니다: {reason}" />
 		<entry source="Load file" text="파일 불러오기" />
 		<entry source="Load the newest Saved/Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one"
 		       text="가장 최근 Saved/Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다" />
 		<entry source="Loaded" text="읽음" />
+		<entry source="Loaded {file} ({threadCount} threads, {scopeCount} scopes)"
+		       text="{file} 를 읽었습니다(스레드 {threadCount} 개, 스코프 {scopeCount} 개)" />
+		<entry source="Loaded {path}" text="{path} 를 읽었습니다" />
 		<entry source="Loading atlas..." text="아틀라스를 읽는 중..." />
 		<entry source="Loading localization..." text="현지화 데이터를 읽는 중..." />
 		<entry source="Loading the atlas texture." text="아틀라스 텍스처를 읽는 중입니다." />
@@ -1123,6 +1135,7 @@
 		       text="문자열 테이블을 보여 줄 현지화 프로젝트입니다. 바꾸기 전에 저장하거나 다시 읽습니다. 저장하지 않은 편집이 있으면 프로젝트가 바뀌지 않습니다." />
 		<entry source="Locked - the viewport does not pick it; click to unlock"
 		       text="잠겨 있습니다 - 뷰포트에서 고를 수 없습니다. 클릭하면 잠금을 풉니다" />
+		<entry source="Locked by {owner} ({provider})" text="{owner} 가 잠갔습니다({provider})" />
 		<entry source="Locked to this object - click to follow the selection"
 		       text="이 오브젝트에 고정되어 있습니다 - 클릭하면 선택을 따라갑니다" />
 		<entry source="Log options: auto-scroll, clear on Play, pause on error, copy and open the log file"
@@ -1332,6 +1345,7 @@
 		       text="이 본에 닿는 항목이 없어 가중치가 0 입니다." />
 		<entry source="No event library loaded" text="로드된 이벤트 라이브러리가 없습니다" />
 		<entry source="No file - defaults" text="파일 없음 - 기본값" />
+		<entry source="No file yet: {path}" text="아직 파일이 없습니다: {path}" />
 		<entry source="No fog in this scene. Add a Fog component to see volumetric fog."
 		       text="이 씬에 안개가 없습니다. 볼륨 안개를 보려면 Fog 컴포넌트를 더하세요." />
 		<entry source="No frame graph buffers listed yet. Press Refresh list."
@@ -1375,6 +1389,8 @@
 		       text="프로세스가 없습니다 - Net Mode 를 고르고 Play 를 누르세요(툴바 또는 여기)." />
 		<entry source="No recent documents" text="최근에 연 문서가 없습니다" />
 		<entry source="No registered component types." text="등록된 컴포넌트 타입이 없습니다." />
+		<entry source="No registered kind - nothing to validate with"
+		       text="등록된 종류가 없어 검증할 수 없습니다" />
 		<entry source="No render graph captured yet. Press Capture."
 		       text="아직 캡처한 렌더 그래프가 없습니다. 캡처를 누릅니다." />
 		<entry source="No renderer debug data in this process."
@@ -1401,10 +1417,13 @@
 		<entry source="No text asset names it." text="이 이름을 쓰는 글 에셋이 없습니다." />
 		<entry source="No text asset names this asset." text="이 에셋을 참조하는 텍스트 에셋이 없습니다." />
 		<entry source="No tile set loaded" text="읽어 들인 타일셋 없음" />
+		<entry source="No trace in Saved/Traces - press Save Trace first"
+		       text="Saved/Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요" />
 		<entry source="No unsaved work to recover. Copies appear here when the editor did not close normally."
 		       text="복구할 저장 안 된 작업이 없습니다. 에디터가 정상적으로 닫히지 않으면 여기에 사본이 나타납니다." />
 		<entry source="No validation issues. Check Map validates every object of the active scene."
 		       text="검증 문제가 없습니다. Check Map 은 활성 씬의 모든 오브젝트를 검증합니다." />
+		<entry source="No {kind} file yet" text="아직 {kind} 파일이 없습니다" />
 		<entry source="No {type} in this scene" text="이 씬에 {type} 이 없습니다" />
 		<entry source="Node #{id} ({type})" text="노드 #{id}({type})" />
 		<entry source="Nodes: {nodeCount}  Links: {linkCount}  ({animationGraphDocumentFileName})"
@@ -1821,6 +1840,9 @@
 		       text="서버의 계층을 다시 읽습니다(scene.tree). 이름을 누르면 그 컴포넌트 값을 읽습니다(object.dump) - 서버가 일시 정지 중이어도 됩니다" />
 		<entry source="Read this client's state hash history (the latest ticks it recorded under the server tick numbers)"
 		       text="이 클라이언트의 상태 해시 기록을 읽습니다(서버 틱 번호로 기록한 최근 틱)" />
+		<entry source="Read-only - Check Out (lock) before editing"
+		       text="읽기 전용 — 고치기 전에 체크아웃(잠금)하세요" />
+		<entry source="Read-only file" text="읽기 전용 파일" />
 		<entry source="Reading modules..." text="모듈을 읽는 중..." />
 		<entry source="Reading the buffer..." text="버퍼를 읽는 중..." />
 		<entry source="Reading the target..." text="타깃을 읽는 중..." />
@@ -2026,6 +2048,7 @@
 		       text="모든 테마 설정을 Modern Dark 기본값으로 복원합니다" />
 		<entry source="Restore previous file" text="이전 파일 되살리기" />
 		<entry source="Restore this command's default shortcut" text="이 명령의 기본 단축키로 되돌립니다" />
+		<entry source="Restored the file as it was before saving" text="저장하기 전 파일로 되살렸습니다" />
 		<entry source="Resulting response between profiles" text="프로필 사이의 결과 응답" />
 		<entry source="Resume" text="이어 하기" />
 		<entry source="Resume server" text="서버 재개" />
@@ -2047,6 +2070,8 @@
 		<entry source="Revert {file} to HEAD? Its staged and unsaved edits are lost."
 		       text="{file} 을(를) HEAD 로 되돌릴까요? 스테이징한 편집과 저장하지 않은 편집을 잃습니다." />
 		<entry source="Reverted to the file" text="파일 내용으로 되돌렸습니다" />
+		<entry source="Reverted to the saved text - Undo brings the edits back"
+		       text="저장된 내용으로 되돌렸습니다 — 실행 취소로 편집을 되찾습니다" />
 		<entry source="Rig Debug" text="리그 디버그" />
 		<entry source="Rig Target" text="리그 대상" />
 		<entry source="Rig slot" text="리그 칸" />
@@ -2153,7 +2178,7 @@
 		       text="엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)" />
 		<entry source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
 		       text="저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
-		<entry source="Saved {path}" text="{path} 를 저장했습니다" />
+		<entry source="Saved {path}" text="{path} 저장됨" />
 		<entry source="Saves the active scene to disk" text="현재 활성화된 씬을 디스크에 저장합니다" />
 		<entry source="Saves the focused asset or the active scene"
 		       text="현재 포커스된 에셋 또는 활성 씬을 저장합니다" />
@@ -2591,6 +2616,7 @@
 		<entry source="The file is not valid XML: {error}" text="올바른 XML 파일이 아닙니다: {error}" />
 		<entry source="The file is not well-formed XML" text="파일이 올바른 XML 이 아닙니다" />
 		<entry source="The first rule that matches its neighbors wins." text="이웃이 맞는 첫 규칙이 이깁니다." />
+		<entry source="The game data table could not be read" text="게임 데이터 표를 읽지 못했습니다" />
 		<entry source="The game is paused." text="게임 일시 정지됨" />
 		<entry source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."
 		       text="현재 게임 실행 중 — 게임 뷰가 게임 카메라를 그리고, 씬 뷰는 에디터 카메라로 둘러볼 수 있습니다" />
@@ -2831,9 +2857,12 @@
 		<entry source="Validate" text="검사" />
 		<entry source="Validate every object of the active scene again"
 		       text="활성 씬의 모든 오브젝트를 다시 검증합니다" />
+		<entry source="Validated the saved file - unsaved edits are not included"
+		       text="저장된 파일을 검증했습니다 — 저장하지 않은 편집은 빠졌습니다" />
 		<entry source="Validation failed ({warningCount, plural, one {# warning} other {# warnings}})"
 		       text="검증 실패(경고 {warningCount}개)" />
 		<entry source="Validation failed ({warningCount} warnings)" text="검증 실패(경고 {warningCount}개)" />
+		<entry source="Validation passed" text="검증 통과" />
 		<entry source="Value" text="값" />
 		<entry source="Value of every cell of the new layer, and the value Erase paints."
 		       text="새 레이어의 모든 칸 값이자 지우기가 칠하는 값입니다." />

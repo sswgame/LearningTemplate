@@ -2,9 +2,10 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/String/StringBuilder.h"
-
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
+
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -28,9 +29,8 @@ SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
     const SourceControlLock* pLock      = sourceControl.findLock( lockedPath );
     SW_REQUIRE_NOT_NULL( pLock );
     SW_EXPECT_EQUAL( string( "alice" ), pLock->_owner );
-    StringBuilder<constant::buffer::kMax128> expectedStatus;
-    expectedStatus.appendFormat( "Locked by alice (%#)", sourceControl.getProvider().getName() );
-    SW_EXPECT_EQUAL( string( expectedStatus.view() ), sourceControl.describeStatus( lockedPath, false ) );
+    const string expectedStatus = SW_LOCKEYFORMAT( "EdStatus", "SourceControlLockedBy", TextArgumentList().addText( "owner", "alice" ).addText( "provider", sourceControl.getProvider().getName() ) );
+    SW_EXPECT_EQUAL( expectedStatus, sourceControl.describeStatus( lockedPath, false ) );
 
     const AbsolutePath otherPath = root.join( "Content/other.prefab.xml" );
     SW_EXPECT_NULL( sourceControl.findLock( otherPath ) );

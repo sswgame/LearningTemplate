@@ -3240,6 +3240,57 @@
 				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogFixXMLBeforeSave" source="Fix the XML before saving">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogKindNotRegistered" source="No registered kind - nothing to validate with">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogReadFailed" source="Could not read the file">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogRestoreFailed" source="Could not restore the file">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogRestored" source="Restored the file as it was before saving">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogReverted" source="Reverted to the saved text - Undo brings the edits back">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogValidatedSavedFileOnly"
+		       source="Validated the saved file - unsaved edits are not included">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogValidationPassed" source="Validation passed">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogWriteFailed" source="Could not write the file">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.ClipBodyHasNoAnimator"
 		       source="Prefab '{path}' has no skeletal animator on its root - the clip cannot play">
 			<origins>
@@ -3276,12 +3327,22 @@
 				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdStatus.GameDataTableReadFailed" source="The game data table could not be read">
+			<origins>
+				<item>Source/Editor/Panels/DataTable/Model/DataTableViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.Loaded" source="Loaded">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.LoadedPath" source="Loaded {path}">
+			<origins>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.MeshReadFailed" source="The mesh could not be read - see the log">
@@ -3434,6 +3495,56 @@
 		<entry key="EdStatus.SettingsSavedReloaded" source="Saved - the running host reloaded the file">
 			<origins>
 				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SourceControlLockedBy" source="Locked by {owner} ({provider})">
+			<origins>
+				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SourceControlReadOnly" source="Read-only file">
+			<origins>
+				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SourceControlReadOnlyCheckOut" source="Read-only - Check Out (lock) before editing">
+			<origins>
+				<item>Source/Editor/Common/SourceControl/EditorSourceControlSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SpriteClipAtlasFromTexture" source="Atlas from focused texture">
+			<origins>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ToolDocumentNoFile" source="No {kind} file yet">
+			<origins>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ToolDocumentNoFileAt" source="No file yet: {path}">
+			<origins>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ToolDocumentReadFailed" source="Failed to read {path}">
+			<origins>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.TraceLoadFailed" source="Load failed: {reason}">
+			<origins>
+				<item>Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.TraceLoaded" source="Loaded {file} ({threadCount} threads, {scopeCount} scopes)">
+			<origins>
+				<item>Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.TraceNotFound" source="No trace in Saved/Traces - press Save Trace first">
+			<origins>
+				<item>Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.VFXAttachFailed" source="The effect could not be attached to the target">

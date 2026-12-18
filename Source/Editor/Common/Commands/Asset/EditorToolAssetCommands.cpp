@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -26,6 +25,8 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -148,7 +149,7 @@ namespace sw::editor
             /**
              * @brief 도구 문서를 읽고 어떻게 됐는지 돌려줍니다. 파일이 없음(새 문서), 읽음, 있는데 읽지 못함(깨졌거나 새 형식) 중 하나입니다.
              * @details 다섯 종류가 같은 형태로 알린다. 읽지 못하면 경고 한 줄(`Could not read the <종류> '<경로>'`)을 남기고, @p pOutStatus 가
-             *          있으면 패널 상태 문구(`No file yet: …`, `Failed to read …`, `Loaded …`)를 쓴다.
+             *          있으면 패널 상태 문구(`EdStatus` 의 `ToolDocumentNoFile` · `ToolDocumentNoFileAt` · `ToolDocumentReadFailed` · `LoadedPath`)를 쓴다.
              */
             template <typename TAsset>
             static ToolAssetLoadResult loadToolDocument( const ToolDocumentDef& desc, TAsset& outData, string_view path, string* pOutStatus )
@@ -158,12 +159,8 @@ namespace sw::editor
                 {
                     if ( pOutStatus != nullptr )
                     {
-                        StringBuilder<constant::buffer::kMax256> statusBuilder;
-                        if ( resolved.empty() )
-                            statusBuilder.appendFormat( "No %# file yet", desc._pLabel );
-                        else
-                            statusBuilder.appendFormat( "No file yet: %#", makeShownPath( path, resolved.str() ) );
-                        *pOutStatus = string( statusBuilder.view() );
+                        *pOutStatus = resolved.empty() ? SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFile", TextArgumentList().addText( "kind", desc._pLabel ) )
+                                                       : SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentNoFileAt", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
                     }
                     return ToolAssetLoadResult::Missing;
                 }
@@ -171,19 +168,11 @@ namespace sw::editor
                 {
                     SW_LOG_WARNING_ID( "EditorToolAssetCommands.CouldNotReadMalformed", "Could not read the %# '%#' (malformed or a newer format)", desc._pLabel, resolved.str() );
                     if ( pOutStatus != nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax256> statusBuilder;
-                        statusBuilder.appendFormat( "Failed to read %#", makeShownPath( path, resolved.str() ) );
-                        *pOutStatus = string( statusBuilder.view() );
-                    }
+                        *pOutStatus = SW_LOCKEYFORMAT( "EdStatus", "ToolDocumentReadFailed", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
                     return ToolAssetLoadResult::Malformed;
                 }
                 if ( pOutStatus != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> statusBuilder;
-                    statusBuilder.appendFormat( "Loaded %#", makeShownPath( path, resolved.str() ) );
-                    *pOutStatus = string( statusBuilder.view() );
-                }
+                    *pOutStatus = SW_LOCKEYFORMAT( "EdStatus", "LoadedPath", TextArgumentList().addText( "path", makeShownPath( path, resolved.str() ) ) );
                 return ToolAssetLoadResult::Loaded;
             }
 
@@ -256,7 +245,7 @@ namespace sw::editor
             {
                 outData._atlasPath = string{ path };
                 if ( pOutStatus != nullptr )
-                    *pOutStatus = "Atlas from focused texture";
+                    *pOutStatus = SW_LOCKEY( "EdStatus", "SpriteClipAtlasFromTexture" );
                 return ToolAssetLoadResult::Loaded;
             }
         }

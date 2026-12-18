@@ -12,6 +12,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Localization/LocalizedText.h"
 
 namespace sw::editor
 {
@@ -44,7 +45,7 @@ namespace sw::editor
         if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotReadCatalog", "Could not read catalog file '%#'", assetID.c_str() );
-            outStatus = "Could not read the file";
+            outStatus = SW_LOCKEY( "EdStatus", "CatalogReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
         vector<const AssetTypeDef*> listKind;
@@ -80,7 +81,7 @@ namespace sw::editor
     {
         _listWarning     = std::move( listWarning );
         _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
-        _status          = _document.isUnsaved() ? "Validated the saved file - unsaved edits are not included" : string();
+        _status          = _document.isUnsaved() ? string{ SW_LOCKEY( "EdStatus", "CatalogValidatedSavedFileOnly" ) } : string();
     }
 } // namespace sw::editor
 
