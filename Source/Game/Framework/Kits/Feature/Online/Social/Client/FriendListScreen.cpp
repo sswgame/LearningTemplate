@@ -19,9 +19,7 @@ namespace sw
     {
         struct FriendListScreenInternal
         {
-            static constexpr const utf8* kFriendsName    = "Friends";
-            static constexpr const utf8* kRefreshCommand = "Refresh";
-            static constexpr const utf8* kCloseCommand   = "Close";
+            static constexpr const utf8* kFriendsName = "Friends";
 
             static string makeRowText( const SocialPresence& entry )
             {
@@ -35,18 +33,9 @@ namespace sw
     } // namespace
 
     FriendListScreen::FriendListScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : UIScreen{ desc, std::move( root ) }
+        : UIModelScreen{ desc, std::move( root ) }
         , _model{}
-        , _shownRevision{ 0 }
-        , _bBuilt{ SW_FALSE }
-        , _viewModel{}
     {
-        setViewModel( &_viewModel );
-    }
-
-    FriendListScreen::~FriendListScreen()
-    {
-        setViewModel( nullptr );
     }
 
     UIScreenHandle FriendListScreen::open( UISubsystem& ui, string_view documentPath, FriendList& model )
@@ -73,35 +62,23 @@ namespace sw
         static_cast<TextWidget&>( row ).setText( FriendListScreenInternal::makeRowText( entry ) );
     }
 
-    bool FriendListScreen::onCommand( const hashed_string& command, Widget& source )
+    optional<uint64> FriendListScreen::findModelRevision() const
     {
-        using Internal = FriendListScreenInternal;
-        if ( command == hashed_string( Internal::kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
-        if ( command == hashed_string( Internal::kRefreshCommand ) )
-        {
-            if ( FriendList* const pModel = _model.get() )
-                (void)pModel->refresh(); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
+        const FriendList* const pModel = _model.get();
+        return pModel != nullptr ? optional<uint64>{ pModel->getRevision() } : nullopt;
     }
 
-    void FriendListScreen::onTick( float32 deltaSeconds )
+    void FriendListScreen::updateModel()
     {
-        UIScreen::onTick( deltaSeconds );
-        FriendList* const pModel = _model.get();
-        if ( pModel == nullptr )
-        {
-            close(); // 모델을 소유한 쪽(게임 인스턴스)이 먼저 내려갔다 — 화면도 함께 닫는다
-            return;
-        }
-        pModel->update();
-        if ( _bBuilt == false || pModel->getRevision() != _shownRevision )
-            rebuild();
+        if ( FriendList* const pModel = _model.get() )
+            pModel->update();
+    }
+
+    bool FriendListScreen::refreshModel()
+    {
+        if ( FriendList* const pModel = _model.get() )
+            (void)pModel->refresh(); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
+        return true;
     }
 
     void FriendListScreen::rebuild()
@@ -115,7 +92,7 @@ namespace sw
         if ( pFriends == nullptr )
         {
             SW_LOG_ERROR_ID( "FriendListScreen.FriendListDocumentNeeds", "Friend list document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kFriendsName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
         }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(친구 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
@@ -154,8 +131,7 @@ namespace sw
                 break;
             }
         }
-        _viewModel.setStatus( statusText );
-        _shownRevision = pModel->getRevision();
-        _bBuilt        = SW_TRUE;
+        getStatusViewModel().setStatus( statusText );
+        markShown( pModel->getRevision() );
     }
 } // namespace sw

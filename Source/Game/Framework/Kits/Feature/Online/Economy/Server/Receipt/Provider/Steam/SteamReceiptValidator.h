@@ -37,8 +37,8 @@ namespace sw
         SecureURL        _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 출판사 키를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
         ReceiptBuyerRule _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
         Duration         _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration         _reportPollInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
-        Duration         _reportLookback{ Duration::fromSeconds( 2 * constant::time::kSecondsPerDay ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
+        Duration         _reportPollInterval{ Duration::fromHours( 1 ) };
+        Duration         _reportLookback{ Duration::fromDays( 2 ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
         uint8            _bSandbox{ SW_FALSE };
     };
 } // namespace sw

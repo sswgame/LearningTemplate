@@ -2,15 +2,14 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Client/ChatScreen.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextInputWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
@@ -20,28 +19,25 @@ namespace sw
     {
         struct ChatScreenInternal
         {
-            static constexpr const utf8* kLinesName    = "Lines";
-            static constexpr const utf8* kInputName    = "Input";
-            static constexpr const utf8* kRowPrefix    = "Line.";
-            static constexpr const utf8* kSendCommand  = "Send";
-            static constexpr const utf8* kCloseCommand = "Close";
+            static constexpr const utf8* kLinesName   = "Lines";
+            static constexpr const utf8* kInputName   = "Input";
+            static constexpr const utf8* kSendCommand = "Send";
+
+            static unique_ptr<Widget> makeRow()
+            {
+                unique_ptr<TextWidget> row = make_unique<TextWidget>();
+                row->setLocalized( false ); // 플레이어가 친 글이다 — 키로 풀지 않는다
+                return row;
+            }
         };
     } // namespace
 
     ChatScreen::ChatScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : UIScreen{ desc, std::move( root ) }
+        : UIModelScreen{ desc, std::move( root ) }
         , _channelID{}
         , _model{}
-        , _shownRevision{ 0 }
-        , _bBuilt{ SW_FALSE }
-        , _viewModel{}
+        , _listRowText{}
     {
-        setViewModel( &_viewModel );
-    }
-
-    ChatScreen::~ChatScreen()
-    {
-        setViewModel( nullptr );
     }
 
     UIScreenHandle ChatScreen::open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
@@ -99,12 +95,7 @@ namespace sw
 
     bool ChatScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        using Internal = ChatScreenInternal;
-        if ( command == hashed_string( Internal::kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
+        using Internal        = ChatScreenInternal;
         ChatLog* const pModel = _model.get();
         if ( command == hashed_string( Internal::kSendCommand ) && pModel != nullptr )
         {
@@ -119,21 +110,19 @@ namespace sw
                 pInput->setText( "" );
             return true;
         }
-        return UIScreen::onCommand( command, source );
+        return UIModelScreen::onCommand( command, source );
     }
 
-    void ChatScreen::onTick( float32 deltaSeconds )
+    optional<uint64> ChatScreen::findModelRevision() const
     {
-        UIScreen::onTick( deltaSeconds );
-        ChatLog* const pModel = _model.get();
-        if ( pModel == nullptr )
-        {
-            close(); // 모델을 소유한 쪽(게임 인스턴스)이 먼저 내려갔다 — 화면도 함께 닫는다
-            return;
-        }
-        pModel->update();
-        if ( _bBuilt == false || pModel->getRevision() != _shownRevision )
-            rebuild();
+        const ChatLog* const pModel = _model.get();
+        return pModel != nullptr ? optional<uint64>{ pModel->getRevision() } : nullopt;
+    }
+
+    void ChatScreen::updateModel()
+    {
+        if ( ChatLog* const pModel = _model.get() )
+            pModel->update();
     }
 
     void ChatScreen::rebuild()
@@ -142,45 +131,33 @@ namespace sw
         const ChatLog* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        WidgetTree&  tree   = getTree();
-        PanelWidget* pLines = tree.findWidget<PanelWidget>( hashed_string( Internal::kLinesName ) );
+        ListViewWidget* pLines = getTree().findWidget<ListViewWidget>( hashed_string( Internal::kLinesName ) );
         if ( pLines == nullptr )
         {
-            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsPanel", "Chat document %# needs a '%#' panel", getDocumentPath().c_str(), Internal::kLinesName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsPanel", "Chat document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kLinesName );
+            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
         }
-        pLines->clearChildren();
-        // 이 채널의 줄만, 최근 kVisibleLines 줄을 오래된 것부터 위에서 아래로 놓는다.
-        const deque<ChatMessage>& listLine = pModel->getLines();
-        size_t                    shown    = 0;
-        size_t                    first    = listLine.size();
-        while ( first > 0 && shown < kVisibleLines )
+        // 줄 글은 판마다 이 채널 줄로 다시 만든다. 줄 위젯은 목록이 보이는 만큼만 있고 글은 묶을 때 넣는다(기록은 ChatLog::kMaxLines 줄까지다).
+        _listRowText.clear();
+        for ( const ChatMessage& line : pModel->getLines() )
         {
-            --first;
-            if ( listLine[first]._channelID == _channelID )
-                ++shown;
-        }
-        // first 는 보일 줄 가운데 가장 오래된 채널 줄의 위치다(채널 줄이 모자라면 0 까지 내려간다).
-        size_t rowIndex = 0;
-        for ( size_t index = first; index < listLine.size(); ++index )
-        {
-            if ( listLine[index]._channelID != _channelID )
+            if ( line._channelID != _channelID )
                 continue;
-            unique_ptr<TextWidget>                  row = make_unique<TextWidget>();
-            StringBuilder<constant::buffer::kMax64> rowName;
-            rowName.appendFormat( "%#%#", Internal::kRowPrefix, static_cast<uint64>( rowIndex ) );
-            row->setName( hashed_string( rowName.view() ) );
             // 보낸 이름(32 바이트)과 본문(ChatLimit::kMaxTextSize = 512 바이트)이 다 들어가는 크기다.
             fixed_string<constant::buffer::kMax1024> rowText;
-            rowText.assignFormatTruncated( "[%#] %#", listLine[index]._senderName, listLine[index]._text );
-            row->setLocalized( false ); // 플레이어가 친 글이다 — 키로 풀지 않는다
-            row->setText( rowText.view() );
-            (void)pLines->addChild( std::move( row ) );
-            ++rowIndex;
+            rowText.assignFormatTruncated( "[%#] %#", line._senderName, line._text );
+            _listRowText.emplace_back( rowText.view() );
         }
-        _viewModel.setStatus( makeStatusText( pModel->getLastResult(), pModel->getRetryAfter() ) );
-        _shownRevision = pModel->getRevision();
-        _bBuilt        = SW_TRUE;
+        pLines->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
+        { return Internal::makeRow(); } ) );
+        pLines->setRowBinder( SW_DELEGATE_LAMBDA( ListViewWidget::RowBinderDelegate, [this]( Widget& row, uint32 itemIndex )
+        { static_cast<TextWidget&>( row ).setText( _listRowText[itemIndex] ); } ) );
+        const uint32 lineCount = static_cast<uint32>( _listRowText.size() );
+        pLines->setItemCount( lineCount );
+        if ( lineCount > 0 )
+            pLines->scrollToItem( lineCount - 1 ); // 새 줄이 보이게 맨 아래로 내린다
+        getStatusViewModel().setStatus( makeStatusText( pModel->getLastResult(), pModel->getRetryAfter() ) );
+        markShown( pModel->getRevision() );
     }
 } // namespace sw

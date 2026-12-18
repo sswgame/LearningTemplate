@@ -13,8 +13,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Presentation/UIStatusViewModel.h"
-#include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIModelScreen.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
 
@@ -27,7 +26,7 @@ namespace sw
      * @brief 서버 목록 화면입니다.
      */
     REFLECT( Abstract )
-    class SW_KIT_CLIENT_API ServerPickerScreen : public UIScreen
+    class SW_KIT_CLIENT_API ServerPickerScreen : public UIModelScreen
     {
     public:
         REFLECT_BODY();
@@ -37,31 +36,28 @@ namespace sw
         using ServerPickedDelegate = Delegate<void( const ServerListEntry& server )>;
 
         ServerPickerScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
-        ~ServerPickerScreen() override;
 
         /**
          * @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) @p kind 로 목록을 묻습니다.
          */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked );
 
+        /** @brief `Pick` 은 그 줄의 서버를 알리고 닫습니다. 그 밖은 기반(`Close` · `Refresh`)으로 넘깁니다. */
         bool onCommand( const hashed_string& command, Widget& source ) override;
-        /** @brief 모델의 목록이 바뀌었으면 줄과 상태 글을 다시 만듭니다. */
-        void onTick( float32 deltaSeconds ) override;
 
         /** @brief 줄 위젯(글 하나를 든 단추, 명령 `Pick`)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
         [[nodiscard]] static unique_ptr<Widget> makeRow();
         /** @brief 줄 위젯 @p row 가 서버 @p server 를 보이게 합니다. 받지 않는 서버의 단추는 끕니다. */
         static void bindRow( Widget& row, const ServerListEntry& server );
 
-    private:
-        void rebuild();
+    protected:
+        optional<uint64> findModelRevision() const override;
+        bool             refreshModel() override;
+        void             rebuild() override;
 
     private:
         ServerPickedDelegate _onPicked;
         string               _kind;
         WeakRef<ServerList>  _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
-        uint64               _shownRevision;
-        uint8                _bBuilt : 1;
-        UIStatusViewModel    _viewModel; ///< 문서가 바인딩으로 읽는 글(`{bind:…}`) — 화면이 위젯 이름으로 찾아 쓰지 않는다
     };
 } // namespace sw

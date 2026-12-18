@@ -36,7 +36,7 @@ namespace sw
         PROPERTY()
         bool _bSandbox{ false };
         PROPERTY( Min = 60, Units = s )
-        Duration _reportPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _reportPoll{ Duration::fromHours( 1 ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()
@@ -57,7 +57,7 @@ namespace sw
         PROPERTY( Name = "tokenUrl" )
         string _tokenURL{};
         PROPERTY( Min = 60, Units = s )
-        Duration _voidedPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _voidedPoll{ Duration::fromHours( 1 ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()
@@ -84,7 +84,7 @@ namespace sw
         PROPERTY()
         bool _bSandbox{ false };
         PROPERTY( Min = 60, Units = s )
-        Duration _historyPoll{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration _historyPoll{ Duration::fromHours( 1 ) };
         PROPERTY( Required )
         string _buyerBinding{};
         PROPERTY()

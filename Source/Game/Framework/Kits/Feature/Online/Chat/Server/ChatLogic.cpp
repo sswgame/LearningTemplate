@@ -115,7 +115,7 @@ namespace sw
 
         struct ChatLogicInternal
         {
-            static constexpr Duration kIndexDay = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
+            static constexpr Duration kIndexDay = Duration::fromDays( 1 ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
 
             static UnixMilliseconds getDayEnd( UnixMilliseconds sent )
             {

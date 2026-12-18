@@ -12,8 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Presentation/UIStatusViewModel.h"
-#include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIModelScreen.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 
@@ -26,34 +25,30 @@ namespace sw
      * @brief 친구 목록 화면입니다.
      */
     REFLECT( Abstract )
-    class SW_KIT_CLIENT_API FriendListScreen : public UIScreen
+    class SW_KIT_CLIENT_API FriendListScreen : public UIModelScreen
     {
     public:
         REFLECT_BODY();
 
         const TypeInfo* getTypeInfo() const override { return StaticType(); }
         FriendListScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
-        ~FriendListScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) 목록을 묻습니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, FriendList& model );
-
-        bool onCommand( const hashed_string& command, Widget& source ) override;
-        /** @brief 알림을 모델에 반영하고, 목록이 바뀌었으면 줄과 상태 글을 다시 만듭니다. */
-        void onTick( float32 deltaSeconds ) override;
 
         /** @brief 줄 위젯(글 하나)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
         [[nodiscard]] static unique_ptr<Widget> makeRow();
         /** @brief 줄 위젯 @p row 가 친구 @p entry 를 보이게 합니다(계정, 접속 상태, 활동). */
         static void bindRow( Widget& row, const SocialPresence& entry );
 
-    private:
-        void rebuild();
+    protected:
+        optional<uint64> findModelRevision() const override;
+        /** @brief 받은 알림을 모델에 반영합니다. */
+        void updateModel() override;
+        bool refreshModel() override;
+        void rebuild() override;
 
     private:
         WeakRef<FriendList> _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
-        uint64              _shownRevision;
-        uint8               _bBuilt : 1;
-        UIStatusViewModel   _viewModel; ///< 문서가 바인딩으로 읽는 글(`{bind:…}`) — 화면이 위젯 이름으로 찾아 쓰지 않는다
     };
 } // namespace sw

@@ -1,18 +1,18 @@
 <?asset guid="d9269facbc3691183e923d7a2e062aa4"?>
 <UIDocument _schemaVersion="0">
-	<!-- 채팅 견본 문서(온라인 키트 U1). C++ 화면은 `ChatScreen` 이다. 줄 글은 코드가 `Lines` 패널에 `Line.<번호>` 이름으로 채운다. 문서 경로와 채널은 호출하는 게임이 `ChatScreen::open` 에 준다. -->
+	<!-- 채팅 견본 문서(온라인 키트 U1). C++ 화면은 `ChatScreen` 이다. 줄 글은 코드가 가상 목록 `Lines` 에 보이는 만큼만 만든다(창 크기가 정해져 목록이 그 안에서 스크롤한다). 문서 경로와 채널은 호출하는 게임이 `ChatScreen::open` 에 준다. -->
 	<UIScreenDef _bPausesGame="false" _defaultFocus="Input" />
 	<SafeZonePanel>
 		<CanvasPanel>
 			<BorderPanel _name="Window" _styleClass="window">
 				<_slot _anchorMin="0,1"
 				       _anchorMax="0,1"
-				       _offsetMax="0,0"
-				       _bAutoSize="true"
-				       _growHorizontal="Both"
-				       _growVertical="Both" />
+				       _offsetMin="0,-360"
+				       _offsetMax="560,0" />
 				<BoxPanel _spacing="8" _orientation="Vertical">
-					<BoxPanel _name="Lines" _spacing="2" _orientation="Vertical" />
+					<ListViewWidget _name="Lines" _rowHeight="24">
+						<_slot _sizeRule="Fill" />
+					</ListViewWidget>
 					<TextWidget _name="Status" _text="{bind:_status}" />
 					<BoxPanel _spacing="8" _orientation="Horizontal">
 						<TextInputWidget _name="Input" />

@@ -17,8 +17,8 @@ namespace sw
     {
         struct AppleLoginProviderInternal
         {
-            static constexpr Duration kSecretLifetime      = Duration::fromSeconds( 24 * constant::time::kSecondsPerHour );
-            static constexpr Duration kSecretRefreshMargin = Duration::fromSeconds( constant::time::kSecondsPerHour );
+            static constexpr Duration kSecretLifetime      = Duration::fromHours( 24 );
+            static constexpr Duration kSecretRefreshMargin = Duration::fromHours( 1 );
         };
     } // namespace
 } // namespace sw

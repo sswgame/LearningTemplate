@@ -79,7 +79,7 @@ namespace sw
 
     private:
         static constexpr Duration kRefreshMargin = Duration::fromSeconds( 60 );
-        static constexpr Duration kJWTLifetime   = Duration::fromSeconds( constant::time::kSecondsPerHour ); ///< 구글 상한 1시간
+        static constexpr Duration kJWTLifetime   = Duration::fromHours( 1 ); ///< 구글 상한 1시간
 
         ServiceAccountCredentials _credentials;
         string                    _scope;
