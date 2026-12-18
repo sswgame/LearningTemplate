@@ -6,14 +6,12 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -30,10 +28,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"
@@ -44,11 +39,9 @@
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Environment/Water/BoatComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -66,7 +59,6 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -76,7 +68,6 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -487,8 +478,8 @@ namespace sw
             static DevCommandResult runProbe( const vector<string>& listArgument )
             {
                 float32    length  = 1.0f;
-                const bool bParsed = listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length );
-                if ( bParsed == false || length <= 0.0f )
+                const bool bParsed = listArgument.size() == 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[1], length );
+                if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )

@@ -8,9 +8,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -24,10 +22,7 @@
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -35,7 +30,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw

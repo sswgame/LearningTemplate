@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -17,7 +16,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -26,11 +24,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Environment/EnvironmentUtil.h"
-#include "Engine/Graphics/Lighting/LensFlareAsset.h"
-#include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -48,7 +43,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
@@ -184,14 +178,8 @@ namespace sw
                 const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( "VFXComponent", outValue );
                 if ( pEffect == nullptr )
                     return false;
-                float32                   arrBound[6]{};
-                const vector<string_view> listToken = StringUtil::split( query._key, " " );
-                bool                      bParsed   = listToken.size() == SW_COUNT_OF( arrBound );
-                for ( size_t index = 0; bParsed && index < listToken.size(); ++index )
-                {
-                    bParsed = StringUtil::parseFloat( listToken[index], arrBound[index] );
-                }
-                if ( bParsed == false )
+                float32 arrBound[6]{};
+                if ( StringUtil::parseExactFloats( query._key, " ", arrBound, SW_COUNT_OF( arrBound ) ) == false )
                 {
                     outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );
                     return false;
