@@ -19,7 +19,7 @@ namespace sw
      * @brief 이 기계의 시간대로 본 달력 시각입니다(월 · 일은 1 부터).
      * @details 글 두 꼴(파일 이름 `yyyyMMdd-HHmmss`, 로그 · 보고 `yyyy-MM-dd HH:mm:ss`)도 여기서만 짓는다. Core/Time 층은 서식 함수(Core/String)를 볼 수 없어 자릿수를 직접 쓴다.
      */
-    struct LocalCalendarTime
+    struct SW_API LocalCalendarTime
     {
         int32 _year{ 0 };
         int32 _month{ 0 };
