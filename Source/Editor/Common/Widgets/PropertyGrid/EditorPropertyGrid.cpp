@@ -41,7 +41,6 @@ namespace sw::editor
     {
         struct EditorPropertyGridInternal
         {
-            static constexpr Color kNestedHeader{ 0.15f, 0.15f, 0.15f, 1.0f };
 
             /** @brief 자체 테스트 표식 하나(`<머리>.<꼬리>`)를 방금 그린 항목으로 남깁니다. 테스트가 꺼져 있으면 글을 짓지 않는다. */
             static void recordMark( const utf8* pHead, const string& tail )
@@ -723,7 +722,7 @@ namespace sw::editor
         {
             EditorStyleScope headerColor;
             if ( bStruct )
-                headerColor.push( EditorStyleColor{ ImGuiCol_Header, EditorPropertyGridInternal::kNestedHeader } );
+                headerColor.push( EditorStyleColor{ ImGuiCol_Header, SW_THEME_COLOR( "Base", "HeaderBg" ) } );
             EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
             desc._setOpen            = bExpanded;
             EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );

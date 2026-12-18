@@ -34,7 +34,6 @@ namespace sw::editor
     {
         struct InspectorPanelInternal
         {
-            static constexpr Color kMultiSelectionText{ 0.4f, 0.7f, 1.0f, 1.0f };
 
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
@@ -178,7 +177,7 @@ namespace sw::editor
 
     void InspectorPanel::drawMultiSelection()
     {
-        ImGui::TextColored( EditorColorUtil::toImVec4( InspectorPanelInternal::kMultiSelectionText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "ObjectsSelected", TextArgumentList().addInteger( "objectCount", static_cast<int64>( _state._selectedCount ) ) ).c_str() );
+        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "ObjectsSelected", TextArgumentList().addInteger( "objectCount", static_cast<int64>( _state._selectedCount ) ) ).c_str() );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Primary", TextArgumentList().addText( "name", _state._objectName.c_str() ) ).c_str() );
 
         drawPlayModeBanner();

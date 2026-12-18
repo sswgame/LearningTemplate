@@ -134,10 +134,7 @@ namespace sw::editor
          */
         struct DialogueGraphPanelInternal
         {
-            static constexpr Color   kSelectedNodeText{ 0.2f, 0.8f, 1.0f, 1.0f };
             static constexpr float32 kTextFieldLines = 6.0f; ///< 대사 칸 높이(줄 수)
-            static constexpr Color   kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
-            static constexpr Color   kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
 
             /** @brief 링크 양 끝의 노드 id 입니다(핀 번호에서 꺼낸다 — 해석의 원본은 `DialogueGraphAsset`). 복사 · 붙여 넣기가 쓴다. */
             static void linkNodes( const DialogueAssetLink& link, uint32& outFromNode, uint32& outToNode )
@@ -345,7 +342,7 @@ namespace sw::editor
 
         if ( pSelectedNode != nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kSelectedNodeText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", DialogueGraphAsset::nodeTypeName( pSelectedNode->_type ) ) ).c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", DialogueGraphAsset::nodeTypeName( pSelectedNode->_type ) ) ).c_str() );
             ImGui::Separator();
 
             const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( pSelectedNode->_type );
@@ -550,11 +547,11 @@ namespace sw::editor
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
                 _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, true ), EditorPinKind::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kTrueBranchText ), "True ->" );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "True ->" );
                 _nodeGraph.endPin();
                 ImGui::SameLine();
                 _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, false ), EditorPinKind::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kFalseBranchText ), "False ->" );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "False ->" );
                 _nodeGraph.endPin();
                 return;
             }

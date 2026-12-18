@@ -19,17 +19,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct ShortcutsPanelInternal
-        {
-            static constexpr Color kConflictRowBg{ 0.55f, 0.12f, 0.12f, 0.6f };
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     ShortcutsPanel::ShortcutsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
@@ -114,7 +103,8 @@ namespace sw::editor
         const EditorIDScope idScope( desc._id.c_str() );
         ImGui::TableNextRow();
         if ( _capture.isConflictRow( desc._inputAction ) )
-            ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( ShortcutsPanelInternal::kConflictRowBg ) ) );
+            constexpr float32 kConflictRowAlpha = 0.35f;
+        ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ).withAlpha( kConflictRowAlpha ) ) ) );
         ImGui::TableSetColumnIndex( 0 );
         EditorWidgets::drawClampedLabel( desc._label, EditorWidth::fill(), 1 ); // 좁으면 말줄임 + 호버에 전체
         ImGui::TableSetColumnIndex( 1 );

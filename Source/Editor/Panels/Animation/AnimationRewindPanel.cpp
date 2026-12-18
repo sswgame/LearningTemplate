@@ -20,14 +20,6 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( AnimationRewindPanel, AnimationRewindPanel::kPanelID, EditorPanelCategory::Tool, AnimationRewind );
 
-    namespace
-    {
-        struct AnimationRewindPanelInternal
-        {
-            static constexpr Color kNotifyText{ 1.0f, 0.8f, 0.3f, 1.0f };
-        };
-    } // namespace
-
     AnimationRewindPanel::AnimationRewindPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
@@ -152,7 +144,7 @@ namespace sw::editor
             for ( const hashed_string& notify : state._listNotify )
             {
                 ImGui::SameLine();
-                ImGui::TextColored( EditorColorUtil::toImVec4( AnimationRewindPanelInternal::kNotifyText ), "%s", notify.c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", notify.c_str() );
             }
         }
         if ( state._listCurveName.empty() == false )

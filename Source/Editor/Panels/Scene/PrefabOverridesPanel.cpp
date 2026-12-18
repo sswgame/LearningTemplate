@@ -50,7 +50,6 @@ namespace sw::editor
         struct PrefabOverridesPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 87.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kIsolationText{ 1.0f, 0.75f, 0.2f, 1.0f };
         };
     } // namespace
 } // namespace sw::editor
@@ -88,7 +87,7 @@ namespace sw::editor
 
         if ( pWindow != nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( PrefabOverridesPanelInternal::kIsolationText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "PrefabWindow", TextArgumentList().addText( "prefabPath", string{ pWindow->getIsolatedPrefabPath() }.c_str() ) ).c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "PrefabWindow", TextArgumentList().addText( "prefabPath", string{ pWindow->getIsolatedPrefabPath() }.c_str() ) ).c_str() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
                 (void)pWindow->exitIsolation( true ); // 실패는 창이 로그와 상태 줄로 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SavePrefabExitIsolation" ) );

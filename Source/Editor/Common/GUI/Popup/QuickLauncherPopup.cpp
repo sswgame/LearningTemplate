@@ -46,11 +46,6 @@ namespace sw::editor
             static constexpr float32 kPaletteColumns       = 77.0f; ///< Command Palette 창 폭(글자 칸)
             static constexpr float32 kPaletteRows          = 19.0f; ///< Command Palette 창 높이(줄)
             static constexpr float32 kPaletteDetailColumns = 24.0f; ///< Command Palette 오른쪽 끝의 설명 열이 차지하는 글자 칸 수
-            static constexpr Color   kSelectedRowBg{ Color::fromBytes( 40, 75, 130, 220 ) };
-            static constexpr Color   kSelectedRowBorder{ Color::fromBytes( 80, 140, 240, 255 ) };
-            static constexpr Color   kTitleText{ Color::fromBytes( 240, 240, 245, 255 ) };
-            static constexpr Color   kDetailText{ Color::fromBytes( 150, 155, 170, 200 ) };
-            static constexpr Color   kGameObjectBadge{ 0.95f, 0.85f, 0.30f, 1.0f };
 
             /**
              * @brief 결과 줄의 열 위치를 글자 크기 · 배율에서 정합니다.
@@ -79,10 +74,10 @@ namespace sw::editor
             static Color getCategoryColor( const EditorSearchItem& item )
             {
                 if ( item._source == EditorSearchSource::SceneObject )
-                    return kGameObjectBadge;
+                    return SW_THEME_COLOR( "Base", "Highlight" );
                 if ( item._source == EditorSearchSource::Asset )
                     return EditorThemeUtil::getAssetTypeColor( item._kind );
-                return kDetailText; // 명령 · 창은 중립 회색(강조색은 데이터에만)
+                return SW_THEME_COLOR( "Base", "TextMuted" ); // 명령 · 창은 중립 회색(강조색은 데이터에만)
             }
 
             /** @brief 목록의 가장 넓은 종류 표시 폭을 @p inoutWidest 에 모읍니다. 같은 종류가 이어지면 한 번만 잰다. */
@@ -128,8 +123,8 @@ namespace sw::editor
 
                 if ( bSelected )
                 {
-                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( kSelectedRowBg ), 4.0f );
-                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( kSelectedRowBorder ), 4.0f );
+                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "SelectionBg" ) ), 4.0f );
+                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 4.0f );
                 }
 
                 const Color                            categoryColor = getCategoryColor( item );
@@ -139,11 +134,11 @@ namespace sw::editor
                 pDrawList->AddText( ImVec2( cursor.x + layout._badgeX, textY ), EditorColorUtil::toImU32( categoryColor ), badge.c_str() );
 
                 pDrawList->PushClipRect( ImVec2( cursor.x + layout._titleX, cursor.y ), ImVec2( cursor.x + layout._titleClipRight, cursor.y + itemH ), true );
-                pDrawList->AddText( ImVec2( cursor.x + layout._titleX, textY ), EditorColorUtil::toImU32( kTitleText ), item._title.c_str() );
+                pDrawList->AddText( ImVec2( cursor.x + layout._titleX, textY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), item._title.c_str() );
                 pDrawList->PopClipRect();
 
                 pDrawList->PushClipRect( ImVec2( cursor.x + layout._detailX, cursor.y ), ImVec2( cursor.x + availW, cursor.y + itemH ), true );
-                pDrawList->AddText( ImVec2( cursor.x + layout._detailX, textY ), EditorColorUtil::toImU32( kDetailText ), item._detail.c_str() );
+                pDrawList->AddText( ImVec2( cursor.x + layout._detailX, textY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), item._detail.c_str() );
                 pDrawList->PopClipRect();
 
                 return ImGui::InvisibleButton( "##itemBtn", ImVec2( availW, itemH ) );

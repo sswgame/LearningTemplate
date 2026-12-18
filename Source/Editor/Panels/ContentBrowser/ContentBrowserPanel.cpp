@@ -47,14 +47,8 @@ namespace sw::editor
     {
         struct ContentBrowserPanelInternal
         {
-            static constexpr Color kThumbnailBg{ Color::fromBytes( 22, 24, 30, 255 ) };
-            static constexpr Color kThumbnailBorder{ Color::fromBytes( 50, 55, 65, 200 ) };
             /** @brief OS 파일 놓기 미리보기 테두리 두께(96 DPI 픽셀) — 계층의 놓을 위치 표시와 같다. */
             static constexpr float32 kDropOutlineThickness = 2.0f;
-            static constexpr Color   kFolderCardBorder{ Color::fromBytes( 40, 48, 62, 160 ) };
-            static constexpr Color   kFolderPocketBorder{ Color::fromBytes( 15, 25, 45, 120 ) };
-            static constexpr Color   kLockBadgeLocked{ Color::fromBytes( 255, 160, 40, 255 ) };
-            static constexpr Color   kLockBadgeReadOnly{ Color::fromBytes( 170, 170, 170, 255 ) };
 
             /** @brief 타일 이름의 줄 수입니다. 넘치면 마지막 줄을 말줄임표로 줄입니다(`EditorWidgets::drawClampedLabel`). */
             static constexpr uint32 kTileLabelLineCount = 2;
@@ -63,10 +57,6 @@ namespace sw::editor
             static constexpr const utf8* kDeleteConfirmPopupName = "Delete Asset##ConfirmDeleteAsset";
             /** @brief 옮기기 확인 모달의 팝업 이름입니다. */
             static constexpr const utf8* kMoveConfirmPopupName = "Move Assets##ConfirmMoveAssets";
-
-            /** @brief 참조 삭제 경고 문구와 참조 조회 ID 문구의 색입니다. */
-            static constexpr Color kReferrerWarningText{ 1.0f, 0.7f, 0.25f, 1.0f };
-            static constexpr Color kReferenceQueryText{ 0.55f, 0.8f, 1.0f, 1.0f };
 
             static ImVec4 colorForAsset( string_view path, bool bIsFolder = false )
             {
@@ -170,7 +160,7 @@ namespace sw::editor
         const ImVec2 maxVector{ maxPosition._x, maxPosition._y };
 
         // 카드 썸네일 배경
-        pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBg ), 4.0f );
+        pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), 4.0f );
 
         const utf8* pPath = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
         if ( entry._bIsFolder )
@@ -213,7 +203,7 @@ namespace sw::editor
         }
 
         // 안쪽 테두리
-        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBorder ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), 4.0f );
     }
 
     void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
@@ -226,27 +216,16 @@ namespace sw::editor
         const Color folderColor = EditorThemeUtil::getFolderColor();
 
         // 카드의 옅은 테두리
-        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kFolderCardBorder ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), 4.0f );
 
-        // UE5 스타일의 겹친 폴더 아이콘
-        // 1) 뒤쪽 탭과 뒤판(짙은 슬레이트)
-        const uint32 colorBack = IM_COL32(
-            static_cast<int32>( folderColor._r * 110 + 15 ),
-            static_cast<int32>( folderColor._g * 125 + 20 ),
-            static_cast<int32>( folderColor._b * 165 + 30 ),
-            255 );
-        // 2) 앞주머니(테마 액센트)
-        const uint32 colorFront = IM_COL32(
-            static_cast<int32>( folderColor._r * 190 + 20 ),
-            static_cast<int32>( folderColor._g * 205 + 25 ),
-            static_cast<int32>( folderColor._b * 235 + 20 ),
-            255 );
-        // 3) 앞주머니 윗면 하이라이트
-        const uint32 colorPocketHighlight = IM_COL32(
-            static_cast<int32>( folderColor._r * 255 ),
-            static_cast<int32>( folderColor._g * 255 ),
-            static_cast<int32>( folderColor._b * 255 ),
-            220 );
+        // UE5 스타일의 겹친 폴더 아이콘. 색은 모두 폴더 색에서 낸다: 뒤판은 바탕 쪽으로 어둡게, 앞주머니는 조금 어둡게, 앞주머니 윗면은 폴더 색 선이다.
+        // 폴더 뒷면은 바탕 쪽으로 섞고, 앞면은 어둡게, 주머니 윤곽은 살짝 비친다.
+        constexpr float32 kFolderBackMix         = 0.45f;
+        constexpr float32 kFolderFrontBrightness = 0.8f;
+        constexpr float32 kFolderPocketAlpha     = 0.86f;
+        const ImU32       colorBack              = EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Base", "FrameBg" ), folderColor, kFolderBackMix ) );
+        const ImU32       colorFront             = EditorColorUtil::toImU32( folderColor.scaleBrightness( kFolderFrontBrightness ) );
+        const ImU32       colorPocketHighlight   = EditorColorUtil::toImU32( folderColor.withAlpha( kFolderPocketAlpha ) );
 
         const float32 fLeft   = minPosition._x + w * 0.18f;
         const float32 fRight  = minPosition._x + w * 0.82f;
@@ -266,7 +245,7 @@ namespace sw::editor
         // 앞주머니 윗면 하이라이트
         pDrawList->AddLine( ImVec2( fLeft + 2.0f, fPktTop + 1.0f ), ImVec2( fRight - 2.0f, fPktTop + 1.0f ), colorPocketHighlight, 1.5f );
         // 테두리
-        pDrawList->AddRect( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), EditorColorUtil::toImU32( ContentBrowserPanelInternal::kFolderPocketBorder ), 3.0f );
+        pDrawList->AddRect( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), 3.0f );
     }
 
     void ContentBrowserPanel::drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry )
@@ -276,7 +255,7 @@ namespace sw::editor
             return;
         // 잠금은 누가 걸었든 주황 자물쇠로, 읽기 전용(잠그기 전)은 회색 자물쇠로 그린다. 바로 아래 버튼의 툴팁이 이유를 설명한다.
         const bool   bLocked  = ContentBrowserViewModel::isLocked( entry );
-        const ImU32  color    = bLocked ? EditorColorUtil::toImU32( ContentBrowserPanelInternal::kLockBadgeLocked ) : EditorColorUtil::toImU32( ContentBrowserPanelInternal::kLockBadgeReadOnly );
+        const ImU32  color    = bLocked ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Warning" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) );
         const ImVec2 textSize = ImGui::CalcTextSize( SW_EDITOR_ICON( "Lock" ) );
         pDrawList->AddText( ImVec2( topRight._x - textSize.x, topRight._y ), color, SW_EDITOR_ICON( "Lock" ) );
         EditorWidgets::drawTooltip( statusText.c_str() );
@@ -549,7 +528,7 @@ namespace sw::editor
         {
             const uint32 referrerCount = referenceIndex.countReferrerFiles( EditorPaths::getAssetPaths().toAssetID( pendingDeleteAbs ) );
             if ( referrerCount > 0 )
-                ImGui::TextColored( EditorColorUtil::toImVec4( ContentBrowserPanelInternal::kReferrerWarningText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "UsedByFileS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Warning" ) ).addInteger( "referrerCount", static_cast<int64>( referrerCount ) ) ).c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "UsedByFileS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Warning" ) ).addInteger( "referrerCount", static_cast<int64>( referrerCount ) ) ).c_str() );
             else
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoTextAssetNamesIt" ) );
         }
@@ -727,7 +706,7 @@ namespace sw::editor
             const vector<EditorAssetReference>&  listReferenceResult = referenceSearch.getResultList();
             ImGui::TextUnformatted( bDependencies ? "Dependencies of" : "References to" );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( ContentBrowserPanelInternal::kReferenceQueryText ), "%s", referenceSearch.getQueryID().c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", referenceSearch.getQueryID().c_str() );
             if ( ContentBrowserViewModel::getReferenceIndex().isReady() == false )
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorContentBrowser", "IndexingReferences" ) );

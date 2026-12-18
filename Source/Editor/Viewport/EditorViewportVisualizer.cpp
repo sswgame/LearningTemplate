@@ -24,16 +24,11 @@ namespace sw::editor
     {
         struct EditorViewportVisualizerInternal
         {
-            /** @brief 아이콘 배지 바탕색입니다. */
-            static constexpr Color kBillboardBackground{ Color::fromBytes( 20, 22, 28, 190 ) };
             /** @brief 아이콘 배지 지름(픽셀, 배율 1)입니다. */
             static constexpr EditorPx kBillboardDiameter{ 26.0f };
             static constexpr float32  kBillboardRimAlpha     = 0.9f;  ///< 배지 테두리 알파
             static constexpr float32  kBillboardRimThickness = 1.5f;  ///< 배지 테두리 굵기(픽셀)
             static constexpr float32  kBillboardGlyphScale   = 1.15f; ///< 글리프 크기 ÷ 배지 반지름
-
-            /** @brief 글자 그림자 색입니다(밝은 배경에서도 읽히게). */
-            static constexpr Color kTextShadow{ Color::fromBytes( 0, 0, 0, 200 ) };
 
             /** @brief 색 역할을 이번 테마의 색으로 풉니다(값에는 테마가 없다). 역할 색에는 값의 알파를 곱한다. */
             static ImU32 resolveColor( EditorVisualizerColorRole role, EditorThemeColorKey themeKey, const float4& color )
@@ -106,7 +101,7 @@ namespace sw::editor
                         continue;
                     // 글자 그림자를 먼저 깔아 밝은 배경에서도 읽히게 한다.
                     if ( text._bShadow )
-                        args._pDrawList->AddText( ImVec2( screen.x + 1.0f, screen.y + 1.0f ), EditorColorUtil::toImU32( kTextShadow ), text._text.c_str() );
+                        args._pDrawList->AddText( ImVec2( screen.x + 1.0f, screen.y + 1.0f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Shadow" ) ), text._text.c_str() );
                     args._pDrawList->AddText( screen, resolveColor( text._colorRole, text._themeKey, text._color ), text._text.c_str() );
                     count( stats, text._statSlot, true );
                 }
@@ -140,7 +135,7 @@ namespace sw::editor
                         radius, decodeSingleGlyph( badge._row._pGlyph )
                     } );
                     const Color& color = badge._row._color;
-                    args._pDrawList->AddCircleFilled( center, radius, EditorColorUtil::toImU32( kBillboardBackground ) );
+                    args._pDrawList->AddCircleFilled( center, radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ) );
                     args._pDrawList->AddCircle( center, radius, EditorColorUtil::toImU32( color.withAlpha( kBillboardRimAlpha ) ), 0, kBillboardRimThickness );
                     const ImVec2 glyphSize = pFont->CalcTextSizeA( fontSize, FLT_MAX, 0.0f, badge._row._pGlyph );
                     args._pDrawList->AddText( pFont, fontSize, ImVec2{ center.x - glyphSize.x * 0.5f, center.y - glyphSize.y * 0.5f }, EditorColorUtil::toImU32( color.withAlpha( 1.0f ) ),

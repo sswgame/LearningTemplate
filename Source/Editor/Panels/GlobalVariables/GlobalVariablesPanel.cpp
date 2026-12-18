@@ -34,7 +34,6 @@ namespace sw::editor
         struct GlobalVariablesPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kPinnedText{ 1.0f, 0.85f, 0.2f, 1.0f };
 
             /**
              * @brief 모듈별 그룹 테이블의 플래그입니다. 스크롤(ScrollY)이 없으므로 행 수만큼만 차지합니다.
@@ -402,7 +401,7 @@ namespace sw::editor
             {
                 EditorStyleScope textColor;
                 if ( bPinned )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, GlobalVariablesPanelInternal::kPinnedText } );
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
                     _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
             }

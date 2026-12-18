@@ -124,13 +124,11 @@ namespace sw::editor
         const bool  bShowNoCameraHint = _model.isNoCameraHintShown() && imageSize.x > 1.0f && imageSize.y > 1.0f;
         if ( bShowNoCameraHint )
         {
-            constexpr const utf8*  kHint = "No camera rendering";
-            static constexpr Color kHintBackground{ Color::fromBytes( 0, 0, 0 ) };
-            static constexpr Color kHintText{ Color::fromBytes( 220, 220, 220 ) };
-            const ImVec2           hintSize = ImGui::CalcTextSize( kHint );
-            pDrawList->AddRectFilled( imagePosition, ImVec2{ imagePosition.x + imageSize.x, imagePosition.y + imageSize.y }, EditorColorUtil::toImU32( kHintBackground ) );
+            constexpr const utf8* kHint    = "No camera rendering";
+            const ImVec2          hintSize = ImGui::CalcTextSize( kHint );
+            pDrawList->AddRectFilled( imagePosition, ImVec2{ imagePosition.x + imageSize.x, imagePosition.y + imageSize.y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) ) );
             pDrawList->AddText( ImVec2{ imagePosition.x + ( imageSize.x - hintSize.x ) * 0.5f, imagePosition.y + ( imageSize.y - hintSize.y ) * 0.5f },
-                                EditorColorUtil::toImU32( kHintText ), kHint );
+                                EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
         const ViewportInputOverlay* const      pOverlay      = GameViewModel::findInputOverlay();

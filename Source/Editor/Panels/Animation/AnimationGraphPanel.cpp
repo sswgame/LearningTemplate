@@ -47,10 +47,6 @@ namespace sw::editor
          */
         struct AnimationGraphPanelInternal
         {
-            static constexpr Color kCurrentStateText{ 0.4f, 0.9f, 0.5f, 1.0f };
-            /** @brief 조건이 있는 전이 · 조건 없는 전이 링크 색입니다. */
-            static constexpr Color kConditionedLink{ 1.0f, 0.75f, 0.3f, 1.0f };
-            static constexpr Color kPlainLink{ 1.0f, 1.0f, 1.0f, 1.0f };
 
             /** @brief 노드 더하기 메뉴의 클립 상태 이름입니다(이름 = 클립). 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
             static constexpr const utf8* kArrClipStateName[] = { "Idle", "Walk", "Attack" };
@@ -271,7 +267,7 @@ namespace sw::editor
             const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( node._id );
             _nodeGraph.beginNode( node._id );
             if ( _preview.isCurrentState( node._name ) )
-                ImGui::TextColored( EditorColorUtil::toImVec4( AnimationGraphPanelInternal::kCurrentStateText ), "%s", node._name.c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", node._name.c_str() );
             else
                 ImGui::TextUnformatted( node._name.c_str() );
             if ( EditorAutomationMarks::isEnabled() )
@@ -308,7 +304,7 @@ namespace sw::editor
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
             const bool   bConditioned = link._condition != AnimationConditionKind::None;
-            const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? AnimationGraphPanelInternal::kConditionedLink : AnimationGraphPanelInternal::kPlainLink );
+            const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
                       bConditioned ? 2.5f : 1.5f );
         }

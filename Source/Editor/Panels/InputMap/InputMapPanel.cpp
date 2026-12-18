@@ -41,10 +41,6 @@ namespace sw::editor
         struct InputMapPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
-            static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
-            static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
-            static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
             static constexpr EditorPx        kStickRadius{ 50.0f };
             static constexpr EditorPx        kStickDotRadius{ 6.0f };
             /** @brief 마우스 모니터 두 줄이 같이 쓰는 둘째 · 셋째 열의 시작(글자 칸 수)입니다. */
@@ -58,9 +54,6 @@ namespace sw::editor
             static constexpr EditorPx kLayerFlagColumnWidth{ 60.0f };
             static constexpr EditorPx kLayerStatusColumnWidth{ 110.0f };
 
-            /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
-            static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
-            static constexpr Color kButtonUpText{ 0.4f, 0.4f, 0.4f, 1.0f };
             /** @brief 새 행을 열고 첫 열에 이름을 쓴 뒤 둘째 열로 이동합니다. 액션과 레이어 테이블의 행 머리입니다. */
             static void beginNamedRow( const hashed_string& name )
             {
@@ -665,11 +658,11 @@ namespace sw::editor
             ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Buttons" ) );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[L]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[L]" );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseRightDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[R]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseRightDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[R]" );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseMiddleDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[M]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseMiddleDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[M]" );
         }
     }
 
@@ -729,12 +722,13 @@ namespace sw::editor
             const ImVec2  center   = ImVec2( position.x + radius, position.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
-            pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
-            pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
-            pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
+            pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickBase" ) ) );
+            pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ) );
+            constexpr float32 kDeadzoneBrightness = 0.35f;
+            pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ).scaleBrightness( kDeadzoneBrightness ) ) );
 
             const ImVec2 dotPosition = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            pDraw->AddCircleFilled( dotPosition, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            pDraw->AddCircleFilled( dotPosition, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickDot" ) ) );
 
             EditorWidgets::dummy( EditorSize::measured( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );

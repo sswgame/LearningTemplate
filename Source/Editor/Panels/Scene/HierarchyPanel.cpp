@@ -34,7 +34,6 @@ namespace sw::editor
     {
         struct HierarchyPanelInternal
         {
-            static constexpr Color kPrefabInstanceText{ 0.45f, 0.70f, 1.0f, 1.0f };
             /** @brief 행 · 빈 곳에 놓으면 스폰하는 에셋의 확장자입니다(`EditorAssetCommands::spawnPrefab` 이 프리팹만 읽는다 — `PrefabAsset` 의 쿠킹 원본 접미사). */
             static constexpr const utf8* kPrefabAssetExtension = ".prefab.xml";
 
@@ -400,7 +399,7 @@ namespace sw::editor
         {
             EditorStyleScope textColor;
             if ( entry._bPrefabInstance != 0 )
-                textColor.push( EditorStyleColor{ ImGuiCol_Text, HierarchyPanelInternal::kPrefabInstanceText } );
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Asset", "Prefab" ) } );
             // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
             return HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanAvailWidth );
         }();

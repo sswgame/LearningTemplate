@@ -40,11 +40,7 @@ namespace sw::editor
     {
         struct ProfilerPanelInternal
         {
-            static constexpr Color kTimelineLabel{ Color::fromBytes( 0, 0, 0, 255 ) };
-            static constexpr Color kFrameBoundary{ Color::fromBytes( 255, 255, 255, 160 ) };
 
-            static constexpr Color kFrameOffsetText{ 1.0f, 0.8f, 0.25f, 1.0f };
-            static constexpr Color kCallThreadText{ 0.6f, 0.8f, 1.0f, 1.0f };
             /** @brief 아는 값은 `StringUtil::formatByteSize` 로, 드라이버가 응답하지 않은 값은 "Unknown" 으로 표시합니다. */
             static string formatKnownBytes( uint64 bytes, bool bKnown )
             {
@@ -520,13 +516,14 @@ namespace sw::editor
                     if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
                     {
                         const ImVec4 clip( minPoint.x, minPoint.y, maxPoint.x, maxPoint.y );
-                        pDrawList->AddText( nullptr, 0.0f, ImVec2{ minPoint.x + inset, minPoint.y + inset }, EditorColorUtil::toImU32( ProfilerPanelInternal::kTimelineLabel ), pName, nullptr, 0.0f, &clip );
+                        pDrawList->AddText( nullptr, 0.0f, ImVec2{ minPoint.x + inset, minPoint.y + inset }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextOnFill" ) ), pName, nullptr, 0.0f, &clip );
                     }
                     const bool bMouseInside = minPoint.x <= mouse.x && mouse.x <= maxPoint.x && minPoint.y <= mouse.y && mouse.y <= maxPoint.y;
                     if ( bHovered && bMouseInside )
                         _pHoveredRect = &rect;
                 }
-                const ImU32 boundaryColor = EditorColorUtil::toImU32( ProfilerPanelInternal::kFrameBoundary );
+                constexpr float32 kFrameBoundaryAlpha = 0.63f;
+                const ImU32       boundaryColor       = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ).withAlpha( kFrameBoundaryAlpha ) );
                 for ( const uint64 frameBegin : _timeline.getFrameBegins() )
                 {
                     const float32 lineX = area._left + ProfilerTimelineLayout::computeX( frameBegin, _timeline.getViewBegin(), _timeline.getViewEnd(), area._right - area._left );
@@ -646,7 +643,7 @@ namespace sw::editor
         }
         if ( _capture.getSelectedFrameOffset() > 0 )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( ProfilerPanelInternal::kFrameOffsetText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "LastColumnShowsThe", TextArgumentList().addInteger( "selectedFrameOffset", static_cast<int64>( _capture.getSelectedFrameOffset() ) ) ).c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "LastColumnShowsThe", TextArgumentList().addInteger( "selectedFrameOffset", static_cast<int64>( _capture.getSelectedFrameOffset() ) ) ).c_str() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Latest" ) } ) )
                 _capture.selectFrameOffset( 0 );
         }
@@ -933,7 +930,7 @@ namespace sw::editor
                 shownThread = threadIndex;
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::TextColored( EditorColorUtil::toImVec4( ProfilerPanelInternal::kCallThreadText ), "%s", listThreadName[threadIndex].c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", listThreadName[threadIndex].c_str() );
             }
             drawCallTreeNode( root );
         }

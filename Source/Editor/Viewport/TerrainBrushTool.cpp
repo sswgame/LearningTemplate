@@ -170,7 +170,7 @@ namespace sw::editor
                 if ( state._bHit )
                 {
                     EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
-                    const float4                color{ 1.0f, 0.85f, 0.2f, 1.0f };
+                    const float4                color = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
                     drawCircle( renderer, state._listCircle, color );
                     drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, kInnerCircleAlpha } );
                 }

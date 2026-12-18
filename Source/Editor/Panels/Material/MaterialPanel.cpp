@@ -90,7 +90,6 @@ namespace sw::editor
             /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
             static bool isModified( const MaterialProperty& prop ) { return prop._defaultValue.empty() == false && prop._value != prop._defaultValue; }
 
-            static constexpr Color kPreviewBg{ Color::fromBytes( 38, 38, 44, 255 ) };
             /// @brief 미리보기 한 변(96 DPI 기준 픽셀)입니다. CPU 구와 미리보기 씬 뷰포트의 높이가 같다.
             static constexpr EditorPx kPreviewSide{ 160.0f };
             /// @brief 미리보기 씬 뷰포트의 가로 / 세로 비율입니다.
@@ -392,7 +391,7 @@ namespace sw::editor
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
         const float32 radius    = side * 0.5f - 2.0f;
         const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
-        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( MaterialPanelInternal::kPreviewBg ), 4.0f );
+        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ), 4.0f );
 
         auto toColor = [&inputs]( float32 nx, float32 ny )
         {
