@@ -22,24 +22,14 @@ namespace sw
     struct AttachmentNames
     {
         /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이 · G버퍼 알베도는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
-        static constexpr const utf8* kSwapchain         = "Swapchain";
-        static constexpr const utf8* kSceneDepth        = "SceneDepth";
-        static constexpr const utf8* kShadowMap         = "ShadowMap";
-        static constexpr const utf8* kLocalShadowMap    = "LocalShadowMap";
-        static constexpr const utf8* kGBufferAlbedo     = "GBufferAlbedo";
-        static constexpr const utf8* kGBufferNormal     = "GBufferNormal";
-        static constexpr const utf8* kGBufferMaterial   = "GBufferMaterial";
-        static constexpr const utf8* kGBufferCustomData = "GBufferCustomData";
+        /// 역할이 셰이더 이름을 정하는 첨부(그림자 맵 · G버퍼 노멀 …)는 여기 두지 않고 `getEngineTexture( role )` 로 받는다.
+        static constexpr const utf8* kSwapchain     = "Swapchain";
+        static constexpr const utf8* kSceneDepth    = "SceneDepth";
+        static constexpr const utf8* kGBufferAlbedo = "GBufferAlbedo";
 
         hashed_string _swapchain{ AttachmentNames::kSwapchain };
         hashed_string _sceneDepth{ AttachmentNames::kSceneDepth };
-        hashed_string _shadowMap{ AttachmentNames::kShadowMap };
-        /// 점광 · 스폿 그림자 아틀라스 — 첨부 이름이 곧 역할 이름(`g_LocalShadowMapIndex`)이다. 그림자 캐시 층도 복원 드로우 동안 이 이름으로 건다.
-        hashed_string _localShadowMap{ AttachmentNames::kLocalShadowMap };
         hashed_string _gbufferAlbedo{ AttachmentNames::kGBufferAlbedo };
-        hashed_string _gbufferNormal{ AttachmentNames::kGBufferNormal };
-        hashed_string _gbufferMaterial{ AttachmentNames::kGBufferMaterial };
-        hashed_string _gbufferCustomData{ AttachmentNames::kGBufferCustomData };
 
         /**
          * @brief 엔진 텍스처 역할마다 셰이더가 보는 이름입니다(registerPassTexture 의 canonical 인자, 셰이더의 `g_<Role>Index`). 첨부 이름과 다를 수 있다.

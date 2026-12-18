@@ -72,17 +72,40 @@
 
 namespace sw
 {
-    bool FrameRecorder::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, const float4& clearColor,
-                                        RHIRenderPassLoadOp colorLoad, RHIRenderPassLoadOp depthLoad )
+    namespace
     {
-        const hashed_string       arrName[]  = { colorName };
-        const float4              arrClear[] = { clearColor };
-        const RHIRenderPassLoadOp arrLoad[]  = { colorLoad };
-        return beginColorPassMrt( context, arrName, arrClear, arrLoad, 1, depthName, depthLoad );
+        struct FrameRecorderDrawInternal
+        {
+            /** @brief 아틀라스의 정사각 칸 하나를 덮는 뷰포트다(그림자 타일 · 쿠키 칸). */
+            static RHIViewport makeCellViewport( uint32 x, uint32 y, uint32 size )
+            {
+                const float32 cellSize = static_cast<float32>( size );
+                return RHIViewport{ static_cast<float32>( x ), static_cast<float32>( y ), cellSize, cellSize };
+            }
+
+            /** @brief 구조 버퍼가 뷰까지 있으면 이름 칸에 걸고 원소 수 상수를 싣는다. 걸었으면 true 다(부르는 쪽이 딸린 상수를 더 싣는다). */
+            static bool registerCountedBuffer( FramePassContext& context, EngineStructuredBuffer slot, const RHIStructuredBuffer& buffer, EngineConstant countConstant,
+                                               uint32 count )
+            {
+                if ( buffer._buffer == nullptr || buffer._srv == kInvalidDescriptorIndex )
+                    return false;
+                context._resourceRegistry.registerBuffer( slot, buffer._buffer, buffer._srv );
+                context._passValues.setUint( engineConstantNames().get( countConstant ), count );
+                return true;
+            }
+        };
+    } // namespace
+
+    bool FrameRecorder::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad,
+                                        RHIRenderPassLoadOp depthLoad )
+    {
+        const hashed_string       arrName[] = { colorName };
+        const RHIRenderPassLoadOp arrLoad[] = { colorLoad };
+        return beginColorPassMrt( context, arrName, arrLoad, 1, depthName, depthLoad );
     }
 
-    bool FrameRecorder::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const float4* pTargetClearColor, const RHIRenderPassLoadOp* pColorLoad,
-                                           uint32 colorCount, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    bool FrameRecorder::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount,
+                                           const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
     {
         const bool bInvalidPassTargets = _pDevice == nullptr || context._pCmd == nullptr || pColorNames == nullptr || colorCount == 0;
         if ( bInvalidPassTargets )
@@ -94,14 +117,13 @@ namespace sw
             return false;
         }
 
-        const TransientAttachmentPool::Attachment depth       = depthName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( depthName );
-        const uint32                              targetCount = colorCount;
+        const TransientAttachmentPool::Attachment depth = depthName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( depthName );
         RHIRenderPassColorTarget                  arrColor[kMaxColorAttachments]{};
         uint32                                    width       = activePool().getWidth();
         uint32                                    height      = activePool().getHeight();
         bool                                      bViewSized  = false;
         RenderResolutionSpace                     targetSpace = RenderResolutionSpace::Render;
-        for ( uint32 colorTargetIndex = 0; colorTargetIndex < targetCount; ++colorTargetIndex )
+        for ( uint32 colorTargetIndex = 0; colorTargetIndex < colorCount; ++colorTargetIndex )
         {
             const TransientAttachmentPool::Attachment target = findTransientAttachment( pColorNames[colorTargetIndex] );
             arrColor[colorTargetIndex]._texture              = target._texture;
@@ -130,10 +152,10 @@ namespace sw
             }
             arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
             arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
-            if ( pTargetClearColor != nullptr )
-                arrColor[colorTargetIndex]._clearColor = pTargetClearColor[colorTargetIndex];
+            // 클리어 색은 타깃 첨부의 선언이다(`getTargetClearColor` — 풀에 있는 첨부라 그 선언 그대로).
+            arrColor[colorTargetIndex]._clearColor = target._ops._clearColor;
         }
-        context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
+        context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, colorCount )
                                      .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                                      .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
@@ -237,8 +259,7 @@ namespace sw
 
     void FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
     {
-        const float32 cellSize = static_cast<float32>( tile._cell._size );
-        context._pCmd->setViewport( RHIViewport{ static_cast<float32>( tile._cell._x ), static_cast<float32>( tile._cell._y ), cellSize, cellSize } );
+        context._pCmd->setViewport( FrameRecorderDrawInternal::makeCellViewport( tile._cell._x, tile._cell._y, tile._cell._size ) );
         // 타일 행렬은 루트 상수로 싣는다(bindForDraw) — 명령에 값이 들어가 타일끼리 덮지 않고, PassCB 칸을 타일마다 새로 잡지 않는다.
         context._drawRoot._matrix = tile._viewProj;
     }
@@ -306,7 +327,7 @@ namespace sw
             for ( uint32 cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex )
             {
                 // 주 시점의 캐스케이드 타일은 자기 컬링 슬롯의 목록을 그린다(그 캐스케이드 절두체로만 거른 것). 추가 뷰의 캐스케이드는 합친 칸이다.
-                const bool bCascadeSlot  = _pActiveView == &_state.getMainView() && cascadeIndex < _state._cascadeCullCount;
+                const bool bCascadeSlot  = isRenderingExtraView() == false && cascadeIndex < _state._cascadeCullCount;
                 arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot,
                                                           _pActiveView->_cascadeTileView + cascadeIndex };
             }
@@ -326,7 +347,7 @@ namespace sw
         if ( bCacheLayer )
         {
             const TransientAttachmentPool::Attachment layer = _state._shadowCache.getLayer();
-            context._resourceRegistry.registerTexture( attachmentNames()._localShadowMap, layer._texture, layer._srv );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LocalShadowMap ), layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
         const RHIPipelineStateHandle restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
@@ -534,61 +555,43 @@ namespace sw
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
     {
-        const RHIStructuredBuffer& instances = _state._gpuScene.getInstanceBuffer();
-        if ( instances._buffer == nullptr || instances._srv == kInvalidDescriptorIndex )
+        // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭). 칸 순 버퍼라 인스턴스 번호는 칸이다.
+        const GPUScene& scene = _state._gpuScene;
+        if ( FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::Instances, scene.getInstanceBuffer(), EngineConstant::SwInstanceCount,
+                                                               scene.getInstanceSlotCount() ) == false )
             return;
-        // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭).
-        context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Instances, instances._buffer, instances._srv );
-        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwInstanceCount ), _state._gpuScene.getInstanceSlotCount() ); // 칸 순 버퍼 — 인스턴스 번호는 칸이다
 
         // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
         // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
-        const RHIStructuredBuffer& batchInfo = _state._gpuScene.getBatchInfoBuffer();
-        if ( batchInfo._buffer != nullptr && batchInfo._srv != kInvalidDescriptorIndex )
-        {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Batches, batchInfo._buffer, batchInfo._srv );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwBatchCount ), _state._gpuScene.getIndirectCommandCount() );
-        }
+        FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::Batches, scene.getBatchInfoBuffer(), EngineConstant::SwBatchCount,
+                                                          scene.getIndirectCommandCount() );
 
         // 모프 결과 풀. 패스당 한 번 건다. 배치는 시작 오프셋을 배치 표에 싣는다(드로우 사이에
         // 바인딩이 바뀌지 않는다는 이 엔진의 규약). 안 걸리면 셰이더가 g_SwMorphVerticesIndex 로 알아채고
         // 입력 스트림을 그대로 쓴다.
-        const RHIStructuredBuffer& morphBuffer = _state._deform._meshMorphPool.getMorphBuffer();
-        if ( morphBuffer._buffer != nullptr && morphBuffer._srv != kInvalidDescriptorIndex )
-        {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::MorphVertices, morphBuffer._buffer, morphBuffer._srv );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMorphVertexCount ), _state._deform._meshMorphPool.getResultVertexCapacity() );
-        }
+        const GPUMeshMorphPool& morphPool = _state._deform._meshMorphPool;
+        FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::MorphVertices, morphPool.getMorphBuffer(), EngineConstant::SwMorphVertexCount,
+                                                          morphPool.getResultVertexCapacity() );
         // 스킨 칸 표는 패스당 한 번 건다. 스키닝을 디스패치할 수 없으면 걸지 않고, 칸이 있는 인스턴스는 그리지 않는다(레스트 포즈로 대신 그리지 않는다, 풀이 오류를 남겼다).
         // 진단(SkipDispatch)이면 스킨 결과가 없어 걸지 않는다 — 칸 있는 인스턴스는 그 진단에서 그려지지 않는다.
-        const RHIStructuredBuffer& skinResultOffsetBuffer = _state._deform._meshMorphPool.getSkinResultOffsetBuffer();
-        const bool                 bSkinResultOffsets     = _state._deform._bDeformDispatchSkipped == SW_FALSE && _state._deform._meshMorphPool.isSkinDispatchable() && skinResultOffsetBuffer._buffer != nullptr &&
-                                        skinResultOffsetBuffer._srv != kInvalidDescriptorIndex;
-        if ( bSkinResultOffsets )
+        const bool bSkinDispatched = _state._deform._bDeformDispatchSkipped == SW_FALSE && morphPool.isSkinDispatchable();
+        if ( bSkinDispatched && FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::SkinResultOffsets, morphPool.getSkinResultOffsetBuffer(),
+                                                                                  EngineConstant::SwSkinResultOffsetCount, morphPool.getSkinResultOffsetCount() ) )
         {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::SkinResultOffsets, skinResultOffsetBuffer._buffer, skinResultOffsetBuffer._srv );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultOffsetCount ), _state._deform._meshMorphPool.getSkinResultOffsetCount() );
             // 스킨 결과는 두 벌이다. 이번 벌의 이동과 지난 프레임 결과가 든 벌의 이동(없으면 무효, 셰이더가 이번 위치를 지난 위치로 쓴다).
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultShift ), _state._deform._meshMorphPool.getSkinCurrentShift() );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinPreviousShift ), _state._deform._meshMorphPool.getSkinPreviousShift() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultShift ), morphPool.getSkinCurrentShift() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinPreviousShift ), morphPool.getSkinPreviousShift() );
         }
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
-        const RHIStructuredBuffer& previousWorldBuffer = _state._gpuScene.getPreviousInstanceWorldBuffer();
-        if ( previousWorldBuffer._buffer != nullptr && previousWorldBuffer._srv != kInvalidDescriptorIndex )
-        {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::PreviousInstanceWorlds, previousWorldBuffer._buffer, previousWorldBuffer._srv );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwPreviousInstanceWorldCount ), _state._gpuScene.getPreviousInstanceWorldCount() );
-        }
+        FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::PreviousInstanceWorlds, scene.getPreviousInstanceWorldBuffer(),
+                                                          EngineConstant::SwPreviousInstanceWorldCount, scene.getPreviousInstanceWorldCount() );
 
         // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
-        const RHIStructuredBuffer& vertexAnimationBuffer = _state._deform._vertexAnimationPool.getBuffer();
-        if ( vertexAnimationBuffer._buffer != nullptr && vertexAnimationBuffer._srv != kInvalidDescriptorIndex )
-        {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VertexAnimation, vertexAnimationBuffer._buffer, vertexAnimationBuffer._srv );
-            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVertexAnimationCount ), _state._deform._vertexAnimationPool.getWordCount() );
-            context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwVertexAnimationTime ), _state._gpuScene.getVertexAnimationTime() );
-        }
+        const GPUVertexAnimationPool& vertexAnimationPool = _state._deform._vertexAnimationPool;
+        if ( FrameRecorderDrawInternal::registerCountedBuffer( context, EngineStructuredBuffer::VertexAnimation, vertexAnimationPool.getBuffer(), EngineConstant::SwVertexAnimationCount,
+                                                               vertexAnimationPool.getWordCount() ) )
+            context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwVertexAnimationTime ), scene.getVertexAnimationTime() );
         // 머티리얼 애니메이션 시계(툰 UV 애니메이션) — VAT 와 같은 장면 애니메이션 시계지만 VAT 표와 무관하게 늘 건다.
         context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
 
@@ -1080,8 +1083,8 @@ namespace sw
         const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
         for ( const ShadowTileRef& tile : inoutState._listShadowTile )
         {
-            const float32 cellSize = static_cast<float32>( tile._pTile->_cell._size );
-            context._pCmd->setViewport( RHIViewport{ static_cast<float32>( tile._pTile->_cell._x ), static_cast<float32>( tile._pTile->_cell._y ), cellSize, cellSize } );
+            const ShadowAtlasCell& cell = tile._pTile->_cell;
+            context._pCmd->setViewport( FrameRecorderDrawInternal::makeCellViewport( cell._x, cell._y, cell._size ) );
             const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
             context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
             drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
@@ -1175,7 +1178,7 @@ namespace sw
             uint32 cellY{ 0 };
             uint32 cellSize{ 0 };
             LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
-            _pCmd->setViewport( RHIViewport{ static_cast<float32>( cellX ), static_cast<float32>( cellY ), static_cast<float32>( cellSize ), static_cast<float32>( cellSize ) } );
+            _pCmd->setViewport( FrameRecorderDrawInternal::makeCellViewport( cellX, cellY, cellSize ) );
             context._resourceRegistry.reset();
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             drawFullscreen( context, pso );
