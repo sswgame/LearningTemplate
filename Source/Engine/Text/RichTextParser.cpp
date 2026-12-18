@@ -2,6 +2,7 @@
 
 #include "Engine/Text/RichTextParser.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/MarkupToken.h"
 #include "Core/String/StringUtil.h"
@@ -86,8 +87,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 여는 태그의 값을 읽어 기여를 채웁니다. 값이 틀리면(필요한데 없거나, 있으면 안 되는데 있거나, 읽지 못하면) false 입니다. */
-            [[nodiscard]] static bool readOpenTag( const MarkupToken& token, vector<string>& inoutListColorName, ActiveTag& outTag )
+            /**
+             * @brief 여는 태그의 값을 읽어 기여를 채웁니다. 값이 틀리면(필요한데 없거나, 있으면 안 되는데 있거나, 읽지 못하면) false 입니다.
+             * @param inoutMapColorToken 색 이름 → 토큰 표입니다. 키는 표기 원문을 가리킨다. 목록을 앞에서부터 찾으면 이름이 많은 표기의 파싱이 이름 수의 제곱이 된다.
+             */
+            [[nodiscard]] static bool readOpenTag( const MarkupToken& token, vector<string>& inoutListColorName, unordered_map<string_view, uint16>& inoutMapColorToken, ActiveTag& outTag )
             {
                 outTag       = ActiveTag{};
                 outTag._name = token._name;
@@ -105,17 +109,18 @@ namespace sw
                             return true;
                         if ( isColorName( token._value ) == false )
                             return false;
-                        size_t nameIndex = 0;
-                        while ( nameIndex < inoutListColorName.size() && inoutListColorName[nameIndex] != token._value )
+                        const auto found = inoutMapColorToken.find( token._value );
+                        if ( found != inoutMapColorToken.end() )
                         {
-                            ++nameIndex;
+                            outTag._colorToken = found->second;
+                            return true;
                         }
                         // 토큰은 uint16 이고 0 이 "이름 없음" 이다. 이름이 그보다 많으면 토큰이 돌아 앞 이름의 색으로 칠해지므로 태그를 거절한다.
-                        if ( nameIndex >= std::numeric_limits<uint16>::max() )
+                        if ( inoutListColorName.size() >= std::numeric_limits<uint16>::max() )
                             return false;
-                        if ( nameIndex == inoutListColorName.size() )
-                            inoutListColorName.emplace_back( token._value );
-                        outTag._colorToken = static_cast<uint16>( nameIndex + 1 );
+                        inoutListColorName.emplace_back( token._value );
+                        outTag._colorToken = static_cast<uint16>( inoutListColorName.size() );
+                        inoutMapColorToken.emplace( token._value, outTag._colorToken );
                         return true;
                     }
                     case TagKind::Size:
@@ -222,15 +227,16 @@ namespace sw
         {
             listToken.push_back( token );
         }
-        vector<uint8>               listValid( listToken.size(), static_cast<uint8>( 0 ) );
-        vector<Internal::ActiveTag> listOpenTag( listToken.size() );
-        vector<size_t>              listOpenIndex;
+        vector<uint8>                      listValid( listToken.size(), static_cast<uint8>( 0 ) );
+        vector<Internal::ActiveTag>        listOpenTag( listToken.size() );
+        vector<size_t>                     listOpenIndex;
+        unordered_map<string_view, uint16> mapColorToken;
         for ( size_t index = 0; index < listToken.size(); ++index )
         {
             const MarkupToken& current = listToken[index];
             if ( current._kind == MarkupTokenKind::OpenTag )
             {
-                if ( Internal::readOpenTag( current, outResult._listColorName, listOpenTag[index] ) )
+                if ( Internal::readOpenTag( current, outResult._listColorName, mapColorToken, listOpenTag[index] ) )
                     listOpenIndex.push_back( index );
                 continue;
             }
