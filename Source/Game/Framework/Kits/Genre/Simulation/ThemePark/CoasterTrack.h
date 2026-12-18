@@ -212,7 +212,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /** @brief 이름 붙은 조각 목록 하나입니다. */
     REFLECT()
-    struct CoasterLayoutDef
+    struct SW_KIT_API CoasterLayoutDef
     {
         REFLECT_BODY();
 

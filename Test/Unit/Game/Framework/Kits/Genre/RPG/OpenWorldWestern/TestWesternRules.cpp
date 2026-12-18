@@ -672,11 +672,12 @@ SW_TEST_CASE_F( WesternHorseTest, CoresDrainFeedAndScaleRegen )
     _horse.update( sw::GameSeconds{ 0.0f }, 1000.0f );
     SW_EXPECT_NEAR( 0.0f, _horse.getHealthCore(), kWesternTolerance );
 
-    SW_EXPECT_NEAR( 0.2f, _horse.computeRegenScale( 0.0f ), kWesternTolerance );
-    SW_EXPECT_NEAR( 0.6f, _horse.computeRegenScale( 50.0f ), kWesternTolerance );
-    SW_EXPECT_NEAR( 1.0f, _horse.computeRegenScale( 100.0f ), kWesternTolerance );
-    SW_EXPECT_NEAR( 1.0f, _horse.computeRegenScale( 150.0f ), kWesternTolerance );
-    SW_EXPECT_NEAR( 0.2f, _horse.computeRegenScale( -10.0f ), kWesternTolerance );
+    const sw::WesternSurvivalDef& survival = _catalog.getSurvival(); // 말과 사람이 같은 회복 곡선을 쓴다
+    SW_EXPECT_NEAR( 0.2f, survival.computeRegenScale( 0.0f ), kWesternTolerance );
+    SW_EXPECT_NEAR( 0.6f, survival.computeRegenScale( 50.0f ), kWesternTolerance );
+    SW_EXPECT_NEAR( 1.0f, survival.computeRegenScale( 100.0f ), kWesternTolerance );
+    SW_EXPECT_NEAR( 1.0f, survival.computeRegenScale( 150.0f ), kWesternTolerance );
+    SW_EXPECT_NEAR( 0.2f, survival.computeRegenScale( -10.0f ), kWesternTolerance );
 }
 
 /**
@@ -889,7 +890,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, EatingAndRegenScale )
     SW_EXPECT_NEAR( 100.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
 
     _survival.setCore( sw::WesternCore::Stamina, 0.0f );
-    SW_EXPECT_NEAR( 0.2f, _survival.computeRegenScale( sw::WesternCore::Stamina ), kWesternTolerance );
+    SW_EXPECT_NEAR( 0.2f, _catalog.getSurvival().computeRegenScale( _survival.getCore( sw::WesternCore::Stamina ) ), kWesternTolerance );
     (void)_survival.getGauge( sw::WesternCore::Stamina ).reduce( 50.0f );
     _survival.update( sw::GameSeconds{ 2.0f }, 0.0f, 20.0f ); // 지연 1 초 뒤 1 초 × 15 × 0.2
     SW_EXPECT_NEAR( 53.0f, _survival.getGauge( sw::WesternCore::Stamina ).getValue(), kWesternTolerance );

@@ -33,11 +33,7 @@ namespace sw
 
     bool ActionCombatGameModeComponent::startGame()
     {
-        ActionCombatRoomLayout layout;
-        layout._listHallSpawn = _listHallSpawn;
-        layout._listBossSpawn = _listBossSpawn;
-        _room.setSettings( _roomSettings );
-        _room.setLayout( layout );
+        configureRoom( _room );
         _room.startHall(); // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
         _facing   = FacingDirection::Right;
         _playerHP = _playerMaxHP;
@@ -132,6 +128,15 @@ namespace sw
         outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
     }
 
+    void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
+    {
+        ActionCombatRoomLayout layout;
+        layout._listHallSpawn = _listHallSpawn;
+        layout._listBossSpawn = _listBossSpawn;
+        room.setSettings( _roomSettings );
+        room.setLayout( layout );
+    }
+
     void ActionCombatGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( ActionCombatGameModeComponentInternal::kStateFormat );
@@ -139,11 +144,7 @@ namespace sw
             return;
         const bool bRoom = io.valueInitialized( _room, [this]( ActionCombatRoom& room )
         {
-            ActionCombatRoomLayout layout;
-            if ( makeLayout( layout ) == false )
-                return false;
-            room.setSettings( _roomSettings );
-            room.setLayout( layout );
+            configureRoom( room );
             return true;
         } );
         if ( bRoom == false )

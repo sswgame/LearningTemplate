@@ -127,8 +127,6 @@ namespace sw
         [[nodiscard]] bool combineItems( uint32 firstInstanceID, uint32 secondInstanceID );
 
         // ── 자원 ──────────────────────────────────────────────────────────
-        /** @brief 가방의 탄약을 @p count 발 씁니다. 모자라면 쏘지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool tryConsumeAmmo( const hashed_string& ammoItemID, int32 count );
         /** @brief 회복, 진정, 배터리 아이템 하나를 씁니다. 쓸 수 없는 아이템이거나 이미 죽었으면 false 를 반환합니다. */
         [[nodiscard]] bool tryUseItem( uint32 instanceID );
         void               applyDamage( float32 amount );

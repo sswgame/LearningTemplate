@@ -91,6 +91,8 @@ namespace sw
         ActionCombatRoomFrameInput consumeInput( float32 deltaTime );
         /** @brief 룸 결과(피해 · 클리어)로 단계를 넘깁니다. */
         void applyResult( const ActionCombatRoomFrameResult& result );
+        /** @brief 씬의 룸 설정과 스폰 목록(홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
+        void configureRoom( ActionCombatRoom& room ) const;
 
     private:
         PROPERTY( Category = "Room", DisplayName = "Hall Spawns", Tooltip = "Monsters and positions of the hall fight" )

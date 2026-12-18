@@ -291,7 +291,7 @@ namespace sw
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         }
         if ( _bArmed == SW_TRUE )
-            (void)_session.tryConsumeAmmo( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
+            (void)_session.getInventory().removeItem( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
         _encounterSpot = static_cast<int32>( spotIndex );
         _turn.start( _turnDuration );
         getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );

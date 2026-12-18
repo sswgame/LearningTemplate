@@ -745,9 +745,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ConsumingAmmo )
 {
     (void)give( "ammo", 3 );
-    SW_EXPECT_FALSE( _session.tryConsumeAmmo( "ammo", 4 ) );
+    SW_EXPECT_FALSE( _session.getInventory().removeItem( "ammo", 4 ) );
     SW_EXPECT_EQUAL( 3, _grid.getItemCount( "ammo" ) );
-    SW_EXPECT_TRUE( _session.tryConsumeAmmo( "ammo", 2 ) );
+    SW_EXPECT_TRUE( _session.getInventory().removeItem( "ammo", 2 ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
 }
 

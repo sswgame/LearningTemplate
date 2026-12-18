@@ -254,7 +254,7 @@ namespace sw
 {
     /** @brief 플레이어 생존 수치입니다. 온도는 섭씨이고, 코어는 0..100 입니다. */
     REFLECT()
-    struct WesternSurvivalDef
+    struct SW_KIT_API WesternSurvivalDef
     {
         REFLECT_BODY();
 

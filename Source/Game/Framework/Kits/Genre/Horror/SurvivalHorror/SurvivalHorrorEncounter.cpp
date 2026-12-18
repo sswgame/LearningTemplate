@@ -95,7 +95,7 @@ namespace sw
             return result;
         }
 
-        SurvivalHorrorInvestigator* pInvestigator = findInvestigator( result._combatantID );
+        SurvivalHorrorInvestigator* pInvestigator = VectorUtil::findBy<&SurvivalHorrorInvestigator::_combatantID>( _listInvestigator, result._combatantID );
         if ( pInvestigator == nullptr || pInvestigator->_bDefeated == SW_TRUE )
             return result;
         result._horrorSuccesses = rollSuccesses( pInvestigator->_will );
@@ -122,11 +122,6 @@ namespace sw
                 ++successCount;
         }
         return successCount;
-    }
-
-    SurvivalHorrorInvestigator* SurvivalHorrorEncounter::findInvestigator( int32 combatantID )
-    {
-        return VectorUtil::findBy<&SurvivalHorrorInvestigator::_combatantID>( _listInvestigator, combatantID );
     }
 
     void SurvivalHorrorEncounter::defeatIfBroken( SurvivalHorrorInvestigator& investigator )

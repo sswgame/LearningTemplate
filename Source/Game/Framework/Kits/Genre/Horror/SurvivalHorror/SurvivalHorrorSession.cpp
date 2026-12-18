@@ -292,11 +292,6 @@ namespace sw
         return true;
     }
 
-    bool SurvivalHorrorSession::tryConsumeAmmo( const hashed_string& ammoItemID, int32 count )
-    {
-        return _pInventory->removeItem( ammoItemID, count );
-    }
-
     bool SurvivalHorrorSession::tryUseItem( uint32 instanceID )
     {
         const GridItem* pItem = _pInventory->findInstance( instanceID );
