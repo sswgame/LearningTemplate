@@ -1,6 +1,6 @@
 /**
  * @file VrmAvatarDef.cpp
- * @brief VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 `.avatar.xml` 쓰기입니다.
+ * @brief VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 런타임 형식(얼굴 리그 · 후처리 리그) 쓰기입니다.
  * @details 0.x 와 1.0 의 대응:
  *          - humanoid: 0.x `humanBones[] { bone, node }` · 1.0 `humanBones { <이름>: { node } }`. 0.x 엄지 `ThumbProximal` · `ThumbIntermediate` 는 1.0 의
  *            `ThumbMetacarpal` · `ThumbProximal` 이다. 유니티 Mecanim 근육 값(armStretch, min/max 등)은 엔진에 대응이 없어 옮기지 않는다.
@@ -38,8 +38,6 @@ namespace sw::editor
     {
         struct VrmAvatarImporterInternal
         {
-            /** @brief 쓰는 실수를 이 단위로 반올림합니다(1 μm). float32 를 그대로 쓰면 0.06 이 0.0599999986… 이 된다. */
-            static constexpr float64 kWrittenPrecision = 1.0e6;
             /** @brief 0.x 가중치(0..100)를 0..1 로 바꾸는 배율입니다. */
             static constexpr float32 kVrm0WeightScale = 0.01f;
             /** @brief 0.x 바인드에 가중치를 적지 않았을 때입니다(UniVRM, 0..100 단위). 1.0 은 `VrmExpressionBind::_weight` 의 초기값(1)이다. */
@@ -197,31 +195,6 @@ namespace sw::editor
                         if ( listChild[childIndex - 1] < names._listNodeName.size() )
                             listStack.push_back( listChild[childIndex - 1] );
                     }
-                }
-            }
-
-            /** @brief 실수를 1 μm 로 반올림해 글로 만듭니다(`kWrittenPrecision`). 같은 값이면 같은 글입니다. */
-            static string makeNumberText( float32 value )
-            {
-                return to_string( static_cast<float64>( std::llround( static_cast<float64>( value ) * kWrittenPrecision ) ) / kWrittenPrecision );
-            }
-
-            /** @brief 벡터를 `x,y,z` 글로 만듭니다(성분마다 `makeNumberText`). */
-            static string makeVectorText( const float3& value )
-            {
-                StringBuilder<constant::buffer::kMax128> vectorBuilder;
-                vectorBuilder.appendFormat( "%#,%#,%#", makeNumberText( value._x ), makeNumberText( value._y ), makeNumberText( value._z ) );
-                return string( vectorBuilder.view() );
-            }
-
-            static string_view makeBoolName( bool bValue ) { return bValue ? "true" : "false"; }
-
-            /** @brief 번호 목록을 @p target 요소 안에 `<item>` 으로 씁니다. */
-            static void writeIndices( const XMLNode& target, const vector<uint32>& listIndex )
-            {
-                for ( const uint32 index : listIndex )
-                {
-                    (void)target.appendChild( "item", index );
                 }
             }
 
@@ -743,76 +716,6 @@ namespace sw::editor
                     .and_then( [&]()
                 { return readVrm1SpringChains( springBone, names, inoutDef, pOutListIgnored ); } );
             }
-
-            /** @brief 표정 목록(`_listExpression`)을 @p root 에 씁니다. */
-            static void writeExpressions( const XMLNode& root, const VrmAvatarDef& def )
-            {
-                const XMLNode list = root.appendChild( "_listExpression" );
-                for ( const VrmExpression& expression : def._listExpression )
-                {
-                    const XMLNode entry = list.appendChild( "VrmExpression" );
-                    entry.appendAttribute( "_name", string_view{ expression._name } );
-                    entry.appendAttribute( "_bPreset", makeBoolName( expression._bPreset == SW_TRUE ) );
-                    entry.appendAttribute( "_bBinary", makeBoolName( expression._bBinary == SW_TRUE ) );
-                    entry.appendAttribute( "_overrideBlink", string_view{ getEnumName( expression._overrideBlink ) } );
-                    entry.appendAttribute( "_overrideLookAt", string_view{ getEnumName( expression._overrideLookAt ) } );
-                    entry.appendAttribute( "_overrideMouth", string_view{ getEnumName( expression._overrideMouth ) } );
-                    const XMLNode listBind = entry.appendChild( "_listBind" );
-                    for ( const VrmExpressionBind& bind : expression._listBind )
-                    {
-                        const XMLNode bindEntry = listBind.appendChild( "VrmExpressionBind" );
-                        bindEntry.appendAttribute( "_morphTarget", string_view{ bind._morphTarget } );
-                        bindEntry.appendAttribute( "_weight", string_view{ makeNumberText( bind._weight ) } );
-                    }
-                }
-            }
-
-            /** @brief 스프링 본(콜라이더 · 콜라이더 그룹 · 스프링)을 @p root 에 씁니다. 그룹과 스프링은 앞 목록의 번호로 가리킵니다. */
-            static void writeSprings( const XMLNode& root, const VrmAvatarDef& def )
-            {
-                {
-                    const XMLNode list = root.appendChild( "_listCollider" );
-                    for ( const VrmSpringCollider& collider : def._listCollider )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpringCollider" );
-                        entry.appendAttribute( "_bone", string_view{ collider._bone } );
-                        entry.appendAttribute( "_bCapsule", makeBoolName( collider._bCapsule == SW_TRUE ) );
-                        entry.appendAttribute( "_radius", string_view{ makeNumberText( collider._radius ) } );
-                        entry.appendAttribute( "_offset", string_view{ makeVectorText( collider._offset ) } );
-                        entry.appendAttribute( "_tail", string_view{ makeVectorText( collider._tail ) } );
-                    }
-                }
-                {
-                    const XMLNode list = root.appendChild( "_listColliderGroup" );
-                    for ( const VrmSpringColliderGroup& group : def._listColliderGroup )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpringColliderGroup" );
-                        entry.appendAttribute( "_name", string_view{ group._name } );
-                        writeIndices( entry.appendChild( "_listCollider" ), group._listCollider );
-                    }
-                }
-                {
-                    const XMLNode list = root.appendChild( "_listSpring" );
-                    for ( const VrmSpring& spring : def._listSpring )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpring" );
-                        entry.appendAttribute( "_name", string_view{ spring._name } );
-                        entry.appendAttribute( "_centerBone", string_view{ spring._centerBone } );
-                        writeIndices( entry.appendChild( "_listColliderGroup" ), spring._listColliderGroup );
-                        const XMLNode listJoint = entry.appendChild( "_listJoint" );
-                        for ( const VrmSpringJoint& joint : spring._listJoint )
-                        {
-                            const XMLNode jointEntry = listJoint.appendChild( "VrmSpringJoint" );
-                            jointEntry.appendAttribute( "_bone", string_view{ joint._bone } );
-                            jointEntry.appendAttribute( "_hitRadius", string_view{ makeNumberText( joint._hitRadius ) } );
-                            jointEntry.appendAttribute( "_stiffness", string_view{ makeNumberText( joint._stiffness ) } );
-                            jointEntry.appendAttribute( "_gravityPower", string_view{ makeNumberText( joint._gravityPower ) } );
-                            jointEntry.appendAttribute( "_gravityDirection", string_view{ makeVectorText( joint._gravityDirection ) } );
-                            jointEntry.appendAttribute( "_dragForce", string_view{ makeNumberText( joint._dragForce ) } );
-                        }
-                    }
-                }
-            }
         };
 
         /**
@@ -1067,37 +970,6 @@ namespace sw::editor
                 return unexpected( springs.error() );
         }
         return def;
-    }
-
-    string VrmAvatarDef::makeAvatarXML( const VrmAvatarDef& def )
-    {
-        using Internal = VrmAvatarImporterInternal;
-        XMLDocument   document;
-        const XMLNode root = document.appendRoot( "VrmAvatar" );
-        root.appendAttribute( "_version", kVersion );
-        root.appendAttribute( "_sourceMajorVersion", static_cast<uint32>( def._sourceMajorVersion ) );
-        root.appendAttribute( "_firstPersonBone", string_view{ def._firstPersonBone } );
-        root.appendAttribute( "_firstPersonOffset", string_view{ Internal::makeVectorText( def._firstPersonOffset ) } );
-        {
-            // humanoid 이름은 속성 이름이다(`hips="J_Bip_C_Hips"`) — 이름이 값마다 다른 맵이라 칸 이름을 고정할 수 없다.
-            const XMLNode map = root.appendChild( "_mapHumanBone" );
-            for ( const VrmHumanBone& bone : def._listHumanBone )
-            {
-                map.appendAttribute( bone._humanBone.c_str(), string_view{ bone._bone } );
-            }
-        }
-        {
-            const XMLNode list = root.appendChild( "_listFirstPersonMesh" );
-            for ( const VrmFirstPersonMesh& mesh : def._listFirstPersonMesh )
-            {
-                const XMLNode entry = list.appendChild( "VrmFirstPersonMesh" );
-                entry.appendAttribute( "_mesh", string_view{ mesh._mesh } );
-                entry.appendAttribute( "_mode", string_view{ getEnumName( mesh._mode ) } );
-            }
-        }
-        Internal::writeExpressions( root, def );
-        Internal::writeSprings( root, def );
-        return document.saveToString();
     }
 
     bool VrmAvatarDef::hasFacialRig() const

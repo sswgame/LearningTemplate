@@ -50,7 +50,7 @@ namespace sw::editor
         /** @brief 후처리 리그 파일(`<stem>.rig.xml`)을 쓰는 모델이면 true 입니다(스킨드이고 스켈레톤에 스프링 본이 있다, `writesFacialRig` 와 같은 까닭). */
         [[nodiscard]] static bool writesSpringRig( const ModelImportResult& result );
 
-        /** @brief 아바타 정보가 있으면 `<옆 폴더>/<stem>.avatar.xml` 에 쓰고, 무시한 키를 경고로 알립니다. */
+        /** @brief 아바타 정보가 있으면 표정 · 스프링 본을 옆 폴더의 얼굴 리그 · 후처리 리그로 쓰고, 무시한 키를 경고로 알립니다. */
         [[nodiscard]] static bool writeVrmAvatar( const ModelImportResult& result, string_view sourcePath, const AbsolutePath& sideFolder, string_view stem );
 
         /**

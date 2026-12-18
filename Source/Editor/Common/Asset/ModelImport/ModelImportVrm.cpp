@@ -1,6 +1,6 @@
 /**
  * @file ModelImportVrm.cpp
- * @brief 모델 임포트의 VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 `.avatar.xml` · 얼굴 리그(`.facial.xml`) · 후처리 리그(`.rig.xml`) 쓰기입니다.
+ * @brief 모델 임포트의 VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 얼굴 리그(`.facial.xml`) · 후처리 리그(`.rig.xml`) 쓰기입니다.
  * @details 값의 해석은 `VrmAvatarDef`, 런타임 형식으로 옮기기도 `VrmAvatarDef`(`makeFacialRigXML` · `makeSpringRigXML`) 가 합니다.
  */
 #include "pch.h"
@@ -180,17 +180,10 @@ namespace sw::editor
         if ( result._listIgnoredAvatarKey.empty() == false )
             SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesNot", "VRM '%#': avatar values that are not imported (ignored): %#", sourcePath, Internal::joinNames( result._listIgnoredAvatarKey ).c_str() );
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#%#", stem, VrmAvatarDef::kExtension );
-        const AbsolutePath avatarPath = sideFolder.join( fileNameBuilder.view() );
-        if ( ImportedAssetStore::writeResultText( avatarPath, VrmAvatarDef::makeAvatarXML( result._avatar ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteAvatar", "Failed to write avatar %#", avatarPath.c_str() );
-            return false;
-        }
-        SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs -> %#", sourcePath, result._avatar._listHumanBone.size(),
-                        result._avatar._listExpression.size(), result._avatar._listSpring.size(), avatarPath.c_str() );
+        SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs", sourcePath, result._avatar._listHumanBone.size(),
+                        result._avatar._listExpression.size(), result._avatar._listSpring.size() );
 
-        // 런타임이 읽는 형식 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). 캐릭터는 이 파일을 다른 얼굴 리그 · 리그처럼 참조한다.
+        // 런타임이 읽는 형식만 쓴다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). humanoid 본 표 · 1인칭은 읽는 런타임이 생길 때 형식을 정한다.
         vector<string> listNotConverted;
         if ( writesFacialRig( result ) )
         {

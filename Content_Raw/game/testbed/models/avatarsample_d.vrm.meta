@@ -1,7 +1,6 @@
 <AssetMeta _guid="c47969cc5fd9fd8573c9be9013ac2006" _source="avatarsample_d.vrm">
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="472404ec29dbede52399419dc35fb91f" />
-		<AssetImportOutput _name="/avatarsample_d.avatar.xml" _guid="c3b7afb18855e2687c361f8c5e35f5bc" />
 		<AssetImportOutput _name="/avatarsample_d.facial.xml" _guid="0f28dfb9566f4529515eef4248352be7" />
 		<AssetImportOutput _name="/avatarsample_d.prefab.xml" _guid="3928abe28f7413facee92014afda67f5" />
 		<AssetImportOutput _name="/avatarsample_d.rig.xml" _guid="43b7c296cf42faf53313fa2ed88eeacc" />

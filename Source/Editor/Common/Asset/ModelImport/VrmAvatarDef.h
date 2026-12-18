@@ -1,6 +1,6 @@
 /**
  * @file VrmAvatarDef.h
- * @brief VRM 의 아바타 정보(humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭)를 읽어 엔진 이름(본 · 모프 타깃)으로 풀고, 모델 옆 폴더의 `<이름>.avatar.xml` 로 씁니다.
+ * @brief VRM 의 아바타 정보(humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭)를 읽어 엔진 이름(본 · 모프 타깃)으로 풀고, 런타임 형식(얼굴 리그 · 후처리 리그)으로 씁니다.
  * @details 0.x(`extensions.VRM` 의 humanoid · blendShapeMaster · secondaryAnimation · firstPerson)와 1.0(`VRMC_vrm` · `VRMC_springBone`)을 한 모양으로 모은다.
  *          이름은 1.0 의 것을 쓴다(0.x 의 표정 프리셋 joy 는 happy, 엄지 Proximal 은 Metacarpal). 본은 glTF 노드 번호가 아니라 스켈레톤 본 이름이고,
  *          표정은 메시 · 타깃 번호가 아니라 엔진 메시의 모프 타깃 이름이다(`ModelImportUtil::makeMorphTargetName` 과 같은 규칙).
@@ -372,12 +372,10 @@ namespace sw::editor
          */
         string makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutListIgnored ) const;
 
-        // 아래는 VRM 아바타 정보 읽기와 `.avatar.xml` 쓰기다(정적 함수).
+        // 아래는 VRM 아바타 정보 읽기다(정적 함수).
         // 번호가 범위를 벗어나면(없는 노드 · 메시 · 모프 타깃) 오류다. 모르는 키와, 알지만 옮기지 않는 값(시선 · 머티리얼 표정 · humanoid 관절 한계)은
         // 오류로 멈추지 않고 무시 목록(`pOutListIgnored`)에 모아 임포터가 경고로 알린다.
-        /** @brief 모델 옆 폴더에 쓰는 아바타 파일의 접미사입니다(`<이름>.avatar.xml`). */
-        static constexpr string_view kExtension = ".avatar.xml";
-        /** @brief 아바타 파일의 형식과 읽기 규칙 버전입니다. 바꾸면 올립니다. VRM 원본의 해시에 섞여 다시 임포트하게 합니다. */
+        /** @brief VRM 아바타 읽기 · 런타임 형식 변환 규칙의 버전입니다. 바꾸면 올립니다. VRM 원본의 해시에 섞여 다시 임포트하게 합니다. */
         static constexpr uint32 kVersion = 0;
 
         /**
@@ -393,9 +391,6 @@ namespace sw::editor
          * @return 읽은 정의. 번호가 범위를 벗어나거나 값의 형식이 틀리면 그 이유(대상은 어느 원소 · 값)입니다.
          */
         [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored );
-
-        /** @brief 아바타 정보를 `.avatar.xml` 문자열로 만듭니다. 같은 값이면 같은 바이트입니다. */
-        static string makeAvatarXML( const VrmAvatarDef& def );
     };
 } // namespace sw::editor
 
