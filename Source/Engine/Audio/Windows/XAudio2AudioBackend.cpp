@@ -38,7 +38,7 @@ namespace sw
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다(대체 디코더만 겁니다). */
         explicit XAudio2AudioBackend( AudioSubsystem& service );
-        /** @brief 장치를 닫고 엔진을 내립니다. */
+        /** @brief 남은 것을 놓습니다. 출력 · 장치는 서비스가 먼저 내린다(`AudioSubsystem::~AudioSubsystem`). */
         ~XAudio2AudioBackend() override;
 
         /** @brief COM, Media Foundation, XAudio2 를 초기화하고 장치 채널 수의 마스터링 보이스를 엽니다. 장치가 없으면 false 를 반환합니다. */
@@ -321,7 +321,7 @@ namespace sw
 
             /**
              * @brief XAudio2 엔진 콜백입니다. 장치를 잃으면(헤드폰 뽑기 · 기본 장치 바뀜) XAudio2 가 `OnCriticalError` 를 부르고 보이스 처리를 멈춘다 — 서비스에 알려 오프라인으로 넘기고 다시 연다.
-             * @details 예전에는 등록하지 않아 유실을 몰랐다 — 콜백이 끊겨 렌더가 멈추고 재생 끝남을 기다리는 게임 로직이 영영 기다렸다(감사 P0-13).
+             * @details 등록하지 않으면 유실을 모른다. 콜백이 끊겨 렌더가 멈추고, 재생 끝남을 기다리는 게임 로직이 영영 기다린다.
              */
             struct EngineCallback : public IXAudio2EngineCallback
             {
@@ -502,8 +502,6 @@ namespace sw
 
     void XAudio2AudioBackend::stopOutput()
     {
-        if ( _impl == nullptr )
-            return;
         // 콜백이 더 제출하지 않게 먼저 표시하고, 보이스를 파괴한다. DestroyVoice 는 처리 중인 콜백이 끝날 때까지 기다린다.
         _impl->_callback._stop.requestStop();
         if ( _impl->_pStreamVoice != nullptr )
@@ -518,8 +516,6 @@ namespace sw
 
     void XAudio2AudioBackend::closeDevice()
     {
-        if ( _impl == nullptr )
-            return;
         stopOutput();
         if ( _impl->_pMasterVoice != nullptr )
         {

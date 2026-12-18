@@ -974,18 +974,17 @@ namespace sw::editor
 
     uint32 AssetHotReloadSubsystem::notifyAssetUsers( GameObjectManager& objects, string_view relativePath )
     {
-        const string reloaded = PathText::normalizeSeparators( relativePath );
-        uint32       notified = 0;
-        objects.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&reloaded, &notified]( GameObject* pObject )
+        uint32 notified = 0;
+        objects.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [relativePath, &notified]( GameObject* pObject )
         {
             for ( Component* pComponent : pObject->getComponents() )
             {
                 if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                     continue;
-                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, &reloaded, &notified]( const AssetPathValue& value )
+                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, relativePath, &notified]( const AssetPathValue& value )
                 {
                     const string_view path = value.getPath();
-                    if ( path.empty() || StringUtil::equals( PathText::normalizeSeparators( path ), reloaded, TextCase::IgnoreCase ) == false )
+                    if ( path.empty() || PathText::isSameAssetID( path, relativePath ) == false )
                         return;
                     pComponent->onPropertyChanged( value._pTopProperty->_name ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
                     ++notified;

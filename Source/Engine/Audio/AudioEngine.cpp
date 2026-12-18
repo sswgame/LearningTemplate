@@ -23,6 +23,9 @@ namespace sw
     {
         struct AudioEngineInternal
         {
+            /** @brief 버스를 고르지 않은 클립의 버스(sfx)를 채웁니다. 언리얼의 기본 사운드 클래스와 같은 설계 기본값이다. */
+            static hashed_string resolveBusName( const hashed_string& bus ) { return bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : bus; }
+
             /** @brief 잠금 안에서 찾은 오류 한 줄을 @p outListError 에 모읍니다 — 로그는 잠금을 놓은 뒤 남긴다(잠금은 잎 잠금, 결정 5-3). */
             template <typename... Args>
             static void appendError( vector<string>& outListError, string_view format, Args&&... args )
@@ -400,11 +403,10 @@ namespace sw
 
     bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
-        const string      wanted = PathText::normalizeSeparators( libraryName );
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( StringUtil::equals( PathText::normalizeSeparators( entry.first.view() ), wanted, TextCase::IgnoreCase ) )
+            if ( PathText::isSameAssetID( entry.first.view(), libraryName ) )
             {
                 outLibraryName = entry.first;
                 return true;
@@ -521,7 +523,7 @@ namespace sw
             return true;
         if ( _bGamePaused == false || instance._pDesc == nullptr )
             return false;
-        const optional<uint32> busIndex = _pMixer->findBusIndex( instance._pDesc->_bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : instance._pDesc->_bus );
+        const optional<uint32> busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) );
         return busIndex.has_value() && isBusHeldByGamePause( *busIndex );
     }
 
@@ -1221,8 +1223,8 @@ namespace sw
 
     optional<uint32> AudioEngine::resolveBusIndex( const hashed_string& bus ) const
     {
-        // 버스를 고르지 않은 클립은 sfx 로 간다(언리얼의 기본 사운드 클래스와 같은 설계 기본값). 이름이 있는데 지금 그래프에 없으면 다른 버스로 돌리지 않고 오류다.
-        const hashed_string    target   = bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : bus;
+        // 이름이 있는데 지금 그래프에 없으면 다른 버스로 돌리지 않고 오류다.
+        const hashed_string    target   = AudioEngineInternal::resolveBusName( bus );
         const optional<uint32> busIndex = _pMixer->findBusIndex( target );
         if ( busIndex.has_value() == false )
             SW_LOG_ERROR_ID( "AudioEngine.BusNotInMixer", "Bus '%#' is not in the current mixer - the voice is not played", target.c_str() );

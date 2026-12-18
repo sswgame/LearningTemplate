@@ -2,7 +2,7 @@
  * @file WebAudioBackend.cpp
  * @brief 웹(브라우저) 오디오 장치 백엔드입니다. 믹서 스레드(pthread)가 엔진을 렌더해 공유 메모리 링 버퍼(SPSC `RingBuffer`)에 넣고,
  *        AudioWorklet 처리기(`WebAudioBackend.js`)가 브라우저 오디오 스레드에서 꺼내 출력합니다(단일 생산자 · 단일 소비자).
- * @details 예전에는 Web 클라이언트에 백엔드가 없어 구성이 CMake 에서 멈췄다(감사 P0-11). Wasm 메모리가 SharedArrayBuffer(`-pthread`)라 워클릿이 링을 그대로 읽는다 —
+ * @details Wasm 메모리가 SharedArrayBuffer(`-pthread`)라 워클릿이 링을 그대로 읽는다 —
  *          페이지가 교차 출처 격리(COOP · COEP)여야 한다(`build-package --platform Web --serve` 의 서버가 준다, `Scripts/packaging/web_package_builder.py`).
  *          엔진을 워클릿 안(Emscripten Wasm Audio Worklet)에서 돌리지 않는다 — 그 스레드는 pthread 가 아니라 엔진의 잠금 · 할당이 닿지 않고, 렌더가 128 프레임 기한을 넘기면 바로 끊긴다.
  *          Godot 웹(AudioWorklet + 링 버퍼, 스레드 판)과 같은 모양이다. Unity WebGL 은 자체 믹서 대신 브라우저 Web Audio 노드로 소리를 낸다(기억).
@@ -42,7 +42,7 @@ namespace sw
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다. */
         explicit WebAudioBackend( AudioSubsystem& service );
-        /** @brief 장치를 닫고 엔진을 내립니다. */
+        /** @brief 남은 것을 놓습니다. 출력 · 장치는 서비스가 먼저 내린다(`AudioSubsystem::~AudioSubsystem`). */
         ~WebAudioBackend() override;
 
         /** @brief 브라우저에 Web Audio(AudioContext · AudioWorklet)가 있는지 봅니다. 스테레오를 알립니다. */
@@ -210,7 +210,7 @@ namespace sw
 
     void WebAudioBackend::stopOutput()
     {
-        if ( _impl == nullptr || _impl->_pState == nullptr )
+        if ( _impl->_pState == nullptr )
             return;
         _impl->_mixerThread.request_stop();
         (void)emscripten_atomic_notify( _impl->_pState->_ring.getReadIndexAddress(), EMSCRIPTEN_NOTIFY_ALL_WAITERS ); // 자리를 기다리는 믹서를 깨운다(깨운 수는 볼 일이 없다)

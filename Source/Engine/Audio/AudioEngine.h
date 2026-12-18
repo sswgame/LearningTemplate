@@ -150,7 +150,7 @@ namespace sw
         AudioPlayingID postEvent( const hashed_string& eventName, AudioEmitterID emitterID = AudioEmitterID{} );
         /**
          * @brief 클립을 버스 하나로 재생합니다. 클립이 캐시에 없으면 디코드를 요청하고, 준비되면 시작합니다.
-         * @param bus 비었거나 모르는 이름이면 `sfx` 입니다.
+         * @param bus 비었으면 `sfx` 입니다. 지금 그래프에 없는 이름이면 오류를 남기고 내지 않는다(`resolveBusIndex`).
          * @return 재생 id 입니다. 경로가 비었으면 0 입니다.
          */
         AudioPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
