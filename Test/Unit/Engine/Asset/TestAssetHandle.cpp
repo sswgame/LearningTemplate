@@ -456,8 +456,8 @@ SW_TEST_CASE( AssetReadySetTest, EmptySetIsReady )
     SW_EXPECT_TRUE( readySet.isComplete() );
     SW_EXPECT_TRUE( readySet.isReady() );
     SW_EXPECT_FALSE( readySet.hasFailed() );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countLoading() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countReady() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.getCount() ) );
 }
 
@@ -472,14 +472,14 @@ SW_TEST_CASE( AssetReadySetTest, CountsFollowTheOperations )
     SW_EXPECT_FALSE( readySet.isComplete() );
     SW_EXPECT_FALSE( readySet.isReady() );
     SW_EXPECT_FALSE( readySet.hasFailed() );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countLoading() ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countReady() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
 
     pLoading->wait();
     SW_EXPECT_TRUE( readySet.isComplete() );
     SW_EXPECT_TRUE( readySet.isReady() );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countLoading() ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( readySet.countReady() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
 }
 
 /** @brief [AssetReadySetTest] 실패가 있으면 끝났지만 준비되지 않았고, 실패 목록은 "종류 경로: 이유" 를 덧붙인다(앞 내용을 지우지 않는다) */
