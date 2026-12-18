@@ -198,8 +198,7 @@ namespace sw
 
     void FarmVillageGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
         const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr )
             return;
@@ -209,11 +208,11 @@ namespace sw
         _schedule.update( clock );
         // 일정의 걸음(게임 분당 거리)을 실제 초당 거리로 — 시계가 빨라지면(빨리 감기) 몸도 그만큼 빨리 걷는다.
         const float32 minutesPerSecond = static_cast<float32>( kScheduleMinutesPerDay ) / MathUtil::max( clock.getSettings()._dayLength.toSecondsFloat32(), 1.0f ) * clock.getTimeScale();
+        // 정의는 일정이 든 자리 번호로 바로 읽는다. 프레임마다 NPC 마다 id 로 카탈로그를 찾지 않고, 일정이 서 있는 그 카탈로그의 정의만 본다.
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
-            const NPCScheduleDef* pDef                      = _pCatalog->findNPC( _schedule.getNPCID( npcIndex ) );
             _listPosition[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
-            _listBodySpeed[static_cast<size_t>( npcIndex )] = pDef != nullptr ? pDef->_unitsPerMinute * minutesPerSecond * _bodyCatchUpScale : 0.0f;
+            _listBodySpeed[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
         }
     }
 
