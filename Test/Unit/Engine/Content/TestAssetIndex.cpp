@@ -133,6 +133,40 @@ SW_TEST_CASE( AssetIndexTest, MoveAndRecordUpdateTheInstalledTable )
 }
 
 /**
+ * @brief [AssetIndexTest] 층을 다시 합쳐 건 표(모드 적용 · 해제)에도 그 전에 옮기고 만든 줄이 남는다 — 옮긴 에셋이 옛 경로로 돌아가지 않는다
+ * @details 변이: 다시 지은 표를 `install` 로 바꾸면 기동 스캔 층에 없는 두 줄이 사라져 아래 단언이 진다.
+ */
+SW_TEST_CASE( AssetIndexTest, RebuiltTableKeepsRecordedEdits )
+{
+    const AssetGUID         moved   = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e1" );
+    const AssetGUID         created = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e2" );
+    const AssetGUID         modded  = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e3" );
+    vector<AssetIndexLayer> listBase;
+    listBase.push_back( AssetIndexTestUtil::makeLayer( "scan", {
+                                                                   { moved, "common/data/old.xml" }
+    } ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listBase ) ) };
+    SW_REQUIRE_TRUE( AssetIndex::move( "common/data/old.xml", "common/data/new.xml" ) );
+    AssetIndex::record( created, "common/data/created.xml" );
+
+    vector<AssetIndexLayer> listRebuilt = listBase;
+    listRebuilt.push_back( AssetIndexTestUtil::makeLayer( "mod", {
+                                                                     { modded, "mods/a/x.xml" }
+    } ) );
+    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( listRebuilt ) ) );
+    SW_EXPECT_EQUAL( string( "common/data/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
+    SW_EXPECT_FALSE( AssetIndex::resolveGUID( "common/data/old.xml" ).has_value() );
+    SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/created.xml" ) == created );
+    SW_EXPECT_TRUE( AssetIndex::resolveGUID( "mods/a/x.xml" ) == modded );
+
+    // 한 번 더 다시 지어도(모드 해제) 편집 기록이 새 표로 넘어가 남는다.
+    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( listBase ) ) );
+    SW_EXPECT_EQUAL( string( "common/data/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
+    SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/created.xml" ) == created );
+    SW_EXPECT_FALSE( AssetIndex::resolveGUID( "mods/a/x.xml" ).has_value() );
+}
+
+/**
  * @brief [AssetIndexTest] 참조 글 읽기 하나 — GUID 글은 지금 경로로, 경로 글은 정체성을 찾아, 색인에 없는 경로는 경로만, 틀린 글 · 없는 GUID 는 까닭이 다른 오류다. 쓰기는 그 짝이다
  */
 SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
