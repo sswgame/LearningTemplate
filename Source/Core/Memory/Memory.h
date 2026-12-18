@@ -132,6 +132,13 @@ namespace sw
          *          그래서 CRT 백엔드는 Windows 에서 모든 블록을 정렬 힙(`_aligned_malloc`)에서 잡는다(언리얼 `FMalloc::Free` 도 하나다).
          */
         static void free( void* pPointer );
+        /**
+         * @brief `T` 원소 @p count 개가 들어갈 블록을 `kUsesAlignedAllocation` 이 고른 할당 함수로 잡습니다. 원소는 만들지 않는다. 해제는 `free` 다.
+         * @details `Allocator` · `sw_new_array_func` · `make_unique` 가 부른다. 크기가 넘치면 요청보다 훨씬 작은 블록이 잡혀 부르는 쪽이 그 밖에 쓰므로,
+         *          표준 할당자처럼 넘침과 할당 실패 모두 `std::bad_alloc` 을 던진다. 몸통은 `kUsesAlignedAllocation` 뒤에 있다.
+         */
+        template <typename T>
+        [[nodiscard]] static T* allocateArrayStorage( size_t count );
 
         /**
          * @brief 용도 태그를 그 자리에서 정해 할당합니다(스레드의 태그 스코프를 보지 않는다). 해제는 보통의 `free` 입니다.
@@ -195,6 +202,21 @@ namespace sw
     inline constexpr bool kUsesAlignedAllocation = alignof( T ) > __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 
     template <typename T>
+    T* Memory::allocateArrayStorage( size_t count )
+    {
+        if ( count > ( ~size_t( 0 ) ) / sizeof( T ) )
+            throw std::bad_alloc();
+        void* pMemory{ nullptr };
+        if constexpr ( kUsesAlignedAllocation<T> )
+            pMemory = Memory::allocateAligned( count * sizeof( T ), alignof( T ) );
+        else
+            pMemory = Memory::allocate( count * sizeof( T ) );
+        if ( pMemory == nullptr )
+            throw std::bad_alloc();
+        return static_cast<T*>( pMemory );
+    }
+
+    template <typename T>
     struct Allocator
     {
         using value_type = T;
@@ -204,25 +226,8 @@ namespace sw
         template <typename U>
         constexpr Allocator( const Allocator<U>& ) noexcept {}
 
-        /**
-         * @brief 원소 `n` 개 분량의 메모리를 잡습니다.
-         * @details `n * sizeof( T )` 가 오버플로하면 요청보다 훨씬 작은 블록이 잡히고, 호출하는 쪽은 원소 `n` 개를 쓸 수 있다고
-         *          믿고 그 밖에 씁니다. 표준 할당자가 같은 상황에서 예외를 던지는 이유입니다(`vector::max_size()` 가 알려 주는 한계를 여기서 강제합니다).
-         */
-        [[nodiscard]] T* allocate( size_t n )
-        {
-            if ( n > ( ~size_t( 0 ) ) / sizeof( T ) )
-                throw std::bad_alloc();
-
-            T* p{ nullptr };
-            if constexpr ( kUsesAlignedAllocation<T> )
-                p = static_cast<T*>( Memory::allocateAligned( n * sizeof( T ), alignof( T ) ) );
-            else
-                p = static_cast<T*>( Memory::allocate( n * sizeof( T ) ) );
-            if ( p != nullptr )
-                return p;
-            throw std::bad_alloc();
-        }
+        /** @brief 원소 `n` 개 분량의 메모리를 잡습니다(`allocateArrayStorage`, 넘침 · 실패는 `std::bad_alloc` — `vector::max_size()` 의 한계를 여기서 강제한다). */
+        [[nodiscard]] T* allocate( size_t n ) { return Memory::allocateArrayStorage<T>( n ); }
 
         void deallocate( T* p, size_t ) noexcept { Memory::free( static_cast<void*>( p ) ); }
     };
@@ -296,18 +301,7 @@ void sw_delete_array_func( T* pPointer )
 template <typename T>
 [[nodiscard]] T* sw_new_array_func( size_t count )
 {
-    if ( count > ( ~size_t( 0 ) ) / sizeof( T ) )
-        throw std::bad_alloc();
-
-    void* pMemory{ nullptr };
-    if constexpr ( sw::kUsesAlignedAllocation<T> )
-        pMemory = sw::Memory::allocateAligned( count * sizeof( T ), alignof( T ) );
-    else
-        pMemory = sw::Memory::allocate( count * sizeof( T ) );
-    if ( pMemory == nullptr )
-        throw std::bad_alloc();
-
-    T* pArray = static_cast<T*>( pMemory );
+    T* pArray = sw::Memory::allocateArrayStorage<T>( count );
     for ( size_t index = 0; index < count; ++index )
     {
         sw_placement_new( pArray + index ) T{};
@@ -405,13 +399,7 @@ namespace sw
         unique_ptr<T> createWith( Construct&& construct ) const
         {
             static_assert( std::is_array_v<T> == false, "createWith builds one object - use make_unique<T[]>( count ) for arrays" );
-            void* pMem{ nullptr };
-            if constexpr ( kUsesAlignedAllocation<T> )
-                pMem = Memory::allocateAligned( sizeof( T ), alignof( T ) );
-            else
-                pMem = Memory::allocate( sizeof( T ) );
-            if ( pMem == nullptr )
-                throw std::bad_alloc();
+            void* pMem = Memory::allocateArrayStorage<T>( 1 );
             try
             {
                 T* pValue = construct( pMem );

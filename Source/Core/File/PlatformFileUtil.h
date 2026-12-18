@@ -234,6 +234,12 @@ namespace sw
         [[nodiscard]] static wstring toWindowsFilePath( string_view path );
         /** @brief `toWindowsFilePath` 와 같되 확장 경로 접두를 붙이지 않습니다(구분자만 `\` 로 바꿔 넓힌다). 접두를 받지 않는 API(`SetCurrentDirectoryW`)용입니다. */
         [[nodiscard]] static wstring toWindowsPlainPath( string_view path );
+        /**
+         * @brief 모듈 @p pModule(`HMODULE`, nullptr 이면 실행 파일)의 전체 경로를 `GetModuleFileNameW` 로 읽어 @p outPath 에 씁니다. 실패하면 false 이고 @p outPath 는 그대로다.
+         * @details 버퍼가 모자라면 `GetModuleFileNameW` 는 잘라서 버퍼 크기를 돌려주고 그 사실을 반환값으로만 알린다. 잘린 경로는 다른 파일을 가리키므로
+         *          다 담길 때까지 키운다(윈도우 경로 상한 32767 자까지). 할당하므로 크래시 처리기에서는 부르지 않는다.
+         */
+        [[nodiscard]] static bool readModuleFilePath( const void* pModule, wstring& outPath );
         /** @brief 이 길이(문자) 이상이면 확장 경로 접두를 붙입니다 — 폴더 만들기의 상한(MAX_PATH - 12 = 248)에 맞춘다. */
         static constexpr size_t kLongPathThreshold = 248;
 #elif defined( SW_PLATFORM_POSIX )

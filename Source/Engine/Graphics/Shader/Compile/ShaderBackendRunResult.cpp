@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
@@ -787,10 +788,10 @@ namespace sw
         static const uint64 s_hash = []
         {
             const HMODULE hModule = ::GetModuleHandleW( D3DCOMPILER_DLL_W );
-            utf16         arrPath[MAX_PATH]{};
-            const DWORD   length = hModule != nullptr ? ::GetModuleFileNameW( hModule, arrPath, MAX_PATH ) : 0;
+            wstring       modulePath;
             vector<uint8> bytes;
-            const bool    bRead = 0 < length && length < MAX_PATH && FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( arrPath ) ), bytes ).has_value() && bytes.empty() == false;
+            const bool    bRead = hModule != nullptr && PlatformFileUtil::readModuleFilePath( hModule, modulePath ) &&
+                               FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( modulePath.c_str() ) ), bytes ).has_value() && bytes.empty() == false;
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );

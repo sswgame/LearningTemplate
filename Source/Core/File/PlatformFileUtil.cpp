@@ -283,6 +283,26 @@ namespace sw
     }
 
 #if defined( SW_PLATFORM_WINDOWS )
+    bool PlatformFileUtil::readModuleFilePath( const void* pModule, wstring& outPath )
+    {
+        HMODULE hModule = static_cast<HMODULE>( const_cast<void*>( pModule ) );
+        wstring buffer( constant::file::kMaxPathSize, L'\0' );
+        while ( buffer.size() <= constant::file::kMaxExtendedPathSize )
+        {
+            const DWORD written = GetModuleFileNameW( hModule, buffer.data(), static_cast<DWORD>( buffer.size() ) );
+            if ( written == 0 )
+                return false;
+            if ( written < buffer.size() ) // 같으면 잘린 것이다
+            {
+                buffer.resize( written );
+                outPath = std::move( buffer );
+                return true;
+            }
+            buffer.resize( buffer.size() * 2 );
+        }
+        return false;
+    }
+
     wstring PlatformFileUtil::toWindowsPlainPath( string_view path )
     {
         string separated{ path };

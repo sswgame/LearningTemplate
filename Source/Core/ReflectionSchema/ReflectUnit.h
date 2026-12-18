@@ -32,41 +32,51 @@ namespace sw
         Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
     };
 
+/**
+ * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitKind` 와 표 `kArrReflectUnit` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
+ * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
+ *          기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다.
+ */
+#define SW_REFLECT_UNIT_LIST( X )                                        \
+    X( Millimeter, "mm", Length, 0.001 )                                 \
+    X( Centimeter, "cm", Length, 0.01 )                                  \
+    X( Meter, "m", Length, 1.0 )                                         \
+    X( Kilometer, "km", Length, 1000.0 )                                 \
+    X( Degree, "deg", Angle, MathUtil::kPi64 / 180.0 )                   \
+    X( Radian, "rad", Angle, 1.0 )                                       \
+    X( Nanosecond, "ns", Time, 1e-9 )                                    \
+    X( Microsecond, "us", Time, 1e-6 )                                   \
+    X( Millisecond, "ms", Time, 0.001 )                                  \
+    X( Second, "s", Time, 1.0 )                                          \
+    X( Minute, "min", Time, 60.0 )                                       \
+    X( Hour, "h", Time, 3600.0 )                                         \
+    X( Percent, "percent", Ratio, 0.01 )                                 \
+    X( Ratio, "ratio", Ratio, 1.0 )                                      \
+    X( MeterPerSecond, "m/s", Speed, 1.0 )                               \
+    X( KilometerPerHour, "km/h", Speed, 0.277777777777777777778 )        \
+    X( DegreePerSecond, "deg/s", AngularSpeed, MathUtil::kPi64 / 180.0 ) \
+    X( RadianPerSecond, "rad/s", AngularSpeed, 1.0 )                     \
+    X( MeterPerSecondSquared, "m/s2", Acceleration, 1.0 )                \
+    X( Hertz, "Hz", Frequency, 1.0 )                                     \
+    X( FramesPerSecond, "fps", Frequency, 1.0 )                          \
+    X( Gram, "g", Mass, 0.001 )                                          \
+    X( Kilogram, "kg", Mass, 1.0 )                                       \
+    X( Newton, "N", Force, 1.0 )                                         \
+    X( NewtonMeter, "N*m", Torque, 1.0 )                                 \
+    X( NewtonSecond, "N*s", Impulse, 1.0 )                               \
+    X( Kelvin, "K", Temperature, 1.0 )                                   \
+    X( Nits, "nits", Luminance, 1.0 )
+
     /**
      * @brief `PROPERTY( Units = … )` 의 단위입니다 — 프로퍼티 메타데이터가 글이 아니라 이 값으로 든다(`PropertyMetadata::_unit`). None 은 단위 없음입니다.
-     * @details 예전에는 검증한 철자를 커스텀 메타 글로 실어 인스펙터가 `== "rad"` 로 다시 풀었다. 열거자 순서는 아래 표(`kArrReflectUnit`)의 순서다.
+     * @details 예전에는 검증한 철자를 커스텀 메타 글로 실어 인스펙터가 `== "rad"` 로 다시 풀었다. None 다음부터 `SW_REFLECT_UNIT_LIST` 의 순서다.
      */
     enum class ReflectUnitKind : uint8
     {
         None,
-        Millimeter,
-        Centimeter,
-        Meter,
-        Kilometer,
-        Degree,
-        Radian,
-        Nanosecond,
-        Microsecond,
-        Millisecond,
-        Second,
-        Minute,
-        Hour,
-        Percent,
-        Ratio,
-        MeterPerSecond,
-        KilometerPerHour,
-        DegreePerSecond,
-        RadianPerSecond,
-        MeterPerSecondSquared,
-        Hertz,
-        FramesPerSecond,
-        Gram,
-        Kilogram,
-        Newton,
-        NewtonMeter,
-        NewtonSecond,
-        Kelvin,
-        Nits,
+#define SW_REFLECT_UNIT_KIND( kind, name, dimension, toBase ) kind,
+        SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_KIND )
+#undef SW_REFLECT_UNIT_KIND
     };
 
     /** @brief 단위 하나 — 종류 · 철자 · 차원 · 기준 단위로의 배율(값 × 배율 = 기준 단위 값). */
@@ -113,52 +123,12 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다.
-     * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
-     *          기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다.
-     */
+    /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( kind )` 가 `kind - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
-        {           ReflectUnitKind::Millimeter,      "mm",       ReflectUnitDimension::Length,                   0.001},
-        {           ReflectUnitKind::Centimeter,      "cm",       ReflectUnitDimension::Length,                    0.01},
-        {                ReflectUnitKind::Meter,       "m",       ReflectUnitDimension::Length,                     1.0},
-        {            ReflectUnitKind::Kilometer,      "km",       ReflectUnitDimension::Length,                  1000.0},
-        {               ReflectUnitKind::Degree,     "deg",        ReflectUnitDimension::Angle, MathUtil::kPi64 / 180.0},
-        {               ReflectUnitKind::Radian,     "rad",        ReflectUnitDimension::Angle,                     1.0},
-        {           ReflectUnitKind::Nanosecond,      "ns",         ReflectUnitDimension::Time,                    1e-9},
-        {          ReflectUnitKind::Microsecond,      "us",         ReflectUnitDimension::Time,                    1e-6},
-        {          ReflectUnitKind::Millisecond,      "ms",         ReflectUnitDimension::Time,                   0.001},
-        {               ReflectUnitKind::Second,       "s",         ReflectUnitDimension::Time,                     1.0},
-        {               ReflectUnitKind::Minute,     "min",         ReflectUnitDimension::Time,                    60.0},
-        {                 ReflectUnitKind::Hour,       "h",         ReflectUnitDimension::Time,                  3600.0},
-        {              ReflectUnitKind::Percent, "percent",        ReflectUnitDimension::Ratio,                    0.01},
-        {                ReflectUnitKind::Ratio,   "ratio",        ReflectUnitDimension::Ratio,                     1.0},
-        {       ReflectUnitKind::MeterPerSecond,     "m/s",        ReflectUnitDimension::Speed,                     1.0},
-        {     ReflectUnitKind::KilometerPerHour,    "km/h",        ReflectUnitDimension::Speed, 0.277777777777777777778},
-        {      ReflectUnitKind::DegreePerSecond,   "deg/s", ReflectUnitDimension::AngularSpeed, MathUtil::kPi64 / 180.0},
-        {      ReflectUnitKind::RadianPerSecond,   "rad/s", ReflectUnitDimension::AngularSpeed,                     1.0},
-        {ReflectUnitKind::MeterPerSecondSquared,    "m/s2", ReflectUnitDimension::Acceleration,                     1.0},
-        {                ReflectUnitKind::Hertz,      "Hz",    ReflectUnitDimension::Frequency,                     1.0},
-        {      ReflectUnitKind::FramesPerSecond,     "fps",    ReflectUnitDimension::Frequency,                     1.0},
-        {                 ReflectUnitKind::Gram,       "g",         ReflectUnitDimension::Mass,                   0.001},
-        {             ReflectUnitKind::Kilogram,      "kg",         ReflectUnitDimension::Mass,                     1.0},
-        {               ReflectUnitKind::Newton,       "N",        ReflectUnitDimension::Force,                     1.0},
-        {          ReflectUnitKind::NewtonMeter,     "N*m",       ReflectUnitDimension::Torque,                     1.0},
-        {         ReflectUnitKind::NewtonSecond,     "N*s",      ReflectUnitDimension::Impulse,                     1.0},
-        {               ReflectUnitKind::Kelvin,       "K",  ReflectUnitDimension::Temperature,                     1.0},
-        {                 ReflectUnitKind::Nits,    "nits",    ReflectUnitDimension::Luminance,                     1.0},
+#define SW_REFLECT_UNIT_ROW( kind, name, dimension, toBase ) { ReflectUnitKind::kind, name, ReflectUnitDimension::dimension, toBase },
+        SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_ROW )
+#undef SW_REFLECT_UNIT_ROW
     };
-
-    constexpr bool isReflectUnitTableOrdered() noexcept
-    {
-        for ( size_t index = 0; index < SW_COUNT_OF( kArrReflectUnit ); ++index )
-        {
-            if ( static_cast<size_t>( kArrReflectUnit[index]._kind ) != index + 1 )
-                return false;
-        }
-        return true;
-    }
-    static_assert( isReflectUnitTableOrdered(), "kArrReflectUnit must list ReflectUnitKind in enum order (findUnit( kind ) indexes it)" );
 
     constexpr ReflectUnitKind ReflectUnit::getKindOf( const string_view name ) noexcept
     {
@@ -202,12 +172,7 @@ namespace sw
 
     inline const ReflectUnit* ReflectUnit::findUnit( const string_view name ) noexcept
     {
-        for ( const ReflectUnit& unit : kArrReflectUnit )
-        {
-            if ( name == unit._pName )
-                return &unit;
-        }
-        return nullptr;
+        return findUnit( getKindOf( name ) );
     }
 
     inline string ReflectUnit::makeUnitList()
