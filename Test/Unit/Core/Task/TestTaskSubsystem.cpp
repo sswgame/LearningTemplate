@@ -107,15 +107,26 @@ namespace
         }
     };
 
-    /** @brief 부를 때마다 정해진 만큼 가는 가짜 시계입니다. 호출 스레드 하나만 부르므로 잠금이 필요 없다. */
-    int64 gFakeClockNanos     = 0;
-    int64 gFakeClockStepNanos = 1;
-
-    sw::MonotonicNanoseconds readFakeClock() noexcept
+    /** @brief 부를 때마다 정해진 만큼 가는 가짜 시계입니다. 호출 스레드 하나만 부르므로 잠금이 필요 없다(`ManualClock` 은 손으로 밀어야 해 비용 재기 루프 안에서 갈 수 없다). */
+    class SteppingClock final : public sw::IClock
     {
-        gFakeClockNanos += gFakeClockStepNanos;
-        return sw::MonotonicNanoseconds{ gFakeClockNanos };
-    }
+    public:
+        explicit SteppingClock( int64 stepNanos )
+            : _stepNanos{ stepNanos }
+            , _nowNanos{ 0 }
+        {
+        }
+
+        sw::MonotonicNanoseconds now() const noexcept override
+        {
+            _nowNanos += _stepNanos;
+            return sw::MonotonicNanoseconds{ _nowNanos };
+        }
+
+    private:
+        int64         _stepNanos;
+        mutable int64 _nowNanos;
+    };
 
     /** @brief 프로파일 훅으로 열린 구간 종류의 표지입니다(비트 = `TaskProfileZoneKind`) — 훅은 함수 포인터라 캡처가 없어 파일 정적 칸으로 받는다. */
     sw::atomic<uint32> s_startedZoneKindMask{ 0 };
@@ -1922,9 +1933,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
 
     CostCallRecorder  recorder;
     CostCallRecorder* pRecorder = &recorder;
-    gFakeClockNanos             = 0;
-    gFakeClockStepNanos         = 1;
-    sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost( &readFakeClock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
+    const SteppingClock clock{ 1 };
+    sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost( &clock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
         pRecorder->record( start, end );
     } ) );
@@ -1943,9 +1953,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
 
     CostCallRecorder  recorder;
     CostCallRecorder* pRecorder = &recorder;
-    gFakeClockNanos             = 0;
-    gFakeClockStepNanos         = 5000;
-    sw::TaskSubsystem::parallelFor( &manager, 4000, sw::ParallelSchedule::byCost( &readFakeClock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
+    const SteppingClock clock{ 5000 };
+    sw::TaskSubsystem::parallelFor( &manager, 4000, sw::ParallelSchedule::byCost( &clock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
         pRecorder->record( start, end );
     } ) );

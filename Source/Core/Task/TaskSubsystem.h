@@ -30,6 +30,7 @@ namespace sw
     struct TaskNode;
 
     class Deadline;
+    class IClock;
     class TaskNodePool;
 
     /**
@@ -41,9 +42,6 @@ namespace sw
      */
     struct SW_API ParallelSchedule
     {
-        /** @brief 지금 시각을 돌려주는 시계입니다. 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). 청크마다 한 번(로그 번)만 불려 함수 포인터로 충분하다. */
-        using NanosecondClock = MonotonicNanoseconds ( * )() noexcept;
-
         /** @brief 나눌지 정하는 기준입니다. */
         enum class Split : uint8
         {
@@ -51,14 +49,14 @@ namespace sw
             ByCost,     ///< 앞 항목을 직접 돌며 잰 비용으로 정한다
         };
 
-        Split           _split;
-        uint32          _serialThreshold; ///< `BelowCount` 의 경계
-        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::now`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다(시각 형식 헤더만 본다)
+        Split         _split;
+        uint32        _serialThreshold; ///< `BelowCount` 의 경계
+        const IClock* _pClock;          ///< `ByCost` 의 시계(빌려 쓴다). nullptr 은 운영 시계(`SystemMonotonicClock::get`)이고, .cpp 에서 고른다. 시계를 받는 다른 객체와 같은 계약이라 테스트는 제 IClock 을 넣는다
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }
         /** @brief 잰 비용으로 나눌지 정합니다. 제품은 인자 없이(단조 시계), 테스트는 가짜 시계를 넣습니다. */
-        static constexpr ParallelSchedule byCost( NanosecondClock pClock = nullptr ) { return ParallelSchedule{ Split::ByCost, 0, pClock }; }
+        static constexpr ParallelSchedule byCost( const IClock* pClock = nullptr ) { return ParallelSchedule{ Split::ByCost, 0, pClock }; }
     };
 
     /**
@@ -601,7 +599,7 @@ namespace sw
         /** @brief `ParallelSchedule::serialBelow` 의 몸입니다. 일이 @p serialThreshold 보다 적거나 워커가 없으면 이 스레드가 한 번에 돈다. */
         void runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
         /** @brief `ParallelSchedule::byCost` 의 몸입니다. 앞 항목을 직접 돌며 @p pClock 으로 잰 비용으로 나눌지 정한다. */
-        void runByCost( uint32 count, const ParallelBlockDelegate& body, ParallelSchedule::NanosecondClock pClock );
+        void runByCost( uint32 count, const ParallelBlockDelegate& body, const IClock& clock );
         /** @brief [start, end) 를 워커와 나눠 돌고 합류까지 기다립니다(`parallelFor` 의 병렬 부분). 워커가 있어야 합니다. */
         void runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body );
         /** @brief 청크 사이에 High 큐를 비웁니다. 그룹을 실행하는 동안에도 렌더 패스 기록이 줄을 서지 않게 하기 위해서입니다. */

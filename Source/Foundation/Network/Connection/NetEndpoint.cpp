@@ -642,7 +642,7 @@ namespace sw
                 if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
                     return; // 주소를 바꿔 가며 채운 표다 — 새 주소는 세지 않는다(그 대신 정상 주소를 막지 않는다)
             }
-            found = _mapAuthFailureBucket.emplace( limitKey, TokenBucket<MonotonicNanoseconds>{} ).first;
+            found = _mapAuthFailureBucket.emplace( limitKey, TokenBucket{} ).first;
             found->second.initialize( NetEndpointInternal::kAuthFailureBurst, NetEndpointInternal::kAuthFailureRefillInterval, now );
         }
         (void)found->second.tryConsume( now ); // 다 썼으면 그대로 0 이다

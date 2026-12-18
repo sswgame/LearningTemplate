@@ -747,9 +747,14 @@ namespace sw
             return;
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : &MonotonicClock::now );
+        {
+            const IClock& clock = schedule._pClock != nullptr ? *schedule._pClock : static_cast<const IClock&>( SystemMonotonicClock::get() );
+            pTasks->runByCost( count, body, clock );
+        }
         else
+        {
             pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
+        }
     }
 
     void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
@@ -768,7 +773,7 @@ namespace sw
         runParallelRange( 0, count, body );
     }
 
-    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ParallelSchedule::NanosecondClock pClock )
+    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, const IClock& clock )
     {
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {
@@ -786,7 +791,7 @@ namespace sw
         uint32 done = 0;
         {
             const ParallelTaskScope    bodyScope{ t_threadState._runningPriority };
-            const MonotonicNanoseconds start = pClock();
+            const MonotonicNanoseconds start = clock.now();
             uint32                     chunk = 1;
             while ( true )
             {
@@ -795,7 +800,7 @@ namespace sw
                 done = end;
                 if ( done == count )
                     return;
-                const Duration elapsed = pClock() - start;
+                const Duration elapsed = clock.now() - start;
                 if ( elapsed >= kCostProbe )
                 {
                     const Duration estimateRest = elapsed * static_cast<int64>( count - done ) / static_cast<int64>( done );
