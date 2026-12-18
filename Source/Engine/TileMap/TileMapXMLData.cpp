@@ -49,7 +49,7 @@ namespace sw
             {
                 if ( isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
                     return false;
-                size_t textLayerCount{ 0 };
+                size_t textLayerCount{ 0 }; // 상수식이라 VectorUtil(std::invoke, C++20 부터 constexpr)을 쓰지 못한다
                 for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
                     if ( info._pXMLAttribute == nullptr )
@@ -65,12 +65,8 @@ namespace sw
             /** @brief 레이어 표가 `<t>` 속성으로 쓰는 이름인지입니다(표 하나가 정본이라 이름을 따로 적지 않는다). */
             static bool isFlagLayerAttribute( const utf8* pName )
             {
-                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
-                {
-                    if ( XMLNode::isSameName( pName, info._pXMLAttribute ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( kArrTileFlagLayerInfo, [pName]( const TileFlagLayerInfo& info )
+                { return XMLNode::isSameName( pName, info._pXMLAttribute ); } );
             }
 
             /** @brief `<t>` 하나에서 레이어 값을 읽습니다. 본문 레이어는 "0" 으로 시작하면 0 이고, 없으면 레이어 표의 기본값입니다. 깨진 숫자는 false 입니다. */

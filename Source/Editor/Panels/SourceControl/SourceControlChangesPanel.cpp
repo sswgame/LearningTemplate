@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
@@ -41,12 +42,7 @@ namespace sw::editor
 
         static const SourceControlChange* findChange( string_view path )
         {
-            for ( const SourceControlChange& change : EditorSourceControlSubsystem::getInEditorScope().getChanges() )
-            {
-                if ( change._path == path )
-                    return &change;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&SourceControlChange::_path>( EditorSourceControlSubsystem::getInEditorScope().getChanges(), path );
         }
 
     public:
