@@ -15,7 +15,6 @@
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -27,11 +26,10 @@ namespace sw::editor
     {
         struct DebugDrawVisualizerInternal
         {
-            /** @brief 선분을 펼치는 재사용 버퍼들입니다(에디터 UI 는 게임 스레드 하나). 에디터 범위의 상태 저장소가 소유한다. */
+            /** @brief 선분을 펼치는 재사용 버퍼입니다(에디터 UI 는 게임 스레드 하나). 에디터 범위의 상태 저장소가 소유한다. */
             struct Scratch
             {
-                vector<DebugLine>          _listLine;
-                vector<EditorWorldSegment> _listSegment;
+                vector<DebugLine> _listLine;
             };
 
             /**
@@ -44,15 +42,16 @@ namespace sw::editor
                 if ( args._pDebugDrawQueue == nullptr )
                     return;
 
+                // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
                 Scratch& scratch = getEditorState<Scratch>();
-                scratch._listSegment.clear();
-                EditorWorldSegment::appendDebugDraw( *args._pDebugDrawQueue, args._cameraDimension, scratch._listLine, scratch._listSegment );
-                for ( const EditorWorldSegment& segment : scratch._listSegment )
+                scratch._listLine.clear();
+                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, scratch._listLine );
+                for ( const DebugLine& debugLine : scratch._listLine )
                 {
                     EditorVisualizerLine line{};
-                    line._from     = segment._from;
-                    line._to       = segment._to;
-                    line._color    = segment._color;
+                    line._from     = debugLine._from;
+                    line._to       = debugLine._to;
+                    line._color    = debugLine._color;
                     line._statSlot = EditorVisualizerStatSlot::DebugDraw;
                     outDrawList.addLine( line );
                 }

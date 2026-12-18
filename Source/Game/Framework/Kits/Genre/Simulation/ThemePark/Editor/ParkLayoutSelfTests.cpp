@@ -6,6 +6,7 @@
 
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
 
@@ -34,9 +35,9 @@ namespace sw::editor
                 if ( preview.isMissing() )
                     return test::TestStep::Done;
                 context.expect( preview.isLoaded() && preview.getRides().empty() == false, "rides.xml did not load through the ThemePark kit" );
-                vector<EditorWorldSegment> listSegment;
-                preview.appendSegments( listSegment );
-                context.expect( listSegment.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );
+                vector<EditorVisualizerLine> listLine;
+                preview.appendSegments( listLine );
+                context.expect( listLine.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );
                 return test::TestStep::Done;
             }
         };

@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
@@ -26,7 +27,7 @@ namespace sw::editor
             /** @brief 줄 입구 기둥의 높이(m)입니다. */
             static constexpr float32 kEntranceHeight = 1.5f;
 
-            static void appendBox( vector<EditorWorldSegment>& outListSegment, const float3& center, const float3& size, const float4& color )
+            static void appendBox( vector<EditorVisualizerLine>& outListLine, const float3& center, const float3& size, const float4& color )
             {
                 const float32 halfX        = size._x * 0.5f;
                 const float32 halfZ        = size._z * 0.5f;
@@ -41,9 +42,9 @@ namespace sw::editor
                 {
                     const float3& from = arrCorner[index];
                     const float3& to   = arrCorner[( index + 1 ) % 4];
-                    outListSegment.push_back( EditorWorldSegment{ from, to, color } );
-                    outListSegment.push_back( EditorWorldSegment{ from + up, to + up, color } );
-                    outListSegment.push_back( EditorWorldSegment{ from, from + up, color } );
+                    outListLine.push_back( EditorVisualizerLine{ from, to, color } );
+                    outListLine.push_back( EditorVisualizerLine{ from + up, to + up, color } );
+                    outListLine.push_back( EditorVisualizerLine{ from, from + up, color } );
                 }
             }
 
@@ -314,33 +315,33 @@ namespace sw::editor
         return nearest;
     }
 
-    void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, vector<EditorWorldSegment>& outListSegment ) const
+    void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, vector<EditorVisualizerLine>& outListLine ) const
     {
         for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
         {
             const ParkRidePreview& ride      = _listRide[rideIndex];
             const bool             bSelected = _selectedRide.isSelected( static_cast<int32>( rideIndex ) );
             const float4&          rideColor = bSelected ? colors._selected : ride._color;
-            ParkLayoutViewModelInternal::appendBox( outListSegment, ride._position, ride._size, rideColor );
+            ParkLayoutViewModelInternal::appendBox( outListLine, ride._position, ride._size, rideColor );
             if ( ride._bCoaster == false )
             {
                 const float3 entranceTop = ride._entrance + float3{ 0.0f, ParkLayoutViewModelInternal::kEntranceHeight, 0.0f };
-                outListSegment.push_back( EditorWorldSegment{ ride._entrance, entranceTop, rideColor } );
+                outListLine.push_back( EditorVisualizerLine{ ride._entrance, entranceTop, rideColor } );
             }
             const float4& trackColor = bSelected ? colors._selected : colors._track;
             for ( size_t pointIndex = 1; pointIndex < ride._listTrackPoint.size(); ++pointIndex )
             {
-                outListSegment.push_back( EditorWorldSegment{ ride._listTrackPoint[pointIndex - 1], ride._listTrackPoint[pointIndex], trackColor } );
+                outListLine.push_back( EditorVisualizerLine{ ride._listTrackPoint[pointIndex - 1], ride._listTrackPoint[pointIndex], trackColor } );
             }
         }
         const float3 gateTop = _gatePosition + float3{ 0.0f, ParkLayoutViewModelInternal::kGateHeight, 0.0f };
-        outListSegment.push_back( EditorWorldSegment{ _gatePosition, gateTop, colors._gate } );
-        outListSegment.push_back( EditorWorldSegment{
+        outListLine.push_back( EditorVisualizerLine{ _gatePosition, gateTop, colors._gate } );
+        outListLine.push_back( EditorVisualizerLine{
             gateTop + float3{-1.0f, 0.0f, 0.0f},
             gateTop + float3{ 1.0f, 0.0f, 0.0f},
             colors._gate
         } );
-        outListSegment.push_back( EditorWorldSegment{
+        outListLine.push_back( EditorVisualizerLine{
             gateTop + float3{0.0f, 0.0f, -1.0f},
             gateTop + float3{0.0f, 0.0f,  1.0f},
             colors._gate

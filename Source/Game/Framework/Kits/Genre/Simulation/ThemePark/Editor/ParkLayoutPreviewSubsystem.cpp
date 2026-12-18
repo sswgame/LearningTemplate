@@ -110,13 +110,13 @@ namespace sw::editor
         return bReread;
     }
 
-    void ParkLayoutPreviewSubsystem::appendSegments( vector<EditorWorldSegment>& outListSegment ) const
+    void ParkLayoutPreviewSubsystem::appendSegments( vector<EditorVisualizerLine>& outListLine ) const
     {
         ParkLayoutColors colors{};
         colors._gate     = SW_THEME_COLOR( "Viewport", "ParkGate" ).toFloat4();
         colors._track    = SW_THEME_COLOR( "Viewport", "ParkTrack" ).toFloat4();
         colors._selected = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
-        _model.appendSegments( colors, outListSegment );
+        _model.appendSegments( colors, outListLine );
     }
 
     SW_EDITOR_SUBSYSTEM( ParkLayoutPreviewSubsystem, 9300 );

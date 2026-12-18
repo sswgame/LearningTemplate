@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutViewModel.h"
 
@@ -282,7 +283,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, SegmentsUseTheSelectedColorAndMarkEntranc
     colors._gate     = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
     colors._selected = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
 
-    vector<EditorWorldSegment> listSegment;
+    vector<EditorVisualizerLine> listSegment;
     model.appendSegments( colors, listSegment );
     SW_REQUIRE_EQUAL( size_t{ 12 + 1 + 3 }, listSegment.size() ); // 상자 12, 줄 입구 1, 정문 3
     SW_EXPECT_EQUAL( 1.0f, listSegment[0]._color._y );            // 고르지 않은 놀이기구는 자기 색(흰색)이다
