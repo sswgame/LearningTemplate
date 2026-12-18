@@ -344,7 +344,7 @@ namespace sw::editor
         Component*                     pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
         if ( pComp == nullptr )
             return nullptr;
-        // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentTo`).
+        // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentForReflection`).
         ComponentStableKey::assignFreshLocalID( pComp );
         pComp->onPostLoad();
         commitModify( transaction, pObject, beforeSnapshot, "Add Component" );

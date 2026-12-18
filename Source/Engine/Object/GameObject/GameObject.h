@@ -269,25 +269,6 @@ namespace sw
             return addComponentWithLocalID<T>( true, std::forward<Args>( args )... );
         }
 
-        /**
-         * @brief @p pOwner 에 T 를 기본 생성해 붙입니다(`addComponent<T>()`). @p pOwner 가 nullptr 이면 nullptr 를 반환합니다.
-         * @details 리플렉션 테이블의 생성 함수 슬롯(`TypeInfo::_addComponent`)이 이 함수의 주소를 가진다. 코드젠이 컴포넌트 타입마다 적는다.
-         */
-        template <typename T>
-        static Component* addComponentTo( GameObject* pOwner )
-        {
-            if ( pOwner == nullptr )
-                return nullptr;
-            // 이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다 — 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
-            return pOwner->addComponentWithLocalID<T>( false );
-        }
-        /** @brief 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 연결 함수입니다. 코드젠만 씁니다. */
-        template <typename T>
-        static void* addComponentForReflection( void* pOwner )
-        {
-            return addComponentTo<T>( static_cast<GameObject*>( pOwner ) );
-        }
-
         /** @brief 소유한 Component 개수입니다. 삭제 예정(pending-destroy)은 제외합니다. */
         size_t getComponentCount() const;
 
@@ -533,7 +514,7 @@ namespace sw
          * @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서 슬롯 하나를, 풀을 만들 수 없으면 힙에서 `typeSize` 바이트를 잡습니다. 실패하면 빈 슬롯을 반환합니다.
          * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 슬롯을 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
          *          `onEndPlay` · `onUnregister` · `onDestroy` 에서 붙인 컴포넌트는 이미 비운 목록에 남아 파괴되지 않고, 버킷에 해제된 소유자를 가리킨 채
-         *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentTo`)가 생성 전에
+         *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentForReflection`)가 생성 전에
          *          이 함수를 지나므로 여기 하나에서 막는다. 풀과 힙 모두 @p alignment(`alignof( T )`)를 지킨다.
          */
         ComponentStorage allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
@@ -548,11 +529,24 @@ namespace sw
         void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval );
         /**
          * @brief `addComponent` 의 본체입니다. @p bFreezeLocalID 면 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는다(게임 코드가 붙인 컴포넌트, 세이브가 그 id 로 가리킨다).
-         * @details 이름으로 만드는 길(`addComponentTo`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
+         * @details 이름으로 만드는 길(`addComponentForReflection`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
          *          적지 않아도 같은 규칙이라 그 순간의 값은 같다.
          */
         template <typename T, typename... Args>
         T* addComponentWithLocalID( bool bFreezeLocalID, Args&&... args );
+        /**
+         * @brief @p pOwner(`GameObject*`)에 T 를 기본 생성해 붙이고 그 `Component*` 를 돌려줍니다. @p pOwner 가 nullptr 이면 nullptr 입니다.
+         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 등록기(`generated::Registrar`, `REFLECT_BODY()` 의 friend)만 부른다.
+         *          게임 코드는 `addComponent<T>`, 이름으로 붙이는 쪽은 `GameObjectManager::addComponentByName` 을 쓴다(언리얼 `UClass` 의 생성 칸도 엔진만 부른다).
+         *          이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다. 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
+         */
+        template <typename T>
+        static void* addComponentForReflection( void* pOwner )
+        {
+            if ( pOwner == nullptr )
+                return nullptr;
+            return static_cast<Component*>( static_cast<GameObject*>( pOwner )->addComponentWithLocalID<T>( false ) );
+        }
         /** @brief 막 붙인 @p pComp 의 지역 id 를 적습니다(`ComponentStableKey::freezeLocalID`). */
         static void freezeAddedLocalID( Component* pComp );
         /**

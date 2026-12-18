@@ -104,7 +104,7 @@ namespace sw
             Component::onBeginPlay();
             (void)registerSubTick( TickGroup::DuringPhysics, _followSubTickID );
             if ( _pLeader != nullptr )
-                (void)addSubTickPrerequisite( _followSubTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
+                (void)addTickPrerequisite( _followSubTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
         }
 
         void onSubTick( uint32 subTickID, TickContext& context ) override
@@ -288,7 +288,7 @@ namespace sw
         static constexpr const utf8* kSpawnedName = "SpawnedDuringTeardown";
 
         uint32* _pSpawnCount{ nullptr };
-        uint32  _chainLength{ 0 }; ///< 0 보다 크면 만든 오브젝트에도 이 컴포넌트를 하나 줄인 길이로 붙인다(해체가 해체를 낳는 사슬)
+        uint32  _chainLength{ 0 };       ///< 0 보다 크면 만든 오브젝트에도 이 컴포넌트를 하나 줄인 길이로 붙인다(해체가 해체를 낳는 사슬)
         bool    _bReuseOwnerID{ false }; ///< 주인의 id 로 다시 만든다(되돌리기 · 플레이 종료 복원이 같은 id 로 다시 짓는 모양)
 
         void onDestroy() override

@@ -54,7 +54,7 @@ namespace sw
      * @enum TickPhase
      * @brief 같은 TickGroup 안의 세부 실행 단계입니다. 단계는 64 간격이고, 서브틱 우선순위(0..`kMaxTickPriority`)는 한 단계 안에서의 순서입니다.
      * @details 한 오브젝트 안의 컴포넌트 틱 순서를 정하는 수단이다(UE 의 컴포넌트 틱 순서 · Unity 의 Script Execution Order 자리). 같은 프레임, 같은 그룹 안에서 (단계, 우선순위) 순으로 돈다.
-     *          오브젝트 사이 순서는 그룹(`TickGroup`)이나 서브틱 선행 조건(`addSubTickPrerequisite`)으로 정한다.
+     *          오브젝트 사이 순서는 그룹(`TickGroup`)이나 틱 선행 조건(`addTickPrerequisite`)으로 정한다.
      *          예: 래그돌 합성이 애니메이션 평가 뒤에 와야 하는 컴포넌트는 `registerSubTick( TickGroup::PrePhysics, id, TickPhase::Late )` 로 등록한다.
      */
     enum class TickPhase : uint8
@@ -104,7 +104,7 @@ namespace sw
 {
     /**
      * @enum TickPrerequisiteKind
-     * @brief 틱 선행 조건이 무엇을 기다리는지입니다(`Component::addTickPrerequisite` · `addSubTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
+     * @brief 틱 선행 조건이 무엇을 기다리는지입니다(`Component::addTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
      * @details 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용해야 보인다. 그래서 선행이 쓴 자리를 읽는 간선은 레벨 장벽(그 앞에서 적용)이
      *          있어야 하고, 순서만 필요한 간선(선행이 고친 자기 멤버를 직접 읽거나 그냥 뒤에 돌면 되는 규칙 틱)은 태스크 간선(`TaskHandle::runAfter`)으로
      *          충분하다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다. 언리얼은 쓰기가 즉시라 이 구분이 없다(틱 함수 간선 하나). 여기서는 대기 칸 때문에 고른다.
@@ -383,6 +383,8 @@ namespace sw
          * @details `kTickInterval = kFixedStepTickInterval` 은 같은 값의 별칭처럼 보여도 그 형식의 주기 설정이다. 걸음 수 셈(`TickTurn::countIntervals`)도 형식의 `kTickInterval` 로 한다.
          */
         static constexpr Duration kFixedStepTickInterval = Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds );
+        /** @brief 주 틱(`onTick`)의 틱 id 입니다. 서브틱 id 는 1 부터다(`registerSubTick` 이 0 을 거절한다). 선행 조건 · 핸들이 주 틱과 서브틱을 이 id 하나로 가른다. */
+        static constexpr uint32 kMainTickID = 0;
 
         /** @brief 기본 컴포넌트를 만듭니다. */
         Component();
@@ -462,35 +464,22 @@ namespace sw
 
         // 선행 조건 걸기는 공개다 — 무엇이 무엇 뒤에 도는지는 게임 코드가 정한다(언리얼 `AddTickPrerequisiteComponent` 도 공개). 실패는 버리지 않는다(`[[nodiscard]]`).
         /**
-         * @brief 서브틱에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
+         * @brief 틱 @p tickID(`kMainTickID` 면 주 틱 `onTick`, 아니면 서브틱)에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
          * @param kind 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
-         * @details 선행 조건이 뒤쪽 그룹에 있으면 이 서브틱이 그 그룹으로 옮겨 가서 돈다(언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다.
-         *          선행 조건이 있는 서브틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
-         *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 서브틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
-         *          소유자 없이 만든 핸들(`_objectID` 0)은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
+         * @details 주 틱과 서브틱은 id 하나로 가른다(언리얼도 `FTickFunction` 마다 `AddPrerequisite` 하나다). 선행 조건이 뒤쪽 그룹에 있으면 이 틱이 그 그룹으로 옮겨 가서 돈다
+         *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
+         *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
+         *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
+         *          등록하지 않은 서브틱과 소유자 없이 만든 핸들(`_objectID` 0)은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        [[nodiscard]] bool addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
-        {
-            return subTickID != 0 && addPrerequisite( subTickID, prerequisiteHandle, kind );
-        }
-        /** @brief 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
-        [[nodiscard]] bool removeSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
-        {
-            return subTickID != 0 && removePrerequisite( subTickID, prerequisiteHandle );
-        }
+        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( tickID, prerequisiteHandle, kind ); }
+        /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
+        [[nodiscard]] bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
         /**
-         * @brief 주 틱(`onTick`)에 선행 조건을 추가합니다(언리얼 `AddTickPrerequisiteComponent`). 규칙은 `addSubTickPrerequisite` 와 같습니다.
-         * @details 선행이 뒤쪽 그룹에 있으면 주 틱이 그 그룹으로 옮겨 가서 돌고, 선행 조건을 가진 주 틱은 일괄 파도 대신 스테이지에서 돈다.
-         *          선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
-         */
-        [[nodiscard]] bool addTickPrerequisite( const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( 0, prerequisiteHandle, kind ); }
-        /** @brief 주 틱의 선행 조건 하나를 제거합니다. 반환 규칙은 `removeSubTickPrerequisite` 와 같습니다. */
-        [[nodiscard]] bool removeTickPrerequisite( const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( 0, prerequisiteHandle ); }
-        /**
-         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite` · `addSubTickPrerequisite`)으로 등록할 때 씁니다.
+         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite`)으로 등록할 때 씁니다.
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
          */
-        SubTickHandle getTickHandle() const { return makeTickHandle( 0 ); }
+        SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
         /** @brief 서브틱의 활성 여부를 설정합니다. 틱 중이면 마스크(1~63)만 바로 바꾸고 목록의 값은 틱 직후로 미룹니다. */
         void setSubTickActive( uint32 subTickID, bool bActive );
         /** @brief 서브틱이 활성 상태이면 true 입니다(비트마스크로 O(1)). */
