@@ -44,4 +44,32 @@ namespace sw
         /** @brief 단색 둥근 모서리 브러시를 만듭니다(코드로 만드는 위젯과 테스트 화면용). */
         static UIBrush makeSolid( const float4& color, float32 cornerRadius = 0.0f );
     };
+
+    /**
+     * @struct ComboBoxPopupStyle
+     * @brief 콤보 상자가 펼치는 목록 팝업과 그 항목의 겉모습입니다(언리얼 `FComboBoxStyle` 의 메뉴 행 자리).
+     * @details 엔진 겉모습(`UIWidgetSkin::ComboBox`)이 시트에서 채우고, 위젯(`ComboBoxWidget`)이 만들어질 때 통째로 받아 필드로 든다.
+     */
+    REFLECT()
+    struct SW_API ComboBoxPopupStyle
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Popup Background" )
+        UIBrush _background{};
+        PROPERTY( DisplayName = "Popup Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
+        float4 _padding{};
+        PROPERTY( DisplayName = "Popup Shadow Color" )
+        float4 _shadowColor{};
+        PROPERTY( DisplayName = "Popup Shadow Offset", Meta = "Units=ui" )
+        float2 _shadowOffset{};
+        PROPERTY( DisplayName = "Popup Shadow Blur", Min = 0.0, Meta = "Units=ui" )
+        float32 _shadowBlur{ 0.0f };
+        PROPERTY( DisplayName = "Option Height", Min = 1.0, Meta = "Units=ui" )
+        float32 _optionHeight{ 1.0f };
+        PROPERTY( DisplayName = "Option Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
+        float4 _optionPadding{};
+        PROPERTY( DisplayName = "Option Corner Radius", Min = 0.0, Meta = "Units=ui" )
+        float32 _optionCornerRadius{ 0.0f };
+    };
 } // namespace sw

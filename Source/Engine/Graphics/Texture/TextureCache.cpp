@@ -62,13 +62,13 @@ namespace sw
     public:
         struct Item
         {
-            IRHIDevice*              _pDevice{ nullptr };
-            Texture2DRetiredResource _resource{};
+            IRHIDevice*        _pDevice{ nullptr };
+            RHIBindlessTexture _resource{};
         };
 
         TextureStreamingRetireList() = default;
 
-        void add( IRHIDevice* pDevice, const Texture2DRetiredResource& resource )
+        void add( IRHIDevice* pDevice, const RHIBindlessTexture& resource )
         {
             ScopedLock<mutex> lock{ _mutex };
             _listItem.push_back( Item{ pDevice, resource } );
@@ -802,7 +802,7 @@ namespace sw
         const bool bFinishThisFrame = FrameJobCompletion::current().shouldFinishThisFrame();
         uint32     upgradedCount    = 0;
         // 항목의 올리는 중 표시를 내리고 결과를 반영한다 — 마지막 참조가 그사이 놓였으면 표에서 지우고 잠금 밖에서 내린다(`reload` 와 같다).
-        const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const Texture2DRetiredResource& retired )
+        const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const RHIBindlessTexture& retired )
         {
             unique_ptr<Texture2D> pErased;
             {
@@ -847,8 +847,8 @@ namespace sw
                     continue;
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
-            Texture2DRetiredResource retired{};
-            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame ? AsyncWait::Block : AsyncWait::Poll, retired );
+            RHIBindlessTexture   retired{};
+            const AsyncLoadState status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame ? AsyncWait::Block : AsyncWait::Poll, retired );
             if ( status == AsyncLoadState::Pending )
             {
                 listStillPending.push_back( key );
@@ -940,7 +940,7 @@ namespace sw
                 if ( bReadFailed )
                     SW_LOG_ERROR_ID( "TextureCache.MipRangeReadFailed", "TextureCache: the top mips of '%#' could not be read - it keeps its lower mips", read._request._key.c_str() );
                 releaseRead( read );
-                completeUpgrade( read._request._key, false, Texture2DRetiredResource{} );
+                completeUpgrade( read._request._key, false, RHIBindlessTexture{} );
                 continue;
             }
             // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
@@ -962,7 +962,7 @@ namespace sw
                 break;
             }
             releaseRead( read ); // 실패했다(오류를 남겼다) — 아래쪽 밉 그대로 둔다
-            completeUpgrade( read._request._key, false, Texture2DRetiredResource{} );
+            completeUpgrade( read._request._key, false, RHIBindlessTexture{} );
         }
 
         // 3) 새로 읽는다 — 프레임당 상한은 시작하는 읽기 수다. 읽는 중 · 제출 대기 바이트의 합을 `_maxBytesInFlight` 아래로 묶는다(하나가 상한보다 크면 혼자일 때만 읽는다).
@@ -1073,7 +1073,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "TextureCache.MipRangeReadNotStarted", "TextureCache: the top-mip range of '%#' (%# bytes at %#) could not be read from '%#' - it keeps its lower mips",
                                  request._key.c_str(), rangeSize, rangeOffset, readPath.c_str() );
-                completeUpgrade( request._key, false, Texture2DRetiredResource{} );
+                completeUpgrade( request._key, false, RHIBindlessTexture{} );
                 continue;
             }
             ScopedLock<mutex> lock{ _impl->_streamingMutex };
@@ -1422,7 +1422,7 @@ namespace sw
         // 이전 프레임이 옛 텍스처를 읽고 있을 수 있다. 기다리지 않고 옛 텍스처를 해제 줄에 넘긴다(RHIAsyncUploads U13 — `waitIdle` 을 지웠다): 게임 스레드가
         // `releaseRetiredTextures` 로 `releaseHandle` 하면 이미 만든 패킷이 끝난 뒤에 돌아간다(스트리밍 교체와 같은 길). SRV 번호는 지켜 새 텍스처로 다시 묶는다 —
         // 번호의 디스크립터는 고리 칸마다 따로라 이전 프레임의 칸은 옛 텍스처를 가리킨 채 끝난다(R-6).
-        Texture2DRetiredResource retired{};
+        RHIBindlessTexture retired{};
         pTexture->detachRHIKeepingSRV( pDevice, retired ); // 새 렌더 타깃이 같은 SRV 번호를 받는다(R-6)
         const bool bReady = pTexture->createRenderTarget( pDevice, key, width, height, constant::render::kOffscreenColorFormat, pTexture->getRenderTargetColorSpace() );
         if ( bReady == false )
@@ -2076,7 +2076,7 @@ namespace sw
             // 새 텍스처는 새 인덱스를 받고, DX12 · Vulkan 은 그 뒤 펜스까지, DX11 · GL 은 기록 때 슬롯으로 풀었으니 그 패킷이 끝난 것으로 충분하다. 렌더 스레드만 비운다 — 등록은 병렬 기록 중에 할 수 없다.
             pDevice->flushRenderThread();
             // 옛 텍스처만 해제 줄로 보내고 SRV 번호는 지킨다 — 다시 읽은 텍스처가 같은 번호를 받아 머티리얼을 다시 묶지 않는다(R-6).
-            Texture2DRetiredResource retired{};
+            RHIBindlessTexture retired{};
             pTexture->detachRHIKeepingSRV( pDevice, retired );
             _impl->_retired.add( pDevice, retired );
             bReloaded = pTexture->loadFromImage( pDevice, key, image, TextureResidency::Full, _impl->_qualityMipDrop.load( std::memory_order_relaxed ) );

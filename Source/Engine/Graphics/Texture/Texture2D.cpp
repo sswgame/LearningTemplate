@@ -443,7 +443,7 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, Texture2DRetiredResource& outRetired )
+    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _upgrade._ticket.isValid() == false;
         if ( bNothingInFlight )
@@ -756,7 +756,7 @@ namespace sw
         return true;
     }
 
-    void Texture2D::detachRHIKeepingSRV( IRHIDevice* pDevice, Texture2DRetiredResource& outRetired )
+    void Texture2D::detachRHIKeepingSRV( IRHIDevice* pDevice, RHIBindlessTexture& outRetired )
     {
         // 위쪽 밉을 올리는 중이던 새 텍스처는 버린다(핫 리로드가 밉 전부를 다시 읽는다) — `releaseRHI` 와 같다.
         if ( _upgrade._handle != nullptr && pDevice != nullptr )

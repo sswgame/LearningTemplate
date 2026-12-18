@@ -178,7 +178,7 @@ namespace sw
         _def               = weapon;
         _shot              = ResolvedShot::resolve( projectile, weapon._listModifier, {} );
         _boundWeaponID     = _def._id;
-        _boundProjectileID = _shot._projectileID;
+        _boundProjectileID = _shot._id;
         return true;
     }
 
@@ -190,7 +190,7 @@ namespace sw
             return false;
         }
         _shot              = ResolvedShot::resolve( projectile, _def._listModifier, listAttachment );
-        _boundProjectileID = _shot._projectileID;
+        _boundProjectileID = _shot._id;
         return true;
     }
 
@@ -297,7 +297,7 @@ namespace sw
     {
         // 장전한 탄은 쓰는 쪽이 `loadProjectile` 로 먼저 맞춘다. 다른 무기 · 탄의 상태는 받지 않는다(탄 값이 들어맞지 않는다).
         // 정의가 아직 없으면(빈 id) 읽은 id 만 남는다. 되살린 주인이 그 id 로 `replaceDefinition` 을 부른다.
-        const bool bOtherWeapon = _def._id.empty() == false && ( _boundWeaponID != _def._id || _boundProjectileID != _shot._projectileID );
+        const bool bOtherWeapon = _def._id.empty() == false && ( _boundWeaponID != _def._id || _boundProjectileID != _shot._id );
         if ( bOtherWeapon )
             context.addError( "weapon state belongs to another weapon or projectile than the equipped one" );
     }

@@ -166,7 +166,7 @@ SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
     SW_REQUIRE_TRUE( state.equip( rifle, *catalog.find( hashed_string( "rifle_round" ) ), 0, WorldSeed::makeFixed( 1u ) ) );
     SW_EXPECT_LOG( "Weapon.LoadRefusedProjectile" );
     SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
-    SW_EXPECT_TRUE( state.getShot()._projectileID == hashed_string( "rifle_round" ) );
+    SW_EXPECT_TRUE( state.getShot()._id == hashed_string( "rifle_round" ) );
 
     WeaponDef broken = Util::makeRifle( "tag(Ammo.Rifle) &&" );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );

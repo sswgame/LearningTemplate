@@ -182,18 +182,19 @@ namespace sw
         skin._checkBox._labelGap = labelPadding._x;
 
         reader.read<Field::Padding>( reader.find( "ComboBoxWidget" ), skin._comboBox._padding );
-        reader.readBorderBrush( reader.find( "ComboBoxWidget", "popup" ), skin._comboBox._popup );
-        reader.read<Field::Padding>( reader.find( "ComboBoxWidget", "popup" ), skin._comboBox._popupPadding );
-        reader.read<Field::ShadowColor>( reader.find( "ComboBoxWidget", "popup" ), skin._comboBox._popupShadowColor );
-        reader.read<Field::ShadowOffset>( reader.find( "ComboBoxWidget", "popup" ), skin._comboBox._popupShadowOffset );
-        reader.read<Field::ShadowBlur>( reader.find( "ComboBoxWidget", "popup" ), skin._comboBox._popupShadowBlur );
+        ComboBoxPopupStyle& popup = skin._comboBox._popup;
+        reader.readBorderBrush( reader.find( "ComboBoxWidget", "popup" ), popup._background );
+        reader.read<Field::Padding>( reader.find( "ComboBoxWidget", "popup" ), popup._padding );
+        reader.read<Field::ShadowColor>( reader.find( "ComboBoxWidget", "popup" ), popup._shadowColor );
+        reader.read<Field::ShadowOffset>( reader.find( "ComboBoxWidget", "popup" ), popup._shadowOffset );
+        reader.read<Field::ShadowBlur>( reader.find( "ComboBoxWidget", "popup" ), popup._shadowBlur );
         float2 optionSize{};
         float4 optionCornerRadius{};
         reader.read<Field::Size>( reader.find( "ComboBoxWidget", "option" ), optionSize );
-        reader.read<Field::Padding>( reader.find( "ComboBoxWidget", "option" ), skin._comboBox._optionPadding );
+        reader.read<Field::Padding>( reader.find( "ComboBoxWidget", "option" ), popup._optionPadding );
         reader.read<Field::CornerRadius>( reader.find( "ComboBoxWidget", "option" ), optionCornerRadius );
-        skin._comboBox._optionHeight       = optionSize._y;
-        skin._comboBox._optionCornerRadius = optionCornerRadius._x;
+        popup._optionHeight       = optionSize._y;
+        popup._optionCornerRadius = optionCornerRadius._x;
         reader.readArrow( "ComboBoxWidget", skin._comboBox._arrow );
 
         reader.read<Field::Padding>( reader.find( "RotatorWidget" ), skin._rotator._padding );

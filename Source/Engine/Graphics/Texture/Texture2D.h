@@ -57,13 +57,6 @@ namespace sw
         Failed,          ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
         AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다(R-6)
     };
-
-    /** @brief 스트리밍이 위쪽 밉을 올리며 내놓은 옛 GPU 자원입니다(`Texture2D::upgradeResidency`). 그 SRV 를 읽는 패킷이 끝난 뒤 해제합니다. */
-    struct Texture2DRetiredResource
-    {
-        RHITextureHandle   _handle{ 0 };
-        RHITextureSRVIndex _srv{ kInvalidDescriptorIndex };
-    };
 } // namespace sw
 
 namespace sw
@@ -152,14 +145,14 @@ namespace sw
          *          SRV 번호는 그대로 새 텍스처로 다시 묶는다(R-6) — 머티리얼은 다시 받지 않는다.
          * @return `Ready` 면 바꿔 끼웠다. `Failed` 면 아래쪽 밉 그대로이고 새 텍스처는 지웠다(장치 교체로 낸 업로드가 사라진 경우 포함).
          */
-        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, Texture2DRetiredResource& outRetired );
+        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired );
         /** @brief 위쪽 밉 업로드를 제출했고 아직 `finishUpgradeResidency` 가 끝내지 않았으면 true 입니다. */
         bool hasUpgradeInFlight() const { return _upgrade._ticket.isValid(); }
         /**
          * @brief 옛 텍스처만 @p outRetired 로 떼고 SRV 번호는 지킵니다. 다음 업로드의 `finishUpload` 가 그 번호를 새 텍스처로 다시 묶는다(`rebindBindlessTexture`).
          * @details 렌더 타깃 크기 변경 · 핫 리로드가 쓴다 — 번호가 그대로라 그 번호를 쥔 머티리얼을 다시 묶지 않는다(감사 R-6). 번호는 그동안 옛 텍스처를 가리키고, 옛 텍스처는 해제 줄이 펜스 뒤에 지운다.
          */
-        void detachRHIKeepingSRV( IRHIDevice* pDevice, Texture2DRetiredResource& outRetired );
+        void detachRHIKeepingSRV( IRHIDevice* pDevice, RHIBindlessTexture& outRetired );
         /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
         void releaseRHIKeepingSRV( IRHIDevice* pDevice );
         /** @brief 품질 설정이 남긴 밉 사슬이 모두 GPU 에 있으면 true 입니다(스트리밍이 아직 위쪽 밉을 올리지 않았으면 false). */

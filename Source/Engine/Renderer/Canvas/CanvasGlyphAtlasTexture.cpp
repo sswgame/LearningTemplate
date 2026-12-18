@@ -182,7 +182,7 @@ namespace sw
 
     void CanvasGlyphAtlasTexture::retirePageTexture( AtlasPage& page )
     {
-        _listRetired.push_back( RetiredTexture{ page._texture, page._srv } );
+        _listRetired.push_back( RHIBindlessTexture{ page._texture, page._srv } );
         page._texture         = nullptr;
         page._srv             = kInvalidDescriptorIndex;
         page._registerTicket  = RHITransferTicket{};
@@ -196,11 +196,11 @@ namespace sw
         if ( pDevice != nullptr )
         {
             IRHIDevice& factory = *pDevice;
-            for ( const RetiredTexture& retired : _listRetired )
+            for ( const RHIBindlessTexture& retired : _listRetired )
             {
                 if ( retired._srv != kInvalidDescriptorIndex )
                     factory.unregisterBindlessTexture( retired._srv );
-                pDevice->releaseHandle( retired._texture );
+                pDevice->releaseHandle( retired._handle );
             }
         }
         _listRetired.clear(); // 디바이스가 없으면 핸들만 잊는다(release 와 같은 규칙)

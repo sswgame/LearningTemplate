@@ -406,7 +406,7 @@ namespace sw
         const AttachmentNames& names = attachmentNames();
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const RegisteredTexture* pRegistered = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
+            const RHIBindlessTexture* pRegistered = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
             if ( pRegistered != nullptr && pRegistered->_srv != kInvalidDescriptorIndex )
                 (void)context._pCmd->bindTextureParameter( role, pRegistered->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
@@ -732,13 +732,13 @@ namespace sw
         // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
         // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
         // 원본(SourceColor) 번호도 루트로 싣는다(binding.hlsli g_SwDrawSource). 쿠키 칸 · 이어 그린 후처리처럼 원본만 바뀌는 그리기가 PassCB 칸을 새로 잡지 않는다.
-        const hashed_string&     sourceName = attachmentNames().getEngineTexture( EngineTextureRole::SourceColor );
-        const RegisteredTexture* pSource    = context._resourceRegistry.findTexture( sourceName );
-        DrawRootConstants        root       = context._drawRoot;
-        root._shadowTileEntry               = constant::invalid_index::kUint32;
-        root._shadowTileFirstSlot           = 0u;
-        root._surfaceQuarterTurns           = surfaceQuarterTurns;
-        root._source                        = pSource != nullptr ? static_cast<uint32>( pSource->_srv ) : constant::invalid_index::kUint32;
+        const hashed_string&      sourceName = attachmentNames().getEngineTexture( EngineTextureRole::SourceColor );
+        const RHIBindlessTexture* pSource    = context._resourceRegistry.findTexture( sourceName );
+        DrawRootConstants         root       = context._drawRoot;
+        root._shadowTileEntry                = constant::invalid_index::kUint32;
+        root._shadowTileFirstSlot            = 0u;
+        root._surfaceQuarterTurns            = surfaceQuarterTurns;
+        root._source                         = pSource != nullptr ? static_cast<uint32>( pSource->_srv ) : constant::invalid_index::kUint32;
         context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다

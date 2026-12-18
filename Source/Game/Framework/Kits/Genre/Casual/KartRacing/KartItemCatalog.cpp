@@ -132,7 +132,7 @@ namespace sw
         vector<LootEntry> listEntry;
         for ( XMLNode entryNode = node.findChild( "Entry" ); entryNode; entryNode = entryNode.findNextSibling( "Entry" ) )
         {
-            auto [entry, bEntryRead] = XMLFields::readProperties<KartRankEntryDef>( entryNode, context );
+            auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemRowDef>( entryNode, context );
             if ( bEntryRead == false )
             {
                 bValid = false;

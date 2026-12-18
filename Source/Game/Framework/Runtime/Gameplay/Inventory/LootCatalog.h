@@ -26,6 +26,21 @@ namespace sw
     struct ItemDef;
 
     /**
+     * @brief 아이템 하나와 뽑기 가중치만 적는 줄의 스키마입니다(`<Entry item="green" weight="40"/>`, `XMLFields::readProperties`).
+     * @details 카트 순위 테이블(`KartItemCatalog`)과 파티 아이템 스폰(`PartyItemSpawner`)이 읽는다. 통화 · 개수 · 하위 테이블까지 적는 전리품 줄은 아래 `LootEntryRowDef` 다.
+     */
+    REFLECT()
+    struct SW_GAME_API WeightedItemRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "item", Required )
+        CatalogKey<ItemDef> _itemID{}; ///< 공통 `ItemCatalog` 의 아이템 id(다른 파일이라 읽는 쪽이 경기 · 무대를 열 때 본다)
+        PROPERTY( Min = 0.0 )
+        float32 _weight{ 1.0f };
+    };
+
+    /**
      * @brief `<Entry>` 와 `<Always>` 속성의 스키마입니다(`XMLFields::readProperties`). 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다.
      * @details 적지 않은 필드는 여기 초기값이고, 범위 밖 값은 로드 오류입니다(자르지 않는다). `max` 를 적지 않으면 `min` 과 같습니다(정해진 개수).
      *          `item` · `currency` · `table` 중 정확히 하나를 적는다. 통화는 아이템이 아니라 지갑(`Wallet`)으로 가고, `min` · `max` 가 금액이다(Lyra 도 통화를 아이템 정의 밖에 둔다).

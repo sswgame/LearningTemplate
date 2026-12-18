@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -180,7 +181,7 @@ namespace sw
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )
     {
-        auto [spawn, bSpawnRead] = XMLFields::readProperties<PartyItemSpawnEntry>( node, context );
+        auto [spawn, bSpawnRead] = XMLFields::readProperties<WeightedItemRowDef>( node, context );
         if ( bSpawnRead == false )
             return false; // 오류는 readProperties 가 남겼고, 그 줄만 빠진다
         if ( hasItem( spawn._itemID.key() ) )

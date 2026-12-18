@@ -8174,6 +8174,11 @@
     "PropScatterSection": "MeshSectionMaterial — 과분할 형식: 식생과 소품 흩뿌리기가 같은 (메시 구간 이름, 머티리얼) 줄을 따로 두었다(과분할 R2-16)",
     "RigMorphWeight": "RigNamedWeight — 모프 출력과 시퀀서 슬롯이 같은 (이름, 가중치) 줄을 쓴다(과분할 R2-19)",
     "FriendEntry": "SocialPresence — 친구 줄은 접속 상태 형식을 그대로 든다(과분할 R2-18)",
+    "KartRankEntryDef": "WeightedItemRowDef — 아이템 · 가중치 줄 스키마는 LootCatalog.h 하나다(과분할 R2-22)",
+    "PartyItemSpawnEntry": "WeightedItemRowDef — 아이템 · 가중치 줄 스키마는 LootCatalog.h 하나다(과분할 R2-22)",
+    "Texture2DRetiredResource": "RHIBindlessTexture — 텍스처 핸들과 그 bindless SRV 번호 한 벌은 RHIHandle.h 의 RHIBindlessTexture 하나다(과분할 R2-21)",
+    "RetiredTexture": "RHIBindlessTexture — 텍스처 핸들과 그 bindless SRV 번호 한 벌은 RHIHandle.h 의 RHIBindlessTexture 하나다(과분할 R2-21)",
+    "RegisteredTexture": "RHIBindlessTexture — 텍스처 핸들과 그 bindless SRV 번호 한 벌은 RHIHandle.h 의 RHIBindlessTexture 하나다(과분할 R2-21)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

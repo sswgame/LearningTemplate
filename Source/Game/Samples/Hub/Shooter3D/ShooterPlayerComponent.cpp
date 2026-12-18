@@ -710,7 +710,7 @@ namespace sw
             PendingShot pending;
             pending._ray           = ray;
             pending._muzzle        = muzzle;
-            pending._projectileID  = loaded._projectileID;
+            pending._projectileID  = loaded._id;
             pending._tracerColor   = loaded._tracerColor;
             pending._tracerWidth   = loaded._tracerWidth;
             pending._coverDistance = traceCover( gameMode, ray, pending._coverNormal );

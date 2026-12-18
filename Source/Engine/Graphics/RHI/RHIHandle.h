@@ -93,4 +93,15 @@ namespace sw
 
     /** @brief 파이프라인 상태 객체(PSO)의 64비트 핸들입니다. */
     using RHIPipelineStateHandle = RHIHandle<RHIPipelineStateHandleTag>;
+
+    /**
+     * @brief 텍스처 핸들과 그 bindless SRV 번호 한 벌입니다. 값만 들고 놓지 않는다(소유하는 칸은 `RHITextureSlot`).
+     * @details 패스 이름표의 등록(`FrameResourceRegistry`), 스트리밍이 물린 옛 자원(`Texture2D::finishUpgradeResidency`), 모양이 바뀐 글리프 아틀라스 페이지가 쓴다.
+     *          놓을 때는 SRV 를 먼저 등록 해제하고 핸들을 놓는다.
+     */
+    struct RHIBindlessTexture
+    {
+        RHITextureHandle   _handle{ 0 };
+        RHITextureSRVIndex _srv{ kInvalidDescriptorIndex };
+    };
 } // namespace sw

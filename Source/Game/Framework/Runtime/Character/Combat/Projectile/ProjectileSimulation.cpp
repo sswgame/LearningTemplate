@@ -216,7 +216,7 @@ namespace sw
     ProjectileState ProjectileState::launch( const ResolvedShot& shot, const float3& origin, const float3& direction, float32 gravity )
     {
         ProjectileState projectile;
-        projectile._defID            = shot._projectileID;
+        projectile._defID            = shot._id;
         projectile._position         = origin;
         projectile._previousPosition = origin;
         projectile._velocity         = direction * shot._speed;
