@@ -89,7 +89,7 @@ namespace sw
         ValidationContext context( filePath.str() );
         bool              bValid = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context );
         InputMap          read;
-        for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
+        for ( const XMLNode actionNode : root.children( "action" ) )
         {
             InputMapXML::readAction( read, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
         }

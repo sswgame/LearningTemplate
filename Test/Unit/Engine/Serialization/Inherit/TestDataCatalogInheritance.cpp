@@ -66,7 +66,7 @@ namespace
 
         static XMLNode findEntry( const XMLDocument& doc, const utf8* pKind, string_view id )
         {
-            for ( XMLNode entry = doc.getRoot().findChild( pKind ); entry.isValid(); entry = entry.findNextSibling( pKind ) )
+            for ( const XMLNode entry : doc.getRoot().children( pKind ) )
             {
                 if ( entry.getAttributeText( "id" ) == id )
                     return entry;
@@ -76,7 +76,7 @@ namespace
 
         static XMLNode findPart( const XMLNode& entry, string_view name )
         {
-            for ( XMLNode part = entry.findChild( "Part" ); part.isValid(); part = part.findNextSibling( "Part" ) )
+            for ( const XMLNode part : entry.children( "Part" ) )
             {
                 if ( part.getAttributeText( "name" ) == name )
                     return part;
@@ -87,7 +87,7 @@ namespace
         static string partOrder( const XMLNode& entry )
         {
             string order;
-            for ( XMLNode part = entry.findChild( "Part" ); part.isValid(); part = part.findNextSibling( "Part" ) )
+            for ( const XMLNode part : entry.children( "Part" ) )
             {
                 order += order.empty() ? "" : ",";
                 order += part.getAttributeText( "name" );
@@ -98,7 +98,7 @@ namespace
         static uint32 countChildren( const XMLNode& entry, const utf8* pName )
         {
             uint32 count = 0;
-            for ( XMLNode child = entry.findChild( pName ); child.isValid(); child = child.findNextSibling( pName ) )
+            for ( const XMLNode child : entry.children( pName ) )
             {
                 ++count;
             }

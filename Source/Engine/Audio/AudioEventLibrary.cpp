@@ -48,7 +48,7 @@ namespace sw
                         continue; // 빈 부모는 부모가 없는 것이다(직렬화기가 빈 칸도 쓴다)
                     out.setAttribute( bParent ? DataInheritance::kBaseAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                 }
-                for ( XMLNode child = event.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : event.children() )
                 {
                     (void)out.appendClone( child );
                 }
@@ -67,7 +67,7 @@ namespace sw
 
                 [[nodiscard]] bool readText( string_view assetID, string& outText ) override
                 {
-                    for ( XMLNode event = _eventList.findChild(); event.isValid(); event = event.findNextSibling() )
+                    for ( const XMLNode event : _eventList.children() )
                     {
                         if ( event.getAttributeText( kEventNameAttribute ) == assetID )
                         {
@@ -109,7 +109,7 @@ namespace sw
                 {
                     outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
                 }
-                for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : root.children() )
                 {
                     if ( child.isNamed( kEventListElement ) == false )
                     {
@@ -117,7 +117,7 @@ namespace sw
                         continue;
                     }
                     const XMLNode outList = outRoot.appendChild( kEventListElement );
-                    for ( XMLNode event = child.findChild(); event.isValid(); event = event.findNextSibling() )
+                    for ( const XMLNode event : child.children() )
                     {
                         if ( event.getAttributeText( kParentEventAttribute ).empty() )
                         {
@@ -158,7 +158,7 @@ namespace sw
                 {
                     outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
                 }
-                for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : root.children() )
                 {
                     if ( child.isNamed( kEventListElement ) == false )
                     {
@@ -166,7 +166,7 @@ namespace sw
                         continue;
                     }
                     const XMLNode outList = outRoot.appendChild( kEventListElement );
-                    for ( XMLNode event = child.findChild(); event.isValid(); event = event.findNextSibling() )
+                    for ( const XMLNode event : child.children() )
                     {
                         const string_view parentName = event.getAttributeText( kParentEventAttribute );
                         if ( parentName.empty() )
@@ -196,7 +196,7 @@ namespace sw
                             outEvent.setAttribute( bBase ? kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                         }
                         outEvent.setAttribute( kEventNameAttribute, event.getAttributeText( kEventNameAttribute ) ); // 이름은 열쇠다 — 부모와 같아도(그럴 수 없지만) 늘 적는다
-                        for ( XMLNode element = deltaRoot.findChild(); element.isValid(); element = element.findNextSibling() )
+                        for ( const XMLNode element : deltaRoot.children() )
                         {
                             (void)outEvent.appendClone( element );
                         }

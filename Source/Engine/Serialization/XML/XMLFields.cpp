@@ -71,7 +71,7 @@ namespace sw
     bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
     {
         bool bKnown = true;
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
             if ( child.isElement() == false || isFieldName( typeInfo, child.getName() ) )

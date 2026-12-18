@@ -39,7 +39,7 @@ namespace sw
             /** @brief @p node 아래에 원소가 하나라도 있으면 true 입니다. 글 내용 노드는 세지 않는다(이름 없는 `findChild` 는 글 노드도 준다). */
             [[nodiscard]] static bool hasChildElement( const XMLNode& node )
             {
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( child.isElement() )
                         return true;
@@ -123,14 +123,14 @@ namespace sw
         }
         if ( Internal::readElement<PackChunkListShape>( root, sourceName )._bValid == false )
             return false;
-        for ( XMLNode chunk = root.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
+        for ( const XMLNode chunk : root.children( Internal::kChunkName ) )
         {
             const PropertyReadResult<PackChunkParams> chunkRead = Internal::readElement<PackChunkParams>( chunk, sourceName );
             if ( chunkRead._bValid == false )
                 return false;
             PackChunkFiles files;
             files._name = chunkRead._value._name;
-            for ( XMLNode pack = chunk.findChild( Internal::kPackName ); pack.isValid(); pack = pack.findNextSibling( Internal::kPackName ) )
+            for ( const XMLNode pack : chunk.children( Internal::kPackName ) )
             {
                 const string_view packName = pack.getText();
                 if ( PathText::isPlainFileName( packName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
@@ -161,14 +161,14 @@ namespace sw
             if ( outManifest.addChunk( std::move( files ), sourceName ) == false )
                 return false;
         }
-        for ( XMLNode scene = root.findChild( Internal::kSceneName ); scene.isValid(); scene = scene.findNextSibling( Internal::kSceneName ) )
+        for ( const XMLNode scene : root.children( Internal::kSceneName ) )
         {
             const PropertyReadResult<PackSceneParams> sceneRead = Internal::readElement<PackSceneParams>( scene, sourceName );
             if ( sceneRead._bValid == false )
                 return false;
             PackSceneEntry entry;
             entry._sceneID = sceneRead._value._id;
-            for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
+            for ( const XMLNode chunk : scene.children( Internal::kChunkName ) )
             {
                 // 씬의 `<Chunk>` 는 이름 글 하나다. 속성 · 자식이 붙으면 쿠커가 더한 칸을 이 리더가 모르는 것이다.
                 if ( chunk.getFirstAttribute().isValid() || Internal::hasChildElement( chunk ) )
@@ -257,7 +257,7 @@ namespace sw
         outManifest._signatureHex   = params._signature;
         if ( outManifest.validateSignatureText( sourceName ) == false )
             return false;
-        for ( XMLNode removed = root.findChild( Internal::kRemovedName ); removed.isValid(); removed = removed.findNextSibling( Internal::kRemovedName ) )
+        for ( const XMLNode removed : root.children( Internal::kRemovedName ) )
         {
             auto [removedProperties, bRemovedPropertiesRead] = Internal::readElement<PackPathFields>( removed, sourceName );
             if ( bRemovedPropertiesRead == false )
@@ -345,7 +345,7 @@ namespace sw
         }
         outRecord._build = params._build;
         unordered_map<string, uint64> mapPathToHash;
-        for ( XMLNode entry = root.findChild( Internal::kEntryName ); entry.isValid(); entry = entry.findNextSibling( Internal::kEntryName ) )
+        for ( const XMLNode entry : root.children( Internal::kEntryName ) )
         {
             auto [entryParams, bEntryParamsRead] = Internal::readElement<PackPathFields>( entry, sourceName );
             if ( bEntryParamsRead == false )

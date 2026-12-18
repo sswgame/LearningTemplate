@@ -21,6 +21,7 @@ namespace sw
 {
     class ValidationContext;
     class XMLDocument; // Windows SDK msxml.h 의 전역 XMLDocument 대신 이것을 friend 로 찾게 먼저 선언한다
+    class XMLChildRange;
 
     struct AssetComposeContext;
     class AssetReadOrigin;
@@ -115,6 +116,8 @@ namespace sw
         XMLNode findChild( const utf8* pName = nullptr ) const;
         /** @brief 다음 형제 노드를 반환합니다. */
         XMLNode findNextSibling( const utf8* pName = nullptr ) const;
+        /** @brief 자식들의 범위입니다(`XMLChildRange`). 이름이 @p pName 인 자식만, nullptr 이면 모든 자식입니다. */
+        [[nodiscard]] XMLChildRange children( const utf8* pName = nullptr ) const;
         /** @brief 이름이 일치하는 자식의 텍스트를 반환합니다. */
         const utf8* findChildText( const utf8* pName ) const;
 
@@ -308,6 +311,50 @@ namespace sw
     private:
         void* _pNode{ nullptr };
     };
+
+    /**
+     * @class XMLChildRange
+     * @brief `XMLNode::children` 이 돌려주는 자식 범위입니다. `for ( const XMLNode row : node.children( "Row" ) )` 가 `findChild` · `findNextSibling` 손 루프를 대신한다.
+     * @details 이름을 주면 그 이름의 자식만(`isSameName`), nullptr 이면 글 · 주석 노드까지 모든 자식이다(`findChild()` 와 같다).
+     */
+    class XMLChildRange
+    {
+    public:
+        class Iterator
+        {
+        public:
+            Iterator( XMLNode node, const utf8* pName )
+                : _node{ node }
+                , _pName{ pName } {}
+            const XMLNode& operator*() const { return _node; }
+            Iterator&      operator++()
+            {
+                _node = _node.findNextSibling( _pName );
+                return *this;
+            }
+            /** @brief 끝(`end`)과만 견준다 — 범위 for 문이 쓰는 꼴이다. */
+            bool operator!=( const Iterator& ) const { return _node.isValid(); }
+
+        private:
+            XMLNode     _node;
+            const utf8* _pName;
+        };
+
+        XMLChildRange( const XMLNode& parent, const utf8* pName )
+            : _parent{ parent }
+            , _pName{ pName } {}
+        Iterator begin() const { return Iterator{ _parent.findChild( _pName ), _pName }; }
+        Iterator end() const { return Iterator{ XMLNode{}, _pName }; }
+
+    private:
+        XMLNode     _parent;
+        const utf8* _pName;
+    };
+
+    inline XMLChildRange XMLNode::children( const utf8* pName ) const
+    {
+        return XMLChildRange{ *this, pName };
+    }
 
     // `XMLNode::kIsReadableValue` 형식마다 XMLDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `readAttribute` · `readChild` 를 거쳐 DLL 너머의 이것을 부른다.
     extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;

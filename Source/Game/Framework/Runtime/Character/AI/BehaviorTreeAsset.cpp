@@ -268,7 +268,7 @@ namespace sw
             }
             if ( index.has_value() == false )
                 return false; // 노드를 더하지 못했다 - 아래를 읽을 부모가 없다
-            for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+            for ( const XMLNode child : node.children() )
             {
                 bValid = readNode( child, *index, depth + 1 ) && bValid;
             }

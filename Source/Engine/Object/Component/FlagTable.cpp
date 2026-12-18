@@ -37,7 +37,7 @@ namespace sw
 
     bool FlagTable::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Flag" ) == false )
             {

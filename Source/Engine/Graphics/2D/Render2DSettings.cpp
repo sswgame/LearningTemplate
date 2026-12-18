@@ -82,7 +82,7 @@ namespace sw
             }
 
             bool bHasLayers = false;
-            for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+            for ( const XMLNode child : root.children() )
             {
                 bool bRead = false;
                 if ( child.isNamed( "TransparencySort" ) )
@@ -145,7 +145,7 @@ namespace sw
 
     bool Render2DSettings::readSortingLayers( const XMLNode& node, ValidationContext& context )
     {
-        for ( XMLNode layerNode = node.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
+        for ( const XMLNode layerNode : node.children() )
         {
             if ( layerNode.isNamed( "Layer" ) == false )
             {

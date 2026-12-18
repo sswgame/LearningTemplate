@@ -197,7 +197,7 @@ namespace sw
             bValid = false;
         }
 
-        for ( XMLNode child = node.findChild( "Encounter" ); child; child = child.findNextSibling( "Encounter" ) )
+        for ( const XMLNode child : node.children( "Encounter" ) )
         {
             auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, &ScheduleCondition::isConditionAttribute );
             if ( bEncounterRead == false )

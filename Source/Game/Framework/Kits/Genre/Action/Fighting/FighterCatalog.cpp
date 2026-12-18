@@ -213,7 +213,7 @@ namespace sw
                 }
                 // 기술은 끝까지 읽어 틀린 것을 한 번에 다 알린다. 하나라도 틀리면 캐릭터를 넣지 않는다(빠진 기술로 대전이 열리지 않게).
                 bool bMovesRead = true;
-                for ( XMLNode child = node.findChild( "Move" ); child; child = child.findNextSibling( "Move" ) )
+                for ( const XMLNode child : node.children( "Move" ) )
                 {
                     FighterMove move;
                     if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )

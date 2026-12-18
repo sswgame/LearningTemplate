@@ -1374,7 +1374,7 @@ namespace sw
             XMLNode props = root.findChild( "_properties" );
             if ( props.isValid() )
             {
-                for ( XMLNode item = props.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+                for ( const XMLNode item : props.children( "item" ) )
                 {
                     MaterialProperty prop{};
                     if ( MaterialXML::parsePropertyNode( item, prop ) == false )

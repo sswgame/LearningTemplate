@@ -79,7 +79,7 @@ namespace sw
         // 깨진 값 · 범위 밖 값은 오류이고 곡선을 바꾸지 않는다(자르지 않는다).
         bool          bValid = true;
         vector<int64> listXPToNext;
-        for ( XMLNode child = node.findChild( "Level" ); child; child = child.findNextSibling( "Level" ) )
+        for ( const XMLNode child : node.children( "Level" ) )
         {
             auto [level, bLevelRead] = XMLFields::readProperties<ExperienceLevelParams>( child, context ); // xp 필수 · >= 1 은 PROPERTY 가 본다
             if ( bLevelRead )

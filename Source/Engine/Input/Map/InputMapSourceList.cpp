@@ -39,7 +39,7 @@ namespace sw
         const string  sourceName = origin.toString();
         const XMLNode root       = doc.getRoot( "GameSettings" );
         // 적은 줄 차례다. 게임 차이가 맨 뒤라 공통 액션을 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
-        for ( XMLNode line = root.findChild( kSettingsElement ); line.isValid(); line = line.findNextSibling( kSettingsElement ) )
+        for ( const XMLNode line : root.children( kSettingsElement ) )
         {
             auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<InputMapSourceLine>( line, sourceName );
             if ( bParamsRead == false || params._path.isSet() == false )

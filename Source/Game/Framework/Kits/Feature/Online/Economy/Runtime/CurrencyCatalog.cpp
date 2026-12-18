@@ -97,7 +97,7 @@ namespace sw
             context.addError( "CurrencyCatalog.CurrencyIdMustZ", "currency id '%#' must be [0-9a-z_.-]", def._id );
             bValid = false;
         }
-        for ( XMLNode fundingNode = node.findChild( "Funding" ); fundingNode; fundingNode = fundingNode.findNextSibling( "Funding" ) )
+        for ( const XMLNode fundingNode : node.children( "Funding" ) )
         {
             auto [funding, bFundingRead] = XMLFields::readProperties<CurrencyFundingDef>( fundingNode, context );
             if ( bFundingRead == false )

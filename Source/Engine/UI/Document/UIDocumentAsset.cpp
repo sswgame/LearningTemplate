@@ -96,7 +96,7 @@ namespace sw
                     const utf8* pText = source.getText();
                     if ( StringUtil::isNullOrEmpty( pText ) == false )
                         destination.setValue( pText );
-                    for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : source.children() )
                     {
                         StringBuilder<constant::buffer::kMax256> childPath;
                         childPath.appendFormat( "%#.%#", path, child.getName() );
@@ -151,7 +151,7 @@ namespace sw
                     }
 
                     vector<XMLNode> listChildWidget;
-                    for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : element.children() )
                     {
                         const utf8* pChildName = child.getName();
                         if ( findWidgetType( pChildName ) != nullptr )

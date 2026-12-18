@@ -41,7 +41,7 @@ namespace sw::editor
                 if ( root.isValid() == false )
                     return;
                 GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
-                for ( XMLNode varNode = root.findChild( "Var" ); varNode.isValid(); varNode = varNode.findNextSibling( "Var" ) )
+                for ( const XMLNode varNode : root.children( "Var" ) )
                 {
                     const utf8* pName  = varNode.findAttribute( "name" );
                     const utf8* pValue = varNode.findAttribute( "value" );

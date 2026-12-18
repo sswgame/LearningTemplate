@@ -179,7 +179,7 @@ namespace sw
     void BodyShapeSet::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         _params = reader.readProperties<BodyShapeSetParams>( root )._value; // 모르는 속성도 이 읽기가 오류로 남긴다
-        for ( XMLNode axisNode = root.findChild(); axisNode; axisNode = axisNode.findNextSibling() )
+        for ( const XMLNode axisNode : root.children() )
         {
             if ( axisNode.isNamed( "Unsupported" ) )
             {
@@ -203,7 +203,7 @@ namespace sw
             const bool    bInvalidAxisRange = axis._min > 0.0f || axis._max < 0.0f || axis._min >= axis._max;
             if ( bInvalidAxisRange )
                 reader.addError( "Character.BodyAxisRangeInvalid", axisNode, "needs min <= 0 <= max with min < max" );
-            for ( XMLNode sideNode = axisNode.findChild(); sideNode; sideNode = sideNode.findNextSibling() )
+            for ( const XMLNode sideNode : axisNode.children() )
             {
                 if ( sideNode.isNamed( "Positive" ) )
                     axis._positive = readSide( sideNode, reader );
@@ -243,7 +243,7 @@ namespace sw
     BodyShapeAxisSide BodyShapeSet::readSide( const XMLNode& node, CharacterDataReader& reader )
     {
         BodyShapeAxisSide outSide = reader.readProperties<BodyShapeAxisSide>( node )._value;
-        for ( XMLNode boneNode = node.findChild(); boneNode; boneNode = boneNode.findNextSibling() )
+        for ( const XMLNode boneNode : node.children() )
         {
             if ( boneNode.isNamed( "Bone" ) == false )
             {

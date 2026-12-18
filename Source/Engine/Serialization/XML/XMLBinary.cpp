@@ -52,7 +52,7 @@ namespace sw
                         previousAttribute = attributeIndex;
                     }
                     uint32 previousChild = XMLBinary::kNone;
-                    for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : source.children() )
                     {
                         if ( child.isElement() == false )
                             continue; // 글 노드는 원소의 글로 담았다

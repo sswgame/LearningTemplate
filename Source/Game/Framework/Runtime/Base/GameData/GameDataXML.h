@@ -225,7 +225,7 @@ namespace sw
         [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, ValidationContext& context, vector<TDef>& outList )
         {
             bool bValid = true;
-            for ( XMLNode node = parent.findChild( pElement ); node; node = node.findNextSibling( pElement ) )
+            for ( const XMLNode node : parent.children( pElement ) )
             {
                 bValid = readInto( node, context, outList ) && bValid;
             }
@@ -244,7 +244,7 @@ namespace sw
         [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, vector<TDef>& outList, TReadElement&& readElement )
         {
             bool bValid = true;
-            for ( XMLNode node = parent.findChild( pElement ); node; node = node.findNextSibling( pElement ) )
+            for ( const XMLNode node : parent.children( pElement ) )
             {
                 if constexpr ( std::is_invocable_v<TReadElement&, const XMLNode&> )
                 {

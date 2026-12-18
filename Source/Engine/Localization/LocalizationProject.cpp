@@ -184,7 +184,7 @@ namespace sw
                     }
                     else
                     {
-                        for ( XMLNode child = entryNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                        for ( const XMLNode child : entryNode.children() )
                         {
                             bRead = _source.addErrorFormat( context, "Xml.UnknownElement", child, "<%#> has unknown element <%#>", entryNode.getName(), child.getName() );
                         }

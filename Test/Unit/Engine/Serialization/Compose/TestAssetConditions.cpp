@@ -125,7 +125,7 @@ namespace
             if ( doc.parse( text ) == false )
                 return 0;
             uint32 count = 0;
-            for ( XMLNode node = doc.getRoot().findChild( pName ); node.isValid(); node = node.findNextSibling( pName ) )
+            for ( const XMLNode node : doc.getRoot().children( pName ) )
             {
                 ++count;
             }
@@ -338,7 +338,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flatText ) );
     uint32 itemCount = 0;
-    for ( XMLNode item = doc.getRoot().findChild( "Items" ).findChild( "Item" ); item.isValid(); item = item.findNextSibling( "Item" ) )
+    for ( const XMLNode item : doc.getRoot().findChild( "Items" ).children( "Item" ) )
     {
         ++itemCount;
     }

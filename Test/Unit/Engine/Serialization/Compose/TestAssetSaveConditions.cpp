@@ -124,7 +124,7 @@ SW_TEST_CASE( AssetSaveConditionTest, ConditionsFollowTheirElements )
     XMLDocument           doc;
     SW_REQUIRE_TRUE( doc.parse( Util::restore( kSaved, kSource ) ) );
     uint32 itemCount = 0;
-    for ( XMLNode item = doc.getRoot().findChild( "Item" ); item.isValid(); item = item.findNextSibling( "Item" ) )
+    for ( const XMLNode item : doc.getRoot().children( "Item" ) )
     {
         ++itemCount;
         const bool bHasWhen = item.findChild( DataInheritance::kWhenElement ).isValid();

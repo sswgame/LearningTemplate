@@ -226,7 +226,7 @@ namespace sw
             {
                 if ( node.isNamed( DataInheritance::kWhenElement ) )
                     return true;
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( hasCondition( child ) )
                         return true;

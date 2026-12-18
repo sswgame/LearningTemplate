@@ -81,7 +81,7 @@ namespace sw
     void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Kind" ) == false )
             {
@@ -198,7 +198,7 @@ namespace sw
     void SocketSet::readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Socket" ) )
                 readSocket( child, kinds, reader );

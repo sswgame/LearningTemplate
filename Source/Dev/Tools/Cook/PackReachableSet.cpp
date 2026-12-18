@@ -533,7 +533,7 @@ namespace sw
                             _bFailed = true;
                             continue;
                         }
-                        for ( XMLNode line = document.getRoot().findChild( kRequiredDataElement ); line.isValid(); line = line.findNextSibling( kRequiredDataElement ) )
+                        for ( const XMLNode line : document.getRoot().children( kRequiredDataElement ) )
                         {
                             rootCount += addRequiredData( *packs, settingsID, line.getAttributeText( kRequiredDataKind ), line.getAttributeText( kRequiredDataPack ) );
                         }
@@ -728,13 +728,13 @@ namespace sw
             if ( pKind != nullptr )
                 Internal::appendNamedTokens( *pKind, attribute.getValue(), inoutText );
         }
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             const string* pKind = findIDFieldKind( child.getName(), assetID );
             if ( pKind != nullptr )
             {
                 Internal::appendNamedTokens( *pKind, child.getText(), inoutText );
-                for ( XMLNode item = child.findChild( Internal::kItemElement ); item.isValid(); item = item.findNextSibling( Internal::kItemElement ) )
+                for ( const XMLNode item : child.children( Internal::kItemElement ) )
                 {
                     Internal::appendNamedTokens( *pKind, item.getText(), inoutText );
                 }
@@ -833,7 +833,7 @@ namespace sw
         };
         const string_view allText = text;
         vector<Span>      listSpan;
-        for ( XMLNode child = document.getRoot().findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : document.getRoot().children() )
         {
             const optional<size_t> offset = child.getSourceOffset();
             if ( offset.has_value() == false || string_view( child.getName() ).empty() )

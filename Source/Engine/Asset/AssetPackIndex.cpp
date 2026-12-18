@@ -83,7 +83,7 @@ namespace sw
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
-        for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
+        for ( const XMLNode line : root.children() )
         {
             if ( line.isNamed( Internal::kRedirectName ) )
             {

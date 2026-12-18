@@ -130,7 +130,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableMatchesReflection )
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( text, DataCatalogInheritance::kTableAssetID ) );
     SW_REQUIRE_TRUE( doc.getRoot().findChild( "Document" ).isValid() );
-    for ( XMLNode row = doc.getRoot().findChild( "Document" ); row.isValid(); row = row.findNextSibling( "Document" ) )
+    for ( const XMLNode row : doc.getRoot().children( "Document" ) )
     {
         const string          rootName{ row.getAttributeText( "root" ) };
         DataInheritanceSchema schema{ rootName };

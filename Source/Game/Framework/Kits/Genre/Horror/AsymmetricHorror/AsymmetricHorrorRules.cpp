@@ -90,7 +90,7 @@ namespace sw
     {
         auto [skillCheck, bValid] = XMLFields::readProperties<AsymmetricHorrorSkillCheckDef>( node, context );
         // 창의 판정 폭(early · late · score)은 기반 TimingJudge 가 읽고, 등급마다 더하는 진행량(bonus)은 여기서 읽는다.
-        for ( XMLNode window = node.findChild( "Window" ); window; window = window.findNextSibling( "Window" ) )
+        for ( const XMLNode window : node.children( "Window" ) )
         {
             hashed_string     grade;
             optional<float32> bonus;

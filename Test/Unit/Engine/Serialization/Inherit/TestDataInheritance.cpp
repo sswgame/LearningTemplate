@@ -76,7 +76,7 @@ namespace
         static string passOrder( const XMLDocument& doc )
         {
             string order;
-            for ( XMLNode pass = doc.getRoot().findChild( "_listPass" ).findChild( "Pass" ); pass.isValid(); pass = pass.findNextSibling( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
             {
                 order += order.empty() ? "" : ",";
                 order += pass.getAttributeText( "_name" );
@@ -86,7 +86,7 @@ namespace
 
         static XMLNode findPass( const XMLDocument& doc, string_view name )
         {
-            for ( XMLNode pass = doc.getRoot().findChild( "_listPass" ).findChild( "Pass" ); pass.isValid(); pass = pass.findNextSibling( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
             {
                 if ( pass.getAttributeText( "_name" ) == name )
                     return pass;
@@ -478,7 +478,7 @@ SW_TEST_CASE( DataInheritanceTest, RepeatedSiblingsAreReplacedAsAGroup )
         string      tags;
         if ( doc.parse( text ) )
         {
-            for ( XMLNode tag = doc.getRoot().findChild( "Tag" ); tag.isValid(); tag = tag.findNextSibling( "Tag" ) )
+            for ( const XMLNode tag : doc.getRoot().children( "Tag" ) )
             {
                 tags += tag.getAttributeText( "v" );
             }

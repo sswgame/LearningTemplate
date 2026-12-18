@@ -141,7 +141,7 @@ namespace sw
                 context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, entry._maxScreenSize );
                 return false;
             }
-            for ( XMLNode bone = removed.findChild(); bone.isValid(); bone = bone.findNextSibling() )
+            for ( const XMLNode bone : removed.children() )
             {
                 if ( bone.isNamed( "item" ) == false )
                 {

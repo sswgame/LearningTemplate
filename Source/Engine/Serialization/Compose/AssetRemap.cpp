@@ -122,7 +122,7 @@ namespace sw
             return false;
         }
         vector<Internal::Entry> listEntry;
-        for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
+        for ( const XMLNode node : root.children() )
         {
             if ( StringUtil::isNullOrEmpty( node.getName() ) )
                 continue;

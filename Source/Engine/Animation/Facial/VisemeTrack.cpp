@@ -347,7 +347,7 @@ namespace sw
         return StagedRead::into( *this, [&]( VisemeTrack& staged )
         {
             staged._frameRate = *frameRate;
-            for ( XMLNode viseme = visemes.findChild(); viseme.isValid(); viseme = viseme.findNextSibling() )
+            for ( const XMLNode viseme : visemes.children() )
             {
                 staged._listViseme.push_back( hashed_string( string_view{ viseme.getText() } ) );
             }

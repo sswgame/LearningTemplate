@@ -83,7 +83,7 @@ namespace sw
                     else
                         gatherer.addTextOrKey( value, rule._context, origin );
                 }
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     applyAssetRule( rule, child, gatherer, origin, depth + 1 );
                 }

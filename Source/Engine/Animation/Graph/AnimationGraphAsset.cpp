@@ -224,7 +224,7 @@ namespace sw
 
         bool                     bValid = true;
         vector<BlendSpaceSample> listSample;
-        for ( XMLNode sampleXML = blendSpaceXML.findChild( "samples" ).findChild(); sampleXML.isValid(); sampleXML = sampleXML.findNextSibling() )
+        for ( const XMLNode sampleXML : blendSpaceXML.findChild( "samples" ).children() )
         {
             auto [sample, bSampleRead] = Internal::isTag( sampleXML, "sample", "samples", context ) ? Internal::readLeafElement<AnimationGraphSampleParams>( sampleXML, context )
                                                                                                     : PropertyReadResult<AnimationGraphSampleParams>{};
@@ -294,13 +294,13 @@ namespace sw
             context.addError( "AnimationGraphAsset.AnimationGraphNodeUnknown", "node \'%#\' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );
             return false;
         }
-        for ( XMLNode input = poseNodeXML.findChild( "inputs" ).findChild(); input.isValid(); input = input.findNextSibling() )
+        for ( const XMLNode input : poseNodeXML.findChild( "inputs" ).children() )
         {
             if ( Internal::isTag( input, "item", "inputs", context ) == false )
                 return false;
             def._listInput.push_back( hashed_string( string_view{ input.getText() } ) );
         }
-        for ( XMLNode sectionXML = poseNodeXML.findChild( "sections" ).findChild(); sectionXML.isValid(); sectionXML = sectionXML.findNextSibling() )
+        for ( const XMLNode sectionXML : poseNodeXML.findChild( "sections" ).children() )
         {
             auto [section, bSectionRead] = Internal::isTag( sectionXML, "section", "sections", context )
                                              ? Internal::readLeafElement<AnimationGraphMontageSectionParams>( sectionXML, context )
@@ -344,7 +344,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode parameterXML = root.findChild( "parameters" ).findChild(); parameterXML.isValid(); parameterXML = parameterXML.findNextSibling() )
+        for ( const XMLNode parameterXML : root.findChild( "parameters" ).children() )
         {
             auto [params, bParamsRead] = Internal::isTag( parameterXML, "parameter", "parameters", context ) ? Internal::readLeafElement<AnimationGraphParameterParams>( parameterXML, context )
                                                                                                              : PropertyReadResult<AnimationGraphParameterParams>{};
@@ -442,7 +442,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode nodeXML = root.findChild( "nodes" ).findChild(); nodeXML.isValid(); nodeXML = nodeXML.findNextSibling() )
+        for ( const XMLNode nodeXML : root.findChild( "nodes" ).children() )
         {
             auto [params, bRead]         = Internal::isTag( nodeXML, "node", "nodes", context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context, Internal::kArrNodeChild )
                                                                                                 : PropertyReadResult<AnimationGraphNodeParams>{};
@@ -498,7 +498,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode linkXML = root.findChild( "links" ).findChild(); linkXML.isValid(); linkXML = linkXML.findNextSibling() )
+        for ( const XMLNode linkXML : root.findChild( "links" ).children() )
         {
             auto [params, bParamsRead] = Internal::isTag( linkXML, "link", "links", context ) ? Internal::readElement<AnimationGraphLinkParams>( linkXML, context, Internal::kArrLinkChild )
                                                                                               : PropertyReadResult<AnimationGraphLinkParams>{};
@@ -565,7 +565,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode commentXML = root.findChild( "comments" ).findChild(); commentXML.isValid(); commentXML = commentXML.findNextSibling() )
+        for ( const XMLNode commentXML : root.findChild( "comments" ).children() )
         {
             auto [params, bParamsRead] = Internal::isTag( commentXML, "comment", "comments", context ) ? Internal::readLeafElement<AnimationGraphCommentParams>( commentXML, context )
                                                                                                        : PropertyReadResult<AnimationGraphCommentParams>{};
@@ -600,7 +600,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode maskXML = root.findChild( "bone_masks" ).findChild(); maskXML.isValid(); maskXML = maskXML.findNextSibling() )
+        for ( const XMLNode maskXML : root.findChild( "bone_masks" ).children() )
         {
             auto [params, bParamsRead] = Internal::isTag( maskXML, "bone_mask", "bone_masks", context )
                                            ? Internal::readElement<AnimationGraphBoneMaskParams>( maskXML, context, Internal::kArrBoneMaskChild )
@@ -646,7 +646,7 @@ namespace sw
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
-        for ( XMLNode layerXML = root.findChild( "layers" ).findChild(); layerXML.isValid(); layerXML = layerXML.findNextSibling() )
+        for ( const XMLNode layerXML : root.findChild( "layers" ).children() )
         {
             auto [params, bParamsRead] = Internal::isTag( layerXML, "layer", "layers", context ) ? Internal::readLeafElement<AnimationGraphLayerParams>( layerXML, context )
                                                                                                  : PropertyReadResult<AnimationGraphLayerParams>{};

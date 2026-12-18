@@ -592,7 +592,7 @@ namespace sw
                     return true;
 
                 // 이름은 대소문자를 무시해 맞춘다(`XMLNode::isSameName`) — 대소문자만 다른 태그 · 속성은 그 칸으로 읽혔고 경고가 남았다.
-                for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
+                for ( const XMLNode child : node.children( nullptr ) )
                 {
                     const utf8* pChildName = child.getName();
                     if ( pChildName == nullptr )
@@ -887,7 +887,7 @@ namespace sw
 
         const XMLNode parent = _impl->_currentParent;
         bool          bAny{ false };
-        for ( XMLNode child = parent.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
+        for ( const XMLNode child : parent.children( nullptr ) )
         {
             // 콜백이 도는 동안 그 자식이 현재 노드가 되어야 재귀 순회가 가능하다.
             _impl->_listNodeStack.push_back( child );
@@ -984,7 +984,7 @@ namespace sw
             static bool isObject( const XMLNode& child ) { return child.isValid(); }
             static void collectKeys( const XMLNode& child, vector<string>& outListKey )
             {
-                for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+                for ( const XMLNode entry : child.children() )
                 {
                     const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute );
                     if ( pKey != nullptr )

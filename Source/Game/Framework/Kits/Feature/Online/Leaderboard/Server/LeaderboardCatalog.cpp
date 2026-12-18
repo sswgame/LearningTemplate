@@ -78,7 +78,7 @@ namespace sw
     PropertyReadResult<LeaderboardDef> LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context )
     {
         PropertyReadResult<LeaderboardDef> read = XMLFields::readProperties<LeaderboardDef>( node, context );
-        for ( XMLNode seasonNode = node.findChild( "Season" ); seasonNode; seasonNode = seasonNode.findNextSibling( "Season" ) )
+        for ( const XMLNode seasonNode : node.children( "Season" ) )
         {
             auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
             read._bValid               = bSeasonRead && read._bValid;

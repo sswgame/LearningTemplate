@@ -211,7 +211,7 @@ namespace sw
         static constexpr const utf8* kArrLayersChild[] = { "layer" };
         const XMLNode                layersNode        = root.findChild( "layers" );
         inoutbValid                                    = layersNode.reportUnknownChildren( kArrLayersChild, context ) && inoutbValid;
-        for ( XMLNode layerNode = layersNode.findChild( "layer" ); layerNode.isValid(); layerNode = layerNode.findNextSibling( "layer" ) )
+        for ( const XMLNode layerNode : layersNode.children( "layer" ) )
         {
             hashed_string name;
             inoutbValid = readLayer( layerNode, context, bAppend, nullptr, name ) && inoutbValid;
@@ -237,7 +237,7 @@ namespace sw
             InputMapXML::readAction( *this, actionNode, inheritedLayer, context, inoutbValid );
         };
 
-        for ( XMLNode layerNode = root.findChild( "layer" ); layerNode.isValid(); layerNode = layerNode.findNextSibling( "layer" ) )
+        for ( const XMLNode layerNode : root.children( "layer" ) )
         {
             hashed_string layerName;
             if ( readLayer( layerNode, context, bAppend, "action", layerName ) == false )
@@ -245,14 +245,14 @@ namespace sw
                 inoutbValid = false;
                 continue;
             }
-            for ( XMLNode actionNode = layerNode.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
+            for ( const XMLNode actionNode : layerNode.children( "action" ) )
             {
                 loadAction( actionNode, layerName );
             }
         }
 
         // 묶음 밖의 액션은 물려받을 레이어가 없다 — 액션이나 바인딩이 `layer` 를 적는다(`InputMapXML::readAction`).
-        for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
+        for ( const XMLNode actionNode : root.children( "action" ) )
         {
             loadAction( actionNode, hashed_string{} );
         }
@@ -265,11 +265,11 @@ namespace sw
             inoutbValid = false;
             return;
         }
-        for ( XMLNode node = root.findChild( "override" ); node.isValid(); node = node.findNextSibling( "override" ) )
+        for ( const XMLNode node : root.children( "override" ) )
         {
             readOverride( node, context, outListLoadedAction, inoutbValid );
         }
-        for ( XMLNode node = root.findChild( "remove" ); node.isValid(); node = node.findNextSibling( "remove" ) )
+        for ( const XMLNode node : root.children( "remove" ) )
         {
             readRemove( node, context, inoutbValid );
         }

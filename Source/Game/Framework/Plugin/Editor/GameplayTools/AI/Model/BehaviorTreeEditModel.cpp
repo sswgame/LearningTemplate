@@ -387,7 +387,7 @@ namespace sw::editor
             value._parent              = pNew->_parent;
             *pNew                      = std::move( value );
         }
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             const expected<uint32> loaded = loadNode( child, id, depth + 1 );
             if ( loaded.has_value() == false )

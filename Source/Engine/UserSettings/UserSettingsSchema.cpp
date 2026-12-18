@@ -209,7 +209,7 @@ namespace sw
                 auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option" );
                 outDef          = std::move( def );
                 outDef._order   = order;
-                for ( XMLNode optionNode = node.findChild( "Option" ); optionNode.isValid(); optionNode = optionNode.findNextSibling( "Option" ) )
+                for ( const XMLNode optionNode : node.children( "Option" ) )
                 {
                     auto [option, bOptionOk] = readElement<UserSettingOption>( optionNode, context, nullptr );
                     bOk                      = bOptionOk && bOk;
@@ -243,13 +243,13 @@ namespace sw
             {
                 auto [group, bOk] = XMLFields::readProperties<ScalabilityGroupDef>( node, context );
                 outGroup          = std::move( group );
-                for ( XMLNode groupChild = node.findChild(); groupChild.isValid(); groupChild = groupChild.findNextSibling() )
+                for ( const XMLNode groupChild : node.children() )
                 {
                     if ( groupChild.isNamed( "Preset" ) )
                     {
                         auto [preset, bPresetOk] = readElement<ScalabilityPresetDef>( groupChild, context, "Value" );
                         bOk                      = bPresetOk && bOk;
-                        for ( XMLNode valueNode = groupChild.findChild( "Value" ); valueNode.isValid(); valueNode = valueNode.findNextSibling( "Value" ) )
+                        for ( const XMLNode valueNode : groupChild.children( "Value" ) )
                         {
                             auto [value, bValueOk] = readElement<ScalabilityPresetValue>( valueNode, context, nullptr );
                             bOk                    = bValueOk && bOk;
@@ -588,7 +588,7 @@ namespace sw
         UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
 
         const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Category" ) )

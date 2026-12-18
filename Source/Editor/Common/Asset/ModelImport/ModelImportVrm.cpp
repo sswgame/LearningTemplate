@@ -48,7 +48,7 @@ namespace sw::editor
             static XMLNode appendComponent( const XMLNode& listComponent, const utf8* pTypeName )
             {
                 uint64 localID = 1;
-                for ( XMLNode child = listComponent.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : listComponent.children() )
                 {
                     ++localID;
                 }

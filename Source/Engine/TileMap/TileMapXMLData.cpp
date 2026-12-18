@@ -205,7 +205,7 @@ namespace sw
             /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutValid 를 내린다. */
             static void readWarps( const XMLNode& warps, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
             {
-                for ( XMLNode warpNode = warps.findChild( "warp" ); warpNode; warpNode = warpNode.findNextSibling( "warp" ) )
+                for ( const XMLNode warpNode : warps.children( "warp" ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<TileWarpParams>( warpNode, context );
                     if ( bParamsRead == false )

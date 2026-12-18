@@ -149,7 +149,7 @@ namespace sw
         // 판정은 문맥 하나에 적고 계획을 다 읽은 뒤 낸다.
         ValidationContext context( planPath );
         bool              bValid = true;
-        for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
+        for ( const XMLNode node : root.children() )
         {
             if ( node.isElement() == false )
                 continue; // 주석 · 글 노드

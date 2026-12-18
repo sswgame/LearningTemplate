@@ -40,7 +40,7 @@ namespace sw::editor
             static OutfitAtlasMapDef readMap( const XMLNode& node, CharacterDataReader& reader )
             {
                 OutfitAtlasMapDef outMap = reader.readProperties<OutfitAtlasMapDef>( node )._value; // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( child.isNamed( "Source" ) == false )
                     {
@@ -56,7 +56,7 @@ namespace sw::editor
             static OutfitAtlasDef readRoot( const XMLNode& root, CharacterDataReader& reader )
             {
                 OutfitAtlasDef outDef = reader.readProperties<OutfitAtlasDef>( root )._value;
-                for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+                for ( const XMLNode child : root.children() )
                 {
                     if ( child.isNamed( "Part" ) )
                     {

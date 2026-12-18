@@ -88,7 +88,7 @@ namespace sw::editor
                 {
                     if ( pNode->isValid() == false )
                         continue;
-                    for ( XMLNode child = pNode->findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : pNode->children() )
                     {
                         if ( child.isElement() )
                             VectorUtil::addUnique( outListName, child.getName() );
@@ -397,7 +397,7 @@ namespace sw::editor
         }
         if ( root.isValid() == false )
             return {};
-        for ( XMLNode entry = root.findChild( row._name.c_str() ); entry.isValid(); entry = entry.findNextSibling( row._name.c_str() ) )
+        for ( const XMLNode entry : root.children( row._name.c_str() ) )
         {
             if ( entry.getAttributeText( pKey->c_str() ) == entryPart )
                 return entry;
@@ -412,7 +412,7 @@ namespace sw::editor
         if ( keyIndex.has_value() == false || _flatDoc.getRoot().isValid() == false )
             return {};
         const string_view id = row._listAttribute[*keyIndex]._value;
-        for ( XMLNode entry = _flatDoc.getRoot().findChild( row._name.c_str() ); entry.isValid(); entry = entry.findNextSibling( row._name.c_str() ) )
+        for ( const XMLNode entry : _flatDoc.getRoot().children( row._name.c_str() ) )
         {
             if ( entry.getAttributeText( pKey->c_str() ) == id )
                 return entry;
@@ -465,7 +465,7 @@ namespace sw::editor
                 return {};
             int32   occurrence = 0;
             XMLNode found;
-            for ( XMLNode child = node.findChild( step._name.c_str() ); child.isValid(); child = child.findNextSibling( step._name.c_str() ) )
+            for ( const XMLNode child : node.children( step._name.c_str() ) )
             {
                 const bool bMatch = step._keyAttribute.empty() ? occurrence == step._index : child.getAttributeText( step._keyAttribute.c_str() ) == string_view( step._key );
                 if ( bMatch )

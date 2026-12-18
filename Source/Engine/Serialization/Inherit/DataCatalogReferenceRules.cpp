@@ -165,11 +165,11 @@ namespace sw
                 const string_view attributeValue = StringUtil::trim( owner.getAttributeText( field.c_str() ) );
                 if ( isEmptyKeyText( attributeValue ) == false )
                     visit( attributeValue );
-                for ( XMLNode list = owner.findChild( field.c_str() ); list.isValid(); list = list.findNextSibling( field.c_str() ) )
+                for ( const XMLNode list : owner.children( field.c_str() ) )
                 {
                     for ( const utf8* const pElementName : { kListItemElement, kMapEntryElement } )
                     {
-                        for ( XMLNode item = list.findChild( pElementName ); item.isValid(); item = item.findNextSibling( pElementName ) )
+                        for ( const XMLNode item : list.children( pElementName ) )
                         {
                             const string_view value = StringUtil::trim( string_view( item.getText() ) );
                             if ( isEmptyKeyText( value ) == false )
@@ -200,7 +200,7 @@ namespace sw
             static void collectIDs( const XMLNode& parent, const DataCatalogReferenceRule& rule, vector<string_view>& outListID )
             {
                 outListID.clear();
-                for ( XMLNode target = parent.findChild( rule._target.c_str() ); target.isValid(); target = target.findNextSibling( rule._target.c_str() ) )
+                for ( const XMLNode target : parent.children( rule._target.c_str() ) )
                 {
                     const string_view id = target.getAttributeText( rule._targetKey.c_str() );
                     if ( id.empty() == false )
@@ -213,7 +213,7 @@ namespace sw
             template <typename TVisit>
             static void visitOwners( const XMLNode& node, const vector<string>& listPath, size_t depth, const TVisit& visit )
             {
-                for ( XMLNode child = node.findChild( listPath[depth].c_str() ); child.isValid(); child = child.findNextSibling( listPath[depth].c_str() ) )
+                for ( const XMLNode child : node.children( listPath[depth].c_str() ) )
                 {
                     if ( depth + 1 == listPath.size() )
                         visit( child );
@@ -544,7 +544,7 @@ namespace sw
             {
                 Internal::collectIDs( root, rule, listTargetID );
             }
-            for ( XMLNode entry = root.findChild( rule._listOwnerPath[0].c_str() ); entry.isValid(); entry = entry.findNextSibling( rule._listOwnerPath[0].c_str() ) )
+            for ( const XMLNode entry : root.children( rule._listOwnerPath[0].c_str() ) )
             {
                 if ( rule._bInEntry )
                     Internal::collectIDs( entry, rule, listTargetID );
@@ -604,7 +604,7 @@ namespace sw
                 bValid = false;
             }
         };
-        for ( XMLNode entry = root.findChild( rule._listOwnerPath[0].c_str() ); entry.isValid(); entry = entry.findNextSibling( rule._listOwnerPath[0].c_str() ) )
+        for ( const XMLNode entry : root.children( rule._listOwnerPath[0].c_str() ) )
         {
             if ( rule._listOwnerPath.size() == 1 )
                 validateNode( entry );
@@ -704,7 +704,7 @@ namespace sw
     void DataCatalogReferenceRules::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
         collectTypedUses( node, node.getName(), false, inoutListUse );
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             if ( child.isElement() )
                 collectUses( child, inoutListUse );
@@ -745,7 +745,7 @@ namespace sw
         {
             if ( row._owner != typeName )
                 continue;
-            for ( XMLNode child = node.findChild( row._field.c_str() ); child.isValid(); child = child.findNextSibling( row._field.c_str() ) )
+            for ( const XMLNode child : node.children( row._field.c_str() ) )
             {
                 collectTypedUses( child, row._type, false, inoutListUse );
             }

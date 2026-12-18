@@ -766,7 +766,7 @@ namespace sw
                         gatherValue( property, value, context.view(), isTurnedOff( node, *pType, property ), originName, gatherer );
                     }, true );
                 }
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     gatherNode( child, originName, gatherer, depth + 1 );
                 }

@@ -52,7 +52,7 @@ namespace sw
             {
                 copyOwnValues( sourceNode, out, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
                 vector<string> listSeen;
-                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -93,7 +93,7 @@ namespace sw
             static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& out )
             {
                 copyOwnValues( sourceNode, out, kEntryBaseTransit, DataInheritance::kBaseAttribute );
-                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -103,7 +103,7 @@ namespace sw
                         unwrapElement( child, *pField, out.appendChild( child.getName() ) );
                         continue;
                     }
-                    for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling() )
+                    for ( const XMLNode item : child.children() )
                     {
                         if ( item.isElement() == false )
                             continue;
@@ -307,7 +307,7 @@ namespace sw
             [[nodiscard]] static bool readSchemaProperties( const XMLNode& node, const utf8* pChildName, DataInheritanceSchema& out, bool bKeyRequired )
             {
                 bool bValid = true;
-                for ( XMLNode element = node.findChild( pChildName ); element.isValid(); element = element.findNextSibling( pChildName ) )
+                for ( const XMLNode element : node.children( pChildName ) )
                 {
                     const string_view name        = element.getAttributeText( "name" );
                     const string_view key         = element.getAttributeText( "key" );
@@ -336,7 +336,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "DataCatalogInheritance.TableInvalid", "Inheritance rule table '%#' could not be parsed: %#", DataCatalogInheritance::kTableAssetID, doc.getLastError() );
                     return false;
                 }
-                for ( XMLNode row = doc.getRoot().findChild( pRowElement ); row.isValid(); row = row.findNextSibling( pRowElement ) )
+                for ( const XMLNode row : doc.getRoot().children( pRowElement ) )
                 {
                     if ( hashed_string::matchesWrittenName( rootName, row.getAttributeText( "root" ) ) == false )
                         continue;
@@ -397,7 +397,7 @@ namespace sw
                 outRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         DataCatalogInheritanceInternal::ParentFiles parentFiles{ schema, source };
-        for ( XMLNode entry = fileRoot.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+        for ( const XMLNode entry : fileRoot.children() )
         {
             if ( entry.isElement() == false )
                 continue;

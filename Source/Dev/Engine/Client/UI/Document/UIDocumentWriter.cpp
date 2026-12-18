@@ -41,7 +41,7 @@ namespace sw
                     destination.setAttribute( attribute.getName(), attribute.getValue() );
                     bWritten = true;
                 }
-                for ( XMLNode child = current.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : current.children() )
                 {
                     const XMLNode       defaultChild = defaults.isValid() ? defaults.findChild( child.getName() ) : XMLNode{};
                     const PropertyInfo* pProperty    = type.findPropertyByNameText( child.getName() );
@@ -95,7 +95,7 @@ namespace sw
                 const utf8* pText = source.getText(); // 글만 든 요소를 비었다고 보지 않으면서 글을 버리면 다시 읽을 때 값이 사라진다
                 if ( StringUtil::isNullOrEmpty( pText ) == false )
                     destination.setValue( pText );
-                for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : source.children() )
                 {
                     const bool bEmpty = child.getFirstAttribute().isValid() == false && child.findChild().isValid() == false && StringUtil::isNullOrEmpty( child.getText() );
                     if ( bEmpty == false )

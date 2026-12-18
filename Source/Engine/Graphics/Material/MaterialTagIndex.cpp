@@ -151,7 +151,7 @@ namespace sw
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the material index root or formatVersion is not this build's", sourceName } );
         MaterialTagIndex index;
-        for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
+        for ( const XMLNode line : root.children() )
         {
             if ( line.isNamed( Internal::kEntryName ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );

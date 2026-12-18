@@ -324,7 +324,7 @@ namespace sw
         auto [stimulusProperties, bStimulusPropertiesRead] = XMLFields::readProperties<ElementNameParams>( child, context );
         bValid                                             = bStimulusPropertiesRead && bValid;
         const int32 stimulus                               = addStimulus( stimulusProperties._id );
-        for ( XMLNode ruleNode = child.findChild( "On" ); ruleNode; ruleNode = ruleNode.findNextSibling( "On" ) )
+        for ( const XMLNode ruleNode : child.children( "On" ) )
         {
             ElementStimulusRule rule;
             bValid = readStimulusRule( ruleNode, rule, context ) && bValid;

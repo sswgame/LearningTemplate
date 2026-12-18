@@ -100,7 +100,7 @@ namespace sw
                 return nullopt;
             }
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
-            for ( XMLNode component = listComponent.findChild( Internal::kInstancedTypeName ); component.isValid(); component = component.findNextSibling( Internal::kInstancedTypeName ) )
+            for ( const XMLNode component : listComponent.children( Internal::kInstancedTypeName ) )
             {
                 const XMLNode listPart = component.findChild( Internal::kPartsName );
                 if ( listPart.isValid() == false )

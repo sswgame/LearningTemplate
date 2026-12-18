@@ -96,7 +96,7 @@ namespace sw
                 {
                     collectPrefabRefsFromText( attr.getValue(), outListPath );
                 }
-                for ( XMLNode childNode = node.findChild(); childNode; childNode = childNode.findNextSibling() )
+                for ( const XMLNode childNode : node.children() )
                 {
                     collectPrefabRefsFromXML( childNode, outListPath );
                 }
@@ -191,7 +191,7 @@ namespace sw
             /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다. 안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
             [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, ValidationContext& context )
             {
-                for ( XMLNode element = parent.findChild( kNestedInstance ); element.isValid(); element = element.findNextSibling( kNestedInstance ) )
+                for ( const XMLNode element : parent.children( kNestedInstance ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<PrefabInstanceParams>( element, context );
                     if ( bParamsRead == false )
@@ -1004,7 +1004,7 @@ namespace sw
         XMLDocument fullBodyDoc;
         const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody );
         bool        bBodyDone = bFullBody == false;
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             const bool bBody = bBodyDone == false && string_view( child.getName() ) == string_view( fullBodyDoc.getRoot().getName() );
             (void)completeRoot.appendClone( bBody ? fullBodyDoc.getRoot() : child );

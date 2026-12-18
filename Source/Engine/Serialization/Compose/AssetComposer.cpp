@@ -112,9 +112,9 @@ namespace sw
                                               vector<string>& inoutListLoadTag )
             {
                 bool bKeepRest = false; // 이 원소에서 남긴 조건 뒤의 조건은 차례를 지키려 함께 남긴다
-                for ( XMLNode when = element.findChild( DataInheritance::kWhenElement ); when.isValid(); when = when.findNextSibling( DataInheritance::kWhenElement ) )
+                for ( const XMLNode when : element.children( DataInheritance::kWhenElement ) )
                 {
-                    for ( XMLNode child = when.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : when.children() )
                     {
                         if ( child.isElement() )
                         {
@@ -187,7 +187,7 @@ namespace sw
                 {
                     (void)out.appendClone( kept );
                 }
-                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
@@ -224,7 +224,7 @@ namespace sw
             /** @brief @p element 의 조건을 지금 태그로 풀어 적힌 차례로 모읍니다. 틀린 조건은 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool readWhenElements( const XMLNode& element, string_view id, const AssetTagSet& tags, vector<When>& outListWhen )
             {
-                for ( XMLNode node = element.findChild( DataInheritance::kWhenElement ); node.isValid(); node = node.findNextSibling( DataInheritance::kWhenElement ) )
+                for ( const XMLNode node : element.children( DataInheritance::kWhenElement ) )
                 {
                     AssetTagTest test;
                     if ( AssetWhenInternal::readTest( node, element, id, test ) == false )
@@ -252,7 +252,7 @@ namespace sw
             /** @brief 아래 어디든 조건이 있으면 true 입니다. */
             [[nodiscard]] static bool hasConditions( const XMLNode& element )
             {
-                for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : element.children() )
                 {
                     if ( DataInheritance::isWhenElement( child ) )
                         return true;
@@ -361,7 +361,7 @@ namespace sw
                 const string_view name       = source.getName();
                 const string_view parentName = sourceParent.getName();
                 uint32            sameNamed  = 0;
-                for ( XMLNode other = sourceParent.findChild( source.getName() ); other.isValid(); other = other.findNextSibling( source.getName() ) )
+                for ( const XMLNode other : sourceParent.children( source.getName() ) )
                 {
                     ++sameNamed;
                 }
@@ -438,13 +438,13 @@ namespace sw
                 }
                 // 3. 자식: 사본의 차례를 따르고, 사본에 없는 원본 원소는 원본에서 앞선 짝 뒤에 둔다.
                 vector<XMLNode> listTarget;
-                for ( XMLNode child = target.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : target.children() )
                 {
                     if ( child.isElement() )
                         listTarget.push_back( child );
                 }
                 vector<SourceChild> listSource;
-                for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : source.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;

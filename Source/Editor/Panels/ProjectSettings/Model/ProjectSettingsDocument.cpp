@@ -86,7 +86,7 @@ namespace sw::editor
                 {
                     ++keyCount;
                 }
-                for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : element.children() )
                 {
                     ++keyCount;
                 }
@@ -475,7 +475,7 @@ namespace sw::editor
                 continue;
             element.setAttribute( attr.getName(), attr.getValue() );
         }
-        for ( XMLNode child = currentRoot.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : currentRoot.children() )
         {
             const XMLNode defaultChild = defaultRoot.isValid() ? defaultRoot.findChild( child.getName() ) : XMLNode{};
             if ( defaultChild.isValid() && defaultChild.toString() == child.toString() )

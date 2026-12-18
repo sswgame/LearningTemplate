@@ -455,7 +455,7 @@ namespace sw::editor
 
     XMLNode ToonMaterialDef::findMaterialProperty( const XMLNode& properties, string_view name )
     {
-        for ( XMLNode item = properties.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+        for ( const XMLNode item : properties.children( "item" ) )
         {
             if ( item.getAttributeText( "name" ) == name )
                 return item;
@@ -544,7 +544,7 @@ namespace sw::editor
 
         const XMLNode permutations = root.findChild( "_permutations" );
         const XMLNode switches     = permutations.findChild( "_staticSwitches" );
-        for ( XMLNode item = switches.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+        for ( const XMLNode item : switches.children( "item" ) )
         {
             const string_view name     = item.getAttributeText( "name" );
             bool              bEnabled = false;

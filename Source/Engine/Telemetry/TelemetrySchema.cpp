@@ -81,12 +81,12 @@ namespace sw
         TelemetryPipelineSettings settings  = _settings;
         bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
-        for ( XMLNode node = root.findChild( "Pipeline" ); node; node = node.findNextSibling( "Pipeline" ) )
+        for ( const XMLNode node : root.children( "Pipeline" ) )
         {
             // 앞 파일 · 앞 `<Pipeline>` 이 정한 칸을 잇는다(덮어쓰기 읽기).
             bValid = XMLFields::overlayProperties( node, settings, context ) && node.reportUnknownChildren( nullptr, 0, context ) && bValid;
         }
-        for ( XMLNode node = root.findChild( "Event" ); node; node = node.findNextSibling( "Event" ) )
+        for ( const XMLNode node : root.children( "Event" ) )
         {
             auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
             bValid                   = bEventRead && bValid;
@@ -96,7 +96,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            for ( XMLNode fieldNode = node.findChild( "Field" ); fieldNode; fieldNode = fieldNode.findNextSibling( "Field" ) )
+            for ( const XMLNode fieldNode : node.children( "Field" ) )
             {
                 auto [field, bFieldRead] = XMLFields::readProperties<TelemetryFieldDef>( fieldNode, context );
                 bValid                   = bFieldRead && bValid;

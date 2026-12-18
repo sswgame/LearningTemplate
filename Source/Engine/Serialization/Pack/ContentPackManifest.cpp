@@ -76,7 +76,7 @@ namespace sw
         ContentPackManifest manifest;
         manifest._bAutomationOnly = head._bAutomationOnly;
         manifest._mountPriority   = head._mountPriority;
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isElement() == false )
                 continue;

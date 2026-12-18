@@ -476,7 +476,7 @@ namespace sw
         uint32 frameCursor       = 0;     ///< 지금까지 `<AdvanceSimulation>` 이 흘린 프레임 — 단계는 적은 순서대로 이 프레임에 돈다
         bool   bCursorFrameUsed  = false; ///< 지금 프레임에 이미 단계가 있다
         bool   bFrameEndAtCursor = false; ///< 지금 프레임에 틱 뒤 단계(판정 · 사진)가 이미 있다
-        for ( XMLNode atNode = root.findChild(); atNode.isValid(); atNode = atNode.findNextSibling() )
+        for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
             if ( atNode.isNamed( "Load" ) )

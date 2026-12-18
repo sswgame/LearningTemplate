@@ -59,7 +59,7 @@ namespace sw
             {
                 if ( parent.isValid() == false )
                     return {};
-                for ( XMLNode child = parent.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : parent.children() )
                 {
                     if ( child.isElement() && child.isNamed( pName ) )
                         return child;
@@ -70,7 +70,7 @@ namespace sw
             /** @brief 첫 자식 원소입니다(`<Override>` · `<Add>` 가 싼 컴포넌트 원소). */
             static XMLNode findFirstElement( const XMLNode& parent )
             {
-                for ( XMLNode child = parent.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : parent.children() )
                 {
                     if ( child.isElement() )
                         return child;
@@ -88,7 +88,7 @@ namespace sw
                 if ( listNode.isValid() == false )
                     return;
                 vector<ComponentLocalIDSlot> listSlot;
-                for ( XMLNode child = listNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : listNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -186,7 +186,7 @@ namespace sw
                     if ( pBaseValue == nullptr || StringUtil::equals( pBaseValue, attribute.getValue() ) == false )
                         outListAttribute.push_back( attribute );
                 }
-                for ( XMLNode child = instance.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : instance.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -236,7 +236,7 @@ namespace sw
             static void appendMergedChildren( XMLNode out, const XMLNode& base, const XMLNode& partial, const ComponentListWriteFn* pListWriter )
             {
                 bool bListWritten = false;
-                for ( XMLNode child = base.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : base.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -251,7 +251,7 @@ namespace sw
                 }
                 if ( partial.isValid() )
                 {
-                    for ( XMLNode child = partial.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : partial.children() )
                     {
                         if ( child.isElement() && findChildElement( base, child.getName() ).isValid() == false )
                             out.appendClone( child );
@@ -275,7 +275,7 @@ namespace sw
                     reportLegacyKeys();
 
                     vector<string> listRemovedKey;
-                    for ( XMLNode entry = _overrideRoot.findChild( kRemove ); entry.isValid(); entry = entry.findNextSibling( kRemove ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kRemove ) )
                     {
                         const utf8* pKey = entry.findAttribute( kKey );
                         if ( StringUtil::isNullOrEmpty( pKey ) == false )
@@ -316,7 +316,7 @@ namespace sw
                 /** @brief `after` 가 @p pAnchorKey 인 더한 컴포넌트를 문서 순서대로 씁니다. @p pAnchorKey 가 nullptr 이면 `after` 가 없는 것(맨 앞)입니다. */
                 void appendAddedAfter( XMLNode outList, const KeyedComponentNode* pAnchor ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kAdd ); entry.isValid(); entry = entry.findNextSibling( kAdd ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kAdd ) )
                     {
                         const utf8* pAfter    = entry.findAttribute( kAfter );
                         const bool  bNoAnchor = StringUtil::isNullOrEmpty( pAfter );
@@ -332,7 +332,7 @@ namespace sw
                 /** @brief 앞의 물려받은 컴포넌트가 프리팹에서 사라진 더한 컴포넌트를 끝에 씁니다 — 버리지 않는다(다음 저장이 지금 자리로 다시 적는다). */
                 void appendAddedWithLostAnchor( XMLNode outList, const vector<KeyedComponentNode>& listBase ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kAdd ); entry.isValid(); entry = entry.findNextSibling( kAdd ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kAdd ) )
                     {
                         const utf8* pAfter = entry.findAttribute( kAfter );
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
@@ -353,7 +353,7 @@ namespace sw
                 /** @brief 이 컴포넌트를 가리키는 `<Override>` 의 컴포넌트 원소입니다. 원소 이름(타입)이 다르면 무효 노드입니다. */
                 XMLNode findOverride( const KeyedComponentNode& component ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kOverride ); entry.isValid(); entry = entry.findNextSibling( kOverride ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8*   pKey                    = entry.findAttribute( kKey );
                         const XMLNode partial                 = findFirstElement( entry );
@@ -373,7 +373,7 @@ namespace sw
                 {
                     const auto reportEntries = [this]( const utf8* pElement, const utf8* pAttribute )
                     {
-                        for ( XMLNode entry = _overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
+                        for ( const XMLNode entry : _overrideRoot.children( pElement ) )
                         {
                             const utf8* pKey = entry.findAttribute( pAttribute );
                             if ( StringUtil::isNullOrEmpty( pKey ) || ComponentStableKey::parseKey( pKey ).has_value() )
@@ -389,7 +389,7 @@ namespace sw
 
                 void warnDroppedEntries( const vector<KeyedComponentNode>& listBase, const vector<string>& listRemovedKey ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kOverride ); entry.isValid(); entry = entry.findNextSibling( kOverride ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8* pKey     = entry.findAttribute( kKey );
                         bool        bMatched = false;
@@ -578,7 +578,7 @@ namespace sw
         bool          bAllFound    = true;
         const auto    check        = [&]( const utf8* pElement, const utf8* pAttribute, Requirement requirement )
         {
-            for ( XMLNode entry = overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
+            for ( const XMLNode entry : overrideRoot.children( pElement ) )
             {
                 const utf8* pKey            = entry.findAttribute( pAttribute );
                 const bool  bOptionalAbsent = requirement == Requirement::Optional && pKey == nullptr;
@@ -607,12 +607,12 @@ namespace sw
         };
         if ( componentKey.empty() )
             return hasField( PrefabOverridesInternal::findChildElement( root, PrefabOverridesInternal::kObject ) );
-        for ( XMLNode entry = root.findChild( PrefabOverridesInternal::kOverride ); entry.isValid(); entry = entry.findNextSibling( PrefabOverridesInternal::kOverride ) )
+        for ( const XMLNode entry : root.children( PrefabOverridesInternal::kOverride ) )
         {
             if ( entry.getAttributeText( PrefabOverridesInternal::kKey ) == componentKey && hasField( PrefabOverridesInternal::findFirstElement( entry ) ) )
                 return true;
         }
-        for ( XMLNode entry = root.findChild( PrefabOverridesInternal::kAdd ); entry.isValid(); entry = entry.findNextSibling( PrefabOverridesInternal::kAdd ) )
+        for ( const XMLNode entry : root.children( PrefabOverridesInternal::kAdd ) )
         {
             // 더한 컴포넌트는 자기 지역 id(`_localID`)가 키다.
             const XMLNode added    = PrefabOverridesInternal::findFirstElement( entry );

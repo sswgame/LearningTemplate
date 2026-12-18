@@ -74,7 +74,7 @@ namespace sw
     {
         outCurve._listKey.clear();
         bool bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
-        for ( XMLNode keyNode = curveNode.findChild( "Key" ); keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
+        for ( const XMLNode keyNode : curveNode.children( "Key" ) )
         {
             // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
             FloatCurveKey key{};

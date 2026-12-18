@@ -144,7 +144,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         XMLDocument document;
         SW_REQUIRE_TRUE( document.loadAsset( id ) );
         uint32 rowCount = 0;
-        for ( XMLNode item = document.getRoot( "ItemCatalog" ).findChild( "Item" ); item.isValid(); item = item.findNextSibling( "Item" ) )
+        for ( const XMLNode item : document.getRoot( "ItemCatalog" ).children( "Item" ) )
         {
             const string_view itemID = item.getAttributeText( "id" );
             ++rowCount;

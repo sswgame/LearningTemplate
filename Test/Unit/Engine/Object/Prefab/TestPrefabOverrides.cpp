@@ -69,7 +69,7 @@ namespace
         static uint32 countComponents( const XMLDocument& doc )
         {
             uint32 count = 0;
-            for ( XMLNode child = doc.getRoot().findChild( "_listComponent" ).findChild(); child.isValid(); child = child.findNextSibling() )
+            for ( const XMLNode child : doc.getRoot().findChild( "_listComponent" ).children() )
             {
                 ++count;
             }

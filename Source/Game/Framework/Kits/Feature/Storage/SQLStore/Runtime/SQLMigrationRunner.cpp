@@ -115,7 +115,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", errorBuilder.view() } );
                 }
                 outListEntry.clear();
-                for ( XMLNode entry = root.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+                for ( const XMLNode entry : root.children() )
                 {
                     const XMLAttribute nameAttribute          = entry.getFirstAttribute();
                     const XMLAttribute compatibilityAttribute = nameAttribute.isValid() ? nameAttribute.getNext() : XMLAttribute{};

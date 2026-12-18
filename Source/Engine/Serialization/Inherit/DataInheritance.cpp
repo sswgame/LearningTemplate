@@ -153,7 +153,7 @@ namespace sw
             /** @brief @p parent 아래 이름이 @p pName 인 자식 원소를 모두 @p out 에 옮깁니다. */
             static void appendAllNamed( const XMLNode& parent, const utf8* pName, const XMLNode& out )
             {
-                for ( XMLNode element = parent.findChild( pName ); element.isValid(); element = element.findNextSibling( pName ) )
+                for ( const XMLNode element : parent.children( pName ) )
                 {
                     (void)out.appendClone( element );
                 }
@@ -163,7 +163,7 @@ namespace sw
             static string joinAllNamed( const XMLNode& parent, const utf8* pName )
             {
                 string text;
-                for ( XMLNode element = parent.findChild( pName ); element.isValid(); element = element.findNextSibling( pName ) )
+                for ( const XMLNode element : parent.children( pName ) )
                 {
                     text += element.toString();
                 }
@@ -188,7 +188,7 @@ namespace sw
                 if ( parent.isValid() )
                 {
                     vector<string> listReplacedName;
-                    for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : parent.children() )
                     {
                         if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                             continue;
@@ -216,7 +216,7 @@ namespace sw
                 }
                 if ( child.isValid() )
                 {
-                    for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : child.children() )
                     {
                         const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
                         if ( bNotField || parent.findChild( element.getName() ).isValid() )
@@ -237,7 +237,7 @@ namespace sw
             {
                 if ( parent.isValid() == false )
                     return true;
-                for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : parent.children() )
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                         continue; // 조건 원소는 목록 원소가 아니다 — 목록 원소 자신에 얹는 차이다(`appendWhenElements`)
@@ -354,7 +354,7 @@ namespace sw
                     return false;
                 if ( child.isValid() )
                 {
-                    for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : child.children() )
                     {
                         const bool bEntry = element.isElement() && DataInheritance::isWhenElement( element ) == false;
                         if ( bEntry && applyChildEntry( element, schema, listEntry, sourceName ) == false )
@@ -376,7 +376,7 @@ namespace sw
                     {
                         if ( entry._parentNode.isValid() == false )
                         {
-                            for ( XMLNode element = entry._childNode.findChild(); element.isValid(); element = element.findNextSibling() )
+                            for ( const XMLNode element : entry._childNode.children() )
                             {
                                 (void)item.appendClone( element );
                             }
@@ -430,7 +430,7 @@ namespace sw
             [[nodiscard]] static bool writeFieldDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
             {
                 vector<string> listComparedName;
-                for ( XMLNode element = full.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : full.children() )
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                         continue;
@@ -459,7 +459,7 @@ namespace sw
                     return false;
                 if ( parent.isValid() == false )
                     return true;
-                for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : parent.children() )
                 {
                     const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
                     if ( bNotField || full.findChild( element.getName() ).isValid() )
@@ -542,7 +542,7 @@ namespace sw
                     if ( bNew || bReplaced )
                     {
                         mergeAttributes( XMLNode{}, fullEntry._parentNode, item );
-                        for ( XMLNode element = fullEntry._parentNode.findChild(); element.isValid(); element = element.findNextSibling() )
+                        for ( const XMLNode element : fullEntry._parentNode.children() )
                         {
                             if ( element.isElement() )
                                 (void)item.appendClone( element );

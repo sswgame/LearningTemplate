@@ -46,7 +46,7 @@ namespace sw
     void TagTable::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )
     {
         const size_t firstSibling = _listRow.size();
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             if ( child.isNamed( "Tag" ) == false )
             {

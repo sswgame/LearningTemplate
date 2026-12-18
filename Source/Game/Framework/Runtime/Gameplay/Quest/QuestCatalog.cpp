@@ -28,7 +28,7 @@ namespace sw
             if ( rewardNode.isValid() == false )
                 return true;
             bool bValid = outReward._values.readAttributes( rewardNode, context ); // 속성이 없으면 값 보상이 없다
-            for ( XMLNode item = rewardNode.findChild( "Item" ); item; item = item.findNextSibling( "Item" ) )
+            for ( const XMLNode item : rewardNode.children( "Item" ) )
             {
                 auto [row, bRowRead] = XMLFields::readProperties<QuestRewardItemRowDef>( item, context );
                 if ( bRowRead == false )
@@ -99,11 +99,11 @@ namespace sw
         const utf8* const pID = quest._id.c_str();
         if ( quest._name.empty() )
             quest._name = pID;
-        for ( XMLNode stageNode = questNode.findChild( "Stage" ); stageNode; stageNode = stageNode.findNextSibling( "Stage" ) )
+        for ( const XMLNode stageNode : questNode.children( "Stage" ) )
         {
             auto [stage, bStageRead] = XMLFields::readProperties<QuestStage>( stageNode, context );
             bValid                   = bStageRead && bValid;
-            for ( XMLNode node = stageNode.findChild( "Objective" ); node; node = node.findNextSibling( "Objective" ) )
+            for ( const XMLNode node : stageNode.children( "Objective" ) )
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
@@ -120,7 +120,7 @@ namespace sw
                 }
                 stage._listObjective.push_back( objective );
             }
-            for ( XMLNode node = stageNode.findChild( "Branch" ); node; node = node.findNextSibling( "Branch" ) )
+            for ( const XMLNode node : stageNode.children( "Branch" ) )
             {
                 auto [branch, bBranchRead] = XMLFields::readProperties<QuestBranch>( node, context );
                 bValid                     = bBranchRead && bValid;

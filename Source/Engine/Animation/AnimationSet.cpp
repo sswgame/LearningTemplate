@@ -179,7 +179,7 @@ namespace sw
             return issues.report();
 
         vector<string> listSeen;
-        for ( XMLNode item = root.findChild( AnimationSetInternal::kClipName ); item; item = item.findNextSibling( AnimationSetInternal::kClipName ) )
+        for ( const XMLNode item : root.children( AnimationSetInternal::kClipName ) )
         {
             auto [params, bParamsRead] = XMLFields::readProperties<AnimationSetClipParams>( item, issues );
             if ( bParamsRead == false )

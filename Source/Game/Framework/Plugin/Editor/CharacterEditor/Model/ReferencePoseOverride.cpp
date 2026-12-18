@@ -43,7 +43,7 @@ namespace sw
     {
         ReferencePoseRootParams rootParams = reader.readProperties<ReferencePoseRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
         _mirrorAxis                        = rootParams._mirrorAxis;
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Bone" ) )
             {

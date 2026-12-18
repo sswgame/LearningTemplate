@@ -45,7 +45,7 @@ namespace sw
         FitPartRootParams rootParams = reader.readProperties<FitPartRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
         _layer                       = rootParams._layer;
         _profile                     = rootParams._profile;
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Hide" ) )
@@ -66,7 +66,7 @@ namespace sw
             else if ( XMLNode::isSameName( pName, "Corrective" ) )
             {
                 FitCorrectiveDef corrective = reader.readProperties<FitCorrectiveDef>( child )._value;
-                for ( XMLNode deltaNode = child.findChild(); deltaNode; deltaNode = deltaNode.findNextSibling() )
+                for ( const XMLNode deltaNode : child.children() )
                 {
                     if ( deltaNode.isNamed( "Delta" ) == false )
                     {

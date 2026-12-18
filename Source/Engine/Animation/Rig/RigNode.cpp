@@ -37,7 +37,7 @@ namespace sw
     size_t RigXMLList::size() const
     {
         size_t count{ 0 };
-        for ( XMLNode item = _listNode.findChild(); item.isValid(); item = item.findNextSibling() )
+        for ( const XMLNode item : _listNode.children() )
         {
             ++count;
         }
@@ -121,7 +121,7 @@ namespace sw
             return false;
         }
         vector<hashed_string> listValue;
-        for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
+        for ( const XMLNode element : listNode.children() )
         {
             const hashed_string name( StringUtil::trim( string_view{ element.getText() } ) );
             // 빈 글과 빈 이름의 철자(`none`)를 함께 막는다 — 속성 이름(`XMLReadUtil::readAttribute<hashed_string>`)과 같은 규칙이다.
@@ -139,7 +139,7 @@ namespace sw
     RigXMLList RigXMLReader::readArray( string_view key, Requirement requirement )
     {
         const XMLNode listNode = readChild( key, requirement );
-        for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
+        for ( const XMLNode element : listNode.children() )
         {
             if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false )
             {
@@ -191,7 +191,7 @@ namespace sw
                     fail( message );
                 }
             }
-            for ( XMLNode child = _element.findChild(); child.isValid(); child = child.findNextSibling() )
+            for ( const XMLNode child : _element.children() )
             {
                 if ( isUsedKey( child.getName() ) == false )
                 {

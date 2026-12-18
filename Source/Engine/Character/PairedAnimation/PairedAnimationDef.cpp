@@ -212,7 +212,7 @@ namespace sw
         _content._duration                   = rootParams._duration;
         if ( rootParams._duration <= Duration::zero() )
             reader.addError( "Character.PairedDurationInvalid", root, "attribute 'duration' must be positive" );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Role" ) )
                 readRole( child, reader );
