@@ -240,23 +240,26 @@ namespace sw
             if ( notification._pushKind == MatchmakingMethod::PartyInvited::kKind )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
-                push( host, notification._invite._inviterID, notification._recipientID, notification._pushKind, notification._invite );
+                push( host, notification._invite._inviterID, notification._listRecipientID, notification._pushKind, notification._invite );
             }
             else if ( notification._pushKind == MatchmakingMethod::Lobby::kKind )
             {
-                push( host, kInvalidAccountID, notification._recipientID, notification._pushKind, notification._lobby );
+                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushKind, notification._lobby );
             }
             else
             {
-                push( host, kInvalidAccountID, notification._recipientID, notification._pushKind, notification._party );
-                syncPartyChannel( notification._recipientID, notification._party );
+                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushKind, notification._party );
+                for ( const AccountID recipientID : notification._listRecipientID )
+                {
+                    syncPartyChannel( recipientID, notification._party );
+                }
             }
         }
         _listQueueNotificationScratch.clear();
         _pQueue->pollNotifications( _listQueueNotificationScratch );
         for ( const MatchQueueNotification& notification : _listQueueNotificationScratch )
         {
-            push( host, kInvalidAccountID, notification._recipientID, MatchmakingMethod::Match::kKind, notification._assignment );
+            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingMethod::Match::kKind, notification._assignment );
         }
 
         _listTopicChangeScratch.clear();
@@ -389,15 +392,18 @@ namespace sw
     }
 
     template <typename TBody>
-    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, AccountID accountID, uint16 kind, const TBody& message )
+    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, uint16 kind, const TBody& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
-        if ( host.sendPushFrom( senderID, accountID, kind, body ) )
-            return;
-        if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
-            (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, static_cast<MatchmakingPushName>( kind - MatchmakingMethod::kFirstPush ), message );
+        for ( const AccountID accountID : listRecipientID )
+        {
+            if ( host.sendPushFrom( senderID, accountID, kind, body ) )
+                continue;
+            if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
+                (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, static_cast<MatchmakingPushName>( kind - MatchmakingMethod::kFirstPush ), message );
+        }
     }
 } // namespace sw
 

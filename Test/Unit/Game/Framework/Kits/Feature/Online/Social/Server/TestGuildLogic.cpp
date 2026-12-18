@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
@@ -923,7 +924,7 @@ SW_TEST_CASE( GuildLogicTest, ReceivedGrantEndsWithMembership )
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gem.wd", "cur.gem", kMember )._result == SocialResult::NotAllowed );
 }
 
-/** @brief [GuildLogicTest] 회수 뒤 늦게 다시 온 같은 부여(같은 멱등 키)는 처음 결과만 돌려주고 허용을 되살리지 않는다 — 부여 · 회수의 키는 지우지 않는 멱등 기록에 남는다 */
+/** @brief [GuildLogicTest] 회수 뒤 늦게 다시 온 같은 부여(같은 멱등 키)는 처음 결과만 돌려주고 허용을 되살리지 않는다 — 부여 · 회수의 키는 원장 보존 기간 동안 멱등 기록에 남는다 */
 SW_TEST_CASE( GuildLogicTest, LateGrantReplayAfterRevokeChangesNothing )
 {
     PaidGemPolicy policy;
@@ -936,6 +937,24 @@ SW_TEST_CASE( GuildLogicTest, LateGrantReplayAfterRevokeChangesNothing )
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::RevokeWithdrawal, kMember, kOfficer, 0, 2 ) == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 5, 1 ) == SocialResult::Ok ); // 키 A 재전송
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gem.wd", "cur.gem", kMember )._result == SocialResult::NotAllowed );
+}
+
+/**
+ * @brief [GuildLogicTest] 길드를 떠난 계정을 지워도 그가 낸 허용 부여의 멱등 기록(키에 계정 id)과 그 색인 줄이 지워진다 — 길드가 없는 계정도 지난 기록이 있다
+ * @details 변이: 지우기를 멤버십 읽기(길드 없으면 바로 Ok) 뒤에 두면 기록이 남아 진다.
+ */
+SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesGrantIdempotencyWithoutGuild )
+{
+    PaidGemPolicy policy;
+    GuildFixture  rig{ policy };
+    (void)rig.makeGuild();
+    SW_REQUIRE_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 5, 1 ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/leave.1" ) == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( 1, rig._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+
+    SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kMember, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
 }
 
 namespace

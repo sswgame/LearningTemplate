@@ -4,11 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
@@ -152,6 +154,8 @@ namespace sw
                 outTime = parts._sent;
                 return true;
             }
+
+            static constexpr const utf8* kReportScope = "chat.report"; ///< 신고의 멱등 기록 범위(`ServiceIdempotency`). 주인은 신고자다
 
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
@@ -382,12 +386,33 @@ namespace sw
                 report._reason     = request._reason;
                 report._reporterID = reporterID;
                 report._created    = now;
-                ServiceTransaction transaction;
-                if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
-                    return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-                if ( ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok )
-                    return ChatResult::Ok;
-                return ChatServiceResult::fail( OnlineError::kUnavailable );
+                // 같은 신고자가 같은 메시지를 다시 내면(응답을 잃은 재시도 포함) 열린 신고를 하나 더 쌓지 않고 Ok 로 답한다. 메시지 id 를 멱등 키로 신고와 같은 트랜잭션에 넣는다.
+                // 키 아래 64 비트는 서버 id 를 32 비트로 보고(서버가 낸 id 와 같은 약속) 순번과 합친다. 겹쳐도 그 신고자 자기 신고만 하나로 접힌다. 속도 창은 이미 셌다.
+                const utf8*  scope       = ChatLogicInternal::kReportScope;
+                const uint64 keyHigh     = static_cast<uint64>( request._sent.count() );
+                const uint64 keyLow      = ( request._serverID << 32 ) | request._sequence;
+                const uint64 requestHash = Hasher{}.add( request._channelID, TextCase::Exact ).finish();
+                return ServiceCommitRunner::run<ChatServiceResult>( connection, "Chat.Report", [&]( ServiceCommitAttempt& attempt ) -> optional<ChatServiceResult>
+                {
+                    vector<uint8>            listReply;
+                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, reporterID, scope, keyHigh, keyLow, requestHash, listReply );
+                    if ( found == ServiceStoreResult::Ok )
+                        return ChatServiceResult( ChatResult::Ok ); // 이미 낸 신고다
+                    if ( found == ServiceStoreResult::Invalid )
+                        return ChatServiceResult::fail( OnlineError::kInvalidRequest ); // 같은 메시지 id 를 다른 채널로 보냈다
+                    if ( found != ServiceStoreResult::NotFound )
+                        return ChatServiceResult::fail( OnlineError::kUnavailable );
+                    ServiceTransaction transaction;
+                    if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
+                        return ChatServiceResult::fail( OnlineError::kInvalidRequest );
+                    const ServiceStoreResult committed =
+                        ServiceIdempotency::commit( attempt, transaction, reporterID, scope, keyHigh, keyLow, requestHash, now, vector<uint8>{ static_cast<uint8>( ChatResult::Ok ) } );
+                    if ( committed == ServiceStoreResult::Conflict )
+                        return nullopt; // 같은 신고가 그사이 커밋됐으면 다음 시도의 findReply 가 찾는다
+                    if ( committed == ServiceStoreResult::Ok )
+                        return ChatServiceResult( ChatResult::Ok );
+                    return ChatServiceResult::fail( OnlineError::kUnavailable );
+                } );
             }
         };
 
@@ -909,19 +934,23 @@ namespace sw
         const auto channelIt = _mapChannelToMember.find( message._channelID );
         if ( channelIt == _mapChannelToMember.end() )
             return;
+        ChatDelivery delivery{ message, {} };
+        delivery._listRecipientID.reserve( channelIt->second.size() );
         for ( const AccountID recipientID : channelIt->second )
         {
             if ( recipientID != message._senderID && isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
                 continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다
-            _deliveryBuffer.push( ChatDelivery{ message, recipientID } );
+            delivery._listRecipientID.push_back( recipientID );
         }
+        if ( delivery._listRecipientID.empty() == false )
+            _deliveryBuffer.push( std::move( delivery ) );
     }
 
     void ChatLogic::deliverWhisperLocally( const ChatMessage& message )
     {
         if ( isLiveDeliveryAllowed( message._recipientID, message._senderID ) == false )
             return;
-        _deliveryBuffer.push( ChatDelivery{ message, message._recipientID } );
+        _deliveryBuffer.push( ChatDelivery{ message, { message._recipientID } } );
     }
 
     bool ChatLogic::isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const
@@ -1183,7 +1212,8 @@ namespace sw
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
-        return ServiceStoreResult::Ok;
+        // 신고 멱등 기록은 키에 신고자 계정이 든다. 신고 레코드(GM 증거)는 두고 기록만 지운다
+        return ServiceIdempotency::deleteAccount( connection, accountID );
     }
 
     void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion )

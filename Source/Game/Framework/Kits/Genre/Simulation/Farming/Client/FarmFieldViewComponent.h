@@ -56,7 +56,7 @@ namespace sw
 {
     /**
      * @class FarmFieldViewComponent
-     * @brief 밭의 모습입니다. 판이 열리면 칸마다 흙 · 작물 오브젝트를 세우고, 상태를 저장하기 전에 걷으며(`despawnViews` — 상태에서 다시 세우는 것이라 싣지 않는다) 다음 틱에 다시 세웁니다.
+     * @brief 밭의 모습입니다. 판이 열리면 칸마다 흙 · 작물 오브젝트를 세우고 플레이가 끝나면 걷습니다(`destroyViews`). 모습은 상태에서 다시 세우는 것이라 상태에 싣지 않는다.
      */
     REFLECT( Category = "Farming", DisplayName = "Farm Field View",
              Tooltip = "Client side of a farm: spawns the soil and crop views of the field tiles and keeps the camera rig between the field and the farmer of the Farm Game Mode on the same object" )
@@ -73,9 +73,6 @@ namespace sw
         FarmFieldViewComponent();
         ~FarmFieldViewComponent() override;
 
-        /** @brief 세운 칸 오브젝트를 걷습니다. */
-        void onEndPlay() override;
-
         /** @brief 흙 상태(0 풀, 1 갈았음, 2 물 줌)의 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& getSoilLook( int32 soilState ) const;
         /** @brief 작물 모습을 반환합니다. 시든 것은 갈색이고, @p bCropColored 면 작물 색(제 모델이 없는 다 자란 작물), 아니면 정점 색 그대로(흰색)입니다. */
@@ -86,8 +83,8 @@ namespace sw
         const string& findGrowingModel( const hashed_string& cropID, int32 stage ) const;
 
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 칸 오브젝트를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 작물 하나의 다 자란 색 모습입니다. */
         struct CropLook
         {

@@ -290,7 +290,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateAndFindParty )
     SW_EXPECT_EQUAL( uint64( 1 ), partyID >> 32 );
     const vector<PartyLobbyNotification> listNotification = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() ); // 만든 사람도 받는다 — "내 파티" 의 원본이 알림이다
-    SW_EXPECT_EQUAL( kAlice, listNotification[0]._recipientID );
+    SW_EXPECT_TRUE( listNotification[0]._listRecipientID == vector<AccountID>{ kAlice } );
 
     const PartyFoundSink found = rig.find( kAlice );
     SW_EXPECT_EQUAL( 1, found._count );
@@ -320,7 +320,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::Ok );
     const vector<PartyLobbyNotification> listInvite = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listInvite.size() );
-    SW_EXPECT_EQUAL( kBob, listInvite[0]._recipientID );
+    SW_EXPECT_TRUE( listInvite[0]._listRecipientID == vector<AccountID>{ kBob } );
     SW_EXPECT_EQUAL( partyID, listInvite[0]._invite._partyID );
     SW_EXPECT_EQUAL( kAlice, listInvite[0]._invite._inviterID );
 
@@ -395,8 +395,8 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeaderLeavingPromotesNextMember )
 
     const vector<PartyLobbyNotification> listNotification = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
-    SW_EXPECT_EQUAL( kBob, listNotification[0]._recipientID );
-    SW_EXPECT_EQUAL( kAlice, listNotification[1]._recipientID );
+    SW_EXPECT_TRUE( listNotification[0]._listRecipientID == vector<AccountID>{ kBob } );
+    SW_EXPECT_TRUE( listNotification[1]._listRecipientID == vector<AccountID>{ kAlice } );
     SW_EXPECT_TRUE( listNotification[1]._party._listMemberID.empty() );
 
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
@@ -406,6 +406,22 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeaderLeavingPromotesNextMember )
     SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
     SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
     SW_EXPECT_TRUE( rig.accept( kAlice, partyID ) == MatchmakingResult::InviteMissing );
+}
+
+/** @brief [PartyLobbyLogicTest] 파티 변경 하나는 알림 하나다: 스냅샷을 한 번 담고 멤버를 받는 계정 목록에 넣는다(멤버마다 스냅샷을 복사하지 않는다) */
+SW_TEST_CASE( PartyLobbyLogicTest, PartyChangeIsOneNotificationForAllMembers )
+{
+    PartyFixture rig;
+    const uint64 partyID = rig.makeParty( kAlice );
+    rig.addMember( partyID, kAlice, kBob );
+    SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
+    (void)rig.takeNotifications();
+
+    SW_EXPECT_TRUE( rig.accept( kCarol, partyID ) == MatchmakingResult::Ok );
+    const vector<PartyLobbyNotification> listNotification = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_TRUE( ( listNotification[0]._listRecipientID == vector<AccountID>{ kAlice, kBob, kCarol } ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), listNotification[0]._party._listMemberID.size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 내보내기: 파티장만, 자신은 안 되고, 멤버가 아니면 NotInParty 다. 내보내진 사람의 인덱스가 지워진다 */

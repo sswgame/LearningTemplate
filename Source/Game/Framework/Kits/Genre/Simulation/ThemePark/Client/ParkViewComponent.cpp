@@ -73,17 +73,9 @@ namespace sw
 
     ParkViewComponent::~ParkViewComponent() = default;
 
-    void ParkViewComponent::onEndPlay()
+    void ParkViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void ParkViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listViewObject );
+        manager.destroyGameObjects( _listViewObject );
         _listViewObject.clear();
         _listRideShown.clear();
         _shownRevision = 0;
@@ -187,7 +179,7 @@ namespace sw
             // 처음이거나 걷은 뒤, 또는 공원이 복원됐다 — 손님 풀과 지은 것을 모두 다시 세운다. 탑승 중이던 열차는 없는 것으로 친다.
             if ( _shownRevision != 0 )
                 _ridingCoaster = constant::invalid_index::kInt32;
-            despawnViews();
+            destroyViews( manager );
             _shownRevision = director.getParkRevision();
             _listRideShown.assign( listPlacement.size(), SW_FALSE );
             spawnGuestPool( manager, director );

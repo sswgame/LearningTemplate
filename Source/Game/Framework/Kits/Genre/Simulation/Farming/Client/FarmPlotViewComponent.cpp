@@ -45,12 +45,9 @@ namespace sw
         FarmPlotViewComponent();
         ~FarmPlotViewComponent() override;
 
-        /** @brief 세운 모습을 걷습니다. */
-        void onEndPlay() override;
-
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 모습을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 빨리 감기 입력을 넘기고, 밭이 바뀌었으면 모습을 맞춥니다. */
         void updateView( GameObjectManager& manager, FarmPlotGameModeComponent& director );
         void submitInput( const GameModeInput& input, FarmPlotGameModeComponent& director );
@@ -121,19 +118,9 @@ namespace sw
 
     FarmPlotViewComponent::~FarmPlotViewComponent() = default;
 
-    void FarmPlotViewComponent::onEndPlay()
+    void FarmPlotViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void FarmPlotViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            _tileViews.destroyAll( *pManager );
-        else
-            _tileViews.clear(); // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 칸을 세우지 않는다
+        _tileViews.destroyAll( manager );
         _shownRevision = 0;
     }
 

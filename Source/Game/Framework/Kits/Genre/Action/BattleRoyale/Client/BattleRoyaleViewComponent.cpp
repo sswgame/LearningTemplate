@@ -49,12 +49,10 @@ namespace sw
         ~BattleRoyaleViewComponent() override;
 
         void onBeginPlay() override;
-        /** @brief 세운 무더기를 걷습니다. */
-        void onEndPlay() override;
 
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 무더기를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, BattleRoyaleGameModeComponent& director );
         void submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director ) const;
@@ -132,17 +130,9 @@ namespace sw
         _itemPool = PrefabPool( _itemPrefab.path(), _itemPoolSize, SpawnLifetime::Derived );
     }
 
-    void BattleRoyaleViewComponent::onEndPlay()
+    void BattleRoyaleViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void BattleRoyaleViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            _itemPool.destroyAll( *pManager );
+        _itemPool.destroyAll( manager );
         _shownItemRevision = 0;
     }
 

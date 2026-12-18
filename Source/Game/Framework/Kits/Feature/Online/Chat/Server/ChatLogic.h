@@ -113,11 +113,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 받을 사람 하나에게 갈 메시지입니다. 받을 사람은 이 서버에 접속한 계정입니다. */
+    /**
+     * @brief 메시지 하나와 그것을 받을 사람들입니다. 받을 사람은 이 서버에 접속한 계정입니다.
+     * @details 메시지는 한 번만 담고 바인딩이 한 번 인코딩해 받는 사람마다 보낸다. 받는 사람마다 메시지를 복사하면 큰 채널에서 말 한 번이 멤버 수만큼 글 할당이 된다.
+     */
     struct ChatDelivery
     {
-        ChatMessage _message{};
-        AccountID   _recipientID{ kInvalidAccountID };
+        ChatMessage       _message{};
+        vector<AccountID> _listRecipientID{};
     };
 } // namespace sw
 

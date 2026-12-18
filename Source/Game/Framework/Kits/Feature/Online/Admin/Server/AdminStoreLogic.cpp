@@ -40,7 +40,13 @@ namespace sw
 
         struct AdminStoreLogicInternal
         {
-            static constexpr const utf8* kGMSenderName = "mail.sender.gm";
+            static constexpr const utf8* kGMSenderName     = "mail.sender.gm";
+            static constexpr const utf8* kIdempotencyScope = "gm"; ///< GM 명령의 멱등 기록 범위. 주인은 명령을 낸 운영자 계정이다
+            /// 일괄 우편 한 통이 붙이는 쓰기 상한(우편 · 보낸 기록 · 보낸 색인 · 만료 색인 · 알림, `ServiceMail::stageSend`). GM 우편은 발행이라 맡김 분개가 없다
+            static constexpr int32 kMaxBulkMailWriteCount = 5;
+            static constexpr int32 kAuditWriteCount       = 2; ///< 감사 기록 · 그 TTL 색인(`ServiceAuditLog::stageEntry`)
+            static_assert( AdminProtocol::kMaxBulkCount * kMaxBulkMailWriteCount + kAuditWriteCount + ServiceIdempotency::kCommitWriteCount <= ServiceTransaction::kMaxWriteCount,
+                           "일괄 우편의 최대 수신자 트랜잭션이 쓰기 상한을 넘는다 - kMaxBulkCount 를 줄이거나 쓰기를 나눈다" );
 
             static AdminServiceResult finish( AdminReply& outReply, AdminServiceResult result )
             {
@@ -565,7 +571,11 @@ namespace sw
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
-        return ServiceCommitRunner::commitOnce( connection, transaction );
+        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+        if ( committed != ServiceStoreResult::Ok )
+            return committed;
+        // 운영자가 낸 명령의 멱등 기록은 키에 그 계정이 든다. 감사 기록(지급의 증거)은 감사 보존이 따로 지운다
+        return ServiceIdempotency::deleteAccount( connection, accountID );
     }
 
     const ServiceRecordTable<AdminRoleRecord>& AdminStoreLogic::getRoleTable()
@@ -654,7 +664,7 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const string scope       = ServiceAuditLog::makeOperatorInstigator( command._adminID );
+        const utf8*  scope       = AdminStoreLogicInternal::kIdempotencyScope;
         const uint64 requestHash = AdminStoreLogicInternal::computeRequestHash( command );
         return AdminStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
         {
@@ -669,7 +679,7 @@ namespace sw
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
                 return AdminStoreLogicInternal::refuseForRole( attempt, command, "role-limit", outReply );
             vector<uint8>            listStoredReply;
-            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
+            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, command._adminID, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 명령을 보냈다
             if ( found == ServiceStoreResult::Ok )
@@ -690,8 +700,8 @@ namespace sw
                 outReply = attemptReply;
                 return AdminStoreLogicInternal::finish( outReply, staged );
             }
-            const ServiceStoreResult committed =
-                ServiceIdempotency::commit( attempt, transaction, scope, command._keyHigh, command._keyLow, requestHash, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
+            const ServiceStoreResult committed = ServiceIdempotency::commit( attempt, transaction, command._adminID, scope, command._keyHigh, command._keyLow, requestHash,
+                                                                             command._now, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt; // 다음 시도의 멱등 기록 확인이 "이미 됐다" 를 가려 준다
             if ( committed != ServiceStoreResult::Ok )

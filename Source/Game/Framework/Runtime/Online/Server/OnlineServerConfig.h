@@ -202,7 +202,8 @@ namespace sw
         /** @brief 감사 기록(`service_audit`)의 보존 기간 · 쓸기 상한입니다. 기간 0 이면 지우지 않습니다. */
         PROPERTY( Required )
         ServiceTTLConfig _auditRetention{};
-        /** @brief 원장 분개와 내역(`ledger_journal`, `ledger_history`)의 보존 기간 · 쓸기 상한입니다. 기간 0 이면 지우지 않습니다. 분개 키는 멱등 키이기도 해서 이 기간이 지나면 같은 키의 재시도를 가리지 못합니다. */
+        /** @brief 원장 분개와 내역(`ledger_journal`, `ledger_history`)의 보존 기간 · 쓸기 상한입니다. 기간 0 이면 지우지 않습니다. 분개 키는 멱등 키이기도 해서 이 기간이 지나면 같은 키의 재시도를 가리지 못합니다.
+         *         키트 멱등 기록(`service_idempotency`, GM 지급 · 길드 허용 · 순위표 누적 · 채팅 신고)도 같은 기간으로 지운다 — 분개보다 먼저 지워지면 그 재시도가 값을 두 번 옮긴다. */
         PROPERTY( Required )
         ServiceTTLConfig _ledgerRetention{};
         /** @brief 닫힌 신고(`service_report`)의 TTL 입니다. 기간 0 이면 지우지 않습니다. 열린 신고는 지우지 않습니다. */

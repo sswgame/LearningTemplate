@@ -103,15 +103,18 @@ namespace sw
     {
         // 비용은 이름 있는 오브젝트 × 컴포넌트 수의 가상 호출이다 — 이력이 켜진 틱에만 돈다. 측정은 이 구간과 오브젝트 수 카운터로 본다.
         SW_PROFILE_SCOPE( "GT.StateHash.collect" );
-        outListObject.clear();
-        manager.forEachGameObject( key, [&outListObject]( const GameObject* pObject )
+        // 리플레이 기록은 틱마다 같은 목록으로 부른다. 비우고 새로 넣으면 짧은 문자열 칸을 넘는 이름마다 틱마다 힙에 다시 잡으므로, 있는 칸의 문자열 버퍼에 덮어쓴다.
+        size_t objectCount = 0;
+        manager.forEachGameObject( key, [&outListObject, &objectCount]( const GameObject* pObject )
         {
             if ( pObject->getName().empty() || pObject->isTransient() ) // 세운 쪽이 상태에서 다시 세우는 파생 오브젝트는 상태가 아니다
                 return;
-            SceneObjectHash& object = outListObject.emplace_back();
-            object._name            = pObject->getName().c_str();
-            object._hash            = SceneStateHashInternal::hashObject( *pObject );
+            SceneObjectHash& object = objectCount < outListObject.size() ? outListObject[objectCount] : outListObject.emplace_back();
+            ++objectCount;
+            object._name = pObject->getName().c_str();
+            object._hash = SceneStateHashInternal::hashObject( *pObject );
         } );
+        outListObject.resize( objectCount );
         SW_PROFILE_COUNT( "GT.StateHash.objects", static_cast<uint32>( outListObject.size() ) );
         VectorUtil::sort( outListObject, []( const SceneObjectHash& left, const SceneObjectHash& right )
         {
@@ -342,7 +345,8 @@ namespace sw
         const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        record( tick, SceneObjectHash::compute( SceneIterationKey{}, *pScene->getObjectManager() ) );
+        SceneObjectHash::collectObjects( SceneIterationKey{}, *pScene->getObjectManager(), _listSceneObject );
+        record( tick, SceneObjectHash::fold( _listSceneObject ) );
         recordChannels( tick );
     }
 

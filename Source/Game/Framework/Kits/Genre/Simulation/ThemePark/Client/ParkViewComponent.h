@@ -56,9 +56,6 @@ namespace sw
         ParkViewComponent();
         ~ParkViewComponent() override;
 
-        /** @brief 세운 모습을 걷습니다. */
-        void onEndPlay() override;
-
         /** @brief 행복도 슬롯(0 초록, 1 노랑, 2 빨강)의 손님 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& getGuestLook( int32 bucket ) const;
         /** @brief 행복도에서 색 슬롯으로 바꿉니다. */
@@ -66,7 +63,7 @@ namespace sw
 
     private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고, 모습을 맞추고, 탑승 시점을 카메라에 겁니다. */
         void updateView( GameObjectManager& manager, ParkGameModeComponent& director );
         void updateInput( const GameModeInput& input, ParkGameModeComponent& director );

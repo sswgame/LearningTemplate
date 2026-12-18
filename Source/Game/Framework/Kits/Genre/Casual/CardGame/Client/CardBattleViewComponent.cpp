@@ -52,16 +52,11 @@ namespace sw
         _lastStep     = 0;
     }
 
-    void CardBattleViewComponent::onEndPlay()
+    void CardBattleViewComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            _cardViews.destroyAll( *pManager );
-            _enemyViews.destroyAll( *pManager );
-        }
+        _cardViews.destroyAll( manager );
+        _enemyViews.destroyAll( manager );
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        GameModeViewComponent::onEndPlay();
     }
 
     void CardBattleViewComponent::updateView( GameObjectManager& manager, CardBattleGameModeComponent& director )

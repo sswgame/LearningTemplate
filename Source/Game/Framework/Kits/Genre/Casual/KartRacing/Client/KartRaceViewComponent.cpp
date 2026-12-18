@@ -44,9 +44,6 @@ namespace sw
         KartRaceViewComponent();
         ~KartRaceViewComponent() override;
 
-        /** @brief 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void onEndPlay() override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, KartGameModeComponent& director );
@@ -58,7 +55,7 @@ namespace sw
         void showRace( GameObjectManager& manager, const KartGameModeComponent& director );
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const KartGameModeComponent& director );
-        /** @brief 세운 모습을 모두 지웁니다(`onEndPlay` 가 부른다). */
+        /** @brief 플레이가 끝날 때 세운 모습을 모두 지우고 HUD 에서 뷰모델을 뗍니다. */
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
@@ -122,17 +119,12 @@ namespace sw
 
     KartRaceViewComponent::~KartRaceViewComponent() = default;
 
-    void KartRaceViewComponent::onEndPlay()
-    {
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        GameModeViewComponent::onEndPlay();
-    }
-
     void KartRaceViewComponent::destroyViews( GameObjectManager& manager )
     {
         _trackViews.destroyAll( manager );
         _kartViews.destroyAll( manager );
         _itemViews.destroyAll( manager );
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void KartRaceViewComponent::updateView( GameObjectManager& manager, KartGameModeComponent& director )

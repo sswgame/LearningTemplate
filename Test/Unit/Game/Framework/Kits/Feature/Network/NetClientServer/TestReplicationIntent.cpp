@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Serialization/BitWriter.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
@@ -360,6 +361,52 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
         }
     }
     SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) != NetConnectionState::Connected );
+}
+
+/**
+ * @brief [ReplicationIntentTest] 주장은 부른 쪽 목록에 그 자리에서 채운다. 연결마다 틱마다 부르는 길이라 새 목록을 할당하지 않는다.
+ * @details 음성 대조: 지역 목록에 읽어 옮겨 넣으면 두 번째 꺼내기에서 목록의 저장소 주소가 바뀐다.
+ */
+SW_TEST_CASE( ReplicationIntentTest, ClaimListStorageIsReusedAcrossPops )
+{
+    ReplicationIntentTestRig rig;
+    vector<MeleeHitClaim>    listSentClaim;
+    listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
+    listSentClaim.push_back( MeleeHitClaim{ 1, 9 } );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    rig.pollUntilDelivered();
+    rig._server.beginTick( 10 );
+    ControlIntent         received;
+    bool                  bExact = false;
+    vector<MeleeHitClaim> listClaim;
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
+    const MeleeHitClaim* const pStorage = listClaim.data();
+    SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 2, received, bExact, listClaim ) );
+    SW_EXPECT_TRUE( bExact );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
+    SW_EXPECT_TRUE( listClaim.data() == pStorage );
+}
+
+/** @brief [ReplicationIntentTest] 주장이 중간에 끊긴 입력은 거절하고, 앞서 읽은 주장을 목록에 남기지 않는다. */
+SW_TEST_CASE( ReplicationIntentTest, TruncatedClaimsLeaveNoPartialClaims )
+{
+    ReplicationIntentTestRig rig;
+    BitWriter                writer;
+    SW_REQUIRE_TRUE( ReplicationIntentTestRig::makeIntent().write( writer ) );
+    writer.writeVarUint( 2u ); // 둘이라 적고 하나만 싣는다
+    MeleeHitClaim{ 1, 7 }.write( writer );
+    SW_REQUIRE_TRUE( rig._client.sendInput( 1, span<const uint8>{ writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) } ) );
+    rig.pollUntilDelivered();
+    rig._server.beginTick( 10 );
+    ControlIntent         received;
+    bool                  bExact = false;
+    vector<MeleeHitClaim> listClaim;
+    listClaim.push_back( MeleeHitClaim{ 3, 11 } ); // 지난 틱에 꺼낸 주장
+    SW_EXPECT_LOG( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims" );
+    SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
+    SW_EXPECT_TRUE( listClaim.empty() );
 }
 
 SW_TEST_FILE_END()

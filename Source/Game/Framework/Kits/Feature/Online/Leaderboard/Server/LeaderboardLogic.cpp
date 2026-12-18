@@ -455,8 +455,9 @@ namespace sw
         UnixMilliseconds                                  _now{ 0 };
         LeaderboardUpdate                                 _update{ LeaderboardUpdate::Best };
         LeaderboardOrder                                  _order{ LeaderboardOrder::Descending };
-        NetIdempotencyKey                                 _idempotencyKey{}; ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
-        optional<UnixMilliseconds>                        _expiryBase{};     ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
+        NetIdempotencyKey                                 _idempotencyKey{};               ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
+        AccountID                                         _accountID{ kInvalidAccountID }; ///< 쓰는 계정. 멱등 기록의 주인이다(탈퇴 정리가 계정으로 지운다)
+        optional<UnixMilliseconds>                        _expiryBase{};                   ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
     };
 
     namespace
@@ -503,7 +504,7 @@ namespace sw
             {
                 vector<uint8>            listReply;
                 const ServiceStoreResult found =
-                    ServiceIdempotency::findReply( connection, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ), listReply );
+                    ServiceIdempotency::findReply( connection, input._accountID, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ), listReply );
                 if ( found != ServiceStoreResult::Ok )
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
@@ -553,8 +554,8 @@ namespace sw
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
                         std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
-                        committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ),
-                                                                       std::move( listReply ) );
+                        committed = ServiceIdempotency::commit( attempt, transaction, input._accountID, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(),
+                                                                       computeRequestHash( input ), input._now, std::move( listReply ) );
                     }
                     else
                     {
@@ -1013,6 +1014,9 @@ namespace sw
         const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getAchievementTable(), LeaderboardAchievementKey::makePrefix( accountID ) );
         if ( achievements != ServiceStoreResult::Ok )
             return achievements;
+        const ServiceStoreResult idempotency = ServiceIdempotency::deleteAccount( connection, accountID ); // Sum · Latest 쓰기의 멱등 기록(주인이 이 계정이다)
+        if ( idempotency != ServiceStoreResult::Ok )
+            return idempotency;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
         ServiceTransaction transaction;
         auto               flush = [&connection, &transaction]() -> ServiceStoreResult
@@ -1187,6 +1191,7 @@ namespace sw
         input._update         = pBoard->_update;
         input._order          = pBoard->_order;
         input._idempotencyKey = idempotencyKey;
+        input._accountID      = accountID;
         input._expiryBase     = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
         submitWrite( input, pBoard->_boardID, accountID, periodID, requestTag, LeaderboardOperation::Submit );
     }
@@ -1256,6 +1261,7 @@ namespace sw
         input._update         = update;
         input._order          = LeaderboardOrder::Descending; // 통계의 Best 는 큰 값이다
         input._idempotencyKey = idempotencyKey;
+        input._accountID      = accountID;
         submitWrite( input, string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
     }
 

@@ -43,17 +43,9 @@ namespace sw
 
     FarmFieldViewComponent::~FarmFieldViewComponent() = default;
 
-    void FarmFieldViewComponent::onEndPlay()
+    void FarmFieldViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void FarmFieldViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listTileObject );
+        manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _bSpawned = SW_FALSE;
     }

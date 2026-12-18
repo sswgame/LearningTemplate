@@ -99,8 +99,11 @@ namespace sw
         {
             BitWriter body;
             if ( ChatProtocol::MessageTypes::write( body, delivery._message ) == false )
-                continue;                                                                   // write 가 범위 밖 값을 로그에 남겼다
-            (void)host.sendPush( delivery._recipientID, ChatMethod::Message::kKind, body ); // 그사이 떠난 계정이면 버린다
+                continue; // write 가 범위 밖 값을 로그에 남겼다
+            for ( const AccountID recipientID : delivery._listRecipientID )
+            {
+                (void)host.sendPush( recipientID, ChatMethod::Message::kKind, body ); // 그사이 떠난 계정이면 버린다
+            }
         }
     }
 

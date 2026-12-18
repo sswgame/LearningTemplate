@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -211,6 +212,19 @@ SW_TEST_CASE( AdminStoreLogicTest, AccountDeletionErasesTheRole )
     SW_EXPECT_TRUE( database.readRecord( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 7 ), record ) == ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( database.readRecord( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 8 ), record ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( AdminStoreLogic::deleteAccount( database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok ); // 멱등
+}
+
+/** @brief [AdminStoreLogicTest] 운영자 계정을 지우면 그가 낸 명령의 멱등 기록과 만료 색인 줄도 지워진다(기록 키의 주인이 운영자다) */
+SW_TEST_CASE( AdminStoreLogicTest, AccountDeletionErasesCommandIdempotency )
+{
+    Fixture    fixture;
+    AdminReply reply;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 100, 11 ), reply ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kSuper, 100, 12 ), reply ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 2, fixture.database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_REQUIRE_TRUE( AdminStoreLogic::deleteAccount( fixture.database, kOperator, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotency::getTable().getName() ) ); // 다른 운영자의 기록은 남는다
+    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
 }
 
 /** @brief [AdminStoreLogicTest] 없는 계정에 지급하면 UnknownAccount 이고 아무것도 쓰지 않는다. 계정 색인이 없으면 확인할 수 없어 Unavailable 이다(감사 O-16) */

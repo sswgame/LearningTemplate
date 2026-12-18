@@ -77,22 +77,17 @@ namespace sw
         _bModelsChecked = SW_FALSE;
     }
 
-    void RTSBattlefieldViewComponent::onEndPlay()
+    void RTSBattlefieldViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
+        despawnViews( manager );
         _unitModels.clear();
-        GameModeViewComponent::onEndPlay();
     }
 
-    void RTSBattlefieldViewComponent::despawnViews()
+    void RTSBattlefieldViewComponent::despawnViews( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            if ( _unitViewPool.has_value() )
-                _unitViewPool->destroyAll( *pManager );
-            pManager->destroyGameObjects( _listCliff );
-        }
+        if ( _unitViewPool.has_value() )
+            _unitViewPool->destroyAll( manager );
+        manager.destroyGameObjects( _listCliff );
         _unitViewPool.reset();
         _unitViews.clear();
         _listCliff.clear();
@@ -120,7 +115,7 @@ namespace sw
             return;
         if ( _pUnitModelCatalog.get() != _shownUnitModels.get() )
         {
-            despawnViews();
+            despawnViews( manager );
             _shownUnitModels = _pUnitModelCatalog.snapshot();
         }
         const RTSSimulation& world = director.getWorld();

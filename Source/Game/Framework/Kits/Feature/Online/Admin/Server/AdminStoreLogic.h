@@ -1,7 +1,7 @@
 /**
  * @file AdminStoreLogic.h
  * @brief GM 명령의 저장 부분입니다. 권한 확인, 효과, 감사 기록, 멱등 기록을 한 트랜잭션에 처리하는 저장소 스레드의 동기 함수입니다.
- * @details 처리 순서는 다음과 같다. 먼저 등급을 읽는다(`admin_role`). 상태를 바꾸는 명령이면 멱등 기록을 확인한다(`ServiceIdempotency`, 범위 `gm.<16진>`).
+ * @details 처리 순서는 다음과 같다. 먼저 등급을 읽는다(`admin_role`). 상태를 바꾸는 명령이면 멱등 기록을 확인한다(`ServiceIdempotency`, 주인은 운영자 계정, 범위 `gm`).
  *          그다음 효과를 붙이고 감사 기록과 멱등 기록을 같은 트랜잭션에 넣어 커밋한다. 버전 충돌이 나면 다시 시도하며, 멱등 기록이 생겼으면 지난 결과를 돌려준다.
  *          감사 기록의 고유 값이 멱등 키이므로 같은 명령은 감사 기록도 하나뿐이다. 효과만 있고 기록이 없는 일은 생기지 않는다.
  *          회수는 음수가 되지 않게 막는다. 다만 환불 회수(`_bRefund`)는 빚을 허용한다. 사용자가 정한 정책이며 빚이 있는 동안은 그 재화를 쓸 수 없다.
@@ -88,7 +88,7 @@ namespace sw
     struct SW_KIT_SERVER_API AdminStoreLogic
     {
         static const ServiceRecordTable<AdminRoleRecord>& getRoleTable(); ///< "admin_role" 이다. 키는 계정 16진 문자열이다
-        /** @brief 탈퇴한 계정의 GM 등급(`admin_role`)을 지웁니다(`IAfterDeleteAccount`). GM 감사 기록은 감사 보존 기간까지 남긴다. */
+        /** @brief 탈퇴한 계정의 GM 등급(`admin_role`)과 그 계정이 낸 명령의 멱등 기록을 지웁니다(`IAfterDeleteAccount`). GM 감사 기록은 감사 보존 기간까지 남긴다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
         static AdminServiceResult execute( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply );

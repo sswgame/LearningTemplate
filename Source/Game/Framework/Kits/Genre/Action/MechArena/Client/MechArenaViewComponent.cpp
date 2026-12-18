@@ -50,12 +50,10 @@ namespace sw
         ~MechArenaViewComponent() override;
 
         void onBeginPlay() override;
-        /** @brief 세운 탄을 걷습니다. */
-        void onEndPlay() override;
 
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 탄을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, MechArenaGameModeComponent& director );
         void submitInput( const GameModeInput& input, MechArenaGameModeComponent& director ) const;
@@ -125,17 +123,9 @@ namespace sw
         _projectilePool = PrefabPool( _projectilePrefab.path(), _projectilePoolSize, SpawnLifetime::Derived );
     }
 
-    void MechArenaViewComponent::onEndPlay()
+    void MechArenaViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void MechArenaViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            _projectilePool.destroyAll( *pManager );
+        _projectilePool.destroyAll( manager );
         _listProjectileView.clear();
     }
 

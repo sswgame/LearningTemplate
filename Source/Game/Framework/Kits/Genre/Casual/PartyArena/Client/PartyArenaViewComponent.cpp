@@ -43,10 +43,9 @@ namespace sw
         PartyArenaViewComponent();
         ~PartyArenaViewComponent() override;
 
-        /** @brief 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void onEndPlay() override;
-
     private:
+        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, PartyGameModeComponent& director );
         /** @brief 이번 프레임의 조작 입력을 디렉터에 냅니다. */
@@ -110,17 +109,12 @@ namespace sw
 
     PartyArenaViewComponent::~PartyArenaViewComponent() = default;
 
-    void PartyArenaViewComponent::onEndPlay()
+    void PartyArenaViewComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            _floorViews.destroyAll( *pManager );
-            _playerViews.destroyAll( *pManager );
-            _itemViews.destroyAll( *pManager );
-        }
+        _floorViews.destroyAll( manager );
+        _playerViews.destroyAll( manager );
+        _itemViews.destroyAll( manager );
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        GameModeViewComponent::onEndPlay();
     }
 
     void PartyArenaViewComponent::updateView( GameObjectManager& manager, PartyGameModeComponent& director )
