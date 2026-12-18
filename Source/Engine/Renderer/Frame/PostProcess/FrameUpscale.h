@@ -6,24 +6,16 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
-#include "Core/Math/VectorMath.h"
 
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {
-    struct FogSettings;
     struct FramePassContext;
     struct FrameViewTarget;
     struct RenderFrameSettings;
-    struct RenderGraphPassDesc;
-    struct RenderView;
 
     class FramePSOManager;
-    class GPULightBuffer;
-    class IRHICommandList;
     class IRHIDevice;
     class RenderPipelineAsset;
 

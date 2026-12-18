@@ -26,6 +26,14 @@ namespace sw
                 return static_cast<uint8>( ( batch._bRefraction != SW_FALSE ? kindBit( RenderPassVisibility::Refraction ) : 0u ) |
                                            ( batch._bDistortion != SW_FALSE ? kindBit( RenderPassVisibility::Distortion ) : 0u ) );
             }
+
+            /** @brief 되읽은 바이트에서 @p index 번째 간접 인자를 꺼낸다. 범위는 부르는 쪽이 본다. */
+            static RHIDrawIndexedIndirectCommand readArguments( const vector<uint8>& bytes, uint32 index )
+            {
+                RHIDrawIndexedIndirectCommand command{};
+                Memory::copy( &command, bytes.data() + static_cast<size_t>( index ) * kArgsSize, kArgsSize );
+                return command;
+            }
         };
     } // namespace
 
@@ -51,18 +59,14 @@ namespace sw
         uint32 visibleInstances = 0;
         for ( uint32 batchIndex = 0; batchIndex < meta._batchCount; ++batchIndex )
         {
-            RHIDrawIndexedIndirectCommand command{};
-            Memory::copy( &command, bytes.data() + static_cast<size_t>( batchIndex ) * Internal::kArgsSize, Internal::kArgsSize );
-            visibleInstances += command._instanceCount;
+            visibleInstances += Internal::readArguments( bytes, batchIndex )._instanceCount;
         }
         uint8 drawnMask = 0;
         for ( const GPUScene::ScreenEffectBatch& batch : meta._listBatch )
         {
             // 화면 효과 배치 번호는 같은 요청에서 센 배치 목록의 번호다(`requestReadback` 이 함께 적는다).
             SW_ASSERT( batch._batchIndex < meta._batchCount );
-            RHIDrawIndexedIndirectCommand command{};
-            Memory::copy( &command, bytes.data() + static_cast<size_t>( batch._batchIndex ) * Internal::kArgsSize, Internal::kArgsSize );
-            if ( command._instanceCount != 0 )
+            if ( Internal::readArguments( bytes, batch._batchIndex )._instanceCount != 0 )
                 drawnMask = static_cast<uint8>( drawnMask | Internal::batchBits( batch ) );
         }
         for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
@@ -83,11 +87,10 @@ namespace sw
         const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgumentIndex ) + 1 ) * Internal::kArgsSize;
         if ( bCullReasons )
         {
-            RHIDrawIndexedIndirectCommand command{};
-            Memory::copy( &command, bytes.data() + static_cast<size_t>( meta._statsArgumentIndex ) * Internal::kArgsSize, Internal::kArgsSize );
-            stats._frustumCulled     = command._indexCountPerInstance;
-            stats._occluded          = command._instanceCount;
-            stats._bCullReasonsValid = SW_TRUE;
+            const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, meta._statsArgumentIndex );
+            stats._frustumCulled                        = command._indexCountPerInstance;
+            stats._occluded                             = command._instanceCount;
+            stats._bCullReasonsValid                    = SW_TRUE;
         }
         publishStats( stats );
     }
@@ -139,8 +142,8 @@ namespace sw
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
         meta._bCullReasons       = bCullReasons ? SW_TRUE : SW_FALSE;
         meta._statsArgumentIndex = statsArgumentIndex;
-        if ( _readback.request( cmd, args, RHIBufferState::IndirectArgument, std::move( meta ) ) == false )
-            return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).
+        // false 면 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 판정은 앞 값으로 둔다(기다리지 않는다).
+        std::ignore = _readback.request( cmd, args, RHIBufferState::IndirectArgument, std::move( meta ) );
     }
 
     void PassVisibilityReadback::release()

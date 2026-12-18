@@ -38,7 +38,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Presentation/IEngineRenderer.h"
-#include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"

@@ -29,8 +29,7 @@ namespace sw
         {
             /// 비교 보기의 경계(화면 uv.x)입니다 — 화면 반이다(언리얼 분할 비교와 같이 가운데).
             static constexpr float32 kCompareSplit = 0.5f;
-            /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다 — 값 하나라 원자 변수로 둔다.
-            /** @brief 상태입니다 — 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다. */
+            /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다. 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다.
             static atomic<uint8>& lastMainVolumeState();
         };
     } // namespace

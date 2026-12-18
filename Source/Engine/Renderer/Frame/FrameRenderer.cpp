@@ -1567,7 +1567,7 @@ namespace sw
         view._shadowCullInput.setViewProjection( view._shadow._cullViewProj );
         view._shadowCullInput._position = request._position;
         // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
-        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, 0.1f, 2.0f );
+        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
         const uint32  zoom   = view._outputKind == RenderViewOutputKind::ScreenRect ? view._settings._upscaleZoom : 0u;
         const uint32  width  = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
         const uint32  height = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );

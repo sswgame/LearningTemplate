@@ -43,7 +43,7 @@ namespace sw
         uint8   _bFixedWeightHistory{ SW_FALSE };   ///< 이번 프레임 기다리는 뷰에서 고정 비율 기록을 쌓았다(`addFixedWeightHistory`). 아니면 기록 수렴 조건은 해당 없음이다
         uint32  _pendingExtraViewCount{ 0 };        ///< 그리라는 요청을 받고 아직 그리지 못한 추가 뷰 수(`FrameViewTarget::isDrawPending`) — 0 이 아니면 그 뷰의 렌더 텍스처는 버리기 전 그림이다
 
-        /** @brief 렌더 스레드가 이번 값을 올립니다(엔진 범위 서브시스템이 든다 — `RenderConvergence.cpp`). */
+        /** @brief 렌더 스레드가 이번 값을 올립니다(엔진 범위 서브시스템 `RenderConvergenceStatusSubsystem` 이 든다). */
         static void publish( const RenderConvergenceSample& sample );
         /** @brief 게임 스레드가 마지막으로 올린 값을 읽습니다. */
         [[nodiscard]] static RenderConvergenceSample readPublished();
@@ -107,5 +107,19 @@ namespace sw
          * @param slowerAdaptRate 이번 프레임에 목표로 다가간 비율(밝아짐 · 어두워짐 가운데 작은 쪽, 0..1)
          */
         [[nodiscard]] static float32 advanceExposureError( float32 previous, bool bReset, bool bMoved, float32 rangeEv, float32 slowerAdaptRate );
+    };
+
+    /**
+     * @struct RenderPresentCounter
+     * @brief 렌더 스레드가 기록해 장치의 프레임 끝(Present 길 — `IRHIDevice::endFrame`)에 넘긴 프레임 수입니다(감시 값 `Render.PresentedFrames`). 정착 값과 같은 서브시스템이 든다.
+     * @details 그리지 않고 진행한 프레임(`<AdvanceSimulation>`)은 세지 않는다. 최소화된 표면처럼 장치가 Present 를 건너뛰는 프레임은 센다 — 그 건너뛰기도 그리기 길이다.
+     *          시나리오가 "그린 프레임 N 장" 을 고정 대기 대신 `<WaitUntil>`(앞서 `Store` 한 값 + N 이상)으로 기다린다(언리얼 `GFrameNumberRenderThread` 자리).
+     */
+    struct SW_API RenderPresentCounter
+    {
+        /** @brief (렌더 스레드) 프레임 하나를 장치의 프레임 끝에 넘겼다. */
+        static void addOne();
+        /** @brief (게임 스레드) 지금까지 넘긴 프레임 수입니다. 엔진을 다시 세우면 0 부터다. */
+        [[nodiscard]] static uint64 read();
     };
 } // namespace sw

@@ -59,6 +59,12 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /// @brief 내부 해상도 배율의 범위입니다. 편집 범위(PROPERTY)와 렌더러의 자르기(`RenderViewCollector` · `FrameRenderer`)가 함께 쓴다.
+        static constexpr float32 kMinResolutionScale = 0.1f;
+        static constexpr float32 kMaxResolutionScale = 2.0f;
+        /// @brief 정수 업스케일 배율의 상한입니다. 넘는 값은 데이터 오류라 뷰 수집이 자른다.
+        static constexpr uint32 kMaxUpscaleZoom = 16;
+
         PROPERTY( Tooltip = "Screen rectangle (x, y, width, height as 0..1 of the output, top-left origin) for MainView / ScreenRect" )
         float4 _screenRect{ 0.0f, 0.0f, 1.0f, 1.0f };
         PROPERTY( Tooltip = "Render texture path (rendertarget/<name>) for RenderTexture" )
@@ -67,14 +73,14 @@ namespace sw
         uint32 _renderTextureWidth{ 256 };
         PROPERTY( Min = 1, Max = 8192, Tooltip = "Render texture height", Meta = "Units=px" )
         uint32 _renderTextureHeight{ 256 };
-        PROPERTY( Min = 0.1, Max = 2.0, Tooltip = "Internal resolution as a multiple of the output size" )
+        PROPERTY( Min = CameraRenderOutput::kMinResolutionScale, Max = CameraRenderOutput::kMaxResolutionScale, Tooltip = "Internal resolution as a multiple of the output size" )
         float32 _resolutionScale{ 1.0f };
         /**
          * @brief 정수 업스케일 배율입니다(0 = 끔). N 이면 화면 사각형 픽셀 / N 으로 그리고 점 샘플로 N 배 키워 가운데에 놓습니다(남는 띠는 검다).
          * @details 픽셀 아트의 Upscale Render Texture(유니티 Pixel Perfect Camera)입니다. 켜면 해상도 배율은 보지 않습니다. `PixelPerfectCameraComponent` 가
          *          고른 배율을 여기에 적습니다. MainView · ScreenRect 만 받습니다(렌더 텍스처는 자기 크기에 그린다).
          */
-        PROPERTY( Min = 0, Max = 16, Tooltip = "Integer upscale: render at output / N and enlarge N times with point sampling (0 = off)" )
+        PROPERTY( Min = 0, Max = CameraRenderOutput::kMaxUpscaleZoom, Tooltip = "Integer upscale: render at output / N and enlarge N times with point sampling (0 = off)" )
         uint32 _upscaleZoom{ 0 };
         PROPERTY( Min = 0.0, Tooltip = "Renders per second; 0 renders every frame", Units = Hz )
         float32 _updateRate{ 0.0f };

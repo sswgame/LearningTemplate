@@ -54,7 +54,6 @@ namespace sw
 
         /** @brief 지금 보관 중인 아틀라스 페이지 수입니다(미러 기준). */
         uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
-        /** @brief 마지막 `uploadPages` 가 받아들여진 업로드 제출 수입니다(전체 페이지와 구간의 합이며 진단과 테스트용입니다. `Busy` 는 세지 않습니다). */
 
         /**
          * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).

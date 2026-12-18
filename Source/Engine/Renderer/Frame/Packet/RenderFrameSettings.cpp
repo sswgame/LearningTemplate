@@ -29,11 +29,6 @@ namespace sw
         {
             /// 그림자 맵 한 변의 상한 — 밉 상한을 넘는 한 변은 첨부를 만들지 못한다.
             static constexpr int32 kMaxShadowMapResolution = static_cast<int32>( 1u << ( constant::render::kMaxTextureMipCount - 1 ) );
-            /// HDR 출력 휘도의 범위(nits) — `DisplayOutputDesc` 의 PROPERTY 범위와 같다(콘솔 · 명령줄 값도 이 범위로 거른다).
-            static constexpr float32 kMinPaperWhiteNits   = 80.0f;
-            static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
-            static constexpr float32 kMinMaxLuminanceNits = 100.0f;
-            static constexpr float32 kMaxMaxLuminanceNits = 10000.0f;
 
             static uint8 toFlag( bool bValue ) { return bValue ? SW_TRUE : SW_FALSE; }
         };
@@ -74,9 +69,9 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( RHIColorSpace, gv_displayOutput, kDefaultSettings._displayOutput._colorSpace, "화면 출력 색 공간 SRGBNonLinear(SDR) · HDR10ST2084(HDR10) · ExtendedSRGBLinear(scRGB) — 받지 않는 모니터는 SDR (사용자 설정 display.hdr)" );
         SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayPaperWhite, kDefaultSettings._displayOutput._paperWhiteNits, "HDR 출력의 종이 흰색(nits) — 장면 흰색 · UI 의 휘도 (사용자 설정 display.hdrPaperWhite)",
-                                  RenderFrameSettingsInternal::kMinPaperWhiteNits, RenderFrameSettingsInternal::kMaxPaperWhiteNits );
+                                  DisplayOutputDesc::kMinPaperWhiteNits, DisplayOutputDesc::kMaxPaperWhiteNits );
         SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayMaxLuminance, kDefaultSettings._displayOutput._maxLuminanceNits, "HDR 출력의 최대 휘도(nits) — 톤 곡선이 닿는 휘도 (사용자 설정 display.hdrMaxLuminance)",
-                                  RenderFrameSettingsInternal::kMinMaxLuminanceNits, RenderFrameSettingsInternal::kMaxMaxLuminanceNits );
+                                  DisplayOutputDesc::kMinMaxLuminanceNits, DisplayOutputDesc::kMaxMaxLuminanceNits );
 
         /** @brief 붙은 덮는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`capture`)만. */
         SW_DEFINE_REGISTRATION_SLOT( getOverrideSlot, void( RenderFrameSettings& ), "RenderFrameSettingsOverride" )

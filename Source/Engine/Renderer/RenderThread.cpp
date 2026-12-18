@@ -31,7 +31,6 @@
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
-#include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw
 {

@@ -209,7 +209,6 @@ namespace sw
          * @return 이번에 놓았으면 true 입니다. 첨부가 없거나 프레임을 넘어 내용을 잇는 첨부(`Load`)면 false 입니다.
          */
         bool releaseIfIdle( IRHIDevice* pDevice, const hashed_string& name, bool bUsedThisFrame );
-        /** @brief 이 풀이 지금까지 만든 첨부 수입니다(놓았다 다시 만든 것도 센다 — 진단과 테스트용). */
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
         void clear();
 

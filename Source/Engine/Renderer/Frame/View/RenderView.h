@@ -35,10 +35,6 @@ namespace sw
         ViewportTarget = 2, ///< 호스트가 만든 렌더 타깃(에디터 씬 뷰)이다. 핸들(`RenderViewRequest::_viewportTarget`)로 받고, 그린 뒤 셰이더 읽기 상태로 둔다.
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct RenderViewRequest
      * @brief 이번 프레임의 추가 뷰 하나입니다. 게임 스레드가 카메라에서 만들어 패킷에 싣습니다. 값만 가지며 씬을 가리키지 않습니다.
@@ -60,10 +56,7 @@ namespace sw
         /// @brief 이 뷰의 카메라에 맞춘 방향광 그림자입니다(그리는 뷰만 채운다). 비어 있으면 주 시점의 것을 쓴다.
         ViewShadowData _shadow{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderView
      * @brief 뷰 하나가 가지는 상태입니다. 행렬, 절두체, 그리고 자기 상수 버퍼를 담습니다.
@@ -100,8 +93,12 @@ namespace sw
         /**
          * @brief 뷰 행렬을 정하고 절두체를 함께 갱신합니다.
          * @details 행렬만 바꾸고 평면을 바꾸지 않으면 컬링이 지난 프레임의 시점으로 판정한다. 둘을 한
-         *          함수로 묶어 그런 상태가 존재할 수 없게 한다.
+         *          함수로 묶어 그런 상태가 존재할 수 없게 한다. 평면은 정규화돼 있다. 셰이더가 `dot( plane.xyz, center ) + plane.w < -radius` 로 바운드 반지름을 그대로 비교한다.
          */
-        void setViewProjection( const float4x4& viewProj );
+        void setViewProjection( const float4x4& viewProj )
+        {
+            _viewProj = viewProj;
+            _frustum  = Frustum::fromViewProjection( viewProj );
+        }
     };
 } // namespace sw

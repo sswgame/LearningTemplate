@@ -231,7 +231,7 @@ namespace sw
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
-        /// @brief 사각형 배율의 하한입니다(풀 배율 `_resolutionScale` 의 하한과 같다).
+        /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
         RenderViewRect _rect{};
@@ -363,7 +363,7 @@ namespace sw
         {
             _previousRect       = _rect;
             _previousRectScale  = computeRectScale();
-            const float32 scale = rectScale < kMinRectScale ? kMinRectScale : ( rectScale > 1.0f ? 1.0f : rectScale );
+            const float32 scale = MathUtil::clamp( rectScale, kMinRectScale, 1.0f );
             _rect._width        = scaleExtentToRect( _transientPool.getWidth(), scale );
             _rect._height       = scaleExtentToRect( _transientPool.getHeight(), scale );
             // 출력 공간도 같은 배율로 줄인다 — 자동 렌더 배율이 두 공간에 같은 비율로 들어 렌더 공간 첨부(깊이 · 속도)를 출력 공간 패스가 같은 UV 로 읽는다.
@@ -374,7 +374,7 @@ namespace sw
         static uint32 scaleExtentToRect( uint32 poolExtent, float32 scale )
         {
             const uint32 scaled = MathUtil::roundToInt<uint32>( static_cast<float32>( poolExtent ) * scale );
-            return poolExtent == 0 ? 0u : ( scaled < 1u ? 1u : ( scaled > poolExtent ? poolExtent : scaled ) );
+            return poolExtent == 0 ? 0u : MathUtil::clamp( scaled, 1u, poolExtent );
         }
         /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
         float2 computeRectScale() const

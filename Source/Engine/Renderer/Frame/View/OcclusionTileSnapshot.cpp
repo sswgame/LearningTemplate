@@ -16,18 +16,14 @@ namespace sw
         const optional<HZBScreenRect> rect = HZBScreenRect::projectBox( snapshot._viewProj, center, float3{ radius, radius, radius } );
         if ( rect.has_value() == false )
             return false;
-        const float32 minU     = rect->_minU;
-        const float32 minV     = rect->_minV;
-        const float32 maxU     = rect->_maxU;
-        const float32 maxV     = rect->_maxV;
-        const float32 minDepth = rect->_minDepth;
 
+        // projectBox 가 네 칸을 0..1 로 잘라 돌려준다.
         const uint32 lastColumn  = snapshot._columns - 1;
         const uint32 lastRow     = snapshot._rows - 1;
-        const uint32 firstColumn = MathUtil::min( static_cast<uint32>( MathUtil::clamp( minU, 0.0f, 1.0f ) * snapshot._depthWidth ) / snapshot._tileSize, lastColumn );
-        const uint32 firstRow    = MathUtil::min( static_cast<uint32>( MathUtil::clamp( minV, 0.0f, 1.0f ) * snapshot._depthHeight ) / snapshot._tileSize, lastRow );
-        const uint32 endColumn   = MathUtil::min( static_cast<uint32>( MathUtil::clamp( maxU, 0.0f, 1.0f ) * snapshot._depthWidth ) / snapshot._tileSize, lastColumn );
-        const uint32 endRow      = MathUtil::min( static_cast<uint32>( MathUtil::clamp( maxV, 0.0f, 1.0f ) * snapshot._depthHeight ) / snapshot._tileSize, lastRow );
+        const uint32 firstColumn = MathUtil::min( static_cast<uint32>( rect->_minU * snapshot._depthWidth ) / snapshot._tileSize, lastColumn );
+        const uint32 firstRow    = MathUtil::min( static_cast<uint32>( rect->_minV * snapshot._depthHeight ) / snapshot._tileSize, lastRow );
+        const uint32 endColumn   = MathUtil::min( static_cast<uint32>( rect->_maxU * snapshot._depthWidth ) / snapshot._tileSize, lastColumn );
+        const uint32 endRow      = MathUtil::min( static_cast<uint32>( rect->_maxV * snapshot._depthHeight ) / snapshot._tileSize, lastRow );
         const bool   bTooWide    = endColumn - firstColumn >= OcclusionTileSnapshot::kMaxTestTiles || endRow - firstRow >= OcclusionTileSnapshot::kMaxTestTiles;
         if ( bTooWide )
             return false;
@@ -40,7 +36,7 @@ namespace sw
                 maxTileDepth = MathUtil::max( maxTileDepth, snapshot._listTileDepth[static_cast<size_t>( row ) * snapshot._columns + column] );
             }
         }
-        return minDepth > maxTileDepth;
+        return rect->_minDepth > maxTileDepth;
     }
 
     void OcclusionTileMailbox::publish( shared_ptr<const OcclusionTileSnapshot> pSnapshot )
