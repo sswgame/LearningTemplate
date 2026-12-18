@@ -1,11 +1,11 @@
 #include "pch.h"
 
+#include "Foundation/Network/Connection/NetChallenge.h"
+
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/SecureUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
 
 #include <cstring>

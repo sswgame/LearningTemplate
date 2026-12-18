@@ -9,6 +9,7 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Connection/NetFlowLog.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/INetTransport.h"

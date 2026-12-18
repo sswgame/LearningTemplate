@@ -8,6 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Foundation/Network/Connection/NetFlowLog.h"
+
 namespace sw
 {
     namespace

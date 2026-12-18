@@ -64,7 +64,6 @@
     "Source/Engine/Serialization/Format/DurableRecordType.cpp": {"if-shipping": 2},
     "Source/Engine/UI/Binding/UIBindingManager.cpp": {"k-shipping": 1},
     "Source/Foundation/Network/Connection/NetConnection.cpp": {"if-shipping": 1},
-    "Source/Foundation/Network/Connection/NetConnection.h": {"if-shipping": 1},
     "Source/Foundation/Network/Connection/NetEndpoint.cpp": {"dev-only-function": 1},
     "Source/Foundation/Network/Connection/NetFlowLog.cpp": {"if-shipping": 1},
     "Source/Foundation/Network/DevOnlineExtension.h": {"if-shipping": 1},

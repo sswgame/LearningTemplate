@@ -156,6 +156,8 @@ namespace sw
     private:
         /** @brief 살아 있는 목록에서 @p slotIndex 의 자리입니다(정렬돼 있어 이분 탐색). 없으면 비어 있습니다. */
         [[nodiscard]] optional<size_t> findLive( int32 slotIndex ) const;
+        /** @brief @p slotIndex 를 빈 슬롯 목록에 내림차순 자리로 넣습니다(`findFreeSlot` 이 뒤에서 가장 작은 번호를 꺼낸다). */
+        void insertFree( int32 slotIndex );
 
     private:
         vector<NetEndpointSlot>          _listSlot;

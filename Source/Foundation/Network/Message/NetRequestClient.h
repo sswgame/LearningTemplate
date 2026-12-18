@@ -182,7 +182,11 @@ namespace sw
         };
 
         static void finish( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
+        /** @brief @p shouldFinish 가 참인 대기 요청을 잠금 아래 표에서 꺼내고, 잠금 밖에서 @p status 로 끝냅니다(연결 닫힘 · 시한). */
+        template <typename TPredicate>
+        void finishWhere( TPredicate shouldFinish, NetRequestStatus status );
 
+    private:
         const IClock*                              _pClock; ///< 요청 시한을 재는 시계. 빌려 쓴다
         mutable mutex                              _mutex;
         unordered_map<uint64, Pending> _mapPending SW_GUARDED_BY( _mutex );

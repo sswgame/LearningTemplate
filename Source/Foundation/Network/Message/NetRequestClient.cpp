@@ -30,30 +30,23 @@ namespace sw
                 outPayloadSize     = bodySize - offset;
             }
 
-            /** @brief 클라이언트가 쓴 순서(위 32비트 먼저)로 64비트 값을 읽습니다. 두 번의 읽기를 한 식에 두면 순서가 정해지지 않아 문장으로 나눈다. */
-            static uint64 readHighFirstUint64( BitReader& reader )
-            {
-                const uint64 high = reader.readBits( 32 );
-                const uint64 low  = reader.readBits( 32 );
-                return ( high << 32 ) | low;
-            }
+            /** @brief 64 비트의 위 · 아래 32 비트를 맞바꿉니다. `writeBits64` 는 아래 32 비트를 먼저 쓰는데 이 와이어는 위 32 비트가 먼저라 바꿔 넘긴다. */
+            static constexpr uint64 swapWords( uint64 value ) { return ( value << 32 ) | ( value >> 32 ); }
 
             /** @brief 128 비트 값을 32 비트씩 위에서부터 씁니다(와이어 형식 `[32 x 4비트]`). */
             template <typename TTag>
             static void writeID128( BitWriter& writer, const ID128<TTag>& value )
             {
-                writer.writeBits( static_cast<uint32>( value.getHigh() >> 32 ), 32 );
-                writer.writeBits( static_cast<uint32>( value.getHigh() ), 32 );
-                writer.writeBits( static_cast<uint32>( value.getLow() >> 32 ), 32 );
-                writer.writeBits( static_cast<uint32>( value.getLow() ), 32 );
+                writer.writeBits64( swapWords( value.getHigh() ), 64 );
+                writer.writeBits64( swapWords( value.getLow() ), 64 );
             }
 
-            /** @brief `writeID128` 이 쓴 값을 @p TID(`LogTraceID` · `NetIdempotencyKey`)로 읽습니다. */
+            /** @brief `writeID128` 이 쓴 값을 @p TID(`LogTraceID` · `NetIdempotencyKey`)로 읽습니다. 두 읽기를 한 식에 두면 차례가 정해지지 않아 문장으로 나눈다. */
             template <typename TID>
             static TID readID128( BitReader& reader )
             {
-                const uint64 high = readHighFirstUint64( reader );
-                const uint64 low  = readHighFirstUint64( reader );
+                const uint64 high = swapWords( reader.readBits64( 64 ) );
+                const uint64 low  = swapWords( reader.readBits64( 64 ) );
                 return TID{ high, low };
             }
         };
@@ -214,16 +207,17 @@ namespace sw
         return true;
     }
 
-    void NetRequestClient::onConnectionClosed( StreamConnectionHandle handle )
+    template <typename TPredicate>
+    void NetRequestClient::finishWhere( TPredicate shouldFinish, NetRequestStatus status )
     {
-        vector<pair<uint64, Pending>> listLost;
+        vector<pair<uint64, Pending>> listFinished;
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
-                if ( iterator->second._handle == handle )
+                if ( shouldFinish( iterator->second ) )
                 {
-                    listLost.emplace_back( iterator->first, std::move( iterator->second ) );
+                    listFinished.emplace_back( iterator->first, std::move( iterator->second ) );
                     iterator = _mapPending.erase( iterator );
                 }
                 else
@@ -232,35 +226,23 @@ namespace sw
                 }
             }
         }
-        for ( auto& [requestID, pending] : listLost )
+        for ( auto& [requestID, pending] : listFinished )
         {
-            finish( requestID, std::move( pending ), NetRequestStatus::ConnectionLost, nullptr, 0 );
+            finish( requestID, std::move( pending ), status, nullptr, 0 );
         }
+    }
+
+    void NetRequestClient::onConnectionClosed( StreamConnectionHandle handle )
+    {
+        finishWhere( [handle]( const Pending& pending )
+        { return pending._handle == handle; }, NetRequestStatus::ConnectionLost );
     }
 
     void NetRequestClient::update()
     {
-        const MonotonicNanoseconds    now = _pClock->now();
-        vector<pair<uint64, Pending>> listExpired;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
-            {
-                if ( iterator->second._deadline <= now )
-                {
-                    listExpired.emplace_back( iterator->first, std::move( iterator->second ) );
-                    iterator = _mapPending.erase( iterator );
-                }
-                else
-                {
-                    ++iterator;
-                }
-            }
-        }
-        for ( auto& [requestID, pending] : listExpired )
-        {
-            finish( requestID, std::move( pending ), NetRequestStatus::DeadlineExceeded, nullptr, 0 );
-        }
+        const MonotonicNanoseconds now = _pClock->now();
+        finishWhere( [now]( const Pending& pending )
+        { return pending._deadline <= now; }, NetRequestStatus::DeadlineExceeded );
     }
 
     int32 NetRequestClient::getPendingCount() const
@@ -380,6 +362,7 @@ namespace sw
             return; // 꺼졌다 — 늦게 끝난 처리기의 응답은 연결이 닫힌 것과 같이 버린다
         _writer.clear();
         _writer.writeVarUint( requestID );
+        const int32 statusBit = _writer.getBitCount();
         _writer.writeBits( static_cast<uint32>( status ), 8 );
         _writer.alignToByte();
         if ( bodySize > 0 )
@@ -387,9 +370,8 @@ namespace sw
         const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
         if ( result != StreamSendResult::TooLarge )
             return; // 닫혔으면 클라이언트도 닫힘으로 끝낸다
-        // 응답이 프레임 상한을 넘었다 — 버리면 클라이언트는 시한까지 기다린다. 본문 없는 TooLarge 로 바로 끝낸다(gRPC RESOURCE_EXHAUSTED 자리).
-        _writer.clear();
-        _writer.writeVarUint( requestID );
+        // 응답이 프레임 상한을 넘었다 — 버리면 클라이언트는 시한까지 기다린다. 상태부터 다시 써 본문 없는 TooLarge 로 바로 끝낸다(gRPC RESOURCE_EXHAUSTED 자리).
+        _writer.truncate( statusBit );
         _writer.writeBits( static_cast<uint32>( NetRequestStatus::TooLarge ), 8 );
         _writer.alignToByte();
         (void)_pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );

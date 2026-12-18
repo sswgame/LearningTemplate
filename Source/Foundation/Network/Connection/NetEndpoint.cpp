@@ -89,13 +89,6 @@ namespace sw
                 return bCheckable && NetConnection::reportOversizeMessage( channel, size );
             }
 
-            /** @brief `sendControl` 이 쓴 순서(아래 32비트 먼저)로 64비트 값을 읽습니다. 두 번의 읽기를 한 식에 두면 순서가 정해지지 않아 문장으로 나눈다. */
-            static uint64 readLowFirstUint64( BitReader& reader )
-            {
-                const uint64 low  = reader.readBits( 32 );
-                const uint64 high = reader.readBits( 32 );
-                return low | ( high << 32 );
-            }
             /** @brief 디버거 대기 중 `update` 사이가 이 값보다 벌어지면 프로세스가 멈췄던 것으로 보고 연결 시계를 민다. 평소 간격(수 ms)보다 훨씬 길게 잡는다. */
             static constexpr Duration kDebugStall = Duration::fromMilliseconds( 500 );
             /** @brief 디버거가 붙었는지 다시 확인하는 간격입니다. Linux 에서는 파일을 읽어 확인합니다. */
@@ -427,7 +420,7 @@ namespace sw
 
     void NetEndpoint::sendFramed( const NetEndpointSlot& slot, uint32 headerID )
     {
-        // 보낼 배치의 바이트 뒤에 바로 만든다(헤더와 본문). 잠금을 푼 뒤 `sendBatch` 가 보낸다.
+        // 보낼 배치의 바이트 뒤에 바로 만든다(헤더와 본문). 잠금을 푼 뒤 `flushTaken` 이 보낸다.
         writeFrame( _pendingBatch.addDatagram( slot, getFramedSize() ), headerID );
     }
 
@@ -438,14 +431,12 @@ namespace sw
             writeFrame( pPacket, headerID );
     }
 
-    void NetEndpoint::sendBatch( INetTransport* pTransport, const OutgoingBatch& batch )
+    void NetEndpoint::flushTaken( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished )
     {
-        if ( pTransport == nullptr )
-            return;
         // 실패는 손실과 같다(재전송이 맡는다). 묶어서 보내면 UDP 소켓이 시스템 호출 한 번으로 보낸다(`INetTransport::sendBatch`).
         constexpr size_t kChunkSize = static_cast<size_t>( kReceiveBatchSize );
         NetDatagramView  arrView[kChunkSize];
-        const size_t     total = batch.getDatagramList().size();
+        const size_t     total = pTransport != nullptr ? batch.getDatagramList().size() : 0;
         for ( size_t first = 0; first < total; first += kChunkSize )
         {
             const size_t chunkCount = total - first < kChunkSize ? total - first : kChunkSize;
@@ -456,6 +447,7 @@ namespace sw
             }
             (void)pTransport->sendBatch( arrView, static_cast<int32>( chunkCount ) );
         }
+        deliverFinished( listFinished );
     }
 
     void NetEndpoint::takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished )
@@ -498,12 +490,10 @@ namespace sw
         BitWriter& writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( type ), NetEndpointInternal::kTypeBits );
-        writer.writeBits( static_cast<uint32>( valueA ), 32 );
-        writer.writeBits( static_cast<uint32>( valueA >> 32 ), 32 );
+        writer.writeBits64( valueA, 64 );
         if ( type == PacketKind::Disconnect )
             return;
-        writer.writeBits( static_cast<uint32>( valueB ), 32 );
-        writer.writeBits( static_cast<uint32>( valueB >> 32 ), 32 );
+        writer.writeBits64( valueB, 64 );
     }
 
     void NetEndpoint::sendControl( const NetEndpointSlot& slot, PacketKind type, uint64 valueA, uint64 valueB )
@@ -528,10 +518,8 @@ namespace sw
         BitWriter& writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( PacketKind::ChallengeResponse ), NetEndpointInternal::kTypeBits );
-        writer.writeBits( static_cast<uint32>( slot._clientSalt ), 32 );
-        writer.writeBits( static_cast<uint32>( slot._clientSalt >> 32 ), 32 );
-        writer.writeBits( static_cast<uint32>( slot._serverSalt ), 32 );
-        writer.writeBits( static_cast<uint32>( slot._serverSalt >> 32 ), 32 );
+        writer.writeBits64( slot._clientSalt, 64 );
+        writer.writeBits64( slot._serverSalt, 64 );
         if ( isEncrypted() && slot._security != nullptr )
         {
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
@@ -555,10 +543,8 @@ namespace sw
         BitWriter&             writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( PacketKind::Accepted ), NetEndpointInternal::kTypeBits );
-        writer.writeBits( static_cast<uint32>( slotIndex ), 32 );
-        writer.writeBits( 0u, 32 );
-        writer.writeBits( static_cast<uint32>( slot._serverSalt ), 32 );
-        writer.writeBits( static_cast<uint32>( slot._serverSalt >> 32 ), 32 );
+        writer.writeBits64( static_cast<uint32>( slotIndex ), 64 ); // 위 32 비트는 0 — 제어 패킷의 valueA 자리
+        writer.writeBits64( slot._serverSalt, 64 );
         if ( isEncrypted() && slot._security != nullptr )
         {
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
@@ -812,6 +798,36 @@ namespace sw
         return bClientAwaitingAccept ? PayloadTokenResult::ResendResponse : PayloadTokenResult::RespondClosing;
     }
 
+    bool NetEndpoint::acceptPayloadToken( MonotonicNanoseconds now, ReplyAllowance& inoutReply, PacketKind type, NetEndpointSlot* pSlot, uint32 token, bool bSealed )
+    {
+        switch ( classifyPayloadToken( _role, type, pSlot, token, bSealed ) )
+        {
+            case PayloadTokenResult::Accept:
+            {
+                return true;
+            }
+            case PayloadTokenResult::ResendResponse:
+            {
+                // 이 패킷에 든 신뢰 메시지는 확인하지 않았으므로 서버가 다시 보낸다.
+                sendChallengeResponse( *pSlot );
+                pSlot->_lastSendTime = now;
+                return false;
+            }
+            case PayloadTokenResult::RespondClosing:
+            {
+                ++_rejectedPacketCount;
+                resendClosing( now, inoutReply, token );
+                return false;
+            }
+            case PayloadTokenResult::Drop:
+            {
+                ++_rejectedPacketCount;
+                return false;
+            }
+        }
+        return false;
+    }
+
     bool NetEndpoint::waitForReceive( MonotonicNanoseconds now, Duration maxWait )
     {
         INetTransport* pTransport = nullptr;
@@ -958,8 +974,7 @@ namespace sw
                 pTransport->markHandshakeComplete( remote );
             }
             // 3) 보내기와 비동기 연결 결과 전달(잠금 밖).
-            sendBatch( pTransport, _flushBatch );
-            deliverFinished( _listDeliver );
+            flushTaken( pTransport, _flushBatch, _listDeliver );
         }
         _updateDepth.fetch_sub( 1, std::memory_order_acq_rel );
     }
@@ -1101,9 +1116,9 @@ namespace sw
             return;
         }
         ControlPacket packet{ reply, now, slotIndex };
-        packet._valueA = NetEndpointInternal::readLowFirstUint64( reader );
+        packet._valueA = reader.readBits64( 64 );
         if ( type != PacketKind::Disconnect )
-            packet._valueB = NetEndpointInternal::readLowFirstUint64( reader );
+            packet._valueB = reader.readBits64( 64 );
         if ( reader.hasFailed() )
         {
             ++_rejectedPacketCount;
@@ -1116,40 +1131,20 @@ namespace sw
     {
         const uint32     token = reader.readBits( 32 );
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        switch ( classifyPayloadToken( _role, PacketKind::Payload, pSlot, token, false ) )
-        {
-            case PayloadTokenResult::Accept:
-            {
-                break;
-            }
-            case PayloadTokenResult::ResendResponse:
-            {
-                // 이 패킷에 든 신뢰 메시지는 확인하지 않았으므로 서버가 다시 보낸다.
-                sendChallengeResponse( *pSlot );
-                pSlot->_lastSendTime = now;
-                return;
-            }
-            case PayloadTokenResult::RespondClosing:
-            {
-                ++_rejectedPacketCount;
-                resendClosing( now, inoutReply, token );
-                return;
-            }
-            case PayloadTokenResult::Drop:
-            {
-                ++_rejectedPacketCount;
-                return;
-            }
-        }
-        NetEndpointSlot& slot             = *pSlot;
-        const uint8      bRemoteDebugHold = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
-        if ( slot._connection->readPacket( now, reader ) )
-        {
-            slot._lastReceiveTime  = now;
-            slot._bRemoteDebugHold = bRemoteDebugHold;
-        }
-        if ( slot._connection->hasReceiveOverflowed() )
+        if ( acceptPayloadToken( now, inoutReply, PacketKind::Payload, pSlot, token, false ) == false )
+            return;
+        readConnectionPacket( now, *pSlot, reader );
+        if ( pSlot->_connection->hasReceiveOverflowed() )
             closeSlot( *slotIndex, NetDisconnectReason::ReceiveOverflow, true );
+    }
+
+    void NetEndpoint::readConnectionPacket( MonotonicNanoseconds now, NetEndpointSlot& slot, BitReader& reader )
+    {
+        const uint8 bRemoteDebugHold = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
+        if ( slot._connection->readPacket( now, reader ) == false )
+            return;
+        slot._lastReceiveTime  = now;
+        slot._bRemoteDebugHold = bRemoteDebugHold;
     }
 
     void NetEndpoint::handleControlPacket( PacketKind type, const ControlPacket& packet, BitReader& reader )
@@ -1375,30 +1370,8 @@ namespace sw
                 _slotTable.markDue( *slotIndex );
         }
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        switch ( classifyPayloadToken( _role, type, pSlot, token, true ) )
-        {
-            case PayloadTokenResult::Accept:
-            {
-                break;
-            }
-            case PayloadTokenResult::ResendResponse:
-            {
-                sendChallengeResponse( *pSlot );
-                pSlot->_lastSendTime = now;
-                return;
-            }
-            case PayloadTokenResult::RespondClosing:
-            {
-                ++_rejectedPacketCount;
-                resendClosing( now, reply, token );
-                return;
-            }
-            case PayloadTokenResult::Drop:
-            {
-                ++_rejectedPacketCount;
-                return;
-            }
-        }
+        if ( acceptPayloadToken( now, reply, type, pSlot, token, true ) == false )
+            return;
         SealedDatagram sealed{ std::move( reply ) };
         sealed._pBody           = pBody;
         sealed._bodySize        = bodySize;
@@ -1470,13 +1443,8 @@ namespace sw
             handlePathProbe( slotIndex, sealed._reply.getAddress(), _openedBytes.data() + sealed._plainOffset, sealed._plainSize );
             return;
         }
-        BitReader   plainReader( _openedBytes.data() + sealed._plainOffset, sealed._plainSize );
-        const uint8 bRemoteDebugHold = plainReader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
-        if ( slot._connection->readPacket( now, plainReader ) )
-        {
-            slot._lastReceiveTime  = now;
-            slot._bRemoteDebugHold = bRemoteDebugHold;
-        }
+        BitReader plainReader( _openedBytes.data() + sealed._plainOffset, sealed._plainSize );
+        readConnectionPacket( now, slot, plainReader );
         if ( _role == NetPeerRole::Server && sealed._reply.getAddress() != slot._address )
             probePath( now, slot, sealed._reply );
         if ( slot._connection->hasReceiveOverflowed() )
@@ -1788,8 +1756,7 @@ namespace sw
             takePending( batch, listFinished );
             pTransport = _pTransport;
         }
-        sendBatch( pTransport, batch );
-        deliverFinished( listFinished );
+        flushTaken( pTransport, batch, listFinished );
     }
 
     void NetEndpoint::disconnectAll()
@@ -1807,8 +1774,7 @@ namespace sw
             takePending( batch, listFinished );
             pTransport = _pTransport;
         }
-        sendBatch( pTransport, batch );
-        deliverFinished( listFinished );
+        flushTaken( pTransport, batch, listFinished );
     }
 
     void NetEndpoint::releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent )

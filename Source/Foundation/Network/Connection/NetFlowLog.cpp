@@ -1,9 +1,9 @@
 #include "pch.h"
 
+#include "Foundation/Network/Connection/NetFlowLog.h"
+
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
-
-#include "Foundation/Network/Connection/NetConnection.h"
 
 #if !defined( SW_SHIPPING )
 

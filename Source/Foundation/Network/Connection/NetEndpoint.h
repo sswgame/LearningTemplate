@@ -83,6 +83,7 @@
 #include "Core/Task/TaskFuture.h"
 #include "Core/Time/TokenBucket.h"
 
+#include "Foundation/Network/Connection/NetChallenge.h"
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Foundation/Network/Connection/NetSendThrottle.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
@@ -93,56 +94,6 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Security/NetPacketSealer.h"
 #include "Foundation/Network/Transport/INetTransport.h"
-
-/*
- * NetChallenge: 연결 핸드셰이크의 상태 없는 챌린지 값과 솔트를 만듭니다.
- * @details 서버는 연결 요청에 슬롯을 잡지 않고 챌린지 값만 돌려준다. 값은 비밀 키, 주소, 클라이언트 솔트, 시간 윈도우를 섞어 만들고,
- *          그 값을 되돌려 주는 응답이 값을 만든 윈도우나 그다음 윈도우 안(`kWindow` 의 1~2배)에 와야 유효하다.
- *          값은 128 비트 키의 SipHash-2-4(키 있는 PRF, `SecureUtil::sipHash24`)이고, 솔트도 다른 키의 SipHash 이고, 두 키 모두 운영체제 난수에서 뽑는다(솔트는 선에 실린다).
- *          위조한 주소로 슬롯을 채우는 공격을 막는다. 64 비트 값이라 긴 메시지 인증에는 쓰지 않는다.
- *
- *          스레드: 잠금이 없다. `NetEndpoint` 의 값 멤버로 그 잠금 안에서만 쓴다.
- */
-namespace sw
-{
-    struct NetAddress;
-
-    /**
-     * @class NetChallenge
-     * @brief 챌린지 값의 비밀 키와 솔트 수열을 쥡니다. 서버는 챌린지 값을, 클라이언트는 자기 솔트를 여기서 받습니다.
-     */
-    class SW_API NetChallenge
-    {
-    public:
-        static constexpr Duration kWindow = Duration::fromSeconds( 5 ); ///< 챌린지 값의 시간 윈도우. 값을 만든 윈도우와 그다음 윈도우 동안 유효하다.
-
-        NetChallenge();
-
-        /**
-         * @brief 솔트 수열을 시드하고 챌린지 키를 정합니다. @p saltSeed 가 0이면 둘 다 운영체제 난수입니다(위조 연결을 막는다). 0 이 아니면 키도 시드에서 만든다(테스트 · 결정적 시뮬레이션).
-         * @return 고정 시드인데 @p bAllowFixedSeed 가 거짓이면(배포 구성) 키를 바꾸지 않고 false 입니다. 시드를 아는 사람은 챌린지 값과 솔트를 맞힌다.
-         */
-        [[nodiscard]] bool initialize( uint64 saltSeed, bool bAllowFixedSeed );
-
-        /** @brief 다음 솔트입니다 — 솔트 키의 SipHash(순번). 0 이 되지 않고, 앞 솔트들에서 맞힐 수 없다. */
-        uint64 nextSalt();
-        /** @brief @p now 가 속한 윈도우의 챌린지 값입니다. 0 이 되지 않습니다. */
-        uint64 makeToken( const NetAddress& address, uint64 clientSalt, MonotonicNanoseconds now ) const;
-        /** @brief @p token 이 이번 윈도우나 바로 앞 윈도우에서 만든 값인지 봅니다. */
-        [[nodiscard]] bool isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const;
-
-        /** @brief @p now 가 속한 윈도우 번호입니다(`kWindow` 로 내림 나눗셈). */
-        static int64 computeWindow( MonotonicNanoseconds now );
-
-    private:
-        uint64 makeTokenForWindow( const NetAddress& address, uint64 clientSalt, int64 window ) const;
-
-    private:
-        SipHashKey _saltKey;   ///< 솔트 PRF 의 비밀 키. 솔트는 (키, 순번) 의 SipHash 라 받은 솔트에서 다음 솔트를 맞힐 수 없다
-        SipHashKey _key;       ///< 서버 전용. 챌린지 값의 비밀 키(솔트 키와 따로 뽑는다).
-        uint64     _saltCount; ///< 지금까지 낸 솔트 수(PRF 입력)
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -744,10 +695,14 @@ namespace sw
         void addClosingRecord( const NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 닫은 연결로 온 패킷이면 끊김 알림을 다시 보냅니다(재요청 간격마다 한 번). */
         void resendClosing( MonotonicNanoseconds now, ReplyAllowance& inoutReply, uint32 connectionToken ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief `classifyPayloadToken` 의 판정대로 응답을 다시 보내거나 끊김을 알리거나 버리고, 받을 패킷이면 true 입니다(평문 길 · 봉인 길이 함께 쓴다). */
+        [[nodiscard]] bool acceptPayloadToken( MonotonicNanoseconds now, ReplyAllowance& inoutReply, PacketKind type, NetEndpointSlot* pSlot, uint32 token, bool bSealed ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 받은 데이터그램 하나의 헤더와 종류를 검사하고 종류별 처리로 넘깁니다. 틀린 패킷은 `_rejectedPacketCount` 로만 셉니다. 암호화 데이터는 `_listSealed` 에 모읍니다. */
         void handlePacket( MonotonicNanoseconds now, const NetReceivedDatagram& datagram ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 암호화하지 않은 데이터 패킷의 연결 값을 확인하고 본문을 연결에 넘깁니다. */
         void handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32>& slotIndex, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 받아들인 패킷의 평문(디버거 대기 비트 + 연결 본문)을 연결에 넘기고, 읽었으면 수신 시각과 상대의 디버거 대기를 적습니다. 평문 길 · 봉인 길이 함께 쓴다. */
+        void readConnectionPacket( MonotonicNanoseconds now, NetEndpointSlot& slot, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 제어 패킷을 종류별로 처리합니다(핸드셰이크 · 거절 · 끊기). */
         void handleControlPacket( PacketKind type, const ControlPacket& packet, BitReader& reader ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 서버가 연결 요청에 답합니다. 프로토콜이 다르면 거절, 빈 슬롯이 없으면 가득 참, 아니면 챌린지를 보냅니다. */
@@ -834,8 +789,9 @@ namespace sw
 
         // 잠금 밖에서 부른다.
         /** @brief `_listSealed` 를 받는 키로 엽니다 — 엔드포인트 잠금 없이, `update` 스레드가 쥔 상태만 만진다. */
-        void        openSealedPackets( uint32 protocolID ) SW_REQUIRES_LOCK( _updateThread ) SW_EXCLUDES_LOCK( _mutex );
-        static void sendBatch( INetTransport* pTransport, const OutgoingBatch& batch );
+        void openSealedPackets( uint32 protocolID ) SW_REQUIRES_LOCK( _updateThread ) SW_EXCLUDES_LOCK( _mutex );
+        /** @brief `takePending` 으로 꺼낸 배치를 보내고 비동기 연결 결과를 전달합니다. */
+        static void flushTaken( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished );
         static void wakeTransport( INetTransport* pTransport );
         static void deliverFinished( vector<FinishedConnect>& listFinished );
 
