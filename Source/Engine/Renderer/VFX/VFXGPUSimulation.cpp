@@ -205,6 +205,13 @@ namespace sw
     {
     }
 
+    void VFXGPUSimulation::EmitterState::releaseBuffers( IRHIDevice* pDevice )
+    {
+        _stateBuffer.release( pDevice );
+        _particleBuffer.release( pDevice );
+        _argsBuffer.release( pDevice );
+    }
+
     VFXGPUSimulation::VFXGPUSimulation()
         : _mapState{}
         , _listDispatch{}
@@ -221,9 +228,6 @@ namespace sw
         , _orderBuffer{}
         , _pendingStepCount{ 0 }
         , _readSlotCount{ 0 }
-        , _bPipelineMissingLogged{ SW_FALSE }
-        , _bMeshPipelineMissingLogged{ SW_FALSE }
-        , _bLightOverflowLogged{ SW_FALSE }
     {
     }
 
@@ -307,7 +311,9 @@ namespace sw
         {
             bAnyGPUBatch = bAnyGPUBatch || batch.findGPURequest() != nullptr;
         }
-        reportMissingSimulationPipeline( bAnyGPUBatch );
+        // 대신 CPU 로 그리지 않는다 — 시뮬레이션 대상은 데이터와 빌드가 정했고, 바꿔 그리면 CPU 와 GPU 를 비교하는 화면이 거짓이 된다.
+        if ( bAnyGPUBatch && input._bSimulationPipelineReady == false )
+            SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXSimulationComputePSO", "The VFX simulation compute PSO is missing - GPU-simulated emitters are not drawn" );
 
         assignParticleLights( listBatch, listMeshEmitter );
 
@@ -324,17 +330,6 @@ namespace sw
         uploadParamBuffer( phase, listBatch );
     }
 
-    void VFXGPUSimulation::reportMissingSimulationPipeline( bool bAnyGPUBatch )
-    {
-        const bool bReportMissingPipeline = bAnyGPUBatch && _frameInput._bSimulationPipelineReady == false && _bPipelineMissingLogged == false;
-        if ( bReportMissingPipeline )
-        {
-            // 대신 CPU 로 그리지 않는다 — 시뮬레이션 대상은 데이터와 빌드가 정했고, 바꿔 그리면 CPU 와 GPU 를 비교하는 화면이 거짓이 된다.
-            SW_LOG_ERROR_ID( "VFXGPUSimulation.VFXSimulationComputePSO", "The VFX simulation compute PSO is missing - GPU-simulated emitters are not drawn" );
-            _bPipelineMissingLogged = SW_TRUE;
-        }
-    }
-
     void VFXGPUSimulation::assignParticleLights( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
         // 파티클 라이트 — 라이트 버퍼가 GPU 구간을 받은 프레임에만 쓴다. 범위는 렌더러가 구간 크기를 정할 때와 같은 함수로 얻는다(어긋나면 쓰지 않는다).
@@ -349,11 +344,10 @@ namespace sw
                                  _frameInput._lightSlotCount );
                 _listLightRange.clear();
             }
-            else if ( assignment._overflowEmitterCount > 0 && _bLightOverflowLogged == false )
+            else if ( assignment._overflowEmitterCount > 0 )
             {
-                _bLightOverflowLogged = SW_TRUE;
-                SW_LOG_ERROR_ID( "VFXGPUSimulation.VFXEmittersAskedMore", "%# VFX emitters asked for more particle light slots than the GPU section holds (%#) - they have no lights", assignment._overflowEmitterCount,
-                                 GPULightBuffer::kMaxGPULight );
+                SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXEmittersAskedMore", "%# VFX emitters asked for more particle light slots than the GPU section holds (%#) - they have no lights", assignment._overflowEmitterCount,
+                                      GPULightBuffer::kMaxGPULight );
             }
         }
     }
@@ -389,9 +383,7 @@ namespace sw
             return;
         }
         constexpr RHIBufferUsage kOrderUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        const bool               bOrderReady = _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kOrderUsage, true, true, nullptr ) &&
-                                 _orderBuffer._uav != kInvalidDescriptorIndex && _orderBuffer._srv != kInvalidDescriptorIndex;
-        if ( bOrderReady == false )
+        if ( _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kOrderUsage, true, true, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.FailedCreateOrderBuffer", "Failed to create the GPU particle order buffer (%# entries) - sorted GPU emitters draw unsorted", gpuOrderCount );
             return;
@@ -433,13 +425,9 @@ namespace sw
     void VFXGPUSimulation::prepareMeshEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
         // 메시 방출기 — 인스턴스 버퍼 UAV 와 쓰기 PSO 가 있어야 그린다(없으면 한 번 알리고 그리지 않는다).
-        const bool bMeshReady         = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != nullptr;
-        const bool bReportMissingMesh = listMeshEmitter.empty() == false && bMeshReady == false && _bMeshPipelineMissingLogged == false;
-        if ( bReportMissingMesh )
-        {
-            SW_LOG_ERROR_ID( "VFXGPUSimulation.GPUMeshParticlesNeed", "GPU mesh particles need the VFX mesh instance PSO and a GPUScene instance UAV - GPU mesh emitters are not drawn" );
-            _bMeshPipelineMissingLogged = SW_TRUE;
-        }
+        const bool bMeshReady = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != nullptr;
+        if ( listMeshEmitter.empty() == false && bMeshReady == false )
+            SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.GPUMeshParticlesNeed", "GPU mesh particles need the VFX mesh instance PSO and a GPUScene instance UAV - GPU mesh emitters are not drawn" );
         for ( size_t meshIndex = 0; meshIndex < listMeshEmitter.size(); ++meshIndex )
         {
             const GPUVFXMeshEmitter& emitter       = listMeshEmitter[meshIndex];
@@ -469,10 +457,7 @@ namespace sw
         }
         for ( const uint64 runID : _listScratchStaleRunID )
         {
-            EmitterState& state = *_mapState.find( runID )->second;
-            state._stateBuffer.release( &device );
-            state._particleBuffer.release( &device );
-            state._argsBuffer.release( &device );
+            _mapState.find( runID )->second->releaseBuffers( &device );
             _mapState.erase( runID );
         }
     }
@@ -489,21 +474,21 @@ namespace sw
                                           RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXGPUSimulation.FailedCreateVFXSimulation", "Failed to create the VFX simulation parameter buffer (%# rows) - GPU-simulated emitters are not drawn", rowCount );
-            _listDispatch.clear();
-            _listMeshDispatch.clear();
-            _listSortDispatch.clear();
-            _listBatchDrawSource.assign( listBatch.size(), nullptr );
-            _listBatchSorted.assign( listBatch.size(), SW_FALSE );
+            dropFrameDispatches( listBatch.size() );
             return;
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 디스패치하지 않는다(낡은 인자로 돌리지 않는다).
-        if ( _paramBuffer.upload( phase, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
-            return;
+        if ( _paramBuffer.upload( phase, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) != RHISubmitResult::Accepted )
+            dropFrameDispatches( listBatch.size() );
+    }
+
+    void VFXGPUSimulation::dropFrameDispatches( size_t batchCount )
+    {
         _listDispatch.clear();
         _listMeshDispatch.clear();
         _listSortDispatch.clear();
-        _listBatchDrawSource.assign( listBatch.size(), nullptr );
-        _listBatchSorted.assign( listBatch.size(), SW_FALSE );
+        _listBatchDrawSource.assign( batchCount, nullptr );
+        _listBatchSorted.assign( batchCount, SW_FALSE );
     }
 
     VFXGPUSimulation::EmitterState* VFXGPUSimulation::prepareEmitterState( IRHIDevice& device, const VFXGPUEmitterRequest& request )
@@ -527,15 +512,13 @@ namespace sw
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
         const uint32   argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
         vector<uint32> listInitialArgs( argsWordCount, 0u );
-        listInitialArgs[0]       = SW_VFX_PARTICLE_VERTEX_COUNT;
-        const uint32 stateCount  = def._maxParticles * Internal::kStateHalfCount;
-        const bool   bStateReady = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kStateUsage, false, true, nullptr ) &&
-                                 state._stateBuffer._uav != kInvalidDescriptorIndex;
-        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kStateUsage, true, true, nullptr ) &&
-                                    state._particleBuffer._uav != kInvalidDescriptorIndex && state._particleBuffer._srv != kInvalidDescriptorIndex;
+        listInitialArgs[0]      = SW_VFX_PARTICLE_VERTEX_COUNT;
+        const uint32 stateCount = def._maxParticles * Internal::kStateHalfCount;
+        // ensureCapacity 가 true 면 요청한 뷰(SRV · UAV)가 모두 있다.
+        const bool bStateReady    = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kStateUsage, false, true, nullptr );
+        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kStateUsage, true, true, nullptr );
         // 인자 버퍼는 메시 인스턴스 쓰기가 살아 있는 수를 읽으므로 SRV 도 둔다.
-        const bool bArgsReady = state._argsBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, kArgsUsage, true, true, listInitialArgs.data() ) &&
-                                state._argsBuffer._uav != kInvalidDescriptorIndex && state._argsBuffer._srv != kInvalidDescriptorIndex;
+        const bool bArgsReady    = state._argsBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, kArgsUsage, true, true, listInitialArgs.data() );
         const bool bBuffersReady = bStateReady && bParticleReady && bArgsReady;
         if ( bBuffersReady == false )
         {
@@ -946,9 +929,7 @@ namespace sw
         for ( auto& [runID, pState] : _mapState )
         {
             (void)runID;
-            pState->_stateBuffer.release( pDevice );
-            pState->_particleBuffer.release( pDevice );
-            pState->_argsBuffer.release( pDevice );
+            pState->releaseBuffers( pDevice );
         }
         _mapState.clear();
         _paramBuffer.release( pDevice );

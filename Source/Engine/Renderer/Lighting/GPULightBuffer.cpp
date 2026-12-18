@@ -891,8 +891,7 @@ namespace sw
         constexpr RHIBufferUsage kGridUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
         const uint32             viewCount  = static_cast<uint32>( _listGridViewScratch.size() );
         const bool               bViewReady = _gpuGridViewBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float4 ) ), viewCount, kViewUsage, true, false, nullptr );
-        const bool               bGridReady = _gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kGridUsage, true, true, nullptr ) &&
-                                _gpuGridBuffer._uav != kInvalidDescriptorIndex;
+        const bool               bGridReady = _gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kGridUsage, true, true, nullptr );
         if ( bViewReady == false || bGridReady == false )
         {
             reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );

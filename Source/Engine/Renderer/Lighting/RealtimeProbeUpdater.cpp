@@ -341,7 +341,7 @@ namespace sw
         if ( bHistoryGrew || _historyBuffer.isValid() == false )
         {
             vector<float4> zeros( layout._totalHistoryElements, float4{} );
-            if ( _historyBuffer.ensureCapacity( pDevice, float4Stride, layout._totalHistoryElements, Internal::kWriteUsage, true, true, zeros.data() ) == false || _historyBuffer._uav == kInvalidDescriptorIndex )
+            if ( _historyBuffer.ensureCapacity( pDevice, float4Stride, layout._totalHistoryElements, Internal::kWriteUsage, true, true, zeros.data() ) == false )
             {
                 SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeHistory", "Failed to create the probe history buffer (%# elements) - realtime light probes do not update", layout._totalHistoryElements );
                 _historyAllocator.clear(); // 다음 프레임에 모든 볼륨이 새로 시작한다

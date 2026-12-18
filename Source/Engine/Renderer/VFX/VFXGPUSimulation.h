@@ -204,6 +204,8 @@ namespace sw
             uint8                            _bSeen       : 1; ///< 이번 프레임 목록에 있었다
             uint8                            _bSimulated  : 1; ///< 이번 프레임 시뮬레이션 디스패치가 있다 — 표 이름(`Particles` · `IdleParticles`)을 가른다
             EmitterState( shared_ptr<const VFXEmitterDef> pDef, float32 spawnScale );
+            /** @brief 상태 · 렌더 입력 · 인자 버퍼를 놓습니다(디바이스가 없으면 핸들만 잊습니다). */
+            void releaseBuffers( IRHIDevice* pDevice );
         };
 
         /** @brief 이번 프레임의 시뮬레이션 디스패치 하나입니다. */
@@ -241,8 +243,6 @@ namespace sw
         /** @brief 정렬 · 메시 쓰기가 선언한 @p state 의 렌더 입력 · 인자 읽기가 있으면 true 입니다(시뮬레이션 여부로 표 이름을 고른다). */
         static bool hasDeclaredReads( const RenderGraphPassContext& context, const EmitterState& state );
 
-        /** @brief GPU 로 돌릴 방출기가 있는데 시뮬레이션 컴퓨트 PSO 가 없으면 한 번만 오류를 남깁니다(`prepareFrame` 의 한 단계). */
-        void reportMissingSimulationPipeline( bool bAnyGPUBatch );
         /** @brief 파티클 라이트 범위를 렌더러가 구간 크기를 정할 때와 같은 함수로 구해 `_listLightRange` 에 담습니다(어긋나면 비웁니다). */
         void assignParticleLights( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
         /** @brief 파티클 배치마다 방출기 상태를 갖추고 시뮬레이션을 더합니다. */
@@ -255,6 +255,8 @@ namespace sw
         void releaseStaleEmitters( IRHIDevice& device );
         /** @brief 모은 매개변수 단어를 버퍼에 올립니다. 버퍼를 잡지 못하면 이번 프레임의 디스패치를 모두 비웁니다. */
         void uploadParamBuffer( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch );
+        /** @brief 이번 프레임의 디스패치 · 그리기 출처 · 정렬 표를 비웁니다(매개변수를 올리지 못한 프레임 — 낡은 인자로 돌리지 않는다). */
+        void dropFrameDispatches( size_t batchCount );
         /** @brief 요청의 상태를 찾거나 만들고 버퍼를 갖춥니다. 버퍼를 만들지 못했으면 오류를 남기고 nullptr 입니다. */
         EmitterState* prepareEmitterState( IRHIDevice& device, const VFXGPUEmitterRequest& request );
         /** @brief @p state 의 시뮬레이션 디스패치를 붙입니다(밀린 단계가 없고 이미 돌았으면 매개변수를 버리고 붙이지 않는다). */
@@ -282,8 +284,5 @@ namespace sw
         RHIStructuredBuffer                             _orderBuffer;      ///< GPU 방출기 정렬 결과(입자 번호, uint32 — SRV + UAV). 구간은 정렬 일마다 게임 스레드가 잡았다
         uint64                                          _pendingStepCount; ///< `getPendingStepCount`
         uint32                                          _readSlotCount;    ///< 이번 프레임 읽기만 하는 방출기 수(`assignReadSlot` — `IdleParticles` 칸)
-        uint8                                           _bPipelineMissingLogged     : 1;
-        uint8                                           _bMeshPipelineMissingLogged : 1;
-        uint8                                           _bLightOverflowLogged       : 1;
     };
 } // namespace sw
