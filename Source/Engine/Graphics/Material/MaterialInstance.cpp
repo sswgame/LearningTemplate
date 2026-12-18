@@ -381,11 +381,7 @@ namespace sw
     {
         if ( pOutSlot == nullptr || _pParentMaterial == nullptr )
             return;
-        const vector<RHITextureSRVIndex>& listParentSRV = _pParentMaterial->getMaterialTextureSRVs();
-        for ( uint32 slot = 0; slot < slotCount; ++slot )
-        {
-            pOutSlot[slot] = slot < listParentSRV.size() ? listParentSRV[slot] : kInvalidDescriptorIndex;
-        }
+        _pParentMaterial->copyTextureSRVs( pOutSlot, slotCount );
         for ( const TextureOverride& texture : _listTextureOverride )
         {
             const RHITextureSRVIndex srv = texture.getStableSRV();

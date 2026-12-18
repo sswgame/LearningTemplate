@@ -2873,6 +2873,7 @@
     "createSpriteQuad": "PrimitiveMeshBuilder::createPrimitive( \"Sprite\" ) — 내장 도형은 이름 표로만 짓는다",
     "createGrassClump": "PrimitiveMeshBuilder::createPrimitive( \"GrassClump\" ) — 내장 도형은 이름 표로만 짓는다",
     "canonicalPrimitiveIDValue": "PrimitiveMeshBuilder.cpp findBuiltinName — 이름 표 칸을 돌려준다",
+    "getMaterialTextureSRVs": "Material::copyTextureSRVs — 머티리얼과 인스턴스 사본이 칸 SRV 를 같은 함수로 채운다",
     "MaterialStaticSwitchParams": "MaterialStaticSwitch — 런타임 형식이 PROPERTY 를 달고 XML 칸을 직접 읽는다",
     "MaterialMultiCompileParams": "MaterialMultiCompile — 런타임 형식이 PROPERTY 를 달고 XML 칸을 직접 읽는다",
     "isRHIFormatTableInOrder": "RHIFormatInfo::isTableInOrder — 열거 RHIFormat 의 자유 함수를 RHIFormatInfo 로 묶었다",

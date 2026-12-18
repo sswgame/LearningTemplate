@@ -174,12 +174,7 @@ namespace sw
         , _shaderLayoutCacheGeneration{ 0 }
         , _shaderLayoutBackend{}
         , _pRHIDevice{ nullptr }
-        , _listAcquiredTexturePath{}
-        , _listTextureLoad{}
-        , _listBorrowedTexturePath{}
-        , _listTextureLoadOrdinal{}
-        , _listMaterialTextureSRV{}
-        , _listMaterialTextureName{}
+        , _listTextureSlot{}
         , _listCollectionBinding{}
         , _listPropertyName{}
         , _defineCache{}
@@ -268,15 +263,11 @@ namespace sw
         const bool    bNativeBindless = pRHI->supportsNativeBindlessSampling();
         TextureCache& textures        = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         uint32        nextOrdinal     = 0;
-        auto          recordSlot      = [this]( uint32 slot, const string& name, RHITextureSRVIndex srv )
+        auto          slotAt          = [this]( uint32 ordinal ) -> TextureSlot&
         {
-            if ( _listMaterialTextureSRV.size() <= slot )
-            {
-                _listMaterialTextureSRV.resize( slot + 1u, kInvalidDescriptorIndex );
-                _listMaterialTextureName.resize( slot + 1u );
-            }
-            _listMaterialTextureSRV[slot]  = srv;
-            _listMaterialTextureName[slot] = hashed_string( name.c_str() );
+            if ( _listTextureSlot.size() <= ordinal )
+                _listTextureSlot.resize( ordinal + 1u );
+            return _listTextureSlot[ordinal];
         };
         for ( const MaterialProperty& prop : _data._listProperty )
         {
@@ -285,7 +276,7 @@ namespace sw
             const uint32 ordinal = nextOrdinal++;
             if ( prop._assetPath.empty() )
             {
-                recordSlot( ordinal, prop._name, kInvalidDescriptorIndex ); // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
+                slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ) }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다(`BindlessIndexCheck::TraceAbsent` 면 자리를 남긴다).
                 IBindlessIndexValidator* const pValidator = pRHI->findBindlessIndexValidator();
                 if ( pValidator != nullptr && pValidator->isEnabled() )
@@ -327,11 +318,7 @@ namespace sw
             const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
             if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
                 _bAwaitingColorSpace = SW_TRUE;
-            _listAcquiredTexturePath.push_back( prop._assetPath );
-            _listTextureLoad.push_back( std::move( load ) );
-            _listBorrowedTexturePath.push_back( std::move( borrowedPath ) );
-            _listTextureLoadOrdinal.push_back( ordinal );
-            recordSlot( ordinal, prop._name, srv );
+            slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ), srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
             setTextureParameter( hashed_string( prop._name.c_str() ), Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
         MaterialCache* const pCache = MaterialCache::findBound();
@@ -345,11 +332,9 @@ namespace sw
 
     bool Material::hasTextureAwaitingColorSpace() const
     {
-        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        for ( const TextureSlot& slot : _listTextureSlot )
         {
-            const TextureHandle& load        = _listTextureLoad[index];
-            const bool           bOwnTexture = load.isValid() && _listBorrowedTexturePath[index].empty();
-            if ( bOwnTexture && Texture2D::isAwaitingColorSpace( _listAcquiredTexturePath[index], load.getOperation()->getTexture() ) )
+            if ( slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ) )
                 return true;
         }
         return false;
@@ -360,16 +345,15 @@ namespace sw
         if ( _bAwaitingColorSpace == SW_FALSE || _pRHIDevice == nullptr )
             return;
         _bAwaitingColorSpace = hasTextureAwaitingColorSpace() ? SW_TRUE : SW_FALSE;
-        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( _listTextureSlot.size() ); ++ordinal )
         {
-            const TextureHandle& load = _listTextureLoad[index];
-            if ( load.isValid() == false || _listBorrowedTexturePath[index].empty() == false )
+            const TextureSlot& slot = _listTextureSlot[ordinal];
+            if ( slot.hasOwnLoad() == false )
                 continue;
-            const uint32            ordinal     = _listTextureLoadOrdinal[index];
-            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, _listMaterialTextureSRV[ordinal], ordinal, load.getOperation()->getTexture() );
-            const MaterialProperty* pProp       = findProperty( _listMaterialTextureName[ordinal] );
+            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, slot._srv, ordinal, slot._load.getOperation()->getTexture() );
+            const MaterialProperty* pProp       = findProperty( slot._name );
             if ( pProp != nullptr && pProp->_textureIndex != shaderIndex )
-                (void)setTextureParameter( _listMaterialTextureName[ordinal], shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
+                (void)setTextureParameter( slot._name, shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
         }
     }
 
@@ -380,7 +364,15 @@ namespace sw
 
     optional<uint32> Material::findTextureSlot( hashed_string name ) const
     {
-        return VectorUtil::findIndex<uint32>( _listMaterialTextureName, name );
+        return VectorUtil::findIndexBy<&TextureSlot::_name, uint32>( _listTextureSlot, name );
+    }
+
+    void Material::copyTextureSRVs( RHITextureSRVIndex* pOutSRV, uint32 slotCount ) const
+    {
+        for ( uint32 ordinal = 0; ordinal < slotCount; ++ordinal )
+        {
+            pOutSRV[ordinal] = ordinal < _listTextureSlot.size() ? _listTextureSlot[ordinal]._srv : kInvalidDescriptorIndex;
+        }
     }
 
     void Material::collectTexturePaths( vector<string>& outListPath ) const
@@ -394,22 +386,18 @@ namespace sw
 
     void Material::releaseTextureAssets()
     {
-        if ( _listAcquiredTexturePath.empty() )
+        if ( VectorUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
+        { return slot._acquiredPath.empty() == false; } ) == false )
             return;
         TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
-        for ( const string& path : _listBorrowedTexturePath )
+        for ( const TextureSlot& slot : _listTextureSlot )
         {
-            if ( pTextures != nullptr && path.empty() == false )
-                pTextures->release( path );
+            if ( pTextures != nullptr && slot._borrowedPath.empty() == false )
+                pTextures->release( slot._borrowedPath );
         }
-        _listAcquiredTexturePath.clear();
-        _listTextureLoad.clear(); // 진짜 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
-        _listBorrowedTexturePath.clear();
-        _listTextureLoadOrdinal.clear();
+        _listTextureSlot.clear();        // 진짜 텍스처의 참조는 칸의 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
         _bAwaitingColorSpace = SW_FALSE; // 지켜보기는 남아도 기다릴 텍스처가 없어 다음 물음에서 끝난다
-        _listMaterialTextureSRV.clear();
-        _listMaterialTextureName.clear();
-        _bufferGeneration.bump( this ); // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
+        _bufferGeneration.bump( this );  // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
         for ( MaterialProperty& prop : _data._listProperty )
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false || prop._assetPath.empty() )
@@ -541,11 +529,7 @@ namespace sw
             shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
             data->_bytes                            = _data._bytes;
             data->_elementStride                    = _elementStride;
-            const size_t slotCount                  = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
-            for ( size_t slot = 0; slot < slotCount; ++slot )
-            {
-                data->_arrTextureSRV[slot] = _listMaterialTextureSRV[slot];
-            }
+            copyTextureSRVs( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
             _renderData           = std::move( data );
             _renderDataGeneration = _bufferGeneration.get();
         }
