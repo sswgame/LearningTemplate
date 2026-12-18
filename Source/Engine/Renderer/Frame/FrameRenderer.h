@@ -639,9 +639,8 @@ namespace sw
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
         RHIFormat                   _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `ensurePassResources` 가 빠진 변형을 더한다
-        uint8                       _bCallbacksBound            : 1;
-        uint8                       _bPassResourcesReady        : 1;
-        uint8                       _bLightGridPSOMissingLogged : 1; ///< 라이트 그리드 컴퓨트 PSO 가 없다는 것을 한 번만 알리는 래치다(셋업 단계에서만 쓴다)
+        uint8                       _bCallbacksBound     : 1;
+        uint8                       _bPassResourcesReady : 1;
         /**
          * @brief 주 출력의 보기 모드(`RenderViewMode`)입니다.
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.

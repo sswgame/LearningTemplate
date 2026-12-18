@@ -69,21 +69,19 @@ namespace sw
 
     void FrameUpscale::prepareUpscale( FrameViewTarget& view, uint32 viewportWidth, uint32 viewportHeight )
     {
-        using Internal                                  = FrameUpscaleInternal;
-        view._bUpscaleThisFrame                         = SW_FALSE;
-        const TransientAttachmentPool& pool             = view._transientPool;
-        const bool                     bSpatial         = _frameSettings._upscaler == Internal::kUpscalerSpatial;
-        const bool                     bSmaller         = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
-        const bool                     bCandidate       = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
-        const RenderGraphPassDesc*     pTonemap         = _pipeline.findTonemapPass();
-        const bool                     bPostChain       = pTonemap != nullptr && pTonemap->_type == RenderPassKind::Present;
-        const bool                     bReportPostChain = bCandidate && bPostChain && _bUpscalePostChainLogged == SW_FALSE;
-        if ( bReportPostChain )
+        using Internal                            = FrameUpscaleInternal;
+        view._bUpscaleThisFrame                   = SW_FALSE;
+        const TransientAttachmentPool& pool       = view._transientPool;
+        const bool                     bSpatial   = _frameSettings._upscaler == Internal::kUpscalerSpatial;
+        const bool                     bSmaller   = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
+        const bool                     bCandidate = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
+        const RenderGraphPassDesc*     pTonemap   = _pipeline.findTonemapPass();
+        const bool                     bPostChain = pTonemap != nullptr && pTonemap->_type == RenderPassKind::Present;
+        // 이 파이프라인은 Present 가 톤맵까지 한다 — 키울 톤맵한 중간 그림이 없다(EASU 는 톤맵한 색을 받는다). 데이터(파이프라인)와 설정이 맞지 않는 것을 알린다.
+        if ( bCandidate && bPostChain )
         {
-            // 이 파이프라인은 Present 가 톤맵까지 한다 — 키울 톤맵한 중간 그림이 없다(EASU 는 톤맵한 색을 받는다). 데이터(파이프라인)와 설정이 맞지 않는 것을 알린다.
-            SW_LOG_ERROR_ID( "FrameUpscale.PipelineTonemapsPresentPass", "Pipeline '%#' tonemaps in its Present pass - FSR 1 needs a tonemapped image to upscale, so this view is upscaled linearly",
-                             _pipeline.getDesc()._name.c_str() );
-            _bUpscalePostChainLogged = SW_TRUE;
+            SW_LOG_ERROR_ONCE_ID( "FrameUpscale.PipelineTonemapsPresentPass", "Pipeline '%#' tonemaps in its Present pass - FSR 1 needs a tonemapped image to upscale, so this view is upscaled linearly",
+                                  _pipeline.getDesc()._name.c_str() );
         }
         const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) != nullptr;
         if ( bUpscale == false )

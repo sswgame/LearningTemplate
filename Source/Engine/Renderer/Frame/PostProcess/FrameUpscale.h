@@ -58,7 +58,5 @@ namespace sw
         const RenderPipelineAsset& _pipeline;
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 업스케일 필터 · 선명도
         const FramePSOManager&     _psoManager;
-        /// @brief Present 가 톤맵하는 파이프라인에서 FSR 1 을 켰다는 오류를 남겼다(셋업에서만 읽고 쓴다 — 한 번만 알린다).
-        uint8 _bUpscalePostChainLogged{ SW_FALSE };
     };
 } // namespace sw

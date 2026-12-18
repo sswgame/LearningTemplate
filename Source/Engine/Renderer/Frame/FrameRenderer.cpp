@@ -80,7 +80,6 @@ namespace sw
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
-        , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
@@ -749,11 +748,7 @@ namespace sw
         // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
         if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != nullptr )
             return LightGridProducer::GPU;
-        if ( _bLightGridPSOMissingLogged == SW_FALSE )
-        {
-            _bLightGridPSOMissingLogged = SW_TRUE;
-            SW_LOG_ERROR_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
-        }
+        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
     }
 

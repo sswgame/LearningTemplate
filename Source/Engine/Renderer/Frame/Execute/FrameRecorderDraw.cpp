@@ -677,12 +677,10 @@ namespace sw
         const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
         if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
             return true;
-        if ( _bMaterialBufferMissingLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
-        {
-            SW_LOG_ERROR_ID( "FrameRecorder.NoMaterialBuffer",
-                             "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
-                             pso.getPacked(), pSlot->_elementStride );
-        }
+        // 드로우 경로라 프레임마다 찍지 않는다.
+        SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoMaterialBuffer",
+                              "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
+                              pso.getPacked(), pSlot->_elementStride );
         return false;
     }
 
