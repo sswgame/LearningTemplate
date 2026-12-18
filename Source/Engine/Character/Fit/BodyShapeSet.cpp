@@ -32,17 +32,27 @@ namespace sw
                 return linear > 0.0f ? MathUtil::pow( linear, axis._response ) : 0.0f;
             }
 
+            /** @brief @p listValue 가 준 축 값(같은 축이 여럿이면 마지막)을 범위로 자른 값입니다. 없으면 축 기본값입니다. */
+            static float32 resolveAxisValue( const BodyShapeAxis& axis, vector_reference<const BodyShapeValue> listValue )
+            {
+                float32 axisValue = axis._default;
+                for ( const BodyShapeValue& value : listValue )
+                {
+                    if ( value._axis == axis._name )
+                        axisValue = value._value;
+                }
+                return MathUtil::clamp( axisValue, axis._min, axis._max );
+            }
+
             static void addMorphWeight( vector<BodyMorphWeight>& inoutListMorphWeight, const hashed_string& morph, float32 weight )
             {
                 if ( morph.empty() || weight <= 0.0f )
                     return;
-                for ( BodyMorphWeight& existing : inoutListMorphWeight )
+                BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( inoutListMorphWeight, morph );
+                if ( pExisting != nullptr )
                 {
-                    if ( existing._morph == morph )
-                    {
-                        existing._weight += weight;
-                        return;
-                    }
+                    pExisting->_weight += weight;
+                    return;
                 }
                 inoutListMorphWeight.push_back( BodyMorphWeight{ morph, weight } );
             }
@@ -273,15 +283,9 @@ namespace sw
         }
         for ( const BodyShapeAxis& axis : _listAxis )
         {
-            float32 axisValue = axis._default;
-            for ( const BodyShapeValue& value : listValue )
-            {
-                if ( value._axis == axis._name )
-                    axisValue = value._value;
-            }
-            axisValue                       = MathUtil::clamp( axisValue, axis._min, axis._max );
-            const float32            weight = BodyShapeInternal::computeSideWeight( axis, axisValue );
-            const BodyShapeAxisSide& side   = axisValue > 0.0f ? axis._positive : axis._negative;
+            const float32            axisValue = BodyShapeInternal::resolveAxisValue( axis, listValue );
+            const float32            weight    = BodyShapeInternal::computeSideWeight( axis, axisValue );
+            const BodyShapeAxisSide& side      = axisValue > 0.0f ? axis._positive : axis._negative;
             if ( weight <= 0.0f )
                 continue;
             BodyShapeInternal::addMorphWeight( outListMorphWeight, side._morph, weight );
@@ -303,12 +307,6 @@ namespace sw
         const BodyShapeAxis* pAxis = _params._footLiftAxis.empty() ? nullptr : findAxis( _params._footLiftAxis );
         if ( pAxis == nullptr )
             return 0.0f;
-        float32 axisValue = pAxis->_default;
-        for ( const BodyShapeValue& value : listValue )
-        {
-            if ( value._axis == pAxis->_name )
-                axisValue = value._value;
-        }
-        return MathUtil::clamp( axisValue, pAxis->_min, pAxis->_max );
+        return BodyShapeInternal::resolveAxisValue( *pAxis, listValue );
     }
 } // namespace sw

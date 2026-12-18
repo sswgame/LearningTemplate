@@ -47,17 +47,6 @@ namespace sw
             /** @brief 셰이더가 그릴 수 있는 꼭짓점 수(3 ~ 변 상한)인지 봅니다. */
             static bool isValidPolygon( size_t cornerCount ) { return 3 <= cornerCount && cornerCount <= shaderslot::kLight2DMaxFreeformEdges; }
 
-            /** @brief 점에서 선분까지의 거리입니다. */
-            static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
-            {
-                const float2  edge       = end - start;
-                const float32 lengthSq   = edge.getLengthSquared();
-                const float2  offset     = point - start;
-                const float32 along      = lengthSq > MathUtil::kEpsilon ? MathUtil::saturate( ( offset._x * edge._x + offset._y * edge._y ) / lengthSq ) : 0.0f;
-                const float2  projection = start + edge * along;
-                return ( point - projection ).getLength();
-            }
-
             /** @brief 전체 각(라디안)의 반각 cos 입니다. 2π 이상이면 −1(원뿔 없음)입니다. */
             static float32 computeHalfAngleCos( float32 angle )
             {
@@ -296,7 +285,6 @@ namespace sw
 
     float32 FreeformLight2DComponent::computeAttenuation( const float2& point, const vector<float2>& listPolygon, float32 falloffDistance, float32 exponent )
     {
-        using Internal = Light2DComponentInternal;
         if ( listPolygon.size() < 3 )
             return 0.0f;
         // 안 · 밖은 짝홀 규칙(반직선 교차 수), 거리는 변까지의 최소 거리다 — 셰이더와 같은 순서로 센다.
@@ -306,7 +294,7 @@ namespace sw
         {
             const float2& start   = listPolygon[index];
             const float2& end     = listPolygon[( index + 1 ) % listPolygon.size()];
-            distance              = MathUtil::min( distance, Internal::computeSegmentDistance( point, start, end ) );
+            distance              = MathUtil::min( distance, MathUtil::sqrt( float2::getDistanceSquaredToSegment( point, start, end ) ) );
             const bool bStraddles = ( start._y > point._y ) != ( end._y > point._y );
             if ( bStraddles && point._x < ( end._x - start._x ) * ( point._y - start._y ) / ( end._y - start._y ) + start._x )
                 bInside = bInside == false;

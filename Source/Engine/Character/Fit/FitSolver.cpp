@@ -60,12 +60,8 @@ namespace sw
             {
                 if ( morph.empty() )
                     return 1.0f;
-                for ( const BodyMorphWeight& morphWeight : input._listMorphWeight )
-                {
-                    if ( morphWeight._morph == morph )
-                        return morphWeight._weight;
-                }
-                return 0.0f;
+                const BodyMorphWeight* pMorphWeight = VectorUtil::findBy<&BodyMorphWeight::_morph>( input._listMorphWeight, morph );
+                return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 
             static void rebuildMovedSurfaces( FitSolveState& state )

@@ -111,6 +111,20 @@ namespace sw
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }
         /** @brief 두 벡터 사이 거리의 제곱을 구합니다. 제곱근을 피하고 싶을 때 씁니다. */
         static TScalar getDistanceSquared( const TVector& from, const TVector& to ) noexcept { return ( to - from ).getLengthSquared(); }
+        /** @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점입니다. 길이가 거의 0 인 선분은 @p from 입니다(언리얼 `FMath::ClosestPointOnSegment`). */
+        static TVector getClosestPointOnSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
+        {
+            const TVector segment       = to - from;
+            const TScalar lengthSquared = segment.getLengthSquared();
+            if ( lengthSquared <= TScalar( MathUtil::kEpsilon * MathUtil::kEpsilon ) )
+                return from;
+            return from + segment * MathUtil::clamp( ( point - from ).dot( segment ) / lengthSquared, TScalar( 0 ), TScalar( 1 ) );
+        }
+        /** @brief 점 @p point 에서 선분 @p from → @p to 까지 거리의 제곱입니다(언리얼 `FMath::PointDistToSegmentSquared`). */
+        static TScalar getDistanceSquaredToSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
+        {
+            return getDistanceSquared( point, getClosestPointOnSegment( point, from, to ) );
+        }
 
         /** @brief 성분별 최솟값으로 된 벡터를 반환합니다. */
         static TVector min( const TVector& lhs, const TVector& rhs ) noexcept

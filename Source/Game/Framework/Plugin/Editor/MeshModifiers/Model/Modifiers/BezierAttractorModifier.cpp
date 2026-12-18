@@ -68,11 +68,8 @@ namespace sw::editor
             for ( uint32 segment = 1; segment <= kSegmentCount; ++segment )
             {
                 const float3  current       = evaluateBezier( static_cast<float32>( segment ) / static_cast<float32>( kSegmentCount ) );
-                const float3  edge          = current - previous;
-                const float32 edgeLength    = edge.getLengthSquared();
-                const float32 ratio         = edgeLength > MathUtil::kEpsilon ? MathUtil::saturate( ( point - previous ).dot( edge ) / edgeLength ) : 0.0f;
-                const float3  candidate     = previous + edge * ratio;
-                const float32 candidateDist = ( candidate - point ).getLengthSquared();
+                const float3  candidate     = float3::getClosestPointOnSegment( point, previous, current );
+                const float32 candidateDist = float3::getDistanceSquared( candidate, point );
                 if ( candidateDist < bestDistance )
                 {
                     bestDistance = candidateDist;

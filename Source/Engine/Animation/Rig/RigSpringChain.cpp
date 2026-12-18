@@ -13,17 +13,6 @@ namespace sw
     {
         struct RigSpringChainInternal
         {
-            /** @brief 선분 위에서 @p point 에 가장 가까운 점입니다. */
-            static float3 findClosestOnSegment( const float3& point, const float3& start, const float3& end )
-            {
-                const float3  segment       = end - start;
-                const float32 lengthSquared = segment.getLengthSquared();
-                if ( lengthSquared < 1e-12f )
-                    return start;
-                const float32 ratio = MathUtil::clamp( ( point - start ).dot( segment ) / lengthSquared, 0.0f, 1.0f );
-                return start + segment * ratio;
-            }
-
             /** @brief 입자를 부모에서 @p length 만큼 떨어지게 둡니다. */
             static float3 keepLength( const float3& parent, const float3& child, float32 length )
             {
@@ -58,7 +47,7 @@ namespace sw
                 float3 result = next;
                 for ( const RigSpringCollider& collider : listWorldCollider )
                 {
-                    const float3  closest  = ( collider._shape == RigSpringColliderShape::Capsule ) ? findClosestOnSegment( result, collider._pointA, collider._pointB ) : collider._pointA;
+                    const float3  closest  = ( collider._shape == RigSpringColliderShape::Capsule ) ? float3::getClosestPointOnSegment( result, collider._pointA, collider._pointB ) : collider._pointA;
                     const float3  away     = result - closest;
                     const float32 distance = away.getLength();
                     const float32 minimum  = collider._radius + particleRadius;

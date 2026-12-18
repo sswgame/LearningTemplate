@@ -89,20 +89,6 @@ namespace sw
             entry._listPrevious.assign( listPrevious.begin(), listPrevious.end() );
     }
 
-    namespace
-    {
-        /** @brief 점 @p point 에서 선분 @p from → @p to 까지의 거리 제곱입니다. */
-        float32 computeDistanceSquaredToSegment( const float3& point, const float3& from, const float3& to )
-        {
-            const float3  segment       = to - from;
-            const float32 segmentLength = segment.getLengthSquared();
-            float32       along         = 0.0f;
-            if ( segmentLength > MathUtil::kEpsilon * MathUtil::kEpsilon )
-                along = MathUtil::clamp( ( point - from ).dot( segment ) / segmentLength, 0.0f, 1.0f );
-            return ( point - ( from + segment * along ) ).getLengthSquared();
-        }
-    } // namespace
-
     bool MeleeSweepHistory::tryFindCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )
     {
         const float32 reach        = record._params._radius + radius + kClaimToleranceMeters;
@@ -110,7 +96,7 @@ namespace sw
         bool          bFound       = false;
         MeleeHit::forEachBladeSegment( record._listPrevious, record._listCurrent, [&]( const float3& from, const float3& to )
         {
-            if ( bFound || computeDistanceSquaredToSegment( center, from, to ) > reachSquared )
+            if ( bFound || float3::getDistanceSquaredToSegment( center, from, to ) > reachSquared )
                 return;
             bFound  = true;
             outFrom = from;
