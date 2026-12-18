@@ -129,9 +129,8 @@ namespace sw::editor
     bool ContentBrowserCollectionStore::removeSearch( string_view name, bool bShared )
     {
         const size_t sizeBefore = _listSavedSearch.size();
-        _listSavedSearch.erase( std::remove_if( _listSavedSearch.begin(), _listSavedSearch.end(), [name, bShared]( const ContentBrowserSavedSearch& search )
-        { return search._name == name && search._bShared == bShared; } ),
-                                _listSavedSearch.end() );
+        (void)VectorUtil::removeIf( _listSavedSearch, [name, bShared]( const ContentBrowserSavedSearch& search )
+        { return search._name == name && search._bShared == bShared; } );
         if ( _listSavedSearch.size() == sizeBefore )
             return false;
         markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, name, bShared );
@@ -151,9 +150,8 @@ namespace sw::editor
     bool ContentBrowserCollectionStore::removeCollection( string_view name, bool bShared )
     {
         const size_t sizeBefore = _listCollection.size();
-        _listCollection.erase( std::remove_if( _listCollection.begin(), _listCollection.end(), [name, bShared]( const ContentBrowserCollection& collection )
-        { return collection.getName() == name && collection.isShared() == bShared; } ),
-                               _listCollection.end() );
+        (void)VectorUtil::removeIf( _listCollection, [name, bShared]( const ContentBrowserCollection& collection )
+        { return collection.getName() == name && collection.isShared() == bShared; } );
         if ( _listCollection.size() == sizeBefore )
             return false;
         markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, name, bShared );
@@ -250,12 +248,10 @@ namespace sw::editor
 
     bool ContentBrowserCollectionStore::fromText( string_view text, bool bShared )
     {
-        _listSavedSearch.erase( std::remove_if( _listSavedSearch.begin(), _listSavedSearch.end(), [bShared]( const ContentBrowserSavedSearch& search )
-        { return search._bShared == bShared; } ),
-                                _listSavedSearch.end() );
-        _listCollection.erase( std::remove_if( _listCollection.begin(), _listCollection.end(), [bShared]( const ContentBrowserCollection& collection )
-        { return collection.isShared() == bShared; } ),
-                               _listCollection.end() );
+        (void)VectorUtil::removeIf( _listSavedSearch, [bShared]( const ContentBrowserSavedSearch& search )
+        { return search._bShared == bShared; } );
+        (void)VectorUtil::removeIf( _listCollection, [bShared]( const ContentBrowserCollection& collection )
+        { return collection.isShared() == bShared; } );
         vector<string_view> listField;
         bool                bAllKnown = true;
         for ( string_view line : StringUtil::split( text, "\n" ) )

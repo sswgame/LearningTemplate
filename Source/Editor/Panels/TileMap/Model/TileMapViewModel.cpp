@@ -383,7 +383,7 @@ namespace sw::editor
             const bool bLayerSelected = _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._listDataLayer.size();
             if ( bLayerSelected == false )
                 return false;
-            _map._listDataLayer.erase( _map._listDataLayer.begin() + _dataLayerIndex );
+            VectorUtil::removeAt( _map._listDataLayer, _dataLayerIndex );
             _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
             if ( _dataLayerIndex < 0 )
             {

@@ -254,7 +254,7 @@ namespace sw::editor
 
     uint32 EditorPreviewViewport::spawnEnvironment( const EditorPreviewEnvironment& environment )
     {
-        GameObjectManager* pManager = _pScene != nullptr ? _pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = editor::findObjectManager( _pScene );
         if ( pManager == nullptr )
             return 0;
         uint32 spawnedCount = 0;

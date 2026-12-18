@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
@@ -99,7 +100,7 @@ namespace sw::editor
             const InspectorComponentEntry& entry = _listEntry[index];
             if ( entry._pRegistration == nullptr || InspectorRegistry::find( entry._pRegistration->_pID ) == entry._pRegistration )
                 continue;
-            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listEntry, index );
         }
         // 2) 새 줄은 만든다 — 같은 타입의 확장이 이미 있으면 거절하고 알린다
         for ( uint32 index = 0; index < InspectorRegistry::getCount(); ++index )

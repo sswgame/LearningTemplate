@@ -1012,7 +1012,7 @@ namespace sw::editor
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
             // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
-            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), FileEntryKind::File, 10000, "_" );
+            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
             if ( EditorAssetFileCommandsInternal::finishNewAsset( destinationPath, destinationPath.empty() == false && FileUtil::copyFile( sourcePath, destinationPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );

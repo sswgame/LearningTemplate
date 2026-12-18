@@ -1523,7 +1523,7 @@ namespace sw::editor
                 continue;
             const optional<size_t> found = VectorUtil::findIndex( itDependent->second, record.first );
             if ( found.has_value() )
-                itDependent->second.erase( itDependent->second.begin() + static_cast<ptrdiff_t>( *found ) );
+                VectorUtil::removeAt( itDependent->second, *found );
             if ( itDependent->second.empty() )
                 _mapDependent.erase( itDependent );
         }

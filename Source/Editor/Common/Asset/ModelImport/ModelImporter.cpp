@@ -537,17 +537,7 @@ namespace sw::editor
                     applyClipExtra( task._extra, task._imported );
                     task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
-                if ( pTaskManager != nullptr )
-                {
-                    TaskSubsystem::parallelFor( pTaskManager, span<ClipTask>( listTask ), ParallelSchedule::serialBelow( 2 ), importClip );
-                }
-                else
-                {
-                    for ( ClipTask& task : listTask )
-                    {
-                        importClip( 0, task );
-                    }
-                }
+                TaskSubsystem::parallelFor( pTaskManager, span<ClipTask>( listTask ), ParallelSchedule::serialBelow( 2 ), importClip );
 
                 for ( ClipTask& task : listTask )
                 {

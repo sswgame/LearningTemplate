@@ -300,7 +300,7 @@ namespace sw::editor
     {
         if ( itemIndex < 0 || itemIndex >= static_cast<int32>( _asset._listItem.size() ) )
             return false;
-        _asset._listItem.erase( _asset._listItem.begin() + itemIndex );
+        VectorUtil::removeAt( _asset._listItem, itemIndex );
         _itemSelection.onErased( itemIndex );
         return true;
     }
@@ -396,7 +396,7 @@ namespace sw::editor
         {
             if ( findSelectedTrack() == nullptr )
                 return false;
-            _asset._listTrack.erase( _asset._listTrack.begin() + _trackSelection.get() );
+            VectorUtil::removeAt( _asset._listTrack, _trackSelection.get() );
             _trackSelection.clear();
             _curveTrack = constant::invalid_index::kInt32;
             _listSelectedKey.clear(); // 트랙 번호가 당겨졌다
@@ -693,7 +693,7 @@ namespace sw::editor
             if ( bValid == false )
                 return false;
             SequenceKeyTrack moved = std::move( _asset._listTrack[static_cast<size_t>( fromIndex )] );
-            _asset._listTrack.erase( _asset._listTrack.begin() + fromIndex );
+            VectorUtil::removeAt( _asset._listTrack, fromIndex );
             _asset._listTrack.insert( _asset._listTrack.begin() + toIndex, std::move( moved ) );
             _trackSelection.select( SequenceEditModelInternal::remapMovedIndex( _trackSelection.get(), fromIndex, toIndex ) );
             _curveTrack = SequenceEditModelInternal::remapMovedIndex( _curveTrack, fromIndex, toIndex );

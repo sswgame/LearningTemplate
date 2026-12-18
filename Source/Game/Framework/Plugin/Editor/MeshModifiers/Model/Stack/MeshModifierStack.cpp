@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -375,7 +376,7 @@ namespace sw::editor
     {
         if ( index < 0 || getModifierCount() <= index )
             return false;
-        _listModifier.erase( _listModifier.begin() + index );
+        VectorUtil::removeAt( _listModifier, index );
         return true;
     }
 

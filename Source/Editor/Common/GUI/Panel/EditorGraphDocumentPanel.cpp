@@ -2,6 +2,8 @@
 
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -51,7 +53,7 @@ namespace sw::editor
                 continue;
             ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( placement._position._x, placement._position._y ) );
             ed::SelectNode( EditorNodeGraphID::toNodeID( nodeID ), true ); // 새로 넣거나 붙인 노드를 고른다(언리얼 붙여 넣기 · 유니티 복제처럼 바로 옮길 수 있게)
-            _listPendingPlacement.erase( _listPendingPlacement.begin() + static_cast<std::ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listPendingPlacement, index );
             return;
         }
     }

@@ -287,7 +287,7 @@ namespace sw
                         continue;
                     }
                     NetSimSampleGameInternal::removeAvatar( world.getObjectManager(), _listAvatar[avatarIndex]._netObjectID );
-                    _listAvatar.erase( _listAvatar.begin() + static_cast<std::ptrdiff_t>( avatarIndex ) );
+                    VectorUtil::removeAt( _listAvatar, avatarIndex );
                 }
                 for ( const int32 connectionID : listConnection )
                 {
@@ -426,7 +426,7 @@ namespace sw
                         continue;
                     }
                     NetSimSampleGameInternal::removeAvatar( manager, shownID );
-                    _listShown.erase( _listShown.begin() + static_cast<std::ptrdiff_t>( shownIndex ) );
+                    VectorUtil::removeAt( _listShown, shownIndex );
                 }
             }
 

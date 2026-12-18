@@ -346,7 +346,7 @@ namespace sw::editor
         ed::PushStyleColor( ed::StyleColor_NodeBorder, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
         for ( const GraphCommentBox& comment : listComment )
         {
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
+            const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
             if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
             {
                 ed::SetNodePosition( nodeID, ImVec2{ comment._position._x, comment._position._y } );
@@ -404,7 +404,7 @@ namespace sw::editor
         {
             if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
                 continue; // 아직 캔버스에 넣지 않았다 — 데이터가 원본이다
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
+            const ed::NodeId nodeID   = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
             const ImVec2     position = ed::GetNodePosition( nodeID );
             const ImVec2     size     = ed::GetGroupSize( nodeID );
             if ( size.x <= 0.0f || size.y <= 0.0f )
@@ -948,7 +948,7 @@ namespace sw::editor
         const ed::NodeId hovered = ed::GetHoveredNode();
         for ( const EditorGraphNodeIssue& issue : _listNodeIssue )
         {
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( issue._nodeID ) };
+            const ed::NodeId nodeID    = EditorNodeGraphID::toNodeID( issue._nodeID );
             ImDrawList*      pDrawList = ed::GetNodeBackgroundDrawList( nodeID );
             if ( pDrawList == nullptr )
                 continue;

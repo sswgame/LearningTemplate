@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/AnimationGraphLayerEditor.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
@@ -419,7 +420,7 @@ namespace sw::editor
             }
             if ( removeIndex < inoutMask._listEntry.size() )
             {
-                inoutMask._listEntry.erase( inoutMask._listEntry.begin() + static_cast<ptrdiff_t>( removeIndex ) );
+                VectorUtil::removeAt( inoutMask._listEntry, removeIndex );
                 pInoutEdit = "Edit Bone Mask";
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )

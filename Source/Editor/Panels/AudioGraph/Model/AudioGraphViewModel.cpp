@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -326,7 +327,7 @@ namespace sw::editor
         vector<hashed_string>& listInput = inoutDef._listNode[readerIndex]._listInput;
         if ( inputSlot >= listInput.size() )
             return false;
-        listInput.erase( listInput.begin() + static_cast<ptrdiff_t>( inputSlot ) );
+        VectorUtil::removeAt( listInput, inputSlot );
         return true;
     }
 
@@ -334,18 +335,9 @@ namespace sw::editor
     {
         if ( inoutDef._listNode.size() >= AudioGraphDef::kMaxNodeCount )
             return false;
-        const utf8* pTypeName = AudioGraphRegistry::getNodeType( type )._pName;
-        uint32      number    = 1;
-        string      name      = pTypeName;
-        while ( inoutDef.findNodeIndex( hashed_string( string_view( name ) ) ).has_value() )
-        {
-            ++number;
-            StringBuilder<constant::buffer::kMax64> numbered;
-            numbered.append( pTypeName ).append( number );
-            name = string( numbered.view() );
-        }
         AudioGraphNodeDef node;
-        node._name           = hashed_string( string_view( name ) );
+        node._name           = EditorNaming::makeUniqueInterned( AudioGraphRegistry::getNodeType( type )._pName, "", [&inoutDef]( const hashed_string& name )
+                  { return inoutDef.findNodeIndex( name ).has_value(); } );
         node._type           = type;
         node._editorPosition = canvasPosition;
         outNodeIndex         = static_cast<uint32>( inoutDef._listNode.size() );
@@ -424,13 +416,13 @@ namespace sw::editor
         if ( nodeIndex >= inoutDef._listNode.size() )
             return false;
         const hashed_string name = inoutDef._listNode[nodeIndex]._name;
-        inoutDef._listNode.erase( inoutDef._listNode.begin() + static_cast<ptrdiff_t>( nodeIndex ) );
+        VectorUtil::removeAt( inoutDef._listNode, nodeIndex );
         for ( AudioGraphNodeDef& node : inoutDef._listNode )
         {
             for ( size_t inputIndex = node._listInput.size(); inputIndex > 0; --inputIndex )
             {
                 if ( node._listInput[inputIndex - 1] == name )
-                    node._listInput.erase( node._listInput.begin() + static_cast<ptrdiff_t>( inputIndex - 1 ) );
+                    VectorUtil::removeAt( node._listInput, inputIndex - 1 );
             }
         }
         if ( inoutDef._output == name )

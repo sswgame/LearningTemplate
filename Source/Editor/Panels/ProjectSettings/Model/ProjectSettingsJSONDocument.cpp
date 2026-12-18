@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/JSONWriter.h"
@@ -439,7 +440,7 @@ namespace sw::editor
         return _state.getEditRecorder().edit( "Remove Item", [&]()
         {
             vector<uint32>& listChild = _listNode[parentNode]._listChild;
-            listChild.erase( listChild.begin() + static_cast<ptrdiff_t>( childIndex ) );
+            VectorUtil::removeAt( listChild, childIndex );
             return true;
         } );
     }

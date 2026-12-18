@@ -879,8 +879,7 @@ namespace sw::editor
         const Duration     elapsed = stopwatch.getElapsed();
         if ( result == ReloadResult::Reloaded )
         {
-            Scene*             pScene   = getActiveScene();
-            GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+            GameObjectManager* pObjects = getActiveObjectManager();
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.

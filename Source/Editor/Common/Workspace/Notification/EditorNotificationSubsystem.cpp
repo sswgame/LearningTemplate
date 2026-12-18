@@ -77,7 +77,7 @@ namespace sw::editor
             const NotificationItem* pOldest     = VectorUtil::findIf( _listNotification, []( const NotificationItem& item )
                 { return item._key.empty(); } );
             const ptrdiff_t         oldestIndex = pOldest != nullptr ? pOldest - _listNotification.data() : 0;
-            _listNotification.erase( _listNotification.begin() + oldestIndex );
+            VectorUtil::removeAt( _listNotification, oldestIndex );
         }
         NotificationItem item;
         item.assignFrom( desc );

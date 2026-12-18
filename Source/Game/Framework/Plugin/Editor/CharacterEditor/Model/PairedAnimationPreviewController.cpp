@@ -43,7 +43,7 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::destroySpawned( Scene* pScene )
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = editor::findObjectManager( pScene );
         for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
             if ( pManager != nullptr )
@@ -55,7 +55,7 @@ namespace sw::editor
     void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
     {
         outEdited                   = false;
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = editor::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
         const vector<PairedAnimationRoleDef>& listRole = model.getContent()._listRole;

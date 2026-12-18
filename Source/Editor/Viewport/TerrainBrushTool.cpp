@@ -18,6 +18,7 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -175,9 +176,7 @@ namespace sw::editor
 
                 // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bInsideX     = args._canvasPosition._x <= mouse.x && mouse.x <= args._canvasPosition._x + args._canvasSize._x;
-                const bool   bInsideY     = args._canvasPosition._y <= mouse.y && mouse.y <= args._canvasPosition._y + args._canvasSize._y;
-                const bool   bMouseInside = bInsideX && bInsideY && ImGui::IsWindowHovered();
+                const bool   bMouseInside = EditorViewportProjection::isInsideCanvas( float2{ mouse.x, mouse.y }, args._canvasPosition, args._canvasSize ) && ImGui::IsWindowHovered();
                 const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
                 if ( bClaim )
                     EditorViewportMouseCapture::acquire( &kClaimOwner );

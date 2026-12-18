@@ -65,19 +65,6 @@ namespace sw::editor
                 return VectorUtil::findIf( listPanel, [&]( EditorPanelEntry& entry )
                 { return entry._pRegistration == pRegistration && entry._pInstance != nullptr; } );
             }
-
-            /** @brief 기억한 열린 id 목록에 @p id 가 있으면 빼고 true 입니다. */
-            static bool takeRemembered( vector<string>& listRememberedID, const string& id )
-            {
-                for ( size_t index = 0; index < listRememberedID.size(); ++index )
-                {
-                    if ( listRememberedID[index] != id )
-                        continue;
-                    listRememberedID.erase( listRememberedID.begin() + static_cast<ptrdiff_t>( index ) );
-                    return true;
-                }
-                return false;
-            }
         };
     } // namespace
 
@@ -191,7 +178,7 @@ namespace sw::editor
                     _listRememberedOpenID.push_back( entry._id );
                 entry._pInstance->shutdown();
             }
-            _listPanel.erase( _listPanel.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listPanel, index );
         }
         // 2) 등록 순서대로 다시 줄 세우고 새 줄은 만든다 — 그리기 순서와 Panel 메뉴 순서가 등록 목록과 같다
         vector<EditorPanelEntry> listSorted;
@@ -222,7 +209,7 @@ namespace sw::editor
             entry._pRegistration  = &registration;
             entry._bOpenByDefault = pPanel->isOpen();
             entry._pInstance      = std::move( pPanel );
-            if ( EditorPanelRegistrySubsystemInternal::takeRemembered( _listRememberedOpenID, entry._id ) )
+            if ( VectorUtil::removeSingle( _listRememberedOpenID, entry._id ) != 0 )
                 entry._pInstance->setOpen( true );
             listSorted.push_back( std::move( entry ) );
         }
@@ -594,7 +581,7 @@ namespace sw::editor
                 {
                     // 기준 해시가 없는 사본은 복구가 원본과 견줄 수 없다(씬 자동 저장도 이때 쓰지 않는다)
                     SW_LOG_WARNING_ID( "EditorPanelRegistrySubsystem.AutosaveSourceUnreadable", "자동 저장: 원본 '%#' 을 읽지 못해 사본을 쓰지 않았습니다: %#", entry._documentPath, sourceHash.error() );
-                    batch._listEntry.erase( batch._listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+                    VectorUtil::removeAt( batch._listEntry, index );
                     continue;
                 }
                 entry._sourceContentHash = *sourceHash;

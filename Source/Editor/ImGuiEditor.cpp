@@ -158,7 +158,7 @@ namespace sw::editor
         // 엔진이 비동기로 나르는 일 — 도착하면 화면이 바뀌지만 창 메시지는 오지 않는다(시나리오가 기다리는 `Assets.Pending` 과 같은 판정).
         SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
         const Scene* const pScene       = sceneManager.getActiveScene();
-        const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( pScene != nullptr ? pScene->getObjectManager() : nullptr ) > 0;
+        const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( editor::findObjectManager( pScene ) ) > 0;
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
         uint32 reasons = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame()._redrawReasons;
         reasons |= bRunning ? static_cast<uint32>( EditorRedrawReason::Simulation ) : 0u;

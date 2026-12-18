@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Scene/Scene.h"
@@ -48,7 +49,7 @@ namespace sw
             if ( _listBorrowed[index]._pScene != &scene )
                 continue;
             (void)_pSceneManager->destroyPreviewScene( &scene );
-            _listBorrowed.erase( _listBorrowed.begin() + static_cast<std::ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listBorrowed, index );
             return;
         }
         SW_ASSERT( false && "NetSimPreviewSceneSource::releaseScene got a scene it did not lend" );

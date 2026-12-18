@@ -19,8 +19,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem& workspace       = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._selectedName                    = workspace.getSelectedObjectName();
         const uint64             selectedObjectID = workspace.getSelectedObjectID();
-        Scene* const             pScene           = editor::getActiveScene();
-        GameObjectManager* const pManager         = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* const pManager         = editor::getActiveObjectManager();
         const GameObject* const  pSelected        = pManager != nullptr && selectedObjectID != 0 ? pManager->findGameObjectByID( selectedObjectID ) : nullptr;
         // 줄은 고른 오브젝트와 구조 세대가 같으면 그대로다 — 팝업이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다.
         const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;

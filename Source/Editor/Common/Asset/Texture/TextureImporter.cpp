@@ -153,19 +153,9 @@ namespace sw::editor
                 BandCompressJob job;
                 job._format = format;
                 job._flags  = flags;
-                // 작업 시스템이 없으면(테스트 하니스, 서비스 연결 전) 현재 스레드가 띠를 차례로 압축한다. 결과 바이트는 같다.
+                // 작업 시스템이 없으면(테스트 하니스, 서비스 연결 전) `parallelFor` 이 현재 스레드에서 띠를 차례로 압축한다. 결과 바이트는 같다.
                 const uint32 bandCount = static_cast<uint32>( listBand.size() );
-                if ( pTaskManager != nullptr )
-                {
-                    TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
-                }
-                else
-                {
-                    for ( uint32 bandIndex = 0; bandIndex < bandCount; ++bandIndex )
-                    {
-                        job( bandIndex, listBand[bandIndex] );
-                    }
-                }
+                TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
                                 pTaskManager != nullptr ? pTaskManager->getWorkerCount() : 0u,

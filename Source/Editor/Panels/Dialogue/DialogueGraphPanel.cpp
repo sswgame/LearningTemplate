@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -365,15 +366,7 @@ namespace sw::editor
         inspectorDesc._flags             = editor::EditorSectionFlags::Border;
         const EditorChildScope inspector = EditorChrome::beginSection( inspectorDesc );
 
-        DialogueNode* pSelectedNode{ nullptr };
-        for ( DialogueNode& node : _graph._listNode )
-        {
-            if ( node._id == _selectedNodeID )
-            {
-                pSelectedNode = &node;
-                break;
-            }
-        }
+        DialogueNode* pSelectedNode = VectorUtil::findBy<&DialogueNode::_id>( _graph._listNode, _selectedNodeID );
 
         if ( pSelectedNode != nullptr )
         {
@@ -507,12 +500,8 @@ namespace sw::editor
 
     bool DialogueGraphPanel::isPinLinked( uint32 pinID ) const
     {
-        for ( const DialogueLink& link : _graph._listLink )
-        {
-            if ( link._fromPin == pinID || link._toPin == pinID )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _graph._listLink, [pinID]( const DialogueLink& link )
+        { return link._fromPin == pinID || link._toPin == pinID; } );
     }
 
     void DialogueGraphPanel::updateNodeIssues()

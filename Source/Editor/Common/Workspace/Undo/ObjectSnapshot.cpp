@@ -144,7 +144,7 @@ namespace sw
                                   PrefabNestedPart nestedPart, const editor::UndoAssetRef& nestedPrefab )
             {
                 Scene*             pScene   = editor::findSceneByKey( sceneKey );
-                GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* pManager = editor::findObjectManager( pScene );
                 if ( pManager == nullptr )
                     return;
                 const uint64 objectID = snapshot._identity._objectID;

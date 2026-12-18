@@ -281,7 +281,7 @@ namespace sw::editor
                     if ( pHovered != nullptr && pHovered->getOwner() != nullptr )
                         _lastHovered = pHovered->getOwner()->getHandle();
                     TerrainBrushToolInternal::makeCircle( *pManager, hit, _params._radius, outState._listCircle );
-                    const float32 inner = _params._radius * ( 1.0f - MathUtil::saturate( _params._falloff ) );
+                    const float32 inner = _params.getInnerRadius();
                     if ( inner > 0.0f )
                         TerrainBrushToolInternal::makeCircle( *pManager, hit, inner, outState._listInnerCircle );
                 }

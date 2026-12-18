@@ -63,8 +63,8 @@ namespace sw::editor
          */
         void refresh( const EditorSelectionSubsystem& selection )
         {
-            Scene* const pScene              = selection.getScene();
-            const uint64 structureGeneration = pScene != nullptr && pScene->getObjectManager() != nullptr ? pScene->getObjectManager()->getStructureGeneration() : 0;
+            const GameObjectManager* pManager            = editor::findObjectManager( selection.getScene() );
+            const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
             if ( _selectionRevision == selection.getRevision() && _structureGeneration == structureGeneration )
                 return;
             _selectionRevision   = selection.getRevision();

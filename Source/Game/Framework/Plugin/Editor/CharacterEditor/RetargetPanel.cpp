@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -533,7 +534,7 @@ namespace sw::editor
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listChain.erase( listChain.begin() + removeIndex );
+            VectorUtil::removeAt( listChain, removeIndex );
             bChanged = true;
         }
 
@@ -600,7 +601,7 @@ namespace sw::editor
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listPose.erase( listPose.begin() + removeIndex );
+            VectorUtil::removeAt( listPose, removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 21.0f );
@@ -643,7 +644,7 @@ namespace sw::editor
         bool bChanged = false;
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listPair.erase( listPair.begin() + removeIndex );
+            VectorUtil::removeAt( listPair, removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 19.0f );

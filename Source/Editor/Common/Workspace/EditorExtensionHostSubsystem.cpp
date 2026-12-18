@@ -2,6 +2,8 @@
 
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 namespace sw::editor
 {
     EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
@@ -83,7 +85,7 @@ namespace sw::editor
         // 범위에서 먼저 풀어 종료 중인 서브시스템을 아무도 찾지 못하게 한다. 등록 항목의 함수는 아직 올라와 있는 모듈 안에 있다(언로드 직전에 부른다).
         entry._pRegistration->_pUnregister( _scope );
         entry._pSubsystem->shutdownSubsystem();
-        _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+        VectorUtil::removeAt( _listEntry, index );
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).

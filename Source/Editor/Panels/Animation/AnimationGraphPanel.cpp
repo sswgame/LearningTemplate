@@ -807,7 +807,7 @@ namespace sw::editor
             }
             if ( removeIndex < edited._listSection.size() )
             {
-                edited._listSection.erase( edited._listSection.begin() + static_cast<ptrdiff_t>( removeIndex ) );
+                VectorUtil::removeAt( edited._listSection, removeIndex );
                 bEdited = true;
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )

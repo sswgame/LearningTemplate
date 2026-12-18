@@ -4,10 +4,13 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include <cmath>
-
 namespace sw::editor
 {
+    float32 TerrainBrushParams::getInnerRadius() const
+    {
+        return _radius * ( 1.0f - MathUtil::saturate( _falloff ) );
+    }
+
     TerrainBrushTarget TerrainBrush::getTarget( TerrainBrushMode mode )
     {
         switch ( mode )
@@ -60,11 +63,10 @@ namespace sw::editor
     {
         if ( params._radius <= 0.0f || distance >= params._radius )
             return 0.0f;
-        const float32 inner = params._radius * ( 1.0f - MathUtil::saturate( params._falloff ) );
+        const float32 inner = params.getInnerRadius();
         if ( distance <= inner )
             return 1.0f;
-        const float32 t = ( distance - inner ) / ( params._radius - inner );
-        return 1.0f - t * t * ( 3.0f - 2.0f * t );
+        return 1.0f - MathUtil::smoothstep( inner, params._radius, distance );
     }
 
     void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
@@ -75,17 +77,17 @@ namespace sw::editor
         if ( bInvalidBrushInputs )
             return;
         const float32 maxIndex = static_cast<float32>( grid._resolution - 1 );
-        const float32 minX     = MathUtil::clamp( std::floor( ( center._x - params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
-        const float32 maxX     = MathUtil::clamp( std::ceil( ( center._x + params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
-        const float32 minZ     = MathUtil::clamp( std::floor( ( center._y - params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
-        const float32 maxZ     = MathUtil::clamp( std::ceil( ( center._y + params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
+        const float32 minX     = MathUtil::clamp( MathUtil::floor( ( center._x - params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
+        const float32 maxX     = MathUtil::clamp( MathUtil::ceil( ( center._x + params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
+        const float32 minZ     = MathUtil::clamp( MathUtil::floor( ( center._y - params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
+        const float32 maxZ     = MathUtil::clamp( MathUtil::ceil( ( center._y + params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
         for ( uint32 sampleZ = static_cast<uint32>( minZ ); sampleZ <= static_cast<uint32>( maxZ ); ++sampleZ )
         {
             for ( uint32 sampleX = static_cast<uint32>( minX ); sampleX <= static_cast<uint32>( maxX ); ++sampleX )
             {
                 const float32 dx     = grid._origin._x + static_cast<float32>( sampleX ) * grid._cellSize._x - center._x;
                 const float32 dz     = grid._origin._y + static_cast<float32>( sampleZ ) * grid._cellSize._y - center._y;
-                const float32 weight = computeFalloffWeight( std::sqrt( dx * dx + dz * dz ), params );
+                const float32 weight = computeFalloffWeight( MathUtil::sqrt( dx * dx + dz * dz ), params );
                 if ( weight > 0.0f )
                     outListSample.push_back( TerrainBrushSample{ sampleX, sampleZ, weight } );
             }

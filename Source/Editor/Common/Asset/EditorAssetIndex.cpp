@@ -423,18 +423,8 @@ namespace sw::editor
         job._contentRoot = contentRoot;
         job._pFile       = listScan.data();
         job._stopToken   = stopToken;
-        if ( pTaskManager != nullptr )
-        {
-            // 호출 스레드가 워커여도 된다: `parallelFor` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다.
-            TaskSubsystem::parallelFor( pTaskManager, span<Internal::FileRead>( listRead ), ParallelSchedule::serialBelow( Internal::kSerialFileThreshold ), job );
-        }
-        else
-        {
-            for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
-            {
-                job( fileIndex, listRead[fileIndex] );
-            }
-        }
+        // 호출 스레드가 워커여도 된다: `parallelFor` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다. 작업 시스템이 없으면 이 스레드가 차례로 돈다.
+        TaskSubsystem::parallelFor( pTaskManager, span<Internal::FileRead>( listRead ), ParallelSchedule::serialBelow( Internal::kSerialFileThreshold ), job );
 
         outData._mapEntry.reserve( fileCount );
         for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )

@@ -140,7 +140,7 @@ namespace sw
         {
             if ( _listOverride[index]._bone == bone )
             {
-                _listOverride.erase( _listOverride.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listOverride, index );
                 return true;
             }
         }

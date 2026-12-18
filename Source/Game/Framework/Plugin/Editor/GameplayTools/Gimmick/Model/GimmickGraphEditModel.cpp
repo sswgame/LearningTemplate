@@ -267,12 +267,12 @@ namespace sw::editor
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
             return false;
-        _listNode.erase( _listNode.begin() + static_cast<ptrdiff_t>( *index ) );
+        VectorUtil::removeAt( _listNode, *index );
         for ( size_t wireIndex = _listWire.size(); wireIndex > 0; --wireIndex )
         {
             const GimmickGraphWire& wire = _listWire[wireIndex - 1];
             if ( wire._fromNode == graphID || wire._toNode == graphID )
-                _listWire.erase( _listWire.begin() + static_cast<ptrdiff_t>( wireIndex - 1 ) );
+                VectorUtil::removeAt( _listWire, wireIndex - 1 );
         }
         return true;
     }
@@ -313,8 +313,8 @@ namespace sw::editor
         {
             if ( found < 0 )
                 return true;
-            listName.erase( listName.begin() + found );
-            listValue.erase( listValue.begin() + found );
+            VectorUtil::removeAt( listName, found );
+            VectorUtil::removeAt( listValue, found );
         }
         else if ( found >= 0 )
         {
@@ -377,7 +377,7 @@ namespace sw::editor
         const optional<uint32> index = findWireIndex( wireGraphID );
         if ( index.has_value() == false )
             return false;
-        _listWire.erase( _listWire.begin() + static_cast<ptrdiff_t>( *index ) );
+        VectorUtil::removeAt( _listWire, *index );
         return true;
     }
 

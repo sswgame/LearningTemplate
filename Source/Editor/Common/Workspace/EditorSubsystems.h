@@ -130,6 +130,8 @@ namespace sw::editor
     SW_EDITOR_API Scene* getActiveScene();
     /** @brief 지금 편집 중인 씬의 GameObjectManager 입니다. 씬이 없으면 nullptr 입니다. */
     SW_EDITOR_API GameObjectManager* getActiveObjectManager();
+    /** @brief 씬 @p pScene 의 GameObjectManager 입니다. 씬이 nullptr 이면 nullptr 입니다(미리보기 씬 · 포커스 씬). */
+    SW_EDITOR_API GameObjectManager* findObjectManager( const Scene* pScene );
     /**
      * @brief @p pManager 를 가진 씬을 돌려줍니다. 활성 씬이거나 열린 미리보기 씬이며, 어느 쪽도 아니면 nullptr 입니다.
      * @details 프리팹 경로처럼 오브젝트에 딸린 기록은 활성 씬이 아니라 오브젝트가 있는 씬의 테이블에 둔다. 활성 씬에서 읽으면 미리보기 씬의 오브젝트를 찾지 못한다.

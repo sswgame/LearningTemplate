@@ -215,7 +215,7 @@ namespace sw::editor
             target = lastIndex;
         if ( target == index )
             return false;
-        listChild.erase( listChild.begin() + index );
+        VectorUtil::removeAt( listChild, index );
         listChild.insert( listChild.begin() + target, id );
         return true;
     }

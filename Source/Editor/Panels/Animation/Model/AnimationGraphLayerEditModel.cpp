@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Workspace/EditorNaming.h"
@@ -62,7 +63,7 @@ namespace sw::editor
         const bool bInRange = 0 <= index && index < static_cast<int32>( inoutGraph._listLayer.size() );
         if ( bInRange == false )
             return false;
-        inoutGraph._listLayer.erase( inoutGraph._listLayer.begin() + index );
+        VectorUtil::removeAt( inoutGraph._listLayer, index );
         return true;
     }
 
@@ -123,7 +124,7 @@ namespace sw::editor
         const bool bInRange = 0 <= index && index < static_cast<int32>( inoutGraph._listBoneMask.size() );
         if ( bInRange == false || findLayerUsingMask( inoutGraph, inoutGraph._listBoneMask[static_cast<size_t>( index )]._name ) != nullptr )
             return false;
-        inoutGraph._listBoneMask.erase( inoutGraph._listBoneMask.begin() + index );
+        VectorUtil::removeAt( inoutGraph._listBoneMask, index );
         return true;
     }
 

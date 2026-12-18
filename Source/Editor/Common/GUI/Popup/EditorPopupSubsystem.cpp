@@ -107,7 +107,7 @@ namespace sw::editor
             const EditorPopupEntry& entry = _listPopup[index];
             if ( entry._pRegistration == nullptr || PopupRegistry::find( entry._id ) == entry._pRegistration )
                 continue;
-            _listPopup.erase( _listPopup.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listPopup, index );
         }
         for ( uint32 index = 0; index < PopupRegistry::getCount(); ++index )
         {

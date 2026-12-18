@@ -139,7 +139,7 @@ namespace sw::editor
             if ( existing.has_value() == false )
                 return;
             _localizationSheet._listRemovedKey.push_back( key );
-            listRecord.erase( listRecord.begin() + static_cast<ptrdiff_t>( *existing ) );
+            VectorUtil::removeAt( listRecord, *existing );
             return;
         }
         (void)VectorUtil::removeIf( _localizationSheet._listRemovedKey, [&key]( const string& removed )
@@ -418,13 +418,8 @@ namespace sw::editor
     bool DataTableViewModel::addKey( string_view key )
     {
         const bool bCanAdd = key.empty() == false && _localizationSheet._listTablePath.empty() == false && isLocalizationToolRunning() == false;
-        if ( bCanAdd == false )
+        if ( bCanAdd == false || findRecordIndex( key ).has_value() )
             return false;
-        for ( const LocalizationRecord& record : _localizationSheet._listRecord )
-        {
-            if ( string_view{ record._key } == key )
-                return false;
-        }
         LocalizationRecord newRecord{};
         newRecord._key       = key;
         newRecord._bModified = true;
@@ -442,7 +437,7 @@ namespace sw::editor
             return;
         pushRecordStep( "Delete Key", _localizationSheet._listRecord[recordIndex], nullopt, recordIndex );
         _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
-        _localizationSheet._listRecord.erase( _localizationSheet._listRecord.begin() + static_cast<ptrdiff_t>( recordIndex ) );
+        VectorUtil::removeAt( _localizationSheet._listRecord, recordIndex );
         _bLocalizationDirty = SW_TRUE;
     }
 

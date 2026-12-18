@@ -180,17 +180,7 @@ namespace sw::editor
             Internal::encodeETC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut );
             band._bEncoded = true;
         };
-        if ( pTaskManager != nullptr )
-        {
-            TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
-        }
-        else
-        {
-            for ( Internal::Band& band : listBand )
-            {
-                encodeBand( 0, band );
-            }
-        }
+        TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
         for ( const Internal::Band& band : listBand )
         {
             if ( band._bEncoded )

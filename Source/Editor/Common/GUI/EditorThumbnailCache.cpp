@@ -3,6 +3,7 @@
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -170,7 +171,7 @@ namespace sw::editor
             else
                 _uniqueKnownID.erase( assetID ); // 항목이 생겼다 — 이후엔 항목 목록이 답한다. 쫓겨나면 다시 예약할 수 있게 비운다
             // 로드 목록에서 지워도 항목이 로드 작업을 쥐었으므로(`applyReady`) 참조는 남는다.
-            _listLoading.erase( _listLoading.begin() + static_cast<std::ptrdiff_t>( loadingIndex ) );
+            VectorUtil::removeAt( _listLoading, loadingIndex );
         }
     }
 

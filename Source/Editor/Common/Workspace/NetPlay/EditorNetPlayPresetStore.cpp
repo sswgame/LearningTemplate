@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -85,7 +86,7 @@ namespace sw::editor
             return false;
         }
         EditorNetPlayPresetFile changed = _file;
-        changed._listPreset.erase( changed._listPreset.begin() + static_cast<ptrdiff_t>( *presetIndex ) );
+        VectorUtil::removeAt( changed._listPreset, *presetIndex );
         if ( changed._selectedPresetName == name )
             changed._selectedPresetName.clear();
         return commitFile( std::move( changed ) );

@@ -11,6 +11,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
@@ -280,17 +281,8 @@ namespace sw::editor
                 return false;
             }
             // 개수로 이름을 지으면 앞 구간을 지운 뒤 남은 이름과 겹쳤다 - 겹친 이름은 `play( name )` 이 찾지 못한다.
-            size_t                                   suffix = _clip._listAnimation.size();
-            StringBuilder<constant::buffer::kMax256> nameBuilder2;
-            nameBuilder2.appendFormat( "anim%#", suffix );
-            string name{ nameBuilder2.view() };
-            while ( _clip.findAnimation( name ) != nullptr )
-            {
-                ++suffix;
-                StringBuilder<constant::buffer::kMax256> nameBuilder;
-                nameBuilder.appendFormat( "anim%#", suffix );
-                name = string( nameBuilder.view() );
-            }
+            string              name = EditorNaming::makeNumbered( "anim", "", _clip._listAnimation.size(), [this]( string_view candidate )
+                         { return _clip.findAnimation( candidate ) != nullptr; } );
             SpriteClipAnimation animation{};
             animation._name       = std::move( name );
             animation._frameCount = _clip.getFrameCount();

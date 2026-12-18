@@ -135,7 +135,7 @@ namespace sw::editor
                     link._fromPin = newPin;
             }
         }
-        inoutNode._listChoice.erase( inoutNode._listChoice.begin() + static_cast<std::ptrdiff_t>( choiceIndex ) );
+        VectorUtil::removeAt( inoutNode._listChoice, choiceIndex );
     }
 
     void DialogueGraphEditModel::commitNodeAdded( const DocumentEditRecorder& recorder )
