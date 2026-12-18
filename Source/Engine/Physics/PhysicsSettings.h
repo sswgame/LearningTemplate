@@ -240,6 +240,11 @@ namespace sw
         [[nodiscard]] optional<uint32> makeTraceLayerMask( const hashed_string& traceChannel ) const;
         /** @brief 재질을 찾습니다. 없으면 nullptr 입니다. */
         const PhysicsMaterialDef* findMaterial( const hashed_string& name ) const;
+        /**
+         * @brief 셰이프 · 바디가 쓸 재질입니다. @p name 이 비면 @p fallback, 그것도 비면 `_defaultMaterial` 을 찾습니다.
+         * @return 고른 이름이 표에 없으면 오류를 남기고 nullptr 입니다(적은 이름이 틀리면 다른 재질로 만들지 않는다). 2D · 3D 물리 씬이 함께 쓴다.
+         */
+        [[nodiscard]] const PhysicsMaterialDef* resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const;
         /** @brief 프로필 쌍의 응답 표를 만듭니다 — 서로의 오브젝트 채널에 준 응답 중 약한 쪽, 물리가 꺼진 프로필은 모두 무시. 표에 없는 레이어 번호는 아무것과도 부딪히지 않습니다. */
         CollisionLayers makeCollisionLayers() const;
         /** @brief 땅 광선의 층 마스크입니다(`_listGroundQueryLayer`). */

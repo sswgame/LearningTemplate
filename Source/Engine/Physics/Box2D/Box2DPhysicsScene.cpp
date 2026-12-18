@@ -442,16 +442,6 @@ namespace sw
 
     // --- 셰이프와 필터 ----------------------------------------------------------------------------------------------------
 
-    const PhysicsMaterialDef* Box2DPhysicsScene::resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const
-    {
-        const hashed_string&      wanted    = name.empty() == false ? name : fallback.empty() == false ? fallback
-                                                                                                       : _settings._defaultMaterial;
-        const PhysicsMaterialDef* pMaterial = _settings.findMaterial( wanted );
-        if ( pMaterial == nullptr )
-            SW_LOG_ERROR_ID( "PhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape is not created", wanted.c_str() ); // 적은 이름이 틀리면 다른 재질로 만들지 않는다
-        return pMaterial;
-    }
-
     b2Filter Box2DPhysicsScene::makeFilter( uint8 layer, bool bSensor ) const
     {
         b2Filter filter     = b2DefaultFilter();
@@ -555,7 +545,7 @@ namespace sw
 
     bool Box2DPhysicsScene::attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle )
     {
-        const PhysicsMaterialDef* pMaterial = resolveMaterial( shape._material, defaultMaterial );
+        const PhysicsMaterialDef* pMaterial = _settings.resolveMaterial( shape._material, defaultMaterial );
         if ( pMaterial == nullptr )
             return false;
         const PhysicsMaterialDef& material  = *pMaterial;
