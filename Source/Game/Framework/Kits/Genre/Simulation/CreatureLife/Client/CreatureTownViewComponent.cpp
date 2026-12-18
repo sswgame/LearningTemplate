@@ -83,12 +83,10 @@ namespace sw
 
         /** @brief 액션 이름 · 대화할 종이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰의 `PostUpdate` 입니다. */
         void onBeginPlay() override;
-        /** @brief 세운 모습을 걷습니다. */
-        void onEndPlay() override;
 
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 모습을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 생물 슬롯 하나가 지금 보이는 것 — 종과 머무는 서식지입니다. 서식지가 바뀌면 자리가 달라 다시 세운다. */
         struct CreatureView
         {
@@ -184,26 +182,10 @@ namespace sw
         _bViewsRejected = SW_FALSE;
     }
 
-    void CreatureTownViewComponent::onEndPlay()
+    void CreatureTownViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void CreatureTownViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            _objectViews.destroyAll( *pManager );
-            _creatureViews.destroyAll( *pManager );
-        }
-        else
-        {
-            // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 슬롯을 세우지 않는다
-            _objectViews.clear();
-            _creatureViews.clear();
-        }
+        _objectViews.destroyAll( manager );
+        _creatureViews.destroyAll( manager );
         _shownRevision = 0;
     }
 

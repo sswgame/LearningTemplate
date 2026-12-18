@@ -58,15 +58,15 @@ namespace sw
 
         /** @brief 틱 그룹은 뷰의 `PostUpdate` 입니다. */
         void onBeginPlay() override;
-        /** @brief 세운 모습을 걷습니다. */
-        void onEndPlay() override;
 
         /** @brief 유닛 주인(또는 자원 종류)과 선택 여부의 색 인스턴스입니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findUnitLook( const RTSUnit& unit, bool bSelected ) const;
 
     private:
+        /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델 표를 놓습니다. */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        void despawnViews( GameObjectManager& manager );
         /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세웁니다. 처음이면 절벽도 놓습니다. */
         void updateViews( GameObjectManager& manager, const RTSGameModeComponent& director );
         /** @brief 모델 표를 받아 유닛 카탈로그와 서로 같은 id 를 가지는지 보고, 모델을 워커로 미리 읽게 합니다. 어긋난 것은 모두 오류로 남기고 false 입니다. */

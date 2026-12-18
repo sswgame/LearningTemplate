@@ -43,10 +43,9 @@ namespace sw
         ConquestViewComponent();
         ~ConquestViewComponent() override;
 
-        /** @brief 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void onEndPlay() override;
-
     private:
+        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, ConquestGameModeComponent& director );
         /** @brief 이번 프레임의 지휘 명령을 디렉터에 냅니다. */
@@ -122,17 +121,12 @@ namespace sw
 
     ConquestViewComponent::~ConquestViewComponent() = default;
 
-    void ConquestViewComponent::onEndPlay()
+    void ConquestViewComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            _siteViews.destroyAll( *pManager );
-            _soldierViews.destroyAll( *pManager );
-            _commanderViews.destroyAll( *pManager );
-        }
+        _siteViews.destroyAll( manager );
+        _soldierViews.destroyAll( manager );
+        _commanderViews.destroyAll( manager );
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        GameModeViewComponent::onEndPlay();
     }
 
     void ConquestViewComponent::updateView( GameObjectManager& manager, ConquestGameModeComponent& director )

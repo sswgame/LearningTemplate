@@ -49,12 +49,10 @@ namespace sw
 
         /** @brief 투사체 풀을 정하고 틱 그룹을 뷰의 `PostUpdate` 로 둡니다. */
         void onBeginPlay() override;
-        /** @brief 세운 모습을 걷습니다. */
-        void onEndPlay() override;
 
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 모습을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
         /** @brief 틱 뒤 게임 스레드: 유닛에 색을 입히고 투사체 모습을 맞춥니다. */
         void updateViews( GameObjectManager& manager, const ArenaGameModeComponent& director );
         /** @brief 유닛마다 종류의 색을 입힙니다(입은 색은 메시가 거른다). */
@@ -99,17 +97,9 @@ namespace sw
         _projectilePool = PrefabPool( _projectilePrefab.path(), _projectilePoolSize, SpawnLifetime::Derived );
     }
 
-    void ArenaViewComponent::onEndPlay()
+    void ArenaViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void ArenaViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            _projectilePool.destroyAll( *pManager );
+        _projectilePool.destroyAll( manager );
         _nextProjectileID = 0;
     }
 

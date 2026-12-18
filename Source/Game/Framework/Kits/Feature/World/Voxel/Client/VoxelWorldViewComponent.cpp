@@ -50,12 +50,9 @@ namespace sw
         VoxelWorldViewComponent();
         ~VoxelWorldViewComponent() override;
 
-        /** @brief 세운 청크를 걷습니다. */
-        void onEndPlay() override;
-
     private:
-        /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
-        void despawnViews();
+        /** @brief 플레이가 끝날 때 세운 청크를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
+        void destroyViews( GameObjectManager& manager ) override;
 
         /** @brief 틱 뒤 게임 스레드: 그릴 범위의 올라온 청크만 보이게 맞추고(`SimulationViewSync`) 낡은 청크에 다시 메싱을 요청합니다. */
         void updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director );
@@ -109,19 +106,9 @@ namespace sw
 
     VoxelWorldViewComponent::~VoxelWorldViewComponent() = default;
 
-    void VoxelWorldViewComponent::onEndPlay()
+    void VoxelWorldViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
-        GameModeViewComponent::onEndPlay();
-    }
-
-    void VoxelWorldViewComponent::despawnViews()
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            _chunkViews.destroyAll( *pManager );
-        else
-            _chunkViews.clear(); // 매니저가 먼저 닫혔다 — 오브젝트는 이미 없고, 다음 플레이가 모두 다시 세운다
+        _chunkViews.destroyAll( manager );
     }
 
     void VoxelWorldViewComponent::updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director )

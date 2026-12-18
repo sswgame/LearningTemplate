@@ -70,29 +70,18 @@ namespace sw
         _shownCatalog.reset();
     }
 
-    void CityViewComponent::onEndPlay()
+    void CityViewComponent::destroyViews( GameObjectManager& manager )
     {
-        despawnViews();
+        despawnViews( manager );
         _buildingModels.clear();
-        GameModeViewComponent::onEndPlay();
     }
 
-    void CityViewComponent::despawnViews()
+    void CityViewComponent::despawnViews( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-        {
-            _buildingViews.destroyAll( *pManager );
-            _roadViews.destroyAll( *pManager );
-            pManager->destroyGameObjects( _listGroundObject );
-            pManager->destroyGameObjects( _listWalkerObject );
-        }
-        else
-        {
-            // 매니저가 먼저 닫혔다 — 모습이 남았다고 보면 다음 플레이가 같은 슬롯을 세우지 않는다
-            _buildingViews.clear();
-            _roadViews.clear();
-        }
+        _buildingViews.destroyAll( manager );
+        _roadViews.destroyAll( manager );
+        manager.destroyGameObjects( _listGroundObject );
+        manager.destroyGameObjects( _listWalkerObject );
         _shownRevision   = 0;
         _bTerrainSpawned = SW_FALSE;
     }
@@ -112,7 +101,7 @@ namespace sw
         const CityCatalog& catalog = *director.findCatalog(); // 열린 판은 카탈로그를 쥐고 있다
         if ( _shownCatalog.get() != &catalog )
         {
-            despawnViews(); // 도시가 새 판에 묶였다 — 땅 · 서비스의 색과 집 단계가 바뀌었을 수 있다
+            despawnViews( manager ); // 도시가 새 판에 묶였다 — 땅 · 서비스의 색과 집 단계가 바뀌었을 수 있다
             _listWalkerLook.clear();
             _shownCatalog = director.getCatalogSnapshot();
             _bViewsValid  = acquireBuildingViews( catalog ) ? SW_TRUE : SW_FALSE;
@@ -121,7 +110,7 @@ namespace sw
             return;
         if ( _pBuildingViewCatalog.get() != _shownBuildingViews.get() )
         {
-            despawnViews();
+            despawnViews( manager );
             _shownBuildingViews = _pBuildingViewCatalog.snapshot();
         }
         const CitySimulation& city = director.getCity();

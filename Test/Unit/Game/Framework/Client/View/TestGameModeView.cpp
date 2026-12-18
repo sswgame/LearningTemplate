@@ -26,11 +26,13 @@ namespace sw
 
         uint32 _updateCount;
         int32  _seenRound;
+        uint32 _destroyCount;
 
         GameModeViewTestComponent()
             : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
             , _updateCount{ 0 }
             , _seenRound{ 0 }
+            , _destroyCount{ 0 }
         {
         }
 
@@ -39,6 +41,13 @@ namespace sw
             (void)manager;
             ++_updateCount;
             _seenRound = gameMode._roundCount;
+        }
+
+    protected:
+        void destroyViews( GameObjectManager& manager ) override
+        {
+            (void)manager;
+            ++_destroyCount;
         }
     };
 } // namespace sw
@@ -90,6 +99,26 @@ SW_TEST_CASE( GameModeViewTest, UpdatesOnlyWhileTheGameIsOpen )
     manager.endPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pView->_updateCount );
+}
+
+/**
+ * @brief [GameModeViewTest] 플레이가 끝나면 걷기(`destroyViews`)가 한 번 온다. 다시 끝내거나 오브젝트를 지워도 두 번 걷지 않는다.
+ * @details 뷰의 끝내기 정리는 이 한 곳으로만 온다(`onEndPlay` 는 final). 파생이 `onEndPlay` 를 따로 재정의하던 때는 걷는 자리가 뷰마다 갈렸다.
+ */
+SW_TEST_CASE( GameModeViewTest, DestroyViewsRunsOnceWhenPlayEnds )
+{
+    GameObjectManager                manager;
+    GameObject*                      pObject = manager.createGameObject( hashed_string( "Director" ) );
+    const GameModeTestComponent*     pGame   = pObject->addComponent<GameModeTestComponent>(); // 디렉터를 먼저 붙인다(뷰가 붙을 때 찾는다)
+    const GameModeViewTestComponent* pView   = pObject->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 0u, pView->_destroyCount );
+    manager.endPlay();
+    SW_EXPECT_EQUAL( 1u, pView->_destroyCount );
+    manager.endPlay();
+    SW_EXPECT_EQUAL( 1u, pView->_destroyCount );
 }
 
 /** @brief [GameModeViewTest] 디렉터가 없는 뷰는 플레이가 시작될 때 오류를 남기고 아무것도 하지 않는다 */
