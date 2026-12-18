@@ -211,6 +211,37 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     manager.endPlay();
 }
 
+/** @brief [ScavengerGameModeTest] 걸음 전에 받아 둔 레버 누름은 상태와 함께 실려 복원한 디렉터의 다음 걸음이 착륙시킨다 */
+SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsPendingPressIntoTheNextStep )
+{
+    ScavengerGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope       scopedScope( bench._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    ScavengerCommand lever;
+    lever._bLeverTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 0, lever ) );
+    Archive written;
+    pDirector->writeState( written );
+
+    GameObjectManager           restoredManager;
+    ScavengerGameModeComponent* pRestored = ScavengerGameModeBench::addDirector( restoredManager, "company", false );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    restoredManager.beginPlay();
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    restoredManager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( ScavengerPhase::Landed, pRestored->getPhase() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    restoredManager.endPlay();
+    manager.endPlay();
+}
+
 /** @brief [ScavengerGameModeTest] 궤도의 터미널은 크레딧으로 팔고, 모자라거나 재고가 없으면 거절하며, 자물쇠 따개가 없으면 잠긴 문이 열리지 않는다 */
 SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
 {

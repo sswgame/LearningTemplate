@@ -180,7 +180,7 @@ namespace sw
         vector<MechArenaBotHand> _listBotHand{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
         PROPERTY( Transient )
         vector<MechArenaEvent> _listEvent;
-        PROPERTY( Transient )
-        MechInput _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( RuntimeState )
+        MechInput _command; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
     };
 } // namespace sw

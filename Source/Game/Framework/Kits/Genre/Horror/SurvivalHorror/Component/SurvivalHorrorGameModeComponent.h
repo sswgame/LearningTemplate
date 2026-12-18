@@ -39,18 +39,23 @@
 
 namespace sw
 {
-    /** @brief 플레이어가 한 걸음에 내는 명령입니다. */
-    struct SurvivalHorrorCommand
+    /** @brief 플레이어가 한 걸음에 내는 명령입니다. 디렉터의 상태 칸(받아 둔 입력)으로 실린다. */
+    REFLECT()
+    struct SW_KIT_API SurvivalHorrorCommand
     {
-        float2                 _move;
-        uint8                  _bUseTriggered   : 1; ///< 곁의 자리를 쓴다
-        uint8                  _bLightTriggered : 1; ///< 손전등을 켜고 끈다
-        uint8                  _bHealTriggered  : 1; ///< 가방의 회복 아이템을 쓴다(없으면 섞을 수 있는 둘을 섞는다)
-        [[maybe_unused]] uint8 _reserved        : 5;
+        REFLECT_BODY();
+        PROPERTY()
+        float2 _move{ 0.0f, 0.0f };
+        PROPERTY()
+        uint8 _bUseTriggered : 1; ///< 곁의 자리를 쓴다
+        PROPERTY()
+        uint8 _bLightTriggered : 1; ///< 손전등을 켜고 끈다
+        PROPERTY()
+        uint8                  _bHealTriggered : 1; ///< 가방의 회복 아이템을 쓴다(없으면 섞을 수 있는 둘을 섞는다)
+        [[maybe_unused]] uint8 _reserved       : 5;
 
         SurvivalHorrorCommand()
-            : _move{ 0.0f, 0.0f }
-            , _bUseTriggered{ SW_FALSE }
+            : _bUseTriggered{ SW_FALSE }
             , _bLightTriggered{ SW_FALSE }
             , _bHealTriggered{ SW_FALSE }
             , _reserved{ 0 }
@@ -216,8 +221,8 @@ namespace sw
         SurvivalHorrorSession _session;
         PROPERTY( CustomState )
         SurvivalHorrorEncounter _encounter; ///< `_encounterSpot` 이 있을 때만 뜻이 있다
-        PROPERTY( Transient )
-        SurvivalHorrorCommand _command; ///< 마지막 입력 — 클라이언트가 프레임마다 덮으므로 싣지 않는다
+        PROPERTY( RuntimeState )
+        SurvivalHorrorCommand _command; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )
         vector<SurvivalHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )

@@ -41,19 +41,23 @@ namespace sw
 {
     struct AbsolutePosition;
 
-    /** @brief 승무원 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. */
-    struct ScavengerCommand
+    /** @brief 승무원 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. 디렉터의 상태 칸(받아 둔 입력) 원소로 실린다. */
+    REFLECT()
+    struct SW_KIT_API ScavengerCommand
     {
-        hashed_string          _moveTo;              ///< 걸어갈 이웃(비면 서 있는다)
-        hashed_string          _buyItemID;           ///< 궤도의 터미널에서 하나 살 아이템(비면 사지 않는다)
-        uint8                  _bUseTriggered   : 1; ///< 줍기 · 싣기 · 팔기 · 잠긴 문 열기
+        REFLECT_BODY();
+        PROPERTY()
+        hashed_string _moveTo{}; ///< 걸어갈 이웃(비면 서 있는다)
+        PROPERTY()
+        hashed_string _buyItemID{}; ///< 궤도의 터미널에서 하나 살 아이템(비면 사지 않는다)
+        PROPERTY()
+        uint8 _bUseTriggered : 1; ///< 줍기 · 싣기 · 팔기 · 잠긴 문 열기
+        PROPERTY()
         uint8                  _bLeverTriggered : 1; ///< 착륙 · 이륙
         [[maybe_unused]] uint8 _reserved        : 6;
 
         ScavengerCommand()
-            : _moveTo{}
-            , _buyItemID{}
-            , _bUseTriggered{ SW_FALSE }
+            : _bUseTriggered{ SW_FALSE }
             , _bLeverTriggered{ SW_FALSE }
             , _reserved{ 0 }
         {
@@ -255,8 +259,8 @@ namespace sw
         Inventory _storage; ///< 우주선 창고(원정이 빌린다)
         PROPERTY( CustomState )
         ScavengerExpedition _expedition;
-        PROPERTY( Transient )
-        vector<ScavengerCommand> _listCommand; ///< 승무원마다 받아 둔 입력 — 클라이언트가 프레임마다 덮으므로 싣지 않는다
+        PROPERTY( RuntimeState )
+        vector<ScavengerCommand> _listCommand{}; ///< 승무원마다 받아 둔 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( Transient )
         vector<ScavengerEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )

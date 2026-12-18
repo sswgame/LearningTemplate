@@ -84,19 +84,32 @@ namespace sw
 namespace sw
 {
     /** @brief 조종사 한 명의 한 걸음 입력입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다. */
-    struct MechInput
+    REFLECT()
+    struct SW_KIT_API MechInput
     {
+        REFLECT_BODY();
+        PROPERTY()
         float32 _moveX{ 0.0f }; ///< 이동 방향(월드 XZ, 길이 1 이하)
+        PROPERTY()
         float32 _moveZ{ 0.0f };
-        int32   _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
-        uint8   _bDash{ SW_FALSE };
-        uint8   _bJump{ SW_FALSE };
-        uint8   _bHover{ SW_FALSE }; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
-        uint8   _bFire{ SW_FALSE };
-        uint8   _bMelee{ SW_FALSE };
-        uint8   _bSpecial{ SW_FALSE };
-        uint8   _bTransform{ SW_FALSE };
-        uint8   _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+        PROPERTY()
+        int32 _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
+        PROPERTY()
+        uint8 _bDash{ SW_FALSE };
+        PROPERTY()
+        uint8 _bJump{ SW_FALSE };
+        PROPERTY()
+        uint8 _bHover{ SW_FALSE }; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
+        PROPERTY()
+        uint8 _bFire{ SW_FALSE };
+        PROPERTY()
+        uint8 _bMelee{ SW_FALSE };
+        PROPERTY()
+        uint8 _bSpecial{ SW_FALSE };
+        PROPERTY()
+        uint8 _bTransform{ SW_FALSE };
+        PROPERTY()
+        uint8 _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
     };
 } // namespace sw
 

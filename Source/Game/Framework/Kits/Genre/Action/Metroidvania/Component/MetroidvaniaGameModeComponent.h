@@ -88,17 +88,28 @@ namespace sw
     };
 
     /** @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. */
-    struct MetroidvaniaPlayerCommand
+    REFLECT()
+    struct SW_KIT_API MetroidvaniaPlayerCommand
     {
+        REFLECT_BODY();
+        PROPERTY()
         float2 _move{ 0.0f, 0.0f };
-        uint8  _bJumpHeld{ SW_FALSE };
-        uint8  _bGuardHeld{ SW_FALSE };
-        uint8  _bJumpPressed{ SW_FALSE };
-        uint8  _bDashPressed{ SW_FALSE };
-        uint8  _bAttackPressed{ SW_FALSE };
-        uint8  _bParryPressed{ SW_FALSE };
-        uint8  _bUsePressed{ SW_FALSE };   ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
-        uint8  _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
+        PROPERTY()
+        uint8 _bJumpHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bGuardHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bJumpPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bDashPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bAttackPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bParryPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bUsePressed{ SW_FALSE }; ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
+        PROPERTY()
+        uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
     };
 
     /** @brief 씬에 놓인 적 하나입니다. */
@@ -297,8 +308,8 @@ namespace sw
         vector<MetroidvaniaEnemy> _listEnemy;
         PROPERTY( Transient )
         vector<MetroidvaniaDeathRestEvent> _listEvent;
-        PROPERTY( Transient )
-        MetroidvaniaPlayerCommand _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
+        PROPERTY( RuntimeState )
+        MetroidvaniaPlayerCommand _command; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( RuntimeState )
         hashed_string _area{}; ///< 지금 방(어느 방도 아니면 마지막 방)
         PROPERTY( RuntimeState )
