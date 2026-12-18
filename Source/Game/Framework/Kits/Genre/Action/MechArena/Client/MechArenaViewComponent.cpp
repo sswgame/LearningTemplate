@@ -99,12 +99,6 @@ namespace sw
 
         /** @brief 다운된 기체의 높이 비율입니다. */
         constexpr float32 kMechArenaDownHeightRatio = 0.4f;
-
-        /** @brief 액션 누름을 입력 깃발로 바꿉니다. */
-        uint8 toMechInputFlag( bool bPressed )
-        {
-            return bPressed ? SW_TRUE : SW_FALSE;
-        }
     } // namespace
 
     MechArenaViewComponent::MechArenaViewComponent()
@@ -143,13 +137,13 @@ namespace sw
         MechInput    input;
         input._moveX    = move._x;
         input._moveZ    = move._y;
-        input._bFire    = toMechInputFlag( view.isActionDown( _fireAction ) );
-        input._bMelee   = toMechInputFlag( view.wasActionTriggered( _meleeAction ) );
-        input._bSpecial = toMechInputFlag( view.wasActionTriggered( _specialAction ) );
-        input._bDash    = toMechInputFlag( view.wasActionTriggered( _dashAction ) );
-        input._bJump    = toMechInputFlag( view.wasActionTriggered( _jumpAction ) );
-        input._bHover   = toMechInputFlag( view.isActionDown( _jumpAction ) );
-        input._bLockOn  = toMechInputFlag( view.wasActionTriggered( _lockAction ) );
+        input._bFire    = view.isActionDown( _fireAction ) ? SW_TRUE : SW_FALSE;
+        input._bMelee   = view.wasActionTriggered( _meleeAction ) ? SW_TRUE : SW_FALSE;
+        input._bSpecial = view.wasActionTriggered( _specialAction ) ? SW_TRUE : SW_FALSE;
+        input._bDash    = view.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
+        input._bJump    = view.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        input._bHover   = view.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        input._bLockOn  = view.wasActionTriggered( _lockAction ) ? SW_TRUE : SW_FALSE;
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const bool bDestroyed = director.getPlayerState() == MechPilotState::Destroyed;
         if ( bDestroyed && input._bSpecial == SW_TRUE )

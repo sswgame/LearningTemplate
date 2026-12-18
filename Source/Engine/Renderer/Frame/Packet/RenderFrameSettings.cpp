@@ -34,8 +34,6 @@ namespace sw
             static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
             static constexpr float32 kMinMaxLuminanceNits = 100.0f;
             static constexpr float32 kMaxMaxLuminanceNits = 10000.0f;
-
-            static uint8 toFlag( bool bValue ) { return bValue ? SW_TRUE : SW_FALSE; }
         };
 
         // --- 렌더 품질 · 성능 설정(그림은 같거나 품질만 다르다 — 배포에도 있다). 진단 · 비교 스위치는 개발 도구가 사본을 덮는다(`SW_RENDER_FRAME_SETTINGS_OVERRIDE`) ---
@@ -84,7 +82,6 @@ namespace sw
 
     RenderFrameSettings RenderFrameSettings::capture()
     {
-        using Internal = RenderFrameSettingsInternal;
         // 엔진 서비스가 묶이기 전(렌더러 기동)은 게임 스레드 하나뿐이라 확인할 주인이 아직 없다.
         if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
@@ -100,19 +97,19 @@ namespace sw
         settings._postQuality                     = gv_postQuality;
         settings._upscaler                        = gv_upscaler;
         settings._shadowFilter                    = gv_shadowFilter;
-        settings._bOcclusionCulling               = Internal::toFlag( gv_occlusionCulling );
-        settings._bShadowCache                    = Internal::toFlag( gv_shadowCache );
-        settings._bShadowCascadeCulling           = Internal::toFlag( gv_shadowCascadeCulling );
-        settings._bMotionBlur                     = Internal::toFlag( gv_motionBlur );
+        settings._bOcclusionCulling               = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
+        settings._bShadowCache                    = gv_shadowCache ? SW_TRUE : SW_FALSE;
+        settings._bShadowCascadeCulling           = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
+        settings._bMotionBlur                     = gv_motionBlur ? SW_TRUE : SW_FALSE;
         settings._antiAliasing                    = gv_antiAliasing;
-        settings._bCloudShadows                   = Internal::toFlag( gv_cloudShadows );
+        settings._bCloudShadows                   = gv_cloudShadows ? SW_TRUE : SW_FALSE;
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::isEveryEngineSubsystemBound() )
         {
             const RenderSettings& renderConfig = engine::getSubsystem<EngineConfig>()._render;
-            settings._bDepthOfField            = Internal::toFlag( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false );
-            settings._bMotionBlur              = Internal::toFlag( gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false );
+            settings._bDepthOfField            = renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false ? SW_TRUE : SW_FALSE;
+            settings._bMotionBlur              = gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false ? SW_TRUE : SW_FALSE;
         }
         // 배포에는 덮는 쪽이 없다 — 진단 값은 늘 기본값(배포 동작)이다.
         if constexpr ( build::kShipping == false )

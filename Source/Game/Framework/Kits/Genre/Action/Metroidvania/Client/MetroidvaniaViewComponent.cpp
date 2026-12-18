@@ -87,15 +87,6 @@ namespace sw
         unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    namespace
-    {
-        /** @brief 액션 누름을 입력 깃발로 바꿉니다. */
-        uint8 toMetroidvaniaInputFlag( bool bPressed )
-        {
-            return bPressed ? SW_TRUE : SW_FALSE;
-        }
-    } // namespace
-
     MetroidvaniaViewComponent::MetroidvaniaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
         , _hudViewModel{}
@@ -115,14 +106,14 @@ namespace sw
     {
         MetroidvaniaPlayerCommand command;
         command._move           = input.getVector2D( _moveAction );
-        command._bJumpHeld      = toMetroidvaniaInputFlag( input.isActionDown( _jumpAction ) );
-        command._bJumpPressed   = toMetroidvaniaInputFlag( input.wasActionPressed( _jumpAction ) );
-        command._bDashPressed   = toMetroidvaniaInputFlag( input.wasActionTriggered( _dashAction ) );
-        command._bAttackPressed = toMetroidvaniaInputFlag( input.wasActionTriggered( _attackAction ) );
-        command._bGuardHeld     = toMetroidvaniaInputFlag( input.isActionDown( _guardAction ) );
-        command._bParryPressed  = toMetroidvaniaInputFlag( input.wasActionPressed( _guardAction ) );
-        command._bUsePressed    = toMetroidvaniaInputFlag( input.wasActionTriggered( _useAction ) );
-        command._bFlaskPressed  = toMetroidvaniaInputFlag( input.wasActionTriggered( _flaskAction ) );
+        command._bJumpHeld      = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bJumpPressed   = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bDashPressed   = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
+        command._bAttackPressed = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
+        command._bGuardHeld     = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
+        command._bParryPressed  = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
+        command._bUsePressed    = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
+        command._bFlaskPressed  = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }
