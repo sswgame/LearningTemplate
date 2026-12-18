@@ -31,6 +31,17 @@
 
 namespace sw
 {
+    /** @brief 판을 열 때 놓는 유닛 하나입니다(종과 칸을 한 줄에 둔다). */
+    REFLECT()
+    struct SW_KIT_API SRPGUnitPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Unit id in the SRPG catalog" )
+        CatalogKey<SRPGUnitDef> _unitID{};
+        PROPERTY( Required, Tooltip = "Cell the unit starts on" )
+        int2 _cell{ 0, 0 };
+    };
+
     /**
      * @class SRPGGameModeComponent
      * @brief 배치 → 아군 페이즈(명령: 고르기 · 이동 · 공격 · 대기 · 페이즈 끝) ↔ 적 페이즈(AI) → 승패를 진행합니다.
@@ -85,7 +96,7 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 목록 길이가 다르거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */
+        /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeField( SRPGBattlefield& outField ) const;
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackTarget( int32 targetIndex );
@@ -103,14 +114,10 @@ namespace sw
         CatalogKey<SRPGTerrainDef> _defaultTerrain{};
         PROPERTY( Category = "Field", DisplayName = "Seed" )
         uint32 _seed{ 7 };
-        PROPERTY( Category = "Units", DisplayName = "Player Units", Tooltip = "Unit ids (catalog) of the player team, one per cell" )
-        vector<CatalogKey<SRPGUnitDef>> _listPlayerUnit{};
-        PROPERTY( Category = "Units", DisplayName = "Player Cells", Tooltip = "Cells of the player units" )
-        vector<int2> _listPlayerCell{};
-        PROPERTY( Category = "Units", DisplayName = "Enemy Units", Tooltip = "Unit ids (catalog) of the enemy team, one per cell" )
-        vector<CatalogKey<SRPGUnitDef>> _listEnemyUnit{};
-        PROPERTY( Category = "Units", DisplayName = "Enemy Cells", Tooltip = "Cells of the enemy units" )
-        vector<int2> _listEnemyCell{};
+        PROPERTY( Category = "Units", DisplayName = "Player Units", Tooltip = "Unit and starting cell of each player unit" )
+        vector<SRPGUnitPlacement> _listPlayerPlacement{};
+        PROPERTY( Category = "Units", DisplayName = "Enemy Units", Tooltip = "Unit and starting cell of each enemy unit" )
+        vector<SRPGUnitPlacement> _listEnemyPlacement{};
         PROPERTY( Category = "Units", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
         CatalogKey<SRPGPilotDef> _pilot{};
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )

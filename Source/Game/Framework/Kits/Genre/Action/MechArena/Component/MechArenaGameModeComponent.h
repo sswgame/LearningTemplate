@@ -36,6 +36,17 @@ namespace sw
 {
     struct AbsolutePosition;
 
+    /** @brief 판을 열 때 놓는 컴퓨터 조종사 하나입니다(기체와 자리를 한 줄에 둔다). */
+    REFLECT()
+    struct SW_KIT_API MechArenaPilotPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Mech id in the mech catalog" )
+        CatalogKey<MechDef> _mechID{};
+        PROPERTY( Required, Units = m )
+        float3 _position{ 0.0f, 0.0f, 0.0f };
+    };
+
     /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listBotHand`) 원소로 실린다. */
     REFLECT()
     struct MechArenaBotHand
@@ -130,14 +141,10 @@ namespace sw
         vector<CatalogKey<MechSkillDef>> _listPlayerSkill{};
         PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Teams", DisplayName = "Ally Mechs", Tooltip = "Mech ids (catalog) of the computer pilots on the player's team, one per position" )
-        vector<CatalogKey<MechDef>> _listAllyMech{};
-        PROPERTY( Category = "Teams", DisplayName = "Ally Spawns", Units = m )
-        vector<float3> _listAllySpawn{};
-        PROPERTY( Category = "Teams", DisplayName = "Enemy Mechs", Tooltip = "Mech ids (catalog) of the enemy pilots, one per position" )
-        vector<CatalogKey<MechDef>> _listEnemyMech{};
-        PROPERTY( Category = "Teams", DisplayName = "Enemy Spawns", Units = m )
-        vector<float3> _listEnemySpawn{};
+        PROPERTY( Category = "Teams", DisplayName = "Allies", Tooltip = "Mech and spawn of each computer pilot on the player's team" )
+        vector<MechArenaPilotPlacement> _listAllyPlacement{};
+        PROPERTY( Category = "Teams", DisplayName = "Enemies", Tooltip = "Mech and spawn of each enemy pilot" )
+        vector<MechArenaPilotPlacement> _listEnemyPlacement{};
         PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05, Units = s )
         Duration _botThink{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )

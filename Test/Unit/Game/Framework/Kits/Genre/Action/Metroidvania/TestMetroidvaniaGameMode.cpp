@@ -51,12 +51,9 @@ namespace
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
   </_arrEventSound>
   <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
-  <_listEnemyKind><item>warden</item></_listEnemyKind>
-  <_listEnemyPosition><item>4,1.5</item></_listEnemyPosition>
-  <_listPickup><item>wings</item></_listPickup>
-  <_listPickupPosition><item>2.5,1.5</item></_listPickupPosition>
-  <_listSite><item>bench</item></_listSite>
-  <_listSitePosition><item>2.5,1.5</item></_listSitePosition>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_listEnemyPlacement>
+  <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /></_listPickupPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
     constexpr float32 kMetroidvaniaGameModeFrame = 1.0f / 60.0f;
@@ -116,10 +113,10 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GameWithoutTheCatalogDoesNotOpen )
     manager.endPlay();
 }
 
-/** @brief [MetroidvaniaGameModeTest] 배치 목록의 길이가 다른 씬은 판을 열지 않는다 */
-SW_TEST_CASE( MetroidvaniaGameModeTest, MismatchedPlacementDoesNotOpen )
+/** @brief [MetroidvaniaGameModeTest] 이길 깃발이 빈 씬은 판을 열지 않는다(배치는 종과 자리가 한 줄이라 길이가 어긋날 수 없다) */
+SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
 {
-    SW_EXPECT_LOG( "Metroidvania.LayoutMismatch" );
+    SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/metroidvania/data/caverns.areas.xml" _goalFlag="boss_warden" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrDefenseSound>
@@ -139,7 +136,6 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, MismatchedPlacementDoesNotOpen )
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
   </_arrEventSound>
-  <_listEnemyKind><item>warden</item></_listEnemyKind>
 </MetroidvaniaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();

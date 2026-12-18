@@ -144,10 +144,10 @@ namespace sw
             const float32 heightScale = listEnemy[index]._startup.isActive() ? _startupScale : 1.0f;
             placeBody( manager, _listEnemyBody[index], director.isEnemyAlive( index ), listEnemy[index]._position, float3( _enemySize._x, _enemySize._y * heightScale, _enemySize._z ) );
         }
-        const vector<float2>& listPickupPosition = director.getPickupPositions();
-        for ( size_t index = 0; index < _listPickupBody.size() && index < listPickupPosition.size(); ++index )
+        const vector<MetroidvaniaPickupPlacement>& listPickup = director.getPickupPlacements();
+        for ( size_t index = 0; index < _listPickupBody.size() && index < listPickup.size(); ++index )
         {
-            placeBody( manager, _listPickupBody[index], director.isPickupLeft( index ), listPickupPosition[index], _markerSize );
+            placeBody( manager, _listPickupBody[index], director.isPickupLeft( index ), listPickup[index]._position, _markerSize );
         }
     }
 

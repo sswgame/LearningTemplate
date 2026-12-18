@@ -69,14 +69,10 @@ namespace sw
 
     bool MechArenaGameModeComponent::initializeWorld( MechArenaSimulation& outWorld ) const
     {
-        const bool bAllyMatch       = _listAllyMech.size() == _listAllySpawn.size();
-        const bool bEnemyMatch      = _listEnemyMech.size() == _listEnemySpawn.size();
-        const bool bMechListsFilled = _listEnemyMech.empty() == false && _listPlayerMech.empty() == false;
-        const bool bLayoutValid     = bAllyMatch && bEnemyMatch && bMechListsFilled;
-        if ( bLayoutValid == false )
+        if ( _listEnemyPlacement.empty() || _listPlayerMech.empty() )
         {
-            SW_LOG_ERROR_ID( "MechArena.LayoutMismatch", "Mech arena game mode: the player deck (%#) and the enemies must not be empty and mech and spawn lists must be of equal length (ally %# / %#, enemy %# / %#) - the match does not open",
-                             _listPlayerMech.size(), _listAllyMech.size(), _listAllySpawn.size(), _listEnemyMech.size(), _listEnemySpawn.size() );
+            SW_LOG_ERROR_ID( "MechArena.TeamEmpty", "Mech arena game mode: the player deck (%#) and the enemies (%#) must not be empty - the match does not open", _listPlayerMech.size(),
+                             _listEnemyPlacement.size() );
             return false;
         }
         MechArenaRules rules = _rules;
@@ -98,16 +94,17 @@ namespace sw
         player._team          = kPlayerTeam;
         if ( addPilot( outWorld, player ) == false )
             return false;
-        for ( size_t index = 0; index < _listAllyMech.size() + _listEnemyMech.size(); ++index )
+        for ( const int32 team : { kPlayerTeam, kEnemyTeam } )
         {
-            const bool    bAlly = index < _listAllyMech.size();
-            const size_t  slot  = bAlly ? index : index - _listAllyMech.size();
-            MechPilotDesc config;
-            config._listMechID    = { bAlly ? _listAllyMech[slot].key() : _listEnemyMech[slot].key() };
-            config._spawnPosition = bAlly ? _listAllySpawn[slot] : _listEnemySpawn[slot];
-            config._team          = bAlly ? kPlayerTeam : kEnemyTeam;
-            if ( addPilot( outWorld, config ) == false )
-                return false;
+            for ( const MechArenaPilotPlacement& placement : team == kPlayerTeam ? _listAllyPlacement : _listEnemyPlacement )
+            {
+                MechPilotDesc config;
+                config._listMechID    = { placement._mechID.key() };
+                config._spawnPosition = placement._position;
+                config._team          = team;
+                if ( addPilot( outWorld, config ) == false )
+                    return false;
+            }
         }
         return true;
     }

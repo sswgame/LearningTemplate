@@ -46,6 +46,39 @@
 
 namespace sw
 {
+    /** @brief 판을 열 때 놓는 적 하나입니다(종과 자리를 한 줄에 둔다). */
+    REFLECT()
+    struct SW_KIT_API MetroidvaniaEnemyPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Enemy id in the catalog" )
+        CatalogKey<MetroidvaniaEnemyDef> _enemyID{};
+        PROPERTY( Required, Units = m )
+        float2 _position{ 0.0f, 0.0f };
+    };
+
+    /** @brief 판에 놓는 줍는 것 하나입니다. */
+    REFLECT()
+    struct SW_KIT_API MetroidvaniaPickupPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Pickup id in the catalog" )
+        CatalogKey<MetroidvaniaPickupDef> _pickupID{};
+        PROPERTY( Required, Units = m )
+        float2 _position{ 0.0f, 0.0f };
+    };
+
+    /** @brief 판에 놓는 지점(벤치 · 승강기) 하나입니다. */
+    REFLECT()
+    struct SW_KIT_API MetroidvaniaSitePlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Site id in the catalog" )
+        CatalogKey<MetroidvaniaSiteDef> _siteID{};
+        PROPERTY( Required, Units = m )
+        float2 _position{ 0.0f, 0.0f };
+    };
+
     /** @brief 판의 진행 단계입니다(감시 값 `Metroidvania.Phase` 의 수). 판의 끝은 베이스의 결과(`getMatchResult`)다. */
     ENUM()
     enum class MetroidvaniaPhase : uint8
@@ -105,19 +138,19 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 이기기 전이라 입력 명령을 받으면 true 입니다(죽어 있는 동안도 받는다). */
-        bool                              isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
-        const PlatformerMotor2D&          getMotor() const { return _motor; }
-        const MetroidvaniaDuelist&        getPlayer() const { return _player; }
-        const MetroidvaniaDeathRestState& getDeathRest() const { return _deathRest; }
-        const MetroidvaniaMapState&       getMapState() const { return _mapState; }
-        const vector<MetroidvaniaEnemy>&  getEnemies() const { return _listEnemy; }
-        const vector<float2>&             getPickupPositions() const { return _listPickupPosition; }
+        bool                                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
+        const PlatformerMotor2D&                   getMotor() const { return _motor; }
+        const MetroidvaniaDuelist&                 getPlayer() const { return _player; }
+        const MetroidvaniaDeathRestState&          getDeathRest() const { return _deathRest; }
+        const MetroidvaniaMapState&                getMapState() const { return _mapState; }
+        const vector<MetroidvaniaEnemy>&           getEnemies() const { return _listEnemy; }
+        const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
         /** @brief 평면 자리(x 오른쪽, y 위)를 절대 자리로 옮깁니다. */
         static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3( position._x, position._y, 0.0f ) }; }
         /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). */
         bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && _deathRest.isSpawnAlive( _listEnemy[index]._spawnID ); }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
-        bool                 isPickupLeft( size_t index ) const { return index < _listPickup.size() && _mapState.isCollected( _listPickup[index].key() ) == false; }
+        bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && _mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         MetroidvaniaPhase    getExplorePhase() const { return _phase; }
         /** @brief 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
@@ -181,18 +214,12 @@ namespace sw
         float32 _fallY{ -3.0f };
         PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m )
         float32 _markerReach{ 1.0f };
-        PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaEnemyDef>> _listEnemyKind{};
-        PROPERTY( Category = "Map", DisplayName = "Enemy Positions", Units = m )
-        vector<float2> _listEnemyPosition{};
-        PROPERTY( Category = "Map", DisplayName = "Pickups", Tooltip = "Pickup ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaPickupDef>> _listPickup{};
-        PROPERTY( Category = "Map", DisplayName = "Pickup Positions", Units = m )
-        vector<float2> _listPickupPosition{};
-        PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaSiteDef>> _listSite{};
-        PROPERTY( Category = "Map", DisplayName = "Site Positions", Units = m )
-        vector<float2> _listSitePosition{};
+        PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy id and position of each enemy" )
+        vector<MetroidvaniaEnemyPlacement> _listEnemyPlacement{};
+        PROPERTY( Category = "Map", DisplayName = "Pickups", Tooltip = "Pickup id and position of each pickup" )
+        vector<MetroidvaniaPickupPlacement> _listPickupPlacement{};
+        PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site id and position of each site" )
+        vector<MetroidvaniaSitePlacement> _listSitePlacement{};
         PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
         FlagName _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )

@@ -37,28 +37,21 @@ namespace sw
 
     bool SRPGGameModeComponent::initializeField( SRPGBattlefield& outField ) const
     {
-        const bool bPlayersMatch    = _listPlayerUnit.size() == _listPlayerCell.size();
-        const bool bEnemiesMatch    = _listEnemyUnit.size() == _listEnemyCell.size();
-        const bool bBothTeamsFilled = _listPlayerUnit.empty() == false && _listEnemyUnit.empty() == false;
-        const bool bLayoutValid     = bPlayersMatch && bEnemiesMatch && bBothTeamsFilled;
-        if ( bLayoutValid == false )
+        if ( _listPlayerPlacement.empty() || _listEnemyPlacement.empty() )
         {
-            SW_LOG_ERROR_ID( "SRPG.LayoutMismatch", "SRPG game mode: unit and cell lists must be non-empty and of equal length (player %# / %#, enemy %# / %#) - the battle does not open",
-                             _listPlayerUnit.size(), _listPlayerCell.size(), _listEnemyUnit.size(), _listEnemyCell.size() );
+            SW_LOG_ERROR_ID( "SRPG.TeamEmpty", "SRPG game mode: both teams need at least one unit (player %#, enemy %#) - the battle does not open", _listPlayerPlacement.size(),
+                             _listEnemyPlacement.size() );
             return false;
         }
         outField.initialize( *_pCatalog, _width, _height, _defaultTerrain.key(), _seed ); // 규칙은 카탈로그의 `<Rules>` 다
-        for ( size_t index = 0; index < _listPlayerUnit.size() + _listEnemyUnit.size(); ++index )
+        for ( const int32 team : { kSRPGPlayerTeam, kSRPGEnemyTeam } )
         {
-            const bool            bPlayer   = index < _listPlayerUnit.size();
-            const size_t          slot      = bPlayer ? index : index - _listPlayerUnit.size();
-            const hashed_string&  unitID    = bPlayer ? _listPlayerUnit[slot].key() : _listEnemyUnit[slot].key();
-            const int2            cell      = bPlayer ? _listPlayerCell[slot] : _listEnemyCell[slot];
-            const expected<int32> unitIndex = outField.addUnit( unitID, _pilot.key(), bPlayer ? kSRPGPlayerTeam : kSRPGEnemyTeam, cell );
-            if ( unitIndex.has_value() == false )
+            for ( const SRPGUnitPlacement& placement : team == kSRPGPlayerTeam ? _listPlayerPlacement : _listEnemyPlacement )
             {
+                if ( outField.addUnit( placement._unitID.key(), _pilot.key(), team, placement._cell ).has_value() )
+                    continue;
                 SW_LOG_ERROR_ID( "SRPG.UnitNotPlaced", "SRPG game mode: unit '%#' with pilot '%#' cannot stand at (%#, %#) - unknown id, outside the field, taken or impassable; the battle does not open",
-                                 unitID.c_str(), _pilot.c_str(), cell._x, cell._y );
+                                 placement._unitID.c_str(), _pilot.c_str(), placement._cell._x, placement._cell._y );
                 return false;
             }
         }

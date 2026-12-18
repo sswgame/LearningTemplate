@@ -1,6 +1,14 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "MechArenaGameModeComponent::_listAllySpawn": "MechArenaGameModeComponent::_listAllyPlacement — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "MechArenaGameModeComponent::_listEnemySpawn": "MechArenaGameModeComponent::_listEnemyPlacement — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "MetroidvaniaGameModeComponent::_listEnemyPosition": "MetroidvaniaGameModeComponent::_listEnemyPlacement — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "MetroidvaniaGameModeComponent::_listPickupPosition": "MetroidvaniaGameModeComponent::_listPickupPlacement — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "MetroidvaniaGameModeComponent::_listSitePosition": "MetroidvaniaGameModeComponent::_listSitePlacement — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "MetroidvaniaGameModeComponent::getPickupPositions": "MetroidvaniaGameModeComponent::getPickupPlacements — 종과 자리를 한 줄(…Placement 구조체)에 둔다(감사 G-17, 2026-12-19)",
+    "SRPGGameModeComponent::_listPlayerCell": "SRPGGameModeComponent::_listPlayerPlacement — 종과 칸을 한 줄(SRPGUnitPlacement)에 둔다(감사 SR-04, 2026-12-19)",
+    "SRPGGameModeComponent::_listEnemyCell": "SRPGGameModeComponent::_listEnemyPlacement — 종과 칸을 한 줄(SRPGUnitPlacement)에 둔다(감사 SR-04, 2026-12-19)",
     "SRPGBattlefield::computeDistance": "GridTopology::getManhattanDistance — 격자 맨해튼 거리는 GridTopology 정적 함수 하나다(감사 G-19, 2026-12-19)",
     "getGamePhase": "getPhase — 디렉터의 단계 getter 는 `FUNCTION( Watch )` 를 단 하나만 둔다(감사 G-10, 2026-12-19)",
     "EditorPreviewViewport::respawnPrefab": "EditorPreviewPrefabSlot::respawn — 미리보기 프리팹 칸이 경로 · 핸들 · 다시 놓을 차례를 함께 든다(2026-12-18)",
