@@ -19,7 +19,7 @@
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -127,27 +127,13 @@ namespace sw
                 return *found;
             }
 
-            /** @brief 이름의 오브젝트의 폰입니다. 없으면 실패를 적고 nullptr 입니다. */
-            static PawnComponent* findPawn( IAutomationStepContext& runner, const AutomationStep& step, const string& objectName )
-            {
-                GameObject*    pObject = findObject( runner, step, objectName );
-                PawnComponent* pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
-                if ( pObject != nullptr && pPawn == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormatTruncated( "object '%#' has no pawn", objectName );
-                    runner.recordFailure( step, text.view() );
-                }
-                return pPawn;
-            }
-
             /** @brief 탑승자 폰을 탈것 오브젝트의 빈 좌석(운전석 먼저)에 태운다. 탈 수 없으면 그 까닭(`TooFar` 등)을 실패로 적는다. */
             static bool runMountStep( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const MountStepParams params      = step.readValidatedProperties<MountStepParams>();
                 const string&         riderName   = params._rider;
                 const string&         vehicleName = params._vehicle;
-                PawnComponent*        pRider      = findPawn( runner, step, riderName );
+                PawnComponent*        pRider      = AutomationTarget::findComponentForStep<PawnComponent>( runner, step, riderName );
                 GameObject*           pVehicle    = pRider != nullptr ? findObject( runner, step, vehicleName ) : nullptr;
                 if ( pVehicle == nullptr )
                     return true;
@@ -179,7 +165,7 @@ namespace sw
             static bool runDismountStep( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const string   riderName = step.readValidatedProperties<DismountStepParams>()._rider;
-                PawnComponent* pRider    = findPawn( runner, step, riderName );
+                PawnComponent* pRider    = AutomationTarget::findComponentForStep<PawnComponent>( runner, step, riderName );
                 if ( pRider != nullptr && VehicleSeatComponent::dismount( *pRider, false ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> text;

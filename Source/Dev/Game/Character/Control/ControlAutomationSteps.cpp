@@ -18,7 +18,7 @@
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -72,18 +72,6 @@ namespace sw
     {
         struct ControlAutomationStepsInternal
         {
-            /** @brief 대상 고르기 규칙(`AutomationTarget` — `Name` · `Name[N]`)으로 찾은 오브젝트입니다. 없으면 실패를 적고 nullptr 입니다. */
-            static GameObject* findObject( IAutomationStepContext& runner, const AutomationStep& step, const string& objectName )
-            {
-                const expected<GameObject*> found = AutomationTarget::find( runner.findActiveObjectManager(), objectName );
-                if ( found.has_value() == false )
-                {
-                    runner.recordFailure( step, toString( found.error() ) );
-                    return nullptr;
-                }
-                return *found;
-            }
-
             static expected<void> validateIntentStep( const AutomationStep& step )
             {
                 const expected<ControlIntentStepParams> read = step.readProperties<ControlIntentStepParams>();
@@ -99,18 +87,10 @@ namespace sw
             /** @brief 폰을 기록 조종자로 `frames` 틱 동안 몰고 원래 조종자에게 돌려준다. 버튼은 첫 틱에 발동 + 내내 누름. */
             static bool runIntentStep( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const ControlIntentStepParams params  = step.readValidatedProperties<ControlIntentStepParams>();
-                GameObject*                   pObject = findObject( runner, step, params._pawn );
-                if ( pObject == nullptr )
-                    return true;
-                PawnComponent* pPawn = pObject->getComponent<PawnComponent>();
+                const ControlIntentStepParams params = step.readValidatedProperties<ControlIntentStepParams>();
+                PawnComponent*                pPawn  = AutomationTarget::findComponentForStep<PawnComponent>( runner, step, params._pawn );
                 if ( pPawn == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "object '%#' has no pawn", params._pawn );
-                    runner.recordFailure( step, message.view() );
                     return true;
-                }
                 ControlIntent intent{};
                 intent._move         = params._move;
                 intent._moveUp       = params._up;
@@ -144,7 +124,7 @@ namespace sw
                         listIntent[0].addTrigger( buttonIndex, intent._controlYaw, intent._controlPitch, ControlViewTick::makePresent() ); // 기록 조종자가 낼 때의 시각으로 바꾼다
                 }
 
-                IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pObject->getMutableManager(), params._pawn );
+                IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pPawn->getOwner()->getMutableManager(), params._pawn );
                 if ( pTrack == nullptr )
                     return false;
                 pTrack->play( *pPawn, listIntent, true );
@@ -154,35 +134,18 @@ namespace sw
             /** @brief 조종자 오브젝트가 폰을 쥐게 한다(`pawn` 이 없으면 놓게). */
             static bool runPossessStep( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const ControlPossessStepParams params  = step.readValidatedProperties<ControlPossessStepParams>();
-                GameObject*                    pObject = findObject( runner, step, params._controller );
-                if ( pObject == nullptr )
-                    return true;
-                ControllerComponent* pController = pObject->getComponent<ControllerComponent>();
+                const ControlPossessStepParams params      = step.readValidatedProperties<ControlPossessStepParams>();
+                ControllerComponent*           pController = AutomationTarget::findComponentForStep<ControllerComponent>( runner, step, params._controller );
                 if ( pController == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "object '%#' has no controller", params._controller );
-                    runner.recordFailure( step, message.view() );
                     return true;
-                }
                 if ( params._pawn.empty() )
                 {
                     pController->unpossess();
                     return true;
                 }
-                GameObject*    pPawnObject = findObject( runner, step, params._pawn );
-                PawnComponent* pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
+                PawnComponent* pPawn = AutomationTarget::findComponentForStep<PawnComponent>( runner, step, params._pawn );
                 if ( pPawn == nullptr )
-                {
-                    if ( pPawnObject != nullptr )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "object '%#' has no pawn", params._pawn );
-                        runner.recordFailure( step, message.view() );
-                    }
                     return true;
-                }
                 pController->possess( *pPawn );
                 return true;
             }

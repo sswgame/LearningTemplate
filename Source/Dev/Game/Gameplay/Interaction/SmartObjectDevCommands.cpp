@@ -38,17 +38,10 @@ namespace sw
                 const expected<GameObject*> claimant = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( claimant.has_value() == false )
                     return DevCommandFailure::make( toString( claimant.error() ) );
-                const expected<GameObject*> owner = AutomationTarget::findInActiveScene( listArgument[1] );
-                if ( owner.has_value() == false )
-                    return DevCommandFailure::make( toString( owner.error() ) );
-                SmartObjectComponent* pSmart = ( *owner )->getComponent<SmartObjectComponent>();
-                if ( pSmart == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "'%#' has no SmartObjectComponent", listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                return ClaimTarget{ *claimant, pSmart };
+                const expected<SmartObjectComponent*> smart = AutomationTarget::findComponentInActiveScene<SmartObjectComponent>( listArgument[1] );
+                if ( smart.has_value() == false )
+                    return DevCommandFailure::make( toString( smart.error() ) );
+                return ClaimTarget{ *claimant, *smart };
             }
 
             /** @brief `smartobject.claim <claimant> <object> <tag>` — 태그에 맞는 빈 슬롯을 차지합니다. */

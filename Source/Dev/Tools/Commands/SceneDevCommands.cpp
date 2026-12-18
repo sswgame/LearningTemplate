@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -42,17 +43,10 @@ namespace sw
                                                    StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
                 if ( bInvalidMoveArguments )
                     return DevCommandFailure::invalidArguments();
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                SceneComponent* pRootNode = ( *found )->getComponent<SceneComponent>();
-                if ( pRootNode == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "'%#' has no transform", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                return pRootNode;
+                const expected<SceneComponent*> rootNode = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[0] );
+                if ( rootNode.has_value() == false )
+                    return DevCommandFailure::make( toString( rootNode.error() ) );
+                return *rootNode;
             }
 
             static DevCommandResult runTeleport( const vector<string>& listArgument )

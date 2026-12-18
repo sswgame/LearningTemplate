@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -26,22 +27,6 @@ namespace sw
     {
         struct AppearanceCommandsInternal
         {
-            /** @brief 활성 씬에서 이름 @p objectName 의 외형 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
-            static expected<CharacterAppearanceComponent*, DevCommandFailure> findAppearance( const string& objectName )
-            {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                CharacterAppearanceComponent* pAppearance = ( *found )->getComponent<CharacterAppearanceComponent>();
-                if ( pAppearance == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' has no CharacterAppearanceComponent", objectName );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                return pAppearance;
-            }
-
             /** @brief 프리셋 길에서 아직 조립하지 않은 외형을 편집하려 할 때의 답입니다 — 담을 선택이 없다(`captureSelection`). */
             static constexpr const utf8* kNotDressedReply = "the appearance is not dressed yet - wait for Appearance.Idle before editing";
 
@@ -51,10 +36,10 @@ namespace sw
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
                     return unexpected<DevCommandFailure>( readPath.error() );
-                const AbsolutePath&                                              path       = *readPath;
-                const expected<CharacterAppearanceComponent*, DevCommandFailure> appearance = findAppearance( listArgument[0] );
+                const AbsolutePath&                           path       = *readPath;
+                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )
-                    return unexpected<DevCommandFailure>( appearance.error() );
+                    return DevCommandFailure::make( toString( appearance.error() ) );
                 CharacterAppearanceComponent* const pAppearance = *appearance;
                 const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
                 AppearanceSelection                 selection;
@@ -80,10 +65,10 @@ namespace sw
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
                     return unexpected<DevCommandFailure>( readPath.error() );
-                const AbsolutePath&                                              path       = *readPath;
-                const expected<CharacterAppearanceComponent*, DevCommandFailure> appearance = findAppearance( listArgument[0] );
+                const AbsolutePath&                           path       = *readPath;
+                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )
-                    return unexpected<DevCommandFailure>( appearance.error() );
+                    return DevCommandFailure::make( toString( appearance.error() ) );
                 CharacterAppearanceComponent* const pAppearance = *appearance;
                 const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
                 string                              code;
