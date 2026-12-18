@@ -73,7 +73,8 @@ namespace sw
         bool bKnown = true;
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( isFieldName( typeInfo, child.getName() ) )
+            // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
+            if ( child.isElement() == false || isFieldName( typeInfo, child.getName() ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;

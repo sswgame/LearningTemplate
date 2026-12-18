@@ -36,6 +36,17 @@ namespace sw
             static constexpr const utf8* kPatchingChain = "chain";
             static constexpr const utf8* kPatchingNone  = "none";
 
+            /** @brief @p node 아래에 원소가 하나라도 있으면 true 입니다. 글 내용 노드는 세지 않는다(이름 없는 `findChild` 는 글 노드도 준다). */
+            [[nodiscard]] static bool hasChildElement( const XMLNode& node )
+            {
+                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                {
+                    if ( child.isElement() )
+                        return true;
+                }
+                return false;
+            }
+
             /**
              * @brief 원소 @p node 의 속성을 `TParams` 로 읽고 자식 원소도 그 형식의 칸인지 봅니다. 모르는 속성 · 자식은 이름과 함께 오류를 남기고 `_bValid` 가 false 입니다.
              * @details 목록 파일은 쿠커 산출물이다. 쿠커가 칸을 더했는데 리더가 모르면 그 칸이 말없이 빠지므로, 다시 구우라는 오류로 멈춘다.
@@ -160,7 +171,7 @@ namespace sw
             for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
             {
                 // 씬의 `<Chunk>` 는 이름 글 하나다. 속성 · 자식이 붙으면 쿠커가 더한 칸을 이 리더가 모르는 것이다.
-                if ( chunk.getFirstAttribute().isValid() || chunk.findChild().isValid() )
+                if ( chunk.getFirstAttribute().isValid() || Internal::hasChildElement( chunk ) )
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.SceneChunkShape", "Pack chunk manifest %#: scene '%#' has a <%#> with attributes or child elements - it holds only a chunk name", sourceName,
                                      entry._sceneID, Internal::kChunkName );
