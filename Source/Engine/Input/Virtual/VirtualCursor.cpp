@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
+#include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
 {
@@ -32,16 +33,8 @@ namespace sw
 
     float2 VirtualCursor::computeVelocity( float2 stick ) const
     {
-        const float32 magnitude = MathUtil::sqrt( stick._x * stick._x + stick._y * stick._y );
-        if ( magnitude <= _settings._deadzone || magnitude <= 0.0f )
-            return float2{ 0.0f, 0.0f };
-
-        const float32 span = 1.0f - _settings._deadzone;
-        float32       norm = span > 0.0001f ? MathUtil::clamp( ( magnitude - _settings._deadzone ) / span, 0.0f, 1.0f ) : 1.0f;
-        if ( _settings._exponent > 0.0f && _settings._exponent != 1.0f )
-            norm = MathUtil::pow( norm, _settings._exponent );
-        const float32 pixelsPerSecond = norm * _settings._speed;
-        return float2{ ( stick._x / magnitude ) * pixelsPerSecond, -( stick._y / magnitude ) * pixelsPerSecond };
+        const float2 shaped = StickDeadzone::applyRadial( stick, _settings._deadzone, 1.0f, _settings._exponent );
+        return float2{ shaped._x * _settings._speed, -shaped._y * _settings._speed };
     }
 
     void VirtualCursor::emitFrame( const GamepadDevice* pPad, int2 mousePosition, const InputViewRect& view, float32 deltaSeconds, vector<RawInputEvent>& outListEvent )

@@ -346,7 +346,6 @@
     "Source/Engine/Input/InputSubsystem.cpp": {"float": 1, "integer": 6},
     "Source/Engine/Input/InputSubsystem.h": {"integer": 1},
     "Source/Engine/Input/Linux/LinuxGamepadBackend.cpp": {"minus-one": 1, "float": 3},
-    "Source/Engine/Input/Virtual/VirtualCursor.cpp": {"float": 1},
     "Source/Engine/Input/Windows/InputKeyTableWin32.cpp": {"hex": 1},
     "Source/Engine/Input/Windows/InputSubsystemWin32.cpp": {"minus-one": 1, "float": 2, "integer": 1, "hex": 15},
     "Source/Engine/Input/Windows/XInputGamepadBackend.cpp": {"float": 6},

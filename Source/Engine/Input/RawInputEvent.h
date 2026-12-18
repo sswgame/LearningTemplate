@@ -27,6 +27,33 @@ namespace sw
         inline constexpr uint8 Super = BitUtil::bit( 3 );
         /** @brief 아는 수정 키 비트 전부입니다. 이보다 큰 마스크는 모르는 비트를 가진 것입니다(파일에서 읽은 마스크의 범위 검사). */
         inline constexpr uint8 All = Ctrl | Shift | Alt | Super;
+
+        /** @brief 수정 키 하나의 비트 · 좌우 키 · 데이터 이름(`<bind modifier="Ctrl+Shift">`) · 화면 표기입니다. 판정 · 리매핑 파일 · 글리프가 이 표 하나를 본다. */
+        struct Info
+        {
+            uint8       _bit;
+            Key         _left;
+            Key         _right;
+            const utf8* _pName;
+            const utf8* _pGlyph;
+        };
+        inline constexpr Info kArrInfo[] = {
+            { Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
+            {Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
+            {  Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
+            {Super,   Key::LeftSuper,   Key::RightSuper, "Super",   "Win"},
+        };
+
+        /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
+        inline constexpr uint8 findBit( Key key )
+        {
+            for ( const Info& info : kArrInfo )
+            {
+                if ( key == info._left || key == info._right )
+                    return info._bit;
+            }
+            return None;
+        }
     } // namespace ModifierKey
 
     /** @brief 원시 입력 이벤트 종류입니다. */

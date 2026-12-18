@@ -337,6 +337,38 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct StickDeadzone
+     * @brief 스틱 · 가상 조이스틱 · 가상 커서가 함께 쓰는 데드존 곡선입니다(언리얼 Enhanced Input 의 Dead Zone 모디파이어와 같은 꼴).
+     */
+    struct StickDeadzone final
+    {
+        /** @brief 이보다 좁은 데드존 구간은 0 으로 나누지 않으려고 구간 없음(가득 참)으로 본다. */
+        static constexpr float32 kMinDeadRange = 0.0001f;
+
+        /** @brief 크기 @p magnitude(0 이상)를 [@p inner, @p outer] 구간에서 0 ~ 1 로 펴고 응답 지수 @p exponent 를 겁니다. 안쪽 데드존 이하면 0 입니다. */
+        static float32 shapeMagnitude( float32 magnitude, float32 inner, float32 outer, float32 exponent ) noexcept
+        {
+            if ( magnitude <= inner )
+                return 0.0f;
+            const float32 deadRange = outer - inner;
+            float32       norm      = deadRange > kMinDeadRange ? MathUtil::clamp( ( magnitude - inner ) / deadRange, 0.0f, 1.0f ) : 1.0f;
+            if ( exponent != 1.0f && exponent > 0.0f )
+                norm = MathUtil::pow( norm, exponent );
+            return norm;
+        }
+
+        /** @brief 원형 데드존입니다. 방향은 두고 크기만 `shapeMagnitude` 로 바꿉니다. */
+        static float2 applyRadial( float2 value, float32 inner, float32 outer, float32 exponent ) noexcept
+        {
+            const float32 magnitude = MathUtil::sqrt( value._x * value._x + value._y * value._y );
+            if ( magnitude <= inner || magnitude < MathUtil::kLooseEpsilon )
+                return float2{ 0.0f, 0.0f };
+            const float32 scale = shapeMagnitude( magnitude, inner, outer, exponent ) / magnitude;
+            return float2{ value._x * scale, value._y * scale };
+        }
+    };
+
+    /**
      * @struct VirtualJoystick
      * @brief 마우스 드래그나 터치 기반 가상 조이스틱(`BindingKind::VirtualJoystick2D`)의 2D 축 계산입니다. 앵커 중심점, 현재 위치, 반경, 데드존으로 정규화된 2D 벡터를 구합니다.
      * @details 반경 · 데드존은 바인딩(`<virtualJoystick>`)이 정한다. 여기에 기본값을 두면 바인딩이 적지 않은 값을 코드가 채운다.
@@ -349,26 +381,10 @@ namespace sw
         /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. */
         static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
         {
-            const float32 dx     = currentPosition._x - anchor._x;
-            const float32 dy     = currentPosition._y - anchor._y;
-            const float32 distSq = dx * dx + dy * dy;
-            const float32 dist   = MathUtil::sqrt( distSq );
-
-            if ( dist < MathUtil::kLooseEpsilon )
-                return float2{ 0.0f, 0.0f };
-
             const float32 effectiveRadius = radius > MathUtil::kLooseEpsilon ? radius : kFallbackRadius;
-            const float32 normalizedDist  = dist / effectiveRadius;
-            if ( normalizedDist <= deadzone )
-                return float2{ 0.0f, 0.0f };
-
-            const float32 maxRadius   = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
-            const float32 safeSpan    = ( maxRadius - deadzone ) > MathUtil::kLooseEpsilon ? ( maxRadius - deadzone ) : 1.0f;
-            const float32 clampedDist = MathUtil::clamp( ( normalizedDist - deadzone ) / safeSpan, 0.0f, 1.0f );
-
-            const float32 dirX = dx / dist;
-            const float32 dirY = dy / dist;
-            return float2{ dirX * clampedDist, dirY * clampedDist };
+            const float2  offset{ ( currentPosition._x - anchor._x ) / effectiveRadius, ( currentPosition._y - anchor._y ) / effectiveRadius };
+            const float32 maxRadius = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
+            return StickDeadzone::applyRadial( offset, deadzone, maxRadius, 1.0f );
         }
     };
 } // namespace sw

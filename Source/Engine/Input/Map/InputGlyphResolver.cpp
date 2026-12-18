@@ -42,33 +42,28 @@ namespace sw
                     const GamepadButton btn = static_cast<GamepadButton>( slot._controlIndex );
                     if ( btn != GamepadButton::Count )
                     {
-                        if ( device == InputGlyphStyle::GamepadPlayStation )
-                        {
-                            if ( btn == GamepadButton::A )
-                                return "X";
-                            if ( btn == GamepadButton::B )
-                                return "Circle";
-                            if ( btn == GamepadButton::X )
-                                return "Square";
-                            if ( btn == GamepadButton::Y )
-                                return "Triangle";
-                        }
-                        else if ( device == InputGlyphStyle::GamepadSwitch )
-                        {
-                            // 닌텐도 배치: Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
-                            if ( btn == GamepadButton::A )
-                                return "B";
-                            if ( btn == GamepadButton::B )
-                                return "A";
-                            if ( btn == GamepadButton::X )
-                                return "Y";
-                            if ( btn == GamepadButton::Y )
-                                return "X";
-                        }
+                        // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
+                        static constexpr const utf8* kArrPlayStationFace[] = { "X", "Circle", "Square", "Triangle" };
+                        static constexpr const utf8* kArrSwitchFace[]      = { "B", "A", "Y", "X" };
+                        const size_t                 faceIndex             = static_cast<size_t>( btn );
+                        const bool                   bFaceButton           = faceIndex < SW_COUNT_OF( kArrSwitchFace );
+                        if ( bFaceButton && device == InputGlyphStyle::GamepadPlayStation )
+                            return kArrPlayStationFace[faceIndex];
+                        if ( bFaceButton && device == InputGlyphStyle::GamepadSwitch )
+                            return kArrSwitchFace[faceIndex];
                         return getEnumName( btn );
                     }
                 }
                 return "?";
+            }
+
+            /** @brief 표기 한 줄(`[ … ]` 꼴 형식 글)을 만듭니다. */
+            template <typename... TArgs>
+            static string formatGlyph( const utf8* pFormat, const TArgs&... args )
+            {
+                StringBuilder<constant::buffer::kMax128> builder;
+                builder.appendFormat( pFormat, args... );
+                return string( builder.view() );
             }
 
             /** @brief 슬롯이 키보드나 마우스 장치인지 반환합니다. */
@@ -92,30 +87,22 @@ namespace sw
                         const string glyph = slotToGlyph( binding._arrSlot[0], device );
                         if ( glyph == "?" )
                             return {};
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# ]", glyph );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# ]", glyph );
                     }
                     case BindingKind::Axis1DComposite:
                     {
                         if ( isKeyboardOrMouseSlot( binding._arrSlot[0] ) == false )
                             return {};
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
                     }
                     case BindingKind::Vector2DComposite:
                     {
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %#%#%#%# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ),
-                                              slotToGlyph( binding._arrSlot[2], device ), slotToGlyph( binding._arrSlot[3], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %#%#%#%# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ), slotToGlyph( binding._arrSlot[2], device ),
+                                            slotToGlyph( binding._arrSlot[3], device ) );
                     }
                     case BindingKind::Chord:
                     {
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
                     }
                     case BindingKind::MouseDelta2D:
                     {
@@ -127,22 +114,17 @@ namespace sw
                     }
                     case BindingKind::VirtualJoystick2D:
                     {
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ Drag %# ]", slotToGlyph( binding._arrSlot[0], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ Drag %# ]", slotToGlyph( binding._arrSlot[0], device ) );
                     }
                     case BindingKind::Shortcut:
                     {
                         StringBuilder<constant::buffer::kMax128> builder;
                         builder.append( "[ " );
-                        if ( ( binding._modifierMask & ModifierKey::Ctrl ) != 0 )
-                            builder.append( "Ctrl + " );
-                        if ( ( binding._modifierMask & ModifierKey::Shift ) != 0 )
-                            builder.append( "Shift + " );
-                        if ( ( binding._modifierMask & ModifierKey::Alt ) != 0 )
-                            builder.append( "Alt + " );
-                        if ( ( binding._modifierMask & ModifierKey::Super ) != 0 )
-                            builder.append( "Win + " );
+                        for ( const ModifierKey::Info& info : ModifierKey::kArrInfo )
+                        {
+                            if ( ( binding._modifierMask & info._bit ) != 0 )
+                                builder.appendFormat( "%# + ", info._pGlyph );
+                        }
                         builder.appendFormat( "%# ]", slotToGlyph( binding._arrSlot[0], device ) );
                         return string( builder.view() );
                     }
@@ -173,9 +155,7 @@ namespace sw
                         const string glyph = slotToGlyph( binding._arrSlot[0], device );
                         if ( glyph == "?" )
                             return {};
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# ]", glyph );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# ]", glyph );
                     }
                     case BindingKind::GamepadStick2D:
                     {
@@ -183,9 +163,7 @@ namespace sw
                     }
                     case BindingKind::Chord:
                     {
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
                     }
                     case BindingKind::AnyKey:
                     {
@@ -195,9 +173,7 @@ namespace sw
                     {
                         if ( binding._arrSlot[0]._deviceKind != InputDeviceKind::Gamepad )
                             return {};
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.appendFormat( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
-                        return string( builder.view() );
+                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
                     }
                     case BindingKind::Vector2DComposite: // 키보드와 마우스 전용 종류라 게임패드 표기가 없다
                     case BindingKind::MouseDelta2D:
