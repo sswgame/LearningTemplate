@@ -636,7 +636,6 @@ namespace sw
         void runWorker( MemoryTag memoryTag )
         {
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadCrashStack::initializeCurrentThread();
             ThreadName::setCurrentThreadName( "IO" );
             while ( true )
             {

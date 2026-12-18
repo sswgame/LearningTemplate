@@ -19,6 +19,10 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+#elif defined( SW_PLATFORM_POSIX )
+    #include <signal.h>
+#else
+    #error "Unsupported platform"
 #endif
 
 SW_TEST_FILE_BEGIN( TestThread )
@@ -316,4 +320,32 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
 }
 
 #endif
+
+/**
+ * @brief 진입점이 크래시 스택을 깐다. 스레드 함수는 `ThreadCrashStack` 을 부르지 않는다.
+ * @details Windows 는 보장 영역(`SetThreadStackGuarantee` 에 0 을 넘기면 지금 값을 읽는다), POSIX 는 대체 시그널 스택이 켜졌는지 본다.
+ *          새 OS 스레드는 둘 다 꺼진 채 시작하므로 진입점이 깔지 않으면 진다.
+ */
+SW_TEST_CASE( ThreadTest, EntryPointPreparesTheCrashStack )
+{
+    atomic<bool> bPrepared{ false };
+    thread       worker{ ThreadTestAccess::getKey(), [&bPrepared]()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        ULONG      guaranteeBytes = 0;
+        const bool bRead          = SetThreadStackGuarantee( &guaranteeBytes ) != FALSE;
+        bPrepared.store( bRead && guaranteeBytes >= 64 * 1024 );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        stack_t    current{};
+        const bool bRead = sigaltstack( nullptr, &current ) == 0;
+        bPrepared.store( bRead && ( current.ss_flags & SS_DISABLE ) == 0 );
+#elif defined( SW_PLATFORM_WEB )
+        bPrepared.store( true ); // 시그널이 없어 깔 것이 없다
+#else
+    #error "Unsupported platform"
+#endif
+    } };
+    worker.join();
+    SW_EXPECT_TRUE( bPrepared.load() );
+}
 SW_TEST_FILE_END()

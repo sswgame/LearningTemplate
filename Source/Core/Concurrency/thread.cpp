@@ -15,6 +15,8 @@
     #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     #include <sched.h>
+    #include <signal.h>
+    #include <sys/mman.h>
     #include <sys/resource.h>
 #else
     #error "Unsupported platform"
@@ -31,6 +33,47 @@ namespace sw
             static constexpr size_t kPebLoaderLockOffset = 0x110;
             /** @brief TEB 안 `ProcessEnvironmentBlock` 의 위치입니다(64비트). */
             static constexpr uint32 kTebProcessEnvironmentBlockOffset = 0x60;
+            /**
+             * @brief 넘친 뒤 핸들러가 쓸 스택 영역입니다(`SetThreadStackGuarantee`).
+             * @details 미니덤프 · 심볼 변환 · 8 KB 문자열 버퍼가 차례로 들어가는 크기입니다. 실측으로 64 KB 에서 덤프가 온전합니다.
+             */
+            static constexpr ULONG kStackGuaranteeBytes = 64 * 1024;
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+            /**
+             * @brief 대체 시그널 스택의 크기입니다.
+             * @details 스택 오버플로로 생긴 SIGSEGV 는 바닥난 스택 위에서 핸들러를 돌릴 수 없어 SA_ONSTACK 으로 이 스택에서 돌린다. 최신 glibc 의
+             *          SIGSTKSZ 는 sysconf() 를 불러 상수가 아니라 넉넉한 고정 크기를 쓴다. 리포트 경로가 스택에 올리는 것은 StringBuilder<8192> 와
+             *          DeepCallStack(64 프레임) 정도이고 나머지는 힙이다.
+             */
+            static constexpr size_t kSignalStackSize = 128 * 1024;
+            /** @brief 익명 `mmap` 이 받는 파일 기술자 자리입니다(파일 없음). */
+            static constexpr int32 kAnonymousMappingFile = -1;
+
+            /**
+             * @brief 이 스레드의 대체 시그널 스택입니다. 스레드가 끝날 때 스택을 끄고 돌려준다.
+             * @details Memory(층 2) 아래라 `MemoryBlock` 대신 `mmap` 으로 받는다.
+             */
+            struct SignalStackHolder
+            {
+                void* _pStack{ nullptr };
+
+                ~SignalStackHolder() { release(); }
+
+                void release()
+                {
+                    if ( _pStack == nullptr )
+                        return;
+                    stack_t disableStack{};
+                    disableStack.ss_flags = SS_DISABLE;
+                    sigaltstack( &disableStack, nullptr );
+                    munmap( _pStack, kSignalStackSize );
+                    _pStack = nullptr;
+                }
+            };
+#elif defined( SW_PLATFORM_WEB )
+            // 웹은 크래시 스택을 깔 것이 없다(`ThreadCrashStack::initializeCurrentThread`)
+#else
+    #error "Unsupported platform"
 #endif
 
             /** @brief 이 스레드가 로더 락을 쥐고 있으면(DllMain · DLL 언로드 중의 정적 소멸자) true 입니다. 리눅스는 늘 false 입니다. */
@@ -68,6 +111,10 @@ namespace sw
             static void notifyReleased( void* /*pKey*/ ) {}
 #endif
         };
+
+#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        thread_local ThreadInternal::SignalStackHolder t_signalStack{}; // `sigaltstack` 은 스레드마다다
+#endif
     } // namespace
 } // namespace sw
 
@@ -123,8 +170,52 @@ namespace sw
         // 웹(wasm)은 비정규 수 모드가 IEEE 그대로로 고정이다.
     }
 
+    void ThreadCrashStack::initializeCurrentThread()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        ULONG guaranteeBytes = ThreadInternal::kStackGuaranteeBytes;
+        SetThreadStackGuarantee( &guaranteeBytes );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        if ( t_signalStack._pStack != nullptr )
+            return;
+        void* const pStack = mmap( nullptr, ThreadInternal::kSignalStackSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, ThreadInternal::kAnonymousMappingFile, 0 );
+        if ( pStack == MAP_FAILED )
+        {
+            SW_LOW_LEVEL_WARNING_ID( "PosixCrashHandler.SigaltstackFailedStackOverflow", "mmap failed - a stack overflow on this thread will not be reported" );
+            return;
+        }
+        stack_t signalStack{};
+        signalStack.ss_sp    = pStack;
+        signalStack.ss_size  = ThreadInternal::kSignalStackSize;
+        signalStack.ss_flags = 0;
+        if ( sigaltstack( &signalStack, nullptr ) != 0 )
+        {
+            munmap( pStack, ThreadInternal::kSignalStackSize );
+            SW_LOW_LEVEL_WARNING_ID( "PosixCrashHandler.SigaltstackFailedStackOverflow", "sigaltstack failed - a stack overflow on this thread will not be reported" );
+            return;
+        }
+        t_signalStack._pStack = pStack;
+#elif defined( SW_PLATFORM_WEB )
+        // 웹(wasm32)은 시그널이 없어 깔 것이 없다. 스택 오버플로는 wasm 트랩(JS 예외)이다.
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    void ThreadCrashStack::releaseCurrentThread()
+    {
+#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        t_signalStack.release();
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_WEB )
+        // Windows 의 보장 영역은 스레드와 함께 사라지고, 웹은 깐 것이 없다
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
     void thread::notifyStarted()
     {
+        ThreadCrashStack::initializeCurrentThread();
         ThreadUtil::setSimulationFloatingPointMode();
         ThreadInternal::notifyAcquired( ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
     }

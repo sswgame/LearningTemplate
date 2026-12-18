@@ -131,8 +131,6 @@ namespace sw
     {
         // 이 스레드의 할당은 감시를 시작한 쪽의 용도로 센다.
         const ScopedMemoryTag threadMemoryTag{ memoryTag };
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
         // 64 KB 를 넘기면 네트워크 폴더에서 ERROR_INVALID_PARAMETER 로 실패한다(ReadDirectoryChangesW 문서). 넘쳐도 감시 창구가 스냅숏과 디스크를 견줘 되찾으므로 키우지 않는다.
         constexpr DWORD bufferSize = 64 * 1024;
         vector<uint8>   buffer( bufferSize );

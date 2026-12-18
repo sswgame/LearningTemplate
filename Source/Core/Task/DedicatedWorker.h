@@ -108,7 +108,6 @@ namespace sw
     private:
         void run()
         {
-            ThreadCrashStack::initializeCurrentThread();
             ThreadName::setCurrentThreadName( _pThreadName );
             for ( ;; )
             {

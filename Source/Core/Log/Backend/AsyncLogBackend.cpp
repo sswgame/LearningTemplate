@@ -395,8 +395,6 @@ namespace sw
     void AsyncLogBackend::workerLoop()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
         ThreadName::setCurrentThreadName( "Logger" );
         // 파일 출력은 Warning 이하를 stdio 버퍼에 둔다(줄마다 fflush 하면 느리다). 버퍼가 찰 때까지 디스크에 닿지 않으면, 로그 크기로 자식이 일하는지 보는 감시
         // (`AutomationPerBackend`)가 드문드문 줄을 내며 일하는 자식(긴 셰이더 컴파일의 진행 줄)을 멈춘 것으로 보고 죽였다. 쉬는 동안 쓴 것이 있으면 간격마다 내보낸다

@@ -409,8 +409,6 @@ namespace sw
     void RenderThread::threadMain()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명 참고).
-        ThreadCrashStack::initializeCurrentThread();
         ThreadName::setCurrentThreadName( "RenderThread" );
         _bContextBound = false;
         _packetThread.attachToCurrentThread(); // 이 스레드가 패킷을 실행한다 — 다른 스레드가 패킷 실행 역할로 들어오면 Debug 가 단언한다

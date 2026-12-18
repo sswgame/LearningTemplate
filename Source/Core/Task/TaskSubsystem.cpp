@@ -1660,8 +1660,6 @@ namespace sw
 
     void TaskSubsystem::workerLoop( uint32 workerID )
     {
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
         t_currentWorkerIndex = static_cast<int32>( workerID );
         {
             // 디버거 · 프로파일러(Tracy)가 같은 이름을 본다. 번호는 워커 슬롯 번호다.

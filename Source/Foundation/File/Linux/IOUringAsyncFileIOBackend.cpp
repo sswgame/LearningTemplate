@@ -220,7 +220,6 @@ namespace sw
         void run( MemoryTag memoryTag )
         {
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadCrashStack::initializeCurrentThread();
             ThreadName::setCurrentThreadName( "IO.Uring" );
             if ( armWakeRead() == false )
             {

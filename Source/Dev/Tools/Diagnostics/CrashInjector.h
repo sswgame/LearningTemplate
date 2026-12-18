@@ -20,7 +20,7 @@ namespace sw
         None = 0,
         AccessViolation,     ///< 널 포인터 쓰기
         StackOverflow,       ///< 이 스레드에서 끝없는 재귀
-        WorkerStackOverflow, ///< 새 스레드에서 끝없는 재귀(스레드별 준비 `ThreadCrashStack::initializeCurrentThread` 를 태운다)
+        WorkerStackOverflow, ///< 새 `sw::thread` 에서 끝없는 재귀(진입점이 까는 스레드별 준비 `ThreadCrashStack::initializeCurrentThread` 를 태운다)
         Abort,               ///< std::abort() — 엔진의 "로그 + abort" 치명 경로
         PureVirtualCall,     ///< 생성 중인 객체의 순수 가상 함수 호출
         StderrHeld,          ///< 다른 스레드가 stderr 를 쥔 채 놓지 않는 동안 접근 위반 — 보고가 끝날 수 없다(시한이 끝내야 한다)
