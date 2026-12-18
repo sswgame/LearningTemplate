@@ -554,6 +554,8 @@ namespace sw::editor
          * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
          */
         static bool packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue );
+        /** @brief 표본 @p color 의 채널 @p channel(`kTextureChannelRange`: 0 R · 1 G · 2 B · 3 A · 그 밖은 밝기) 값입니다. CPU 변형과 GPU 격자가 같은 규칙을 쓴다. */
+        static float32 pickTextureChannel( const float4& color, int32 channel );
         /** @brief 성분 번호(0 · 1 · 2)로 값을 읽습니다. */
         static float32 getComponent( const float3& value, uint32 axisIndex );
         /** @brief 성분 번호로 값을 씁니다. */

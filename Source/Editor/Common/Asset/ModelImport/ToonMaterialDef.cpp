@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -58,12 +59,6 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#%#", source, XMLFields::getFieldAttributeName( &params, *TParams::StaticType(), pField ), suffix );
                 appendIgnored( pOutListIgnored, keyBuilder.view() );
-            }
-
-            static float4 convertColorToLinear( const float4& gamma )
-            {
-                return float4{ ToonMaterialDef::convertGammaToLinear( gamma._x ), ToonMaterialDef::convertGammaToLinear( gamma._y ),
-                               ToonMaterialDef::convertGammaToLinear( gamma._z ), gamma._w };
             }
 
             /**
@@ -263,11 +258,11 @@ namespace sw::editor
                 const Vrm0MtoonFloatParams&   floats   = properties._float;
                 const Vrm0MtoonVectorParams&  vectors  = properties._vector;
                 const Vrm0MtoonTextureParams& textures = properties._texture;
-                inoutDesc._baseColor                   = convertColorToLinear( vectors._color );
-                inoutDesc._shadeColor                  = convertColorToLinear( vectors._shadeColor );
-                inoutDesc._emissiveColor               = convertColorToLinear( vectors._emissionColor );
-                inoutDesc._rimColor                    = convertColorToLinear( vectors._rimColor );
-                inoutDesc._outlineColor                = convertColorToLinear( vectors._outlineColor );
+                inoutDesc._baseColor                   = Color::decodeSRGB( vectors._color );
+                inoutDesc._shadeColor                  = Color::decodeSRGB( vectors._shadeColor );
+                inoutDesc._emissiveColor               = Color::decodeSRGB( vectors._emissionColor );
+                inoutDesc._rimColor                    = Color::decodeSRGB( vectors._rimColor );
+                inoutDesc._outlineColor                = Color::decodeSRGB( vectors._outlineColor );
                 inoutDesc._baseColorTexture            = toTexture( textures._mainTexture );
                 inoutDesc._shadeTexture                = toTexture( textures._shadeTexture );
                 inoutDesc._emissiveTexture             = toTexture( textures._emissionMap );
@@ -315,14 +310,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    float32 ToonMaterialDef::convertGammaToLinear( float32 value )
-    {
-        // sRGB 전달 함수(IEC 61966-2-1)의 역함수다. 유니티가 감마 색을 선형으로 바꾸는 식과 같다.
-        if ( value <= 0.04045f )
-            return value / 12.92f;
-        return MathUtil::pow( ( value + 0.055f ) / 1.055f, 2.4f );
-    }
-
     expected<ToonMaterialDef> ToonMaterialDef::readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutListIgnored )
     {
         using Internal = VrmMaterialImporterInternal;

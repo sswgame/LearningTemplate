@@ -163,58 +163,9 @@ namespace sw
 
 namespace sw
 {
-    /** @brief half 두 개(x, y)입니다. 저장 전용 — 계산은 `toFloat2` 로 풀어서 합니다. */
-    struct half2 final
-    {
-        half _x{};
-        half _y{};
-
-        [[nodiscard]] static constexpr half2 fromFloat2( const float2& value ) noexcept { return half2{ half::fromFloat( value._x ), half::fromFloat( value._y ) }; }
-        [[nodiscard]] constexpr float2       toFloat2() const noexcept { return float2{ _x.toFloat(), _y.toFloat() }; }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief half 세 개(x, y, z)입니다. 6 바이트라 배열 원소 사이에 패딩이 없습니다(정렬은 2). 저장 전용입니다. */
-    struct half3 final
-    {
-        half _x{};
-        half _y{};
-        half _z{};
-
-        [[nodiscard]] static constexpr half3 fromFloat3( const float3& value ) noexcept
-        {
-            return half3{ half::fromFloat( value._x ), half::fromFloat( value._y ), half::fromFloat( value._z ) };
-        }
-        [[nodiscard]] constexpr float3 toFloat3() const noexcept { return float3{ _x.toFloat(), _y.toFloat(), _z.toFloat() }; }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief half 네 개(x, y, z, w)입니다. 저장 전용입니다. */
-    struct half4 final
-    {
-        half _x{};
-        half _y{};
-        half _z{};
-        half _w{};
-
-        [[nodiscard]] static constexpr half4 fromFloat4( const float4& value ) noexcept
-        {
-            return half4{ half::fromFloat( value._x ), half::fromFloat( value._y ), half::fromFloat( value._z ), half::fromFloat( value._w ) };
-        }
-        [[nodiscard]] constexpr float4 toFloat4() const noexcept { return float4{ _x.toFloat(), _y.toFloat(), _z.toFloat(), _w.toFloat() }; }
-    };
-
-    // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(패딩 없음, 비트 복사 가능).
+    // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(패딩 없음, 비트 복사 가능). 묶음(half2 · half3 · half4)은 `NormalizedVector` 뒤에 있다.
     static_assert( sizeof( half ) == 2 && alignof( half ) == 2, "half 는 2 바이트다" );
-    static_assert( sizeof( half2 ) == 4 && alignof( half2 ) == 2, "half2 는 4 바이트다" );
-    static_assert( sizeof( half3 ) == 6 && alignof( half3 ) == 2, "half3 는 6 바이트다" );
-    static_assert( sizeof( half4 ) == 8 && alignof( half4 ) == 2, "half4 는 8 바이트다" );
     static_assert( std::is_trivially_copyable_v<half> && std::is_standard_layout_v<half>, "half 는 비트 복사가 가능해야 한다" );
-    static_assert( std::is_trivially_copyable_v<half4> && std::is_standard_layout_v<half4>, "half4 는 비트 복사가 가능해야 한다" );
 } // namespace sw
 
 namespace sw
@@ -333,7 +284,8 @@ namespace sw
 {
     /**
      * @struct NormalizedVector
-     * @brief 같은 정규화 정수 @p kCount 개의 묶음입니다(`unorm8x4` 등). 성분 순서는 x, y, z, w(색이면 r, g, b, a)이고 메모리에 그 순서로 놓입니다.
+     * @brief 같은 저장 스칼라(정규화 정수 · `half`) @p kCount 개의 묶음입니다(`unorm8x4` · `half4` 등). 성분 순서는 x, y, z, w(색이면 r, g, b, a)이고 메모리에 그 순서로 놓입니다.
+     * @details 저장 전용이다. 계산은 `toFloat2` · `toFloat3` · `toFloat4` 로 풀어서 한다. 스칼라는 `fromFloat` · `toFloat` 를 갖는다.
      */
     template <typename TScalar, uint32 kCount>
     struct NormalizedVector final
@@ -368,6 +320,13 @@ namespace sw
             const float32 arrValue[2]{ value._x, value._y };
             return fromFloats( arrValue );
         }
+        /** @brief `float3` 에서 만듭니다(세 개짜리 묶음만). */
+        [[nodiscard]] static constexpr NormalizedVector fromFloat3( const float3& value ) noexcept
+        {
+            static_assert( kCount == 3, "fromFloat3 는 세 개짜리 묶음의 것이다" );
+            const float32 arrValue[3]{ value._x, value._y, value._z };
+            return fromFloats( arrValue );
+        }
         /** @brief `float4`(x, y, z, w)에서 만듭니다(네 개짜리 묶음만). */
         [[nodiscard]] static constexpr NormalizedVector fromFloat4( const float4& value ) noexcept
         {
@@ -380,6 +339,12 @@ namespace sw
         {
             static_assert( kCount == 2, "toFloat2 는 두 개짜리 묶음의 것이다" );
             return float2{ _arrValue[0].toFloat(), _arrValue[1].toFloat() };
+        }
+        /** @brief `float3` 으로 풉니다(세 개짜리 묶음만). */
+        [[nodiscard]] constexpr float3 toFloat3() const noexcept
+        {
+            static_assert( kCount == 3, "toFloat3 는 세 개짜리 묶음의 것이다" );
+            return float3{ _arrValue[0].toFloat(), _arrValue[1].toFloat(), _arrValue[2].toFloat() };
         }
         /** @brief `float4` 로 풉니다(네 개짜리 묶음만). */
         [[nodiscard]] constexpr float4 toFloat4() const noexcept
@@ -399,6 +364,14 @@ namespace sw
     using unorm16x2 = NormalizedVector<unorm16, 2>;
     using snorm16x2 = NormalizedVector<snorm16, 2>;
     using snorm16x4 = NormalizedVector<snorm16, 4>;
+
+    using half2 = NormalizedVector<half, 2>;
+    using half3 = NormalizedVector<half, 3>; ///< 6 바이트라 배열 원소 사이에 패딩이 없다(정렬 2)
+    using half4 = NormalizedVector<half, 4>;
+    static_assert( sizeof( half2 ) == 4 && alignof( half2 ) == 2, "half2 는 4 바이트다" );
+    static_assert( sizeof( half3 ) == 6 && alignof( half3 ) == 2, "half3 는 6 바이트다" );
+    static_assert( sizeof( half4 ) == 8 && alignof( half4 ) == 2, "half4 는 8 바이트다" );
+    static_assert( std::is_trivially_copyable_v<half4> && std::is_standard_layout_v<half4>, "half4 는 비트 복사가 가능해야 한다" );
 
     // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(패딩 없음, 비트 복사 가능).
     static_assert( sizeof( unorm8 ) == 1 && alignof( unorm8 ) == 1, "unorm8 은 1 바이트다" );
@@ -807,7 +780,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 정규화 정수 묶음(`unorm8x4` · `snorm16x2` …)입니다. 성분은 메모리 순서이고 범위는 성분 하나의 범위입니다. */
+    /** @brief 저장 스칼라 묶음(`unorm8x4` · `snorm16x2` · `half4` …)입니다. 성분은 메모리 순서이고 범위는 성분 하나의 범위입니다. */
     template <typename TScalar, uint32 kCount>
     struct PackedValueTraits<NormalizedVector<TScalar, kCount>>
     {
@@ -837,73 +810,6 @@ namespace sw
                 result._arrValue[index] = TScalar::fromFloat( floats._arrValue[index] );
             }
             return result;
-        }
-    };
-
-    template <>
-    struct PackedValueTraits<half2>
-    {
-        static constexpr uint32  kComponentCount = 2;
-        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
-        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
-        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
-
-        [[nodiscard]] static constexpr PackedFloats toFloats( const half2& value ) noexcept
-        {
-            PackedFloats result{};
-            result._arrValue[0] = value._x.toFloat();
-            result._arrValue[1] = value._y.toFloat();
-            return result;
-        }
-        [[nodiscard]] static constexpr half2 fromFloats( const PackedFloats& floats ) noexcept
-        {
-            return half2{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ) };
-        }
-    };
-
-    template <>
-    struct PackedValueTraits<half3>
-    {
-        static constexpr uint32  kComponentCount = 3;
-        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
-        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
-        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
-
-        [[nodiscard]] static constexpr PackedFloats toFloats( const half3& value ) noexcept
-        {
-            PackedFloats result{};
-            result._arrValue[0] = value._x.toFloat();
-            result._arrValue[1] = value._y.toFloat();
-            result._arrValue[2] = value._z.toFloat();
-            return result;
-        }
-        [[nodiscard]] static constexpr half3 fromFloats( const PackedFloats& floats ) noexcept
-        {
-            return half3{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ), half::fromFloat( floats._arrValue[2] ) };
-        }
-    };
-
-    template <>
-    struct PackedValueTraits<half4>
-    {
-        static constexpr uint32  kComponentCount = 4;
-        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
-        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
-        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
-
-        [[nodiscard]] static constexpr PackedFloats toFloats( const half4& value ) noexcept
-        {
-            PackedFloats result{};
-            result._arrValue[0] = value._x.toFloat();
-            result._arrValue[1] = value._y.toFloat();
-            result._arrValue[2] = value._z.toFloat();
-            result._arrValue[3] = value._w.toFloat();
-            return result;
-        }
-        [[nodiscard]] static constexpr half4 fromFloats( const PackedFloats& floats ) noexcept
-        {
-            return half4{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ), half::fromFloat( floats._arrValue[2] ),
-                          half::fromFloat( floats._arrValue[3] ) };
         }
     };
 

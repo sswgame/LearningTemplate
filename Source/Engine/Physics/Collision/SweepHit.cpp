@@ -4,15 +4,14 @@
 
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Ray.h"
 
 namespace sw
 {
     namespace
     {
         /**
-         * @brief 축 하나의 슬랩으로 [tNear, tFar] 구간을 좁힙니다. 이 축에서 이미 빗나갔으면 false 를 반환합니다.
-         * @details 슬랩 검사는 축마다 똑같아서 함수 둘과 세 축이 이 함수 하나를 쓴다. 축마다 따로 적으면 한 축의 부호나 첨자 실수가 보이지 않고,
-         *          증상은 "특정 방향에서만 안 맞는다"라서 가장 찾기 어렵다.
+         * @brief 축 하나의 슬랩으로 [tNear, tFar] 구간을 좁히고(`Ray::clipSlab`), 진입 시각을 늦춘 축이면 그 면의 법선을 고릅니다. 빗나갔거나 구간이 모두 지났으면 false 입니다.
          * @param origin 이동 시작점의 이 축 좌표입니다.
          * @param delta 이 축의 변위입니다.
          * @param slabMin 슬랩(확장된 대상 상자)의 이 축 최솟값입니다.
@@ -24,27 +23,13 @@ namespace sw
                        const float3& negativeNormal, const float3& positiveNormal,
                        float32& inoutNear, float32& inoutFar, float3& inoutNearNormal )
         {
-            // 이 축으로 움직이지 않으면 시작 좌표가 슬랩 안에 있는지만 본다. 나누면 무한대가 된다.
-            if ( MathUtil::abs( delta ) < MathUtil::kEpsilon )
-                return slabMin <= origin && origin <= slabMax;
-
-            const float32 invDelta = 1.0f / delta;
-            float32       tEnter   = ( slabMin - origin ) * invDelta;
-            float32       tExit    = ( slabMax - origin ) * invDelta;
-
-            // 음의 방향으로 가면 두 면의 순서가 뒤집힌다. 법선도 같이 뒤집는다.
-            const bool bReversed = tEnter > tExit;
-            if ( bReversed )
-                std::swap( tEnter, tExit );
-
-            if ( tEnter > inoutNear )
-            {
-                inoutNear       = tEnter;
-                inoutNearNormal = bReversed ? positiveNormal : negativeNormal;
-            }
-            inoutFar = MathUtil::min( inoutFar, tExit );
-
-            return inoutNear <= inoutFar && inoutFar >= 0.0f;
+            const float32 nearBefore      = inoutNear;
+            bool          bEnteredMaxFace = false;
+            if ( Ray::clipSlab( origin, delta, slabMin, slabMax, inoutNear, inoutFar, bEnteredMaxFace ) == false )
+                return false;
+            if ( inoutNear > nearBefore ) // 이 축이 진입 시각을 늦췄으면 들어온 면이 이 축의 면이다
+                inoutNearNormal = bEnteredMaxFace ? positiveNormal : negativeNormal;
+            return inoutFar >= 0.0f;
         }
 
         /** @brief 세 축을 모두 잘라 진입 시각과 그 면의 법선을 구합니다. 빗나가면 false 입니다. */

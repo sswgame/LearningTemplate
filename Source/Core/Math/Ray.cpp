@@ -2,6 +2,7 @@
 
 #include "Core/Math/Ray.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -100,37 +101,38 @@ namespace sw
 
     bool Ray::intersectAABB( const Ray& ray, const float3& boxMin, const float3& boxMax, float32 maxDistance, float32& outDistance )
     {
-        const float32 arrOrigin[3]    = { ray._origin._x, ray._origin._y, ray._origin._z };
-        const float32 arrDirection[3] = { ray._direction._x, ray._direction._y, ray._direction._z };
-        const float32 arrMin[3]       = { boxMin._x, boxMin._y, boxMin._z };
-        const float32 arrMax[3]       = { boxMax._x, boxMax._y, boxMax._z };
-        float32       nearDistance    = 0.0f;
-        float32       farDistance     = maxDistance;
-        for ( int32 axisIndex = 0; axisIndex < 3; ++axisIndex )
+        float32    nearDistance = 0.0f;
+        float32    farDistance  = maxDistance;
+        const bool bHit         = clipSlab( ray._origin._x, ray._direction._x, boxMin._x, boxMax._x, nearDistance, farDistance ) &&
+                          clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
+                          clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
+        if ( bHit )
+            outDistance = nearDistance;
+        return bHit;
+    }
+
+    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outEnteredMaxFace )
+    {
+        outEnteredMaxFace = false;
+        if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
+            return slabMin <= origin && origin <= slabMax; // 나누면 무한대가 된다
+        const float32 inverse  = 1.0f / direction;
+        float32       entering = ( slabMin - origin ) * inverse;
+        float32       leaving  = ( slabMax - origin ) * inverse;
+        if ( entering > leaving )
         {
-            if ( MathUtil::abs( arrDirection[axisIndex] ) < 1.0e-8f )
-            {
-                // 이 축과 나란하다 — 슬랩 밖이면 만나지 않는다.
-                if ( arrOrigin[axisIndex] < arrMin[axisIndex] || arrOrigin[axisIndex] > arrMax[axisIndex] )
-                    return false;
-                continue;
-            }
-            const float32 inverse  = 1.0f / arrDirection[axisIndex];
-            float32       entering = ( arrMin[axisIndex] - arrOrigin[axisIndex] ) * inverse;
-            float32       leaving  = ( arrMax[axisIndex] - arrOrigin[axisIndex] ) * inverse;
-            if ( entering > leaving )
-            {
-                const float32 swapped = entering;
-                entering              = leaving;
-                leaving               = swapped;
-            }
-            nearDistance = MathUtil::max( nearDistance, entering );
-            farDistance  = MathUtil::min( farDistance, leaving );
-            if ( nearDistance > farDistance )
-                return false;
+            std::swap( entering, leaving );
+            outEnteredMaxFace = true;
         }
-        outDistance = nearDistance;
-        return true;
+        inoutNear = MathUtil::max( inoutNear, entering );
+        inoutFar  = MathUtil::min( inoutFar, leaving );
+        return inoutNear <= inoutFar;
+    }
+
+    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar )
+    {
+        bool bEnteredMaxFace = false;
+        return clipSlab( origin, direction, slabMin, slabMax, inoutNear, inoutFar, bEnteredMaxFace );
     }
 
     bool Ray::intersectTriangle( const Ray& ray, const float3& a, const float3& b, const float3& c, float32 maxDistance, RayTriangleHit& outHit )

@@ -41,9 +41,9 @@ namespace sw
         static GPUSpriteInstanceData make( const float4& uvRect, const float4& tint )
         {
             GPUSpriteInstanceData data{};
-            data._uvStart = makeUnorm16x2( uvRect._x, uvRect._y );
-            data._uvEnd   = makeUnorm16x2( uvRect._x + uvRect._z, uvRect._y + uvRect._w );
-            data._tint    = makeRGBA8( tint );
+            data._uvStart = PackUtil::packUnorm16x2( float2{ uvRect._x, uvRect._y } ); // HLSL `InstanceData::unpackUnorm16x2` 의 역
+            data._uvEnd   = PackUtil::packUnorm16x2( float2{ uvRect._x + uvRect._z, uvRect._y + uvRect._w } );
+            data._tint    = PackUtil::packUnorm8x4( tint );
             return data;
         }
 
@@ -55,40 +55,16 @@ namespace sw
             return data;
         }
 
-        /** @brief 실수 둘을 [0, 1] 로 제한해 unorm16 둘로 담습니다(x 가 하위 16비트). HLSL `InstanceData::unpackUnorm16x2` 의 역입니다. */
-        static uint32 makeUnorm16x2( float32 x, float32 y )
-        {
-            const uint32 low  = static_cast<uint32>( unorm16::fromFloat( x ).getRaw() );
-            const uint32 high = static_cast<uint32>( unorm16::fromFloat( y ).getRaw() );
-            return low | ( high << 16 );
-        }
-
-        /** @brief 색을 [0, 1] 로 제한해 RGBA8 로 담습니다(r 이 하위 바이트). */
-        static uint32 makeRGBA8( const float4& color )
-        {
-            const uint32 red   = static_cast<uint32>( unorm8::fromFloat( color._x ).getRaw() );
-            const uint32 green = static_cast<uint32>( unorm8::fromFloat( color._y ).getRaw() );
-            const uint32 blue  = static_cast<uint32>( unorm8::fromFloat( color._z ).getRaw() );
-            const uint32 alpha = static_cast<uint32>( unorm8::fromFloat( color._w ).getRaw() );
-            return red | ( green << 8 ) | ( blue << 16 ) | ( alpha << 24 );
-        }
-
         /** @brief 담긴 UV 사각형 (u, v, 폭, 높이) 입니다. 셰이더 `InstanceData::computeUvRect` 와 같은 값입니다(양자화 뒤). */
         float4 getUVRect() const
         {
-            const float32 startU = unorm16::fromRaw( static_cast<uint16>( _uvStart & 0xFFFFu ) ).toFloat();
-            const float32 startV = unorm16::fromRaw( static_cast<uint16>( _uvStart >> 16 ) ).toFloat();
-            const float32 endU   = unorm16::fromRaw( static_cast<uint16>( _uvEnd & 0xFFFFu ) ).toFloat();
-            const float32 endV   = unorm16::fromRaw( static_cast<uint16>( _uvEnd >> 16 ) ).toFloat();
-            return float4{ startU, startV, endU - startU, endV - startV };
+            const float2 start = PackUtil::unpackUnorm16x2( _uvStart );
+            const float2 end   = PackUtil::unpackUnorm16x2( _uvEnd );
+            return float4{ start._x, start._y, end._x - start._x, end._y - start._y };
         }
 
         /** @brief 담긴 색입니다. 셰이더 `InstanceData::computeTint` 와 같은 값입니다(양자화 뒤). */
-        float4 getTint() const
-        {
-            return float4{ unorm8::fromRaw( static_cast<uint8>( _tint & 0xFFu ) ).toFloat(), unorm8::fromRaw( static_cast<uint8>( ( _tint >> 8 ) & 0xFFu ) ).toFloat(),
-                           unorm8::fromRaw( static_cast<uint8>( ( _tint >> 16 ) & 0xFFu ) ).toFloat(), unorm8::fromRaw( static_cast<uint8>( _tint >> 24 ) ).toFloat() };
-        }
+        float4 getTint() const { return PackUtil::unpackUnorm8x4( _tint ); }
 
         /** @brief 필드가 모두 같으면 true 입니다(스냅 단위는 비트로 비교합니다). */
         bool operator==( const GPUSpriteInstanceData& other ) const

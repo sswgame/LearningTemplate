@@ -71,6 +71,27 @@ SW_TEST_CASE( RayMathTest, AABBSlabHit )
 }
 
 /**
+ * @brief [RayMathTest] 축 하나 슬랩: 음의 방향이면 최대면으로 들어오고, 나란한 축은 구간을 건드리지 않고 슬랩 안인지만 본다
+ */
+SW_TEST_CASE( RayMathTest, SlabClipReportsTheEnteredFace )
+{
+    float32 nearDistance    = 0.0f;
+    float32 farDistance     = 100.0f;
+    bool    bEnteredMaxFace = false;
+    SW_REQUIRE_TRUE( sw::Ray::clipSlab( 10.0f, -1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
+    SW_EXPECT_TRUE( bEnteredMaxFace );
+    SW_EXPECT_NEAR( 4.0, nearDistance, kTolerance );
+    SW_EXPECT_NEAR( 6.0, farDistance, kTolerance );
+
+    SW_REQUIRE_TRUE( sw::Ray::clipSlab( 0.0f, 1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
+    SW_EXPECT_FALSE( bEnteredMaxFace );
+
+    SW_EXPECT_TRUE( sw::Ray::clipSlab( 5.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance ) );
+    SW_EXPECT_NEAR( 6.0, farDistance, kTolerance );
+    SW_EXPECT_FALSE( sw::Ray::clipSlab( 7.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance ) );
+}
+
+/**
  * @brief [RayMathTest] 캡슐: 옆면(선분 안 높이) · 끝 반구 중 가까운 것, 안이면 0, 길이 0 은 구와 같고, 옆면을 지나도 선분 밖 높이면 반구가 받는다
  */
 SW_TEST_CASE( RayMathTest, CapsuleSideAndCaps )

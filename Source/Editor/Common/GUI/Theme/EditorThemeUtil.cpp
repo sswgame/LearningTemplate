@@ -108,7 +108,7 @@ namespace sw::editor
              */
             static ImVec4 stepTone( const Color& color, float32 amount, float32 alpha = 1.0f )
             {
-                const float32 luminance = 0.2126f * color._r + 0.7152f * color._g + 0.0722f * color._b;
+                const float32 luminance = color.getLuminance();
                 return adjustBrightness( color, luminance < 0.5f ? 1.0f + amount : 1.0f - amount * 0.25f, alpha );
             }
 

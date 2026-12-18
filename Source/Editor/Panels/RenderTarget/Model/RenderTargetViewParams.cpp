@@ -3,6 +3,7 @@
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
@@ -52,12 +53,6 @@ namespace sw::editor
                 return ( value - viewParams._rangeLow ) / ( viewParams._rangeHigh - viewParams._rangeLow ); // 폭은 `setValueRange` 가 0 보다 크게 둔다
             }
 
-            /** @brief Rec. 709 휘도 가중치(R · G · B)입니다. */
-            static constexpr float3 kLuminanceWeight{ 0.2126f, 0.7152f, 0.0722f };
-
-            /** @brief Rec. 709 휘도입니다(RGBA 보기의 분포를 한 값으로 센다). */
-            static float32 computeLuminance( const float4& value ) { return value._x * kLuminanceWeight._x + value._y * kLuminanceWeight._y + value._z * kLuminanceWeight._z; }
-
             /**
              * @brief 픽셀 값 @p value 가 분포에서 세는 한 값입니다(미리보기와 같은 채널 · 노출 · 깊이 보기, 고정 범위로 옮기기 전).
              * @return 세지 않는 값(깊이 배경 · 유한하지 않음)이면 false 입니다.
@@ -76,7 +71,7 @@ namespace sw::editor
                 }
                 else if ( viewParams._channel == RenderTargetChannel::RGBA )
                 {
-                    outValue = computeLuminance( value ) * exposureScale;
+                    outValue = Color::getLuminance( float3{ value._x, value._y, value._z } ) * exposureScale; // RGBA 보기의 분포는 휘도 한 값으로 센다
                 }
                 else
                 {

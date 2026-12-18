@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include "Core/Math/Color.h"
+
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -21,12 +23,7 @@ namespace sw
         struct TextWidgetInternal
         {
             /** @brief 리치 텍스트 색(0xRRGGBBAA)을 곧은 RGBA 로 바꿉니다. 알파는 위젯 색의 알파를 곱한다. */
-            static float4 unpackColor( uint32 rgba, float32 alpha )
-            {
-                constexpr float32 kInv255 = 1.0f / 255.0f;
-                return float4{ static_cast<float32>( ( rgba >> 24 ) & 0xFFu ) * kInv255, static_cast<float32>( ( rgba >> 16 ) & 0xFFu ) * kInv255,
-                               static_cast<float32>( ( rgba >> 8 ) & 0xFFu ) * kInv255, static_cast<float32>( rgba & 0xFFu ) * kInv255 * alpha };
-            }
+            static float4 unpackColor( uint32 rgba, float32 alpha ) { return Color::fromRGBA( rgba ).scaleAlpha( alpha ).toFloat4(); }
 
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;

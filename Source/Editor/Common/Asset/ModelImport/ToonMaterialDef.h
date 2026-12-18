@@ -108,8 +108,5 @@ namespace sw::editor
         static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText );
         /** @brief 머티리얼 XML `_properties` 에서 그 이름의 항목을 찾습니다. 없으면 무효 노드입니다(툰 · PBR 머티리얼 임포트가 함께 쓴다). */
         static XMLNode findMaterialProperty( const XMLNode& properties, string_view name );
-
-        /** @brief 감마(sRGB) 값 하나를 선형으로 변환합니다. */
-        static float32 convertGammaToLinear( float32 value );
     };
 } // namespace sw::editor

@@ -54,6 +54,14 @@ namespace sw
         /** @brief 광선이 축 정렬 상자와 만나는 가장 가까운 앞쪽 거리를 구합니다. 슬랩 판정을 쓰며, 시작점이 안이면 0 입니다. */
         [[nodiscard]] static bool intersectAABB( const Ray& ray, const float3& boxMin, const float3& boxMax, float32 maxDistance, float32& outDistance );
         /**
+         * @brief 축 하나의 슬랩 판정입니다. 이 축에서 [@p slabMin, @p slabMax] 안에 드는 거리 구간을 [@p inoutNear, @p inoutFar] 와 겹쳐 좁히고, 구간이 남으면 true 입니다.
+         * @details 상자 광선(`intersectAABB`) · BVH · 2D 격자 광선 · 상자 스윕이 축마다 이것을 부른다. 이 축으로 나아가지 않으면(|@p direction| < `kEpsilon`) 나누지 않고
+         *          시작 좌표가 슬랩 안인지만 본다. @p outEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
+         */
+        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outEnteredMaxFace );
+        /** @brief 들어온 면이 필요 없는 판입니다. */
+        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar );
+        /**
          * @brief 광선이 캡슐과 만나는 가장 가까운 앞쪽 거리를 구합니다. 캡슐은 선분 @p segmentStart 에서 @p segmentEnd 까지의 둘레 반지름 @p radius 이며, 사람 크기 히트박스에 씁니다.
          * @details 옆면(원기둥)과 양 끝 반구를 함께 본다. 시작점이 캡슐 안이면 0 이다. 선분 길이가 0 이면 구와 같다.
          */

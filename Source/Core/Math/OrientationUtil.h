@@ -36,18 +36,13 @@ namespace sw
         /** @brief `isInCone` 을 XZ 평면에서 봅니다. 높이를 무시하며 탑다운 시야와 바닥 손전등에 씁니다. */
         static bool isInFlatCone( const float3& origin, const float3& forward, float32 halfAngleDegree, float32 range, const float3& point );
 
-        /** @brief 회전이 +Z 를 돌린 방향의 요(라디안)입니다(요 규칙 `atan2( x, z )`). */
-        [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation )
-        {
-            const float3 forward = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, rotation );
-            return MathUtil::atan2( forward._x, forward._z );
-        }
+        /** @brief 방향 @p direction 의 요(라디안)입니다. 요 규칙 `atan2( x, z )`(+Z 가 0, +X 가 +π/2)은 이 한 곳에 둔다. 길이는 상관없고 XZ 성분이 0 이면 0 입니다. */
+        [[nodiscard]] static float32 computeYaw( const float3& direction ) { return MathUtil::atan2( direction._x, direction._z ); }
+
+        /** @brief 회전이 +Z 를 돌린 방향의 요(라디안)입니다. */
+        [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation ) { return computeYaw( float3::transform( float3{ 0.0f, 0.0f, 1.0f }, rotation ) ); }
 
         /** @brief 월드 행렬의 앞(+Z)의 요(라디안)입니다. */
-        [[nodiscard]] static float32 computeYawFromWorld( const float4x4& world )
-        {
-            const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-            return MathUtil::atan2( forward._x, forward._z );
-        }
+        [[nodiscard]] static float32 computeYawFromWorld( const float4x4& world ) { return computeYaw( float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ) ); }
     };
 } // namespace sw
