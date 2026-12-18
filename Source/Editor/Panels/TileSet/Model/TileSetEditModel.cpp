@@ -70,13 +70,9 @@ namespace sw::editor
             _status = SW_LOCKEYFORMAT( "EdStatus", "NotSavedIssue", TextArgumentList().addText( "reason", issues.getIssues().front()._message ) );
             return false;
         }
-        if ( EditorToolAssetCommands::saveToolDocument( writer, _content, path ) == false )
-        {
-            _status = SW_LOCKEYFORMAT( "EdStatus", "SaveFailedPath", TextArgumentList().addText( "path", path ) );
-            return false;
-        }
-        _status = SW_LOCKEYFORMAT( "EdStatus", "SavedPath", TextArgumentList().addText( "path", path ) );
-        return true;
+        const bool bSaved = EditorToolAssetCommands::saveToolDocument( writer, _content, path );
+        _status           = EditorToolAssetCommands::describeSaveResult( bSaved, path );
+        return bSaved;
     }
 
     bool TileSetEditModel::applyText( string_view text )
@@ -238,40 +234,28 @@ namespace sw::editor
 
     bool TileSetEditModel::setSelectedSolid( bool bSolid )
     {
-        return getEditRecorder().edit( "Edit Tile Brush", [&]()
-        {
-            TileBrush*  pBrush = editSelectedBrush();
-            const uint8 value  = bSolid ? SW_TRUE : SW_FALSE;
-            if ( pBrush == nullptr || pBrush->_bSolid == value )
-                return false;
-            pBrush->_bSolid = value;
-            return true;
-        } );
+        return setSelectedBrushField( &TileBrush::_bSolid, bSolid ? SW_TRUE : SW_FALSE );
     }
 
     bool TileSetEditModel::setSelectedNavCost( int32 navCost )
     {
-        return getEditRecorder().edit( "Edit Tile Brush", [&]()
-        {
-            using Internal     = TileSetEditModelInternal;
-            TileBrush*  pBrush = editSelectedBrush();
-            const uint8 value  = static_cast<uint8>( MathUtil::clamp( navCost, Internal::kMinNavCost, Internal::kMaxNavCost ) );
-            if ( pBrush == nullptr || pBrush->_navCost == value )
-                return false;
-            pBrush->_navCost = value;
-            return true;
-        } );
+        using Internal = TileSetEditModelInternal;
+        return setSelectedBrushField( &TileBrush::_navCost, static_cast<uint8>( MathUtil::clamp( navCost, Internal::kMinNavCost, Internal::kMaxNavCost ) ) );
     }
 
     bool TileSetEditModel::setSelectedOutsideSame( bool bOutsideIsSame )
     {
+        return setSelectedBrushField( &TileBrush::_bOutsideIsSame, bOutsideIsSame ? SW_TRUE : SW_FALSE );
+    }
+
+    bool TileSetEditModel::setSelectedBrushField( uint8 TileBrush::* pField, uint8 value )
+    {
         return getEditRecorder().edit( "Edit Tile Brush", [&]()
         {
-            TileBrush*  pBrush = editSelectedBrush();
-            const uint8 value  = bOutsideIsSame ? SW_TRUE : SW_FALSE;
-            if ( pBrush == nullptr || pBrush->_bOutsideIsSame == value )
+            TileBrush* pBrush = editSelectedBrush();
+            if ( pBrush == nullptr || pBrush->*pField == value )
                 return false;
-            pBrush->_bOutsideIsSame = value;
+            pBrush->*pField = value;
             return true;
         } );
     }

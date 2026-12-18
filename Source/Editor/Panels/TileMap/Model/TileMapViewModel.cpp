@@ -107,13 +107,9 @@ namespace sw::editor
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( EditorToolAssetCommands::saveToolDocument( writer, captureMapData(), _pathBuffer.c_str() ) == false )
-        {
-            _status = SW_LOCKEY( "EditorTileMap", "SaveFailedStatus" );
-            return false;
-        }
-        _status = SW_LOCKEYFORMAT( "EditorTileMap", "SavedStatus", TextArgumentList().addText( "path", _pathBuffer.c_str() ) );
-        return true;
+        const bool bSaved = EditorToolAssetCommands::saveToolDocument( writer, captureMapData(), _pathBuffer.c_str() );
+        _status           = EditorToolAssetCommands::describeSaveResult( bSaved, _pathBuffer.c_str() );
+        return bSaved;
     }
 
     string TileMapViewModel::captureText() const

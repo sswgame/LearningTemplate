@@ -278,6 +278,13 @@ namespace sw::editor
         return resolved.empty() == false && FileUtil::isRegularFile( resolved );
     }
 
+    string EditorToolAssetCommands::describeSaveResult( bool bSaved, string_view path )
+    {
+        if ( bSaved )
+            return SW_LOCKEYFORMAT( "EdStatus", "SavedPath", TextArgumentList().addText( "path", path ) );
+        return SW_LOCKEYFORMAT( "EdStatus", "SaveFailedPath", TextArgumentList().addText( "path", path ) );
+    }
+
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
         const bool bEditorActive = editor::isEditorShellActive();

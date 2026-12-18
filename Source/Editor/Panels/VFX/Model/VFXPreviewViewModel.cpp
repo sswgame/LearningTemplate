@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
@@ -283,8 +284,7 @@ namespace sw::editor
     ToolAssetLoadResult VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const
     {
         // 자동 갱신이 볼 내용 해시다. 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
-                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
         outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() == false )

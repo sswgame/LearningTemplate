@@ -95,13 +95,8 @@ namespace sw::editor
     {
         // 패널은 `computeClipPath` 를 거쳐 부른다 - 여기가 이미지를 덮는 마지막 관문이다.
         const bool bSaved = SpriteClipViewModelInternal::isImagePath( path ) == false && EditorToolAssetCommands::saveToolDocument( writer, captureClipData(), path );
-        if ( bSaved == false )
-        {
-            _status = SW_LOCKEY( "EditorSpriteClip", "SaveFailedStatus" );
-            return false;
-        }
-        _status = SW_LOCKEYFORMAT( "EditorSpriteClip", "SavedStatus", TextArgumentList().addText( "path", path.empty() ? string_view{ EditorPaths::kSpriteClipDocumentFileName } : path ) );
-        return true;
+        _status           = EditorToolAssetCommands::describeSaveResult( bSaved, path.empty() ? string_view{ EditorPaths::kSpriteClipDocumentFileName } : path );
+        return bSaved;
     }
 
     string SpriteClipViewModel::captureText() const

@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -62,14 +63,11 @@ namespace sw::editor
         commitName();
         _material->setShaderPath( _shaderPath.c_str() );
         const optional<DiskPath> materialFile = editor::getSubsystem<AssetPaths>().toDiskPath( path );
-        if ( materialFile.has_value() == false || writer.saveAsset( *materialFile, *_material ) != AssetWriteResult::Written )
-        {
-            _status = SW_LOCKEY( "EditorMaterial", "SaveFailedStatus" );
-            return false;
-        }
-        applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
-        _status = SW_LOCKEY( "EditorMaterial", "SavedStatus" );
-        return true;
+        const bool               bSaved       = materialFile.has_value() && writer.saveAsset( *materialFile, *_material ) == AssetWriteResult::Written;
+        if ( bSaved )
+            applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
+        _status = EditorToolAssetCommands::describeSaveResult( bSaved, path );
+        return bSaved;
     }
 
     string MaterialViewModel::captureText() const
