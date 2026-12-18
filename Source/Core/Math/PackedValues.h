@@ -428,6 +428,16 @@ namespace sw
         /** @brief 단위 길이가 아니어도 되는 방향 @p direction 을 인코딩합니다. 영벡터 · NaN 은 +z 입니다. */
         [[nodiscard]] static OctahedralNormal fromNormal( const float3& direction ) noexcept
         {
+            const float2 octant = encodeOctant( direction );
+            return OctahedralNormal{ snorm16::fromFloat( octant._x ), snorm16::fromFloat( octant._y ) };
+        }
+
+        /**
+         * @brief 단위 길이가 아니어도 되는 방향 @p direction 을 옥타헤드럴 좌표 [-1, 1]^2 로 접습니다(z 가 극, z < 0 은 네 귀퉁이로). 영벡터 · NaN 은 (0, 0) 입니다.
+         * @details `decodeOctant` 의 짝이다. 다른 축을 극으로 쓰는 곳(y 가 위인 반사 프로브)은 성분을 바꿔 넘긴다(셰이더 `Octahedral::encode( direction.xzy )`).
+         */
+        [[nodiscard]] static float2 encodeOctant( const float3& direction ) noexcept
+        {
             const float32 sum = MathUtil::abs( direction._x ) + MathUtil::abs( direction._y ) + MathUtil::abs( direction._z );
             float32       u   = 0.0f;
             float32       v   = 0.0f;
@@ -443,7 +453,7 @@ namespace sw
                 u                     = foldedU;
                 v                     = foldedV;
             }
-            return OctahedralNormal{ snorm16::fromFloat( u ), snorm16::fromFloat( v ) };
+            return float2{ u, v };
         }
 
         /** @brief 단위 벡터로 풉니다. */

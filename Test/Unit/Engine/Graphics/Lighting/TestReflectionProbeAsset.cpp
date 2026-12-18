@@ -354,8 +354,11 @@ SW_TEST_CASE( ReflectionProbeAssetTest, OctahedralRoundTrip )
     SW_EXPECT_NEAR( 0.5f, center._x, 0.0f );
     SW_EXPECT_NEAR( 0.5f, center._y, 0.0f );
     const float2 corner = ReflectionProbeAsset::encodeOctahedral( float3{ 0.0f, -1.0f, 0.0f } );
-    SW_EXPECT_NEAR( 1.0f, corner._x, 0.0f ); // 0 은 양수로 친다(`signNotZero`)
+    SW_EXPECT_NEAR( 1.0f, corner._x, 0.0f ); // 0 은 양수로 친다(`OctahedralNormal::encodeOctant`)
     SW_EXPECT_NEAR( 1.0f, corner._y, 0.0f );
+    const float2 zero = ReflectionProbeAsset::encodeOctahedral( float3{} ); // 영벡터는 가운데(+Y)다
+    SW_EXPECT_NEAR( 0.5f, zero._x, 0.0f );
+    SW_EXPECT_NEAR( 0.5f, zero._y, 0.0f );
 
     const float3 arrDirection[] = {
         float3{ 1.0f,  0.0f,  0.0f},
