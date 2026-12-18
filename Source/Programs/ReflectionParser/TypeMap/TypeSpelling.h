@@ -62,6 +62,17 @@ namespace sw
             return listPart;
         }
 
+        /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMaxX`, `Ns::kMaxX`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
+        static bool isQualifiedName( const string_view name )
+        {
+            for ( const string_view part : splitScopes( name ) )
+            {
+                if ( StringUtil::isIdentifier( part ) == false )
+                    return false;
+            }
+            return true;
+        }
+
         /**
          * @brief 타입 표기의 바깥 템플릿 이름입니다(`const sw::unordered_map<K, V>` → "unordered_map"). 템플릿이 아니면 빈 값입니다.
          * @details 컨테이너 규칙은 이것과 같아야 맞는다 — 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면 `TextureAsset` ·

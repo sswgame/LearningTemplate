@@ -348,17 +348,6 @@ namespace sw
                 return value.find_first_of( " \t" ) != string_view::npos;
             }
 
-            /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMaxX`, `Ns::kMaxX`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
-            static bool isQualifiedName( const string_view name )
-            {
-                for ( const string_view part : TypeSpelling::splitScopes( name ) )
-                {
-                    if ( StringUtil::isIdentifier( part ) == false )
-                        return false;
-                }
-                return true;
-            }
-
             /**
              * @brief `MaxCount` 값의 꼴입니다. 1 이상의 32 비트 정수이거나, C++ 정수 상수 이름(`kMaxSlotCount`, `LedgerConstant::kMaxMemoSize`)이어야 합니다.
              * @details 실수는 읽어 반올림하지 않습니다. 이름이 가리키는 상수가 있는지 · 값이 범위 안인지는 선언을 아는 `AstVisitor` 가 봅니다.
@@ -369,7 +358,7 @@ namespace sw
                 uint64            parsed  = 0;
                 if ( StringUtil::parseUint64( trimmed, parsed ) )
                     return 1 <= parsed && parsed <= static_cast<uint64>( std::numeric_limits<uint32>::max() );
-                return isQualifiedName( trimmed );
+                return TypeSpelling::isQualifiedName( trimmed );
             }
 
             /**
@@ -615,52 +604,6 @@ namespace sw
         }
         text.append( "Name" );
         return string( text.view() );
-    }
-
-    vector<ParsedRangeTerm> ParsedRangeExpr::splitTerms( const string_view text )
-    {
-        vector<ParsedRangeTerm> listTerm;
-        for ( const string_view part : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
-        {
-            ParsedRangeTerm& term = listTerm.emplace_back();
-            term._text            = part;
-            term._number          = 0.0;
-            term._kind            = RangeTermKind::Invalid;
-            term._bNegate         = SW_FALSE;
-            if ( StringUtil::parseDouble( part, term._number ) )
-            {
-                term._kind = RangeTermKind::Number;
-                continue;
-            }
-            const bool bNegate = part.front() == '-';
-            term._bNegate      = bNegate ? SW_TRUE : SW_FALSE;
-            term._name         = bNegate ? part.substr( 1 ) : part;
-            // 필드 이름은 `_` 로 시작한다(필드 이름 규칙). 그 밖의 이름은 상수다.
-            if ( term._name.empty() == false && term._name.front() == '_' )
-                term._kind = StringUtil::isIdentifier( term._name ) ? RangeTermKind::Field : RangeTermKind::Invalid;
-            else if ( AnnotationLookupInternal::isQualifiedName( term._name ) )
-                term._kind = RangeTermKind::Constant;
-        }
-        return listTerm;
-    }
-
-    ParsedEditCondition ParsedEditCondition::split( const string_view text )
-    {
-        ParsedEditCondition condition{};
-        const string_view   trimmed          = StringUtil::trim( text );
-        const size_t        equalsPosition   = trimmed.find( "==" );
-        const size_t        operatorPosition = equalsPosition != string_view::npos ? equalsPosition : trimmed.find( "!=" );
-        string_view         subject          = trimmed;
-        if ( operatorPosition != string_view::npos )
-        {
-            subject          = StringUtil::trim( trimmed.substr( 0, operatorPosition ) );
-            condition._op    = trimmed.substr( operatorPosition, 2 );
-            condition._value = StringUtil::trim( trimmed.substr( operatorPosition + 2 ) );
-        }
-        const bool bNegate = subject.empty() == false && subject.front() == '!';
-        condition._bNegate = bNegate ? SW_TRUE : SW_FALSE;
-        condition._subject = bNegate ? StringUtil::trim( subject.substr( 1 ) ) : subject;
-        return condition;
     }
 
     string_view AnnotationLookup::annotationArgumentText( string_view spelling, string_view prefix )
