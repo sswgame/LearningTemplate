@@ -4989,6 +4989,7 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsTableView.cpp</item>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
 				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
