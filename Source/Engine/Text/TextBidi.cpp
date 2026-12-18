@@ -31,7 +31,7 @@ namespace sw
 
             static bool isDigit( uint32 codepoint )
             {
-                return ( '0' <= codepoint && codepoint <= '9' ) || ( 0x0660u <= codepoint && codepoint <= 0x0669u ) || ( 0x06F0u <= codepoint && codepoint <= 0x06F9u );
+                return ( '0' <= codepoint && codepoint <= '9' ) || TextItemizer::isArabicDigit( codepoint );
             }
 
             static bool isParagraphSeparator( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r' || codepoint == 0x2029u; }

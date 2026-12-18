@@ -30,13 +30,16 @@ namespace sw
 namespace sw
 {
     /** @brief 파싱 결과입니다. */
-    struct RichTextParseResult
+    struct SW_API RichTextParseResult
     {
         string               _plainText{};            ///< 표기를 뺀 텍스트입니다.
         vector<RichTextSpan> _listSpan{};             ///< 스타일 구간(글 순서)
         vector<string>       _listColorName{};        ///< `[color=이름]` 의 이름들(첫 등장 순서, 중복 없음)
         uint32               _problemCount{ 0 };      ///< 글자로 남긴 태그 수입니다(모르는 태그, 짝 없는 태그, 값이 틀린 태그). 경고한 수와 같습니다.
         uint8                _bHasMarkup{ SW_FALSE }; ///< 표기가 하나라도 있었다(없으면 `_plainText` 는 원문과 같다)
+
+        /** @brief 표기를 빼고 구간을 만듭니다. @p outResult 는 앞을 비우고 채웁니다. 문제가 있으면 문제마다 경고 한 줄입니다. */
+        static void parse( string_view markup, RichTextParseResult& outResult );
     };
 } // namespace sw
 
@@ -47,14 +50,10 @@ namespace sw
 
     /**
      * @struct RichTextParser
-     * @brief BBCode 꼴 리치 텍스트 파서입니다.
+     * @brief 배치 앞의 리치 텍스트 바꾸기입니다(파싱은 `RichTextParseResult::parse`).
      */
     struct SW_API RichTextParser
     {
-        /** @brief 표기를 빼고 구간을 만듭니다. @p outResult 는 앞을 비우고 채웁니다. 문제가 있으면 문제마다 경고 한 줄입니다. */
-        static void parse( string_view markup, RichTextParseResult& outResult );
-        /** @brief 두 텍스트의 태그 열(이름과 순서)이 같은지 확인합니다. 번역 검사가 원문과 번역을 비교합니다(`MarkupToken::hasSameTags`). */
-        static bool hasSameTags( string_view sourceMarkup, string_view translatedMarkup );
         /**
          * @brief 액션 태그 `[action=이름]` 을 @p resolve 가 준 글리프 텍스트로 바꿔 @p outText 에 씁니다(배치 앞에서 하며, 다른 태그는 그대로 둡니다). `[[` 는 건드리지 않습니다.
          * @return 바꾼 태그 수입니다(0 이면 @p outText 는 원문과 같습니다). 입력 장치가 바뀌면 다시 불러야 하며, 텍스트 위젯이 `onInputGlyphsChanged` 로 다시 배치합니다.

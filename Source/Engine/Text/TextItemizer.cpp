@@ -13,9 +13,12 @@ namespace sw
         const bool bHebrewArabicSyriacThaana = 0x0590u <= codepoint && codepoint <= 0x08FFu;
         const bool bPresentationFormsA       = 0xFB1Du <= codepoint && codepoint <= 0xFDFFu;
         const bool bPresentationFormsB       = 0xFE70u <= codepoint && codepoint <= 0xFEFFu;
-        // 아랍 숫자(U+0660..U+0669, U+06F0..U+06F9)는 약한 문자다. 방향을 바꾸지 않는다.
-        const bool bArabicDigit = ( 0x0660u <= codepoint && codepoint <= 0x0669u ) || ( 0x06F0u <= codepoint && codepoint <= 0x06F9u );
-        return ( bHebrewArabicSyriacThaana || bPresentationFormsA || bPresentationFormsB ) && bArabicDigit == false;
+        return ( bHebrewArabicSyriacThaana || bPresentationFormsA || bPresentationFormsB ) && isArabicDigit( codepoint ) == false;
+    }
+
+    bool TextItemizer::isArabicDigit( uint32 codepoint )
+    {
+        return ( 0x0660u <= codepoint && codepoint <= 0x0669u ) || ( 0x06F0u <= codepoint && codepoint <= 0x06F9u );
     }
 
     bool TextItemizer::isNeutral( uint32 codepoint )
@@ -27,8 +30,7 @@ namespace sw
         const bool bCjkSymbol            = 0x3000u <= codepoint && codepoint <= 0x303Fu;
         const bool bFullwidthPunctuation = ( 0xFF00u <= codepoint && codepoint <= 0xFF20u ) || ( 0xFF3Bu <= codepoint && codepoint <= 0xFF40u ) ||
                                            ( 0xFF5Bu <= codepoint && codepoint <= 0xFF65u );
-        const bool bArabicDigit = ( 0x0660u <= codepoint && codepoint <= 0x0669u ) || ( 0x06F0u <= codepoint && codepoint <= 0x06F9u );
-        return bLatin1Symbol || bGeneralPunctuation || bCjkSymbol || bFullwidthPunctuation || bArabicDigit || isZeroWidth( codepoint );
+        return bLatin1Symbol || bGeneralPunctuation || bCjkSymbol || bFullwidthPunctuation || isArabicDigit( codepoint ) || isZeroWidth( codepoint );
     }
 
     bool TextItemizer::isFormatControl( uint32 codepoint )

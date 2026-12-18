@@ -13,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestRichText )
 SW_TEST_CASE( RichTextTest, ParsesNestedTags )
 {
     sw::RichTextParseResult result{};
-    sw::RichTextParser::parse( "a[b]b[color=#ff0000]c[/color][/b]d", result );
+    sw::RichTextParseResult::parse( "a[b]b[color=#ff0000]c[/color][/b]d", result );
     SW_EXPECT_EQUAL( sw::string( "abcd" ), result._plainText );
     SW_EXPECT_EQUAL( SW_TRUE, result._bHasMarkup );
     SW_EXPECT_EQUAL( 0u, result._problemCount );
@@ -31,12 +31,12 @@ SW_TEST_CASE( RichTextTest, ParsesNestedTags )
 SW_TEST_CASE( RichTextTest, DoubleBracketIsLiteral )
 {
     sw::RichTextParseResult result{};
-    sw::RichTextParser::parse( "[[x] [1] [ ok", result );
+    sw::RichTextParseResult::parse( "[[x] [1] [ ok", result );
     SW_EXPECT_EQUAL( sw::string( "[x] [1] [ ok" ), result._plainText );
     SW_EXPECT_TRUE( result._listSpan.empty() );
     SW_EXPECT_EQUAL( 0u, result._problemCount );
 
-    sw::RichTextParser::parse( "plain", result );
+    sw::RichTextParseResult::parse( "plain", result );
     SW_EXPECT_EQUAL( SW_FALSE, result._bHasMarkup );
     SW_EXPECT_EQUAL( sw::string( "plain" ), result._plainText );
 }
@@ -46,16 +46,16 @@ SW_TEST_CASE( RichTextTest, UnknownOrUnclosedTagStaysVisibleAndWarns )
 {
     SW_EXPECT_LOG( "Text.RichTextBadTag" ); // 문제마다 경고 한 줄이 이 케이스가 보려는 것이다
     sw::RichTextParseResult result{};
-    sw::RichTextParser::parse( "[foo]x", result );
+    sw::RichTextParseResult::parse( "[foo]x", result );
     SW_EXPECT_EQUAL( sw::string( "[foo]x" ), result._plainText );
     SW_EXPECT_EQUAL( 1u, result._problemCount );
 
-    sw::RichTextParser::parse( "[b]x", result );
+    sw::RichTextParseResult::parse( "[b]x", result );
     SW_EXPECT_EQUAL( sw::string( "[b]x" ), result._plainText );
     SW_EXPECT_EQUAL( 1u, result._problemCount );
     SW_EXPECT_TRUE( result._listSpan.empty() );
 
-    sw::RichTextParser::parse( "[size=big]x[/size] [color=#12]y[/color]", result );
+    sw::RichTextParseResult::parse( "[size=big]x[/size] [color=#12]y[/color]", result );
     SW_EXPECT_EQUAL( sw::string( "[size=big]x[/size] [color=#12]y[/color]" ), result._plainText );
     SW_EXPECT_EQUAL( 4u, result._problemCount );
 }
@@ -64,7 +64,7 @@ SW_TEST_CASE( RichTextTest, UnknownOrUnclosedTagStaysVisibleAndWarns )
 SW_TEST_CASE( RichTextTest, NamedColorSizeAndItalic )
 {
     sw::RichTextParseResult result{};
-    sw::RichTextParser::parse( "[color=accent]a[/color][size=1.5][i]b[/i][/size][color=accent]c[/color]", result );
+    sw::RichTextParseResult::parse( "[color=accent]a[/color][size=1.5][i]b[/i][/size][color=accent]c[/color]", result );
     SW_EXPECT_EQUAL( sw::string( "abc" ), result._plainText );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listColorName.size() ) );
     SW_EXPECT_EQUAL( sw::string( "accent" ), result._listColorName[0] );
@@ -73,8 +73,6 @@ SW_TEST_CASE( RichTextTest, NamedColorSizeAndItalic )
     SW_EXPECT_NEAR( 1.5f, result._listSpan[1]._sizeScale, 1e-5 );
     SW_EXPECT_EQUAL( SW_TRUE, result._listSpan[1]._bItalic );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( result._listSpan[2]._colorToken ) );
-    SW_EXPECT_TRUE( sw::RichTextParser::hasSameTags( "[b]Start[/b]", "[b]시작[/b]" ) );
-    SW_EXPECT_FALSE( sw::RichTextParser::hasSameTags( "[b]Start[/b]", "시작" ) );
 }
 
 /** @brief [RichTextTest] 포갠 크기 태그의 배율 곱도 태그 하나의 상한(16)에서 멈춘다 — 서른두 겹이면 곱이 float 무한대가 된다 */
@@ -91,12 +89,12 @@ SW_TEST_CASE( RichTextTest, NestedSizeScaleStaysWithinTagLimit )
         markup += "[/size]";
     }
     sw::RichTextParseResult result{};
-    sw::RichTextParser::parse( markup, result );
+    sw::RichTextParseResult::parse( markup, result );
     SW_EXPECT_EQUAL( 0u, result._problemCount );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listSpan.size() ) );
     SW_EXPECT_NEAR( 16.0f, result._listSpan[0]._sizeScale, 1e-5 );
 
-    sw::RichTextParser::parse( "[size=4][size=0.5]x[/size][/size]", result );
+    sw::RichTextParseResult::parse( "[size=4][size=0.5]x[/size][/size]", result );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listSpan.size() ) );
     SW_EXPECT_NEAR( 2.0f, result._listSpan[0]._sizeScale, 1e-5 );
 }
@@ -111,7 +109,7 @@ SW_TEST_CASE( RichTextTest, LayoutSplitsRunsAtSpanBoundaries )
     sw::TextLayoutEngine layout( *fixture._fontService );
 
     sw::RichTextParseResult parsed{};
-    sw::RichTextParser::parse( "a[b]b[/b][color=#00ff00]c[/color][size=2]d[/size]", parsed );
+    sw::RichTextParseResult::parse( "a[b]b[/b][color=#00ff00]c[/color][size=2]d[/size]", parsed );
     SW_EXPECT_EQUAL( sw::string( "abcd" ), parsed._plainText );
     sw::TextLayoutStyle style{};
     style._fontSize = 10.0f;

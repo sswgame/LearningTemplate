@@ -13,6 +13,25 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct GlyphCacheInternal
+        {
+            /** @brief @p predicate( 키, 글리프 ) 가 true 인 글리프를 표에서 지웁니다. */
+            template <typename TPredicate>
+            static void eraseGlyphsIf( unordered_map<uint64, CachedGlyph>& inoutMapGlyph, TPredicate predicate )
+            {
+                for ( auto it = inoutMapGlyph.begin(); it != inoutMapGlyph.end(); )
+                {
+                    if ( predicate( it->first, it->second ) )
+                        it = inoutMapGlyph.erase( it );
+                    else
+                        ++it;
+                }
+            }
+        };
+    } // namespace
+
     GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout )
         : _rasterizer{ rasterizer }
         , _atlas{ kind, atlasLayout }
@@ -125,17 +144,8 @@ namespace sw
 
     void GlyphCache::removeFace( FontFaceID face )
     {
-        vector<uint64> listKey;
-        for ( const auto& [key, glyph] : _mapGlyph )
-        {
-            (void)glyph;
-            if ( FontFaceID{ key >> 32 } == face )
-                listKey.push_back( key );
-        }
-        for ( const uint64 key : listKey )
-        {
-            _mapGlyph.erase( key );
-        }
+        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [face]( uint64 key, const CachedGlyph& )
+        { return FontFaceID{ key >> 32 } == face; } );
     }
 
     bool GlyphCache::allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect )
@@ -185,19 +195,14 @@ namespace sw
 
         _listRetainKey.clear();
         _retainBytes.clear();
-        vector<uint64> listDropKey;
+        const auto isOnCompactPage = [this]( const CachedGlyph& glyph )
+        { return glyph._rect._width > 0 && _listCompactPage[glyph._rect._page] == SW_TRUE; };
+        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( uint64, const CachedGlyph& glyph )
+        { return isOnCompactPage( glyph ) && isStale( glyph, frameIndex ); } );
         for ( const auto& [key, glyph] : _mapGlyph )
         {
-            if ( glyph._rect._width == 0 || _listCompactPage[glyph._rect._page] == SW_FALSE )
-                continue;
-            if ( isStale( glyph, frameIndex ) )
-                listDropKey.push_back( key );
-            else
+            if ( isOnCompactPage( glyph ) )
                 _listRetainKey.push_back( key );
-        }
-        for ( const uint64 key : listDropKey )
-        {
-            _mapGlyph.erase( key );
         }
         // 표 순서는 결정적이지 않다 — 높이 큰 것부터, 같으면 키 순으로 다시 잡는다(스카이라인이 덜 조각나고 결과가 기계마다 같다).
         VectorUtil::sort( _listRetainKey, [this]( uint64 a, uint64 b )
@@ -243,16 +248,8 @@ namespace sw
 
     void GlyphCache::removePage( uint32 page )
     {
-        vector<uint64> listKey;
-        for ( const auto& [key, glyph] : _mapGlyph )
-        {
-            if ( glyph._rect._width > 0 && glyph._rect._page == page )
-                listKey.push_back( key );
-        }
-        for ( const uint64 key : listKey )
-        {
-            _mapGlyph.erase( key );
-        }
+        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [page]( uint64, const CachedGlyph& glyph )
+        { return glyph._rect._width > 0 && glyph._rect._page == page; } );
         _atlas.clearPage( page );
     }
 } // namespace sw

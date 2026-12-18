@@ -202,7 +202,7 @@ namespace sw
             return _displayText;
         if ( _bRichParsed == false )
         {
-            RichTextParser::parse( _displayText, _richText );
+            RichTextParseResult::parse( _displayText, _richText );
             _bRichParsed = true;
         }
         return _richText._plainText;

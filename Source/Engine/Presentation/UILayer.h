@@ -35,19 +35,18 @@ namespace sw
     enum class UILayerMask : uint8
     {
         None     = 0,
-        HUD      = BitUtil::bit( 0 ),
-        GameMenu = BitUtil::bit( 1 ),
-        Menu     = BitUtil::bit( 2 ),
-        Modal    = BitUtil::bit( 3 ),
-        Overlay  = BitUtil::bit( 4 ),
-        Loading  = BitUtil::bit( 5 )
+        HUD      = BitUtil::bit( static_cast<uint8>( UILayer::HUD ) ),
+        GameMenu = BitUtil::bit( static_cast<uint8>( UILayer::GameMenu ) ),
+        Menu     = BitUtil::bit( static_cast<uint8>( UILayer::Menu ) ),
+        Modal    = BitUtil::bit( static_cast<uint8>( UILayer::Modal ) ),
+        Overlay  = BitUtil::bit( static_cast<uint8>( UILayer::Overlay ) ),
+        Loading  = BitUtil::bit( static_cast<uint8>( UILayer::Loading ) )
     };
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
     inline constexpr uint32 kUILayerCount = static_cast<uint32>( UILayer::Count );
 
-    /** @brief `UILayer` 와 `UILayerMask` 사이의 변환입니다. 아래 `static_assert` 가 두 열거형이 한 비트씩 맞는지 지킵니다(한쪽에만 열거자를 더하면 컴파일이 멈춘다). */
-    /** @brief 레이어 하나만 든 집합입니다. */
+    /** @brief 레이어 하나만 든 집합입니다(`UILayerMask` 열거자 값과 같은 식). */
     constexpr UILayerMask toUILayerMask( UILayer layer )
     {
         return static_cast<UILayerMask>( 1u << static_cast<uint32>( layer ) );
@@ -58,9 +57,5 @@ namespace sw
         return EnumUtil::hasFlag( mask, toUILayerMask( layer ) );
     }
 
-    static_assert( toUILayerMask( UILayer::HUD ) == UILayerMask::HUD && toUILayerMask( UILayer::GameMenu ) == UILayerMask::GameMenu &&
-                       toUILayerMask( UILayer::Menu ) == UILayerMask::Menu && toUILayerMask( UILayer::Modal ) == UILayerMask::Modal &&
-                       toUILayerMask( UILayer::Overlay ) == UILayerMask::Overlay && toUILayerMask( UILayer::Loading ) == UILayerMask::Loading,
-                   "UILayerMask 의 열거자는 UILayer 와 같은 순서의 한 비트씩이어야 합니다" );
     static_assert( kUILayerCount == 6, "UILayer 를 더하면 UILayerMask 열거자와 이 개수 확인을 함께 고칩니다" );
 } // namespace sw

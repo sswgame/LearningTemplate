@@ -214,7 +214,7 @@ namespace sw
 
 namespace sw
 {
-    void RichTextParser::parse( string_view markup, RichTextParseResult& outResult )
+    void RichTextParseResult::parse( string_view markup, RichTextParseResult& outResult )
     {
         using Internal = RichTextParserInternal;
         outResult      = RichTextParseResult{};
@@ -289,11 +289,6 @@ namespace sw
                 }
             }
         }
-    }
-
-    bool RichTextParser::hasSameTags( string_view sourceMarkup, string_view translatedMarkup )
-    {
-        return MarkupToken::hasSameTags( sourceMarkup, translatedMarkup );
     }
 
     uint32 RichTextParser::expandActionTags( string_view markup, const RichTextActionGlyphResolver& resolve, string& outText )

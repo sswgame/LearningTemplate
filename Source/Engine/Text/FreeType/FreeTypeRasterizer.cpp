@@ -178,23 +178,9 @@ namespace sw
 
         bool rasterizeMSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
         {
-            const FaceEntry* pEntry = findEntry( face );
-            if ( pEntry == nullptr )
+            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "MSDF", outBitmap );
+            if ( pSlot == nullptr )
                 return false;
-            FT_Face pFace = pEntry->_pFace;
-            if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
-                return false;
-            if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
-            {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyphMSDF", "[Text] Failed to load glyph %# for MSDF", glyphIndex );
-                return false;
-            }
-            FT_GlyphSlot pSlot   = pFace->glyph;
-            outBitmap._advancePx = fromFixed26Dot6( pSlot->advance.x );
-            outBitmap._bytes.clear();
-            outBitmap._width     = 0;
-            outBitmap._height    = 0;
-            outBitmap._bearingPx = float2{};
             if ( pSlot->format != FT_GLYPH_FORMAT_OUTLINE )
             {
                 SW_LOG_ERROR_ID( "FreeTypeRasterizer.GlyphNoOutlineMSDF", "[Text] Glyph %# has no outline - MSDF needs vector outlines", glyphIndex );
@@ -315,23 +301,9 @@ namespace sw
 
         bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
         {
-            const FaceEntry* pEntry = findEntry( face );
-            if ( pEntry == nullptr )
+            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "SDF", outBitmap );
+            if ( pSlot == nullptr )
                 return false;
-            FT_Face pFace = pEntry->_pFace;
-            if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
-                return false;
-            if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
-            {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyphSDF", "[Text] Failed to load glyph %# for SDF", glyphIndex );
-                return false;
-            }
-            FT_GlyphSlot pSlot   = pFace->glyph;
-            outBitmap._advancePx = fromFixed26Dot6( pSlot->advance.x );
-            outBitmap._bytes.clear();
-            outBitmap._width         = 0;
-            outBitmap._height        = 0;
-            outBitmap._bearingPx     = float2{};
             const bool bEmptyOutline = pSlot->format == FT_GLYPH_FORMAT_OUTLINE && pSlot->outline.n_points == 0;
             if ( bEmptyOutline )
                 return true; // 공백이라 전진만 있다
@@ -368,6 +340,32 @@ namespace sw
         {
             const auto iter = _mapFace.find( face );
             return iter != _mapFace.end() ? &iter->second : nullptr;
+        }
+
+        /**
+         * @brief 면 @p face 의 글리프 @p glyphIndex 를 @p params 의 픽셀 크기로 힌팅 없이 읽은 슬롯입니다. @p outBitmap 은 전진만 든 빈 글리프로 둡니다(공백은 그대로 끝).
+         * @return 면이 없거나 읽지 못하면 nullptr 입니다(읽기 실패는 @p pMode 방식 이름과 함께 오류로 남긴다).
+         */
+        FT_GlyphSlot loadScaledGlyph( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, const utf8* pMode, SDFGlyphBitmap& outBitmap )
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr )
+                return nullptr;
+            const FT_Face pFace = pEntry->_pFace;
+            if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
+                return nullptr;
+            if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyph", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다", glyphIndex, pMode );
+                return nullptr;
+            }
+            const FT_GlyphSlot pSlot = pFace->glyph;
+            outBitmap._advancePx     = fromFixed26Dot6( pSlot->advance.x );
+            outBitmap._bytes.clear();
+            outBitmap._width     = 0;
+            outBitmap._height    = 0;
+            outBitmap._bearingPx = float2{};
+            return pSlot;
         }
 
         /** @brief `sdf`(윤곽) · `bsdf`(비트맵 대체) 렌더러의 거리 폭을 @p spreadPx 로 맞춥니다. 라이브러리 전역 속성이라 값이 바뀔 때만 다시 겁니다. */

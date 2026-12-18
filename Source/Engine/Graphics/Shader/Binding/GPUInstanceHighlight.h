@@ -13,6 +13,8 @@
 
 #include "Engine/Presentation/InstanceHighlight.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     // 방식(`InstanceHighlightStyle`)은 표현 폴더에 있다 — 게임 코드가 GPU 칸을 모르고 강조를 정한다(`Engine/Presentation/InstanceHighlight.h`).
@@ -28,6 +30,12 @@ namespace sw
         static constexpr uint32 kOpacityShift = 27;
         static constexpr uint32 kOpacityMax   = 31u; ///< 5 비트. 셰이더 `InstanceData::getHighlightOpacity` 가 같은 값으로 나눈다
         static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedOutline ) <= kStyleMask, "the highlight style must fit its 3 bits" );
+        // 방식 값은 셰이더가 같은 수로 읽는다(binding_slots.hlsli SW_HIGHLIGHT_STYLE_*).
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::None ) == SW_HIGHLIGHT_STYLE_NONE, "강조 방식 None 이 셰이더 값과 다르다" );
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::Outline ) == SW_HIGHLIGHT_STYLE_OUTLINE, "강조 방식 Outline 이 셰이더 값과 다르다" );
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::Sense ) == SW_HIGHLIGHT_STYLE_SENSE, "강조 방식 Sense 가 셰이더 값과 다르다" );
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedFill ) == SW_HIGHLIGHT_STYLE_OCCLUDED_FILL, "강조 방식 OccludedFill 이 셰이더 값과 다르다" );
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedOutline ) == SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE, "강조 방식 OccludedOutline 이 셰이더 값과 다르다" );
 
         /** @brief 방식 · 색 · 불투명도로 담습니다. 방식이 None 이면 색과 무관하게 0 입니다. */
         static uint32 pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f )

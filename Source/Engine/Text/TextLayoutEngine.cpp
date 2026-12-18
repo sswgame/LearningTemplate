@@ -42,9 +42,8 @@ namespace sw
             };
 
             static bool isSpace( uint32 codepoint ) { return codepoint == 0x20u || codepoint == 0x09u || codepoint == 0x3000u; }
-            static bool isLineBreakCharacter( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r'; }
             /** @brief 줄 끝에서 너비에 넣지 않는 문자(공백, 줄 바꿈)입니다. */
-            static bool isTrailingBlank( uint32 codepoint ) { return isSpace( codepoint ) || isLineBreakCharacter( codepoint ); }
+            static bool isTrailingBlank( uint32 codepoint ) { return isSpace( codepoint ) || TextItemizer::isLineTerminator( codepoint ); }
 
             static bool isIdeographicOrHangul( uint32 codepoint )
             {
@@ -419,7 +418,7 @@ namespace sw
                         }
                         const uint32       index  = range._begin + item;
                         const ShapedGlyph& shaped = _listShaped[index];
-                        if ( isLineBreakCharacter( shaped._codepoint ) == false )
+                        if ( TextItemizer::isLineTerminator( shaped._codepoint ) == false )
                         {
                             LaidOutGlyph  glyph{};
                             const float32 glyphSize = _listSize[index];
@@ -585,7 +584,7 @@ namespace sw
         for ( size_t index = 0; index < glyphCount; ++index )
         {
             const ShapedGlyph& glyph      = _listShapedScratch[index];
-            const bool         bLineBreak = Internal::isLineBreakCharacter( glyph._codepoint );
+            const bool         bLineBreak = TextItemizer::isLineTerminator( glyph._codepoint );
             _listWidthScratch[index]      = bLineBreak ? 0.0f : ( glyph._advance + style._letterSpacing ) * _listSizeScratch[index];
             const uint32        next      = index + 1 < glyphCount ? _listShapedScratch[index + 1]._codepoint : 0u;
             Internal::BreakKind kind      = Internal::classifyBreakAfter( glyph._codepoint, next, style._wordBreak );

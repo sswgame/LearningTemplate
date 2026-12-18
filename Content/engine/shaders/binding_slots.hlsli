@@ -546,6 +546,12 @@
 // 조명 채널의 기본값(채널 0)과 모든 채널이다(SW_LIGHTING_CHANNEL_COUNT 비트). 빛의 조명 채널과 받는 쪽 채널이 이 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
 #define SW_LIGHTING_CHANNEL_DEFAULT_MASK 0x1u
 #define SW_LIGHTING_CHANNEL_ALL_MASK     0xFu
+// 인스턴스 강조 방식(instance_data.hlsli InstanceData::_highlight 의 비트 24~26 · C++ InstanceHighlightStyle). C++ 가 값마다 static_assert 로 본다(GPUInstanceHighlight.h).
+#define SW_HIGHLIGHT_STYLE_NONE             0u
+#define SW_HIGHLIGHT_STYLE_OUTLINE          1u
+#define SW_HIGHLIGHT_STYLE_SENSE            2u
+#define SW_HIGHLIGHT_STYLE_OCCLUDED_FILL    3u
+#define SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE 4u
 // 카메라 가림(instance_data.hlsli InstanceData::_cameraFade · C++ GPUSceneBuilder 가 MeshComponent::getCameraFade 를 담는다). 아래 16 비트가 버리는 픽셀 비율(unorm16, 0 이면 처리 없음)이고,
 // 이 비트가 서면 그 비율을 뷰의 구멍 원(PassCB g_CameraOcclusionHole) 안에서만 쓴다.
 #define SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK 0xFFFFu
