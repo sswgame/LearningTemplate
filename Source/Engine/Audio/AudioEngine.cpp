@@ -34,6 +34,18 @@ namespace sw
                 formatTruncated( arrLine, sizeof( arrLine ), format, std::forward<Args>( args )... );
                 outListError.emplace_back( arrLine );
             }
+
+            /** @brief @p eventName 을 선언한 라이브러리 항목(이름 · 라이브러리)입니다. 없으면 nullptr 입니다. 부르는 쪽이 라이브러리 잠금을 쥔다. */
+            template <typename TLibraryMap>
+            static auto findEventEntry( const TLibraryMap& mapLibrary, const hashed_string& eventName ) -> decltype( &*mapLibrary.begin() )
+            {
+                for ( const auto& entry : mapLibrary )
+                {
+                    if ( entry.second->findEvent( eventName ) != nullptr )
+                        return &entry;
+                }
+                return nullptr;
+            }
         };
     } // namespace
 
@@ -267,17 +279,11 @@ namespace sw
             }
             if ( event._attenuation.empty() == false )
             {
-                bool bFound = ( _pGameMixerDesc != nullptr && _pGameMixerDesc->findAttenuation( event._attenuation ) != nullptr );
-                for ( const AudioAttenuationDef& attenuation : library._listAttenuation )
-                {
-                    bFound = bFound || attenuation._name == event._attenuation;
-                }
+                const bool bInMixer = _pGameMixerDesc != nullptr && _pGameMixerDesc->findAttenuation( event._attenuation ) != nullptr;
+                bool       bFound   = bInMixer || library.findAttenuation( event._attenuation ) != nullptr;
                 for ( const auto& entry : _mapGameLibrary )
                 {
-                    for ( const AudioAttenuationDef& attenuation : entry.second->_listAttenuation )
-                    {
-                        bFound = bFound || attenuation._name == event._attenuation;
-                    }
+                    bFound = bFound || entry.second->findAttenuation( event._attenuation ) != nullptr;
                 }
                 if ( bFound == false )
                 {
@@ -351,33 +357,23 @@ namespace sw
                                      AudioAttenuationDef* pOutAttenuation ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
-        for ( const auto& entry : _mapGameLibrary )
-        {
-            const AudioEventDef* pEvent = entry.second->findEvent( eventName );
-            if ( pEvent == nullptr )
-                continue;
-            outDesc        = *pEvent;
-            outLibraryName = entry.first;
-            if ( pOutAttenuation != nullptr )
-            {
-                *pOutAttenuation = AudioAttenuationDef{};
-                if ( pEvent->_attenuation.empty() )
-                    return true;
-                for ( const AudioAttenuationDef& attenuation : entry.second->_listAttenuation )
-                {
-                    if ( attenuation._name == pEvent->_attenuation )
-                    {
-                        *pOutAttenuation = attenuation;
-                        return true;
-                    }
-                }
-                const AudioAttenuationDef* pMixerAttenuation = _pGameMixerDesc != nullptr ? _pGameMixerDesc->findAttenuation( pEvent->_attenuation ) : nullptr;
-                if ( pMixerAttenuation != nullptr )
-                    *pOutAttenuation = *pMixerAttenuation;
-            }
+        const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+        if ( pEntry == nullptr )
+            return false;
+        const AudioEventDef& event = *pEntry->second->findEvent( eventName );
+        outDesc                    = event;
+        outLibraryName             = pEntry->first;
+        if ( pOutAttenuation == nullptr )
             return true;
-        }
-        return false;
+        *pOutAttenuation = AudioAttenuationDef{};
+        if ( event._attenuation.empty() )
+            return true;
+        const AudioAttenuationDef* pAttenuation = pEntry->second->findAttenuation( event._attenuation );
+        if ( pAttenuation == nullptr && _pGameMixerDesc != nullptr )
+            pAttenuation = _pGameMixerDesc->findAttenuation( event._attenuation );
+        if ( pAttenuation != nullptr )
+            *pOutAttenuation = *pAttenuation;
+        return true;
     }
 
     void AudioEngine::getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const
@@ -393,12 +389,7 @@ namespace sw
     bool AudioEngine::hasEvent( const hashed_string& eventName ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
-        for ( const auto& entry : _mapGameLibrary )
-        {
-            if ( entry.second->findEvent( eventName ) != nullptr )
-                return true;
-        }
-        return false;
+        return AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName ) != nullptr;
     }
 
     bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
@@ -430,14 +421,11 @@ namespace sw
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
             ScopedLock<mutex> lock{ _libraryMutex };
-            for ( const auto& entry : _mapGameLibrary )
+            const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+            if ( pEntry != nullptr )
             {
-                pEvent = entry.second->findEvent( eventName );
-                if ( pEvent != nullptr )
-                {
-                    pLibrary = entry.second;
-                    break;
-                }
+                pLibrary = pEntry->second;
+                pEvent   = pLibrary->findEvent( eventName );
             }
         }
         if ( pEvent == nullptr )

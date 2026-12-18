@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -209,13 +210,9 @@ namespace sw
 
     float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        for ( const ZoneValue& value : _listZoneValue )
-        {
-            if ( value._snapshot == snapshot )
-                return value._intensity;
-        }
-        return 0.0f;
+        ScopedLock<mutex>      lock{ _mutex };
+        const ZoneValue* const pValue = VectorUtil::findBy<&ZoneValue::_snapshot>( _listZoneValue, snapshot );
+        return pValue != nullptr ? pValue->_intensity : 0.0f;
     }
 
     void SceneAudioSubsystem::updateListeners( AudioEngine& audioEngine, float32 deltaSeconds, const CameraComponent* pCamera )
@@ -372,12 +369,7 @@ namespace sw
         }
         for ( const ZoneValue& previous : _listZoneValue )
         {
-            bool bStillZoned = false;
-            for ( const ZoneValue& current : _listZoneCurrent )
-            {
-                bStillZoned = bStillZoned || current._snapshot == previous._snapshot;
-            }
-            if ( bStillZoned == false )
+            if ( VectorUtil::containsBy<&ZoneValue::_snapshot>( _listZoneCurrent, previous._snapshot ) == false )
                 audioEngine.setSnapshotIntensity( previous._snapshot, 0.0f );
         }
         _listZoneValue.swap( _listZoneCurrent );

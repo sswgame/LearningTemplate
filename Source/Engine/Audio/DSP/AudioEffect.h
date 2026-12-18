@@ -27,6 +27,9 @@ namespace sw
         float32     _minValue{ 0.0f };
         float32     _maxValue{ 1.0f };
         bool        _bLogarithmic{ false }; ///< 스냅샷 블렌드를 로그 축에서 한다(주파수)
+
+        /** @brief 서술 표 @p pParameter(@p count 줄)에서 이름이 @p name 인 줄의 번호입니다. 없으면 비어 있습니다. 이펙트 종류 · 그래프 노드 종류 · 믹서 검사가 같이 쓴다. */
+        [[nodiscard]] static optional<uint32> findIndex( const AudioEffectParameterInfo* pParameter, uint32 count, const hashed_string& name );
     };
 } // namespace sw
 

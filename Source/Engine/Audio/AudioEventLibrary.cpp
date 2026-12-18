@@ -226,11 +226,8 @@ namespace sw
             const AudioParameterDef& parameter = _listParameter[parameterIndex];
             if ( parameter._name.empty() )
                 context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
-            for ( size_t otherIndex = parameterIndex + 1; otherIndex < _listParameter.size(); ++otherIndex )
-            {
-                if ( _listParameter[otherIndex]._name == parameter._name )
-                    context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _listParameter, parameterIndex ) )
+                context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
                 context.addError( "AudioEventLibrary.ParameterNeedsMinDefault", "parameter '%#' needs min <= default <= max", parameter._name.c_str() );
@@ -245,11 +242,8 @@ namespace sw
                 continue;
             }
             const utf8* pName = event._name.c_str();
-            for ( size_t otherIndex = eventIndex + 1; otherIndex < _listEvent.size(); ++otherIndex )
-            {
-                if ( _listEvent[otherIndex]._name == event._name )
-                    context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioEventDef::_name>( _listEvent, eventIndex ) )
+                context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
             if ( event._parentEvent.empty() == false )
             {
                 // 프리셋 사슬은 라이브러리 안에서 끝나야 한다 — 저장이 부모 이벤트와의 차이로 쓰고 읽기가 같은 사슬로 펼친다.
@@ -356,6 +350,11 @@ namespace sw
     const AudioParameterDef* AudioEventLibrary::findParameter( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&AudioParameterDef::_name>( _listParameter, name );
+    }
+
+    const AudioAttenuationDef* AudioEventLibrary::findAttenuation( const hashed_string& name ) const
+    {
+        return VectorUtil::findBy<&AudioAttenuationDef::_name>( _listAttenuation, name );
     }
 } // namespace sw
 

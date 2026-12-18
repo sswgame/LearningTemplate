@@ -846,14 +846,19 @@ namespace sw
         }
     }
 
-    optional<uint32> AudioEffect::findParameterIndex( const hashed_string& name ) const
+    optional<uint32> AudioEffectParameterInfo::findIndex( const AudioEffectParameterInfo* pParameter, uint32 count, const hashed_string& name )
     {
-        for ( uint32 parameterIndex = 0; parameterIndex < _pTypeInfo->_parameterCount; ++parameterIndex )
+        for ( uint32 parameterIndex = 0; parameterIndex < count; ++parameterIndex )
         {
-            if ( name == hashed_string( _pTypeInfo->_pParameter[parameterIndex]._pName ) )
+            if ( name == hashed_string( pParameter[parameterIndex]._pName ) )
                 return parameterIndex;
         }
         return nullopt;
+    }
+
+    optional<uint32> AudioEffect::findParameterIndex( const hashed_string& name ) const
+    {
+        return AudioEffectParameterInfo::findIndex( _pTypeInfo->_pParameter, _pTypeInfo->_parameterCount, name );
     }
 
     void AudioEffect::setParameter( uint32 parameterIndex, float32 value )

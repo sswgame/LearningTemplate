@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioSnapshotMixer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -81,12 +82,8 @@ namespace sw
 
     float32 AudioSnapshotMixer::getSnapshotIntensity( const hashed_string& name ) const
     {
-        for ( const SnapshotState& snapshot : _listSnapshot )
-        {
-            if ( snapshot._name == name )
-                return snapshot._intensity;
-        }
-        return 0.0f;
+        const SnapshotState* const pSnapshot = VectorUtil::findBy<&SnapshotState::_name>( _listSnapshot, name );
+        return pSnapshot != nullptr ? pSnapshot->_intensity : 0.0f;
     }
 
     void AudioSnapshotMixer::setBusUserVolume( AudioMixer& mixer, const hashed_string& bus, float32 volume )
@@ -234,11 +231,9 @@ namespace sw
 
     AudioSnapshotMixer::SnapshotState* AudioSnapshotMixer::getOrCreateSnapshot( const AudioMixer& mixer, const hashed_string& name )
     {
-        for ( SnapshotState& snapshot : _listSnapshot )
-        {
-            if ( snapshot._name == name )
-                return &snapshot;
-        }
+        SnapshotState* const pExisting = VectorUtil::findBy<&SnapshotState::_name>( _listSnapshot, name );
+        if ( pExisting != nullptr )
+            return pExisting;
         const AudioSnapshotDef* pDesc = mixer.getDesc().findSnapshot( name );
         if ( pDesc == nullptr )
         {
@@ -254,11 +249,9 @@ namespace sw
 
     AudioSnapshotMixer::BusUserState& AudioSnapshotMixer::getOrCreateBusUserState( const hashed_string& bus )
     {
-        for ( BusUserState& state : _listBusUserState )
-        {
-            if ( state._bus == bus )
-                return state;
-        }
+        BusUserState* const pExisting = VectorUtil::findBy<&BusUserState::_bus>( _listBusUserState, bus );
+        if ( pExisting != nullptr )
+            return *pExisting;
         BusUserState state;
         state._bus = bus;
         _listBusUserState.push_back( state );

@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/Graph/AudioGraph.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -204,12 +205,7 @@ namespace sw
 
     optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeKindInfo& typeInfo, const hashed_string& name )
     {
-        for ( uint32 parameterIndex = 0; parameterIndex < typeInfo._parameterCount; ++parameterIndex )
-        {
-            if ( name == hashed_string( typeInfo._pParameter[parameterIndex]._pName ) )
-                return parameterIndex;
-        }
-        return nullopt;
+        return AudioEffectParameterInfo::findIndex( typeInfo._pParameter, typeInfo._parameterCount, name );
     }
 } // namespace sw
 
@@ -259,16 +255,12 @@ namespace sw
                 if ( parameterDesc._parameter.empty() )
                     continue;
                 Binding binding;
-                binding._listPoint      = parameterDesc._listPoint;
-                binding._nodeIndex      = orderIndex;
-                binding._parameterIndex = parameterIndex;
-                binding._inputIndex     = static_cast<uint32>( pGraph->_listParameterName.size() );
-                for ( uint32 nameIndex = 0; nameIndex < pGraph->_listParameterName.size(); ++nameIndex )
-                {
-                    if ( pGraph->_listParameterName[nameIndex] == parameterDesc._parameter )
-                        binding._inputIndex = nameIndex;
-                }
-                if ( binding._inputIndex == pGraph->_listParameterName.size() )
+                binding._listPoint               = parameterDesc._listPoint;
+                binding._nodeIndex               = orderIndex;
+                binding._parameterIndex          = parameterIndex;
+                const optional<uint32> nameIndex = VectorUtil::findIndex<uint32>( pGraph->_listParameterName, parameterDesc._parameter );
+                binding._inputIndex              = nameIndex.value_or( static_cast<uint32>( pGraph->_listParameterName.size() ) );
+                if ( nameIndex.has_value() == false )
                     pGraph->_listParameterName.push_back( parameterDesc._parameter );
                 pGraph->_listBinding.push_back( std::move( binding ) );
             }
