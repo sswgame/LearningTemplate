@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -25,6 +26,9 @@ namespace sw
     {
         struct XMLFieldsInternal
         {
+            /** @brief 공용 머리 이름입니다(`XMLFields::isCommonHeaderName`). 판 · 부모 이름은 그 주인의 상수를 그대로 쓴다. */
+            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, DataInheritance::kBaseAttribute, "id", "kind" };
+
             /** @brief 속성 하나에 이은 낱말을 칸의 목록으로 읽습니다(적은 값으로 바뀐다). 읽지 못한 낱말이 있으면 false 입니다. */
             [[nodiscard]] static bool readTextList( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance, string_view text, const SerializeContext& context )
             {
@@ -53,11 +57,9 @@ namespace sw
         return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
     }
 
-    static_assert( XMLFields::kArrCommonHeaderName[1] == string_view{ DataInheritance::kBaseAttribute }, "the common header list names the DataInheritance base attribute" );
-
     bool XMLFields::isCommonHeaderName( string_view name )
     {
-        return VectorUtil::containsIf( kArrCommonHeaderName, [name]( string_view header )
+        return VectorUtil::containsIf( XMLFieldsInternal::kArrCommonHeaderName, [name]( string_view header )
         { return hashed_string::matchesWrittenName( name, header ); } );
     }
 

@@ -99,7 +99,7 @@ namespace sw
         {
             const string_view text = StringUtil::trim( node.getAttributeText( pAttribute ) );
             if ( text.empty() )
-                return acceptMissingAttribute( node, pAttribute, requirement, context );
+                return node.acceptMissing( "attribute", pAttribute, requirement, context );
             if constexpr ( std::is_same_v<T, hashed_string> )
             {
                 const hashed_string name( text );
@@ -129,7 +129,7 @@ namespace sw
             using TVector            = std::conditional_t<bRotation, float3, T>;
             const utf8* const pText  = node.findAttribute( pAttribute );
             if ( pText == nullptr )
-                return acceptMissingAttribute( node, pAttribute, requirement, context );
+                return node.acceptMissing( "attribute", pAttribute, requirement, context );
             TVector parsed{};
             if ( Internal::parseVector( string_view( pText ), parsed ) == false )
                 return reportShapeMismatch( node, pAttribute, string_view( pText ), bRotation ? "pitch yaw roll" : Internal::getShape( parsed ), context );
@@ -168,14 +168,6 @@ namespace sw
             return false;
         inoutFlag = bValue ? SW_TRUE : SW_FALSE;
         return true;
-    }
-
-    bool XMLReadUtil::acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context )
-    {
-        if ( requirement == Requirement::Optional )
-            return true;
-        context.addError( "Xml.MissingRequired", "<%#> has no required attribute '%#'", XMLReadUtilInternal::getElementName( node ), pAttribute );
-        return false;
     }
 
     bool XMLReadUtil::reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )

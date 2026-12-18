@@ -750,9 +750,14 @@ namespace sw
     {
         if ( read != ReadResult::Missing )
             return read == ReadResult::Read;
+        return acceptMissing( pKind, pName, requirement, context );
+    }
+
+    bool XMLNode::acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const
+    {
         if ( requirement == Requirement::Optional )
             return true;
-        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
+        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName() != nullptr ? getName() : "?", pKind, pName );
         return false;
     }
 

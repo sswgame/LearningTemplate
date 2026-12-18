@@ -105,12 +105,16 @@ namespace sw
 
     void AppearanceXMLUtil::readShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, const XMLSourceText& source )
     {
-        // 성분 수가 1~4 로 열려 있어 공용 읽기의 정확한 개수 규칙을 쓰지 못한다 — 빠짐 · 모양 오류 id 만 공용 읽기와 맞춘다.
-        const utf8* const pText = node.findAttribute( pAttribute );
-        if ( pText == nullptr )
-            context.addError( "Xml.MissingRequired", "%#: <%#> has no required attribute '%#'", source._path, node.getName(), pAttribute );
-        else if ( AppearanceXMLUtilInternal::parseShaderValue( string_view( pText ), outValue ) == false )
-            context.addError( "Xml.AttributeShapeMismatch", "%#: <%#> %#=\"%#\" must be numbers shaped \"x [y [z [w]]]\"", source._path, node.getName(), pAttribute, pText );
+        // 성분 수가 1~4 로 열려 있어 공용 읽기의 정확한 개수 규칙을 쓰지 못한다 — 빠짐 · 모양 오류는 공용 읽기의 알림을 그대로 쓴다.
+        (void)GameDataXML::relayIssues( source, node, context, [&]( ValidationContext& issues )
+        {
+            const utf8* const pText = node.findAttribute( pAttribute );
+            if ( pText == nullptr )
+                return node.acceptMissing( "attribute", pAttribute, Requirement::Required, issues );
+            if ( AppearanceXMLUtilInternal::parseShaderValue( string_view( pText ), outValue ) == false )
+                return XMLReadUtil::reportShapeMismatch( node, pAttribute, string_view( pText ), "x [y [z [w]]]", issues );
+            return true;
+        } );
     }
 
     void AppearanceXMLUtil::readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, const XMLSourceText& source )

@@ -275,6 +275,11 @@ namespace sw
         XMLNode appendClone( XMLNode source ) const;
         /** @brief 이 노드의 자식 @p child 를 서브트리째 지웁니다. 이 노드의 자식이 아니면 false 이고 아무것도 바꾸지 않습니다(판 올림이 옛 래퍼 원소를 걷어 낼 때). */
         bool removeChild( XMLNode child ) const;
+        /**
+         * @brief 없는 값(@p pKind 는 `"attribute"` · `"child"`)의 판정입니다. 선택이면 true, 필수면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남기고 false 입니다.
+         * @details 이 오류 글은 여기 하나다. 손 읽기(`XMLReadUtil` · 키트의 XML 도우미)도 빠진 값은 이것으로 알린다.
+         */
+        [[nodiscard]] bool acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
 
     private:
         friend class XMLDocument;
