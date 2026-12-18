@@ -471,10 +471,6 @@ namespace sw
             RHIBindlessOwner getBindlessOwner() const { return _entry.getBindlessOwner(); }
         };
 
-        /// @brief bindless 번호 한 칸의 등록표 · 기록 경로가 락 없이 읽는 값입니다(공용 형식 — `RHIBindlessReadSlot`).
-        using BindlessReadRegistry = RHIBindlessReadRegistry;
-        using BindlessReadSlot     = RHIBindlessReadSlot;
-
         // 버퍼 갱신(updateBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
         // 새로 만들지 않도록 재사용한다. 이 슬롯은 acquireRecordingSlot() 이 이미 보장한 프레임 링 안전성에
         // 편승한다(같은 인덱스를 다시 쓸 때는 constant::render::kMaxFrameCountInFlight 프레임 전 제출이 이미 GPU 에서 끝났다).
@@ -610,9 +606,9 @@ namespace sw
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
         [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
         /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindlessMutex` 배타 락 아래에서 부릅니다. */
-        void publishBindlessReadSlot( RHIDescriptorIndex index, BindlessReadRegistry registry, const BindlessResourceRecord& record );
+        void publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record );
         /** @brief 번호 @p index 가 고른 등록표(@p bUAV)에 살아 있으면 그 읽기 칸을, 아니면 nullptr 를 줍니다(락 없음 — 기록 경로의 바인딩이 부른다). */
-        const BindlessReadSlot* findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const;
+        const RHIBindlessReadSlot* findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const;
         /** @brief 걸지 않은 b 슬롯이 읽는 0 버퍼의 주소입니다. */
         D3D12_GPU_VIRTUAL_ADDRESS getNullConstantBufferAddress() const { return _nullConstantBuffer != nullptr ? _nullConstantBuffer->GetGPUVirtualAddress() : 0; }
         /** @brief bindless 번호 @p index 를 기록 경로에서 비웁니다(값은 번호가 다시 나갈 때까지 남긴다). `_bindlessMutex` 배타 락 아래에서 부릅니다. */
@@ -915,28 +911,17 @@ namespace sw
         static D3D12_SHADER_RESOURCE_VIEW_DESC makeBindlessTextureDesc( ID3D12Resource* pResource );
 
         /**
-         * @brief 어느 bindless 레지스트리인지 나타냅니다. 힙 인덱스 공간은 하나지만 기록은 둘로 나뉩니다.
-         * @details 둘이 같은 번호 발급기를 쓰므로(`_bindlessIndexAllocator`) 인덱스는 섞이지 않습니다.
-         *          나뉘는 것은 그 슬롯이 무엇을 보관했는지뿐입니다.
-         */
-        enum class BindlessRegistry : uint8
-        {
-            ShaderResource, ///< SRV/CBV 레지스트리입니다.
-            UnorderedAccess ///< UAV 레지스트리입니다.
-        };
-
-        /**
          * @brief 레지스트리의 슬롯 하나를 비우고 인덱스를 펜스 뒤 회수에 맡깁니다.
          * @details 이미 빈 슬롯을 다시 돌려주면 같은 인덱스가 두 리소스에 발급됩니다. 그 검사를 SRV/CBV 쪽과
          *          UAV 쪽이 같이 씁니다. 산 칸이 아니면 false 입니다(입구가 알린다).
          */
-        [[nodiscard]] bool releaseBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index );
+        [[nodiscard]] bool releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index );
         /**
          * @brief 레지스트리의 슬롯 `index` 에 리소스, 핸들 쌍, 원래 핸들(버퍼나 텍스처 하나, 다른 쪽은 0)을 기록합니다. 슬롯이 모자라면 늘립니다.
          * @details 다섯 등록 경로(텍스처 SRV, 구조 버퍼 SRV, CBV, 버퍼 UAV, 텍스처 UAV)가 같이 씁니다.
          *          인덱스를 집은 잠금 안에서 부릅니다. @p link 는 번호가 자원의 것인가(등록) · 받은 쪽의 것인가(예약)다(`RHIBindlessLink`).
          */
-        void writeBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource, const BindlessHandleSet& handle,
+        void writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource, const BindlessHandleSet& handle,
                                   RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset = 0 );
 
         /** @brief 인덱스를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 실행 중인 리스트가 새 리소스를 읽지 않게 합니다. */
@@ -1126,8 +1111,8 @@ namespace sw
         RHIBindlessIndexAllocator                   _bindlessIndexAllocator;
         RHIBindlessRegistry<BindlessResourceRecord> _srvRegistry; ///< SRV/CBV 표(`_bindlessIndexAllocator` 를 나눈다)
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry; ///< UAV 표(`_bindlessIndexAllocator` 를 나눈다)
-        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`BindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
-        FixedCountArray<BindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
+        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
+        FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;
         UINT _cbvDescriptorSize;

@@ -1155,7 +1155,7 @@ namespace sw
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHITextureSRVIndex{ index };
     }
 
@@ -1191,7 +1191,7 @@ namespace sw
             _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
             _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-            writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+            writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
             return RHIBufferSRVIndex{ index };
         }
 
@@ -1209,7 +1209,7 @@ namespace sw
             }
         }
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIBufferSRVIndex{ index };
     }
 
@@ -1223,13 +1223,13 @@ namespace sw
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
         return RHIBufferSRVIndex{ index };
     }
 
     bool D3D12RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return releaseBindlessRecord( BindlessRegistry::ShaderResource, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
     }
 
     bool D3D12RHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
@@ -1252,7 +1252,7 @@ namespace sw
         record._entry._texture = texture;
         if ( _srvRegistry.rebind( index, record ) == false )
             return false;
-        publishBindlessReadSlot( index, D3D12RHIDevice::BindlessReadRegistry::ShaderResource, record );
+        publishBindlessReadSlot( index, RHIBindlessReadRegistry::ShaderResource, record );
         _bindlessRingMirror.recordRewrite( index );
         return true;
     }
@@ -1278,20 +1278,20 @@ namespace sw
         const BindlessHandleSet handle = bindlessHandlesAt( index );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
         return true;
     }
 
     bool D3D12RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // DX12 는 텍스처와 버퍼가 같은 셰이더 가시 힙을 나눠 쓰므로 인덱스 공간이 하나다.
-        return releaseBindlessRecord( BindlessRegistry::ShaderResource, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
     }
 
-    bool D3D12RHIDevice::releaseBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index )
+    bool D3D12RHIDevice::releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index )
     {
         UniqueLock<RHIBindlessMutex>                                 lock{ _bindlessMutex };
-        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target = registry == BindlessRegistry::UnorderedAccess ? _uavRegistry : _srvRegistry;
+        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target = registry == RHIBindlessReadRegistry::UnorderedAccess ? _uavRegistry : _srvRegistry;
         // 이미 빈 슬롯을 다시 프리리스트에 넣으면 같은 인덱스가 두 리소스에 발급된다 — 등록표가 거절한다.
         if ( target.release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
@@ -1300,11 +1300,11 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIDevice::writeBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
+    void D3D12RHIDevice::writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
                                               const BindlessHandleSet& handle, RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset )
     {
         RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target =
-            ( registry == BindlessRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
+            ( registry == RHIBindlessReadRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
         record._entry._buffer      = buffer;
         record._entry._texture     = texture;
@@ -1312,7 +1312,7 @@ namespace sw
         // 번호는 `acquireBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
         if ( target.assign( index, record, link ) == false )
             reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
-        publishBindlessReadSlot( index, registry == BindlessRegistry::UnorderedAccess ? D3D12RHIDevice::BindlessReadRegistry::UnorderedAccess : D3D12RHIDevice::BindlessReadRegistry::ShaderResource,
+        publishBindlessReadSlot( index, registry,
                                  record );
         // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다(R-6).
         copyBindlessDescriptorToAllRingSlots( index );
@@ -1368,7 +1368,7 @@ namespace sw
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
@@ -1394,13 +1394,13 @@ namespace sw
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
     bool D3D12RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return releaseBindlessRecord( BindlessRegistry::UnorderedAccess, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index );
     }
 
     RHIPipelineStateHandle D3D12RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )

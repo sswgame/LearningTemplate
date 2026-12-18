@@ -109,7 +109,7 @@ namespace sw
         , _bindlessIndexAllocator{ kBindlessDescriptorCapacity, kNullTextureBindlessIndex + 1 }
         , _srvRegistry{ _bindlessIndexAllocator }
         , _uavRegistry{ _bindlessIndexAllocator }
-        , _arrBindlessReadSlot{ makeFixedCountArray<BindlessReadSlot, kBindlessDescriptorCapacity>() }
+        , _arrBindlessReadSlot{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
         , _commandListEntryCreated{ 0 }
@@ -2582,7 +2582,7 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIDevice::publishBindlessReadSlot( RHIDescriptorIndex index, BindlessReadRegistry registry, const BindlessResourceRecord& record )
+    void D3D12RHIDevice::publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record )
     {
         if ( index >= kBindlessDescriptorCapacity )
             reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
@@ -2593,13 +2593,13 @@ namespace sw
                                                    pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, entry._texture != nullptr );
     }
 
-    const D3D12RHIDevice::BindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const
+    const RHIBindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const
     {
         if ( index >= kBindlessDescriptorCapacity )
             return nullptr;
-        // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`D3D12RHIDevice::BindlessReadSlot`).
-        const BindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
-        return slot.isIn( bUAV ? BindlessReadRegistry::UnorderedAccess : BindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
+        // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`RHIBindlessReadSlot`).
+        const RHIBindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
+        return slot.isIn( bUAV ? RHIBindlessReadRegistry::UnorderedAccess : RHIBindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
     }
 
     void D3D12RHIDevice::retireBindlessReadSlot( RHIDescriptorIndex index )

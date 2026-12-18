@@ -109,7 +109,7 @@ namespace sw
     private:
         /**
          * @brief 등록된 bindless 인덱스의 버퍼 GPU 주소입니다. 루트 CBV 에 그대로 바인딩합니다(t 와 u 는 슬롯 테이블이라 이 경로를 쓰지 않습니다).
-         * @details 락 없이 고정 크기 읽기 표를 봅니다(`D3D12RHIDevice::BindlessReadSlot`).
+         * @details 락 없이 고정 크기 읽기 표를 봅니다(`RHIBindlessReadSlot`).
          * @param bUAV true 면 UAV 레지스트리, false 면 SRV/CBV 레지스트리입니다.
          * @param bConstantBuffer true 면 링 상수버퍼의 이번 프레임 슬롯 오프셋을 더합니다.
          * @return 인덱스가 범위 밖이거나 슬롯이 비어 있으면 0 입니다.

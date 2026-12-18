@@ -212,7 +212,7 @@ namespace sw
 
     D3D12_GPU_VIRTUAL_ADDRESS D3D12RHICommandContext::resolveBufferAddress( RHIDescriptorIndex index, bool bUAV, bool bConstantBuffer ) const
     {
-        const D3D12RHIDevice::BindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
+        const RHIBindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
         if ( pSlot == nullptr )
             return 0;
         D3D12_GPU_VIRTUAL_ADDRESS address = pSlot->getGPUAddress();
@@ -228,7 +228,7 @@ namespace sw
 
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHICommandContext::resolveOfflineView( RHIDescriptorIndex index, bool bUAV ) const
     {
-        const D3D12RHIDevice::BindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
+        const RHIBindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
         if ( pSlot == nullptr )
             return D3D12_CPU_DESCRIPTOR_HANDLE{};
         return D3D12_CPU_DESCRIPTOR_HANDLE{ static_cast<SIZE_T>( pSlot->getOfflineView() ) };
