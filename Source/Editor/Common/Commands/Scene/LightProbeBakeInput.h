@@ -65,7 +65,8 @@ namespace sw
 
         /**
          * @brief 3D 라이트 하나가 이 위치에 닿는 방향과 감쇠입니다. 2D 라이트 · 2D 그림자 세그먼트면 false 입니다.
-         * @details 셰이더 `LightData::computeIncidence`(lighting.hlsli)와 같은 식이다 — 반경에서 자른 역제곱, 스폿은 원뿔을 곱한다.
+         * @details 셰이더 `LightData::computeIncidence`(lighting.hlsli)와 같은 식이다 — 반경에서 0 이 되는 (1 - d / r)² 창(역제곱이 아니다), 스폿은 원뿔을 곱한다.
+         *          두 식은 셰이더와 C++ 가 함께 읽는 `ShadingMath::computeRadiusFalloff` · `computeSpotConeFalloff`(shading_math.hlsli) 하나다.
          * @param outDistance 라이트까지의 거리(방향광은 음수 — 끝이 없다)
          */
         static bool computeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance );

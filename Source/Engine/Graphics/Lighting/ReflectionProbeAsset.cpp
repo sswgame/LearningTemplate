@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -57,9 +58,6 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe level count is out of range" } );
                 return {};
             }
-
-            /** @brief 0 을 양수로 치는 부호입니다(HLSL `sign` 은 0 에서 0 이라 셰이더도 같은 식을 쓴다). */
-            static float32 signNotZero( float32 value ) { return value >= 0.0f ? 1.0f : -1.0f; }
 
             /** @brief 행 0 이 위인 정사각 이미지 하나를 픽셀 좌표(@p pixelX, @p pixelY — 텍셀 중심이 정수)로 쌍선형 샘플합니다. 가장자리는 자른다. */
             static float3 sampleBilinear( const vector<float3>& listPixel, size_t firstPixel, uint32 size, float32 pixelX, float32 pixelY )
@@ -340,26 +338,15 @@ namespace sw
 
     float2 ReflectionProbeAsset::encodeOctahedral( const float3& direction )
     {
-        using Internal    = ReflectionProbeAssetInternal;
-        const float32 sum = MathUtil::max( MathUtil::abs( direction._x ) + MathUtil::abs( direction._y ) + MathUtil::abs( direction._z ), 1e-8f );
-        const float32 x   = direction._x / sum;
-        const float32 y   = direction._y / sum;
-        const float32 z   = direction._z / sum;
-        // 아래 반구(y < 0)는 네 귀퉁이로 접는다.
-        const float32 u = ( y >= 0.0f ) ? x : ( 1.0f - MathUtil::abs( z ) ) * Internal::signNotZero( x );
-        const float32 v = ( y >= 0.0f ) ? z : ( 1.0f - MathUtil::abs( x ) ) * Internal::signNotZero( z );
-        return float2{ u * 0.5f + 0.5f, v * 0.5f + 0.5f };
+        // y 가 위라 극을 y 로 두고 접는다(아래 반구 y < 0 은 네 귀퉁이). 셰이더 lighting.hlsli 도 `Octahedral::encode( direction.xzy )` 로 부른다.
+        const float2 octant = OctahedralNormal::encodeOctant( float3{ direction._x, direction._z, direction._y } );
+        return float2{ octant._x * 0.5f + 0.5f, octant._y * 0.5f + 0.5f };
     }
 
     float3 ReflectionProbeAsset::decodeOctahedral( const float2& uv )
     {
-        const float32 u    = uv._x * 2.0f - 1.0f;
-        const float32 v    = uv._y * 2.0f - 1.0f;
-        const float32 y    = 1.0f - MathUtil::abs( u ) - MathUtil::abs( v );
-        const float32 fold = MathUtil::max( -y, 0.0f );
-        const float32 x    = u + ( u >= 0.0f ? -fold : fold );
-        const float32 z    = v + ( v >= 0.0f ? -fold : fold );
-        return float3{ x, y, z }.normalize();
+        const float3 direction = OctahedralNormal::decodeOctant( uv._x * 2.0f - 1.0f, uv._y * 2.0f - 1.0f );
+        return float3{ direction._x, direction._z, direction._y };
     }
 
     float3 ReflectionProbeAsset::computeParallaxDirection( const float3& worldPosition, const float3& reflectDirection, const float3& boxCenter, const float3& boxHalfExtent, const float3& capturePosition )

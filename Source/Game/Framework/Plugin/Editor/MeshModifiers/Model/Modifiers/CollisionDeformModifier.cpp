@@ -13,58 +13,13 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     namespace
     {
-        struct CollisionDeformModifierInternal
-        {
-            static constexpr uint32 kStride = 7;
-
-            /** @brief 구 밖으로 밉니다. 중심과 겹친 점은 +Y 로 밉니다. */
-            static float3 pushOutOfSphere( const float3& point, const float3& center, float32 radius )
-            {
-                const float3  offset   = point - center;
-                const float32 distance = offset.getLength();
-                if ( distance >= radius )
-                    return point;
-                return center + offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ) * radius;
-            }
-
-            /** @brief 축 정렬 상자 밖으로, 가장 가까운 면 쪽으로 밉니다. */
-            static float3 pushOutOfBox( const float3& point, const float3& center, const float3& halfSize )
-            {
-                const float3 local     = point - center;
-                float32      bestDepth = MathUtil::kMaxFloat;
-                uint32       bestAxis  = 0;
-                for ( uint32 axis = 0; axis < 3; ++axis )
-                {
-                    const float32 depth = MeshModifier::getComponent( halfSize, axis ) - MathUtil::abs( MeshModifier::getComponent( local, axis ) );
-                    if ( depth <= 0.0f )
-                        return point; // 한 축이라도 밖이면 상자 밖이다
-                    if ( depth < bestDepth )
-                    {
-                        bestDepth = depth;
-                        bestAxis  = axis;
-                    }
-                }
-                float3        result = point;
-                const float32 value  = MeshModifier::getComponent( local, bestAxis );
-                const float32 sign   = value >= 0.0f ? 1.0f : -1.0f;
-                MeshModifier::setComponent( result, bestAxis, MeshModifier::getComponent( center, bestAxis ) + sign * MeshModifier::getComponent( halfSize, bestAxis ) );
-                return result;
-            }
-
-            /** @brief 평면의 뒤쪽(법선 반대편)에 있는 점을 평면 위로 올립니다. */
-            static float3 pushOutOfPlane( const float3& point, const float3& center, const float3& normalDirection, float32 margin )
-            {
-                const float3  normal   = normalDirection.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-                const float32 distance = ( point - center ).dot( normal );
-                if ( distance >= margin )
-                    return point;
-                return point + normal * ( margin - distance );
-            }
-        };
+        constexpr uint32 kCollisionDeformStride = 7;
     } // namespace
 
     /** @brief 정적 충돌 도형으로 정점을 밀어냅니다. */
@@ -82,7 +37,7 @@ namespace sw::editor
             : MeshModifier()
             , _collidersParam{
                   addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
-                                                 CollisionDeformModifierInternal::kStride,
+                                                 kCollisionDeformStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
@@ -100,35 +55,41 @@ namespace sw::editor
         {
             (void)context;
             const vector<float32>& listNumber = getNumberList( _collidersParam );
-            const size_t           count      = listNumber.size() / CollisionDeformModifierInternal::kStride;
-            if ( count == 0 )
-                return point._position;
-            const float32 margin   = getFloat( _marginParam );
-            const float32 keep     = MathUtil::saturate( 1.0f - getFloat( _softnessParam ) );
-            float3        position = point._position;
+            using shadermath::MeshModifierMath;
+            using shadermath::ModifierAxisPoint;
+            const size_t      count    = listNumber.size() / kCollisionDeformStride;
+            const float32     margin   = getFloat( _marginParam );
+            const float32     keep     = MathUtil::saturate( 1.0f - getFloat( _softnessParam ) );
+            ModifierAxisPoint position = toAxisPoint( point._position, 0 );
             for ( size_t index = 0; index < count; ++index )
             {
-                const float32* pItem = listNumber.data() + index * CollisionDeformModifierInternal::kStride;
-                const int32    kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
-                const float3   center{ pItem[1], pItem[2], pItem[3] };
-                const float3   size{ pItem[4], pItem[5], pItem[6] };
-                float3         target = position;
+                const float32*          pItem = listNumber.data() + index * kCollisionDeformStride;
+                const int32             kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
+                const float3            center{ pItem[1], pItem[2], pItem[3] };
+                const float3            size{ pItem[4], pItem[5], pItem[6] };
+                const float3            current    = fromAxisPoint( position, 0 );
+                const ModifierAxisPoint centerAxis = toAxisPoint( center, 0 );
+                ModifierAxisPoint       target     = position;
                 if ( kind == 0 )
                 {
-                    target = CollisionDeformModifierInternal::pushOutOfSphere( position, center, MathUtil::abs( size._x ) + margin );
+                    // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 밀어내는 식만 공유한다
+                    const float3 offset = current - center;
+                    target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toAxisPoint( offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ), 0 ),
+                                                                             offset.getLength(), MathUtil::abs( size._x ) + margin );
                 }
                 else if ( kind == 1 )
                 {
                     const float3 halfSize{ MathUtil::abs( size._x ) + margin, MathUtil::abs( size._y ) + margin, MathUtil::abs( size._z ) + margin };
-                    target = CollisionDeformModifierInternal::pushOutOfBox( position, center, halfSize );
+                    target = MeshModifierMath::pushOutOfBox( position, centerAxis, toAxisPoint( halfSize, 0 ) );
                 }
                 else
                 {
-                    target = CollisionDeformModifierInternal::pushOutOfPlane( position, center, size, margin );
+                    const float3 normal = size.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+                    target              = MeshModifierMath::pushOutOfPlane( position, toAxisPoint( normal, 0 ), ( current - center ).dot( normal ), margin );
                 }
-                position = position + ( target - position ) * keep;
+                position = MeshModifierMath::blendCollision( position, target, keep );
             }
-            return position;
+            return fromAxisPoint( position, 0 );
         }
 
     private:

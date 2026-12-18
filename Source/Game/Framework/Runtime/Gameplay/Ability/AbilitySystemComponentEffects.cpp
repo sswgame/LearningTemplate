@@ -362,21 +362,20 @@ namespace sw
 
     void AbilitySystemComponent::recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind )
     {
-        AbilityEffectLogEntry& entry = _arrEffectLog[_effectLogCount % kEffectLogCapacity];
-        entry._effectID              = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
-        entry._sourceName            = spec._context._sourceName;
-        entry._time                  = _time;
-        entry._kind                  = kind;
-        ++_effectLogCount;
+        AbilityEffectLogEntry entry;
+        entry._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
+        entry._sourceName = spec._context._sourceName;
+        entry._time       = _time;
+        entry._kind       = kind;
+        _listEffectLog.push( std::move( entry ) );
     }
 
     void AbilitySystemComponent::collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        const uint32 count = _effectLogCount < kEffectLogCapacity ? _effectLogCount : kEffectLogCapacity;
-        for ( uint32 index = _effectLogCount - count; index < _effectLogCount; ++index )
+        for ( const AbilityEffectLogEntry& entry : _listEffectLog )
         {
-            outListEntry.push_back( _arrEffectLog[index % kEffectLogCapacity] );
+            outListEntry.push_back( entry );
         }
     }
 

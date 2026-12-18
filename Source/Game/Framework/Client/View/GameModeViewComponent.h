@@ -24,6 +24,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class InputSubsystem;
+    class UIViewModel;
 
     /**
      * @class GameModeInput
@@ -215,7 +216,35 @@ namespace sw
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
 
+        /**
+         * @brief HUD 뷰모델 @p hudViewModel 을 처음이면 만들고 이 오브젝트의 HUD 에 겁니다. 갱신 함수가 칸을 채우기 전에 부릅니다.
+         * @details 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬(창구 없음 · 전용 서버)이면 값만 들고 보일 곳이 없다.
+         */
+        template <typename TViewModel>
+        void presentHUDViewModel( unique_ptr<TViewModel>& hudViewModel )
+        {
+            if ( hudViewModel == nullptr )
+                hudViewModel = make_unique<TViewModel>();
+            bindHUDViewModel( *hudViewModel );
+        }
+        /**
+         * @brief 몸 · 표지 묶음(`PrefabViewBatch`)을 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
+         * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
+         */
+        template <typename TView, typename TBatch, typename... TParams, typename... TArgs>
+        void drawFrame( TBatch& bodies, TBatch& markers, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
+        {
+            bodies.begin();
+            markers.begin();
+            ( static_cast<TView&>( *this ).*draw )( std::forward<TArgs>( args )... );
+            bodies.end( manager );
+            markers.end( manager );
+        }
+
     private:
+        /** @brief @p viewModel 을 이 오브젝트의 HUD 에 겁니다(`presentHUDViewModel` 의 몸체). */
+        void bindHUDViewModel( UIViewModel& viewModel );
+
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
         /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(오브젝트 이름 + 뷰 형식 + 사용자. 트랙 종류는 `ControlIntentTrackKind::GameModeInput` 이 가르므로 이름에 표지를 붙이지 않는다). 재생은 이 이름으로 답을 찾는다. */

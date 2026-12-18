@@ -1,6 +1,6 @@
 /**
  * @file ShadowFilter.h
- * @brief 그림자 필터 품질(3x3 PCF · PCSS)과 PCSS 커널 크기 식입니다. 셰이더(`lighting.hlsli` 의 `Shadow::filter*`)가 같은 식을 씁니다.
+ * @brief 그림자 필터 품질(3x3 PCF · PCSS)과 PCSS 커널 크기 식입니다. 커널 · 깊이 식은 셰이더와 같은 글(shading_math.hlsli `ShadingMath`)을 부릅니다.
  * @details 품질은 사용자 설정 `graphics.shadowFilter`(`gv_shadowFilter`) 하나가 고르고 엔진 상수 `g_ShadowFilter` 로 셰이더에 갑니다.
  *          PCSS 는 빛 원천 크기(`LightShadowSettings::_sourceSize`)로 반그림자 폭을 바꿉니다 — 언리얼 `r.Shadow.FilterMethod 1`(PCSS) · 유니티 HDRP PCSS 와 같은 자리이고,
  *          값싼 단계는 지금까지의 3x3 PCF 그대로입니다(그림이 바뀌지 않는다).
@@ -22,7 +22,7 @@ namespace sw
 
     /**
      * @class ShadowFilter
-     * @brief 그림자 필터 품질을 고르고 PCSS 커널 반지름을 셉니다. 셰이더의 같은 식과 짝이라 식을 고치면 `lighting.hlsli` 도 고칩니다.
+     * @brief 그림자 필터 품질을 고르고 PCSS 커널 반지름을 셉니다. 식은 셰이더 `lighting.hlsli` 와 같은 글(`ShadingMath::compute*ShadowKernelRadius`)이다.
      */
     class SW_API ShadowFilter
     {

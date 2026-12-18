@@ -81,7 +81,7 @@ namespace sw
             uint32 _maxZ{ 0 };
         };
 
-        /** @brief 깊이 값(원근은 클립 w, 직교는 NDC z)을 조각 위치(실수)로 바꿉니다. 셰이더 `LightGrid::computeSlicePosition` 과 같은 식입니다. */
+        /** @brief 깊이 값(원근은 클립 w, 직교는 NDC z)을 조각 위치(실수)로 바꿉니다. 셰이더와 같은 글(light_grid_common.hlsli `LightGrid::computeSlicePosition`)을 부른다. */
         float32 computeSlicePosition( float32 depth ) const;
         /** @brief 점광 · 스폿의 경계 구가 덮는 클러스터 범위를 구합니다. 화면 밖이거나 깊이 범위 밖이면 거짓입니다. 컴퓨트 light_grid.hlsl `computeLightRange` 와 같은 식입니다. */
         bool computeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;

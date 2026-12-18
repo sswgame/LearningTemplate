@@ -187,7 +187,7 @@ namespace sw
         /**
          * @brief 리스트만의 기록 상태입니다(`_pState` 가 가리킨다). 프레임 스트림은 디바이스의 것을 쓰고 이것은 비어 있다.
          * @details 리스트들이 디바이스의 `_recordingState` 하나를 나눠 쓰면 레벨을 병렬로 기록할 때 한 패스의 드로우가 다른 패스의 PSO · 정점 버퍼로 나간다
-         *          (Shadow 와 GBuffer 가 같은 레벨일 때 드러나며 `RenderPassGPUTest.AmbientOcclusionReachesBloom` 이 잡는다).
+         *          (Shadow 와 GBuffer 가 같은 레벨일 때 드러난다. 잡던 GPU 테스트 옛 `RenderPassGPUTest.AmbientOcclusionReachesBloom` 은 3f70e665f3 에서 지워져 지금은 없다).
          */
         D3D11RecordingState _ownState;
     };

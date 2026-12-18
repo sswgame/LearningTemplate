@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -32,9 +32,9 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            const float32 uniform   = getFloat( _uniformParam );
-            const float3& axisScale = getVector3( _axisScaleParam );
-            return float3{ point._position._x * uniform * axisScale._x, point._position._y * uniform * axisScale._y, point._position._z * uniform * axisScale._z };
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyScale( MeshModifier::toAxisPoint( point._position, 0 ), getFloat( _uniformParam ),
+                                                                                          MeshModifier::toAxisPoint( getVector3( _axisScaleParam ), 0 ) ),
+                                                0 );
         }
 
     private:

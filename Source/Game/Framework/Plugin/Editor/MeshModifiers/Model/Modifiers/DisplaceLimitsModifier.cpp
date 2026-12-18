@@ -9,10 +9,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -45,7 +45,11 @@ namespace sw::editor
             // 변위 자르기면 원본을 기준점으로 삼아 변위 벡터를 자르고, 아니면 원점 기준으로 위치 자체를 자른다
             const bool   bDisplacement = getBool( _clampDisplacementParam ) && point._bHasOriginalPosition;
             const float3 origin        = bDisplacement ? point._originalPosition : float3{ 0.0f, 0.0f, 0.0f };
-            return origin + clampOffset( point._position - origin );
+            const float3 offset        = point._position - origin;
+            return origin + MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyDisplaceLimits( MeshModifier::toAxisPoint( offset, 0 ), MeshModifier::toAxisPoint( getVector3( _minParam ), 0 ),
+                                                                                                            MeshModifier::toAxisPoint( getVector3( _maxParam ), 0 ), offset.getLength(),
+                                                                                                            getFloat( _radiusParam ), getInt( _modeParam ) ),
+                                                         0 );
         }
 
     protected:
@@ -56,31 +60,6 @@ namespace sw::editor
             setVector3( _minParam, modifierBounds._min );
             setVector3( _maxParam, modifierBounds._max );
             setScalar( _radiusParam, modifierBounds.getSize().getLength() * 0.5f );
-        }
-
-    private:
-        /** @brief 모드에 따라 벡터 하나를 상자(성분마다) 또는 구(길이) 안으로 자릅니다. 모드 0 이면 그대로입니다. */
-        float3 clampOffset( const float3& offset ) const
-        {
-            const int32 mode = getInt( _modeParam );
-            if ( mode == 1 )
-            {
-                const float3& low  = getVector3( _minParam );
-                const float3& high = getVector3( _maxParam );
-                // 최소가 최대보다 크면 두 값을 바꿔 읽는다(빈 범위로 정점이 뒤집히지 않게)
-                return float3{ MathUtil::clamp( offset._x, MathUtil::min( low._x, high._x ), MathUtil::max( low._x, high._x ) ),
-                               MathUtil::clamp( offset._y, MathUtil::min( low._y, high._y ), MathUtil::max( low._y, high._y ) ),
-                               MathUtil::clamp( offset._z, MathUtil::min( low._z, high._z ), MathUtil::max( low._z, high._z ) ) };
-            }
-            if ( mode == 2 )
-            {
-                const float32 radius = getFloat( _radiusParam );
-                const float32 length = offset.getLength();
-                if ( length <= radius || length < MathUtil::kEpsilon )
-                    return offset;
-                return offset * ( radius / length );
-            }
-            return offset;
         }
 
     private:

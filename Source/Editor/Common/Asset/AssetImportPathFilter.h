@@ -190,6 +190,26 @@ namespace sw::editor
          * @return 서술이 있는데 읽지 못하면 오류를 남기고 false 입니다(`readMetaOverrides` 와 같은 규칙 — 그 함수가 이것을 부른다).
          */
         [[nodiscard]] static bool readSourceMeta( const AbsolutePath& sourcePath, AssetMeta& outMeta );
+        /**
+         * @brief @p config 가 에셋 경로 @p assetPath 에 고른 규칙에 원본 @p sourcePath 곁 서술의 임포트 예외를 얹어 @p outRule 에 담습니다(모델 · 텍스처 임포터가 함께 쓴다).
+         * @return 서술 · 예외를 읽지 못하거나 규칙 선택이 오류(겹침 · 쓰임 없음)이면 오류를 남기고 false 입니다.
+         * @tparam TOverride 예외 형식. 이 헤더는 `AssetImportOverride` 를 전방 선언만 하므로 목록 형식을 인스턴스화 때 정하게 둔다(바꾸지 않는다).
+         */
+        template <typename TConfig, typename TRule, typename TOverride = AssetImportOverride>
+        [[nodiscard]] static bool tryResolveSourceRule( const TConfig& config, const AbsolutePath& sourcePath, string_view assetPath, TRule& outRule )
+        {
+            vector<TOverride> listOverride;
+            if ( readMetaOverrides( sourcePath, listOverride ) == false )
+                return false;
+            auto match = config.resolveRule( assetPath, listOverride );
+            if ( match.hasError() )
+            {
+                reportRuleRejected( match._error );
+                return false;
+            }
+            outRule = std::move( match._rule );
+            return true;
+        }
 
         /** @brief 규칙을 고르는 칸(`name` · `filter` · `inherits`)이면 true 입니다. 예외로 쓸 수 없다 — 임포트(`makeOverrideObject`)와 인스펙터 표가 이 한 곳을 본다. */
         static bool isSelectorKey( string_view key );
@@ -211,6 +231,7 @@ namespace sw::editor
 
     private:
         static void reportSingleFilePattern( string_view configName, const string& ruleName, string_view pattern );
+        static void reportRuleRejected( const string& error );
 
         /** @brief 오류 문장에 쓰는 규칙 이름입니다. 이름이 없으면 목록 번호입니다. */
         static string describe( const string& name, size_t ruleIndex )

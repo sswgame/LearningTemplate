@@ -15,7 +15,6 @@
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Client/JRPGBattleHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -186,11 +185,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        _bodies.begin();
-        _markers.begin();
-        draw( director, manager );
-        _bodies.end( manager );
-        _markers.end( manager );
+        drawFrame( _bodies, _markers, manager, &JRPGAvatarComponent::draw, director, manager );
     }
 
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
@@ -279,11 +274,7 @@ namespace sw
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pOwner == nullptr || pCatalog == nullptr )
             return;
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<JRPGBattleHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        presentHUDViewModel( _hudViewModel );
         const JRPGParty& party = director.getParty();
         _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setGold( director.getGold() );

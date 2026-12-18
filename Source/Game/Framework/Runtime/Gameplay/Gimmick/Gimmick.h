@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -240,18 +241,17 @@ namespace sw
         void copyState( const GimmickState& state );
 
     private:
-        vector<NodeInstance>      _listNode;
-        vector<InputWire>         _listInputWire;
-        vector<GimmickParamValue> _listParam;
-        vector<float32>           _listFloatState;
-        vector<int32>             _listIntState;
-        vector<uint32>            _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
-        GimmickState              _initialState;
-        FixedStepTimer            _timer;
-        uint32                    _stepIndex;
-        float32                   _stepTime;
-        GimmickOutputTransition   _arrTransition[kTransitionCapacity]; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
-        uint32                    _transitionCount;                    ///< 기록한 전이의 누계(고리의 다음 칸은 `% kTransitionCapacity`)
+        vector<NodeInstance>                                     _listNode;
+        vector<InputWire>                                        _listInputWire;
+        vector<GimmickParamValue>                                _listParam;
+        vector<float32>                                          _listFloatState;
+        vector<int32>                                            _listIntState;
+        vector<uint32>                                           _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
+        GimmickState                                             _initialState;
+        FixedStepTimer                                           _timer;
+        uint32                                                   _stepIndex;
+        float32                                                  _stepTime;
+        RingBuffer<GimmickOutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
     };
 } // namespace sw
 

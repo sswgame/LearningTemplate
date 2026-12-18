@@ -6,7 +6,7 @@
  * 뼈대의 날씨 단계(material_shader_main.hlsli `MaterialSurface::applyWeather` — 나머지 lit 셰이더 모두의 젖음 · 눈).
  * 머티리얼 셰이더 뼈대의 `material_shader.hlsli` 뒤에 include 한다(MaterialTexture · View · 픽셀 미분을 쓴다). 상태가 없고 텍스처 슬롯을 새로 두지 않는다 — 텍스처는 머티리얼 번호로만 읽는다.
  *
- * CPU 짝: 3 축 가중치 · 타일 변형 해시는 `MaterialProjection`(C++), 높이 섞기는 `SurfaceLayerWeights::computeHeightBlended`, 규칙 띠는 `TerrainLayerRule::computeBand`.
+ * CPU 짝: 3 축 가중치는 `MaterialProjection`(C++, 타일 변형 해시는 hash.hlsli 한 벌을 C++ 도 컴파일한다), 높이 섞기는 `SurfaceLayerWeights::computeHeightBlended`, 규칙 띠는 `TerrainLayerRule::computeBand`.
  * 같은 식이다 — 바꾸면 둘을 함께 바꾸고 단위 테스트(`MaterialProjectionTest` · `TerrainLayerRuleTest`)의 값을 다시 계산한다.
  *
  * 젖음 · 웅덩이 · 눈의 세기는 전역 값 `g_MaterialGlobalWeather`(x 젖음, y 웅덩이, z 눈, w 설선 높이 m — 파라미터 묶음 `engine/materials/weather.matparams.xml` 의 `Weather`)다 —
@@ -24,11 +24,6 @@
 #include "binding.hlsli"
 #include "hash.hlsli"
 
-// 타일 해시 곱수 · 소금 — C++ MaterialProjection 과 같은 값(binding_slots.hlsli 12 절)이다.
-static const uint kTileHashX    = SW_TILE_HASH_X;
-static const uint kTileHashY    = SW_TILE_HASH_Y;
-static const uint kTileHashZ    = SW_TILE_HASH_Z;
-static const uint kTileHashSalt = SW_TILE_HASH_SALT;
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.
 static const float kMinTriplanarAxis      = SW_TRIPLANAR_MIN_AXIS;
 static const float kMinTriplanarSharpness = SW_TRIPLANAR_MIN_SHARPNESS;
@@ -73,14 +68,6 @@ static const uint kParallaxStepCap = 32u;
 // 시차 오클루전의 시선 z 아래 한계 — 스치는 각에서 UV 이동이 끝없이 커지지 않게 한다.
 static const float kParallaxMinViewZ = 0.05f;
 
-/** @brief 타일 하나의 변형 — C++ `MaterialProjection::TileVariation` 과 같은 칸. */
-struct MaterialTileVariation
-{
-    float2 _offset;     ///< UV 오프셋(0..1)
-    uint   _rotation;   ///< 90 도 회전 횟수(0..3)
-    float  _brightness; ///< 밝기 흔들림(0..1, 0.5 가 중립)
-};
-
 /** @brief 무늬 한 점 — 홈(줄눈 · 틈) 마스크와 칸 번호, 칸 가장자리까지의 거리. */
 struct MaterialPattern
 {
@@ -92,15 +79,13 @@ struct MaterialPattern
 /** @brief 머티리얼 함수 묶음(전부 static). 선언은 여기, 정의는 아래(FXC 는 이름공간이 없다 — NamingCpp.md HLSL 절). */
 struct SurfaceFunction
 {
-    // 해시 · 노이즈
-    static uint                  hashTile( int2 tile, uint seed );
-    static uint                  hashCell( int3 cell );
-    static MaterialTileVariation computeTileVariation( int2 tile, uint seed );
-    static float                 computeValueNoise( float3 position );
-    static float                 computeGradientCorner( int3 cell, float3 offset );
-    static float                 computeGradientNoise( float3 position );
-    static float                 computeFbm( float3 position, uint octaveCount );
-    static float2                computeCellDistance( float2 position, uint seed );
+    // 해시 · 노이즈(타일 해시 · 타일 변형은 hash.hlsli 의 HashMix 한 벌을 C++ 와 함께 쓴다)
+    static uint   hashCell( int3 cell );
+    static float  computeValueNoise( float3 position );
+    static float  computeGradientCorner( int3 cell, float3 offset );
+    static float  computeGradientNoise( float3 position );
+    static float  computeFbm( float3 position, uint octaveCount );
+    static float2 computeCellDistance( float2 position, uint seed );
 
     // 투영
     static float3 computeTriplanarWeights( float3 normal, float sharpness );
@@ -166,29 +151,10 @@ struct SurfaceFunction
 // 해시 · 노이즈
 // ------------------------------------------------------------------------------
 
-/** @brief 타일 해시 — C++ `MaterialProjection::hashTile` 과 같은 식(음수 좌표는 비트 그대로 uint 로). */
-static uint SurfaceFunction::hashTile( int2 tile, uint seed )
-{
-    return HashMix::mix32( ( asuint( tile.x ) * kTileHashX ) ^ HashMix::mix32( ( asuint( tile.y ) * kTileHashY ) ^ ( seed + kTileHashSalt ) ) );
-}
-
 /** @brief 3 차원 격자점 해시(값 노이즈의 모서리). */
 static uint SurfaceFunction::hashCell( int3 cell )
 {
     return HashMix::mix32( ( asuint( cell.x ) * kTileHashX ) ^ HashMix::mix32( ( asuint( cell.y ) * kTileHashY ) ^ HashMix::mix32( asuint( cell.z ) * kTileHashZ + kTileHashSalt ) ) );
-}
-
-/** @brief 타일 변형 — C++ `MaterialProjection::computeTileVariation` 과 같은 식. */
-static MaterialTileVariation SurfaceFunction::computeTileVariation( int2 tile, uint seed )
-{
-    const uint            hash0 = SurfaceFunction::hashTile( tile, seed );
-    const uint            hash1 = HashMix::mix32( hash0 ^ kTileHashX );
-    const uint            hash2 = HashMix::mix32( hash1 ^ kTileHashY );
-    MaterialTileVariation result;
-    result._offset     = float2( HashMix::toUnit( hash0 ), HashMix::toUnit( hash1 ) );
-    result._rotation   = hash2 & 3u;
-    result._brightness = HashMix::toUnit( hash2 );
-    return result;
 }
 
 /** @brief 3 차원 값 노이즈(0..1) — 격자점 해시를 부드러운 삼선형으로 섞는다. UV 가 없어도 이음매 없이 물체를 감싼다. */
@@ -273,7 +239,8 @@ static float2 SurfaceFunction::computeCellDistance( float2 position, uint seed )
         SW_LOOP_ON_FXC for ( int offsetX = -1; offsetX <= 1; ++offsetX )
         {
             const int2   neighbor        = int2( offsetX, offsetY );
-            const uint   hash            = SurfaceFunction::hashTile( int2( cellFloor ) + neighbor, seed );
+            const int2   neighborCell    = int2( cellFloor ) + neighbor;
+            const uint   hash            = HashMix::hashTile( neighborCell.x, neighborCell.y, seed );
             const float2 feature         = float2( HashMix::toUnit( hash ), HashMix::toUnit( HashMix::mix32( hash ) ) );
             const float  featureDistance = length( float2( neighbor ) + feature - local );
             second                       = featureDistance < nearest ? nearest : min( second, featureDistance );
@@ -359,13 +326,13 @@ static float4 SurfaceFunction::sampleNoTile( uint textureIndex, float2 uv, uint 
     float4 result = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     for ( uint grid = 0; grid < 4u; ++grid )
     {
-        const float2                gridShift = float2( ( grid & 1u ) != 0u ? 0.5f : 0.0f, ( grid & 2u ) != 0u ? 0.5f : 0.0f );
-        const float2                shifted   = uv + gridShift;
-        const float2                tile      = floor( shifted );
-        const float2                local     = shifted - tile;
-        const float2                tent      = 1.0f - abs( local * 2.0f - 1.0f );
-        const MaterialTileVariation variation = SurfaceFunction::computeTileVariation( int2( tile ), seed + grid );
-        const float2                tileUv    = SurfaceFunction::rotateQuarter( local, variation._rotation ) + variation._offset;
+        const float2            gridShift = float2( ( grid & 1u ) != 0u ? 0.5f : 0.0f, ( grid & 2u ) != 0u ? 0.5f : 0.0f );
+        const float2            shifted   = uv + gridShift;
+        const float2            tile      = floor( shifted );
+        const float2            local     = shifted - tile;
+        const float2            tent      = 1.0f - abs( local * 2.0f - 1.0f );
+        const HashTileVariation variation = HashMix::computeTileVariation( int( tile.x ), int( tile.y ), seed + grid );
+        const float2            tileUv    = SurfaceFunction::rotateQuarter( local, variation._rotation ) + float2( variation._offsetU, variation._offsetV );
         result += MaterialTexture::sampleIndex( textureIndex, tileUv ) * ( tent.x * tent.y );
     }
     return result;
@@ -459,7 +426,7 @@ static MaterialPattern SurfaceFunction::computeBrickPattern( float2 uv, float2 b
 static MaterialPattern SurfaceFunction::computePlankPattern( float2 uv, float2 plankSize, float grooveWidth, uint seed )
 {
     const float row      = floor( uv.y / plankSize.y );
-    const float rowShift = HashMix::toUnit( SurfaceFunction::hashTile( int2( 0, int( row ) ), seed ) ) * plankSize.x;
+    const float rowShift = HashMix::toUnit( HashMix::hashTile( 0, int( row ), seed ) ) * plankSize.x;
     return SurfaceFunction::computeBrickPattern( float2( uv.x + rowShift, uv.y ), plankSize, grooveWidth, 0.0f );
 }
 

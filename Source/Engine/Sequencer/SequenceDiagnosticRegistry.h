@@ -11,6 +11,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
@@ -63,7 +64,7 @@ namespace sw
         /** @brief 모두 지웁니다(셈은 이어 간다 — 디버거가 새 줄을 알아본다). */
         void clear();
         /** @brief 지금 담긴 줄 수입니다(최대 `kCapacity`). */
-        uint32 getCount() const { return _count; }
+        uint32 getCount() const { return _listEntry.size(); }
         /** @brief 지금까지 더한 줄의 누적 수입니다(덮인 줄 포함). */
         uint64 getRecordedCount() const { return _recordedCount; }
         /** @brief 담긴 줄 @p index 입니다(0 이 가장 오래된 줄). 범위 밖이면 멈춘다(부르는 쪽이 `getCount` 로 돈다). */
@@ -74,10 +75,8 @@ namespace sw
         uint32 countKind( SequenceHistoryKind kind ) const;
 
     private:
-        SequenceHistoryEntry _arrEntry[kCapacity];
-        uint64               _recordedCount;
-        uint32               _head; ///< 다음에 쓸 칸
-        uint32               _count;
+        RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
+        uint64                                      _recordedCount;
     };
 } // namespace sw
 

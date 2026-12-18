@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -31,20 +31,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 percent = getFloat( _percentParam );
-            if ( percent < MathUtil::kEpsilon || context._bounds.isValid() == false )
-                return point._position;
             const float3  size   = context._bounds.getSize();
-            const float32 radius = 0.5f * MathUtil::max( size._x, MathUtil::max( size._y, size._z ) );
-            if ( radius < MathUtil::kEpsilon )
-                return point._position;
-            const float3  center   = context._bounds.getCenter();
-            const float3  offset   = point._position - center;
-            const float32 distance = offset.getLength();
-            if ( distance < MathUtil::kEpsilon )
-                return point._position;
-            const float32 target = distance + ( radius - distance ) * percent;
-            return center + offset * ( target / distance );
+            const float3  center = context._bounds.getCenter();
+            const float32 radius = shadermath::MeshModifierMath::computeSpherifyRadius( size._x, size._y, size._z );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applySpherify( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( center, 0 ),
+                                                                                             ( point._position - center ).getLength(), getFloat( _percentParam ), radius,
+                                                                                             context._bounds.isValid() ),
+                                                0 );
         }
 
     private:

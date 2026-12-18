@@ -123,11 +123,7 @@ namespace sw
     void PushBlockComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const int32 stepCount = context.getIntervalCount( *this );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-        {
-            stepOnce();
-        }
+        context.forEachStep( *this, &PushBlockComponent::stepOnce );
     }
 
     void PushBlockComponent::stepOnce()

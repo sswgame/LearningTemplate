@@ -113,7 +113,9 @@ namespace sw
          */
         [[nodiscard]] static float3 fromTemperature( float32 kelvin ) noexcept;
         /** @brief 지각 밝기(Rec.709 가중치, RGB 가 같은 색 공간일 때)입니다. */
-        [[nodiscard]] constexpr float32 getLuminance() const noexcept { return _r * 0.2126f + _g * 0.7152f + _b * 0.0722f; }
+        [[nodiscard]] constexpr float32 getLuminance() const noexcept { return computeLuminance( _r, _g, _b ); }
+        /** @brief 선형 RGB 세 값의 지각 밝기(Rec.709 가중치)입니다. HDR 값(`float3` · `float4` 칸)도 이 식을 쓴다. */
+        [[nodiscard]] static constexpr float32 computeLuminance( const float32 red, const float32 green, const float32 blue ) noexcept { return red * 0.2126f + green * 0.7152f + blue * 0.0722f; }
 
         /** @brief 네 채널의 차이가 모두 @p tolerance 보다 작으면 true 입니다(언리얼 `FLinearColor::Equals`). `==` 는 정확히 같아야 한다. */
         [[nodiscard]] bool nearEqual( const Color& other, float32 tolerance ) const noexcept;

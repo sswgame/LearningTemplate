@@ -687,7 +687,7 @@ static uint2 MorphPool::loadSkinResultOffset( uint skinSlot )
 // **분기 없는 한 식이어야 한다.** 주의: `if (base == INVALID || …) return INVALID;` 같은 early-return 을 DXC 는
 // SPIR-V 의 `OpSwitch(0){ default: … }` 구조로 내는데, OpenGL 드라이버가 그 모양을 잘못 컴파일해 **같은 인보케이션에서
 // 같은 UBO 멤버를 두 번 읽어 다른 값**(0 과 -1)을 낸다 — 결과는 정점마다 한 칸 앞 원소를 읽는 것(DX12·DX11·Vulkan 은
-// 같은 소스로 멀쩡하다). 회귀는 RenderPassGPUTest.MorphPoolIdentityMatchesRest 가 픽셀로 잡는다.
+// 같은 소스로 멀쩡하다). 이 회귀를 픽셀로 잡는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest.MorphPoolIdentityMatchesRest, 3f70e665f3 에서 지웠다).
 static uint MorphPool::computeElement( uint batchIndex, uint skinSlot, uint vertexID )
 {
     const BatchData batch = BatchData::load( batchIndex );
@@ -887,7 +887,8 @@ static float4 Transform::computeClipPosition( float4 worldPosition, float4x4 vie
  *          역행렬은 필요 없다. 3x3 의 `(M⁻¹)ᵀ = cof(M) / det(M)` 이고 여인수 행렬의 행은 월드 행 셋의 외적 셋(r1×r2, r2×r0, r0×r1)이다.
  *          정규화하므로 행렬식은 **부호만** 남긴다 — 거울 변환(det < 0)에서 노멀이 안쪽을 보지 않게 한다. 한 축이 0 인 납작한 물체도
  *          보이는 면의 노멀이 남는다(월드 행렬을 곱하면 그 면의 노멀이 0 이 되어 NaN 이다). 언리얼의 로컬 정점 팩토리도 노멀을
- *          역스케일 · 행렬식 부호로 옮긴다. 회귀는 RenderPassGPUTest.NormalsStayPerpendicularUnderNonUniformScale 가 G버퍼 노멀로 잡는다.
+ *          역스케일 · 행렬식 부호로 옮긴다. 이 회귀를 G버퍼 노멀로 잡는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest.NormalsStayPerpendicularUnderNonUniformScale,
+ *          3f70e665f3 에서 지웠다).
  */
 static float3 Transform::computeWorldNormal( float3 localNormal, float4x4 world )
 {
@@ -1152,7 +1153,7 @@ static float Appearance::computeLODFadeAppearance( float instanceAppearance, uin
 //      **머티리얼은 픽셀 단계에서만 읽는다.** 정점 · 픽셀 두 단계가 g_SwMaterials 를 함께 읽으면 GL(ARB_gl_spirv) 드라이버가 구조 버퍼의
 //      이름 없는 멤버를 단계마다 다른 SPIR-V id 로 이름 짓고("_struct14_member0" · "_struct19_member0") 링크를 거절한다 — 그 배치는 패스
 //      셰이더로 물러나 그려진다. 정점에서 필요한 값(sprite_2d 의 uvRect)은 픽셀에서 적용한다(아핀이면 결과가 같다).
-//      RenderPassGPUTest.SpriteDrawsWithTheSpriteShader 가 GL 에서 확인한다.
+//      GL 에서 확인하던 GPU 테스트(옛 RenderPassGPUTest.SpriteDrawsWithTheSpriteShader)는 3f70e665f3 에서 지워져 지금은 없다.
 // ------------------------------------------------------------------------------
 static uint MaterialBuffer::clampIndex( uint index )
 {

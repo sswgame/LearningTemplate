@@ -127,10 +127,10 @@ struct EnvironmentPattern
     float _cellTint;
 };
 
-/** @brief 칸 번호 @p cell 의 밝기 흔들림(0..1) — 타일 변형 해시(C++ MaterialProjection 과 같은 식)의 밝기. */
+/** @brief 칸 번호 @p cell 의 밝기 흔들림(0..1) — 타일 변형(hash.hlsli, C++ 와 같은 함수)의 밝기. */
 float computeCellTint( float2 cell )
 {
-    return SurfaceFunction::computeTileVariation( int2( cell ), kPatternSeed )._brightness;
+    return HashMix::computeTileVariation( int( cell.x ), int( cell.y ), kPatternSeed )._brightness;
 }
 
 /** @brief 무늬 종류 @p kind 의 한 점. 좌표 @p uv 는 메시 UV 또는 월드 축 투영이고, 결 · 판자 결은 3 차원 노이즈라 @p position 도 받는다. */

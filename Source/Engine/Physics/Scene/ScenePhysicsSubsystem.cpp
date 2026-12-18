@@ -4,6 +4,7 @@
 
 #include "Core/Base/PassKey.h"
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
@@ -151,6 +152,11 @@ namespace sw
         }
     };
 
+    struct ScenePhysicsSubsystem::ContactLog
+    {
+        RingBuffer<PhysicsContactLogEntry, kContactLogCapacity> _listEntry{};
+    };
+
     ScenePhysicsSubsystem::ScenePhysicsSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _pPhysicsSystem{ findSubsystemFrom<PhysicsSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
@@ -182,8 +188,7 @@ namespace sw
         , _mapStayListener{}
         , _mapStayListenerObject{}
         , _listStayTarget{}
-        , _arrContactLog{}
-        , _contactLogCount{ 0 }
+        , _pContactLog{ make_unique<ContactLog>() }
         , _stepCount{ 0 }
         , _pendingSimulationState3D{}
         , _mapPendingObjectID{}
@@ -1016,9 +1021,8 @@ namespace sw
         {
             if ( phase == PhysicsContactPhase::Stay )
                 return;
-            _arrContactLog[_contactLogCount % kContactLogCapacity] =
-                PhysicsContactLogEntry{ _stepCount, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) };
-            ++_contactLogCount;
+            _pContactLog->_listEntry.push(
+                PhysicsContactLogEntry{ _stepCount, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
         };
         // 겹침은 바디 쌍으로 나누지 않는다 — 추적기가 오브젝트 쌍으로 세어 아래에서 한 번에 낸다(트리거 계약: 몸이 여럿이어도 한 번, 이탈 먼저).
         const auto recordOverlap = [this]( uint64 objectA, uint64 objectB, PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bTriggerA, bool bTriggerB, bool bIs2D,
@@ -1128,10 +1132,9 @@ namespace sw
     void ScenePhysicsSubsystem::collectContactLog( vector<PhysicsContactLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        const uint64 count = _contactLogCount < kContactLogCapacity ? _contactLogCount : kContactLogCapacity;
-        for ( uint64 index = _contactLogCount - count; index < _contactLogCount; ++index )
+        for ( const PhysicsContactLogEntry& entry : _pContactLog->_listEntry )
         {
-            outListEntry.push_back( _arrContactLog[index % kContactLogCapacity] );
+            outListEntry.push_back( entry );
         }
     }
 

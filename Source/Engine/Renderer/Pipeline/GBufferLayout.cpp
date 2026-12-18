@@ -6,6 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
+#include "Engine/Graphics/Lighting/ShadingMath.h"
+
 namespace sw
 {
     namespace
@@ -28,17 +30,20 @@ namespace sw
         } );
     } // namespace
 
+    float32 GBufferLayout::encodeShadingModel( ShadingModelID id, uint32 lightingChannels )
+    {
+        return shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( id ), lightingChannels );
+    }
+
     ShadingModelID GBufferLayout::decodeShadingModel( float32 encoded )
     {
-        const float32 clamped = encoded < 0.0f ? 0.0f : ( encoded > 1.0f ? 1.0f : encoded );
-        const uint32  id      = MathUtil::roundToInt<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
+        const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
         return id < static_cast<uint32>( ShadingModelID::Count ) ? static_cast<ShadingModelID>( id ) : ShadingModelID::Count;
     }
 
     uint32 GBufferLayout::decodeLightingChannels( float32 encoded )
     {
-        const float32 clamped = encoded < 0.0f ? 0.0f : ( encoded > 1.0f ? 1.0f : encoded );
-        return MathUtil::roundToInt<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE ) >> SW_SHADING_MODEL_ID_BITS;
+        return shadermath::ShadingMath::decodeLightingChannels( encoded );
     }
 
     const utf8* GBufferLayout::getShadingModelName( ShadingModelID id )

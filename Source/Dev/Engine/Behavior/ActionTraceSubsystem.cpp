@@ -23,8 +23,8 @@ namespace sw
 
     ActionTraceSubsystem::ActionTraceSubsystem()
         : _mutex{}
-        , _arrEntry{}
-        , _count{ 0 }
+        , _listEntry{}
+        , _recordedCount{ 0 }
         , _engineView{ *this }
     {
     }
@@ -38,7 +38,7 @@ namespace sw
     const utf8* ActionTraceSubsystem::findGameInstanceState() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _count == 0 ? nullptr : "action trace entries";
+        return _listEntry.empty() ? nullptr : "action trace entries";
     }
 
     void ActionTraceSubsystem::setEnabled( bool bEnabled )
@@ -54,35 +54,35 @@ namespace sw
     void ActionTraceSubsystem::record( const ActionEntry& entry, const ActionContext& context, ActionResult result )
     {
         ScopedLock<mutex> lock{ _mutex };
-        ActionTraceEntry& slot   = _arrEntry[_count % kCapacity];
-        slot                     = ActionTraceEntry{};
+        ActionTraceEntry  slot;
         const string_view name   = entry._pName != nullptr ? string_view( entry._pName ) : string_view{};
         const size_t      length = name.size() < ActionTraceEntry::kNameCapacity - 1 ? name.size() : ActionTraceEntry::kNameCapacity - 1;
         for ( size_t index = 0; index < length; ++index )
         {
             slot._arrName[index] = name[index];
         }
-        slot._sequence     = ++_count;
+        slot._sequence     = ++_recordedCount;
         slot._result       = result;
         slot._bJustStarted = context._bJustStarted;
         slot._bAborted     = context._bAborted;
+        _listEntry.push( slot );
     }
 
     void ActionTraceSubsystem::collect( vector<ActionTraceEntry>& outListEntry ) const
     {
         outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
-        const uint64      count = _count < kCapacity ? _count : kCapacity;
-        for ( uint64 index = _count - count; index < _count; ++index )
+        for ( const ActionTraceEntry& entry : _listEntry )
         {
-            outListEntry.push_back( _arrEntry[index % kCapacity] );
+            outListEntry.push_back( entry );
         }
     }
 
     void ActionTraceSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _count = 0;
+        _listEntry.clear();
+        _recordedCount = 0;
     }
 } // namespace sw
 

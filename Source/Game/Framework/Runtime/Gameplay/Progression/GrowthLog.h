@@ -9,6 +9,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
@@ -51,7 +52,7 @@ namespace sw
         void record( GrowthEventKind kind, string_view subject, string_view what, int64 value, string_view source );
         void clear();
         /** @brief 남은 줄 수입니다(최대 `kCapacity`). */
-        uint32 getCount() const { return _count; }
+        uint32 getCount() const { return _listEntry.size(); }
         /** @brief 지금까지 적은 줄 수입니다(덮인 것 포함 — 감시 값 · 시나리오). */
         uint32 getRecordedCount() const { return _recordedCount; }
         /** @brief @p index 번째 줄입니다(0 이 가장 오래된 것). */
@@ -60,9 +61,7 @@ namespace sw
         uint32 countKind( GrowthEventKind kind ) const;
 
     private:
-        GrowthEvent _arrEntry[kCapacity];
-        uint32      _recordedCount;
-        uint32      _head; ///< 다음에 쓸 자리
-        uint32      _count;
+        RingBuffer<GrowthEvent, kCapacity> _listEntry;
+        uint32                             _recordedCount;
     };
 } // namespace sw

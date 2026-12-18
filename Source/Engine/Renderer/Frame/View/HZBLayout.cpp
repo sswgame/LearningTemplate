@@ -4,22 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "hzb.hlsli" // 밉 크기 · 픽셀 · 밉 고르기는 셰이더와 같은 글 한 벌(sw::shadermath::HZBMath)
+
 namespace sw
 {
-    namespace
-    {
-        struct HZBPyramidInternal
-        {
-            /** @brief UV @p uv 를 깊이 한 축 @p depthExtent 의 픽셀로 옮깁니다(0 ~ 깊이 - 1 로 자른다 — hzb.hlsli `HZB::toPixel` 과 같다). */
-            static uint32 toPixel( float32 uv, uint32 depthExtent )
-            {
-                const float32 pixel = MathUtil::clamp( uv, 0.0f, 1.0f ) * static_cast<float32>( depthExtent );
-                const uint32  index = static_cast<uint32>( pixel );
-                return index >= depthExtent ? depthExtent - 1u : index;
-            }
-        };
-    } // namespace
-
     optional<HZBScreenRect> HZBScreenRect::projectBox( const float4x4& viewProj, const float3& center, const float3& extent )
     {
         const float4x4& m = viewProj;
@@ -65,8 +53,8 @@ namespace sw
         for ( uint32 mip = 0; mip < kMaxMipCount; ++mip )
         {
             Mip& level    = layout._arrMip[mip];
-            level._width  = computeMipExtent( depthWidth, mip );
-            level._height = computeMipExtent( depthHeight, mip );
+            level._width  = shadermath::HZBMath::computeMipExtent( depthWidth, mip );
+            level._height = shadermath::HZBMath::computeMipExtent( depthHeight, mip );
             level._offset = offset;
             offset += level._width * level._height;
             layout._mipCount       = mip + 1u;
@@ -82,19 +70,14 @@ namespace sw
     {
         if ( _mipCount == 0 || footprintTexels == 0 )
             return nullopt;
-        using Internal      = HZBPyramidInternal;
-        const uint32 firstX = Internal::toPixel( rect._minU, _depthWidth );
-        const uint32 firstY = Internal::toPixel( rect._minV, _depthHeight );
-        const uint32 lastX  = Internal::toPixel( rect._maxU, _depthWidth );
-        const uint32 lastY  = Internal::toPixel( rect._maxV, _depthHeight );
-        for ( uint32 mip = 0; mip < _mipCount; ++mip )
-        {
-            const uint32 shift = mip + 1u;
-            const uint32 spanX = ( lastX >> shift ) - ( firstX >> shift ) + 1u;
-            const uint32 spanY = ( lastY >> shift ) - ( firstY >> shift ) + 1u;
-            if ( spanX <= footprintTexels && spanY <= footprintTexels )
-                return mip;
-        }
-        return nullopt;
+        using Math          = shadermath::HZBMath;
+        const uint32 firstX = Math::toPixel( rect._minU, _depthWidth );
+        const uint32 firstY = Math::toPixel( rect._minV, _depthHeight );
+        const uint32 lastX  = Math::toPixel( rect._maxU, _depthWidth );
+        const uint32 lastY  = Math::toPixel( rect._maxV, _depthHeight );
+        const uint32 mip    = Math::selectMip( firstX, firstY, lastX, lastY, footprintTexels, _mipCount );
+        if ( mip == _mipCount )
+            return nullopt;
+        return mip;
     }
 } // namespace sw

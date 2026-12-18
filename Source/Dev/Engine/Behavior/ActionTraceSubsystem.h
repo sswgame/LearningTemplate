@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -78,10 +79,10 @@ namespace sw
         };
 
     private:
-        mutable mutex    _mutex;
-        ActionTraceEntry _arrEntry[kCapacity] SW_GUARDED_BY( _mutex );
-        uint64 _count    SW_GUARDED_BY( _mutex );
-        EngineView       _engineView;
+        mutable mutex                                      _mutex;
+        RingBuffer<ActionTraceEntry, kCapacity> _listEntry SW_GUARDED_BY( _mutex );
+        uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
+        EngineView                                         _engineView;
 
         SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };

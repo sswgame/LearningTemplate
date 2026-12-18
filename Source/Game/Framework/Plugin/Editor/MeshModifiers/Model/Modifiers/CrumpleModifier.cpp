@@ -6,11 +6,12 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,16 +38,12 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( amplitude < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  seed        = static_cast<uint32>( getInt( _seedParam ) );
-            const float3  sample      = point._position * getFloat( _frequencyParam );
-            const float3  noiseVector = ValueNoise::sampleVector3D( sample, seed );
-            const float3  along       = point._normal * noiseVector._x;
-            const float32 blend       = MathUtil::saturate( getFloat( _normalBlendParam ) );
-            const float3  offset      = noiseVector * ( 1.0f - blend ) + along * blend;
-            return point._position + offset * amplitude;
+            const uint32 seed        = static_cast<uint32>( getInt( _seedParam ) );
+            const float3 noiseVector = ValueNoise::sampleVector3D( point._position * getFloat( _frequencyParam ), seed );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyCrumple( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
+                                                                                            MeshModifier::toAxisPoint( noiseVector, 0 ), noiseVector._x, getFloat( _amplitudeParam ),
+                                                                                            getFloat( _normalBlendParam ) ),
+                                                0 );
         }
 
     private:

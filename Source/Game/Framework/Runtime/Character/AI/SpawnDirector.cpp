@@ -78,7 +78,7 @@ namespace sw
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {
-            Element::of<&SpawnTable::loadEntry>( "Entry" ),
+            Element::of<&SpawnTable::_catalog>( "Entry" ),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -89,14 +89,6 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         }
         return result;
-    }
-
-    bool SpawnTable::loadEntry( const XMLNode& node, ValidationContext& context )
-    {
-        auto [entry, bEntryRead] = XMLFields::readProperties<SpawnEntryDef>( node, context );
-        if ( bEntryRead == false )
-            return false;
-        return GameDataXML::addUnique( entry, context, _catalog );
     }
 
     bool SpawnTable::loadCurve( const XMLNode& node, ValidationContext& context )

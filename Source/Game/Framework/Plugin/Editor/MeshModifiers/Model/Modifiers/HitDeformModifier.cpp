@@ -12,6 +12,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 충돌점으로 찌그러뜨립니다. */
@@ -48,26 +50,19 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            const vector<float32>& listNumber = getNumberList( _hitsParam );
-            const size_t           count      = listNumber.size() / kStride;
-            const float32          scale      = getFloat( _scaleParam );
-            float3                 offset{ 0.0f, 0.0f, 0.0f };
+            const vector<float32>&        listNumber = getNumberList( _hitsParam );
+            const size_t                  count      = listNumber.size() / kStride;
+            const float32                 scale      = getFloat( _scaleParam );
+            shadermath::ModifierAxisPoint offset     = shadermath::MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
             for ( size_t index = 0; index < count; ++index )
             {
                 const float32* pItem = listNumber.data() + index * kStride;
                 const float3   center{ pItem[0], pItem[1], pItem[2] };
                 const float3   direction = ( float3{ pItem[3], pItem[4], pItem[5] } ).normalizeOr( float3{ 0.0f, -1.0f, 0.0f }, MathUtil::kEpsilon );
-                const float32  radius    = MathUtil::abs( pItem[6] );
-                if ( radius < MathUtil::kEpsilon )
-                    continue;
-                const float32 distance = ( point._position - center ).getLength();
-                if ( distance >= radius )
-                    continue;
-                const float32 exponent = 1.0f + MathUtil::max( pItem[8], 0.0f );
-                const float32 falloff  = MathUtil::pow( 1.0f - distance / radius, exponent );
-                offset += direction * ( pItem[7] * falloff );
+                // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 감쇠 식만 공유한다
+                offset = shadermath::MeshModifierMath::addHitOffset( offset, MeshModifier::toAxisPoint( direction, 0 ), ( point._position - center ).getLength(), pItem[6], pItem[7], pItem[8] );
             }
-            return point._position + offset * scale;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, 0 ), offset, scale ), 0 );
         }
 
     private:

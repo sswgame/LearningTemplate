@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,24 +37,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
-                return point._position;
-            const float32 time   = MathUtil::max( context.getTime(), 0.0f );
-            const uint32  axis   = context._axisIndex;
-            const float32 coordU = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
-            const float32 coordV = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
-            const float32 radius = MathUtil::sqrt( coordU * coordU + coordV * coordV );
-            const float32 front  = getFloat( _speedParam ) * time;
-            if ( radius > front )
-                return point._position;
-            const float32 limit   = getFloat( _radiusParam );
-            const float32 falloff = limit > MathUtil::kEpsilon ? MathUtil::saturate( 1.0f - radius / limit ) : 1.0f;
-            const float32 angle   = MathUtil::kTwoPi * ( radius - front ) / MathUtil::max( getFloat( _wavelengthParam ), 0.001f );
-            const float32 offset  = amplitude * MathUtil::sin( angle ) * MathUtil::exp( -getFloat( _dampingParam ) * time ) * falloff;
-            float3        result  = point._position;
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + offset );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyDynamicRipple( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amplitudeParam ),
+                                                                                                  getFloat( _wavelengthParam ), getFloat( _speedParam ), getFloat( _dampingParam ),
+                                                                                                  getFloat( _radiusParam ), context.getTime() ),
+                                                axis );
         }
 
     private:

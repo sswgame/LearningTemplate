@@ -13,29 +13,10 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 채널 번호(0 R · 1 G · 2 B · 3 A · 4 밝기)의 값입니다. */
-        float32 pickWebCamChannel( const float4& color, int32 channel )
-        {
-            switch ( channel )
-            {
-                case 0:
-                    return color._x;
-                case 1:
-                    return color._y;
-                case 2:
-                    return color._z;
-                case 3:
-                    return color._w;
-                default:
-                    return color._x * 0.2126f + color._y * 0.7152f + color._z * 0.0722f;
-            }
-        }
-    } // namespace
-
     /** @brief 웹캠 프레임을 정적 텍스처로 대체한 변위입니다. */
     class DisplaceWebCamModifier final : public MeshModifier
     {
@@ -81,10 +62,11 @@ namespace sw::editor
                 return point._position;
             const float2 uv{ getBool( _mirrorParam ) ? 1.0f - point._uv._x : point._uv._x, point._uv._y };
             float4       color{ 0.0f, 0.0f, 0.0f, 0.0f };
-            if ( pInputs->trySampleTexture( path, uv, color ) == false )
-                return point._position;
-            const float32 height = pickWebCamChannel( color, getInt( _channelParam ) ) - getFloat( _midLevelParam );
-            return point._position + point._normal * ( amount * height );
+            const bool   bSampled = pInputs->trySampleTexture( path, uv, color );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
+                                                                                                    amount, MeshModifier::pickTextureChannel( color, getInt( _channelParam ) ),
+                                                                                                    getFloat( _midLevelParam ), bSampled ),
+                                                0 );
         }
 
     private:

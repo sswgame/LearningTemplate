@@ -12,6 +12,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 밧줄 감기입니다. */
@@ -40,9 +42,7 @@ namespace sw::editor
                 return point._position;
             const uint32  axis     = context._axisIndex;
             const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
-            const float32 start    = getFloat( _startParam );
-            const float32 end      = getFloat( _endParam );
-            const float32 along    = ( start + ( end - start ) * fraction ) * length;
+            const float32 along    = shadermath::MeshModifierMath::computeRopeDistance( getFloat( _startParam ), getFloat( _endParam ), fraction, length );
             const float32 scale    = getFloat( _radiusParam ) * evaluateCurve( _radiusCurveParam, MathUtil::saturate( fraction ) );
             const float32 coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 ) * scale;
             const float32 coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 ) * scale;

@@ -46,7 +46,7 @@ namespace sw
          */
         static void computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] );
         /**
-         * @brief LUT 띠(가로 N² × 세로 N)에서 색 @p color([0,1])의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. post_grade.hlsli 의 `CameraGrade::computeLUTUV` 와 같은 식입니다.
+         * @brief LUT 띠(가로 N² × 세로 N)에서 색 @p color([0,1])의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. 셰이더 `CameraGrade::computeLUTUV` 와 같은 글(post_grade_math.hlsli `PostGradeMath`)을 부릅니다.
          * @details 조각 하나가 가로 N 칸이고 빨강이 그 안의 가로, 초록이 세로다. 끝 텍셀의 반 칸 안쪽을 짚어 이웃 조각과 섞이지 않는다.
          */
         static float2 computeLUTUV( const float3& color, uint32 lutSize, uint32 slice );

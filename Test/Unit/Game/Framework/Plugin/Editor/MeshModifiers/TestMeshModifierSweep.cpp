@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
@@ -95,6 +96,23 @@ namespace
             }
             SW_REQUIRE_TRUE( false );
         }
+
+        /** @brief @p pID 하나짜리 스택의 @p name 수 목록을 @p listNumber 로 두고 격자에 건 결과입니다. */
+        static MeshModifierMesh applyNumberList( const utf8* pID, string_view name, const vector<float32>& listNumber )
+        {
+            MeshModifierStack stack;
+            makeStack( stack, pID );
+            MeshModifier* pModifier = stack.findModifier( 0 );
+            uint32        index     = 0;
+            SW_REQUIRE_TRUE( pModifier->tryGetParamIndex( name, index ) );
+            pModifier->setNumberList( index, listNumber );
+            pModifier->onParamsChanged();
+            MeshModifierMesh mesh = makeGridMesh();
+            stack.apply( mesh, MeshModifierEvaluation{} );
+            return mesh;
+        }
+
+        static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
     };
 } // namespace
 
@@ -219,6 +237,62 @@ SW_TEST_CASE( MeshModifierSweepTest, TwistKeepsHeightAndRadius )
         SW_EXPECT_TRUE( MathUtil::abs( before._y - after._y ) < 1e-3f );
         SW_EXPECT_TRUE( MathUtil::abs( radiusBefore - radiusAfter ) < 1e-3f );
     }
+}
+
+// 충돌 도형 셋의 밀어내기 값(손으로 센 값). 식은 mesh_modifier_math.hlsli 가 GPU 와 함께 들어, 공유 식이 옛 CPU 식과 같은지 여기서 본다.
+// 격자 번호 = x + 5y + 25z 라 원점은 62, (0.5, 0, 0) 은 63 이다.
+SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
+{
+    const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
+    // 반지름 2 구: 격자는 모두 안(가장 먼 꼭짓점이 √3)이라 겉면으로 나가고, 중심과 겹친 원점은 +Y 로 간다
+    const MeshModifierMesh sphere = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f } );
+    for ( const float3& position : sphere._listPosition )
+    {
+        SW_EXPECT_TRUE( MathUtil::abs( position.getLength() - 2.0f ) < 1e-4f );
+    }
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( sphere._listPosition[62], float3{ 0.0f, 2.0f, 0.0f } ) );
+    // 반 크기 0.5 상자: 안에 든 점은 원점뿐이다. 세 축 깊이가 같아 첫 축(X)의 + 면으로 가고, 면 위의 점(0.5, 0, 0)은 밖이라 그대로다
+    const MeshModifierMesh box = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f } );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._listPosition[62], float3{ 0.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( box._listPosition[63], original._listPosition[63] ) );
+    // +Y 법선 평면: 아래 점은 y = 0 으로 오르고 x · z 는 그대로다
+    const MeshModifierMesh plane = MeshModifierSweepTestUtil::applyNumberList( "collisiondeform", "Colliders", { 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f } );
+    for ( size_t index = 0; index < plane._listPosition.size(); ++index )
+    {
+        const float3& before = original._listPosition[index];
+        const float3  lifted{ before._x, MathUtil::max( before._y, 0.0f ), before._z };
+        SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._listPosition[index], lifted ) );
+    }
+}
+
+// GPU 종류 표와 등록이 맞물린다: supportsGPU 인 모디파이어는 표에 있고(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
+// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 표에 없다. 번호와 표 위치는 MeshModifierGPUProgram.cpp 의 static_assert 가 본다.
+SW_TEST_CASE( MeshModifierSweepTest, GPUKindTableMatchesTheRegistrations )
+{
+    vector<const MeshModifierRegistration*> listRegistration;
+    MeshModifierRegistry::getRegistrations( listRegistration );
+    for ( const MeshModifierRegistration* pRegistration : listRegistration )
+    {
+        const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
+        SW_REQUIRE_TRUE( modifier != nullptr );
+        const bool bGroup = string_view( pRegistration->_pCategory ) == "Group";
+        if ( modifier->supportsGPU() && bGroup == false )
+            SW_EXPECT_TRUE_MSG( MeshModifierGPUProgram::findKind( pRegistration->_pID ).has_value(), pRegistration->_pID );
+    }
+    for ( uint32 kind = 0; kind < MeshModifierGPUProgram::getKindCount(); ++kind )
+    {
+        SW_EXPECT_TRUE( MeshModifierRegistry::findRegistration( MeshModifierGPUProgram::getKindTypeID( kind ) ) != nullptr );
+    }
+}
+
+// 충돌점 하나(반경 1 · 세기 1 · 감쇠 0 → 지수 1): 이동 = 방향 × (1 - d / 반경). 반경 밖은 그대로다.
+SW_TEST_CASE( MeshModifierSweepTest, HitDeformFallsOffWithDistance )
+{
+    const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
+    const MeshModifierMesh mesh     = MeshModifierSweepTestUtil::applyNumberList( "hitdeform", "Hits", { 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f, 0.0f } );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[62], float3{ 0.0f, -1.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[63], float3{ 0.5f, -0.5f, 0.0f } ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[0], original._listPosition[0] ) );
 }
 
 namespace

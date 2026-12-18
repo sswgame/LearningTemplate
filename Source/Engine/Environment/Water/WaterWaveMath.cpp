@@ -2,73 +2,34 @@
 
 #include "Engine/Environment/Water/WaterWaveMath.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
+#include "gerstner.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
 
 namespace sw
 {
     static_assert( WaterWaveMath::kMaxWaveCount == shaderslot::kGerstnerWaveCount, "the gameplay wave count must match the shader slot table (binding_slots.hlsli SW_GERSTNER_WAVE_COUNT)" );
-
-    namespace
-    {
-        struct WaterWaveMathInternal
-        {
-            /** @brief 파도 하나의 항입니다. 방향, 파수, 진폭, Q, 위상을 담습니다. 부동소수 결과를 맞추려고 셰이더 `Gerstner::computeTerm` 과 같은 순서로 계산합니다. */
-            struct WaveTerm
-            {
-                float2  _direction{};
-                float32 _waveNumber{ 0.0f };
-                float32 _amplitude{ 0.0f };
-                float32 _sharpness{ 0.0f };
-                float32 _phase{ 0.0f };
-            };
-
-            static bool makeTerm( const float4& wave, uint32 activeCount, const float2& origin, float32 time, float32 gravity, WaveTerm& outTerm )
-            {
-                const bool bInactiveWave = wave._z <= 0.0f || wave._y <= 0.0f || activeCount == 0;
-                if ( bInactiveWave )
-                    return false;
-                outTerm._direction  = float2{ MathUtil::cos( wave._x ), MathUtil::sin( wave._x ) };
-                outTerm._waveNumber = MathUtil::kTwoPi / wave._y;
-                outTerm._amplitude  = wave._z;
-                outTerm._sharpness  = wave._w / ( outTerm._waveNumber * wave._z * static_cast<float32>( activeCount ) );
-                const float32 speed = MathUtil::sqrt( gravity * outTerm._waveNumber );
-                outTerm._phase      = outTerm._waveNumber * ( outTerm._direction._x * origin._x + outTerm._direction._y * origin._y ) - speed * time;
-                return true;
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
 
     uint32 WaterWaveMath::countActiveWaves( const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
     {
         uint32 count{ 0 };
         for ( const float4& wave : arrWave )
         {
-            count += ( wave._z > 0.0f && wave._y > 0.0f ) ? 1u : 0u;
+            count += shadermath::GerstnerMath::countWave( wave._y, wave._z );
         }
         return count;
     }
 
     float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
     {
-        using Internal           = WaterWaveMathInternal;
+        // 빈 칸도 셰이더처럼 계산한다 — 항이 0 이라 +0 을 더할 뿐이고, 파도 0..3 순서가 셰이더와 같아 합의 반올림도 같다.
         const uint32 activeCount = countActiveWaves( arrWave );
         float3       displacement{};
         for ( const float4& wave : arrWave )
         {
-            Internal::WaveTerm term;
-            if ( Internal::makeTerm( wave, activeCount, origin, time, gravity, term ) == false )
-                continue;
-            const float32 cosine = MathUtil::cos( term._phase );
-            const float32 sine   = MathUtil::sin( term._phase );
-            displacement._x += term._sharpness * term._amplitude * term._direction._x * cosine;
-            displacement._y += term._amplitude * sine;
-            displacement._z += term._sharpness * term._amplitude * term._direction._y * cosine;
+            const shadermath::GerstnerTerm   term   = shadermath::GerstnerMath::computeTerm( wave._x, wave._y, wave._z, wave._w, activeCount, origin._x, origin._y, time, gravity );
+            const shadermath::GerstnerOffset offset = shadermath::GerstnerMath::computeOffset( term );
+            displacement += float3{ offset._x, offset._y, offset._z };
         }
         return displacement;
     }
@@ -76,27 +37,15 @@ namespace sw
     float3 WaterWaveMath::computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
     {
         // 옮겨 간 면의 두 접선(원점 x 와 z 로 편미분)의 외적이다. GPU Gems 의 근사(옮겨 간 위치에서 위상을 다시 측정한다)가 아니라 정확한 노멀이다.
-        using Internal           = WaterWaveMathInternal;
         const uint32 activeCount = countActiveWaves( arrWave );
         float3       tangentX{ 1.0f, 0.0f, 0.0f };
         float3       tangentZ{ 0.0f, 0.0f, 1.0f };
         for ( const float4& wave : arrWave )
         {
-            Internal::WaveTerm term;
-            if ( Internal::makeTerm( wave, activeCount, origin, time, gravity, term ) == false )
-                continue;
-            const float32 cosine     = MathUtil::cos( term._phase );
-            const float32 sine       = MathUtil::sin( term._phase );
-            const float32 slope      = term._waveNumber * term._amplitude;
-            const float32 crest      = term._sharpness * slope * sine;
-            const float32 directionX = term._direction._x;
-            const float32 directionZ = term._direction._y;
-            tangentX._x -= crest * directionX * directionX;
-            tangentX._y += slope * directionX * cosine;
-            tangentX._z -= crest * directionX * directionZ;
-            tangentZ._x -= crest * directionX * directionZ;
-            tangentZ._y += slope * directionZ * cosine;
-            tangentZ._z -= crest * directionZ * directionZ;
+            const shadermath::GerstnerTerm  term  = shadermath::GerstnerMath::computeTerm( wave._x, wave._y, wave._z, wave._w, activeCount, origin._x, origin._y, time, gravity );
+            const shadermath::GerstnerSlope slope = shadermath::GerstnerMath::computeSlope( term );
+            tangentX += float3{ -slope._crestXX, slope._riseX, -slope._crestXZ };
+            tangentZ += float3{ -slope._crestXZ, slope._riseZ, -slope._crestZZ };
         }
         return tangentZ.cross( tangentX ).normalize();
     }

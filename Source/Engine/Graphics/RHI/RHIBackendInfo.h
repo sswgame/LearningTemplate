@@ -190,7 +190,7 @@ namespace sw
             caps._bGPUCulling     = SW_TRUE;
             // 주의: GL 드라이버는 early-return 형태의 `MorphPool::computeElement`(DXC 가 OpSwitch(0) 구조로 내는 코드)를
             // 잘못 컴파일해 풀에서 한 슬롯 앞 원소를 읽는다. 셰이더 쪽은 분기 없는 한 식이어야 한다(binding.hlsli 주석).
-            // 회귀는 RenderPassGPUTest.MorphPoolIdentityMatchesRest 가 잡는다.
+            // 이 회귀를 잡는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest.MorphPoolIdentityMatchesRest, 3f70e665f3 에서 지웠다).
             caps._bGPUMeshMorph             = SW_TRUE;
             caps._bMultiDrawIndirect        = SW_TRUE;
             caps._bDrawIndirectCount        = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 glMultiDrawElementsIndirectCount 를 얻었는지로 덮는다

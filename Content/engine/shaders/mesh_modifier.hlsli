@@ -2,8 +2,10 @@
 /**
  * mesh_modifier.hlsli — 메시 모디파이어 스택의 GPU 실행기(uber). mesh_morph.hlsl 이 include 한다.
  *
- * CPU 정본은 확장 모듈 `Game_EditorPlugin_MeshModifiers`(Source/Game/Framework/Plugin/Editor/MeshModifiers)다. 여기 함수는 그 `deformPoint` 를
- * 한 줄씩 옮긴 것이고, 결과가 CPU 와 같은지는 MeshModifierGPUTest.ProgramMatchesCPU 가 네 백엔드에서 그림으로 본다.
+ * CPU 정본은 확장 모듈 `Game_EditorPlugin_MeshModifiers`(Source/Game/Framework/Plugin/Editor/MeshModifiers)다. 점을 옮기는 스칼라 식은 두 언어가 함께
+ * 컴파일하는 mesh_modifier_math.hlsli 한 벌이다. 여기 남은 것은 입력 읽기(GPU 는 프로그램 버퍼의 표본을, CPU 는 원 자료를 읽어 모양이 다르다)와
+ * 벡터 기하(최근접점 · 광선-삼각형 · Bernstein 기저 · 경로 프레임 보간 · 값 노이즈 커널)뿐이다. 두 실행 결과를 견주는 GPU 테스트는 지금 없다
+ * (테스트 틀을 새로 지으며 지웠다). 공유 식의 값은 CPU 단위 테스트 MeshModifierSweepTest 가 본다.
  * 모디파이어마다 셰이더를 만들지 않고 종류 번호 + 매개변수 목록을 차례로 건다(uber 셰이더 하나).
  *
  * [프로그램 모양] float4 목록(`Mesh::setGPUDeformProgram`). 정수도 float 값으로 담는다(2^24 미만 정확, 비트 재해석은 비정규 수로 지워질 수 있다).
@@ -34,67 +36,11 @@
 // 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.hlsli 12 절에 있다.
 #include "binding_slots.hlsli"
 #include "hash.hlsli"
+#include "mesh_modifier_math.hlsli"
 
-// 종류 번호 — C++ 표 `MeshModifierGPUProgram.cpp` 의 순서와 같다(테스트가 supportsGPU 집합과 맞는지 본다)
-#define SW_MODIFIER_BEND                 0
-#define SW_MODIFIER_TWIST                1
-#define SW_MODIFIER_TAPER                2
-#define SW_MODIFIER_STRETCH              3
-#define SW_MODIFIER_WAVE                 4
-#define SW_MODIFIER_RIPPLE               5
-#define SW_MODIFIER_NOISE                6
-#define SW_MODIFIER_MELT                 7
-#define SW_MODIFIER_PUSH                 8
-#define SW_MODIFIER_POKE                 9
-#define SW_MODIFIER_DISPLACE             10
-#define SW_MODIFIER_BUBBLE               11
-#define SW_MODIFIER_BULGE                12
-#define SW_MODIFIER_CYLINDRIFY           13
-#define SW_MODIFIER_GLOBE                14
-#define SW_MODIFIER_HUMP                 15
-#define SW_MODIFIER_RADIALSKEW           16
-#define SW_MODIFIER_SKEW                 17
-#define SW_MODIFIER_SPHERIFY             18
-#define SW_MODIFIER_SQUEEZE              19
-#define SW_MODIFIER_SCALE                20
-#define SW_MODIFIER_SINUSCURVE           21
-#define SW_MODIFIER_ROLLED               22
-#define SW_MODIFIER_SIMPLEMOD            23
-#define SW_MODIFIER_CRUMPLE              24
-#define SW_MODIFIER_DYNAMICRIPPLE        25
-#define SW_MODIFIER_PAGEFLIP             26
-#define SW_MODIFIER_TREEBEND             27
-#define SW_MODIFIER_VERTNOISE            28
-#define SW_MODIFIER_ZSTRETCHNOISE        29
-#define SW_MODIFIER_WAVING               30
-#define SW_MODIFIER_PIVOTADJUST          31
-#define SW_MODIFIER_DISPLACELIMITS       32
-#define SW_MODIFIER_BEZIERATTRACTOR      33
-#define SW_MODIFIER_RUBBER               34
-#define SW_MODIFIER_CURVEDEFORM          35
-#define SW_MODIFIER_CURVESCULPT          36
-#define SW_MODIFIER_CURVESCULPTLAYERED   37
-#define SW_MODIFIER_ROPEDEFORM           38
-#define SW_MODIFIER_PATHDEFORM           39
-#define SW_MODIFIER_WORLDPATHDEFORM      40
-#define SW_MODIFIER_DISPLACERENDERTARGET 41
-#define SW_MODIFIER_DISPLACEWEBCAM       42
-#define SW_MODIFIER_LATTICE              43
-#define SW_MODIFIER_FFD2                 44
-#define SW_MODIFIER_FFD3                 45
-#define SW_MODIFIER_FFD4                 46
-#define SW_MODIFIER_FFD2D                47
-#define SW_MODIFIER_COLLISIONDEFORM      48
-#define SW_MODIFIER_HITDEFORM            49
-#define SW_MODIFIER_CONFORM              50
-#define SW_MODIFIER_CONFORMMULTI         51
-#define SW_MODIFIER_POINTCACHE           52
-#define SW_MODIFIER_VERTEXANIM           53
-#define SW_MODIFIER_PAINT                54
+// 종류 번호(SW_MODIFIER_BEND …)는 C++ 표가 static_assert 로 견주도록 mesh_modifier_math.hlsli 에 있다.
 
-static const float kModifierEpsilon = 1e-6f;
-// 원주율은 common.hlsli 의 kPi · kTwoPi 를 쓴다(mesh_morph.hlsl 이 common.hlsli 를 먼저 포함한다).
-static const float kDegToRad = kPi / 180.0f;
+// kModifierEpsilon · kModifierDegreeToRadian 은 CPU 와 함께 mesh_modifier_math.hlsli 에 있다. 원주율은 common.hlsli 의 kPi · kTwoPi 를 쓴다.
 
 struct ModifierContext
 {
@@ -113,6 +59,7 @@ struct ModifierContext
     int    paramInt( uint index );
     uint   paramAxis( uint index );
     float  axisLength();
+    float  axisLowerBound();
     float  curve( uint index, float x );
     float4 raw( uint index );
     uint   listCount( uint listBase );
@@ -124,75 +71,72 @@ struct ModifierContext
 /** @brief 모디파이어 프로그램의 점 변형 — C++ 모디파이어(`deformPoint`)를 한 줄씩 옮긴 것이다. 진입은 applyProgram 하나다. */
 struct MeshDeform
 {
-    static float  get( float3 value, uint axis );
-    static float3 set( float3 value, uint axis, float component );
-    static float3 normalizeOr( float3 value, float3 fallback );
-    static float  axisFraction( float3 position, inout ModifierContext context );
-    static uint4  hashLattice( int4 cellX, int4 cellY, int cellZ, uint seed );
-    static float4 latticeValues( int4 cellX, int4 cellY, int cellZ, uint seed );
-    static float  smooth( float ratio );
-    static float  valueNoise3D( float3 position, uint seed );
-    static float3 bendLike( float3 location, inout ModifierContext context, float angle, float direction, float lowerParam, float upperParam );
-    static float3 bend( float3 location, inout ModifierContext context );
-    static float3 twist( float3 location, inout ModifierContext context );
-    static float3 taper( float3 location, inout ModifierContext context );
-    static float3 stretch( float3 location, inout ModifierContext context );
-    static float3 wave( float3 location, inout ModifierContext context, bool bRadial );
-    static float3 sampleNoise( uint kind, float3 location, inout ModifierContext context );
-    static float3 noise( float3 location, float3 noiseVector, inout ModifierContext context );
-    static float3 melt( float3 location, inout ModifierContext context );
-    static float3 poke( float3 location, inout ModifierContext context );
-    static float3 displace( float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static float3 bubble( float3 location, inout ModifierContext context );
-    static float3 bulge( float3 location, inout ModifierContext context );
-    static float3 toRadius( float3 location, inout ModifierContext context, bool bCylinder );
-    static float3 hump( float3 location, inout ModifierContext context );
-    static float3 radialSkew( float3 location, inout ModifierContext context );
-    static float3 shiftSide( float3 location, inout ModifierContext context, float shift, float direction );
-    static float3 skew( float3 location, inout ModifierContext context );
-    static float3 spherify( float3 location, inout ModifierContext context );
-    static float3 squeeze( float3 location, inout ModifierContext context );
-    static float3 sinusCurve( float3 location, inout ModifierContext context );
-    static float3 rolled( float3 location, inout ModifierContext context );
-    static float3 crumple( float3 location, float3 surfaceNormal, float3 noiseVector, inout ModifierContext context );
-    static float3 dynamicRipple( float3 location, inout ModifierContext context );
-    static float3 pageFlip( float3 location, inout ModifierContext context );
-    static float3 treeBend( float3 location, inout ModifierContext context );
-    static float3 vertNoise( float3 location, float3 surfaceNormal, float noiseValue, inout ModifierContext context );
-    static float3 zstretchNoise( float3 location, float wobble, inout ModifierContext context );
-    static float3 waving( float3 location, inout ModifierContext context );
-    static float3 displaceLimits( float3 location, inout ModifierContext context );
-    static float3 bezierAttractor( float3 location, inout ModifierContext context );
-    static float3 rubber( float3 location, inout ModifierContext context );
-    static float3 curveDeform( float3 location, inout ModifierContext context );
-    static float3 curveSculpt( float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static float3 curveSculptLayered( float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static float3 placeOnPath( inout ModifierContext context, uint pathBase, float distance, bool bLoop, float coordU, float coordV );
-    static float3 ropeDeform( float3 location, inout ModifierContext context );
-    static float3 pathDeform( float3 location, inout ModifierContext context, bool bWorld );
-    static float3 displaceByGrid( float3 location, float3 surfaceNormal, inout ModifierContext context, float amount, float midLevel, float2 uv, uint headerParam );
-    static void   bernstein( uint3 degree, float3 t, out float3 outWeight[8] );
-    static float3 lattice( float3 location, inout ModifierContext context );
-    static float3 ffd2D( float3 location, inout ModifierContext context );
-    static float3 pushOutOfSphere( float3 pos, float3 center, float radius );
-    static float3 pushOutOfBox( float3 pos, float3 center, float3 halfSize );
-    static float3 pushOutOfPlane( float3 pos, float3 center, float3 normalDirection, float margin );
-    static float3 collisionDeform( float3 location, inout ModifierContext context );
-    static float3 hitDeform( float3 location, inout ModifierContext context );
-    static float  valueNoise1D( uint seed, float time );
-    static float3 vertexAnim( float3 location, inout ModifierContext context );
-    static float3 pointCache( float3 location, inout ModifierContext context );
-    static float3 closestOnTriangle( float3 pos, float3 a, float3 b, float3 c );
-    static bool   intersectRayTriangle( float3 origin, float3 direction, float3 a, float3 b, float3 c, out float outDistance );
-    static float  pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax );
-    static bool   rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
-    static float3 conform( float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static uint   countProgramElements();
-    static uint   findCaseKind( uint kind );
-    static float3 deformPoint( uint kind, float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static float3 transformPoint( float3 location, uint row );
-    static float3 transformVector( float3 direction, uint row );
-    static void   applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks );
+    static float             get( float3 value, uint axis );
+    static float3            set( float3 value, uint axis, float component );
+    static float3            normalizeOr( float3 value, float3 fallback );
+    static ModifierAxisPoint toAxisPoint( float3 value, uint axis );
+    static float3            fromAxisPoint( ModifierAxisPoint axisPoint, uint axis );
+    static float             axisFraction( float3 position, inout ModifierContext context );
+    static uint4             hashLattice( int4 cellX, int4 cellY, int cellZ, uint seed );
+    static float4            latticeValues( int4 cellX, int4 cellY, int cellZ, uint seed );
+    static float             smooth( float ratio );
+    static float             valueNoise3D( float3 position, uint seed );
+    static float3            bend( float3 location, inout ModifierContext context );
+    static float3            twist( float3 location, inout ModifierContext context );
+    static float3            taper( float3 location, inout ModifierContext context );
+    static float3            stretch( float3 location, inout ModifierContext context );
+    static float3            wave( float3 location, inout ModifierContext context, bool bRadial );
+    static float3            sampleNoise( uint kind, float3 location, inout ModifierContext context );
+    static float3            noise( float3 location, float3 noiseVector, inout ModifierContext context );
+    static float3            melt( float3 location, inout ModifierContext context );
+    static float3            poke( float3 location, inout ModifierContext context );
+    static float3            displace( float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static float3            bubble( float3 location, inout ModifierContext context );
+    static float3            bulge( float3 location, inout ModifierContext context );
+    static float3            toRadius( float3 location, inout ModifierContext context, bool bCylinder );
+    static float3            hump( float3 location, inout ModifierContext context );
+    static float3            radialSkew( float3 location, inout ModifierContext context );
+    static float3            skew( float3 location, inout ModifierContext context );
+    static float3            spherify( float3 location, inout ModifierContext context );
+    static float3            squeeze( float3 location, inout ModifierContext context );
+    static float3            sinusCurve( float3 location, inout ModifierContext context );
+    static float3            rolled( float3 location, inout ModifierContext context );
+    static float3            crumple( float3 location, float3 surfaceNormal, float3 noiseVector, inout ModifierContext context );
+    static float3            dynamicRipple( float3 location, inout ModifierContext context );
+    static float3            pageFlip( float3 location, inout ModifierContext context );
+    static float3            treeBend( float3 location, inout ModifierContext context );
+    static float3            vertNoise( float3 location, float3 surfaceNormal, float noiseValue, inout ModifierContext context );
+    static float3            zstretchNoise( float3 location, float wobble, inout ModifierContext context );
+    static float3            waving( float3 location, inout ModifierContext context );
+    static float3            displaceLimits( float3 location, inout ModifierContext context );
+    static float3            bezierAttractor( float3 location, inout ModifierContext context );
+    static float3            rubber( float3 location, inout ModifierContext context );
+    static float3            curveDeform( float3 location, inout ModifierContext context );
+    static float3            curveSculpt( float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static float3            curveSculptLayered( float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static float3            placeOnPath( inout ModifierContext context, uint pathBase, float distance, bool bLoop, float coordU, float coordV );
+    static float3            ropeDeform( float3 location, inout ModifierContext context );
+    static float3            pathDeform( float3 location, inout ModifierContext context, bool bWorld );
+    static float3            displaceByGrid( float3 location, float3 surfaceNormal, inout ModifierContext context, float amount, float midLevel, float2 uv, uint headerParam );
+    static void              bernstein( uint3 degree, float3 t, out float3 outWeight[8] );
+    static float3            lattice( float3 location, inout ModifierContext context );
+    static float3            ffd2D( float3 location, inout ModifierContext context );
+    static float3            collisionDeform( float3 location, inout ModifierContext context );
+    static float3            hitDeform( float3 location, inout ModifierContext context );
+    static float             valueNoise1D( uint seed, float time );
+    static float3            vertexAnim( float3 location, inout ModifierContext context );
+    static float3            pointCache( float3 location, inout ModifierContext context );
+    static float3            closestOnTriangle( float3 pos, float3 a, float3 b, float3 c );
+    static bool              intersectRayTriangle( float3 origin, float3 direction, float3 a, float3 b, float3 c, out float outDistance );
+    static float             pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax );
+    static bool              rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
+    static float3            conform( float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static uint              countProgramElements();
+    static uint              findCaseKind( uint kind );
+    static float3            deformPoint( uint kind, float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static float3            transformPoint( float3 location, uint row );
+    static float3            transformVector( float3 direction, uint row );
+    static void              applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks );
 };
 
 /** @brief 프로그램 표(g_DeformPrograms)의 원소 수입니다 — 범위 검사(SW_GPU_CHECK)가 쓴다(메시지 변형에서만 평가된다). */
@@ -310,17 +254,34 @@ static float3 MeshDeform::normalizeOr( float3 value, float3 fallback )
     return bValid ? value / max( length, kModifierEpsilon ) : fallback;
 }
 
+/** 점을 주축 틀로 — CPU MeshModifier::toAxisPoint 와 같은 축 차례(주축 · 다음 축 · 그다음 축) */
+static ModifierAxisPoint MeshDeform::toAxisPoint( float3 value, uint axis )
+{
+    return MeshModifierMath::makeAxisPoint( MeshDeform::get( value, axis ), MeshDeform::get( value, ( axis + 1u ) % 3u ), MeshDeform::get( value, ( axis + 2u ) % 3u ) );
+}
+
+static float3 MeshDeform::fromAxisPoint( ModifierAxisPoint axisPoint, uint axis )
+{
+    const float3 result = MeshDeform::set( float3( 0.0f, 0.0f, 0.0f ), axis, axisPoint._height );
+    return MeshDeform::set( MeshDeform::set( result, ( axis + 1u ) % 3u, axisPoint._u ), ( axis + 2u ) % 3u, axisPoint._v );
+}
+
 /** MeshModifier::getAxisLength */
 float ModifierContext::axisLength()
 {
-    const float length = MeshDeform::get( _boundsMax - _boundsMin, _axis );
-    return length > kModifierEpsilon ? length : 1.0f;
+    return MeshModifierMath::computeAxisLength( MeshDeform::get( _boundsMax - _boundsMin, _axis ) );
+}
+
+/** 입력 상자의 주축 최소 */
+float ModifierContext::axisLowerBound()
+{
+    return MeshDeform::get( _boundsMin, _axis );
 }
 
 /** MeshModifier::getAxisFraction — 자르지 않는다 */
 static float MeshDeform::axisFraction( float3 position, inout ModifierContext context )
 {
-    return ( MeshDeform::get( position, context._axis ) - MeshDeform::get( context._boundsMin, context._axis ) ) / context.axisLength();
+    return MeshModifierMath::computeAxisFraction( MeshDeform::get( position, context._axis ), context.axisLowerBound(), context.axisLength() );
 }
 
 // ------------------------------------------------------------------------------
@@ -374,108 +335,39 @@ static float MeshDeform::valueNoise3D( float3 position, uint seed )
 }
 
 // ------------------------------------------------------------------------------
-// 모디파이어 — 각 함수는 Modifiers/<이름>Modifier.cpp 의 deformPoint 와 같은 식이다(매개변수 번호 = 선언 순서)
+// 모디파이어 — 식은 mesh_modifier_math.hlsli 의 MeshModifierMath 한 벌이고(CPU Modifiers/<이름>Modifier.cpp 가 같은 함수를 부른다), 여기서는 매개변수
+// (번호 = 선언 순서) · 축 성분 · 벡터 길이만 꺼낸다
 // ------------------------------------------------------------------------------
-static float3 MeshDeform::bendLike( float3 location, inout ModifierContext context, float angle, float direction, float lowerParam, float upperParam )
-{
-    const uint  axis         = context._axis;
-    const uint  axisU        = ( axis + 1u ) % 3u;
-    const uint  axisV        = ( axis + 2u ) % 3u;
-    const float length       = context.axisLength();
-    const float lowerBound   = MeshDeform::get( context._boundsMin, axis );
-    const float lower        = lowerBound + min( lowerParam, upperParam ) * length;
-    const float upper        = lowerBound + max( lowerParam, upperParam ) * length;
-    const float cosDirection = cos( direction );
-    const float sinDirection = sin( direction );
-    const float componentU   = MeshDeform::get( location, axisU );
-    const float componentV   = MeshDeform::get( location, axisV );
-    const float bendX        = componentU * cosDirection + componentV * sinDirection;
-    const float sideY        = -componentU * sinDirection + componentV * cosDirection;
-    const float height       = MeshDeform::get( location, axis );
-    const float clamped      = clamp( height, lower, upper );
-    const float radius       = length / angle;
-    const float phi          = clamped / radius;
-    const float cosPhi       = cos( phi );
-    const float sinPhi       = sin( phi );
-    const float extra        = height - clamped;
-    const float newX         = radius - ( radius - bendX ) * cosPhi + extra * sinPhi;
-    const float newH         = ( radius - bendX ) * sinPhi + extra * cosPhi;
-    float3      result       = MeshDeform::set( location, axis, newH );
-    result                   = MeshDeform::set( result, axisU, newX * cosDirection - sideY * sinDirection );
-    result                   = MeshDeform::set( result, axisV, newX * sinDirection + sideY * cosDirection );
-    return result;
-}
-
 static float3 MeshDeform::bend( float3 location, inout ModifierContext context )
 {
-    const float angle  = context.param( 0u ) * kDegToRad;
-    float3      result = location;
-    if ( abs( angle ) >= kModifierEpsilon )
-        result = MeshDeform::bendLike( location, context, angle, context.param( 1u ) * kDegToRad, context.param( 2u ), context.param( 3u ) );
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyBend( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.axisLowerBound(), context.axisLength() ),
+                                      context._axis );
 }
 
 static float3 MeshDeform::twist( float3 location, inout ModifierContext context )
 {
-    const float angle  = context.param( 0u ) * kDegToRad;
-    float3      result = location;
-    if ( abs( angle ) >= kModifierEpsilon )
-    {
-        const uint  axis       = context._axis;
-        const uint  axisU      = ( axis + 1u ) % 3u;
-        const uint  axisV      = ( axis + 2u ) % 3u;
-        const float length     = context.axisLength();
-        const float lowerBound = MeshDeform::get( context._boundsMin, axis );
-        const float lower      = lowerBound + min( context.param( 1u ), context.param( 2u ) ) * length;
-        const float upper      = lowerBound + max( context.param( 1u ), context.param( 2u ) ) * length;
-        const float height     = clamp( MeshDeform::get( location, axis ), lower, upper );
-        const float phi        = angle * height / length;
-        const float cosPhi     = cos( phi );
-        const float sinPhi     = sin( phi );
-        const float componentU = MeshDeform::get( location, axisU );
-        const float componentV = MeshDeform::get( location, axisV );
-        result                 = MeshDeform::set( result, axisU, componentU * cosPhi - componentV * sinPhi );
-        result                 = MeshDeform::set( result, axisV, componentU * sinPhi + componentV * cosPhi );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyTwist( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 static float3 MeshDeform::taper( float3 location, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon )
-    {
-        const float fraction = saturate( MeshDeform::axisFraction( location, context ) );
-        const float scale    = 1.0f + amount * pow( fraction, context.param( 1u ) );
-        result               = MeshDeform::set( location * scale, context._axis, MeshDeform::get( location, context._axis ) );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyTaper( axisPoint, context.param( 0u ), context.param( 1u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 static float3 MeshDeform::stretch( float3 location, inout ModifierContext context )
 {
-    const float alongScale = 1.0f + context.param( 0u );
-    const float sideScale  = pow( abs( alongScale ), -0.5f * context.param( 1u ) ); // 배율은 양수다 — abs 는 FXC X3571 을 막을 뿐 값을 바꾸지 않는다
-    return MeshDeform::set( location * sideScale, context._axis, MeshDeform::get( location, context._axis ) * alongScale );
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyStretch( axisPoint, context.param( 0u ), context.param( 1u ) ), context._axis );
 }
 
 static float3 MeshDeform::wave( float3 location, inout ModifierContext context, bool bRadial )
 {
-    const float amplitude = context.param( 0u );
-    float3      result    = location;
-    if ( abs( amplitude ) >= kModifierEpsilon )
-    {
-        const uint  axis       = context._axis;
-        const float componentU = MeshDeform::get( location, ( axis + 1u ) % 3u );
-        const float componentV = MeshDeform::get( location, ( axis + 2u ) % 3u );
-        const float distance   = bRadial ? sqrt( componentU * componentU + componentV * componentV ) : componentU;
-        const float phase      = ( context.param( 2u ) + context.param( 4u ) * context._time ) * kDegToRad;
-        const float angle      = kTwoPi * distance / context.param( 1u ) + phase;
-        const float offset     = amplitude * sin( angle ) * exp( -context.param( 3u ) * abs( distance ) );
-        result                 = MeshDeform::set( location, axis, MeshDeform::get( location, axis ) + offset );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applyWave( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.param( 4u ), context._time, bRadial ), context._axis );
 }
 
 /**
@@ -504,421 +396,177 @@ static float3 MeshDeform::sampleNoise( uint kind, float3 location, inout Modifie
     return result;
 }
 
+/** 노이즈 벡터 · 축별 세기는 축 0 틀(x · y · z)로 넘긴다 */
 static float3 MeshDeform::noise( float3 location, float3 noiseVector, inout ModifierContext context )
 {
-    const float amplitude = context.param( 0u );
-    float3      result    = location;
-    if ( amplitude >= kModifierEpsilon )
-        result = location + noiseVector * context.param3( 3u ) * amplitude;
-    return result;
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applyNoise( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( noiseVector, 0u ), MeshDeform::toAxisPoint( context.param3( 3u ), 0u ),
+                                                                      context.param( 0u ) );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 static float3 MeshDeform::melt( float3 location, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( amount >= kModifierEpsilon )
-    {
-        const uint  axis        = context._axis;
-        const float floorHeight = MeshDeform::get( context._boundsMin, axis );
-        const float height      = MeshDeform::get( location, axis );
-        const float fraction    = saturate( MeshDeform::axisFraction( location, context ) );
-        const float spread      = 1.0f + context.param( 1u ) * amount * ( 1.0f - fraction );
-        result                  = MeshDeform::set( location * spread, axis, floorHeight + ( height - floorHeight ) * ( 1.0f - amount ) );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyMelt( axisPoint, context.param( 0u ), context.param( 1u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 static float3 MeshDeform::poke( float3 location, inout ModifierContext context )
 {
-    const float amount   = context.param( 0u );
-    const float radius   = context.param( 1u );
-    const float distance = length( location );
-    float3      result   = location;
-    if ( abs( amount ) >= kModifierEpsilon && distance < radius )
-    {
-        const float ratio  = distance / radius;
-        const float weight = pow( saturate( 1.0f - ratio * ratio ), context.param( 2u ) ); // 반지름 안이라 밑은 (0, 1] — saturate 는 FXC X3571 만 막는다
-        result             = MeshDeform::set( location, context._axis, MeshDeform::get( location, context._axis ) + amount * weight );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyPoke( axisPoint, length( location ), context.param( 0u ), context.param( 1u ), context.param( 2u ) ), context._axis );
 }
 
 static float3 MeshDeform::displace( float3 location, float3 surfaceNormal, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon )
-    {
-        const uint  axis       = context._axis;
-        const float componentU = MeshDeform::get( location, ( axis + 1u ) % 3u );
-        const float componentV = MeshDeform::get( location, ( axis + 2u ) % 3u );
-        const float frequency  = kTwoPi * context.param( 1u );
-        const float phase      = context.param( 2u ) * kDegToRad;
-        const float height     = sin( frequency * componentU + phase ) * cos( frequency * componentV + phase );
-        result                 = location + surfaceNormal * ( amount * height );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    const ModifierAxisPoint normal    = MeshDeform::toAxisPoint( surfaceNormal, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyDisplace( axisPoint, normal, context.param( 0u ), context.param( 1u ), context.param( 2u ) ), context._axis );
 }
 
 static float3 MeshDeform::bubble( float3 location, inout ModifierContext context )
 {
-    const float  strength = context.param( 0u );
-    const float  radius   = context.param( 1u );
-    const float3 offset   = location - context.param3( 2u );
-    const float  distance = length( offset );
-    const bool   bActive  = abs( strength ) >= kModifierEpsilon && radius >= kModifierEpsilon && distance < radius && distance >= kModifierEpsilon;
-    float3       result   = location;
-    if ( bActive )
-    {
-        const float ratio   = distance / radius;
-        const float falloff = ( 1.0f - ratio * ratio ) * ( 1.0f - ratio * ratio );
-        result              = location + offset * ( strength * falloff / distance );
-    }
-    return result;
+    const float3            center    = context.param3( 2u );
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applyBubble( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( center, 0u ), length( location - center ), context.param( 0u ),
+                                                                       context.param( 1u ) );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 static float3 MeshDeform::bulge( float3 location, inout ModifierContext context )
 {
-    const float amount   = context.param( 0u );
-    const float lower    = min( context.param( 2u ), context.param( 3u ) );
-    const float upper    = max( context.param( 2u ), context.param( 3u ) );
-    const float fraction = MeshDeform::axisFraction( location, context );
-    const bool  bActive  = abs( amount ) >= kModifierEpsilon && upper - lower >= kModifierEpsilon && fraction > lower && fraction < upper;
-    float3      result   = location;
-    if ( bActive )
-    {
-        const float ratio   = ( fraction - lower ) / ( upper - lower );
-        const float profile = 1.0f - pow( abs( 2.0f * ratio - 1.0f ), context.param( 1u ) );
-        const float scale   = max( 1.0f + amount * profile, 0.0f );
-        result              = MeshDeform::set( location * scale, context._axis, MeshDeform::get( location, context._axis ) );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applyBulge( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 /** Cylindrify(축 성분을 뺀 반경) · Globe(전체 반경) */
 static float3 MeshDeform::toRadius( float3 location, inout ModifierContext context, bool bCylinder )
 {
-    const float  percent  = context.param( 0u );
-    const float3 radial   = bCylinder ? MeshDeform::set( location, context._axis, 0.0f ) : location;
-    const float  distance = length( radial );
-    float3       result   = location;
-    if ( percent >= kModifierEpsilon && distance >= kModifierEpsilon )
-    {
-        const float target = distance + ( context.param( 1u ) - distance ) * percent;
-        result             = radial * ( target / distance );
-        result             = bCylinder ? MeshDeform::set( result, context._axis, MeshDeform::get( location, context._axis ) ) : result;
-    }
-    return result;
+    const float distance = length( bCylinder ? MeshDeform::set( location, context._axis, 0.0f ) : location );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyRadius( MeshDeform::toAxisPoint( location, context._axis ), distance, context.param( 0u ), context.param( 1u ), bCylinder ), context._axis );
 }
 
 static float3 MeshDeform::hump( float3 location, inout ModifierContext context )
 {
-    const float height = context.param( 0u );
-    const float radius = context.param( 1u );
-    float3      result = location;
-    if ( abs( height ) >= kModifierEpsilon && radius >= kModifierEpsilon )
-    {
-        const float3 offset = MeshDeform::set( location - context.param3( 2u ), context._axis, 0.0f );
-        const float  ratio  = length( offset ) / radius;
-        result              = MeshDeform::set( location, context._axis, MeshDeform::get( location, context._axis ) + height * exp( -ratio * ratio ) );
-    }
-    return result;
+    const float radialDistance = length( MeshDeform::set( location - context.param3( 2u ), context._axis, 0.0f ) );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyHump( MeshDeform::toAxisPoint( location, context._axis ), radialDistance, context.param( 0u ), context.param( 1u ) ), context._axis );
 }
 
 static float3 MeshDeform::radialSkew( float3 location, inout ModifierContext context )
 {
-    const float  angle    = context.param( 0u ) * kDegToRad;
-    const float3 radial   = MeshDeform::set( location, context._axis, 0.0f );
-    const float  distance = length( radial );
-    float3       result   = location;
-    if ( abs( angle ) >= kModifierEpsilon && distance >= kModifierEpsilon )
-    {
-        const float height = MeshDeform::get( location, context._axis ) - MeshDeform::get( context._boundsMin, context._axis );
-        const float target = max( distance + tan( angle ) * height, 0.0f );
-        result             = MeshDeform::set( radial * ( target / distance ), context._axis, MeshDeform::get( location, context._axis ) );
-    }
-    return result;
-}
-
-/** Skew · Sinus Curve 의 옆 밀기 */
-static float3 MeshDeform::shiftSide( float3 location, inout ModifierContext context, float shift, float direction )
-{
-    const uint axisU  = ( context._axis + 1u ) % 3u;
-    const uint axisV  = ( context._axis + 2u ) % 3u;
-    float3     result = MeshDeform::set( location, axisU, MeshDeform::get( location, axisU ) + shift * cos( direction ) );
-    return MeshDeform::set( result, axisV, MeshDeform::get( result, axisV ) + shift * sin( direction ) );
+    const float radialDistance = length( MeshDeform::set( location, context._axis, 0.0f ) );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyRadialSkew( MeshDeform::toAxisPoint( location, context._axis ), radialDistance, context.param( 0u ), context.axisLowerBound() ),
+                                      context._axis );
 }
 
 static float3 MeshDeform::skew( float3 location, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon )
-    {
-        const float lower    = min( context.param( 2u ), context.param( 3u ) );
-        const float upper    = max( context.param( 2u ), context.param( 3u ) );
-        const float fraction = MeshDeform::axisFraction( location, context );
-        const float ratio    = upper - lower < kModifierEpsilon ? ( fraction >= lower ? 1.0f : 0.0f ) : saturate( ( fraction - lower ) / ( upper - lower ) );
-        result               = MeshDeform::shiftSide( location, context, amount * ratio, context.param( 1u ) * kDegToRad );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applySkew( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 static float3 MeshDeform::spherify( float3 location, inout ModifierContext context )
 {
-    const float  percent  = context.param( 0u );
-    const float3 size     = context._boundsMax - context._boundsMin;
-    const float  radius   = 0.5f * max( size.x, max( size.y, size.z ) );
-    const float3 center   = ( context._boundsMin + context._boundsMax ) * 0.5f;
-    const float3 offset   = location - center;
-    const float  distance = length( offset );
-    const bool   bActive  = percent >= kModifierEpsilon && context._boundsValid > 0.5f && radius >= kModifierEpsilon && distance >= kModifierEpsilon;
-    float3       result   = location;
-    if ( bActive )
-    {
-        const float target = distance + ( radius - distance ) * percent;
-        result             = center + offset * ( target / distance );
-    }
-    return result;
+    const float3            size      = context._boundsMax - context._boundsMin;
+    const float3            center    = ( context._boundsMin + context._boundsMax ) * 0.5f;
+    const float             radius    = MeshModifierMath::computeSpherifyRadius( size.x, size.y, size.z );
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applySpherify( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( center, 0u ), length( location - center ), context.param( 0u ),
+                                                                         radius, context._boundsValid > 0.5f );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 static float3 MeshDeform::squeeze( float3 location, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon )
-    {
-        const float axisScale   = max( 1.0f - amount, 0.1f );
-        const float radialScale = 1.0f + context.param( 1u ) * ( 1.0f / sqrt( axisScale ) - 1.0f );
-        result                  = MeshDeform::set( location * radialScale, context._axis, MeshDeform::get( location, context._axis ) * axisScale );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applySqueeze( axisPoint, context.param( 0u ), context.param( 1u ) ), context._axis );
 }
 
 static float3 MeshDeform::sinusCurve( float3 location, inout ModifierContext context )
 {
-    const float amplitude = context.param( 0u );
-    float3      result    = location;
-    if ( abs( amplitude ) >= kModifierEpsilon )
-    {
-        const float fraction = MeshDeform::axisFraction( location, context );
-        const float shift    = amplitude * sin( kTwoPi * context.param( 1u ) * fraction + context.param( 2u ) * kDegToRad );
-        result               = MeshDeform::shiftSide( location, context, shift, context.param( 3u ) * kDegToRad );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applySinusCurve( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
 static float3 MeshDeform::rolled( float3 location, inout ModifierContext context )
 {
-    const float radius = context.param( 0u );
-    const float turns  = context.param( 2u );
-    const uint  axis   = context._axis;
-    const float start  = MeshDeform::get( context._boundsMin, axis ) + context.param( 1u ) * context.axisLength();
-    const float height = MeshDeform::get( location, axis );
-    float3      result = location;
-    if ( radius >= kModifierEpsilon && turns >= kModifierEpsilon && height > start )
-    {
-        const uint  axisU        = ( axis + 1u ) % 3u;
-        const uint  axisV        = ( axis + 2u ) % 3u;
-        const float direction    = context.param( 3u ) * kDegToRad;
-        const float cosDirection = cos( direction );
-        const float sinDirection = sin( direction );
-        const float componentU   = MeshDeform::get( location, axisU );
-        const float componentV   = MeshDeform::get( location, axisV );
-        const float rollX        = componentU * cosDirection + componentV * sinDirection;
-        const float sideY        = -componentU * sinDirection + componentV * cosDirection;
-        const float arc          = height - start;
-        const float rolled       = min( arc, turns * kTwoPi * radius );
-        const float extra        = arc - rolled;
-        const float phi          = rolled / radius;
-        const float cosPhi       = cos( phi );
-        const float sinPhi       = sin( phi );
-        const float newX         = radius - ( radius - rollX ) * cosPhi + extra * sinPhi;
-        const float newH         = start + ( radius - rollX ) * sinPhi + extra * cosPhi;
-        result                   = MeshDeform::set( result, axis, newH );
-        result                   = MeshDeform::set( result, axisU, newX * cosDirection - sideY * sinDirection );
-        result                   = MeshDeform::set( result, axisV, newX * sinDirection + sideY * cosDirection );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applyRolled( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.axisLowerBound(), context.axisLength() ), context._axis );
 }
 
+/** 법선 방향 노이즈는 노이즈 벡터의 x 다(CPU 와 같다) */
 static float3 MeshDeform::crumple( float3 location, float3 surfaceNormal, float3 noiseVector, inout ModifierContext context )
 {
-    const float amplitude = context.param( 0u );
-    float3      result    = location;
-    if ( amplitude >= kModifierEpsilon )
-    {
-        const float3 along  = surfaceNormal * noiseVector.x;
-        const float  blend  = saturate( context.param( 3u ) );
-        const float3 offset = noiseVector * ( 1.0f - blend ) + along * blend;
-        result              = location + offset * amplitude;
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applyCrumple( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( surfaceNormal, 0u ), MeshDeform::toAxisPoint( noiseVector, 0u ),
+                                                                        noiseVector.x, context.param( 0u ), context.param( 3u ) );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 static float3 MeshDeform::dynamicRipple( float3 location, inout ModifierContext context )
 {
-    const float amplitude  = context.param( 0u );
-    const float time       = max( context._time, 0.0f );
-    const uint  axis       = context._axis;
-    const float componentU = MeshDeform::get( location, ( axis + 1u ) % 3u );
-    const float componentV = MeshDeform::get( location, ( axis + 2u ) % 3u );
-    const float radius     = sqrt( componentU * componentU + componentV * componentV );
-    const float front      = context.param( 2u ) * time;
-    float3      result     = location;
-    if ( abs( amplitude ) >= kModifierEpsilon && radius <= front )
-    {
-        const float limit   = context.param( 4u );
-        const float falloff = limit > kModifierEpsilon ? saturate( 1.0f - radius / limit ) : 1.0f;
-        const float angle   = kTwoPi * ( radius - front ) / max( context.param( 1u ), 0.001f );
-        const float offset  = amplitude * sin( angle ) * exp( -context.param( 3u ) * time ) * falloff;
-        result              = MeshDeform::set( location, axis, MeshDeform::get( location, axis ) + offset );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, context._axis );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::applyDynamicRipple( axisPoint, context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 3u ), context.param( 4u ), context._time ), context._axis );
 }
 
 static float3 MeshDeform::pageFlip( float3 location, inout ModifierContext context )
 {
-    const float progress = context.param( 0u );
-    const uint  liftAxis = context._axis;
-    const uint  pickAxis = context.paramAxis( 2u );
-    const uint  flipAxis = pickAxis == liftAxis ? ( liftAxis + 1u ) % 3u : pickAxis;
-    const float minU     = MeshDeform::get( context._boundsMin, flipAxis );
-    const float maxU     = MeshDeform::get( context._boundsMax, flipAxis );
-    const float width    = maxU - minU;
-    const float radius   = max( context.param( 1u ), 0.001f );
-    const float curl     = maxU - saturate( progress ) * width;
-    const float arc      = MeshDeform::get( location, flipAxis ) - curl;
-    const bool  bActive  = progress >= kModifierEpsilon && context._boundsValid > 0.5f && width >= kModifierEpsilon && arc > 0.0f;
-    float3      result   = location;
-    if ( bActive )
-    {
-        const float height   = MeshDeform::get( location, liftAxis );
-        const float halfTurn = kPi * radius;
-        const float theta    = arc / radius;
-        const bool  bCurled  = arc <= halfTurn;
-        const float newU     = bCurled ? curl + ( radius - height ) * sin( theta ) : curl - ( arc - halfTurn );
-        const float newH     = bCurled ? radius - ( radius - height ) * cos( theta ) : 2.0f * radius - height;
-        result               = MeshDeform::set( result, flipAxis, newU );
-        result               = MeshDeform::set( result, liftAxis, newH );
-    }
-    return result;
+    const uint              liftAxis = context._axis;
+    const uint              flipAxis = MeshModifierMath::selectOtherAxis( context.paramAxis( 2u ), liftAxis );
+    const ModifierPagePoint page     = MeshModifierMath::applyPageFlip( MeshDeform::get( location, flipAxis ), MeshDeform::get( location, liftAxis ), context.param( 0u ), context.param( 1u ),
+                                                                        MeshDeform::get( context._boundsMin, flipAxis ), MeshDeform::get( context._boundsMax, flipAxis ), context._boundsValid > 0.5f );
+    return MeshDeform::set( MeshDeform::set( location, flipAxis, page._coordinate ), liftAxis, page._height );
 }
 
 static float3 MeshDeform::treeBend( float3 location, inout ModifierContext context )
 {
-    const float  strength   = context.param( 0u );
-    const uint   axis       = context._axis;
-    const float3 wind       = MeshDeform::set( context.param3( 1u ), axis, 0.0f );
-    const float  windLength = length( wind );
-    const float  root       = MeshDeform::get( context._boundsMin, axis ) + context.param( 4u );
-    const float  height     = MeshDeform::get( location, axis ) - root;
-    const bool   bActive    = abs( strength ) >= kModifierEpsilon && context._boundsValid > 0.5f && windLength >= kModifierEpsilon && height > 0.0f;
-    float3       result     = location;
-    if ( bActive )
-    {
-        const float ratio = height / context.axisLength();
-        const float sway  = 1.0f + context.param( 2u ) * sin( kTwoPi * context.param( 3u ) * context._time );
-        result            = location + wind * ( 1.0f / windLength ) * ( strength * sway * ratio * ratio );
-    }
-    return result;
+    const float3            wind      = MeshDeform::set( context.param3( 1u ), context._axis, 0.0f );
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applyTreeBend( MeshDeform::toAxisPoint( location, context._axis ), MeshDeform::toAxisPoint( wind, context._axis ), length( wind ),
+                                                                         context.param( 0u ), context.param( 2u ), context.param( 3u ), context.param( 4u ), context.axisLowerBound(),
+                                                                         context.axisLength(), context._time, context._boundsValid > 0.5f );
+    return MeshDeform::fromAxisPoint( axisPoint, context._axis );
 }
 
 static float3 MeshDeform::vertNoise( float3 location, float3 surfaceNormal, float noiseValue, inout ModifierContext context )
 {
-    const float amplitude = context.param( 0u );
-    float3      result    = location;
-    if ( abs( amplitude ) >= kModifierEpsilon )
-        result = location + surfaceNormal * ( noiseValue * amplitude );
-    return result;
+    const ModifierAxisPoint axisPoint =
+        MeshModifierMath::applyVertNoise( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( surfaceNormal, 0u ), noiseValue, context.param( 0u ) );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 static float3 MeshDeform::zstretchNoise( float3 location, float wobble, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    const float noise  = context.param( 1u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon || abs( noise ) >= kModifierEpsilon )
-    {
-        const uint axis = context.paramAxis( 4u );
-        result          = MeshDeform::set( location, axis, MeshDeform::get( location, axis ) * ( 1.0f + amount ) + noise * wobble );
-    }
-    return result;
+    const uint axis = context.paramAxis( 4u );
+    return MeshDeform::set( location, axis, MeshModifierMath::computeStretchNoiseCoordinate( MeshDeform::get( location, axis ), context.param( 0u ), context.param( 1u ), wobble ) );
 }
 
 static float3 MeshDeform::waving( float3 location, inout ModifierContext context )
 {
-    const float amplitude = context.param( 0u );
-    const uint  fixedAxis = context.paramAxis( 3u );
-    const uint  moveAxis  = context._axis == fixedAxis ? ( fixedAxis + 1u ) % 3u : context._axis;
-    const float start     = MeshDeform::get( context._boundsMin, fixedAxis ) + context.param( 4u );
-    const float distance  = MeshDeform::get( location, fixedAxis ) - start;
-    const bool  bActive   = abs( amplitude ) >= kModifierEpsilon && context._boundsValid > 0.5f && distance > 0.0f;
-    float3      result    = location;
-    if ( bActive )
-    {
-        const float span   = MeshDeform::get( context._boundsMax - context._boundsMin, fixedAxis );
-        const float ratio  = distance / ( span > kModifierEpsilon ? span : 1.0f );
-        const float phase  = distance / max( context.param( 1u ), 0.001f ) - context.param( 2u ) * context._time;
-        const float offset = amplitude * ratio * sin( kTwoPi * phase );
-        result             = MeshDeform::set( location, moveAxis, MeshDeform::get( location, moveAxis ) + offset );
-    }
-    return result;
+    const uint  fixedAxis  = context.paramAxis( 3u );
+    const uint  moveAxis   = MeshModifierMath::selectOtherAxis( context._axis, fixedAxis );
+    const float coordinate = MeshModifierMath::computeWavingCoordinate(
+        MeshDeform::get( location, moveAxis ), MeshDeform::get( location, fixedAxis ), context.param( 0u ), context.param( 1u ), context.param( 2u ), context.param( 4u ),
+        MeshDeform::get( context._boundsMin, fixedAxis ), MeshDeform::get( context._boundsMax - context._boundsMin, fixedAxis ), context._time, context._boundsValid > 0.5f );
+    return MeshDeform::set( location, moveAxis, coordinate );
 }
 
-/** Bezier Attractor — 3차 베지어(제어점 4 = 매개변수 0..3)에서 가장 가까운 점 쪽으로 반경 안의 정점을 끌어당긴다. CPU 와 같이 64 선분으로 나눠 찾는다 */
+/** Bezier Attractor — 3차 베지어(제어점 4 = 매개변수 0..3)에서 가장 가까운 점 쪽으로 반경 안의 정점을 끌어당긴다. 제어점 · 점은 축 0 틀로 넘긴다 */
 static float3 MeshDeform::bezierAttractor( float3 location, inout ModifierContext context )
 {
-    const float  strength = context.param( 4u );
-    const float  radius   = context.param( 5u );
-    const float3 p0       = context.param3( 0u );
-    const float3 p1       = context.param3( 1u );
-    const float3 p2       = context.param3( 2u );
-    const float3 p3       = context.param3( 3u );
-    float3       previous = p0;
-    float3       best     = p0;
-    float        bestDist = dot( p0 - location, p0 - location );
-    for ( uint segment = 1u; segment <= 64u; ++segment )
-    {
-        const float  t        = (float)segment / 64.0f;
-        const float  inverse  = 1.0f - t;
-        const float3 current  = p0 * ( inverse * inverse * inverse ) + p1 * ( 3.0f * inverse * inverse * t ) + p2 * ( 3.0f * inverse * t * t ) + p3 * ( t * t * t );
-        const float3 edge     = current - previous;
-        const float  edgeLen  = dot( edge, edge );
-        const float  ratio    = edgeLen > kModifierEpsilon ? saturate( dot( location - previous, edge ) / edgeLen ) : 0.0f;
-        const float3 cand     = previous + edge * ratio;
-        const float  candDist = dot( cand - location, cand - location );
-        if ( candDist < bestDist )
-        {
-            bestDist = candDist;
-            best     = cand;
-        }
-        previous = current;
-    }
-    const float3 delta    = best - location;
-    const float  distance = length( delta );
-    float3       result   = location;
-    if ( strength > kModifierEpsilon && distance < radius )
-    {
-        const float weight = strength * pow( saturate( 1.0f - distance / radius ), context.param( 6u ) ); // 반지름 안이라 밑은 (0, 1]
-        result             = location + delta * saturate( weight );
-    }
-    return result;
+    const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, 0u );
+    const ModifierAxisPoint closest   = MeshModifierMath::findClosestOnBezier( axisPoint, MeshDeform::toAxisPoint( context.param3( 0u ), 0u ), MeshDeform::toAxisPoint( context.param3( 1u ), 0u ),
+                                                                               MeshDeform::toAxisPoint( context.param3( 2u ), 0u ), MeshDeform::toAxisPoint( context.param3( 3u ), 0u ) );
+    const float             distance  = length( MeshDeform::fromAxisPoint( closest, 0u ) - location );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyAttractor( axisPoint, closest, distance, context.param( 4u ), context.param( 5u ), context.param( 6u ) ), 0u );
 }
 
 /** Displace Limits — 위치를 상자(Mode 1) · 구(Mode 2) 안으로 자른다. "Clamp Displacement" 를 켜면 CPU 전용이라 여기 오지 않는다 */
 static float3 MeshDeform::displaceLimits( float3 location, inout ModifierContext context )
 {
-    const int    mode    = context.paramInt( 0u );
-    const float3 low     = context.param3( 1u );
-    const float3 high    = context.param3( 2u );
-    const float3 boxed   = clamp( location, min( low, high ), max( low, high ) );
-    const float  radius  = context.param( 3u );
-    const float  len     = length( location );
-    const bool   bShrink = len > radius && len >= kModifierEpsilon;
-    const float3 sphered = bShrink ? location * ( radius / max( len, kModifierEpsilon ) ) : location;
-    return mode == 1 ? boxed : ( mode == 2 ? sphered : location );
+    const ModifierAxisPoint axisPoint = MeshModifierMath::applyDisplaceLimits( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 1u ), 0u ),
+                                                                               MeshDeform::toAxisPoint( context.param3( 2u ), 0u ), length( location ), context.param( 3u ), context.paramInt( 0u ) );
+    return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
 /** `deformPoint` 가 종류 @p kind 를 처리하는 자리의 종류 — 같은 함수를 쓰는 종류는 하나로 모은다(함수가 종류 수만큼 펼쳐지지 않고, 라벨을 쌓은 case 가 없어 WGSL 로도 옮겨진다) */
@@ -968,7 +616,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::melt( location, context );
             break;
         case SW_MODIFIER_PUSH:
-            result = location + surfaceNormal * context.param( 0u );
+            result = MeshDeform::fromAxisPoint( MeshModifierMath::addScaled( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( surfaceNormal, 0u ), context.param( 0u ) ), 0u );
             break;
         case SW_MODIFIER_POKE:
             result = MeshDeform::poke( location, context );
@@ -1001,7 +649,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::squeeze( location, context );
             break;
         case SW_MODIFIER_SCALE:
-            result = location * context.param( 0u ) * context.param3( 1u );
+            result = MeshDeform::fromAxisPoint( MeshModifierMath::applyScale( MeshDeform::toAxisPoint( location, 0u ), context.param( 0u ), MeshDeform::toAxisPoint( context.param3( 1u ), 0u ) ), 0u );
             break;
         case SW_MODIFIER_SINUSCURVE:
             result = MeshDeform::sinusCurve( location, context );
@@ -1010,7 +658,9 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::rolled( location, context );
             break;
         case SW_MODIFIER_SIMPLEMOD:
-            result = location + context.param3( 0u ) + context.param3( 1u ) * location + context.param3( 2u ) * location * location;
+            result = MeshDeform::fromAxisPoint( MeshModifierMath::applySimpleMod( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 0u ), 0u ),
+                                                                                  MeshDeform::toAxisPoint( context.param3( 1u ), 0u ), MeshDeform::toAxisPoint( context.param3( 2u ), 0u ) ),
+                                                0u );
             break;
         case SW_MODIFIER_CRUMPLE:
             result = MeshDeform::crumple( location, surfaceNormal, noiseVector, context );
@@ -1034,7 +684,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::waving( location, context );
             break;
         case SW_MODIFIER_PIVOTADJUST:
-            result = location - context.param3( 0u );
+            result = MeshDeform::fromAxisPoint( MeshModifierMath::applyPivotAdjust( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 0u ), 0u ) ), 0u );
             break;
         case SW_MODIFIER_DISPLACELIMITS:
             result = MeshDeform::displaceLimits( location, context );
@@ -1102,15 +752,9 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
 /** Rubber — 주축 밀림 = 양 · w(t), 단면 배율 = 1/√(1 + |양 · w| / L). w 는 감쇠 곡선(매개변수 1 부터 곡선 표본) */
 static float3 MeshDeform::rubber( float3 location, inout ModifierContext context )
 {
-    const float amount = context.param( 0u );
-    float3      result = location;
-    if ( abs( amount ) >= kModifierEpsilon )
-    {
-        const float weight   = context.curve( 1u, saturate( MeshDeform::axisFraction( location, context ) ) );
-        const float thinning = 1.0f / sqrt( 1.0f + abs( amount * weight ) / context.axisLength() );
-        result               = MeshDeform::set( location * thinning, context._axis, MeshDeform::get( location, context._axis ) + amount * weight );
-    }
-    return result;
+    const float weight = context.curve( 1u, saturate( MeshDeform::axisFraction( location, context ) ) );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyRubber( MeshDeform::toAxisPoint( location, context._axis ), context.param( 0u ), weight, context.axisLength() ),
+                                      context._axis );
 }
 
 /**
@@ -1118,34 +762,21 @@ static float3 MeshDeform::rubber( float3 location, inout ModifierContext context
  */
 static float3 MeshDeform::curveDeform( float3 location, inout ModifierContext context )
 {
-    const uint  axis      = context._axis;
-    const uint  axisU     = ( axis + 1u ) % 3u;
-    const uint  axisV     = ( axis + 2u ) % 3u;
-    const float fraction  = saturate( MeshDeform::axisFraction( location, context ) );
-    const float scale     = context.curve( 10u, fraction );
-    const float offset    = context.param( 0u ) * context.curve( 2u, fraction );
-    const float direction = context.param( 1u ) * kDegToRad;
-    float3      result    = location;
-    result                = MeshDeform::set( result, axisU, MeshDeform::get( location, axisU ) * scale + offset * cos( direction ) );
-    result                = MeshDeform::set( result, axisV, MeshDeform::get( location, axisV ) * scale + offset * sin( direction ) );
-    return result;
+    const float fraction = saturate( MeshDeform::axisFraction( location, context ) );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyCurveDeform( MeshDeform::toAxisPoint( location, context._axis ), context.curve( 10u, fraction ),
+                                                                          context.param( 0u ) * context.curve( 2u, fraction ), context.param( 1u ) ),
+                                      context._axis );
 }
 
 /** CurveSculpt — 주축에서 떨어진 거리 비율을 곡선(param 0..7)에 넣은 높이 × 세기(param 8)만큼 법선으로 민다 */
 static float3 MeshDeform::curveSculpt( float3 location, float3 surfaceNormal, inout ModifierContext context )
 {
-    const uint   axis   = context._axis;
-    const uint   axisU  = ( axis + 1u ) % 3u;
-    const uint   axisV  = ( axis + 2u ) % 3u;
-    const float3 size   = context._boundsMax - context._boundsMin;
-    const float3 center = ( context._boundsMax + context._boundsMin ) * 0.5f;
-    float        radius = 0.5f * max( MeshDeform::get( size, axisU ), MeshDeform::get( size, axisV ) );
-    radius              = radius > kModifierEpsilon ? radius : 1.0f;
-    const float coordU  = MeshDeform::get( location, axisU ) - MeshDeform::get( center, axisU );
-    const float coordV  = MeshDeform::get( location, axisV ) - MeshDeform::get( center, axisV );
-    const float ratio   = saturate( sqrt( coordU * coordU + coordV * coordV ) / radius );
-    const float height  = context.param( 8u ) * context.curve( 0u, ratio );
-    return location + surfaceNormal * height;
+    const uint              axis   = context._axis;
+    const ModifierAxisPoint size   = MeshDeform::toAxisPoint( context._boundsMax - context._boundsMin, axis );
+    const ModifierAxisPoint offset = MeshDeform::toAxisPoint( location - ( context._boundsMax + context._boundsMin ) * 0.5f, axis );
+    const float             ratio  = MeshModifierMath::computeSculptRatio( offset._u, offset._v, size._u, size._v );
+    return MeshDeform::fromAxisPoint(
+        MeshModifierMath::addScaled( MeshDeform::toAxisPoint( location, axis ), MeshDeform::toAxisPoint( surfaceNormal, axis ), context.param( 8u ) * context.curve( 0u, ratio ) ), axis );
 }
 
 /**
@@ -1158,27 +789,23 @@ static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNor
     float3     result     = location;
     if ( layerCount > 0u )
     {
-        const uint   axis      = context._axis;
-        const uint   axisU     = ( axis + 1u ) % 3u;
-        const uint   axisV     = ( axis + 2u ) % 3u;
-        const float3 size      = context._boundsMax - context._boundsMin;
-        const float  sizeU     = max( MeshDeform::get( size, axisU ), kModifierEpsilon );
-        const float  sizeV     = max( MeshDeform::get( size, axisV ), kModifierEpsilon );
-        const float  ratioU    = ( MeshDeform::get( location, axisU ) - MeshDeform::get( context._boundsMin, axisU ) ) / sizeU;
-        const float  ratioV    = ( MeshDeform::get( location, axisV ) - MeshDeform::get( context._boundsMin, axisV ) ) / sizeV;
-        const uint   curveBase = 9u + layerCount; // 층 표 머리(1) + 원소 layerCount * 4 / 4 개 뒤
-        float        height    = 0.0f;
+        const uint              axis      = context._axis;
+        const ModifierAxisPoint axisPoint = MeshDeform::toAxisPoint( location, axis );
+        const ModifierAxisPoint size      = MeshDeform::toAxisPoint( context._boundsMax - context._boundsMin, axis );
+        const ModifierAxisPoint lower     = MeshDeform::toAxisPoint( context._boundsMin, axis );
+        const float             ratioU    = MeshModifierMath::computeSculptLayerRatio( axisPoint._u, lower._u, size._u );
+        const float             ratioV    = MeshModifierMath::computeSculptLayerRatio( axisPoint._v, lower._v, size._v );
+        const uint              curveBase = 9u + layerCount; // 층 표 머리(1) + 원소 layerCount * 4 / 4 개 뒤
+        float                   height    = 0.0f;
         for ( uint layer = 0u; layer < layerCount; ++layer )
         {
             const uint  item     = layer * 4u;
             const float radius   = context.listValue( 8u, item + 2u );
-            const float deltaU   = ratioU - context.listValue( 8u, item );
-            const float deltaV   = ratioV - context.listValue( 8u, item + 1u );
-            const float distance = sqrt( deltaU * deltaU + deltaV * deltaV ) / max( radius, kModifierEpsilon );
-            if ( radius > kModifierEpsilon && distance < 1.0f )
-                height += context.listValue( 8u, item + 3u ) * context.curve( curveBase + layer * ( SW_MODIFIER_CURVE_SAMPLES / 4u ), distance );
+            const float distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, context.listValue( 8u, item ), context.listValue( 8u, item + 1u ), radius );
+            height               = MeshModifierMath::addSculptLayerHeight( height, radius, distance, context.listValue( 8u, item + 3u ),
+                                                                           context.curve( curveBase + layer * ( SW_MODIFIER_CURVE_SAMPLES / 4u ), distance ) );
         }
-        result = location + surfaceNormal * height;
+        result = MeshDeform::fromAxisPoint( MeshModifierMath::addScaled( axisPoint, MeshDeform::toAxisPoint( surfaceNormal, axis ), height ), axis );
     }
     return result;
 }
@@ -1190,7 +817,7 @@ static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNor
 static float3 MeshDeform::placeOnPath( inout ModifierContext context, uint pathBase, float distance, bool bLoop, float coordU, float coordV )
 {
     const float  length    = max( context.raw( pathBase ).y, kModifierEpsilon );
-    const float  along     = bLoop ? distance - floor( distance / length ) * length : distance;
+    const float  along     = MeshModifierMath::computePathAlong( distance, length, bLoop );
     const float  clamped   = clamp( along, 0.0f, length );
     const float  scaled    = saturate( clamped / length ) * (float)SW_MODIFIER_PATH_SEGMENTS;
     const uint   lower     = min( (uint)scaled, (uint)( SW_MODIFIER_PATH_SEGMENTS - 1 ) );
@@ -1219,9 +846,7 @@ static float3 MeshDeform::ropeDeform( float3 location, inout ModifierContext con
     {
         const uint  axis     = context._axis;
         const float fraction = MeshDeform::axisFraction( location, context );
-        const float start    = context.param( 9u );
-        const float end      = context.param( 10u );
-        const float along    = ( start + ( end - start ) * fraction ) * pathHeader.y;
+        const float along    = MeshModifierMath::computeRopeDistance( context.param( 9u ), context.param( 10u ), fraction, pathHeader.y );
         const float scale    = context.param( 0u ) * context.curve( 1u, saturate( fraction ) );
         const float coordU   = MeshDeform::get( location, ( axis + 1u ) % 3u ) * scale;
         const float coordV   = MeshDeform::get( location, ( axis + 2u ) % 3u ) * scale;
@@ -1240,16 +865,12 @@ static float3 MeshDeform::pathDeform( float3 location, inout ModifierContext con
     float3       result     = location;
     if ( pathHeader.x > 0.5f )
     {
-        const uint  axis     = context._axis;
-        const float height   = MeshDeform::get( location, axis ) - MeshDeform::get( context._boundsMin, axis );
-        const float distance = ( bWorld ? context.param( 1u ) : context.param( 1u ) * pathHeader.y ) + height * context.param( 0u );
-        const float fraction = MeshDeform::axisFraction( location, context );
-        const float radian   = ( context.param( 2u ) + context.param( 3u ) * fraction ) * kDegToRad;
-        const float baseU    = MeshDeform::get( location, ( axis + 1u ) % 3u );
-        const float baseV    = MeshDeform::get( location, ( axis + 2u ) % 3u );
-        const float coordU   = baseU * cos( radian ) - baseV * sin( radian );
-        const float coordV   = baseU * sin( radian ) + baseV * cos( radian );
-        result               = MeshDeform::placeOnPath( context, 5u, distance, context.param( 4u ) > 0.5f, coordU, coordV );
+        const uint              axis     = context._axis;
+        const float             height   = MeshDeform::get( location, axis ) - MeshDeform::get( context._boundsMin, axis );
+        const float             distance = MeshModifierMath::computePathDistance( height, context.param( 0u ), context.param( 1u ), pathHeader.y, bWorld );
+        const ModifierAxisPoint rolled   = MeshModifierMath::applyPathRoll( MeshDeform::toAxisPoint( location, axis ), context.param( 2u ), context.param( 3u ),
+                                                                            MeshDeform::axisFraction( location, context ) );
+        result                           = MeshDeform::placeOnPath( context, 5u, distance, context.param( 4u ) > 0.5f, rolled._u, rolled._v );
     }
     return result;
 }
@@ -1257,10 +878,10 @@ static float3 MeshDeform::pathDeform( float3 location, inout ModifierContext con
 /** 텍스처 격자 변위 — 격자 머리(얻음)가 headerParam, 격자는 그 다음. 값 = 격자(uv) - 중간값, 법선으로 amount 만큼 민다. 못 얻었거나 양이 0 이면 그대로. */
 static float3 MeshDeform::displaceByGrid( float3 location, float3 surfaceNormal, inout ModifierContext context, float amount, float midLevel, float2 uv, uint headerParam )
 {
-    float3 result = location;
-    if ( abs( amount ) >= kModifierEpsilon && context.raw( headerParam ).x > 0.5f )
-        result = location + surfaceNormal * ( amount * ( context.textureGrid( headerParam + 1u, uv ) - midLevel ) );
-    return result;
+    const bool  bSampled = context.raw( headerParam ).x > 0.5f;
+    const float value    = bSampled ? context.textureGrid( headerParam + 1u, uv ) : 0.0f; // 격자가 없으면 읽지 않는다
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyTextureDisplace( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( surfaceNormal, 0u ), amount, value, midLevel, bSampled ),
+                                      0u );
 }
 
 /** 베른슈타인 기저(드 카스텔조) — 축마다 degree + 1 개를 채운다(나머지는 0). Lattice · FFD2D 의 `computeBernstein` 을 세 축 함께 세는 것이다(축마다 부르면 배열이 축 수만큼 펼쳐진다) */
@@ -1304,9 +925,10 @@ static float3 MeshDeform::lattice( float3 location, inout ModifierContext contex
     const uint   countZ     = clamp( (uint)( counts.z + 0.5f ), 2u, 8u );
     const float3 boxMin     = context.raw( 4u ).xyz;
     const float3 size       = context.raw( 5u ).xyz - boxMin;
-    const float3 normalized = float3( size.x > kModifierEpsilon ? ( location.x - boxMin.x ) / size.x : 0.0f, size.y > kModifierEpsilon ? ( location.y - boxMin.y ) / size.y : 0.0f,
-                                      size.z > kModifierEpsilon ? ( location.z - boxMin.z ) / size.z : 0.0f );
-    float3 axisWeight[8];
+    const float3 normalized = float3( MeshModifierMath::computeLatticeFraction( location.x, boxMin.x, size.x, size.x > kModifierEpsilon ),
+                                      MeshModifierMath::computeLatticeFraction( location.y, boxMin.y, size.y, size.y > kModifierEpsilon ),
+                                      MeshModifierMath::computeLatticeFraction( location.z, boxMin.z, size.z, size.z > kModifierEpsilon ) );
+    float3       axisWeight[8];
     MeshDeform::bernstein( uint3( countX, countY, countZ ) - 1u, normalized, axisWeight );
     float3 moved = float3( 0.0f, 0.0f, 0.0f );
     for ( uint indexZ = 0u; indexZ < countZ; ++indexZ )
@@ -1318,8 +940,8 @@ static float3 MeshDeform::lattice( float3 location, inout ModifierContext contex
                 moved += context.raw( 6u + indexX + countX * ( indexY + countY * indexZ ) ).xyz * ( axisWeight[indexX].x * weightYZ );
         }
     }
-    return float3( size.x > kModifierEpsilon ? boxMin.x + moved.x * size.x : location.x, size.y > kModifierEpsilon ? boxMin.y + moved.y * size.y : location.y,
-                   size.z > kModifierEpsilon ? boxMin.z + moved.z * size.z : location.z );
+    return float3( MeshModifierMath::computeLatticeCoordinate( moved.x, boxMin.x, size.x, location.x ), MeshModifierMath::computeLatticeCoordinate( moved.y, boxMin.y, size.y, location.y ),
+                   MeshModifierMath::computeLatticeCoordinate( moved.z, boxMin.z, size.z, location.z ) );
 }
 
 /** FFD2D — 매개변수 0 · 1 해상도, 오프셋 목록(항목 = dx dy, 상자 크기 비율)은 2 부터. XY 평면만 움직이고 Z 는 그대로 */
@@ -1335,8 +957,8 @@ static float3 MeshDeform::ffd2D( float3 location, inout ModifierContext context 
     {
         const uint  countX = clamp( (uint)max( context.paramInt( 0u ), 0 ), 2u, 8u );
         const uint  countY = clamp( (uint)max( context.paramInt( 1u ), 0 ), 2u, 8u );
-        const float coordS = bUseX ? ( location.x - context._boundsMin.x ) / size.x : 0.0f;
-        const float coordT = bUseY ? ( location.y - context._boundsMin.y ) / size.y : 0.0f;
+        const float coordS = MeshModifierMath::computeLatticeFraction( location.x, context._boundsMin.x, size.x, bUseX );
+        const float coordT = MeshModifierMath::computeLatticeFraction( location.y, context._boundsMin.y, size.y, bUseY );
         float3      axisWeight[8];
         MeshDeform::bernstein( uint3( countX - 1u, countY - 1u, 0u ), float3( coordS, coordT, 0.0f ), axisWeight );
         float deltaS = 0.0f;
@@ -1354,93 +976,63 @@ static float3 MeshDeform::ffd2D( float3 location, inout ModifierContext context 
                 }
             }
         }
-        result = float3( bUseX ? location.x + deltaS * size.x : location.x, bUseY ? location.y + deltaT * size.y : location.y, location.z );
+        result = float3( MeshModifierMath::computeFFDCoordinate( location.x, deltaS, size.x, bUseX ), MeshModifierMath::computeFFDCoordinate( location.y, deltaT, size.y, bUseY ), location.z );
     }
     return result;
 }
 
-/** CollisionDeform 의 구 · 상자 · 평면 밀어내기 — `CollisionDeformModifierInternal` 과 같은 식(한 출구) */
-static float3 MeshDeform::pushOutOfSphere( float3 pos, float3 center, float radius )
-{
-    const float3 offset = pos - center;
-    return length( offset ) >= radius ? pos : center + MeshDeform::normalizeOr( offset, float3( 0.0f, 1.0f, 0.0f ) ) * radius;
-}
-
-static float3 MeshDeform::pushOutOfBox( float3 pos, float3 center, float3 halfSize )
-{
-    const float3 localPoint = pos - center;
-    float        bestDepth  = 3.0e38f;
-    uint         bestAxis   = 0u;
-    bool         bOutside   = false;
-    for ( uint axis = 0u; axis < 3u; ++axis )
-    {
-        const float depth = MeshDeform::get( halfSize, axis ) - abs( MeshDeform::get( localPoint, axis ) );
-        bOutside          = bOutside || depth <= 0.0f; // 한 축이라도 밖이면 상자 밖이다
-        if ( depth < bestDepth )
-        {
-            bestDepth = depth;
-            bestAxis  = axis;
-        }
-    }
-    float3      result = pos;
-    const float value  = MeshDeform::get( localPoint, bestAxis );
-    const float sign   = value >= 0.0f ? 1.0f : -1.0f;
-    if ( bOutside == false )
-        result = MeshDeform::set( pos, bestAxis, MeshDeform::get( center, bestAxis ) + sign * MeshDeform::get( halfSize, bestAxis ) );
-    return result;
-}
-
-static float3 MeshDeform::pushOutOfPlane( float3 pos, float3 center, float3 normalDirection, float margin )
-{
-    const float3 planeNormal = MeshDeform::normalizeOr( normalDirection, float3( 0.0f, 1.0f, 0.0f ) );
-    const float  distance    = dot( pos - center, planeNormal );
-    return distance >= margin ? pos : pos + planeNormal * ( margin - distance );
-}
-
-/** CollisionDeform — 매개변수 0 여유 · 1 부드러움, 충돌체 목록(항목 = 종류 0 구 · 1 상자 · 2 평면, 중심 xyz, 크기 xyz)은 2 부터. 목록 순서대로 차례로 건다 */
+/**
+ * CollisionDeform — 매개변수 0 여유 · 1 부드러움, 충돌체 목록(항목 = 종류 0 구 · 1 상자 · 2 평면, 중심 xyz, 크기 xyz)은 2 부터. 목록 순서대로 차례로 건다.
+ * 밀어내기 식은 mesh_modifier_math.hlsli 에 있고, 여기는 거리 · 단위 방향(벡터 길이)만 잰다.
+ */
 static float3 MeshDeform::collisionDeform( float3 location, inout ModifierContext context )
 {
-    const uint  count    = context.listCount( 2u );
-    const float margin   = context.param( 0u );
-    const float keep     = saturate( 1.0f - context.param( 1u ) );
-    float3      position = location;
+    const uint        count    = context.listCount( 2u );
+    const float       margin   = context.param( 0u );
+    const float       keep     = saturate( 1.0f - context.param( 1u ) );
+    ModifierAxisPoint position = MeshDeform::toAxisPoint( location, 0u );
     for ( uint index = 0u; index < count; ++index )
     {
-        const uint   item   = index * 7u;
-        const int    kind   = clamp( (int)floor( context.listValue( 2u, item ) + 0.5f ), 0, 2 );
-        const float3 center = context.listVec3( 2u, item + 1u );
-        const float3 size   = context.listVec3( 2u, item + 4u );
-        float3       target = position;
+        const uint              item       = index * 7u;
+        const int               kind       = clamp( (int)floor( context.listValue( 2u, item ) + 0.5f ), 0, 2 );
+        const float3            center     = context.listVec3( 2u, item + 1u );
+        const float3            size       = context.listVec3( 2u, item + 4u );
+        const float3            current    = MeshDeform::fromAxisPoint( position, 0u );
+        const ModifierAxisPoint centerAxis = MeshDeform::toAxisPoint( center, 0u );
+        ModifierAxisPoint       target     = position;
         if ( kind == 0 )
-            target = MeshDeform::pushOutOfSphere( position, center, abs( size.x ) + margin );
+        {
+            const float3 offset = current - center;
+            target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, MeshDeform::toAxisPoint( MeshDeform::normalizeOr( offset, float3( 0.0f, 1.0f, 0.0f ) ), 0u ), length( offset ),
+                                                                     abs( size.x ) + margin );
+        }
         else if ( kind == 1 )
-            target = MeshDeform::pushOutOfBox( position, center, abs( size ) + margin );
+        {
+            target = MeshModifierMath::pushOutOfBox( position, centerAxis, MeshDeform::toAxisPoint( abs( size ) + margin, 0u ) );
+        }
         else
-            target = MeshDeform::pushOutOfPlane( position, center, size, margin );
-        position = position + ( target - position ) * keep;
+        {
+            const float3 planeNormal = MeshDeform::normalizeOr( size, float3( 0.0f, 1.0f, 0.0f ) );
+            target                   = MeshModifierMath::pushOutOfPlane( position, MeshDeform::toAxisPoint( planeNormal, 0u ), dot( current - center, planeNormal ), margin );
+        }
+        position = MeshModifierMath::blendCollision( position, target, keep );
     }
-    return position;
+    return MeshDeform::fromAxisPoint( position, 0u );
 }
 
 /** HitDeform — 매개변수 0 배율, 충돌점 목록(항목 = 위치 xyz, 방향 xyz, 반경, 세기, 감쇠)은 1 부터. 반경 안 점마다 방향으로 세기 × 감쇠를 더한다 */
 static float3 MeshDeform::hitDeform( float3 location, inout ModifierContext context )
 {
-    const uint count  = context.listCount( 1u );
-    float3     offset = float3( 0.0f, 0.0f, 0.0f );
+    const uint        count  = context.listCount( 1u );
+    ModifierAxisPoint offset = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
     for ( uint index = 0u; index < count; ++index )
     {
         const uint   item      = index * 9u;
-        const float3 center    = context.listVec3( 1u, item );
         const float3 direction = MeshDeform::normalizeOr( context.listVec3( 1u, item + 3u ), float3( 0.0f, -1.0f, 0.0f ) );
-        const float  radius    = abs( context.listValue( 1u, item + 6u ) );
-        const float  distance  = length( location - center );
-        if ( radius >= kModifierEpsilon && distance < radius )
-        {
-            const float exponent = 1.0f + max( context.listValue( 1u, item + 8u ), 0.0f );
-            offset += direction * ( context.listValue( 1u, item + 7u ) * pow( saturate( 1.0f - distance / radius ), exponent ) ); // 반지름 안이라 밑은 (0, 1]
-        }
+        offset                 = MeshModifierMath::addHitOffset( offset, MeshDeform::toAxisPoint( direction, 0u ), length( location - context.listVec3( 1u, item ) ), context.listValue( 1u, item + 6u ),
+                                                                 context.listValue( 1u, item + 7u ), context.listValue( 1u, item + 8u ) );
     }
-    return location + offset * context.param( 0u );
+    return MeshDeform::fromAxisPoint( MeshModifierMath::addScaled( MeshDeform::toAxisPoint( location, 0u ), offset, context.param( 0u ) ), 0u );
 }
 
 /** ValueNoise::sampleValue1D — 씨앗별 1 차원 값 노이즈 [-1, 1]. 격자값은 RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) 라 하위 24 비트(toUnitLow)다 */
@@ -1459,25 +1051,19 @@ static float MeshDeform::valueNoise1D( uint seed, float time )
 /** VertexAnim — 매개변수 0 진폭(vec3) · 1 속도 · 2 위상 변화 · 3 노이즈 섞기 · 4 씨앗. 정점 번호(메시 안)로 정점마다 다른 위상을 준다 */
 static float3 MeshDeform::vertexAnim( float3 location, inout ModifierContext context )
 {
-    const float3 amplitude = context.param3( 0u );
-    float3       result    = location;
-    if ( dot( amplitude, amplitude ) >= kModifierEpsilon * kModifierEpsilon )
+    const uint        seed  = (uint)max( context.paramInt( 4u ), 0 ) * 7919u + context._vertexIndex;
+    const float       phase = HashMix::toUnitLow( HashMix::mix32( seed ) ) * context.param( 2u ); // VertexAnimModifier 의 RandomMix 식과 같은 비트
+    ModifierAxisPoint cycle = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
+    ModifierAxisPoint noise = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
+    for ( uint axis = 0u; axis < 3u; ++axis )
     {
-        const uint  seed     = (uint)max( context.paramInt( 4u ), 0 ) * 7919u + context._vertexIndex;
-        const float phase    = HashMix::toUnitLow( HashMix::mix32( seed ) ) * context.param( 2u ); // VertexAnimModifier 의 RandomMix 식과 같은 비트
-        const float cycle    = context._time * context.param( 1u ) + phase;
-        const float noiseMix = context.param( 3u );
-        float3      offset   = float3( 0.0f, 0.0f, 0.0f );
-        for ( uint axis = 0u; axis < 3u; ++axis )
-        {
-            const float axisCycle = cycle + (float)axis * 0.25f;
-            const float sine      = sin( kTwoPi * axisCycle );
-            const float noise     = MeshDeform::valueNoise1D( seed * 3u + axis, axisCycle );
-            offset                = MeshDeform::set( offset, axis, MeshDeform::get( amplitude, axis ) * ( sine + ( noise - sine ) * noiseMix ) );
-        }
-        result = location + offset;
+        const float axisCycle = MeshModifierMath::computeVertexAnimCycle( context._time, context.param( 1u ), phase, axis );
+        cycle                 = MeshModifierMath::setComponent( cycle, axis, axisCycle );
+        noise                 = MeshModifierMath::setComponent( noise, axis, MeshDeform::valueNoise1D( seed * 3u + axis, axisCycle ) );
     }
-    return result;
+    return MeshDeform::fromAxisPoint( MeshModifierMath::applyVertexAnim( MeshDeform::toAxisPoint( location, 0u ), MeshDeform::toAxisPoint( context.param3( 0u ), 0u ), cycle, noise,
+                                                                         context.param( 3u ) ),
+                                      0u );
 }
 
 /** PointCache — 매개변수 0 속도 · 1 시간 오프셋 · 2 반복, 입력 3: float4(얻음) 뒤에 정점마다 이 시각의 목표 위치(모디파이어 공간). 정점 번호로 읽는다 */

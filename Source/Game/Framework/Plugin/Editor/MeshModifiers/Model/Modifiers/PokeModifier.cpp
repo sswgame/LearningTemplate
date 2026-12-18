@@ -10,6 +10,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 국소 볼록 · 오목입니다. */
@@ -33,18 +35,10 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amount = getFloat( _amountParam );
-            if ( MathUtil::abs( amount ) < MathUtil::kEpsilon )
-                return point._position;
-            const float32 radius   = getFloat( _radiusParam );
-            const float32 distance = point._position.getLength();
-            if ( distance >= radius )
-                return point._position;
-            const float32 ratio  = distance / radius;
-            const float32 weight = MathUtil::pow( 1.0f - ratio * ratio, getFloat( _falloffParam ) );
-            float3        result = point._position;
-            MeshModifier::setComponent( result, context._axisIndex, MeshModifier::getComponent( result, context._axisIndex ) + amount * weight );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyPoke( MeshModifier::toAxisPoint( point._position, axis ), point._position.getLength(), getFloat( _amountParam ),
+                                                                                         getFloat( _radiusParam ), getFloat( _falloffParam ) ),
+                                                axis );
         }
 
     protected:

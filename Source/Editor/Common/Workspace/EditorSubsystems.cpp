@@ -284,6 +284,16 @@ namespace sw::editor
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
+    GameObjectHandle spawnPreviewSubject( Scene& scene, const utf8* pName, void ( *addComponent )( GameObject& subject ) )
+    {
+        GameObjectManager* pManager = scene.getObjectManager();
+        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( pName ) ) : nullptr;
+        if ( pSubject == nullptr )
+            return GameObjectHandle{};
+        addComponent( *pSubject );
+        return pSubject->getHandle();
+    }
+
     GameObject* findActiveObject( uint64 objectID )
     {
         return findObjectInScene( getActiveScene(), objectID );

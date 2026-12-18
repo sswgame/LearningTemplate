@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,24 +37,14 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 strength = getFloat( _strengthParam );
-            if ( MathUtil::abs( strength ) < MathUtil::kEpsilon || context._bounds.isValid() == false )
-                return point._position;
             const uint32 axis = context._axisIndex;
             float3       wind = getVector3( _windParam );
             MeshModifier::setComponent( wind, axis, 0.0f );
-            const float32 windLength = wind.getLength();
-            if ( windLength < MathUtil::kEpsilon )
-                return point._position;
-            wind = wind * ( 1.0f / windLength );
-
-            const float32 root   = MeshModifier::getComponent( context._bounds._min, axis ) + getFloat( _rootHeightParam );
-            const float32 height = MeshModifier::getComponent( point._position, axis ) - root;
-            if ( height <= 0.0f )
-                return point._position;
-            const float32 ratio = height / MeshModifier::getAxisLength( context );
-            const float32 sway  = 1.0f + getFloat( _swayParam ) * MathUtil::sin( MathUtil::kTwoPi * getFloat( _frequencyParam ) * context.getTime() );
-            return point._position + wind * ( strength * sway * ratio * ratio );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTreeBend( MeshModifier::toAxisPoint( point._position, axis ), MeshModifier::toAxisPoint( wind, axis ),
+                                                                                             wind.getLength(), getFloat( _strengthParam ), getFloat( _swayParam ), getFloat( _frequencyParam ),
+                                                                                             getFloat( _rootHeightParam ), MeshModifier::getAxisLowerBound( context ),
+                                                                                             MeshModifier::getAxisLength( context ), context.getTime(), context._bounds.isValid() ),
+                                                axis );
         }
 
     private:

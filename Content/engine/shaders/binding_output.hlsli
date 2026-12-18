@@ -28,6 +28,7 @@
 // 양쪽 다 **구조체**다. 포워드 쪽을 `float4` 로 두면 `SurfaceOutput PSMain(...)` 에 반환
 // 시맨틱이 사라져 DXC 가 "Semantic must be defined for all outputs" 로 거절한다 — 그러면 머티리얼
 // 셰이더가 통째로 컴파일되지 않아 화면이 빈다(실제로 한 번 그랬다).
+#include "shading_math.hlsli" // 셰이딩 모델 칸 묶기 · 풀기(ShadingMath::encodeShadingModel — C++ GBufferLayout 과 같은 글)
 #include "shading_model_ids.hlsli"
 
 /**
@@ -186,7 +187,7 @@ static uint LightGrid::computeVisitCount( float3 worldPosition )
 
 // 보기 모드 Unlit · Normals · Depth · Overdraw — 조명 · 그림자 · 림 · 반사를 컴파일 아웃한다. 조명을 하는 셰이더는 **모두** 이 매크로로 가르고,
 // 내보낼 색은 SurfaceOutput::store 가 보기 모드대로 바꾼다(ViewMode::computeColor). C++ 정본은 RenderView.h 의 보기 모드 표(kArrRenderViewModeInfo)다 —
-// 이름이 어긋나면 컴파일은 되고 그림만 안 바뀐다(RenderPassGPUTest.ViewModesProduceDistinctPictures).
+// 이름이 어긋나면 컴파일은 되고 그림만 안 바뀐다. 이를 잡는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest.ViewModesProduceDistinctPictures, 3f70e665f3 에서 지웠다).
 #if defined( SW_VIEWMODE_UNLIT ) || defined( SW_VIEWMODE_NORMALS ) || defined( SW_VIEWMODE_DEPTH ) || defined( SW_VIEWMODE_OVERDRAW ) ||               \
     defined( SW_VIEWMODE_ROUGHNESS ) || defined( SW_VIEWMODE_METALLIC ) || defined( SW_VIEWMODE_MIPMAPS ) || defined( SW_VIEWMODE_LIGHTCOMPLEXITY ) || \
     defined( SW_VIEWMODE_WIREOVERLAY ) || defined( SW_VIEWMODE_LODLEVEL ) || defined( SW_VIEWMODE_LODFADE ) || defined( SW_VIEWMODE_SHADINGPATH ) ||   \
@@ -592,23 +593,22 @@ static uint SurfaceShading::resolveViewMode( uint shadingModel )
 
 /**
  * @brief 셰이딩 모델 번호(아래 4 비트)와 조명 채널(위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeLightingChannels 다.
- * @details C++ GBufferLayout::encodeShadingModel 과 같은 식이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
+ * @details 식은 C++ GBufferLayout 과 같은 글 shading_math.hlsli `ShadingMath::encodeShadingModel` 이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
  */
 static float SurfaceOutput::encodeShadingModel( uint shadingModel, uint lightingChannels )
 {
-    const uint channelBits = lightingChannels & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
-    return (float)( shadingModel | ( channelBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
+    return ShadingMath::encodeShadingModel( shadingModel, lightingChannels );
 }
 
 static uint SurfaceOutput::decodeShadingModel( float encoded )
 {
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
+    return ShadingMath::decodeShadingModel( encoded );
 }
 
 /** @brief 칸 값의 받는 쪽 조명 채널 비트입니다. 디퍼드 조명이 이것으로 빛을 거른다. */
 static uint SurfaceOutput::decodeLightingChannels( float encoded )
 {
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
+    return ShadingMath::decodeLightingChannels( encoded );
 }
 
 /**

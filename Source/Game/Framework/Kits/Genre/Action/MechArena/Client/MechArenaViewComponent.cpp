@@ -20,7 +20,6 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/Client/MechArenaHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/Component/MechArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -206,13 +205,7 @@ namespace sw
 
     void MechArenaViewComponent::updateHUD( const MechArenaGameModeComponent& director )
     {
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<MechArenaHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        GameObject* const          pOwner  = getOwner();
-        if ( pBinder != nullptr && pOwner != nullptr )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        presentHUDViewModel( _hudViewModel );
         const MechPilot* const pPilot = director.getWorld().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;

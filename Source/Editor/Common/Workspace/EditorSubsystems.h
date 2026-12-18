@@ -147,6 +147,11 @@ namespace sw::editor
      * @details 미리보기 씬을 가진 ViewModel 이 자기가 놓은 오브젝트(몸 · 바닥 · 미리보기 대상)를 프레임마다 이것으로 찾는다.
      */
     SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle );
+    /**
+     * @brief 미리보기 씬 @p scene 에 이름 @p pName 인 대상 오브젝트를 만들고 @p addComponent 로 대상 컴포넌트를 붙입니다. 만들지 못하면 빈 핸들입니다.
+     * @details 컴포넌트 하나짜리 미리보기 대상(메시 · VFX)을 놓는 자리다. 프리팹으로 놓는 몸은 `EditorPreviewPrefabSlot` 이 맡는다.
+     */
+    SW_EDITOR_API GameObjectHandle spawnPreviewSubject( Scene& scene, const utf8* pName, void ( *addComponent )( GameObject& subject ) );
     /** @brief 지금 편집 중인 씬의 오브젝트 @p objectID 입니다(`findObjectInScene( getActiveScene(), … )`). */
     SW_EDITOR_API GameObject* findActiveObject( uint64 objectID );
     /**

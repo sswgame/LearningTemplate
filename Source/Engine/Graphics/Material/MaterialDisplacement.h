@@ -1,7 +1,7 @@
 /**
  * @file MaterialDisplacement.h
- * @brief 머티리얼 변위(`MATERIAL_DISPLACEMENT`)의 테셀레이션 계수 · 변위 식입니다. 셰이더 짝은 `material_displacement.hlsli` 의 `Displacement` 이고 식이 같아야 합니다.
- * @details 셰이더는 단위 테스트가 돌릴 수 없어 같은 식을 여기 두고 테스트가 성질(틈 없음 · 상한 · 거리)을 지킨다. 한쪽을 고치면 다른 쪽도 고친다.
+ * @brief 머티리얼 변위(`MATERIAL_DISPLACEMENT`)의 테셀레이션 계수 · 변위 식입니다. 스칼라 식은 셰이더 `Displacement` 와 같은 글 `displacement_math.hlsli` 를 부릅니다.
+ * @details 테스트가 성질(틈 없음 · 상한 · 거리)을 셰이더와 같은 식에서 잰다. 여기 남은 것은 벡터 조립(길이 · 외적 · 정규화)뿐이다.
  *          언리얼(Nanite 이전의 테셀레이션 · 지금의 Nanite 변위)도 변 계수를 변의 두 끝점만으로 정해 이웃 패치가 같은 값을 낸다(기억에 의존한 비교).
  */
 #pragma once
@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "binding_slots.hlsli"
+#include "displacement_math.hlsli"
 
 namespace sw
 {
@@ -35,16 +36,13 @@ namespace sw
         [[nodiscard]] static float32 computeEdgeTessFactor( const float3& position0, const float3& position1, float32 viewDepth0, float32 viewDepth1, float32 density,
                                                             float32 maxFactor ) noexcept
         {
-            const float32 edgeLength = float3::getDistance( position0, position1 );
-            const float32 viewDepth  = MathUtil::max( ( viewDepth0 + viewDepth1 ) * 0.5f, kMinViewDepth );
-            const float32 upper      = MathUtil::clamp( maxFactor, 1.0f, kMaxTessFactor );
-            return MathUtil::clamp( edgeLength / viewDepth * density, 1.0f, upper );
+            return shadermath::DisplacementMath::computeEdgeFactor( float3::getDistance( position0, position1 ), viewDepth0, viewDepth1, density, maxFactor );
         }
 
         /** @brief 안쪽 계수입니다 — 세 변 계수 중 가장 큰 값(가장 잘게 나눈 변을 안쪽도 따른다). */
         [[nodiscard]] static float32 computeInsideTessFactor( float32 edge0, float32 edge1, float32 edge2 ) noexcept
         {
-            return MathUtil::max( MathUtil::max( edge0, edge1 ), edge2 );
+            return shadermath::DisplacementMath::computeInsideFactor( edge0, edge1, edge2 );
         }
 
         /**
@@ -57,9 +55,8 @@ namespace sw
          */
         [[nodiscard]] static float32 computeEdgeHeightMipLevel( const float2& uvA, const float2& uvB, float32 edgeFactor, const float2& textureSize ) noexcept
         {
-            const float2  edge( ( uvB._x - uvA._x ) * textureSize._x, ( uvB._y - uvA._y ) * textureSize._y );
-            const float32 texelSpan = edge.getLength() / MathUtil::max( edgeFactor, 1.0f );
-            return MathUtil::log2( MathUtil::max( texelSpan, 1.0f ) );
+            const float2 edge( ( uvB._x - uvA._x ) * textureSize._x, ( uvB._y - uvA._y ) * textureSize._y );
+            return shadermath::DisplacementMath::computeEdgeHeightMipLevel( edge.getLength(), edgeFactor );
         }
 
         /**
@@ -70,10 +67,7 @@ namespace sw
          */
         [[nodiscard]] static float32 computeVertexHeightMipLevel( float32 viewDepth, float32 meanWorldEdge, float32 meanUVEdge, float32 density, float32 maxFactor, const float2& textureSize ) noexcept
         {
-            const float32 upper     = MathUtil::clamp( maxFactor, 1.0f, kMaxTessFactor );
-            const float32 factor    = MathUtil::clamp( meanWorldEdge / MathUtil::max( viewDepth, kMinViewDepth ) * density, 1.0f, upper );
-            const float32 texelSpan = meanUVEdge * MathUtil::max( textureSize._x, textureSize._y ) / factor;
-            return MathUtil::log2( MathUtil::max( texelSpan, 1.0f ) );
+            return shadermath::DisplacementMath::computeVertexHeightMipLevel( viewDepth, meanWorldEdge, meanUVEdge, density, maxFactor, textureSize._x, textureSize._y );
         }
 
         /**
@@ -83,18 +77,14 @@ namespace sw
          */
         [[nodiscard]] static float32 blendEdgeHeightMipLevels( const float3& barycentric, float32 edgeMip0, float32 edgeMip1, float32 edgeMip2, const float3& vertexMip ) noexcept
         {
-            const float32 weightSum = barycentric._y * barycentric._z + barycentric._z * barycentric._x + barycentric._x * barycentric._y;
-            return weightSum > kMinBarycentricWeight ? blendEdges( barycentric, edgeMip0, edgeMip1, edgeMip2 ) : barycentric.dot( vertexMip );
+            return shadermath::DisplacementMath::blendEdgeHeightMipLevels( barycentric._x, barycentric._y, barycentric._z, edgeMip0, edgeMip1, edgeMip2, vertexMip._x, vertexMip._y,
+                                                                           vertexMip._z );
         }
 
         /** @brief 세 변의 값을 무게 b1·b2 · b2·b0 · b0·b1 로 섞습니다 — 변 위에서는 그 변의 값 하나, 원래 꼭짓점은 0 입니다. */
         [[nodiscard]] static float32 blendEdges( const float3& barycentric, float32 edge0, float32 edge1, float32 edge2 ) noexcept
         {
-            const float32 weight0 = barycentric._y * barycentric._z;
-            const float32 weight1 = barycentric._z * barycentric._x;
-            const float32 weight2 = barycentric._x * barycentric._y;
-            const float32 sum     = weight0 + weight1 + weight2;
-            return sum > kMinBarycentricWeight ? ( weight0 * edge0 + weight1 * edge1 + weight2 * edge2 ) / sum : 0.0f;
+            return shadermath::DisplacementMath::blendEdges( barycentric._x, barycentric._y, barycentric._z, edge0, edge1, edge2 );
         }
 
         /**
@@ -105,17 +95,8 @@ namespace sw
          */
         [[nodiscard]] static float32 computeSeamFade( const float3& barycentric, const float3& seam, const float3& edgeSeam, float32 edgeFactor0, float32 edgeFactor1, float32 edgeFactor2 ) noexcept
         {
-            const float32 factor = blendEdges( barycentric, edgeFactor0, edgeFactor1, edgeFactor2 );
-            float32       fade   = 1.0f;
-            const auto    press  = [&fade, factor]( float32 distance, float32 seamWeight )
-            { fade = MathUtil::min( fade, 1.0f + ( MathUtil::clamp( distance * factor, 0.0f, 1.0f ) - 1.0f ) * seamWeight ); };
-            press( 1.0f - barycentric._x, seam._x );
-            press( 1.0f - barycentric._y, seam._y );
-            press( 1.0f - barycentric._z, seam._z );
-            press( barycentric._x, edgeSeam._x );
-            press( barycentric._y, edgeSeam._y );
-            press( barycentric._z, edgeSeam._z );
-            return fade;
+            return shadermath::DisplacementMath::computeSeamFade( barycentric._x, barycentric._y, barycentric._z, seam._x, seam._y, seam._z, edgeSeam._x, edgeSeam._y, edgeSeam._z,
+                                                                  edgeFactor0, edgeFactor1, edgeFactor2 );
         }
 
         /** @brief 패치의 UV 에 대한 위치 미분 — 탄젠트 dP/du · 바이탄젠트 dP/dv(정규화하지 않는다). UV 가 퇴화한 패치(넓이 0)는 둘 다 0 입니다. */
@@ -129,17 +110,12 @@ namespace sw
         [[nodiscard]] static UVTangentFrame computeUVTangentFrame( const float3& position0, const float3& position1, const float3& position2, const float2& uv0,
                                                                    const float2& uv1, const float2& uv2 ) noexcept
         {
-            const float3   edge1   = position1 - position0;
-            const float3   edge2   = position2 - position0;
-            const float2   uvEdge1 = uv1 - uv0;
-            const float2   uvEdge2 = uv2 - uv0;
-            const float32  det     = uvEdge1._x * uvEdge2._y - uvEdge2._x * uvEdge1._y;
-            UVTangentFrame frame{ float3::Zero, float3::Zero };
-            if ( MathUtil::abs( det ) < kMinUVArea )
-                return frame;
-            frame._tangent   = ( edge1 * uvEdge2._y - edge2 * uvEdge1._y ) / det;
-            frame._bitangent = ( edge2 * uvEdge1._x - edge1 * uvEdge2._x ) / det;
-            return frame;
+            const float3  edge1   = position1 - position0;
+            const float3  edge2   = position2 - position0;
+            const float2  uvEdge1 = uv1 - uv0;
+            const float2  uvEdge2 = uv2 - uv0;
+            const float32 invDet  = shadermath::DisplacementMath::computeInverseUVDeterminant( uvEdge1._x, uvEdge1._y, uvEdge2._x, uvEdge2._y );
+            return UVTangentFrame{ ( edge1 * uvEdge2._y - edge2 * uvEdge1._y ) * invDet, ( edge2 * uvEdge1._x - edge1 * uvEdge2._x ) * invDet };
         }
 
         /**
@@ -150,17 +126,16 @@ namespace sw
          */
         [[nodiscard]] static float3 computeDisplacementNormal( const float3& normal, const UVTangentFrame& frame, float32 heightSlopeU, float32 heightSlopeV, float32 scale ) noexcept
         {
-            const float32 det = normal.dot( frame._tangent.cross( frame._bitangent ) );
-            if ( MathUtil::abs( det ) < kMinUVArea )
-                return normal;
-            const float3 surfaceGradient = ( frame._bitangent.cross( normal ) * heightSlopeU + normal.cross( frame._tangent ) * heightSlopeV ) * ( scale / det );
+            const float32 det             = normal.dot( frame._tangent.cross( frame._bitangent ) );
+            const float3  surfaceGradient = ( frame._bitangent.cross( normal ) * heightSlopeU + normal.cross( frame._tangent ) * heightSlopeV ) *
+                                           shadermath::DisplacementMath::computeSurfaceGradientScale( det, scale );
             return ( normal - surfaceGradient ).normalize();
         }
 
         /** @brief 노멀 방향 변위 길이(m)입니다 — 높이가 기준 높이(`_displacementMidLevel`)이면 0, 위는 바깥, 아래는 안쪽입니다(언리얼 Displacement Center 와 같다). */
         [[nodiscard]] static float32 computeOffset( float32 height, float32 scale, float32 midLevel ) noexcept
         {
-            return ( height - midLevel ) * scale;
+            return shadermath::DisplacementMath::computeOffset( height, scale, midLevel );
         }
     };
 } // namespace sw

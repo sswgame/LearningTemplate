@@ -5,11 +5,12 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,16 +38,13 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            const float32 amount = getFloat( _amountParam );
-            const float32 noise  = getFloat( _noiseParam );
-            if ( MathUtil::abs( amount ) < MathUtil::kEpsilon && MathUtil::abs( noise ) < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis       = getAxisIndex( _stretchAxisParam );
-            const uint32  seed       = static_cast<uint32>( getInt( _seedParam ) );
-            const float32 coordinate = MeshModifier::getComponent( point._position, axis );
-            const float32 wobble     = ValueNoise::sampleValue3D( point._position * getFloat( _frequencyParam ), seed );
-            float3        result     = point._position;
-            MeshModifier::setComponent( result, axis, coordinate * ( 1.0f + amount ) + noise * wobble );
+            const uint32  axis   = getAxisIndex( _stretchAxisParam );
+            const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
+            const float32 wobble = ValueNoise::sampleValue3D( point._position * getFloat( _frequencyParam ), seed );
+            float3        result = point._position;
+            MeshModifier::setComponent( result, axis,
+                                        shadermath::MeshModifierMath::computeStretchNoiseCoordinate( MeshModifier::getComponent( point._position, axis ), getFloat( _amountParam ),
+                                                                                                     getFloat( _noiseParam ), wobble ) );
             return result;
         }
 

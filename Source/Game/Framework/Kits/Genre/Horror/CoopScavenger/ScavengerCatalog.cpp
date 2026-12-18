@@ -67,7 +67,7 @@ namespace sw
             Element::of<&ScavengerCatalog::_penalty>( "Penalty" ),
             Element::of<&ScavengerCatalog::_facility>( "Facility" ),
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
-            Element::of<&ScavengerCatalog::loadMoon>( "Moon" ),
+            Element::of<&ScavengerCatalog::_moonCatalog>( "Moon" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -89,14 +89,6 @@ namespace sw
                               static_cast<uint64>( _facility._listUnlockFlag.size() ), _facility._maxRooms - 1 );
         }
         return result;
-    }
-
-    bool ScavengerCatalog::loadMoon( const XMLNode& node, ValidationContext& context )
-    {
-        auto [def, bDefRead] = XMLFields::readProperties<ScavengerMoonDef>( node, context );
-        if ( bDefRead == false )
-            return false;
-        return GameDataXML::addUnique( def, context, _moonCatalog );
     }
 } // namespace sw
 

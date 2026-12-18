@@ -1094,7 +1094,7 @@ namespace sw::editor
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 ModelImportRule rule;
-                if ( findRule( sourcePath, assetPath, rule ) == false )
+                if ( AssetImportPathFilter::tryResolveSourceRule( _config, sourcePath, assetPath, rule ) == false )
                     return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput, outInput );
             }
@@ -1115,30 +1115,10 @@ namespace sw::editor
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
-                ModelImportRule rule;
-                if ( findRule( sourcePath, assetPath, rule ) == false )
+                ModelImportRule rule; // 맞는 규칙이 없으면 기본 규칙이 바탕이다
+                if ( AssetImportPathFilter::tryResolveSourceRule( _config, sourcePath, assetPath, rule ) == false )
                     return false;
                 return ModelImporter::importModel( _assetPaths, sourcePath, rule, importedPath, _pTaskManager );
-            }
-
-        private:
-            /**
-             * @brief 에셋 경로에 맞는 규칙에 원본 @p sourcePath 곁 서술의 임포트 예외를 얹어 @p outRule 에 담습니다. 맞는 규칙이 없으면 기본 규칙이 바탕입니다.
-             * @return 규칙이 겹치거나 서술 · 예외를 읽지 못하면 오류를 남기고 false 입니다.
-             */
-            [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, ModelImportRule& outRule ) const
-            {
-                vector<AssetImportOverride> listOverride;
-                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
-                    return false;
-                ModelImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
-                if ( match.hasError() )
-                {
-                    SW_LOG_ERROR_ID( "ModelImporter.ImportRuleRejected", "%#", match._error.c_str() );
-                    return false;
-                }
-                outRule = std::move( match._rule );
-                return true;
             }
 
         private:

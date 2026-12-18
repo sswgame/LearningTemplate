@@ -357,11 +357,9 @@ namespace sw::editor
 
     void VFXPreviewViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( VFXPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
-        if ( pSubject != nullptr )
-            (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
-        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
+        // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
+        _subject = spawnPreviewSubject( scene, VFXPreviewViewModelInternal::kPreviewSubjectName, []( GameObject& subject )
+        { (void)subject.addComponent<VFXComponent>(); } );
         _previewEffectPath.clear(); // 새 씬의 효과에는 아직 효과 파일이 없다
         _target.resetForNewScene(); // 새 씬에는 타깃 몸이 없다 — 확정한 타깃이 있으면 다음 `syncPlayback` 이 다시 놓는다
         _bTargetAttached = SW_FALSE;

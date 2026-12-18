@@ -11,6 +11,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 탄성 늘어짐입니다. */
@@ -33,16 +35,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amount = getFloat( _amountParam );
-            if ( MathUtil::abs( amount ) < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis     = context._axisIndex;
-            const float32 fraction = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
-            const float32 weight   = evaluateCurve( _falloffParam, fraction );
-            const float32 thinning = 1.0f / MathUtil::sqrt( 1.0f + MathUtil::abs( amount * weight ) / MeshModifier::getAxisLength( context ) );
-            float3        result   = point._position * thinning;
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) + amount * weight );
-            return result;
+            const uint32  axis   = context._axisIndex;
+            const float32 weight = evaluateCurve( _falloffParam, MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) ) );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRubber( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), weight,
+                                                                                           MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

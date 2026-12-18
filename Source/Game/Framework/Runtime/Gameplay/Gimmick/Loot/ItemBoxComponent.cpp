@@ -94,11 +94,7 @@ namespace sw
     void ItemBoxComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );
-        const int32 stepCount = context.getIntervalCount( *this );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-        {
-            stepOnce();
-        }
+        context.forEachStep( *this, &ItemBoxComponent::stepOnce );
     }
 
     void ItemBoxComponent::stepOnce()

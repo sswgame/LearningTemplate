@@ -452,7 +452,7 @@
 // 굽는 쪽(MeshVertexAnimation · GPUVertexAnimationPool)과 읽는 쪽(binding.hlsli)이 같아야 한다.
 #define SW_VERTEX_ANIMATION_HEADER_WORDS      10u
 #define SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT 2u
-// 거스트너 파도 칸 수. 부력 · 수면 질의(WaterWaveMath)가 CPU 에서 같은 식을 다시 계산한다(RenderPassGPUTest.WaterWaveShaderMatchesCPU).
+// 거스트너 파도 칸 수. 부력 · 수면 질의(WaterWaveMath)가 CPU 에서 같은 식(gerstner.hlsli 공유 헤더)을 다시 계산한다.
 #define SW_GERSTNER_WAVE_COUNT 4
 // 방향광 캐스케이드 상한 — PassCB 의 g_ShadowCascade0..3 넷이다. 그림자 아틀라스의 네 사분면에 하나씩 든다(DirectionalShadowProjection).
 #define SW_SHADOW_CASCADE_MAX 4u
@@ -582,11 +582,6 @@
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
-// 타일 반복 깨기의 해시 곱수(서로 다른 홀수)와 소금(material_functions.hlsli SurfaceFunction · C++ MaterialProjection).
-#define SW_TILE_HASH_X    0x8DA6B343u
-#define SW_TILE_HASH_Y    0xD8163841u
-#define SW_TILE_HASH_Z    0xCB1AB31Fu
-#define SW_TILE_HASH_SALT 0x68E31DA4u
 // 셰이더끼리 같아야 하는 값 — 하늘(sky.hlsl)과 볼륨 구름(volumetric_clouds.hlsl)의 지평선 구름 사라짐, 모션 블러 두 패스의 흐림 길이 상한(화면 폭 비율),
 // 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
 #define SW_CLOUD_HORIZON_FADE_START 0.02f

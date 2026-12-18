@@ -12,6 +12,7 @@
 #include "color_vision.hlsli"
 #include "display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
 #include "hash.hlsli"
+#include "post_grade_math.hlsli"
 
 struct CameraGrade
 {
@@ -90,12 +91,10 @@ static float3 CameraGrade::applyColorGrading( float3 hdrColor )
     return graded;
 }
 
-/** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. C++ `PostGradeConstants::computeLUTUV` 와 같은 식이다(단위 테스트가 그쪽을 본다). */
+/** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. 식은 C++ `PostGradeConstants::computeLUTUV` 와 같은 글(post_grade_math.hlsli)이다. */
 static float2 CameraGrade::computeLUTUV( float3 color, float size, float slice )
 {
-    const float red   = saturate( color.r ) * ( size - 1.0f );
-    const float green = saturate( color.g ) * ( size - 1.0f );
-    return float2( ( slice * size + red + 0.5f ) / ( size * size ), ( green + 0.5f ) / size );
+    return float2( PostGradeMath::computeLUTU( color.r, size, slice ), PostGradeMath::computeLUTV( color.g, size ) );
 }
 
 /**

@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -30,17 +30,10 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amount = getFloat( _amountParam );
-            if ( amount < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis        = context._axisIndex;
-            const float32 floorHeight = MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 height      = MeshModifier::getComponent( point._position, axis );
-            const float32 fraction    = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
-            const float32 spread      = 1.0f + getFloat( _spreadParam ) * amount * ( 1.0f - fraction );
-            float3        result      = point._position * spread;
-            MeshModifier::setComponent( result, axis, floorHeight + ( height - floorHeight ) * ( 1.0f - amount ) );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyMelt( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), getFloat( _spreadParam ),
+                                                                                         MeshModifier::getAxisLowerBound( context ), MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

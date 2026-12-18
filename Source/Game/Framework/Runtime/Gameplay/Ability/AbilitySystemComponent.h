@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -595,9 +596,7 @@ namespace sw
         PROPERTY( Transient )
         IDAllocator<uint64> _handleIDAllocator;
         PROPERTY( Transient )
-        AbilityEffectLogEntry _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
-        PROPERTY( Transient )
-        uint32 _effectLogCount; ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
+        RingBuffer<AbilityEffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
         PROPERTY( Transient )
         uint32 _listLockDepth;
         PROPERTY( Transient )

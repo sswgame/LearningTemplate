@@ -19,7 +19,7 @@
 SW_TEST_FILE_BEGIN( TestFrameShadowData )
 using namespace sw;
 
-// 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일 · 뷰별 볼륨)를 GPU 없이 행렬과 칸으로 본다. 픽셀은 RenderPassGPUTest 의 그림자 케이스가 본다.
+// 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일 · 뷰별 볼륨)를 GPU 없이 행렬과 칸으로 본다. 픽셀을 보는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest 그림자 케이스, 3f70e665f3 에서 지웠다).
 
 namespace
 {

@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -32,14 +32,9 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            const float32 percent = getFloat( _percentParam );
-            if ( percent < MathUtil::kEpsilon )
-                return point._position;
-            const float32 distance = point._position.getLength();
-            if ( distance < MathUtil::kEpsilon )
-                return point._position;
-            const float32 target = distance + ( getFloat( _radiusParam ) - distance ) * percent;
-            return point._position * ( target / distance );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadius( MeshModifier::toAxisPoint( point._position, 0 ), point._position.getLength(), getFloat( _percentParam ),
+                                                                                           getFloat( _radiusParam ), false ),
+                                                0 );
         }
 
     private:

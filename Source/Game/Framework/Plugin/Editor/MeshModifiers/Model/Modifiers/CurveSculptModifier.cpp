@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -32,18 +32,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis    = context._axisIndex;
-            const uint32 axisU   = ( axis + 1 ) % 3;
-            const uint32 axisV   = ( axis + 2 ) % 3;
-            const float3 size    = context._bounds.getSize();
-            const float3 center  = context._bounds.getCenter();
-            float32      radius  = 0.5f * MathUtil::max( MeshModifier::getComponent( size, axisU ), MeshModifier::getComponent( size, axisV ) );
-            radius               = radius > MathUtil::kEpsilon ? radius : 1.0f;
-            const float32 coordU = MeshModifier::getComponent( point._position, axisU ) - MeshModifier::getComponent( center, axisU );
-            const float32 coordV = MeshModifier::getComponent( point._position, axisV ) - MeshModifier::getComponent( center, axisV );
-            const float32 ratio  = MathUtil::saturate( MathUtil::sqrt( coordU * coordU + coordV * coordV ) / radius );
-            const float32 height = getFloat( _strengthParam ) * evaluateCurve( _curveParam, ratio );
-            return point._position + point._normal * height;
+            const uint32                        axis   = context._axisIndex;
+            const shadermath::ModifierAxisPoint size   = MeshModifier::toAxisPoint( context._bounds.getSize(), axis );
+            const shadermath::ModifierAxisPoint offset = MeshModifier::toAxisPoint( point._position - context._bounds.getCenter(), axis );
+            const float32                       ratio  = shadermath::MeshModifierMath::computeSculptRatio( offset._u, offset._v, size._u, size._v );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, axis ), MeshModifier::toAxisPoint( point._normal, axis ),
+                                                                                         getFloat( _strengthParam ) * evaluateCurve( _curveParam, ratio ) ),
+                                                axis );
         }
 
     private:

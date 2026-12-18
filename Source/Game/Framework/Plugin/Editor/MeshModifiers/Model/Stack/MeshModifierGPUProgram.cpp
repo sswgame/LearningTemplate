@@ -10,21 +10,91 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
+#include "mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_*(GPU 실행기와 한 벌)
+
 namespace sw::editor
 {
     namespace
     {
         struct MeshModifierGPUProgramInternal
         {
-            /** @brief 셰이더 `SW_MODIFIER_*` 번호 순서입니다(번호 = 배열 위치). 바꾸면 mesh_modifier.hlsli 도 같이 바꾼다. */
-            static constexpr const utf8* kArrKindTypeID[] = { "bend", "twist", "taper", "stretch", "wave", "ripple", "noise", "melt",
-                                                              "push", "poke", "displace", "bubble", "bulge", "cylindrify", "globe", "hump",
-                                                              "radialskew", "skew", "spherify", "squeeze", "scale", "sinuscurve", "rolled", "simplemod",
-                                                              "crumple", "dynamicripple", "pageflip", "treebend", "vertnoise", "zstretchnoise", "waving", "pivotadjust",
-                                                              "displacelimits", "bezierattractor", "rubber", "curvedeform", "curvesculpt",
-                                                              "curvesculptlayered", "ropedeform", "pathdeform", "worldpathdeform", "displacerendertarget", "displacewebcam",
-                                                              "lattice", "ffd2", "ffd3", "ffd4", "ffd2d", "collisiondeform", "hitdeform",
-                                                              "conform", "conformmulti", "pointcache", "vertexanim", "paint" };
+            /** @brief 셰이더 종류 번호와 모디파이어 id 의 짝입니다. 번호 = 배열 위치이고, 아래 static_assert 가 공유 헤더의 번호와 견준다. */
+            struct KindEntry
+            {
+                uint32      _kind;
+                const utf8* _pTypeID;
+            };
+
+            static constexpr KindEntry kArrKind[] = {
+                {                SW_MODIFIER_BEND,                 "bend"},
+                {               SW_MODIFIER_TWIST,                "twist"},
+                {               SW_MODIFIER_TAPER,                "taper"},
+                {             SW_MODIFIER_STRETCH,              "stretch"},
+                {                SW_MODIFIER_WAVE,                 "wave"},
+                {              SW_MODIFIER_RIPPLE,               "ripple"},
+                {               SW_MODIFIER_NOISE,                "noise"},
+                {                SW_MODIFIER_MELT,                 "melt"},
+                {                SW_MODIFIER_PUSH,                 "push"},
+                {                SW_MODIFIER_POKE,                 "poke"},
+                {            SW_MODIFIER_DISPLACE,             "displace"},
+                {              SW_MODIFIER_BUBBLE,               "bubble"},
+                {               SW_MODIFIER_BULGE,                "bulge"},
+                {          SW_MODIFIER_CYLINDRIFY,           "cylindrify"},
+                {               SW_MODIFIER_GLOBE,                "globe"},
+                {                SW_MODIFIER_HUMP,                 "hump"},
+                {          SW_MODIFIER_RADIALSKEW,           "radialskew"},
+                {                SW_MODIFIER_SKEW,                 "skew"},
+                {            SW_MODIFIER_SPHERIFY,             "spherify"},
+                {             SW_MODIFIER_SQUEEZE,              "squeeze"},
+                {               SW_MODIFIER_SCALE,                "scale"},
+                {          SW_MODIFIER_SINUSCURVE,           "sinuscurve"},
+                {              SW_MODIFIER_ROLLED,               "rolled"},
+                {           SW_MODIFIER_SIMPLEMOD,            "simplemod"},
+                {             SW_MODIFIER_CRUMPLE,              "crumple"},
+                {       SW_MODIFIER_DYNAMICRIPPLE,        "dynamicripple"},
+                {            SW_MODIFIER_PAGEFLIP,             "pageflip"},
+                {            SW_MODIFIER_TREEBEND,             "treebend"},
+                {           SW_MODIFIER_VERTNOISE,            "vertnoise"},
+                {       SW_MODIFIER_ZSTRETCHNOISE,        "zstretchnoise"},
+                {              SW_MODIFIER_WAVING,               "waving"},
+                {         SW_MODIFIER_PIVOTADJUST,          "pivotadjust"},
+                {      SW_MODIFIER_DISPLACELIMITS,       "displacelimits"},
+                {     SW_MODIFIER_BEZIERATTRACTOR,      "bezierattractor"},
+                {              SW_MODIFIER_RUBBER,               "rubber"},
+                {         SW_MODIFIER_CURVEDEFORM,          "curvedeform"},
+                {         SW_MODIFIER_CURVESCULPT,          "curvesculpt"},
+                {  SW_MODIFIER_CURVESCULPTLAYERED,   "curvesculptlayered"},
+                {          SW_MODIFIER_ROPEDEFORM,           "ropedeform"},
+                {          SW_MODIFIER_PATHDEFORM,           "pathdeform"},
+                {     SW_MODIFIER_WORLDPATHDEFORM,      "worldpathdeform"},
+                {SW_MODIFIER_DISPLACERENDERTARGET, "displacerendertarget"},
+                {      SW_MODIFIER_DISPLACEWEBCAM,       "displacewebcam"},
+                {             SW_MODIFIER_LATTICE,              "lattice"},
+                {                SW_MODIFIER_FFD2,                 "ffd2"},
+                {                SW_MODIFIER_FFD3,                 "ffd3"},
+                {                SW_MODIFIER_FFD4,                 "ffd4"},
+                {               SW_MODIFIER_FFD2D,                "ffd2d"},
+                {     SW_MODIFIER_COLLISIONDEFORM,      "collisiondeform"},
+                {           SW_MODIFIER_HITDEFORM,            "hitdeform"},
+                {             SW_MODIFIER_CONFORM,              "conform"},
+                {        SW_MODIFIER_CONFORMMULTI,         "conformmulti"},
+                {          SW_MODIFIER_POINTCACHE,           "pointcache"},
+                {          SW_MODIFIER_VERTEXANIM,           "vertexanim"},
+                {               SW_MODIFIER_PAINT,                "paint"},
+            };
+
+            static constexpr uint32 kKindCount = static_cast<uint32>( sizeof( kArrKind ) / sizeof( kArrKind[0] ) );
+
+            /** @brief 짝마다 번호가 제 배열 위치와 같으면 true 입니다(`findKind` 가 위치를 번호로 돌려준다). */
+            static constexpr bool isKindOrdered()
+            {
+                bool bOrdered = kKindCount == SW_MODIFIER_PAINT + 1u;
+                for ( uint32 index = 0; index < kKindCount; ++index )
+                {
+                    bOrdered = bOrdered && kArrKind[index]._kind == index;
+                }
+                return bOrdered;
+            }
 
             /** @brief 행렬의 행 0..@p rowCount-1 을 xyz 로 붙입니다(행 벡터 규약 v·M, 행 3 은 평행 이동). */
             static void pushRows( const float4x4& matrix, uint32 rowCount, vector<float4>& outListProgram )
@@ -162,6 +232,8 @@ namespace sw::editor
                 return true;
             }
         };
+
+        static_assert( MeshModifierGPUProgramInternal::isKindOrdered(), "MeshModifierGPUProgram: 종류 표 순서가 mesh_modifier_math.hlsli 의 SW_MODIFIER_* 번호와 다르다" );
     } // namespace
 } // namespace sw::editor
 
@@ -171,7 +243,7 @@ namespace sw::editor
     {
         for ( uint32 kind = 0; kind < getKindCount(); ++kind )
         {
-            if ( typeID == string_view( MeshModifierGPUProgramInternal::kArrKindTypeID[kind] ) )
+            if ( typeID == string_view( MeshModifierGPUProgramInternal::kArrKind[kind]._pTypeID ) )
                 return kind;
         }
         return nullopt;
@@ -179,12 +251,12 @@ namespace sw::editor
 
     uint32 MeshModifierGPUProgram::getKindCount()
     {
-        return static_cast<uint32>( sizeof( MeshModifierGPUProgramInternal::kArrKindTypeID ) / sizeof( MeshModifierGPUProgramInternal::kArrKindTypeID[0] ) );
+        return MeshModifierGPUProgramInternal::kKindCount;
     }
 
     string_view MeshModifierGPUProgram::getKindTypeID( uint32 kind )
     {
-        return kind < getKindCount() ? string_view( MeshModifierGPUProgramInternal::kArrKindTypeID[kind] ) : string_view{};
+        return kind < getKindCount() ? string_view( MeshModifierGPUProgramInternal::kArrKind[kind]._pTypeID ) : string_view{};
     }
 
     bool MeshModifierGPUProgram::canMake( const MeshModifierStack& stack, int32* pOutBlockingIndex )

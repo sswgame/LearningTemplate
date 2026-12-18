@@ -22,11 +22,4 @@ namespace sw
             byteCount -= chunk;
         }
     }
-
-    uint64 SecureRandom::nextUint64()
-    {
-        uint64 value{ 0 };
-        fill( reinterpret_cast<uint8*>( &value ), sizeof( value ) );
-        return value;
-    }
 } // namespace sw

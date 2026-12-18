@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -34,19 +34,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
-                return point._position;
-            const float32 fraction  = MeshModifier::getAxisFraction( point._position, context );
-            const float32 shift     = amplitude * MathUtil::sin( MathUtil::kTwoPi * getFloat( _frequencyParam ) * fraction + MathUtil::toRadian( getFloat( _phaseParam ) ) );
-            const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
-            const uint32  axis      = context._axisIndex;
-            const uint32  axisU     = ( axis + 1 ) % 3;
-            const uint32  axisV     = ( axis + 2 ) % 3;
-            float3        result    = point._position;
-            MeshModifier::setComponent( result, axisU, MeshModifier::getComponent( result, axisU ) + shift * MathUtil::cos( direction ) );
-            MeshModifier::setComponent( result, axisV, MeshModifier::getComponent( result, axisV ) + shift * MathUtil::sin( direction ) );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applySinusCurve( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amplitudeParam ),
+                                                                                               getFloat( _frequencyParam ), getFloat( _phaseParam ), getFloat( _directionParam ),
+                                                                                               MeshModifier::getAxisLowerBound( context ), MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

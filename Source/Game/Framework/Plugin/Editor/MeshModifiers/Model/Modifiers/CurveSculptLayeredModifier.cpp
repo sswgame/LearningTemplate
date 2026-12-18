@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -75,31 +75,26 @@ namespace sw::editor
             const vector<FloatCurve>& listCurve = getParamValue( _layerCurveParam )._listCurve;
             if ( listLayer.size() < 4 )
                 return point._position;
-            const uint32  axis   = context._axisIndex;
-            const uint32  axisU  = ( axis + 1 ) % 3;
-            const uint32  axisV  = ( axis + 2 ) % 3;
-            const float3  size   = context._bounds.getSize();
-            const float32 sizeU  = MathUtil::max( MeshModifier::getComponent( size, axisU ), MathUtil::kEpsilon );
-            const float32 sizeV  = MathUtil::max( MeshModifier::getComponent( size, axisV ), MathUtil::kEpsilon );
-            const float32 ratioU = ( MeshModifier::getComponent( point._position, axisU ) - MeshModifier::getComponent( context._bounds._min, axisU ) ) / sizeU;
-            const float32 ratioV = ( MeshModifier::getComponent( point._position, axisV ) - MeshModifier::getComponent( context._bounds._min, axisV ) ) / sizeV;
+            using shadermath::MeshModifierMath;
+            const uint32                        axis   = context._axisIndex;
+            const shadermath::ModifierAxisPoint size   = MeshModifier::toAxisPoint( context._bounds.getSize(), axis );
+            const shadermath::ModifierAxisPoint lower  = MeshModifier::toAxisPoint( context._bounds._min, axis );
+            const shadermath::ModifierAxisPoint origin = MeshModifier::toAxisPoint( point._position, axis );
+            const float32                       ratioU = MeshModifierMath::computeSculptLayerRatio( origin._u, lower._u, size._u );
+            const float32                       ratioV = MeshModifierMath::computeSculptLayerRatio( origin._v, lower._v, size._v );
 
             float32 height = 0.0f;
             for ( size_t index = 0; index + 3 < listLayer.size(); index += 4 )
             {
-                const float32 radius = listLayer[index + 2];
-                if ( radius <= MathUtil::kEpsilon )
-                    continue;
-                const float32 deltaU   = ratioU - listLayer[index];
-                const float32 deltaV   = ratioV - listLayer[index + 1];
-                const float32 distance = MathUtil::sqrt( deltaU * deltaU + deltaV * deltaV ) / radius;
-                if ( distance >= 1.0f )
-                    continue;
-                const size_t layer     = index / 4;
-                const bool   bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
-                height += listLayer[index + 3] * ( bOwnCurve ? *listCurve[layer].evaluate( distance ) : evaluateCurve( _shapeParam, distance ) ); // bOwnCurve 가 키를 확인했다
+                const float32 radius    = listLayer[index + 2];
+                const float32 distance  = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
+                const size_t  layer     = index / 4;
+                const bool    bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
+                // bOwnCurve 가 키를 확인했다
+                height = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3],
+                                                                 bOwnCurve ? *listCurve[layer].evaluate( distance ) : evaluateCurve( _shapeParam, distance ) );
             }
-            return point._position + point._normal * height;
+            return MeshModifier::fromAxisPoint( MeshModifierMath::addScaled( origin, MeshModifier::toAxisPoint( point._normal, axis ), height ), axis );
         }
 
     private:

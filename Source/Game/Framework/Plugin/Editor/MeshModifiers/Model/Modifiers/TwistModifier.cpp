@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -30,27 +30,10 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 angle = MathUtil::toRadian( getFloat( _angleParam ) );
-            if ( MathUtil::abs( angle ) < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis       = context._axisIndex;
-            const uint32  axisU      = ( axis + 1 ) % 3;
-            const uint32  axisV      = ( axis + 2 ) % 3;
-            const float32 length     = MeshModifier::getAxisLength( context );
-            const float32 lowerBound = MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 lower      = lowerBound + MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
-            const float32 upper      = lowerBound + MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
-            const float32 height     = MathUtil::clamp( MeshModifier::getComponent( point._position, axis ), lower, upper );
-            const float32 phi        = angle * height / length;
-            const float32 cosPhi     = MathUtil::cos( phi );
-            const float32 sinPhi     = MathUtil::sin( phi );
-            const float32 coordU     = MeshModifier::getComponent( point._position, axisU );
-            const float32 coordV     = MeshModifier::getComponent( point._position, axisV );
-
-            float3 result = point._position;
-            MeshModifier::setComponent( result, axisU, coordU * cosPhi - coordV * sinPhi );
-            MeshModifier::setComponent( result, axisV, coordU * sinPhi + coordV * cosPhi );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTwist( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _angleParam ), getFloat( _lowerParam ),
+                                                                                          getFloat( _upperParam ), MeshModifier::getAxisLowerBound( context ), MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

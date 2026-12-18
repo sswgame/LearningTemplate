@@ -188,7 +188,8 @@ VFXModuleVector toModuleVector( float3 value )
 // ------------------------------------------------------------------------------
 // 수명 커브 — C++ FloatCurve::evaluate 와 같은 식(양 끝은 끝 키 값, 구간은 상수 · 직선 · 에르미트).
 // 이른 반환 없이 끝에서 한 번에 고른다 — 이른 반환 판은 DXC -O3 SPIR-V(spirv-opt --simplify-instructions 를 거친 것)에서 Vulkan · GL 이
-// 첫 키 값을 냈다(DXIL · -Od SPIR-V 는 맞음, VFX.md V5). RenderPassGPUTest.CPUAndGPUParticleSimulationsDrawTheSameImage 가 지킨다.
+// 첫 키 값을 냈다(DXIL · -Od SPIR-V 는 맞음, VFX.md V5). 지키던 GPU 테스트(옛 RenderPassGPUTest.CPUAndGPUParticleSimulationsDrawTheSameImage)는
+// 3f70e665f3 에서 지워져 지금은 없다.
 // ------------------------------------------------------------------------------
 float evaluateCurve( uint firstRow, uint keyCount, float time )
 {

@@ -186,7 +186,6 @@ struct Shadow
     static bool  usesSoftFilter();
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
-    static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
 };
@@ -320,12 +319,6 @@ static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, flo
     return lit * ( 1.0f / 16.0f );
 }
 
-/** @brief 원근 그림자의 NDC 깊이(D3D 0 ~ 1)를 시선 깊이(m)로 되돌린다 — C++ ShadowFilter::linearizePerspectiveDepth 와 같은 식이다. */
-static float Shadow::linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane )
-{
-    return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
-}
-
 /**
  * @brief 방향광 캐스케이드 하나에서 가림을 잽니다(1 = 빛). 그 캐스케이드 볼륨 밖이면 @p outInside 가 false 이고 값은 1 이다.
  * @details 캐스케이드는 기준 볼륨(g_LightViewProj)과 빛 회전 · 깊이 구간이 같아 xy 만 배율 · 이동으로 옮긴다. 텍셀이 배율만큼 작으므로
@@ -358,12 +351,12 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     {
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
-            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter::computeDirectionalKernelRadius 와 같은 식).
+            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter 와 같은 글 ShadingMath).
             // 가리개 찾기 반지름은 이 점이 가질 수 있는 가장 넓은 반그림자(가리개가 깊이 0)다.
-            const float searchTexels = clamp( 0.5f * depth * g_ShadowFilter.y * scale, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float searchTexels = ShadingMath::computeDirectionalShadowKernelRadius( depth, 0.0f, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
             bool        bBlocked     = false;
             const float blocker      = Shadow::findBlockerDepth( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, searchTexels, bBlocked );
-            const float radius       = clamp( 0.5f * max( depth - blocker, 0.0f ) * g_ShadowFilter.y * scale, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float radius       = ShadingMath::computeDirectionalShadowKernelRadius( depth, blocker, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
             lit                      = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, radius ) : 1.0f;
         }
         else
@@ -465,14 +458,13 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
             // PCSS — info._directionType 은 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)이다(C++ FrameShadowData::populateLocalShadows).
-            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — C++ ShadowFilter::computeLocalKernelRadius 와 같은 식.
+            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — C++ ShadowFilter 와 같은 글 ShadingMath.
             const float4 soft          = info._directionType;
-            const float  receiverDepth = Shadow::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
+            const float  receiverDepth = ShadingMath::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
             bool         bBlocked      = false;
             const float  blockerNdc    = Shadow::findBlockerDepth( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, g_ShadowFilter.z, bBlocked );
-            const float  blockerDepth  = max( Shadow::linearizePerspectiveDepth( blockerNdc, soft.x, soft.y ), 1e-4f );
-            const float  penumbra      = soft.w * max( receiverDepth - blockerDepth, 0.0f ) / blockerDepth / max( soft.z * receiverDepth, 1e-6f );
-            const float  radius        = clamp( penumbra, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float  blockerDepth  = ShadingMath::linearizePerspectiveDepth( blockerNdc, soft.x, soft.y );
+            const float  radius        = ShadingMath::computeLocalShadowKernelRadius( receiverDepth, blockerDepth, soft.w, soft.z, g_ShadowFilter.w, g_ShadowFilter.z );
             lit                        = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, radius ) : 1.0f;
         }
         else
@@ -536,25 +528,12 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
         // 점광과 스폿은 거리 감쇠가 같다 — 스폿은 거기에 원뿔을 곱할 뿐이다.
         const float3 delta    = _positionRadius.xyz - worldPosition;
         const float  distance = length( delta );
-        // 반경이 0 이면 나눗셈이 터진다. 반경 밖은 0 이 되어 그 빛이 계산에서 빠진다.
-        const float radius = max( _positionRadius.w, 1e-4f );
-        toLight            = delta / max( distance, 1e-4f );
-        // 역제곱을 반경에서 자른 형태 — 언리얼의 `InverseSquaredFalloff` 와 같은 모양이다.
-        // 물리적으로 정확한 역제곱만 쓰면 빛이 영원히 닿아 타일 컬링이 의미를 잃는다.
-        const float normalized = saturate( 1.0f - ( distance / radius ) );
-        attenuation            = normalized * normalized;
-
+        toLight               = delta / max( distance, kLightFalloffEpsilon );
+        // 반경에서 0 이 되는 (1 - d / r)² 창이다(역제곱이 아니다). 반경 밖은 0 이라 그 빛이 계산에서 빠지고 타일 컬링이 그 반경을 쓴다.
+        attenuation = ShadingMath::computeRadiusFalloff( distance, _positionRadius.w );
+        // 스폿은 원뿔을 곱한다. `dot(빛이 나아가는 방향, 빛에서 표면으로 가는 방향)` 이 1 에 가까울수록 원뿔 중심이다.
         if ( lightType == SW_LIGHT_TYPE_SPOT )
-        {
-            // 원뿔 감쇠. `dot(빛이 나아가는 방향, 빛에서 표면으로 가는 방향)` 이 1 에 가까울수록
-            // 원뿔 중심이다. 안쪽 각 안은 1, 바깥 각 밖은 0, 사이는 부드럽게 떨어진다.
-            const float cosAngle = dot( _directionType.xyz, -toLight );
-            const float cosOuter = _params.y;
-            const float cosInner = _params.z;
-            // 안쪽과 바깥쪽이 같으면 0 으로 나눈다 — 그 경우 경계가 칼같이 끊긴다.
-            const float cone = saturate( ( cosAngle - cosOuter ) / max( cosInner - cosOuter, 1e-4f ) );
-            attenuation *= cone * cone;
-        }
+            attenuation *= ShadingMath::computeSpotConeFalloff( dot( _directionType.xyz, -toLight ), _params.y, _params.z );
     }
     outToLight     = toLight;
     outAttenuation = attenuation;

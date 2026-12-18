@@ -261,7 +261,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderProbeComputeTextureWrite; ///< 프로브: 컴퓨트 RW 텍스처 쓰기 · 기본이 아닌 진입점(RHIDeviceTest)
         PROPERTY( Required )
-        DataPath _shaderProbeWaterWave; ///< 프로브: 거스트너 파도 셰이더 식이 CPU 와 같은가(RenderPassGPUTest)
+        DataPath _shaderProbeWaterWave; ///< 프로브: 거스트너 파도 셰이더 식이 CPU 와 같은가. 읽던 GPU 테스트(옛 RenderPassGPUTest)는 지워져 지금은 쿠커만 굽는다
 
         /** @brief 만드는 열쇠입니다 — 읽기(`load`)와 소유 서브시스템만 만든다. 그래서 `EngineDefaultAssets{}` 는 컴파일되지 않는다. */
         class ConstructKey : public PassKey

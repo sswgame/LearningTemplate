@@ -9,7 +9,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
@@ -90,15 +89,13 @@ namespace sw::editor
             float32 length = 0.0f;
             if ( tryGetPathLength( context, length ) == false )
                 return point._position;
-            const uint32  axis     = context._axisIndex;
-            const float32 height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 start    = _bStartIsPathFraction ? getFloat( _startParam ) * length : getFloat( _startParam );
-            const float32 distance = start + height * getFloat( _stretchParam );
-            float32       coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
-            float32       coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
-            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
-            PathModifierUtil::rotate2D( MathUtil::toRadian( getFloat( _rotateParam ) + getFloat( _twistParam ) * fraction ), coordU, coordV );
-            return placeOnPath( point, context, length, distance, getBool( _loopParam ), coordU, coordV );
+            const uint32                        axis     = context._axisIndex;
+            const float32                       height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
+            const float32                       distance = shadermath::MeshModifierMath::computePathDistance( height, getFloat( _stretchParam ), getFloat( _startParam ), length,
+                                                                                                              _bStartIsPathFraction == SW_FALSE );
+            const shadermath::ModifierAxisPoint rolled   = shadermath::MeshModifierMath::applyPathRoll( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _rotateParam ),
+                                                                                                        getFloat( _twistParam ), MeshModifier::getAxisFraction( point._position, context ) );
+            return placeOnPath( point, context, length, distance, getBool( _loopParam ), rolled._u, rolled._v );
         }
 
     protected:

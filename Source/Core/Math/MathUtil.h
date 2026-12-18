@@ -121,6 +121,16 @@ namespace sw
         }
 
         /**
+         * @brief 2D 점 @p origin → @p a → @p b 가 반시계면 양수, 한 줄이면 0 인 부호 있는 넓이 × 2(2D 외적)입니다.
+         * @details `_x` · `_y` 를 가진 점 형식이면 받는다(`float2`, 정수 격자 점). 정수 점이면 결과가 정확해 들로네 판정이 흔들리지 않는다.
+         */
+        template <typename TPoint>
+        [[nodiscard]] static SW_INLINE constexpr auto computeOrientation2D( const TPoint& origin, const TPoint& a, const TPoint& b ) noexcept
+        {
+            return ( a._x - origin._x ) * ( b._y - origin._y ) - ( a._y - origin._y ) * ( b._x - origin._x );
+        }
+
+        /**
          * @brief 0 이 아닌 값에서 켜진 비트 중 가장 낮은 비트의 번호(0 ~ 63)를 구합니다. @p value 가 0 이면 결과가 정의되지 않습니다.
          * @details 비트셋에서 켜진 비트만 골라 도는 코드(`TaskSubsystem` 의 유휴 워커 마스크 · `PrimitiveRegistry` 의 더티 워드)가 씁니다.
          *          C++17 이라 `std::countr_zero` 가 없어 컴파일러 내장 함수를 씁니다(이 저장소의 컴파일러는 전부 clang).

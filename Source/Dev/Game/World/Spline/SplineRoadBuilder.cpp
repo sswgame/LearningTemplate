@@ -43,14 +43,6 @@ namespace sw
             /** @brief 쿠킹이 더하는 충돌 컴포넌트의 이름입니다(오브젝트 안의 컴포넌트 키). */
             static constexpr const utf8* kCollisionComponentName = "SplineRoadCollision";
 
-            /** @brief 컴포넌트의 리플렉션 칸 @p pProperty 에 글 @p text 를 씁니다. 쿠킹 전용 setter 를 배포 컴포넌트에 두지 않으려고 리플렉션으로 쓴다. */
-            template <typename TComponent>
-            static bool writeProperty( TComponent& component, const utf8* pProperty, string_view text )
-            {
-                const PropertyInfo* const pInfo = TComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-                return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &component }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            }
-
             /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
             static TerrainComponent* findRoadTerrain( const SplineRoadComponent& road )
             {
@@ -482,7 +474,7 @@ namespace sw
             return SceneCookTransformResult::Unchanged;
         SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
         const hashed_string    section  = makeBakedSectionName( key );
-        const bool             bWritten = pSpline != nullptr && Internal::writeProperty( *pRoad, "_bakedMesh", outputID ) && Internal::writeProperty( *pRoad, "_bakedSection", section.view() );
+        const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
@@ -567,7 +559,7 @@ namespace sw
         TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
         if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
             return SceneCookTransformResult::Unchanged;
-        if ( Internal::writeProperty( *pTerrain, "_heightfieldPath", outputID ) == false )
+        if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
             return SceneCookTransformResult::Failed;

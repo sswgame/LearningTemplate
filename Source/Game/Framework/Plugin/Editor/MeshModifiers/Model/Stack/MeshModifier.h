@@ -36,6 +36,11 @@ namespace sw
     class TaskSubsystem;
 } // namespace sw
 
+namespace sw::shadermath
+{
+    struct ModifierAxisPoint;
+} // namespace sw::shadermath
+
 namespace sw::editor
 {
     class MeshModifierStack;
@@ -458,6 +463,8 @@ namespace sw::editor
         static constexpr MeshModifierParamRange kWorldPositionRange{ -100000.0f, 100000.0f }; ///< 월드 좌표(m)
         static constexpr MeshModifierParamRange kSeedRange{ 0.0f, 65535.0f };                 ///< 난수 씨앗(Int)
         static constexpr MeshModifierParamRange kTextureChannelRange{ 0.0f, 4.0f };           ///< `packGPUTextureGrid` 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)
+        /** @brief 텍스처 표본 @p color 의 채널 @p channel(0 R · 1 G · 2 B · 3 A, 그 밖은 밝기) 값입니다. CPU 변위와 GPU 격자(`packGPUTextureGrid`)가 같은 고르기를 쓴다. */
+        static float32 pickTextureChannel( const float4& color, int32 channel );
 
         /** @brief 패널 추가 메뉴의 툴팁으로 보일 설명 한 줄(영문)입니다. 기본은 빈 글입니다. */
         virtual const utf8* getDescription() const { return ""; }
@@ -547,6 +554,12 @@ namespace sw::editor
         static float32 getAxisLength( const MeshModifierContext& context );
         /** @brief 주축 위 비율 t(상자 아래 0 · 위 1)입니다. 자르지 않습니다. */
         static float32 getAxisFraction( const float3& point, const MeshModifierContext& context );
+        /** @brief 문맥 상자의 주축 최소입니다. */
+        static float32 getAxisLowerBound( const MeshModifierContext& context );
+        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 축이 없는 식은 축 0 을 줍니다. */
+        static shadermath::ModifierAxisPoint toAxisPoint( const float3& value, uint32 axisIndex );
+        /** @brief 주축 틀의 점을 float3 로 되돌립니다. */
+        static float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex );
         /**
          * @brief 삼각형 목록(정점 3 개씩)의 면 법선으로 법선을 다시 만듭니다. 넓이가 0 인 삼각형은 옛 법선을 둡니다.
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.

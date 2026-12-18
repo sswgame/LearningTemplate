@@ -34,10 +34,7 @@
     #error "MATERIAL_DISPLACEMENT with custom varyings (SW_MATERIAL_CUSTOM_VARYINGS) is not supported - the domain stage cannot rebuild the material's own interpolants"
 #endif
 
-static const float kDisplacementMaxTessFactor = SW_DISPLACEMENT_MAX_TESS_FACTOR;        // MaterialDisplacement::kMaxTessFactor 와 같다
-static const float kDisplacementMinViewDepth  = SW_DISPLACEMENT_MIN_VIEW_DEPTH;         // MaterialDisplacement::kMinViewDepth 와 같다
-static const float kDisplacementMinUVArea     = SW_DISPLACEMENT_MIN_UV_AREA;            // MaterialDisplacement::kMinUVArea 와 같다
-static const float kDisplacementMinWeight     = SW_DISPLACEMENT_MIN_BARYCENTRIC_WEIGHT; // MaterialDisplacement::kMinBarycentricWeight 와 같다
+#include "displacement_math.hlsli" // 계수 · 밉 · 이음매 · UV 풀이의 스칼라 식(C++ MaterialDisplacement 와 같은 글)
 
 /**
  * @brief 정점 → 헐 → 도메인 제어점. 위치는 SV_POSITION 이 아니라 일반 값이다(내장 위치는 GL 이 패치 사이에서 잃는다 — optional_stages.hlsl).
@@ -68,7 +65,7 @@ struct DisplacementPatchConstants
     float _inside : SV_InsideTessFactor;
 };
 
-/** @brief 변위의 식(C++ 짝 MaterialDisplacement). */
+/** @brief 변위의 식 — 스칼라 식은 displacement_math.hlsli `DisplacementMath`(C++ MaterialDisplacement 도 부른다)이고 여기는 벡터 조립이다. */
 struct Displacement
 {
     static float  computeEdgeFactor( float3 position0, float3 position1, float viewDepth0, float viewDepth1, float density, float maxFactor );
@@ -87,23 +84,19 @@ struct Displacement
 /** @brief 변 하나의 계수 — 월드 길이 / 평균 뷰 깊이(각 크기) × 밀도를 [1, 상한] 으로. 두 끝점만 읽고 순서를 바꿔도 같은 값이다. */
 static float Displacement::computeEdgeFactor( float3 position0, float3 position1, float viewDepth0, float viewDepth1, float density, float maxFactor )
 {
-    const float edgeLength = length( position1 - position0 );
-    const float viewDepth  = max( ( viewDepth0 + viewDepth1 ) * 0.5f, kDisplacementMinViewDepth );
-    const float upper      = clamp( maxFactor, 1.0f, kDisplacementMaxTessFactor );
-    return clamp( edgeLength / viewDepth * density, 1.0f, upper );
+    return DisplacementMath::computeEdgeFactor( length( position1 - position0 ), viewDepth0, viewDepth1, density, maxFactor );
 }
 
 /** @brief 노멀 방향 변위 길이 — 기준 높이에서 0. */
 static float Displacement::computeOffset( float height, float scale, float midLevel )
 {
-    return ( height - midLevel ) * scale;
+    return DisplacementMath::computeOffset( height, scale, midLevel );
 }
 
 /** @brief 변 하나의 높이 밉 — 정점 간격(UV 변 / 변 계수)이 걸치는 텍셀 수의 log2(0 이상). 두 끝점 · 변 계수만 읽어 이웃 패치와 같은 값이다. */
 static float Displacement::computeEdgeHeightMipLevel( float2 uvA, float2 uvB, float edgeFactor, float2 textureSize )
 {
-    const float texelSpan = length( ( uvB - uvA ) * textureSize ) / max( edgeFactor, 1.0f );
-    return log2( max( texelSpan, 1.0f ) );
+    return DisplacementMath::computeEdgeHeightMipLevel( length( ( uvB - uvA ) * textureSize ), edgeFactor );
 }
 
 /**
@@ -112,26 +105,19 @@ static float Displacement::computeEdgeHeightMipLevel( float2 uvA, float2 uvB, fl
  */
 static float Displacement::computeVertexHeightMipLevel( float viewDepth, float2 meanEdge, float density, float maxFactor, float2 textureSize )
 {
-    const float upper     = clamp( maxFactor, 1.0f, kDisplacementMaxTessFactor );
-    const float factor    = clamp( meanEdge.x / max( viewDepth, kDisplacementMinViewDepth ) * density, 1.0f, upper );
-    const float texelSpan = meanEdge.y * max( textureSize.x, textureSize.y ) / factor;
-    return log2( max( texelSpan, 1.0f ) );
+    return DisplacementMath::computeVertexHeightMipLevel( viewDepth, meanEdge.x, meanEdge.y, density, maxFactor, textureSize.x, textureSize.y );
 }
 
 /** @brief 한 점의 높이 밉 — 세 변의 밉을 b1·b2 · b2·b0 · b0·b1 로 섞는다. 변 위에서는 그 변의 밉 하나, 원래 꼭짓점은 그 꼭짓점의 밉(@p vertexMip — 어느 패치에서나 같다). */
 static float Displacement::blendEdgeHeightMipLevels( float3 barycentric, float edgeMip0, float edgeMip1, float edgeMip2, float3 vertexMip )
 {
-    const float3 weight = barycentric.yzx * barycentric.zxy;
-    const bool   bEdges = weight.x + weight.y + weight.z > kDisplacementMinWeight;
-    return bEdges ? Displacement::blendEdges( barycentric, edgeMip0, edgeMip1, edgeMip2 ) : dot( barycentric, vertexMip );
+    return DisplacementMath::blendEdgeHeightMipLevels( barycentric.x, barycentric.y, barycentric.z, edgeMip0, edgeMip1, edgeMip2, vertexMip.x, vertexMip.y, vertexMip.z );
 }
 
 /** @brief 세 변의 값을 b1·b2 · b2·b0 · b0·b1 로 섞는다 — 변 위에서는 그 변의 값 하나, 원래 꼭짓점은 0. */
 static float Displacement::blendEdges( float3 barycentric, float edge0, float edge1, float edge2 )
 {
-    const float3 weight = barycentric.yzx * barycentric.zxy;
-    const float  sum    = weight.x + weight.y + weight.z;
-    return sum > kDisplacementMinWeight ? dot( weight, float3( edge0, edge1, edge2 ) ) / sum : 0.0f;
+    return DisplacementMath::blendEdges( barycentric.x, barycentric.y, barycentric.z, edge0, edge1, edge2 );
 }
 
 /** @brief 정점 탄젠트 w 의 이음매 표시(1 + 변 묶음). 이음매가 아니면 0. */
@@ -157,13 +143,8 @@ static float Displacement::computeEdgeSeam( float seamCodeA, float seamCodeB )
  */
 static float Displacement::computeSeamFade( float3 barycentric, float3 seam, float3 edgeSeam, float edgeFactor0, float edgeFactor1, float edgeFactor2 )
 {
-    const float  factor     = Displacement::blendEdges( barycentric, edgeFactor0, edgeFactor1, edgeFactor2 );
-    const float3 vertexFade = saturate( ( 1.0f - barycentric ) * factor );
-    const float3 edgeFade   = saturate( barycentric * factor );
-    const float3 vertexTerm = lerp( float3( 1.0f, 1.0f, 1.0f ), vertexFade, seam );
-    const float3 edgeTerm   = lerp( float3( 1.0f, 1.0f, 1.0f ), edgeFade, edgeSeam );
-    const float3 term       = min( vertexTerm, edgeTerm );
-    return min( term.x, min( term.y, term.z ) );
+    return DisplacementMath::computeSeamFade( barycentric.x, barycentric.y, barycentric.z, seam.x, seam.y, seam.z, edgeSeam.x, edgeSeam.y, edgeSeam.z, edgeFactor0, edgeFactor1,
+                                              edgeFactor2 );
 }
 
 /** @brief 패치의 탄젠트 dP/du · 바이탄젠트 dP/dv(2x2 풀이, 정규화하지 않는다). UV 가 퇴화하면 둘 다 0 이다. */
@@ -173,8 +154,7 @@ static void Displacement::computeUVTangentFrame( float3 position0, float3 positi
     const float3 edge2   = position2 - position0;
     const float2 uvEdge1 = uv1 - uv0;
     const float2 uvEdge2 = uv2 - uv0;
-    const float  det     = uvEdge1.x * uvEdge2.y - uvEdge2.x * uvEdge1.y;
-    const float  invDet  = abs( det ) >= kDisplacementMinUVArea ? 1.0f / det : 0.0f;
+    const float  invDet  = DisplacementMath::computeInverseUVDeterminant( uvEdge1.x, uvEdge1.y, uvEdge2.x, uvEdge2.y );
     outTangent           = ( edge1 * uvEdge2.y - edge2 * uvEdge1.y ) * invDet;
     outBitangent         = ( edge2 * uvEdge1.x - edge1 * uvEdge2.x ) * invDet;
 }
@@ -183,8 +163,7 @@ static void Displacement::computeUVTangentFrame( float3 position0, float3 positi
 static float3 Displacement::computeDisplacementNormal( float3 normal, float3 tangent, float3 bitangent, float heightSlopeU, float heightSlopeV, float scale )
 {
     const float  det             = dot( normal, cross( tangent, bitangent ) );
-    const bool   bValid          = abs( det ) >= kDisplacementMinUVArea;
-    const float3 surfaceGradient = ( cross( bitangent, normal ) * heightSlopeU + cross( normal, tangent ) * heightSlopeV ) * ( bValid ? scale / det : 0.0f );
+    const float3 surfaceGradient = ( cross( bitangent, normal ) * heightSlopeU + cross( normal, tangent ) * heightSlopeV ) * DisplacementMath::computeSurfaceGradientScale( det, scale );
     return normalize( normal - surfaceGradient );
 }
 
@@ -250,7 +229,7 @@ DisplacementPatchConstants DisplacementPatchConstantMain( InputPatch<MaterialCon
     constants._arrEdge[0] = Displacement::computeEdgeFactor( patch[1]._worldPosition, patch[2]._worldPosition, patch[1]._viewDepth, patch[2]._viewDepth, density, maxFactor );
     constants._arrEdge[1] = Displacement::computeEdgeFactor( patch[2]._worldPosition, patch[0]._worldPosition, patch[2]._viewDepth, patch[0]._viewDepth, density, maxFactor );
     constants._arrEdge[2] = Displacement::computeEdgeFactor( patch[0]._worldPosition, patch[1]._worldPosition, patch[0]._viewDepth, patch[1]._viewDepth, density, maxFactor );
-    constants._inside     = max( max( constants._arrEdge[0], constants._arrEdge[1] ), constants._arrEdge[2] );
+    constants._inside     = DisplacementMath::computeInsideFactor( constants._arrEdge[0], constants._arrEdge[1], constants._arrEdge[2] );
     return constants;
 }
 

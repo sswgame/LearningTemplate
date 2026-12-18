@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,24 +37,14 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon || context._bounds.isValid() == false )
-                return point._position;
-            const uint32 fixedAxis = getAxisIndex( _fixedAxisParam );
-            uint32       moveAxis  = context._axisIndex;
-            if ( moveAxis == fixedAxis )
-                moveAxis = ( fixedAxis + 1 ) % 3;
-
-            const float32 start    = MeshModifier::getComponent( context._bounds._min, fixedAxis ) + getFloat( _fixedPositionParam );
-            const float32 distance = MeshModifier::getComponent( point._position, fixedAxis ) - start;
-            if ( distance <= 0.0f )
-                return point._position;
-            const float32 span   = MeshModifier::getComponent( context._bounds.getSize(), fixedAxis );
-            const float32 ratio  = distance / ( span > MathUtil::kEpsilon ? span : 1.0f );
-            const float32 phase  = distance / MathUtil::max( getFloat( _wavelengthParam ), 0.001f ) - getFloat( _speedParam ) * context.getTime();
-            const float32 offset = amplitude * ratio * MathUtil::sin( MathUtil::kTwoPi * phase );
-            float3        result = point._position;
-            MeshModifier::setComponent( result, moveAxis, MeshModifier::getComponent( result, moveAxis ) + offset );
+            const uint32  fixedAxis  = getAxisIndex( _fixedAxisParam );
+            const uint32  moveAxis   = shadermath::MeshModifierMath::selectOtherAxis( context._axisIndex, fixedAxis );
+            const float32 coordinate = shadermath::MeshModifierMath::computeWavingCoordinate(
+                MeshModifier::getComponent( point._position, moveAxis ), MeshModifier::getComponent( point._position, fixedAxis ), getFloat( _amplitudeParam ), getFloat( _wavelengthParam ),
+                getFloat( _speedParam ), getFloat( _fixedPositionParam ), MeshModifier::getComponent( context._bounds._min, fixedAxis ),
+                MeshModifier::getComponent( context._bounds.getSize(), fixedAxis ), context.getTime(), context._bounds.isValid() );
+            float3 result = point._position;
+            MeshModifier::setComponent( result, moveAxis, coordinate );
             return result;
         }
 
