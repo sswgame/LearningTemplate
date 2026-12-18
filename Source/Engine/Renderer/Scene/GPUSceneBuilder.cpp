@@ -174,26 +174,10 @@ namespace sw
             }
 
             /**
-             * @brief 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)가 raw 와 비트 단위로 다른지 확인합니다.
-             * @details 엡실론 비교는 매 프레임 엡실론 미만으로 움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에
-             *          오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유). 전체 갱신과 부분 갱신이 같은 판정을 쓴다.
+             * @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다.
+             * @details 바뀜 판정은 옮긴 뒤 인스턴스 전체를 발행본과 비트 단위로 견준다(칸 목록을 두 번 적지 않게). 엡실론 비교는 매 프레임 엡실론 미만으로
+             *          움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에 오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유).
              */
-            static bool isPayloadChanged( const GPUInstance& instance, const GPUInstance& raw )
-            {
-                return Memory::compare( &instance._world, &raw._world, sizeof( instance._world ) ) != 0 ||
-                       Memory::compare( &instance._boundsCenter, &raw._boundsCenter, sizeof( instance._boundsCenter ) ) != 0 ||
-                       Memory::compare( &instance._boundsRadius, &raw._boundsRadius, sizeof( instance._boundsRadius ) ) != 0 ||
-                       instance._cameraFade != raw._cameraFade || instance._spinSeed != raw._spinSeed ||
-                       Memory::compare( &instance._sprite, &raw._sprite, sizeof( instance._sprite ) ) != 0 ||
-                       Memory::compare( &instance._customData0, &raw._customData0, sizeof( instance._customData0 ) ) != 0 ||
-                       Memory::compare( &instance._customData1, &raw._customData1, sizeof( instance._customData1 ) ) != 0 || instance._highlight != raw._highlight ||
-                       instance._skinSlot != raw._skinSlot || instance.getMotionKey() != raw.getMotionKey() ||
-                       instance._instanceFlags != raw._instanceFlags ||
-                       Memory::compare( &instance._vertexAnimationPhase, &raw._vertexAnimationPhase, sizeof( instance._vertexAnimationPhase ) ) != 0 ||
-                       Memory::compare( &instance._appearance, &raw._appearance, sizeof( instance._appearance ) ) != 0 || instance._slotSerial != raw._slotSerial;
-            }
-
-            /** @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다. */
             static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
             {
                 outInstance._world        = raw._world;
@@ -2247,10 +2231,10 @@ namespace sw
                 return false; // 배치에 실렸다는 표와 발행본이 어긋났다 — 다시 나눈다
             GPUInstance&       instance         = pendingJob[slot];
             const GPUInstance& raw              = _listScratchRaw[slot];
-            const bool         bChanged         = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
             const uint32       previousSpinSeed = previous._spinSeed;
             instance                            = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
+            const bool bChanged = Memory::compare( &instance, &previous, sizeof( GPUInstance ) ) != 0;
             if ( instance._highlight != previous._highlight )
                 _bBatchHighlightStale = SW_TRUE;
             const bool bSpinSeedRemoved = previousSpinSeed != 0 && instance._spinSeed == 0 && _snapshot._spinInstanceCount > 0;
@@ -2289,10 +2273,10 @@ namespace sw
 
             // 배치 구성이 같으므로 _meshBatchIndex 와 _materialIndex 는 그대로다. 바뀐 것은
             // 트랜스폼과 바운드, 회전 시드, 스프라이트 프레임과 색뿐이다. 판정과 복사는 직렬 루프와 같은 헬퍼다.
-            const GPUInstance& raw      = pRaw[slot];
-            const bool         bChanged = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
-            instance                    = previous;
+            const GPUInstance& raw = pRaw[slot];
+            instance               = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
+            const bool bChanged = Memory::compare( &instance, &previous, sizeof( GPUInstance ) ) != 0;
             if ( instance._spinSeed != 0 )
                 ++chunk._spinCount;
             if ( instance._highlight != previous._highlight )
