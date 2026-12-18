@@ -12,6 +12,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -25,7 +26,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <android_native_app_glue.h>
-#include <stdlib.h>
 
 // NOLINTNEXTLINE(readability-identifier-naming): NDK 글루가 부르는 이름이다
 namespace
@@ -36,11 +36,13 @@ namespace
 extern "C" void android_main( android_app* pApp )
 {
     sw::AndroidWindow::setApplication( pApp );
-    // 내부 저장소 경로는 아래 setenv 두 곳과 Fileserve 거울이 모두 쓴다. 처음 쓰기 전에 본다(nullptr 을 setenv 에 넘기면 libc 안에서 죽는다).
+    // 내부 저장소 경로는 아래 환경 변수 두 곳과 Fileserve 거울이 모두 쓴다. 처음 쓰기 전에 본다.
     if ( pApp->activity->internalDataPath == nullptr )
         sw::reportFatalError( "AndroidMain: the activity has no internal data path - the process roots cannot be set" );
     // 세이브 · 설정 자리 — 앱 샌드박스의 내부 저장소(유니티 persistentDataPath 와 같은 자리). 사용자 폴더 규칙이 없는 플랫폼이라 부팅이 정한다(UserDataPath).
-    (void)::setenv( sw::kUserDataRootVariable, pApp->activity->internalDataPath, 1 );
+    // 로거가 서기 전이라 실패는 치명 보고로 멈춘다. 이 값이 없으면 세이브 자리를 정할 수 없다.
+    if ( sw::Process::trySetEnvironment( sw::kUserDataRootVariable, pApp->activity->internalDataPath ) == false )
+        sw::reportFatalError( "AndroidMain: 사용자 데이터 루트 변수를 정하지 못했다 - 세이브 자리를 정할 수 없다" );
     if ( sw::AndroidWindow::waitForInitialSurface() == false )
         return; // 표면이 생기기 전에 액티비티가 닫혔다
     // argv 는 C 와 같은 모양이다 — 첫 칸이 프로그램 이름이고 끝은 nullptr 이다. 글은 이 함수가 끝날 때까지 산다(AppEntry::run 이 그 안에서 돈다).
@@ -54,7 +56,7 @@ extern "C" void android_main( android_app* pApp )
     listArgumentPointer.push_back( nullptr );
 
     // 루트와 콘텐츠 소스는 무엇이 읽기 전에 건다 — 앱 전용 폴더가 바이너리 폴더를 대신하고(ProcessRoots), 팩 폴더 경로는 APK 의 assets/Packs 로 옮겨 읽는다.
-    if ( setenv( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath, 1 ) != 0 )
+    if ( sw::Process::trySetEnvironment( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath ) == false )
         sw::reportFatalError( "AndroidMain: setting the app folder variable failed - the process roots cannot be set" );
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
     const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };

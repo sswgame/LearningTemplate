@@ -26,13 +26,6 @@ namespace sw::editor
 {
     namespace
     {
-        struct LipSyncImporterInternal
-        {
-            static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 0";
-            /** @brief 분석기(`VisemeTrack::analyze`)나 트랙 형식을 바꿔 같은 음성에서 다른 트랙이 나오면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
-            static constexpr uint32 kAnalyzerVersion = 0;
-        };
-
         /** @brief 임포트 한 번에 부른 스레드가 한 번 찾아 임포터에 넘기는 입력입니다(분석 표 · 디코더). */
         struct LipSyncImportInputs
         {
@@ -81,6 +74,11 @@ namespace sw::editor
          */
         class LipSyncRawImporter final : public IRawAssetImporter
         {
+        private:
+            static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 0";
+            /** @brief 분석기(`VisemeTrack::analyze`)나 트랙 형식을 바꿔 같은 음성에서 다른 트랙이 나오면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
+            static constexpr uint32 kAnalyzerVersion = 0;
+
         public:
             LipSyncRawImporter( const LipSyncSettings& table, string tablePath, uint64 tableHash, IVoiceDecoder& decoder )
                 : _table{ table }
@@ -91,7 +89,7 @@ namespace sw::editor
             }
 
             string_view  getSourceFolderName() const override { return VisemeTrack::kVoiceFolder; }
-            string_view  getDigestHeader() const override { return LipSyncImporterInternal::kImportDigestHeader; }
+            string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::LipSyncImport ); }
             bool         isSourceFile( string_view path ) const override { return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
@@ -108,7 +106,7 @@ namespace sw::editor
                 if ( sourceHash == 0 )
                     return 0;
                 outInput.addAsset( _tablePath ); // 표를 고치면 모든 트랙을 다시 굽는다
-                return Hasher{}.add( sourceHash ).add( _tableHash ).add( static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) ).finish();
+                return Hasher{}.add( sourceHash ).add( _tableHash ).add( static_cast<uint64>( kAnalyzerVersion ) ).finish();
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {

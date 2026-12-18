@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/DeadlockDetector.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -268,9 +269,9 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
 {
     using LockLoaderLockFunction           = LONG( NTAPI* )( ULONG, ULONG*, void** );
     using UnlockLoaderLockFunction         = LONG( NTAPI* )( ULONG, void* );
-    const HMODULE                  hNtdll  = GetModuleHandleW( L"ntdll.dll" );
-    const LockLoaderLockFunction   pLock   = reinterpret_cast<LockLoaderLockFunction>( reinterpret_cast<void*>( GetProcAddress( hNtdll, "LdrLockLoaderLock" ) ) );
-    const UnlockLoaderLockFunction pUnlock = reinterpret_cast<UnlockLoaderLockFunction>( reinterpret_cast<void*>( GetProcAddress( hNtdll, "LdrUnlockLoaderLock" ) ) );
+    const DynamicLibraryView       ntdll   = DynamicLibraryView::findLoadedAndPin( "ntdll.dll" );
+    const LockLoaderLockFunction   pLock   = reinterpret_cast<LockLoaderLockFunction>( ntdll.findSymbol( "LdrLockLoaderLock" ) );
+    const UnlockLoaderLockFunction pUnlock = reinterpret_cast<UnlockLoaderLockFunction>( ntdll.findSymbol( "LdrUnlockLoaderLock" ) );
     SW_REQUIRE_TRUE_MSG( pLock != nullptr && pUnlock != nullptr, "ntdll exports the loader lock functions" );
 
     // 뗀 스레드는 이 함수보다 오래 살 수 있다 — 플래그는 스레드와 나눠 갖는다.

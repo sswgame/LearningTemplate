@@ -35,6 +35,22 @@ namespace sw
              Tooltip = "Client side of a MonsterCollector outing: sends commands to the Monster Collector Game Mode on the same object, draws the glade and the foe and fills the HUD" )
     class MonsterCollectorAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 모습의 크기(m)와 입력 문턱입니다.
+        static constexpr float3  kRestSize      = float3( 1.2f, 0.3f, 1.2f );
+        static constexpr float3  kLeadOffset    = float3( 1.0f, 0.0f, 0.6f );
+        static constexpr float3  kFoeOffset     = float3( 3.0f, 0.0f, 0.0f );
+        static constexpr float3  kPlayerScale   = float3( 1.2f, 1.2f, 1.2f );
+        static constexpr float3  kMonsterScale  = float3( 1.4f, 0.8f, 1.4f );
+        static constexpr float32 kMoveThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 기술을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+
+        /** @brief 종의 이름(현지화 키)입니다. 카탈로그에 없으면 비어 있습니다. */
+        static string_view findSpeciesName( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
+        {
+            const MonsterSpeciesDef* const pSpecies = catalog.findSpecies( monster._speciesID );
+            return pSpecies != nullptr ? string_view{ pSpecies->_name } : string_view{};
+        }
+
     public:
         REFLECT_BODY();
 
@@ -98,27 +114,6 @@ namespace sw
         int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 기술을 고른다
     };
 
-    namespace
-    {
-        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
-        struct MonsterCollectorAvatarComponentInternal
-        {
-            static constexpr float3  kRestSize      = float3( 1.2f, 0.3f, 1.2f );
-            static constexpr float3  kLeadOffset    = float3( 1.0f, 0.0f, 0.6f );
-            static constexpr float3  kFoeOffset     = float3( 3.0f, 0.0f, 0.0f );
-            static constexpr float3  kPlayerScale   = float3( 1.2f, 1.2f, 1.2f );
-            static constexpr float3  kMonsterScale  = float3( 1.4f, 0.8f, 1.4f );
-            static constexpr float32 kMoveThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 기술을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
-
-            /** @brief 종의 이름(현지화 키)입니다. 카탈로그에 없으면 비어 있습니다. */
-            static string_view findSpeciesName( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
-            {
-                const MonsterSpeciesDef* const pSpecies = catalog.findSpecies( monster._speciesID );
-                return pSpecies != nullptr ? string_view{ pSpecies->_name } : string_view{};
-            }
-        };
-    } // namespace
-
     MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MonsterCollectorAvatarComponent::updateAvatar, &MonsterCollectorAvatarComponent::submitInput>() )
         , _bodies{}
@@ -163,7 +158,7 @@ namespace sw
     {
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, MonsterCollectorAvatarComponentInternal::kMoveThreshold ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
+        _lastStep         = ControlIntent::toStep( move._x, kMoveThreshold ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -172,7 +167,7 @@ namespace sw
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
     {
         const MonsterInstance* const pLead = director.findLead();
-        const int32                  step  = ControlIntent::toStep( axis, MonsterCollectorAvatarComponentInternal::kMoveThreshold );
+        const int32                  step  = ControlIntent::toStep( axis, kMoveThreshold );
         const int32                  fresh = step != _lastStep ? step : 0;
         _lastStep                          = step;
         const int32 moveCount              = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
@@ -211,7 +206,6 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::updateHUD( const MonsterCollectorGameModeComponent& director )
     {
-        using Internal                                  = MonsterCollectorAvatarComponentInternal;
         GameObject* const                    pOwner     = getOwner();
         const MonsterCollectorCatalog* const pCatalog   = director.findCatalog();
         const MonsterInstance* const         pLead      = director.findLead();
@@ -221,27 +215,26 @@ namespace sw
         presentHUDViewModel( _hudViewModel );
         const bool bBattle = director.getGamePhase() == MonsterCollectorPhase::Battle;
         _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult(), director.isAwaitingSwitch() );
-        _hudViewModel->setLead( Internal::findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
+        _hudViewModel->setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
         _hudViewModel->setRestShown( director.getGamePhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );
-        _hudViewModel->setFoe( Internal::findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
+        _hudViewModel->setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
         const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
         _hudViewModel->setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
     }
 
     void MonsterCollectorAvatarComponent::draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager )
     {
-        using Internal = MonsterCollectorAvatarComponentInternal;
-        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, _restColor );
+        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
-        (void)_bodies.show( manager, _bodyPrefab, player, Internal::kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
+        (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
         if ( director.getGamePhase() != MonsterCollectorPhase::Battle )
             return;
-        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kLeadOffset, Internal::kMonsterScale, 0.0f, _leadColor );
-        (void)_bodies.show( manager, _bodyPrefab, player + Internal::kFoeOffset, Internal::kMonsterScale, 0.0f, _foeColor );
+        (void)_bodies.show( manager, _bodyPrefab, player + kLeadOffset, kMonsterScale, 0.0f, _leadColor );
+        (void)_bodies.show( manager, _bodyPrefab, player + kFoeOffset, kMonsterScale, 0.0f, _foeColor );
     }
 } // namespace sw
 

@@ -90,8 +90,13 @@ namespace sw
 
     namespace
     {
-        struct DevConsoleOverlayInternal
+        /**
+         * @class DevConsoleScreen
+         * @brief 창 위쪽 가로 전체의 패널 하나와 줄마다 글 위젯 하나입니다. 줄 수가 같으면 글과 색만 바꾼다(같은 글이면 무효화도 없다).
+         */
+        class DevConsoleScreen final : public UIScreen
         {
+        private:
             static constexpr float32 kFontSize = 14.0f;
             static constexpr float4  kPanelColor{ 0.07f, 0.08f, 0.1f, 0.92f };
             static constexpr float4  kLineColor{ 0.84f, 0.86f, 0.9f, 1.0f };
@@ -99,14 +104,7 @@ namespace sw
             static constexpr float4  kInputColor{ 1.0f, 0.86f, 0.47f, 1.0f };
             static constexpr float4  kPanelPadding{ 8.0f, 6.0f, 8.0f, 6.0f }; ///< 좌 · 위 · 우 · 아래
             static constexpr float32 kLineSpacing = 2.0f;
-        };
 
-        /**
-         * @class DevConsoleScreen
-         * @brief 창 위쪽 가로 전체의 패널 하나와 줄마다 글 위젯 하나입니다. 줄 수가 같으면 글과 색만 바꾼다(같은 글이면 무효화도 없다).
-         */
-        class DevConsoleScreen final : public UIScreen
-        {
         public:
             DevConsoleScreen( const UIScreenDef& desc, unique_ptr<Widget> root, WidgetID column )
                 : UIScreen{ desc, std::move( root ) }
@@ -119,8 +117,8 @@ namespace sw
                 unique_ptr<CanvasPanel> root  = make_unique<CanvasPanel>();
                 unique_ptr<BorderPanel> panel = make_unique<BorderPanel>();
                 panel->setName( hashed_string( "DevConsolePanel" ) );
-                panel->setBackground( UIBrush::makeSolid( DevConsoleOverlayInternal::kPanelColor, 0.0f ) );
-                panel->setContentPadding( DevConsoleOverlayInternal::kPanelPadding );
+                panel->setBackground( UIBrush::makeSolid( kPanelColor, 0.0f ) );
+                panel->setContentPadding( kPanelPadding );
                 // 위 가장자리에 붙고 가로로 늘어난다. 높이는 줄 수를 따른다.
                 WidgetLayoutSlot slot = panel->getLayoutSlot();
                 slot._anchorMin       = float2{ 0.0f, 0.0f };
@@ -132,7 +130,7 @@ namespace sw
                 panel->setLayoutSlot( slot );
                 unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
                 column->setOrientation( UIOrientation::Vertical );
-                column->setSpacing( DevConsoleOverlayInternal::kLineSpacing );
+                column->setSpacing( kLineSpacing );
                 const WidgetID columnID = column->getID();
                 (void)panel->addChild( std::move( column ) );
                 (void)root->addChild( std::move( panel ) );
@@ -157,7 +155,7 @@ namespace sw
                     {
                         unique_ptr<TextWidget> text  = make_unique<TextWidget>();
                         TextLayoutStyle        style = text->getTextStyle();
-                        style._fontSize              = DevConsoleOverlayInternal::kFontSize;
+                        style._fontSize              = kFontSize;
                         text->setTextStyle( style );
                         text->setLocalized( false ); // 개발 도구라 번역하지 않는다(명령 · 값 그대로)
                         (void)pColumn->addChild( std::move( text ) );
@@ -168,7 +166,7 @@ namespace sw
                     TextWidget*   pText  = static_cast<TextWidget*>( pColumn->getChild( index ) );
                     const bool    bInput = index + 1 == lineCount;
                     const bool    bError = index < listErrorFlag.size() && listErrorFlag[index] != 0;
-                    const float4& color  = bInput ? DevConsoleOverlayInternal::kInputColor : ( bError ? DevConsoleOverlayInternal::kErrorColor : DevConsoleOverlayInternal::kLineColor );
+                    const float4& color  = bInput ? kInputColor : ( bError ? kErrorColor : kLineColor );
                     pText->setColor( color );
                     pText->setText( listLine[index] );
                 }
@@ -313,8 +311,13 @@ namespace sw
             SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         };
 
-        struct DevToolsClientInternal
+        /**
+         * @brief 개발 도구의 클라이언트 전용 부분입니다 — 셰이더 라이브 리로드(렌더러) · 시작 인자 사진(렌더러) · 디버그 HUD(런타임 UI) · 콘솔 오버레이(런타임 UI).
+         * @details 세운 것은 기동 범위가 든다 — 이 객체의 상태는 단언 대화상자를 한 번 확인했는지뿐이다. 전용 서버는 이 소스를 짓지 않는다(`IDevToolsClientPart`).
+         */
+        class DevToolsClient final : public IDevToolsClientPart
         {
+        private:
             /**
              * @brief `-gv_meshLodForce` 를 활성 씬의 LOD 시스템에 맞춥니다 — 런타임 고정 창구(`MeshLODSubsystem::setForcedLOD`, 메시 미리보기 창이 쓰는 길)를 부른다.
              * @details 건 고정은 활성 씬의 LOD 시스템이 든다 — 그 칸을 거는 곳은 이 스위치뿐이라 "지난 프레임에 걸었나" 를 따로 두지 않고 -1 로 돌아오면 풀기만 한다(씬이 바뀌면 새 씬에 다시 건다).
@@ -373,20 +376,14 @@ namespace sw
                 if ( bInteractive == false || pShaderCache == nullptr )
                     return {};
 #if defined( SW_PLATFORM_WINDOWS )
-                return pShaderCache->registerCompileRetryDialog( &DevToolsClientInternal::showShaderCompileRetryDialog );
+                return pShaderCache->registerCompileRetryDialog( &showShaderCompileRetryDialog );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 return {}; // 단언 창처럼 OS 창이 없다 — 실패를 그대로 받는다
 #else
     #error "Unsupported platform"
 #endif
             }
-        };
-        /**
-         * @brief 개발 도구의 클라이언트 전용 부분입니다 — 셰이더 라이브 리로드(렌더러) · 시작 인자 사진(렌더러) · 디버그 HUD(런타임 UI) · 콘솔 오버레이(런타임 UI).
-         * @details 세운 것은 기동 범위가 든다 — 이 객체의 상태는 단언 대화상자를 한 번 확인했는지뿐이다. 전용 서버는 이 소스를 짓지 않는다(`IDevToolsClientPart`).
-         */
-        class DevToolsClient final : public IDevToolsClientPart
-        {
+
         public:
             DevToolsClient()
                 : _bAssertDialogChecked{ SW_FALSE }
@@ -406,7 +403,7 @@ namespace sw
                 if ( pFrameRenderer != nullptr && pRenderThread != nullptr )
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
-                        *pFrameRenderer, *pRenderThread, DevToolsClientInternal::registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
+                        *pFrameRenderer, *pRenderThread, registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
                     (void)startup.emplaceSubsystem<CrashInjectionSubsystem>(); // `-gv_crashTest` — 렌더러 뒤에 죽어 백엔드 이름까지 보고에 든다
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }
@@ -417,8 +414,8 @@ namespace sw
 
             void onAfterSceneTick( InputMap* pShellMap ) override
             {
-                DevToolsClientInternal::applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
-                DevToolsClientInternal::applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
+                applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
+                applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
                 if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }

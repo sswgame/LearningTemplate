@@ -27,6 +27,14 @@ namespace sw
     REFLECT( Category = "AbilityArena", DisplayName = "Arena Auto Battle AI", Tooltip = "AI controller that plays the arena player while auto play is on; its behavior tree decides" )
     class ArenaAutoBattleAIComponent : public AIControllerComponent
     {
+    private:
+        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
+        static constexpr BlackboardKey<float32> kHealthRatioKey{ "HealthRatio" };
+        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
+        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<int32>   kNearbyEnemyCountKey{ "NearbyEnemyCount" };
+        static constexpr BlackboardKey<bool>    kDashingKey{ "Dashing" };
+
     public:
         REFLECT_BODY();
 
@@ -41,30 +49,15 @@ namespace sw
         float32 _crowdRadius{ 2.5f };
     };
 
-    namespace
-    {
-        struct ArenaAutoBattleAIComponentInternal
-        {
-            static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-            static constexpr BlackboardKey<float32> kHealthRatioKey{ "HealthRatio" };
-            static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
-            static constexpr BlackboardKey<int32>   kNearbyEnemyCountKey{ "NearbyEnemyCount" };
-            static constexpr BlackboardKey<bool>    kDashingKey{ "Dashing" };
-        };
-    } // namespace
-
     ArenaAutoBattleAIComponent::ArenaAutoBattleAIComponent()
     {
-        using Internal = ArenaAutoBattleAIComponentInternal;
         requireBehaviorTree();
-        getBlackboard().declare( Internal::kSelfPositionKey, Internal::kHealthRatioKey, Internal::kTargetPositionKey, Internal::kTargetDistanceKey, Internal::kNearbyEnemyCountKey,
-                                 Internal::kDashingKey );
+        getBlackboard().declare( kSelfPositionKey, kHealthRatioKey, kTargetPositionKey, kTargetDistanceKey, kNearbyEnemyCountKey,
+                                 kDashingKey );
     }
 
     void ArenaAutoBattleAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
-        using Internal = ArenaAutoBattleAIComponentInternal;
         (void)context;
         Blackboard&                   blackboard     = getBlackboard();
         const GameObject*             pOwner         = pawn.getOwner();
@@ -77,26 +70,26 @@ namespace sw
             blackboard.clear();
             return;
         }
-        blackboard.set( Internal::kSelfPositionKey, selfPosition );
+        blackboard.set( kSelfPositionKey, selfPosition );
 
         // 체력 어트리뷰트가 없는 유닛은 비율을 적지 않는다(전투 세트를 받지 않은 유닛) — 트리의 비교가 거짓이라 회복하지 않는다.
         const optional<float32> health    = pAbilitySystem->getAttributeValue( CombatAttributes::health() );
         const optional<float32> maxHealth = pAbilitySystem->getAttributeValue( CombatAttributes::maxHealth() );
         if ( health.has_value() && maxHealth.has_value() )
-            blackboard.set( Internal::kHealthRatioKey, *health / MathUtil::max( 1.0f, *maxHealth ) );
+            blackboard.set( kHealthRatioKey, *health / MathUtil::max( 1.0f, *maxHealth ) );
         else
-            blackboard.clearValue( Internal::kHealthRatioKey );
+            blackboard.clearValue( kHealthRatioKey );
 
         float3 targetPosition{};
         if ( pGameMode->findNearestHostilePosition( pOwner->getHandle(), targetPosition ) )
         {
-            blackboard.set( Internal::kTargetPositionKey, targetPosition );
-            blackboard.set( Internal::kTargetDistanceKey, ( targetPosition - selfPosition ).getLength() );
+            blackboard.set( kTargetPositionKey, targetPosition );
+            blackboard.set( kTargetDistanceKey, ( targetPosition - selfPosition ).getLength() );
         }
         else
         {
-            blackboard.clearValue( Internal::kTargetPositionKey );
-            blackboard.clearValue( Internal::kTargetDistanceKey );
+            blackboard.clearValue( kTargetPositionKey );
+            blackboard.clearValue( kTargetDistanceKey );
         }
 
         int32                      nearbyEnemyCount = 0;
@@ -107,8 +100,8 @@ namespace sw
             if ( bNearby )
                 ++nearbyEnemyCount;
         }
-        blackboard.set( Internal::kNearbyEnemyCountKey, nearbyEnemyCount );
-        blackboard.set( Internal::kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) );
+        blackboard.set( kNearbyEnemyCountKey, nearbyEnemyCount );
+        blackboard.set( kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) );
     }
 } // namespace sw
 

@@ -37,6 +37,15 @@ namespace sw
              Tooltip = "Client side of a MonsterHuntRPG contract: sends commands to the Monster Hunt Game Mode on the same object, draws clues and the monster and fills the HUD" )
     class MonsterHuntAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 모습의 크기(m)입니다.
+        static constexpr float3 kHunterScale  = float3( 1.2f, 1.2f, 1.2f );
+        static constexpr float3 kMonsterScale = float3( 2.4f, 2.0f, 2.4f );
+        static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
+
+        /** @brief 보이는 정수(소수는 올림)입니다. */
+        static int32 toShown( float32 value ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( value ) ); }
+
     public:
         REFLECT_BODY();
 
@@ -101,20 +110,6 @@ namespace sw
         unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    namespace
-    {
-        /** @brief 모습의 크기(m)입니다. */
-        struct MonsterHuntAvatarComponentInternal
-        {
-            static constexpr float3 kHunterScale  = float3( 1.2f, 1.2f, 1.2f );
-            static constexpr float3 kMonsterScale = float3( 2.4f, 2.0f, 2.4f );
-            static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
-
-            /** @brief 보이는 정수(소수는 올림)입니다. */
-            static int32 toShown( float32 value ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( value ) ); }
-        };
-    } // namespace
-
     MonsterHuntAvatarComponent::MonsterHuntAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MonsterHuntAvatarComponent::updateAvatar, &MonsterHuntAvatarComponent::submitInput>() )
         , _bodies{}
@@ -176,26 +171,24 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         presentHUDViewModel( _hudViewModel );
-        using Internal = MonsterHuntAvatarComponentInternal;
         _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setReward( director.getReward() );
-        _hudViewModel->setHunter( director.getPlayerHP(), Internal::toShown( director.getCombat().getStamina().getValue() ) );
+        _hudViewModel->setHunter( director.getPlayerHP(), toShown( director.getCombat().getStamina().getValue() ) );
         _hudViewModel->setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
-        _hudViewModel->setAlchemy( director.getOilHits(), Internal::toShown( director.getToxicity() ) );
+        _hudViewModel->setAlchemy( director.getOilHits(), toShown( director.getToxicity() ) );
         _hudViewModel->setSkills( director.getSkills().getPoints(), director.getSignIntensity() );
         _hudViewModel->setClues( director.getFoundClueCount(), bClueNearby );
     }
 
     void MonsterHuntAvatarComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager )
     {
-        using Internal = MonsterHuntAvatarComponentInternal;
         for ( const MonsterHuntClueDef* pClue : listClue )
         {
-            _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, Internal::kClueSize, _clueColor );
+            _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, kClueSize, _clueColor );
         }
-        (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), Internal::kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
+        (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
         if ( director.getGamePhase() == MonsterHuntPhase::Hunt && director.isMatchEnded() == false )
-            (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), Internal::kMonsterScale, 0.0f, _monsterColor );
+            (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), kMonsterScale, 0.0f, _monsterColor );
     }
 } // namespace sw
 

@@ -39,6 +39,22 @@ namespace sw
              Tooltip = "Client side of a battle royale match: sends input commands to the Battle Royale Game Mode on the same object and shows people, zone, loot and the HUD" )
     class BattleRoyaleViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kDownedHeightRatio = 0.35f; ///< 기절한 사람의 높이 비율
+        static constexpr float32 kDiscHeight        = 0.02f; ///< 구역 원판 두께(m)
+        static constexpr float32 kNextDiscLift      = 0.02f; ///< 다음 구역 원판을 지금 원판 위로 띄우는 높이(m)
+        static constexpr float32 kItemLift          = 0.4f;  ///< 무더기를 띄우는 높이(m)
+
+        static void placeDisc( GameObjectManager& manager, GameObjectHandle disc, const AbsolutePosition& center, float32 radius )
+        {
+            GameObject* const     pObject = disc.isValid() ? manager.resolveGameObject( disc ) : nullptr;
+            SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pRoot == nullptr )
+                return;
+            pRoot->setLocalScale( float3( radius * 2.0f, kDiscHeight, radius * 2.0f ) );
+            pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
+        }
+
     public:
         REFLECT_BODY();
 
@@ -90,28 +106,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
     };
-
-    namespace
-    {
-
-        struct BattleRoyaleViewComponentInternal
-        {
-            static constexpr float32 kDownedHeightRatio = 0.35f; ///< 기절한 사람의 높이 비율
-            static constexpr float32 kDiscHeight        = 0.02f; ///< 구역 원판 두께(m)
-            static constexpr float32 kNextDiscLift      = 0.02f; ///< 다음 구역 원판을 지금 원판 위로 띄우는 높이(m)
-            static constexpr float32 kItemLift          = 0.4f;  ///< 무더기를 띄우는 높이(m)
-
-            static void placeDisc( GameObjectManager& manager, GameObjectHandle disc, const AbsolutePosition& center, float32 radius )
-            {
-                GameObject* const     pObject = disc.isValid() ? manager.resolveGameObject( disc ) : nullptr;
-                SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-                if ( pRoot == nullptr )
-                    return;
-                pRoot->setLocalScale( float3( radius * 2.0f, kDiscHeight, radius * 2.0f ) );
-                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
-            }
-        };
-    } // namespace
 
     BattleRoyaleViewComponent::BattleRoyaleViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
@@ -165,7 +159,7 @@ namespace sw
                 pMesh->setVisible( bShown );
             if ( bShown == false )
                 continue;
-            const float32 height = pPlayer->isDowned() ? _personHeight * BattleRoyaleViewComponentInternal::kDownedHeightRatio : _personHeight;
+            const float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
             pMesh->setLocalScale( float3( _personWidth, height, _personWidth ) );
             pMesh->setWorldPosition( manager.getWorldOrigin().toLocal( director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ) ) );
         }
@@ -173,10 +167,9 @@ namespace sw
 
     void BattleRoyaleViewComponent::updateZone( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
     {
-        using Internal               = BattleRoyaleViewComponentInternal;
         const BattleRoyaleZone& zone = director.getMatch().getZone();
-        Internal::placeDisc( manager, _zoneDisc, director.toAbsolute( zone.getCenter() ), zone.getRadius() );
-        Internal::placeDisc( manager, _nextZoneDisc, director.toAbsolute( zone.getNextCenter() ) + float3( 0.0f, Internal::kNextDiscLift, 0.0f ), zone.getNextRadius() );
+        placeDisc( manager, _zoneDisc, director.toAbsolute( zone.getCenter() ), zone.getRadius() );
+        placeDisc( manager, _nextZoneDisc, director.toAbsolute( zone.getNextCenter() ) + float3( 0.0f, kNextDiscLift, 0.0f ), zone.getNextRadius() );
     }
 
     void BattleRoyaleViewComponent::syncGroundItems( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director )
@@ -193,7 +186,7 @@ namespace sw
             GameObject* const     pObject = _itemPool.acquire( manager, "BattleRoyaleItem" );
             SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr )
-                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.toAbsolute( item._position ) + float3( 0.0f, BattleRoyaleViewComponentInternal::kItemLift, 0.0f ) ) );
+                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.toAbsolute( item._position ) + float3( 0.0f, kItemLift, 0.0f ) ) );
         }
         _shownItemRevision = director.getGroundItemRevision();
     }

@@ -45,7 +45,47 @@ namespace sw::editor
      */
     class AbilityCatalogPanel final : public CatalogPanelBase
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
+
+        static void recordIndexedMark( const utf8* pPrefix, int32 index )
+        {
+            if ( EditorAutomationMarks::isEnabled() == false )
+                return;
+            StringBuilder<constant::buffer::kMax64> key;
+            key.appendFormat( "%#.%#", pPrefix, index );
+            EditorAutomationMarks::record( key.c_str() );
+        }
+
+        static void drawErrorText( const string& text )
+        {
+            const EditorStyleScope textColor{
+                { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+            };
+            ImGui::TextWrapped( "%s", text.c_str() );
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`findPanel<…, false>`). 연 파일은 창을 닫아도 남는다.
+        [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "ability_catalog";
 
@@ -104,61 +144,16 @@ namespace sw::editor
         CatalogValidationState                 _validation;
     };
 
-    namespace
-    {
-        struct AbilityCatalogPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
-
-            // 감시 값은 닫힌 창의 문서도 읽는다(`findPanel<…, false>`). 연 파일은 창을 닫아도 남는다.
-            [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
-                return true;
-            }
-
-            static void recordIndexedMark( const utf8* pPrefix, int32 index )
-            {
-                if ( EditorAutomationMarks::isEnabled() == false )
-                    return;
-                StringBuilder<constant::buffer::kMax64> key;
-                key.appendFormat( "%#.%#", pPrefix, index );
-                EditorAutomationMarks::record( key.c_str() );
-            }
-
-            static void drawErrorText( const string& text )
-            {
-                const EditorStyleScope textColor{
-                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
-                };
-                ImGui::TextWrapped( "%s", text.c_str() );
-            }
-        };
-    } // namespace
-
     SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, 9305 );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
-                         &AbilityCatalogPanelInternal::readEntryCount, Simulation );
+                         &AbilityCatalogPanel::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
-                         &AbilityCatalogPanelInternal::readIssueCount, Simulation );
+                         &AbilityCatalogPanel::readIssueCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
                                    AbilityCatalogPanel, &AbilityCatalogPanel::getValidationState, Simulation );
 
     AbilityCatalogPanel::AbilityCatalogPanel()
-        : CatalogPanelBase( CatalogPanelDesc{ AbilityCatalogPanelInternal::kInitialSize, "abilityCatalog" } )
+        : CatalogPanelBase( CatalogPanelDesc{ kInitialSize, "abilityCatalog" } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _pathInput{}
         , _filter{}
@@ -177,12 +172,12 @@ namespace sw::editor
         if ( isDocumentLoadFailed() )
         {
             // 모델은 앞 파일의 것이다 — 이 경로의 항목처럼 보이지 않게 까닭만 보인다(저장도 기반이 막았다).
-            AbilityCatalogPanelInternal::drawErrorText( _status );
+            drawErrorText( _status );
             return;
         }
         if ( _model.getDocument().isParsed() == false )
         {
-            AbilityCatalogPanelInternal::drawErrorText( _model.getDocument().getError() );
+            drawErrorText( _model.getDocument().getError() );
             return;
         }
         if ( 0 <= _selectedEntry && _selectedEntry < static_cast<int32>( _model.getEntries().size() ) )
@@ -248,7 +243,6 @@ namespace sw::editor
         const bool bFileLoaded = hasFile() && isDocumentLoadFailed() == false;
         if ( bFileLoaded == false || _model.getDocument().isParsed() == false )
             return; // 항목이 없다 — 까닭은 오른쪽 편집이 보인다
-        using Internal                           = AbilityCatalogPanelInternal;
         const vector<AbilityCatalogEntry>& list  = _model.getEntries();
         uint32                             shown = 0;
         for ( const AbilityCatalogEntry& entry : list )
@@ -256,7 +250,7 @@ namespace sw::editor
             shown += _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const AbilityEntryKind kind : EnumRange<AbilityEntryKind>{} )
             {
@@ -281,7 +275,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
                             _selectedEntry = entryIndex;
                     }
-                    Internal::recordIndexedMark( "abilityCatalog.entry", entryIndex );
+                    recordIndexedMark( "abilityCatalog.entry", entryIndex );
                 }
             }
         }
@@ -409,7 +403,6 @@ namespace sw::editor
 
     void AbilityCatalogPanel::drawEntryDetail( int32 entry )
     {
-        using Internal                 = AbilityCatalogPanelInternal;
         const AbilityCatalogEntry item = _model.getEntries()[static_cast<size_t>( entry )]; // 편집이 목록을 바꾸므로 사본으로 그린다
         ImGui::TextUnformatted( item._id.c_str() );
         ImGui::SameLine();
@@ -417,7 +410,7 @@ namespace sw::editor
         for ( const AbilityCatalogIssue& issue : _model.getIssues() )
         {
             if ( issue._entry == entry )
-                Internal::drawErrorText( issue._message );
+                drawErrorText( issue._message );
         }
 
         ImGui::SeparatorText( SW_LOCKEY( "EdAbilityCatalog", "Uses" ) );
@@ -446,7 +439,7 @@ namespace sw::editor
             const string label{ labelBuilder.view() };
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 _selectedEntry = ref._from;
-            Internal::recordIndexedMark( "abilityCatalog.usedBy", reference );
+            recordIndexedMark( "abilityCatalog.usedBy", reference );
         }
 
         ImGui::Separator();

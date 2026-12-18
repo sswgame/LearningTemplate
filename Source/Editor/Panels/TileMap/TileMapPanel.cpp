@@ -42,6 +42,13 @@ namespace sw::editor
      */
     class TileMapPanel : public EditorDocumentPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /** @brief 플래그 층의 `0xRRGGBB` 색을 불투명 `0xAARRGGBB` 로 만드는 알파 바이트입니다. */
+        static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
+        /** @brief 칸 테두리를 그리는 가장 작은 칸 크기(화면 px)입니다. 이보다 작으면 테두리 1 px 가 칸을 거의 덮는다. */
+        static constexpr float32 kMinBorderCellSize = 6.0f;
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "tile_map";
@@ -114,17 +121,6 @@ namespace sw::editor
         int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
     };
 
-    namespace
-    {
-        struct TileMapPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 플래그 층의 `0xRRGGBB` 색을 불투명 `0xAARRGGBB` 로 만드는 알파 바이트입니다. */
-            static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
-            /** @brief 칸 테두리를 그리는 가장 작은 칸 크기(화면 px)입니다. 이보다 작으면 테두리 1 px 가 칸을 거의 덮는다. */
-            static constexpr float32 kMinBorderCellSize = 6.0f;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -138,7 +134,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", TileMapPanel, &TileMapPanel::getPaintTool, Simulation );
 
     TileMapPanel::TileMapPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, TileMapPanelInternal::kInitialSize }
+        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _document{}
         , _atlasThumbnail{}
         , _canvasView{}
@@ -278,7 +274,7 @@ namespace sw::editor
         const ImU32           emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
         const ImU32           dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
         const ImU32           borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
-        const bool            bDrawBorder = cell >= TileMapPanelInternal::kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
+        const bool            bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
         const TileMapXMLData& map         = _document.getMap();
         const PaintLayer      layer       = _document.getPaintLayer();
         const TileFlagLayer   flagLayer   = _document.getFlagLayer();
@@ -330,7 +326,7 @@ namespace sw::editor
                     {
                         const TileFlagLayerInfo& info = kArrTileFlagLayerInfo[static_cast<size_t>( flagLayer )];
                         const uint32             rgb  = map.getFlagLayer( flagLayer )[tileIndex] != 0 ? info._onColorRGB : info._offColorRGB;
-                        color                         = EditorColorUtil::toImU32( Color::fromArgb( TileMapPanelInternal::kOpaqueAlphaMask | rgb ) );
+                        color                         = EditorColorUtil::toImU32( Color::fromArgb( kOpaqueAlphaMask | rgb ) );
                         break;
                     }
                     case PaintLayer::Data:

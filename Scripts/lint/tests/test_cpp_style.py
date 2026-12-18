@@ -297,6 +297,18 @@ class FacilityBanTest(unittest.TestCase):
                           "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n}\n")
         self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
 
+    def test_wrapped_primitive_pairs_are_flagged(self) -> None:
+        # 장치가 감싼 원시 함수의 짝(쓰기 · 지우기 · 플랫폼 이름)도 읽기와 같이 짚는다(사용자 결정 2026-12-19).
+        code = strip_code("void f()\n{\n    (void)::setenv( a, b, 1 );\n    unsetenv( a );\n    SetEnvironmentVariableW( a, b );\n    FreeLibrary( h );\n"
+                          "    void* s = GetProcAddress( h, n );\n    QueryPerformanceFrequency( &f );\n    const float64 c = std::cos( x );\n    const float64 t = ::atan2( y, x );\n"
+                          "    pid_t p = fork();\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+
+    def test_engine_facility_calls_and_member_names_pass(self) -> None:
+        code = strip_code("void f()\n{\n    (void)Process::trySetEnvironment( a, b );\n    const float32 s = MathUtil::sin( x );\n    pool.free( p );\n"
+                          "    allocator->free( p );\n    const float64 a = MathUtil::atan2( y, x );\n    library.findSymbol( n );\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
     def test_never_list_member_calls_and_engine_macros_pass(self) -> None:
         code = strip_code("void f()\n{\n    // printf( \"x\" ) 는 쓰지 않는다\n    static_assert( kOk );\n    SW_ASSERT( p );\n    (void)std::snprintf( buf, 4, \"x\" );\n"
                           "    random.rand();\n    library.dlopen( x );\n    sw_placement_new( pSlot ) Foo();\n    void* operator new( size_t size );\n    const char* t = \"new Foo\";\n}\n")
@@ -328,19 +340,28 @@ class FacilityBanTest(unittest.TestCase):
         # 첫 글자로 거른 BANNED_CALL 이 거르기 전 꼴과 같은 자리 · 갈래를 내는가. 겹칠 만한 이름(std:: 뒤 C 함수, 멤버 호출, 붙은 낱말)을 섞는다.
         plain = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                            r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
-                           r"|(?P<async>async\b)|(?P<optional>optional\b)"
+                           r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
                            r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
-                           r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()"
-                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
-                           r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
-                           r"|(?P<new>new\s+(?!\()[A-Za-z_:]))")
+                           r"|(?<![\w.>])(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
+                           r"|(?<![\w.>])(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?<![\w.>])(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
+                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                           r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
+                           r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
+                           r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
+                           r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
+                           r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
+                           r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\()")
         code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
                 " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f );"
                 " LoadLibraryW( n ); dlsym( h ); calloc( 1, 2 ); new Foo; new ( p ) Foo; renew Foo; assert( x ); secure_getenv( \"B\" ); atoll( s );"
-                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::async( f ); std::scoped_lock l; mystd::list<int> q;")
+                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::async( f ); std::scoped_lock l; mystd::list<int> q;"
+                " ::setenv( a, b, 1 ); unsetenv( a ); _wputenv_s( a, b ); SetEnvironmentVariableW( a, b ); GetEnvironmentVariableW( a, b, 0 ); _wgetenv( a );"
+                " dlclose( h ); FreeLibrary( h ); GetProcAddress( h, n ); _aligned_free( p ); CreateProcessW( a ); fork(); execv( p, a ); _popen( c );"
+                " QueryPerformanceCounter( &c ); clock_gettime( 0, &t ); timeGetTime(); std::sin( x ); ::atan2( y, x ); cosf( x ); MathUtil::sin( x );"
+                " pool.free( p ); env.setenv( a ); v.sin( x ); a[0]::cos( x ); std::strtoul( s, e, 10 ); strtod( s, e ); wcstoll( s, e, 0 ); mystrtol( s );")
         list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
         self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
-        self.assertGreater(len(list_expected), 20)
+        self.assertGreater(len(list_expected), 40)
 
 
 CATALOG = "#pragma once\n#include \"Core/Entry.h\"\nnamespace sw\n{\nclass ModuleCatalog\n{\npublic:\n    int32 getCount() const;\n};\n} // namespace sw\n"

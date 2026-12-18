@@ -73,6 +73,29 @@ namespace sw
              Tooltip = "Client side of a creature town: spawns the objects and creatures of the Creature Town Game Mode on the same object and sends the talk input to it" )
     class CreatureTownViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kHalfCell = 0.5f;
+
+        static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& listView, const hashed_string& object )
+        {
+            for ( const CreatureTownObjectView& view : listView )
+            {
+                if ( view._object.key() == object )
+                    return &view;
+            }
+            return nullptr;
+        }
+
+        static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& listView, const hashed_string& species )
+        {
+            for ( const CreatureTownCreatureView& view : listView )
+            {
+                if ( view._species.key() == species )
+                    return &view;
+            }
+            return nullptr;
+        }
+
     public:
         REFLECT_BODY();
 
@@ -133,35 +156,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 7;
     };
 
-    namespace
-    {
-
-        struct CreatureTownViewComponentInternal
-        {
-            static constexpr float32 kHalfCell = 0.5f;
-
-            static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& listView, const hashed_string& object )
-            {
-                for ( const CreatureTownObjectView& view : listView )
-                {
-                    if ( view._object.key() == object )
-                        return &view;
-                }
-                return nullptr;
-            }
-
-            static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& listView, const hashed_string& species )
-            {
-                for ( const CreatureTownCreatureView& view : listView )
-                {
-                    if ( view._species.key() == species )
-                        return &view;
-                }
-                return nullptr;
-            }
-        };
-    } // namespace
-
     CreatureTownViewComponent::CreatureTownViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CreatureTownViewComponent::updateView, &CreatureTownViewComponent::submitInput>() )
         , _objectViews{}
@@ -217,7 +211,7 @@ namespace sw
         {
             for ( const HabitatCell& cell : habitat._listCell )
             {
-                if ( cell._object.empty() || CreatureTownViewComponentInternal::findView( _listObjectView, cell._object ) != nullptr )
+                if ( cell._object.empty() || findView( _listObjectView, cell._object ) != nullptr )
                     continue;
                 SW_LOG_ERROR_ID( "CreatureTown.ObjectViewMissing", "Creature town view: object '%#' of habitat '%#' has no row in Object Views - the town is not shown", cell._object.c_str(), habitat._id.c_str() );
                 bValid = false;
@@ -225,7 +219,7 @@ namespace sw
         }
         for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
         {
-            if ( CreatureTownViewComponentInternal::findView( _listCreatureView, species._id ) != nullptr )
+            if ( findView( _listCreatureView, species._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "CreatureTown.CreatureViewMissing", "Creature town view: species '%#' has no row in Creature Views - the town is not shown", species._id.c_str() );
             bValid = false;
@@ -257,7 +251,7 @@ namespace sw
         };
         _objectViews.flush( destroy, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
         {
-            const CreatureTownObjectView* const pRow = CreatureTownViewComponentInternal::findView( _listObjectView, object );
+            const CreatureTownObjectView* const pRow = findView( _listObjectView, object );
             if ( pRow == nullptr )
             {
                 // 서식지 키에 없는 오브젝트(집 · 능력이 만든 것)가 놓였다 — 카탈로그 검사가 보지 못하는 줄이다.
@@ -267,12 +261,12 @@ namespace sw
             const int32 tile    = static_cast<int32>( tileIndex );
             const int32 tileRow = tile / town.getWidth();
             return spawnView( manager, pRow->_prefab,
-                              float2{ static_cast<float32>( tile % town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell,
-                                      static_cast<float32>( tileRow ) + CreatureTownViewComponentInternal::kHalfCell } );
+                              float2{ static_cast<float32>( tile % town.getWidth() ) + kHalfCell,
+                                      static_cast<float32>( tileRow ) + kHalfCell } );
         } );
         _creatureViews.flush( destroy, [this, &manager, &town]( size_t, const CreatureView& view )
         {
-            const CreatureTownCreatureView* const pRow = CreatureTownViewComponentInternal::findView( _listCreatureView, view._speciesID ); // 검사했다 — 있다
+            const CreatureTownCreatureView* const pRow = findView( _listCreatureView, view._speciesID ); // 검사했다 — 있다
             return pRow != nullptr ? spawnView( manager, pRow->_prefab, computeCreatureCenter( town, town.findHabitat( view._habitat ) ) ) : GameObjectHandle{};
         } );
     }
@@ -280,13 +274,13 @@ namespace sw
     float2 CreatureTownViewComponent::computeCreatureCenter( const CreatureTown& town, const HabitatInstance* pHabitat )
     {
         if ( pHabitat == nullptr || pHabitat->_listTile.empty() )
-            return float2{ CreatureTownViewComponentInternal::kHalfCell, CreatureTownViewComponentInternal::kHalfCell };
+            return float2{ kHalfCell, kHalfCell };
         float2 center{ 0.0f, 0.0f };
         for ( const int32 tile : pHabitat->_listTile )
         {
             const int32 tileRow = tile / town.getWidth();
-            center._x += static_cast<float32>( tile % town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell;
-            center._y += static_cast<float32>( tileRow ) + CreatureTownViewComponentInternal::kHalfCell;
+            center._x += static_cast<float32>( tile % town.getWidth() ) + kHalfCell;
+            center._y += static_cast<float32>( tileRow ) + kHalfCell;
         }
         const float32 count = static_cast<float32>( pHabitat->_listTile.size() );
         return float2{ center._x / count, center._y / count };

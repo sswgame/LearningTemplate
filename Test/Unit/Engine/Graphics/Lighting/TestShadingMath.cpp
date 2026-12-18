@@ -26,7 +26,7 @@ namespace
             for ( int32 step = 0; step < kThetaSteps; ++step )
             {
                 const float64 theta = ( step + 0.5 ) / kThetaSteps * MathUtil::kHalfPi;
-                sum += pfnValue( static_cast<float32>( std::cos( theta ) ) ) * std::sin( theta ) * ( MathUtil::kHalfPi / kThetaSteps );
+                sum += pfnValue( static_cast<float32>( MathUtil::cos( theta ) ) ) * MathUtil::sin( theta ) * ( MathUtil::kHalfPi / kThetaSteps );
             }
             return sum * 2.0 * MathUtil::kPi;
         }
@@ -39,7 +39,7 @@ namespace
             for ( int32 step = 0; step < kThetaSteps * 2; ++step )
             {
                 const float64 theta = ( step + 0.5 ) / ( kThetaSteps * 2 ) * MathUtil::kPi;
-                sum += pfnValue( static_cast<float32>( std::cos( theta ) ) ) * std::sin( theta ) * ( MathUtil::kPi / ( kThetaSteps * 2 ) );
+                sum += pfnValue( static_cast<float32>( MathUtil::cos( theta ) ) ) * MathUtil::sin( theta ) * ( MathUtil::kPi / ( kThetaSteps * 2 ) );
             }
             return sum * 2.0 * MathUtil::kPi;
         }
@@ -76,15 +76,15 @@ namespace
                     for ( int32 phiStep = 0; phiStep < kLightSteps; ++phiStep )
                     {
                         const float64 phi           = ( phiStep + 0.5 ) / kLightSteps * 2.0 * MathUtil::kPi;
-                        const float64 lightX        = std::sin( theta ) * std::cos( phi );
-                        const float64 lightY        = std::sin( theta ) * std::sin( phi );
-                        const float64 lightZ        = std::cos( theta );
+                        const float64 lightX        = MathUtil::sin( theta ) * MathUtil::cos( phi );
+                        const float64 lightY        = MathUtil::sin( theta ) * MathUtil::sin( phi );
+                        const float64 lightZ        = MathUtil::cos( theta );
                         const float64 halfX         = viewX + lightX;
                         const float64 halfZ         = normalDotView + lightZ;
                         const float64 normalDotHalf = halfZ / std::sqrt( halfX * halfX + lightY * lightY + halfZ * halfZ );
                         const float64 distribution  = ShadingMath::computeDistributionGGXTimesPi( static_cast<float32>( normalDotHalf ), alpha ) / MathUtil::kPi;
                         const float64 visibility    = ShadingMath::computeVisibilitySmithGGX( static_cast<float32>( lightZ ), static_cast<float32>( normalDotView ), alpha );
-                        albedo += distribution * visibility * lightZ * std::sin( theta ) * ( MathUtil::kHalfPi / kLightSteps ) * ( 2.0 * MathUtil::kPi / kLightSteps );
+                        albedo += distribution * visibility * lightZ * MathUtil::sin( theta ) * ( MathUtil::kHalfPi / kLightSteps ) * ( 2.0 * MathUtil::kPi / kLightSteps );
                     }
                 }
                 average += 2.0 * albedo * normalDotView / kViewSteps;
@@ -178,19 +178,19 @@ namespace
         [[nodiscard]] static float64 integrateOverlap( float64 radius1, float64 radius2, float64 distance )
         {
             constexpr int32 kSteps = 400;
-            const float64   axisX  = std::sin( distance );
-            const float64   axisZ  = std::cos( distance );
+            const float64   axisX  = MathUtil::sin( distance );
+            const float64   axisZ  = MathUtil::cos( distance );
             float64         sum    = 0.0;
             for ( int32 thetaStep = 0; thetaStep < kSteps; ++thetaStep )
             {
                 const float64 theta = ( thetaStep + 0.5 ) / kSteps * MathUtil::kPi;
-                if ( std::cos( theta ) < std::cos( radius1 ) )
+                if ( MathUtil::cos( theta ) < MathUtil::cos( radius1 ) )
                     continue;
                 for ( int32 phiStep = 0; phiStep < kSteps; ++phiStep )
                 {
                     const float64 phi = ( phiStep + 0.5 ) / kSteps * 2.0 * MathUtil::kPi;
-                    if ( std::sin( theta ) * std::cos( phi ) * axisX + std::cos( theta ) * axisZ >= std::cos( radius2 ) )
-                        sum += std::sin( theta );
+                    if ( MathUtil::sin( theta ) * MathUtil::cos( phi ) * axisX + MathUtil::cos( theta ) * axisZ >= MathUtil::cos( radius2 ) )
+                        sum += MathUtil::sin( theta );
                 }
             }
             return sum * ( MathUtil::kPi / kSteps ) * ( 2.0 * MathUtil::kPi / kSteps ) / ( 2.0 * MathUtil::kPi );
@@ -201,8 +201,8 @@ namespace
 /** @brief [ShadingMathTest] 구면 캡 겹침(Oat · Sander 2007 근사) — 포함이면 작은 캡, 떨어지면 0, 그 사이는 격자 적분과 0.03 안이다 */
 SW_TEST_CASE( ShadingMathTest, SphericalCapOverlapMatchesIntegral )
 {
-    SW_EXPECT_NEAR( 1.0 - std::cos( 0.3 ), ShadingMath::computeSphericalCapOverlap( std::cos( 1.2f ), std::cos( 0.3f ), std::cos( 0.5f ) ), 1e-5 );
-    SW_EXPECT_NEAR( 0.0, ShadingMath::computeSphericalCapOverlap( std::cos( 0.4f ), std::cos( 0.3f ), std::cos( 1.0f ) ), 1e-6 );
+    SW_EXPECT_NEAR( 1.0 - MathUtil::cos( 0.3 ), ShadingMath::computeSphericalCapOverlap( MathUtil::cos( 1.2f ), MathUtil::cos( 0.3f ), MathUtil::cos( 0.5f ) ), 1e-5 );
+    SW_EXPECT_NEAR( 0.0, ShadingMath::computeSphericalCapOverlap( MathUtil::cos( 0.4f ), MathUtil::cos( 0.3f ), MathUtil::cos( 1.0f ) ), 1e-6 );
     const float32 arrCase[][3] = {
         {      1.0f, 0.5f, 0.8f},
         {1.5707963f, 0.6f, 1.2f},
@@ -212,7 +212,7 @@ SW_TEST_CASE( ShadingMathTest, SphericalCapOverlapMatchesIntegral )
     for ( const auto& testCase : arrCase )
     {
         const float64 integral = SphericalCapTestUtil::integrateOverlap( testCase[0], testCase[1], testCase[2] );
-        SW_EXPECT_NEAR( integral, ShadingMath::computeSphericalCapOverlap( std::cos( testCase[0] ), std::cos( testCase[1] ), std::cos( testCase[2] ) ), 0.03 );
+        SW_EXPECT_NEAR( integral, ShadingMath::computeSphericalCapOverlap( MathUtil::cos( testCase[0] ), MathUtil::cos( testCase[1] ), MathUtil::cos( testCase[2] ) ), 0.03 );
     }
 }
 
@@ -232,9 +232,9 @@ SW_TEST_CASE( ShadingMathTest, BentNormalSpecularOcclusionFollowsConeOverlap )
     }
     // AO 0.6 이면 가시 원뿔 반각 ≈ 50.8°. 반사가 그 축 위면 매끈한 엽은 다 보이고, 축에서 70° 벗어나면 다 가려진다.
     SW_EXPECT_NEAR( 1.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.05f, 1.0f, 1.0f ), 1e-5 );
-    SW_EXPECT_NEAR( 0.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.05f, std::cos( 1.22f ), 1.0f ), 1e-5 );
+    SW_EXPECT_NEAR( 0.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.05f, MathUtil::cos( 1.22f ), 1.0f ), 1e-5 );
     const float32 onAxis  = ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.5f, 1.0f, 1.0f );
-    const float32 offAxis = ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.5f, std::cos( 0.8f ), 1.0f );
+    const float32 offAxis = ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.5f, MathUtil::cos( 0.8f ), 1.0f );
     SW_EXPECT_TRUE( offAxis < onAxis );
     SW_EXPECT_TRUE( offAxis > 0.0f );
     // 원뿔이 통째로 지평선 아래인 반사(비등방이 굽힌 방향)는 가릴 몫이 없다.

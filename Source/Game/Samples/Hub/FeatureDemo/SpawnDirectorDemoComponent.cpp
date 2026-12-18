@@ -33,6 +33,9 @@ namespace sw
     REFLECT( Category = "FeatureDemo", DisplayName = "Spawn Director Demo", Tooltip = "Spawns a prefab for every entry the budgeted spawn director releases" )
     class SpawnDirectorDemoComponent : public GameModeComponent
     {
+    private:
+        static constexpr FormatDesc kStateFormat{ "FDSP" };
+
     public:
         REFLECT_BODY();
 
@@ -81,14 +84,6 @@ namespace sw
         PROPERTY( Transient )
         vector<SpawnedView> _listView;
     };
-
-    namespace
-    {
-        struct SpawnDirectorDemoComponentInternal
-        {
-            static constexpr FormatDesc kStateFormat{ "FDSP" };
-        };
-    } // namespace
 
     SpawnDirectorDemoComponent::SpawnDirectorDemoComponent()
         : _pTable{}
@@ -165,7 +160,7 @@ namespace sw
 
     void SpawnDirectorDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( SpawnDirectorDemoComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         (void)io.valueInitialized( _director, [this]( SpawnDirector& director )
         {
             director.initialize( _pTable.get(), _seed );

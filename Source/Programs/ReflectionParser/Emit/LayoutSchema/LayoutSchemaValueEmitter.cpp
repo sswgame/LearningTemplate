@@ -34,81 +34,75 @@ namespace sw
         static string makeFloatBound( const LayoutSchemaBound& bound, bool bFloat32 );
 
     private:
-        static string makeFieldBound( const LayoutSchemaBound& bound );
-    };
-
-    namespace
-    {
-        struct LayoutSchemaBoundResolverInternal
+        enum class FindResult : uint8
         {
-            enum class FindResult : uint8
-            {
-                Found,
-                NotFound,
-                Error,
-            };
-
-            /**
-             * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
-             * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
-             * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
-             */
-            static FindResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
-                                             LayoutSchemaBound& outBound )
-            {
-                for ( size_t frameIndex = state._listScope.size(); frameIndex > 0; --frameIndex )
-                {
-                    const LayoutSchemaScopeFrame&     frame        = state._listScope[frameIndex - 1];
-                    const vector<ParsedPropertyInfo>& listProperty = frame._pType->_listProperty;
-                    for ( size_t index = 0; index < listProperty.size(); ++index )
-                    {
-                        const ParsedPropertyInfo& candidate = listProperty[index];
-                        if ( candidate._memberName != name )
-                            continue;
-                        if ( index >= frame._limit )
-                        {
-                            fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormatTruncated( "range field '%#' must be declared before this field - the reader needs its value first", name );
-                            state.reportError( prop, message.view() );
-                            return FindResult::Error;
-                        }
-                        const LayoutValueKind kind      = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
-                        const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
-                        const bool            bNumeric  = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
-                        const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
-                        // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
-                        if ( bDuration != bDurationSite )
-                        {
-                            fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormatTruncated( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
-                                                           name );
-                            state.reportError( prop, message.view() );
-                            return FindResult::Error;
-                        }
-                        if ( ( bNumeric && bStored ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormatTruncated( "range field '%#' must be a non-transient integer or floating-point field", name );
-                            state.reportError( prop, message.view() );
-                            return FindResult::Error;
-                        }
-                        if ( bIntegerSite && kind != LayoutValueKind::Integer )
-                        {
-                            fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormatTruncated( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
-                            state.reportError( prop, message.view() );
-                            return FindResult::Error;
-                        }
-                        outBound._ownerFqn   = frame._pType->_fullyQualifiedName;
-                        outBound._fieldName  = name;
-                        outBound._scopeDepth = static_cast<uint32>( frameIndex - 1 );
-                        return FindResult::Found;
-                    }
-                }
-                return FindResult::NotFound;
-            }
+            Found,
+            NotFound,
+            Error,
         };
-    } // namespace
+
+        static string makeFieldBound( const LayoutSchemaBound& bound );
+
+        /**
+         * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
+         * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
+         * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
+         */
+        static FindResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
+                                         LayoutSchemaBound& outBound )
+        {
+            for ( size_t frameIndex = state._listScope.size(); frameIndex > 0; --frameIndex )
+            {
+                const LayoutSchemaScopeFrame&     frame        = state._listScope[frameIndex - 1];
+                const vector<ParsedPropertyInfo>& listProperty = frame._pType->_listProperty;
+                for ( size_t index = 0; index < listProperty.size(); ++index )
+                {
+                    const ParsedPropertyInfo& candidate = listProperty[index];
+                    if ( candidate._memberName != name )
+                        continue;
+                    if ( index >= frame._limit )
+                    {
+                        fixed_string<constant::buffer::kMax512> message;
+                        message.assignFormatTruncated( "range field '%#' must be declared before this field - the reader needs its value first", name );
+                        state.reportError( prop, message.view() );
+                        return FindResult::Error;
+                    }
+                    const LayoutValueKind kind      = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
+                    const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
+                    const bool            bNumeric  = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
+                    const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                    // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
+                    if ( bDuration != bDurationSite )
+                    {
+                        fixed_string<constant::buffer::kMax512> message;
+                        message.assignFormatTruncated( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
+                                                       name );
+                        state.reportError( prop, message.view() );
+                        return FindResult::Error;
+                    }
+                    if ( ( bNumeric && bStored ) == false )
+                    {
+                        fixed_string<constant::buffer::kMax512> message;
+                        message.assignFormatTruncated( "range field '%#' must be a non-transient integer or floating-point field", name );
+                        state.reportError( prop, message.view() );
+                        return FindResult::Error;
+                    }
+                    if ( bIntegerSite && kind != LayoutValueKind::Integer )
+                    {
+                        fixed_string<constant::buffer::kMax512> message;
+                        message.assignFormatTruncated( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
+                        state.reportError( prop, message.view() );
+                        return FindResult::Error;
+                    }
+                    outBound._ownerFqn   = frame._pType->_fullyQualifiedName;
+                    outBound._fieldName  = name;
+                    outBound._scopeDepth = static_cast<uint32>( frameIndex - 1 );
+                    return FindResult::Found;
+                }
+            }
+            return FindResult::NotFound;
+        }
+    };
 
     bool LayoutSchemaBoundResolver::resolveBounds( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& text, const bool bInteger, const bool bDuration,
                                                    vector<LayoutSchemaBound>& outListBound )
@@ -156,12 +150,12 @@ namespace sw
                 continue;
             }
 
-            const bool                                          bNegative = term._bNegate == SW_TRUE;
-            const string                                        name( term._name );
-            const LayoutSchemaBoundResolverInternal::FindResult result = LayoutSchemaBoundResolverInternal::findRangeName( state, prop, name, bInteger, bDuration, bound );
-            if ( result == LayoutSchemaBoundResolverInternal::FindResult::Error )
+            const bool       bNegative = term._bNegate == SW_TRUE;
+            const string     name( term._name );
+            const FindResult result = findRangeName( state, prop, name, bInteger, bDuration, bound );
+            if ( result == FindResult::Error )
                 return false;
-            if ( result == LayoutSchemaBoundResolverInternal::FindResult::NotFound )
+            if ( result == FindResult::NotFound )
             {
                 if ( state._listScope.size() > 1 )
                 {

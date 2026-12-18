@@ -46,6 +46,56 @@ namespace sw::editor
      */
     class RetargetPanel final : public EditorPreviewPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
+        static constexpr float32 kLabelColumns = 21.0f;
+        /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */
+        static constexpr EditorPx kPreviewHeight{ 300.0f };
+        /** @brief 리타깃 포즈 돌림을 끄는 속도(도 / 픽셀)입니다. */
+        static constexpr float32 kPoseDragSpeed = 0.5f;
+        /** @brief 리타깃 포즈 돌림의 범위(도)입니다. */
+        static constexpr float32 kPoseDegreeLimit = 180.0f;
+        /** @brief 본 목록 칸의 안내입니다. */
+        static constexpr const utf8* kBoneListHint = "root to end: a, b, c";
+
+        /**
+         * @brief 접을 수 있는 구역 머리글입니다(처음에는 열려 있다). 열렸으면 true 입니다. @p pLabel 은 지금 언어의 제목, @p pStableID 는 영어 이름(창 안 ID · 테스트 표지)이다.
+         * @details 머리글마다 표식 `retarget.section.<제목>` 을 남긴다 — 구역이 쌓여 창 아래 위젯이 보이는 영역 밖으로 밀리면 시나리오가 위 구역을 눌러 접고 닿게 한다.
+         */
+        [[nodiscard]] static bool drawSection( const utf8* pLabel, const utf8* pStableID )
+        {
+            const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
+            const bool                bOpen      = openHeader.isOpen();
+            if ( EditorAutomationMarks::isEnabled() )
+                EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
+            return bOpen;
+        }
+
+        /** @brief 리타깃 포즈 돌림 크기의 합(도)을 반올림합니다. */
+        [[nodiscard]] static uint32 sumPoseTurnDegrees( const vector<RetargetPoseBone>& listPose )
+        {
+            float32 sum = 0.0f;
+            for ( const RetargetPoseBone& poseBone : listPose )
+            {
+                const float3 degrees = poseBone._rotation.degrees();
+                sum += MathUtil::abs( degrees._x ) + MathUtil::abs( degrees._y ) + MathUtil::abs( degrees._z );
+            }
+            return MathUtil::roundToInt<uint32>( sum );
+        }
+
+        /** @brief 본마다 부모까지 선을 긋습니다(위치는 스켈레톤 순서). */
+        static void drawBones( EditorProjectedLineRenderer& renderer, const Skeleton& skeleton, const vector<float3>& listPosition, const float4& color )
+        {
+            const vector<int32>& listParent = skeleton.getParentIndices();
+            for ( size_t boneIndex = 0; boneIndex < listPosition.size() && boneIndex < listParent.size(); ++boneIndex )
+            {
+                const int32 parent = listParent[boneIndex];
+                if ( parent >= 0 && static_cast<size_t>( parent ) < listPosition.size() )
+                    renderer.drawLine( listPosition[static_cast<size_t>( parent )], listPosition[boneIndex], color );
+            }
+        }
+
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "charactereditor.retarget";
@@ -125,60 +175,6 @@ namespace sw::editor
         Published                 _published; ///< 감시 값이 읽는 게시 값
     };
 
-    namespace
-    {
-        struct RetargetPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
-            static constexpr float32 kLabelColumns = 21.0f;
-            /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */
-            static constexpr EditorPx kPreviewHeight{ 300.0f };
-            /** @brief 리타깃 포즈 돌림을 끄는 속도(도 / 픽셀)입니다. */
-            static constexpr float32 kPoseDragSpeed = 0.5f;
-            /** @brief 리타깃 포즈 돌림의 범위(도)입니다. */
-            static constexpr float32 kPoseDegreeLimit = 180.0f;
-            /** @brief 본 목록 칸의 안내입니다. */
-            static constexpr const utf8* kBoneListHint = "root to end: a, b, c";
-
-            /**
-             * @brief 접을 수 있는 구역 머리글입니다(처음에는 열려 있다). 열렸으면 true 입니다. @p pLabel 은 지금 언어의 제목, @p pStableID 는 영어 이름(창 안 ID · 테스트 표지)이다.
-             * @details 머리글마다 표식 `retarget.section.<제목>` 을 남긴다 — 구역이 쌓여 창 아래 위젯이 보이는 영역 밖으로 밀리면 시나리오가 위 구역을 눌러 접고 닿게 한다.
-             */
-            [[nodiscard]] static bool drawSection( const utf8* pLabel, const utf8* pStableID )
-            {
-                const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
-                const bool                bOpen      = openHeader.isOpen();
-                if ( EditorAutomationMarks::isEnabled() )
-                    EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
-                return bOpen;
-            }
-
-            /** @brief 리타깃 포즈 돌림 크기의 합(도)을 반올림합니다. */
-            [[nodiscard]] static uint32 sumPoseTurnDegrees( const vector<RetargetPoseBone>& listPose )
-            {
-                float32 sum = 0.0f;
-                for ( const RetargetPoseBone& poseBone : listPose )
-                {
-                    const float3 degrees = poseBone._rotation.degrees();
-                    sum += MathUtil::abs( degrees._x ) + MathUtil::abs( degrees._y ) + MathUtil::abs( degrees._z );
-                }
-                return MathUtil::roundToInt<uint32>( sum );
-            }
-
-            /** @brief 본마다 부모까지 선을 긋습니다(위치는 스켈레톤 순서). */
-            static void drawBones( EditorProjectedLineRenderer& renderer, const Skeleton& skeleton, const vector<float3>& listPosition, const float4& color )
-            {
-                const vector<int32>& listParent = skeleton.getParentIndices();
-                for ( size_t boneIndex = 0; boneIndex < listPosition.size() && boneIndex < listParent.size(); ++boneIndex )
-                {
-                    const int32 parent = listParent[boneIndex];
-                    if ( parent >= 0 && static_cast<size_t>( parent ) < listPosition.size() )
-                        renderer.drawLine( listPosition[static_cast<size_t>( parent )], listPosition[boneIndex], color );
-                }
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -195,7 +191,7 @@ namespace sw::editor
                                          RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_poseTurnDegrees, Simulation );
 
     RetargetPanel::RetargetPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, RetargetPanelInternal::kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _model{}
         , _inspection{}
         , _preview{}
@@ -226,7 +222,7 @@ namespace sw::editor
         drawDocumentOpenBar( "retarget" );
         _published._targetPoseCount     = static_cast<uint32>( _model.getProfile().getTargetPose().size() );
         _published._chainCount          = static_cast<uint32>( _model.getProfile().getChains().size() );
-        _published._poseTurnDegrees     = RetargetPanelInternal::sumPoseTurnDegrees( _model.getProfile().getTargetPose() );
+        _published._poseTurnDegrees     = sumPoseTurnDegrees( _model.getProfile().getTargetPose() );
         _published._previewSegmentCount = 0; // 미리보기를 접거나 스켈레톤을 지운 프레임에 앞 값이 남지 않게 그릴 때만 채운다
         if ( getLoadedAssetPath().empty() )
         {
@@ -234,22 +230,21 @@ namespace sw::editor
             return;
         }
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
-        using Internal = RetargetPanelInternal;
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "Skeletons" ), "Skeletons" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Skeletons" ), "Skeletons" ) )
             drawSkeletonRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "Preview" ), "Preview" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Preview" ), "Preview" ) )
             drawPreviewSection();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "RootAndPelvis" ), "Root and pelvis" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "RootAndPelvis" ), "Root and pelvis" ) )
             drawRootAndPelvisRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "Options" ), "Options" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Options" ), "Options" ) )
             drawOptionRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "Chains" ), "Chains" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Chains" ), "Chains" ) )
             drawChainRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "RetargetPose" ), "Retarget pose" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "RetargetPose" ), "Retarget pose" ) )
             drawTargetPoseRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "BoneMap" ), "Bone map" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "BoneMap" ), "Bone map" ) )
             drawBonePairRows();
-        if ( Internal::drawSection( SW_LOCKEY( "EdPluginWidget", "Check" ), "Check" ) )
+        if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Check" ), "Check" ) )
             drawInspection();
         EditorWidgets::drawPanelStatus( _status.c_str() );
     }
@@ -358,7 +353,7 @@ namespace sw::editor
 
     void RetargetPanel::drawSkeletonRows()
     {
-        const float32 fieldWidth = -EditorChrome::measureColumns( RetargetPanelInternal::kLabelColumns );
+        const float32 fieldWidth = -EditorChrome::measureColumns( kLabelColumns );
         EditorWidth::measured( fieldWidth ).applyToNextItem();
         const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton, "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
         EditorWidth::measured( fieldWidth ).applyToNextItem();
@@ -392,14 +387,13 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "target reference" );
         const float2 available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
-        drawPreviewViewport( float2{ available._x, RetargetPanelInternal::kPreviewHeight.toScreen() }, false );
+        drawPreviewViewport( float2{ available._x, kPreviewHeight.toScreen() }, false );
         EditorAutomationMarks::record( "retarget.preview" );
         drawSkeletonLines();
     }
 
     void RetargetPanel::drawSkeletonLines()
     {
-        using Internal                        = RetargetPanelInternal;
         const EditorPreviewViewport& viewport = getPreviewViewport();
         const float2                 position = viewport.getImagePosition();
         const float2                 size     = viewport.getImageSize();
@@ -410,13 +404,13 @@ namespace sw::editor
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
         EditorProjectedLineRenderer renderer{ ImGui::GetWindowDrawList(), viewProjection, position, size };
         if ( _preview.isSourceReady() )
-            Internal::drawBones( renderer, _preview.getSourceSkeleton(), _preview.getSourcePositions(), SW_THEME_COLOR( "Viewport", "BoneSource" ).toFloat4() );
+            drawBones( renderer, _preview.getSourceSkeleton(), _preview.getSourcePositions(), SW_THEME_COLOR( "Viewport", "BoneSource" ).toFloat4() );
         if ( _preview.isTargetReady() )
         {
             // 리타깃 포즈가 있을 때만 레퍼런스를 따로 긋는다 — 없으면 둘이 같아 선이 겹친다.
             if ( _model.getProfile().getTargetPose().empty() == false )
-                Internal::drawBones( renderer, _preview.getTargetSkeleton(), _preview.getTargetReferencePositions(), SW_THEME_COLOR( "Viewport", "BoneReference" ).toFloat4() );
-            Internal::drawBones( renderer, _preview.getTargetSkeleton(), _preview.getTargetPosePositions(), SW_THEME_COLOR( "Viewport", "BonePose" ).toFloat4() );
+                drawBones( renderer, _preview.getTargetSkeleton(), _preview.getTargetReferencePositions(), SW_THEME_COLOR( "Viewport", "BoneReference" ).toFloat4() );
+            drawBones( renderer, _preview.getTargetSkeleton(), _preview.getTargetPosePositions(), SW_THEME_COLOR( "Viewport", "BonePose" ).toFloat4() );
         }
         _published._previewSegmentCount = renderer.getDrawnSegmentCount();
     }
@@ -475,7 +469,7 @@ namespace sw::editor
     {
         (void)EditorWidgets::drawTextField( pID, inoutText, EditorWidth::fill() );
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
-        EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
+        EditorWidgets::drawTooltip( kBoneListHint );
         if ( bCommitted == false )
             return false;
         vector<hashed_string> listBone = RetargetProfileEdit::parseNames( inoutText );
@@ -544,10 +538,10 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, EditorWidth::fill() );
-        EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
+        EditorWidgets::drawTooltip( kBoneListHint );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, EditorWidth::fill() );
-        EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
+        EditorWidgets::drawTooltip( kBoneListHint );
         RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
         const bool bNewChainValid = RetargetProfileEdit::makeChain( listChain, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
@@ -571,7 +565,6 @@ namespace sw::editor
 
     void RetargetPanel::drawTargetPoseRows()
     {
-        using Internal                            = RetargetPanelInternal;
         vector<RetargetPoseBone> listPose         = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
         uint32                   removeIndex      = constant::invalid_index::kUint32;
         bool                     bChanged         = false;
@@ -588,7 +581,7 @@ namespace sw::editor
             const float3 degrees      = poseBone._rotation.degrees();
             float32      arrDegree[3] = { degrees._x, degrees._y, degrees._z };
             EditorWidth::measured( fieldWidth ).applyToNextItem();
-            if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, Internal::kPoseDragSpeed, -Internal::kPoseDegreeLimit, Internal::kPoseDegreeLimit, "%.1f" ) )
+            if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, kPoseDragSpeed, -kPoseDegreeLimit, kPoseDegreeLimit, "%.1f" ) )
             {
                 poseBone._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );
                 bDragged           = true; // 끄는 동안 미리보기가 바로 바뀐다 — 되돌리기 단계는 놓을 때 한 번

@@ -51,6 +51,13 @@ namespace sw::editor
      */
     class AudioGraphPanel final : public EditorGraphDocumentPanelBase
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
+        static constexpr string_view kClipboardKind = "AudioGraph";
+        /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
+        static constexpr uint32 kSignalPinType = 0;
+
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "audiograph";
@@ -94,17 +101,6 @@ namespace sw::editor
         EditorGraphRemoval  _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
     };
 
-    namespace
-    {
-        struct AudioGraphPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
-            static constexpr string_view kClipboardKind = "AudioGraph";
-            /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
-            static constexpr uint32 kSignalPinType = 0;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -113,7 +109,7 @@ namespace sw::editor
 
     AudioGraphPanel::AudioGraphPanel()
         : EditorGraphDocumentPanelBase( EditorAssetType{ AudioClipData::kAssetType }, "Move Audio Graph Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,
-                                        AudioGraphPanelInternal::kInitialSize )
+                                        kInitialSize )
         , _model{}
         , _graphGrid{}
         , _nodeGrid{}
@@ -162,7 +158,7 @@ namespace sw::editor
         bool bInput = false;
         if ( _model.tryDecodePin( pinID, bInput ) == false )
             return false;
-        outInfo._type   = AudioGraphPanelInternal::kSignalPinType;
+        outInfo._type   = kSignalPinType;
         outInfo._bInput = bInput;
         return true;
     }
@@ -208,12 +204,12 @@ namespace sw::editor
         if ( typeInfo._bSource == false )
         {
             _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex ), EditorPinKind::Input );
-            _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, node._listInput.empty() == false );
+            _nodeGraph.drawPinIcon( kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
         _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex ), EditorPinKind::Output );
-        _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, true );
+        _nodeGraph.drawPinIcon( kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();
 
@@ -258,7 +254,7 @@ namespace sw::editor
             }
         };
         ClipboardPolicy policy{ _model };
-        _nodeGraph.processEditCommands( AudioGraphPanelInternal::kClipboardKind, policy );
+        _nodeGraph.processEditCommands( kClipboardKind, policy );
     }
 
     void AudioGraphPanel::applyCanvasDeletions()

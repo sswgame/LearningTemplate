@@ -142,7 +142,8 @@ namespace sw
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.
          * @details 쓰는 곳: 주소 단위 시도 한도(`login/rate/<주소 다이제스트>` 짧은 창 · `login/attempt/<주소 다이제스트>` 긴 창, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
          *          비밀번호 로그인의 (이름, 주소) 쌍 시도 창(`login/pair/<다이제스트>`, INCR + TTL `_lockout`, 로그인이 되면 지운다),
-         *          비밀번호 로그인의 주소 창(`login/address/<다이제스트>`, TTL `_addressLockout`, 지우지 않는다)과 계정 창(`login/account/<다이제스트>`, TTL `_accountLockout`, 로그인이 되면 지운다),
+         *          비밀번호 로그인의 주소 창(`login/address/<다이제스트>`, TTL `_addressLockout`, 지우지 않는다)과 계정 창(낯선 곳 `login/account/<다이제스트>` · 낯익은 곳
+         *          `login/familiar-account/<다이제스트>`, TTL `_accountLockout`, 로그인이 되면 센 쪽을 지운다), 낯익은 곳 표지(`login/familiar/<다이제스트>`, 로그인이 되면 TTL `_familiarLocationLifetime` 으로 쓴다),
          *          외부 로그인 nonce(`login/nonce/<nonce>`, 없을 때만 쓰고 로그인에서 지운다 — 한 번만 쓴다, 감사 O-13).
          *          다이제스트는 비밀 소금(`_limitSalt`)을 쓴 키 해시라 캐시 키에 원격 주소 · 이름이 남지 않는다. 붙이기 전의 시도는 모두 `kUnavailable` 이다(fail-closed).
          */
@@ -258,7 +259,10 @@ namespace sw
         /** @brief `acceptAttempt` 를 지나면 해시 줄 증표를 만들어 @p onAccepted( const PasswordHashAdmission& ) 에 넘깁니다. 증표는 허용 완료 안에서만 생긴다. */
         template <typename TContinue>
         void acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAccepted );
-        /** @brief 비밀번호 로그인의 마지막 시도 창인 계정 창(`login/account/`, `_maxAccountFailedCount` · `_accountLockout`)을 세고, 허용이면 해시를 맡깁니다. 규칙 밖 이름(키가 빈)은 세지 않는다. */
+        /**
+         * @brief 비밀번호 로그인의 마지막 시도 창인 계정 창(`_maxAccountFailedCount` · `_accountLockout`)을 세고, 허용이면 해시를 맡깁니다. 규칙 밖 이름(키가 빈)은 세지 않는다.
+         * @details 그 (이름, 주소) 의 낯익은 곳 표지가 있으면 `login/familiar-account/`, 없으면 `login/account/` 를 센다(Microsoft Entra 스마트 잠금). 표지를 읽지 못하면 `kUnavailable` 이다.
+         */
         void acceptAccountAttempt( const PasswordHashAdmission& admission, const LoginGrant& grant, uint64 requestTag, LoginCallInput&& input );
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );

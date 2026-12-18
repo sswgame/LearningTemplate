@@ -36,6 +36,50 @@ namespace sw
      */
     class SW_API WebSocketStreamTransport final : public IStreamTransport
     {
+    private:
+        // Emscripten 콜백(C 함수 포인터) — userData 가 전송이다. 늘 메인 런타임 스레드에서 온다(EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD).
+        static bool onOpen( int eventType, const EmscriptenWebSocketOpenEvent* pEvent, void* pUserData )
+        {
+            (void)eventType;
+            static_cast<WebSocketStreamTransport*>( pUserData )->onSocketOpen( pEvent->socket );
+            return true;
+        }
+        static bool onMessage( int eventType, const EmscriptenWebSocketMessageEvent* pEvent, void* pUserData )
+        {
+            (void)eventType;
+            static_cast<WebSocketStreamTransport*>( pUserData )->onSocketMessage( pEvent->socket, pEvent->data, static_cast<int32>( pEvent->numBytes ), pEvent->isText );
+            return true;
+        }
+        static bool onError( int eventType, const EmscriptenWebSocketErrorEvent* pEvent, void* pUserData )
+        {
+            (void)eventType;
+            (void)pEvent;
+            (void)pUserData;
+            return true; // 브라우저는 오류 뒤에 늘 close 를 보낸다 — 닫힘은 그쪽 한 길로 알린다
+        }
+        static bool onClose( int eventType, const EmscriptenWebSocketCloseEvent* pEvent, void* pUserData )
+        {
+            (void)eventType;
+            static_cast<WebSocketStreamTransport*>( pUserData )->onSocketClose( pEvent->socket, pEvent->wasClean );
+            return true;
+        }
+
+        /**
+         * @brief 주소의 호스트 글입니다 — 이름을 푼 가짜 주소면 그 이름, 아니면 숫자 주소입니다.
+         * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(6.0.13 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
+         *          호스트 이름은 버퍼보다 길 수 있다(`NI_MAXHOST`). 잘린 주소로 다른 곳에 붙지 않게 넘치면 false 다.
+         */
+        [[nodiscard]] static bool formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )
+        {
+            const utf8* const         pScheme = swWebSocketIsSecurePage() != 0 ? "wss" : "ws";
+            const NativeSocketAddress native  = NativeSocketAddress::toNative( remote );
+            utf8                      arrHost[NI_MAXHOST];
+            const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
+            const FormatResult        result = bNamed ? outURL.tryAssignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port )
+                                                      : outURL.tryAssignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
+            return result.isTruncated() == false;
+        }
+
     public:
         WebSocketStreamTransport();
         ~WebSocketStreamTransport() override;
@@ -96,55 +140,6 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief Emscripten 콜백(C 함수 포인터) — userData 가 전송이다. 늘 메인 런타임 스레드에서 온다(EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD). */
-        struct WebSocketStreamTransportInternal
-        {
-            static bool onOpen( int eventType, const EmscriptenWebSocketOpenEvent* pEvent, void* pUserData )
-            {
-                (void)eventType;
-                static_cast<WebSocketStreamTransport*>( pUserData )->onSocketOpen( pEvent->socket );
-                return true;
-            }
-            static bool onMessage( int eventType, const EmscriptenWebSocketMessageEvent* pEvent, void* pUserData )
-            {
-                (void)eventType;
-                static_cast<WebSocketStreamTransport*>( pUserData )->onSocketMessage( pEvent->socket, pEvent->data, static_cast<int32>( pEvent->numBytes ), pEvent->isText );
-                return true;
-            }
-            static bool onError( int eventType, const EmscriptenWebSocketErrorEvent* pEvent, void* pUserData )
-            {
-                (void)eventType;
-                (void)pEvent;
-                (void)pUserData;
-                return true; // 브라우저는 오류 뒤에 늘 close 를 보낸다 — 닫힘은 그쪽 한 길로 알린다
-            }
-            static bool onClose( int eventType, const EmscriptenWebSocketCloseEvent* pEvent, void* pUserData )
-            {
-                (void)eventType;
-                static_cast<WebSocketStreamTransport*>( pUserData )->onSocketClose( pEvent->socket, pEvent->wasClean );
-                return true;
-            }
-
-            /**
-             * @brief 주소의 호스트 글입니다 — 이름을 푼 가짜 주소면 그 이름, 아니면 숫자 주소입니다.
-             * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(6.0.13 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
-             *          호스트 이름은 버퍼보다 길 수 있다(`NI_MAXHOST`). 잘린 주소로 다른 곳에 붙지 않게 넘치면 false 다.
-             */
-            [[nodiscard]] static bool formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )
-            {
-                const utf8* const         pScheme = swWebSocketIsSecurePage() != 0 ? "wss" : "ws";
-                const NativeSocketAddress native  = NativeSocketAddress::toNative( remote );
-                utf8                      arrHost[NI_MAXHOST];
-                const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
-                const FormatResult        result = bNamed ? outURL.tryAssignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port )
-                                                          : outURL.tryAssignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
-                return result.isTruncated() == false;
-            }
-        };
-    } // namespace
-
     WebSocketStreamTransport::WebSocketStreamTransport()
         : _pHandler{ nullptr }
         , _settings{}
@@ -224,7 +219,7 @@ namespace sw
     StreamConnectionHandle WebSocketStreamTransport::connectOnMainThread( const NetAddress& remote )
     {
         fixed_string<constant::buffer::kMax512> url;
-        if ( WebSocketStreamTransportInternal::formatURL( remote, url ) == false )
+        if ( formatURL( remote, url ) == false )
         {
             SW_LOG_ERROR_ID( "WebSocketStreamTransport.URLTooLong", "Could not create a WebSocket to %# - the URL does not fit in %# bytes", remote.toString().c_str(), url.capacity() );
             return {};
@@ -255,10 +250,10 @@ namespace sw
             handle           = StreamConnectionHandle::make( slotIndex, slot._generation );
         }
         // 콜백을 건 뒤에야 이벤트가 온다 — 소켓은 메인 스레드에 있고 이벤트는 이 호출이 돌아간 뒤 브라우저 이벤트 루프에서 온다.
-        (void)emscripten_websocket_set_onopen_callback_on_thread( socket, this, &WebSocketStreamTransportInternal::onOpen, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
-        (void)emscripten_websocket_set_onmessage_callback_on_thread( socket, this, &WebSocketStreamTransportInternal::onMessage, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
-        (void)emscripten_websocket_set_onerror_callback_on_thread( socket, this, &WebSocketStreamTransportInternal::onError, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
-        (void)emscripten_websocket_set_onclose_callback_on_thread( socket, this, &WebSocketStreamTransportInternal::onClose, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
+        (void)emscripten_websocket_set_onopen_callback_on_thread( socket, this, &onOpen, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
+        (void)emscripten_websocket_set_onmessage_callback_on_thread( socket, this, &onMessage, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
+        (void)emscripten_websocket_set_onerror_callback_on_thread( socket, this, &onError, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
+        (void)emscripten_websocket_set_onclose_callback_on_thread( socket, this, &onClose, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
         return handle;
     }
 

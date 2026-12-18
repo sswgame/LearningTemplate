@@ -44,6 +44,54 @@ namespace sw::editor
     /** @brief imgui-node-editor 로 만든 대화 · 퀘스트 노드 그래프 편집 패널입니다. */
     class DialogueGraphPanel : public EditorGraphDocumentPanel<DialogueGraphAsset>
     {
+    private:
+        // 핀 번호의 원본은 `DialogueGraphAsset` 입니다. 여기서는 이름만 짧게 가져다 씁니다.
+        // 오프셋 상수와 인코딩의 복사본을 여기 두지 않는다. 링크는 디스크에 저장되므로, 한쪽만 바뀌면
+        // 대화가 조용히 엉뚱한 분기로 간다.
+        static constexpr Color   kSelectedNodeText{ 0.2f, 0.8f, 1.0f, 1.0f };
+        static constexpr float32 kTextFieldLines = 6.0f; ///< 대사 칸 높이(줄 수)
+        static constexpr Color   kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
+        static constexpr Color   kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
+
+        static uint32 pinIn( uint32 nodeID )
+        {
+            return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn );
+        }
+
+        static uint32 pinOut( uint32 nodeID )
+        {
+            return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetOut );
+        }
+
+        static uint32 pinBranchTrue( uint32 nodeID )
+        {
+            return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetTrue );
+        }
+
+        static uint32 pinBranchFalse( uint32 nodeID )
+        {
+            return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetFalse );
+        }
+
+        static uint32 pinChoice( uint32 nodeID, int32 choiceIndex )
+        {
+            return DialogueGraphAsset::encodeChoicePin( nodeID, choiceIndex );
+        }
+
+        /** @brief 링크 양 끝의 노드 id 입니다(핀 번호에서 꺼낸다 — 해석의 원본은 `DialogueGraphAsset`). 복사 · 붙여 넣기가 쓴다. */
+        static void linkNodes( const DialogueAssetLink& link, uint32& outFromNode, uint32& outToNode )
+        {
+            outFromNode = DialogueGraphAsset::decodePinNodeID( link._fromPin );
+            outToNode   = DialogueGraphAsset::decodePinNodeID( link._toPin );
+        }
+
+        /** @brief 링크 양 끝을 새 노드 id 로 바꿉니다. 핀 오프셋(어느 출력 · 선택지인지)은 그대로 둔다. */
+        static void remapLink( DialogueAssetLink& link, uint32 fromNode, uint32 toNode )
+        {
+            link._fromPin = DialogueGraphAsset::encodePin( fromNode, DialogueGraphAsset::decodePinOffset( link._fromPin ) );
+            link._toPin   = DialogueGraphAsset::encodePin( toNode, DialogueGraphAsset::decodePinOffset( link._toPin ) );
+        }
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "dialogue_graph";
@@ -124,64 +172,6 @@ namespace sw::editor
         uint64                        _unreachableGraphKey;  ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 링크의 해시
     };
 
-    namespace
-    {
-        /**
-         * @brief 핀 번호의 원본은 `DialogueGraphAsset` 입니다. 여기서는 이름만 짧게 가져다 씁니다.
-         * @details 오프셋 상수와 인코딩의 복사본을 여기 두지 않는다. 링크는 디스크에 저장되므로, 한쪽만 바뀌면
-         *          대화가 조용히 엉뚱한 분기로 간다.
-         */
-        struct DialogueGraphPanelInternal
-        {
-            static constexpr Color   kSelectedNodeText{ 0.2f, 0.8f, 1.0f, 1.0f };
-            static constexpr float32 kTextFieldLines = 6.0f; ///< 대사 칸 높이(줄 수)
-            static constexpr Color   kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
-            static constexpr Color   kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
-
-            static uint32 pinIn( uint32 nodeID )
-            {
-                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn );
-            }
-
-            static uint32 pinOut( uint32 nodeID )
-            {
-                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetOut );
-            }
-
-            static uint32 pinBranchTrue( uint32 nodeID )
-            {
-                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetTrue );
-            }
-
-            static uint32 pinBranchFalse( uint32 nodeID )
-            {
-                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetFalse );
-            }
-
-            static uint32 pinChoice( uint32 nodeID, int32 choiceIndex )
-            {
-                return DialogueGraphAsset::encodeChoicePin( nodeID, choiceIndex );
-            }
-
-            /** @brief 링크 양 끝의 노드 id 입니다(핀 번호에서 꺼낸다 — 해석의 원본은 `DialogueGraphAsset`). 복사 · 붙여 넣기가 쓴다. */
-            static void linkNodes( const DialogueAssetLink& link, uint32& outFromNode, uint32& outToNode )
-            {
-                outFromNode = DialogueGraphAsset::decodePinNodeID( link._fromPin );
-                outToNode   = DialogueGraphAsset::decodePinNodeID( link._toPin );
-            }
-
-            /** @brief 링크 양 끝을 새 노드 id 로 바꿉니다. 핀 오프셋(어느 출력 · 선택지인지)은 그대로 둔다. */
-            static void remapLink( DialogueAssetLink& link, uint32 fromNode, uint32 toNode )
-            {
-                link._fromPin = DialogueGraphAsset::encodePin( fromNode, DialogueGraphAsset::decodePinOffset( link._fromPin ) );
-                link._toPin   = DialogueGraphAsset::encodePin( toNode, DialogueGraphAsset::decodePinOffset( link._toPin ) );
-            }
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( DialogueGraphPanel, DialogueGraphPanel::kPanelID, EditorPanelCategory::Tool, 1200 );
 
     DialogueGraphPanel::DialogueGraphPanel()
@@ -344,7 +334,7 @@ namespace sw::editor
         }
 
         // 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D). 잘라내기는 지우기 요청을 내므로 지우기 처리보다 먼저다.
-        processCanvasEditCommands( &DialogueGraphPanelInternal::linkNodes, &DialogueGraphPanelInternal::remapLink, "Paste Dialogue Nodes" );
+        processCanvasEditCommands( &linkNodes, &remapLink, "Paste Dialogue Nodes" );
 
         // 삭제 처리. 링크가 노드에 닿는지는 핀 번호를 해석해서 판단한다. 핀을 해석하는 원본은 `DialogueGraphAsset` 이다.
         // 핀을 해석하는 기준(`kPinScale`)은 `decodePinNodeID` 한 곳에만 있다. 여기서 직접 해석하면
@@ -379,7 +369,7 @@ namespace sw::editor
 
         if ( pSelectedNode != nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kSelectedNodeText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", DialogueGraphAsset::nodeTypeName( pSelectedNode->_type ) ) ).c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( kSelectedNodeText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "Node", TextArgumentList().addInteger( "id", static_cast<int64>( pSelectedNode->_id ) ).addText( "type", DialogueGraphAsset::nodeTypeName( pSelectedNode->_type ) ) ).c_str() );
             ImGui::Separator();
 
             const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( pSelectedNode->_type );
@@ -593,18 +583,18 @@ namespace sw::editor
             {
                 if ( pInfo->_bHasInputPin )
                     ImGui::SameLine();
-                drawOutputPin( DialogueGraphPanelInternal::pinOut( node._id ), "Next ->" );
+                drawOutputPin( pinOut( node._id ), "Next ->" );
                 break;
             }
             case DialogueNodeOutput::Branch:
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
-                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchTrue( node._id ), EditorPinKind::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kTrueBranchText ), "True ->" );
+                _nodeGraph.beginPin( pinBranchTrue( node._id ), EditorPinKind::Output );
+                ImGui::TextColored( EditorColorUtil::toImVec4( kTrueBranchText ), "True ->" );
                 _nodeGraph.endPin();
                 ImGui::SameLine();
-                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchFalse( node._id ), EditorPinKind::Output );
-                ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kFalseBranchText ), "False ->" );
+                _nodeGraph.beginPin( pinBranchFalse( node._id ), EditorPinKind::Output );
+                ImGui::TextColored( EditorColorUtil::toImVec4( kFalseBranchText ), "False ->" );
                 _nodeGraph.endPin();
                 return;
             }
@@ -613,12 +603,12 @@ namespace sw::editor
                 // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
                 if ( node._listChoice.empty() )
                 {
-                    drawOutputPin( DialogueGraphPanelInternal::pinOut( node._id ), "Choice 0 ->" );
+                    drawOutputPin( pinOut( node._id ), "Choice 0 ->" );
                     return;
                 }
                 for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
                 {
-                    _nodeGraph.beginPin( DialogueGraphPanelInternal::pinChoice( node._id, static_cast<int32>( choiceIndex ) ), EditorPinKind::Output );
+                    _nodeGraph.beginPin( pinChoice( node._id, static_cast<int32>( choiceIndex ) ), EditorPinKind::Output );
                     ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
                     _nodeGraph.endPin();
                 }
@@ -746,7 +736,7 @@ namespace sw::editor
             {
                 string textBuffer = node._text;                             // 대사는 데이터 글이라 길이 상한이 없다 — 고정 버퍼면 긴 대사가 편집 한 번에 잘린다
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Text" ) ); // 폭 전체 칸이라 이름표는 위에
-                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuffer, EditorSize{ EditorWidth::fill(), EditorHeight::lines( DialogueGraphPanelInternal::kTextFieldLines ) } ) )
+                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuffer, EditorSize{ EditorWidth::fill(), EditorHeight::lines( kTextFieldLines ) } ) )
                     DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), textBuffer );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "TextTip" ) );
                 break;
@@ -797,7 +787,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawInputPin( uint32 nodeID )
     {
-        const uint32 pinID = DialogueGraphPanelInternal::pinIn( nodeID );
+        const uint32 pinID = pinIn( nodeID );
         _nodeGraph.beginPin( pinID, EditorPinKind::Input );
         _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
         ImGui::SameLine();

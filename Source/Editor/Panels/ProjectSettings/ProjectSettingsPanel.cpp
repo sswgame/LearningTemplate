@@ -52,7 +52,28 @@ namespace sw::editor
      */
     class ProjectSettingsPanel final : public EditorStateDocumentPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        [[nodiscard]] static bool readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( ProjectSettingsPanel::getPageCount() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( ProjectSettingsPanel::getSelectedKeyCount() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readDirtyPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( ProjectSettingsPanel::getDirtyPageCount() );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "projectsettings";
 
@@ -106,36 +127,12 @@ namespace sw::editor
         uint8                    _bCatalogLoaded : 1;
     };
 
-    namespace
-    {
-        struct ProjectSettingsPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            [[nodiscard]] static bool        readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getPageCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getSelectedKeyCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDirtyPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getDirtyPageCount() );
-                return true;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
     ProjectSettingsPanel::ProjectSettingsPanel()
-        : EditorStateDocumentPanel( ProjectSettingsPanelInternal::kInitialSize )
+        : EditorStateDocumentPanel( kInitialSize )
         , _listPage{}
         , _grid{}
         , _tableView{}
@@ -472,9 +469,9 @@ namespace sw::editor
     SW_EDITOR_PANEL_OPEN_COMMAND( ProjectSettingsOpen, "editor.projectSettings", ProjectSettingsPanel );
 
     SW_AUTOMATION_WATCH( editorProjectSettingsPageCount, "Editor.ProjectSettingsPageCount", "Settings files the Project Settings window lists",
-                         &ProjectSettingsPanelInternal::readPageCount, Simulation );
+                         &ProjectSettingsPanel::readPageCount, Simulation );
     SW_AUTOMATION_WATCH( editorProjectSettingsKeyCount, "Editor.ProjectSettingsKeyCount", "Keys of the picked settings file that differ from the defaults (in memory)",
-                         &ProjectSettingsPanelInternal::readSelectedKeyCount, Simulation );
+                         &ProjectSettingsPanel::readSelectedKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorProjectSettingsDirtyPageCount, "Editor.ProjectSettingsDirtyPageCount", "Settings files with edits that are not saved yet",
-                         &ProjectSettingsPanelInternal::readDirtyPageCount, Simulation );
+                         &ProjectSettingsPanel::readDirtyPageCount, Simulation );
 } // namespace sw::editor

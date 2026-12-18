@@ -22,17 +22,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MultiplayerSessionTabInternal
-        {
-            /** @brief "Step" 이 한 번에 돌릴 수 있는 서버 틱 상한입니다. */
-            static constexpr int32 kMaxStepTickCount = 600;
-            /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayParams` 의 `Min` 과 같다. */
-            static constexpr int32 kMinWindowSide = 64;
-            static constexpr int32 kMaxWindowSide = 7680;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -46,6 +35,13 @@ namespace sw::editor
      */
     class MultiplayerSessionTab final : public IMultiplayerTab
     {
+    private:
+        /** @brief "Step" 이 한 번에 돌릴 수 있는 서버 틱 상한입니다. */
+        static constexpr int32 kMaxStepTickCount = 600;
+        /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayParams` 의 `Min` 과 같다. */
+        static constexpr int32 kMinWindowSide = 64;
+        static constexpr int32 kMaxWindowSide = 7680;
+
     public:
         MultiplayerSessionTab();
 
@@ -172,8 +168,8 @@ namespace sw::editor
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playParams._windowColumnCount, 1, 1 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowColumns" ) );
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
-        const int32 width   = MathUtil::clamp( playParams._windowWidth, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
-        const int32 height  = MathUtil::clamp( playParams._windowHeight, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
+        const int32 width   = MathUtil::clamp( playParams._windowWidth, kMinWindowSide, kMaxWindowSide );
+        const int32 height  = MathUtil::clamp( playParams._windowHeight, kMinWindowSide, kMaxWindowSide );
         const int32 columns = MathUtil::clamp( playParams._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
         bChanged |= width != playParams._windowWidth || height != playParams._windowHeight || columns != playParams._windowColumnCount;
         playParams._windowWidth       = width;
@@ -229,7 +225,7 @@ namespace sw::editor
             EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##StepTicks" ), &_stepTickCount, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepTickCount" ) );
-            _stepTickCount = MathUtil::clamp( _stepTickCount, 1, MultiplayerSessionTabInternal::kMaxStepTickCount );
+            _stepTickCount = MathUtil::clamp( _stepTickCount, 1, kMaxStepTickCount );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) } ) )
             {

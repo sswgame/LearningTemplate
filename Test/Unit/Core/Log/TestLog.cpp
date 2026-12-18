@@ -147,8 +147,11 @@ namespace
                 { return _bOpen.load(); } );
             }
             const size_t orderStart = record._formatted.view().find( "TestLog.LineOrder " );
-            if ( orderStart != sw::string::npos )
-                _listOrder.push_back( static_cast<uint32>( std::strtoul( record._formatted.c_str() + orderStart + 18, nullptr, 10 ) ) );
+            uint64          order{ 0 };
+            sw::string_view rest;
+            const bool      bOrderLine = orderStart != sw::string::npos;
+            if ( bOrderLine && sw::StringUtil::parseDecimalPrefix( record._formatted.view().substr( orderStart + 18 ), order, rest ) )
+                _listOrder.push_back( static_cast<uint32>( order ) ); // 번호를 못 읽은 줄은 빠지고 아래 개수 비교가 진다
         }
         void writeWithoutWaiting( const sw::LogRecord& record ) override
         {

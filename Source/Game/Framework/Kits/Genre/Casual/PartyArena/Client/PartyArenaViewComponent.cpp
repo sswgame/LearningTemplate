@@ -34,6 +34,9 @@ namespace sw
     REFLECT( Category = "PartyArena", DisplayName = "Party Arena View", Tooltip = "Client side of a party arena: moves the local player from input, shows the arena, players and items and fills the HUD" )
     class PartyArenaViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kFloorThickness = 0.2f; ///< 무대 원판의 두께(m) — 윗면이 높이 0 에 온다
+
     public:
         REFLECT_BODY();
 
@@ -88,14 +91,6 @@ namespace sw
         unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    namespace
-    {
-        struct PartyArenaViewComponentInternal
-        {
-            static constexpr float32 kFloorThickness = 0.2f; ///< 무대 원판의 두께(m) — 윗면이 높이 0 에 온다
-        };
-    } // namespace
-
     PartyArenaViewComponent::PartyArenaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
         , _floorViews{}
@@ -137,15 +132,14 @@ namespace sw
 
     void PartyArenaViewComponent::showArena( GameObjectManager& manager, const PartyGameModeComponent& director )
     {
-        using Internal                  = PartyArenaViewComponentInternal;
         const TrampolineArena& arena    = director.getArena();
         const float32          diameter = arena.getSettings()._arenaRadius * 2.0f;
         const float32          body     = arena.getSettings()._bodyRadius * 2.0f;
         _floorViews.begin();
         (void)_floorViews.show( manager, _floorPrefab, AbsolutePosition{
-                                                           float3{ 0.0f, -Internal::kFloorThickness * 0.5f, 0.0f }
+                                                           float3{ 0.0f, -kFloorThickness * 0.5f, 0.0f }
         },
-                                float3{ diameter, Internal::kFloorThickness, diameter }, 0.0f, _floorColor );
+                                float3{ diameter, kFloorThickness, diameter }, 0.0f, _floorColor );
         _floorViews.end( manager );
 
         _playerViews.begin();

@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
@@ -2107,8 +2108,9 @@ namespace sw
                             computeFrequency, directFrequency );
             return false;
         }
-        LARGE_INTEGER cpuFrequency{};
-        if ( QueryPerformanceFrequency( &cpuFrequency ) == FALSE || cpuFrequency.QuadPart <= 0 )
+        // GetClockCalibration 의 CPU 눈금은 QueryPerformanceCounter 값이라 MonotonicClock 의 Windows 카운터와 눈금이 같다.
+        const int64 cpuFrequency = MonotonicClock::getCountsPerSecond();
+        if ( cpuFrequency <= 0 )
             return false;
         vector<RHIQueueClockSample> listSample;
         listSample.reserve( kSampleCount );
@@ -2124,7 +2126,7 @@ namespace sw
                 return false;
             listSample.push_back( RHIQueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
         }
-        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency.QuadPart ), kSameClockTolerance );
+        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
         _computeClockAgeFrames  = 0;
         return true;
     }

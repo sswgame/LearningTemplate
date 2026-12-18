@@ -17,14 +17,12 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr uint32 kCollisionDeformStride = 7;
-    } // namespace
-
     /** @brief 정적 충돌 도형으로 정점을 밀어냅니다. */
     class CollisionDeformModifier final : public MeshModifier
     {
+    private:
+        static constexpr uint32 kStride = 7;
+
     public:
         /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(stride 7). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
@@ -37,7 +35,7 @@ namespace sw::editor
             : MeshModifier()
             , _collidersParam{
                   addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
-                                                 kCollisionDeformStride,
+                                                 kStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
@@ -57,13 +55,13 @@ namespace sw::editor
             const vector<float32>& listNumber = getNumberList( _collidersParam );
             using shadermath::MeshModifierMath;
             using shadermath::ModifierAxisPoint;
-            const size_t      count    = listNumber.size() / kCollisionDeformStride;
+            const size_t      count    = listNumber.size() / kStride;
             const float32     margin   = getFloat( _marginParam );
             const float32     keep     = MathUtil::saturate( 1.0f - getFloat( _softnessParam ) );
             ModifierAxisPoint position = toAxisPoint( point._position, 0 );
             for ( size_t index = 0; index < count; ++index )
             {
-                const float32*          pItem = listNumber.data() + index * kCollisionDeformStride;
+                const float32*          pItem = listNumber.data() + index * kStride;
                 const int32             kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3            center{ pItem[1], pItem[2], pItem[3] };
                 const float3            size{ pItem[4], pItem[5], pItem[6] };

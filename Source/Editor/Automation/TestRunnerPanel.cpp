@@ -47,6 +47,30 @@ namespace sw::editor
     /** @brief 테스트 목록 · 실행 · 결과를 한 창에 보이는 에디터 도구 창입니다. */
     class TestRunnerPanel : public EditorPanel
     {
+    private:
+        /** @brief 외부 실행 출력 가운데 보이는 끝 줄 수입니다. */
+        static constexpr uint32 kVisibleTailLineCount = 40;
+
+        static const ImVec4 kPassColor;
+        static const ImVec4 kFailColor;
+
+        /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
+        static string getBinFolder() { return string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
+
+        /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
+        static string makeBackendArgument()
+        {
+            const FrameRenderer& renderer = editor::getSubsystem<FrameRenderer>();
+            if ( renderer.getDevice() == nullptr )
+                return string{}; // 장치가 아직 없으면 플래그를 모른다
+            const utf8* pFlag = RHIBackendInfoTable::findCommandLineName( renderer.getDevice()->getBackendType() );
+            if ( pFlag == nullptr )
+                return string{};
+            StringBuilder<constant::buffer::kMax32> flagBuilder;
+            flagBuilder.appendFormat( " -%#", pFlag );
+            return string( flagBuilder.view() );
+        }
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "test_runner";
@@ -102,41 +126,9 @@ namespace sw::editor
         [[maybe_unused]] uint8             _reserved           : 4;
     };
 
-    namespace
-    {
-        struct TestRunnerPanelInternal
-        {
-            /** @brief 외부 실행 출력 가운데 보이는 끝 줄 수입니다. */
-            static constexpr uint32 kVisibleTailLineCount = 40;
+    const ImVec4 TestRunnerPanel::kPassColor{ 0.35f, 0.85f, 0.45f, 1.0f };
+    const ImVec4 TestRunnerPanel::kFailColor{ 1.0f, 0.4f, 0.35f, 1.0f };
 
-            static const ImVec4 kPassColor;
-            static const ImVec4 kFailColor;
-
-            /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
-            static string getBinFolder() { return string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
-
-            /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
-            static string makeBackendArgument()
-            {
-                const FrameRenderer& renderer = editor::getSubsystem<FrameRenderer>();
-                if ( renderer.getDevice() == nullptr )
-                    return string{}; // 장치가 아직 없으면 플래그를 모른다
-                const utf8* pFlag = RHIBackendInfoTable::findCommandLineName( renderer.getDevice()->getBackendType() );
-                if ( pFlag == nullptr )
-                    return string{};
-                StringBuilder<constant::buffer::kMax32> flagBuilder;
-                flagBuilder.appendFormat( " -%#", pFlag );
-                return string( flagBuilder.view() );
-            }
-        };
-
-        const ImVec4 TestRunnerPanelInternal::kPassColor{ 0.35f, 0.85f, 0.45f, 1.0f };
-        const ImVec4 TestRunnerPanelInternal::kFailColor{ 1.0f, 0.4f, 0.35f, 1.0f };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( TestRunnerPanel, TestRunnerPanel::kPanelID, EditorPanelCategory::Tool, 2030 );
 
     TestRunnerPanel::TestRunnerPanel()
@@ -245,7 +237,7 @@ namespace sw::editor
                     {
                         const EditorSelfTestResult& result = listResult[itResult->second];
                         ImGui::SameLine();
-                        ImGui::TextColored( result._bPassed ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
+                        ImGui::TextColored( result._bPassed ? kPassColor : kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
                     }
                 }
             }
@@ -273,10 +265,10 @@ namespace sw::editor
             {
                 const string& scenarioPath = _scenarios.getChosen();
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
-                const string         backendArgument = TestRunnerPanelInternal::makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
+                const string         backendArgument = makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
                 const ProcessCommand command         = ProcessCommand::forEngineChild(
                     editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
-                if ( _pJob->request( command, TestRunnerPanelInternal::getBinFolder() ) )
+                if ( _pJob->request( command, getBinFolder() ) )
                 {
                     _externalRunKind = ExternalRunKind::Scenario;
                     _externalTitle   = scenarioPath;
@@ -311,7 +303,7 @@ namespace sw::editor
                 // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
                 // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
                 const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
-                if ( _pJob->request( command, TestRunnerPanelInternal::getBinFolder() ) )
+                if ( _pJob->request( command, getBinFolder() ) )
                 {
                     _externalRunKind = ExternalRunKind::UnitTestRun;
                     StringBuilder<constant::buffer::kMax256> titleBuilder;
@@ -342,7 +334,7 @@ namespace sw::editor
                     {
                         const TestRunCaseResult& result = _listUnitTestResult[itResult->second];
                         ImGui::SameLine();
-                        ImGui::TextColored( result.isPassed() ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s %.1f ms", result.getStateText(), static_cast<float64>( result._milliseconds ) );
+                        ImGui::TextColored( result.isPassed() ? kPassColor : kFailColor, "%s %.1f ms", result.getStateText(), static_cast<float64>( result._milliseconds ) );
                     }
                 }
             }
@@ -400,25 +392,25 @@ namespace sw::editor
             return;
         if ( _bExternalLaunched == SW_FALSE )
         {
-            ImGui::TextColored( TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "CouldNotBeLaunched", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ) ).c_str() );
+            ImGui::TextColored( kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "CouldNotBeLaunched", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ) ).c_str() );
             return;
         }
         if ( _externalExitCode.has_value() == false )
         {
             // 기다리지 못한 실행은 종료 코드가 없다 — 숫자를 꾸미지 않고 까닭(도구 작업이 남긴 출력 끝 줄)을 실패 색으로 보인다
-            ImGui::TextColored( TestRunnerPanelInternal::kFailColor, "%s", _listExternalLine.empty() ? "" : _listExternalLine.back().c_str() );
+            ImGui::TextColored( kFailColor, "%s", _listExternalLine.empty() ? "" : _listExternalLine.back().c_str() );
             return;
         }
         const bool bPassed = *_externalExitCode == 0;
-        ImGui::TextColored( bPassed ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
+        ImGui::TextColored( bPassed ? kPassColor : kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
         const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine );
         if ( resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
-            const size_t first = _listExternalLine.size() > TestRunnerPanelInternal::kVisibleTailLineCount
-                                   ? _listExternalLine.size() - TestRunnerPanelInternal::kVisibleTailLineCount
+            const size_t first = _listExternalLine.size() > kVisibleTailLineCount
+                                   ? _listExternalLine.size() - kVisibleTailLineCount
                                    : 0;
             for ( size_t index = first; index < _listExternalLine.size(); ++index )
             {

@@ -35,6 +35,14 @@ namespace sw
     REFLECT( Category = "KartRacing", DisplayName = "Kart Race View", Tooltip = "Client side of a kart race: drives the player kart from input, shows the track, karts and items and fills the HUD" )
     class KartRaceViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kTrackThickness    = 0.1f;  ///< 트랙 조각의 두께(m) — 윗면이 길 높이에 온다
+        static constexpr float32 kPieceOverlap      = 1.05f; ///< 조각을 이만큼 길게 해 굽은 길의 틈을 메운다
+        static constexpr float32 kFinishLength      = 1.0f;  ///< 결승선 띠의 길이(m)
+        static constexpr float32 kFinishLift        = 0.06f; ///< 결승선 띠를 길 위로 띄우는 높이(m)
+        static constexpr float32 kItemLift          = 0.8f;  ///< 아이템을 길 위로 띄우는 높이(m)
+        static constexpr float32 kSpeedDisplayScale = 3.6f;  ///< m/s → km/h
+
     public:
         REFLECT_BODY();
 
@@ -93,19 +101,6 @@ namespace sw
         unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    namespace
-    {
-        struct KartRaceViewComponentInternal
-        {
-            static constexpr float32 kTrackThickness    = 0.1f;  ///< 트랙 조각의 두께(m) — 윗면이 길 높이에 온다
-            static constexpr float32 kPieceOverlap      = 1.05f; ///< 조각을 이만큼 길게 해 굽은 길의 틈을 메운다
-            static constexpr float32 kFinishLength      = 1.0f;  ///< 결승선 띠의 길이(m)
-            static constexpr float32 kFinishLift        = 0.06f; ///< 결승선 띠를 길 위로 띄우는 높이(m)
-            static constexpr float32 kItemLift          = 0.8f;  ///< 아이템을 길 위로 띄우는 높이(m)
-            static constexpr float32 kSpeedDisplayScale = 3.6f;  ///< m/s → km/h
-        };
-    } // namespace
-
     KartRaceViewComponent::KartRaceViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>() )
         , _trackViews{}
@@ -148,7 +143,6 @@ namespace sw
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )
     {
-        using Internal                                 = KartRaceViewComponentInternal;
         const KartTrack&                      track    = director.getTrack();
         const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
         _trackViews.begin();
@@ -163,22 +157,21 @@ namespace sw
                 continue;
             const float3 center = ( from + to ) * 0.5f;
             if ( _trackViews.show( manager, _trackPrefab, AbsolutePosition{
-                                                              float3{ center._x, center._y - Internal::kTrackThickness * 0.5f, center._z }
+                                                              float3{ center._x, center._y - kTrackThickness * 0.5f, center._z }
             },
-                                   float3{ track.getWidth(), Internal::kTrackThickness, length * Internal::kPieceOverlap }, MathUtil::atan2( delta._x, delta._z ), _trackColor ) == false )
+                                   float3{ track.getWidth(), kTrackThickness, length * kPieceOverlap }, MathUtil::atan2( delta._x, delta._z ), _trackColor ) == false )
                 return; // 까닭은 묶음이 남겼다
         }
         const KartTrackFrame finish = track.sample( 0.0f );
         (void)_trackViews.show( manager, _trackPrefab, AbsolutePosition{
-                                                           float3{ finish._position._x, finish._position._y + Internal::kFinishLift - Internal::kTrackThickness * 0.5f, finish._position._z }
+                                                           float3{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z }
         },
-                                float3{ track.getWidth(), Internal::kTrackThickness, Internal::kFinishLength }, MathUtil::atan2( finish._tangent._x, finish._tangent._z ), _finishColor );
+                                float3{ track.getWidth(), kTrackThickness, kFinishLength }, MathUtil::atan2( finish._tangent._x, finish._tangent._z ), _finishColor );
         _trackViews.end( manager );
     }
 
     void KartRaceViewComponent::showRace( GameObjectManager& manager, const KartGameModeComponent& director )
     {
-        using Internal       = KartRaceViewComponentInternal;
         const KartRace& race = director.getRace();
         const float3    unitScale{ 1.0f, 1.0f, 1.0f };
         _kartViews.begin();
@@ -194,11 +187,11 @@ namespace sw
         for ( size_t boxIndex = 0; boxIndex < listBox.size(); ++boxIndex )
         {
             if ( race.isItemBoxActive( static_cast<int32>( boxIndex ) ) )
-                (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ listBox[boxIndex] } + float3{ 0.0f, Internal::kItemLift, 0.0f }, unitScale, 0.0f, _itemColor );
+                (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ listBox[boxIndex] } + float3{ 0.0f, kItemLift, 0.0f }, unitScale, 0.0f, _itemColor );
         }
         for ( const ProjectileState& projectile : race.getProjectiles() )
         {
-            (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ projectile._position } + float3{ 0.0f, Internal::kItemLift, 0.0f }, unitScale, 0.0f, _opponentColor );
+            (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ projectile._position } + float3{ 0.0f, kItemLift, 0.0f }, unitScale, 0.0f, _opponentColor );
         }
         _itemViews.end( manager );
     }
@@ -217,7 +210,7 @@ namespace sw
         _hudViewModel->setRacerCount( race.getRacerCount() );
         _hudViewModel->setLap( MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
         _hudViewModel->setLapCount( director.getTrack().getLapCount() );
-        _hudViewModel->setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * KartRaceViewComponentInternal::kSpeedDisplayScale ) );
+        _hudViewModel->setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * kSpeedDisplayScale ) );
         _hudViewModel->setCountdown( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( race.getCountdown() ) ) );
         _hudViewModel->setCountdownShown( race.getPhase() == MatchPhase::Warmup );
         _hudViewModel->setItemShown( pPlayer->_itemID.empty() == false );

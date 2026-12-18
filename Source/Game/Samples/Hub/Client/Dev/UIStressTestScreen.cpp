@@ -40,6 +40,52 @@ namespace sw
     REFLECT( Abstract )
     class UIStressTestScreen final : public UIScreen
     {
+    private:
+        static void setFixedSize( Widget& widget, float32 width, float32 height )
+        {
+            WidgetLayoutSlot slot   = widget.getLayoutSlot();
+            slot._widthOverride     = width;
+            slot._heightOverride    = height;
+            slot._verticalAlignment = UIAlignment::Center;
+            widget.setLayoutSlot( slot );
+        }
+
+        static unique_ptr<BorderPanel> makeCell( uint32 index, WidgetID& outTextID )
+        {
+            unique_ptr<BorderPanel> cell = make_unique<BorderPanel>();
+            cell->setBackground( UIBrush::makeSolid( float4{ 0.12f + 0.02f * static_cast<float32>( index % 4 ), 0.14f, 0.2f, 0.9f }, 6.0f ) );
+            cell->setContentPadding( float4{ 6.0f, 4.0f, 6.0f, 4.0f } );
+            setFixedSize( *cell, UIStressTestScreen::kCellWidth, UIStressTestScreen::kCellHeight );
+            unique_ptr<BoxPanel> row = make_unique<BoxPanel>();
+            row->setSpacing( 6.0f );
+            unique_ptr<ImageWidget> icon = make_unique<ImageWidget>();
+            icon->setBrush( UIBrush::makeSolid( float4{ 0.3f + 0.1f * static_cast<float32>( index % 5 ), 0.6f, 0.9f, 1.0f }, 4.0f ) );
+            setFixedSize( *icon, 24.0f, 24.0f );
+            (void)row->addChild( std::move( icon ) );
+            unique_ptr<TextWidget>                   text = make_unique<TextWidget>();
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "Cell %#", index );
+            text->setText( string( textBuilder.view() ) );
+            setFixedSize( *text, UIStressTestScreen::kCellWidth - 48.0f, 24.0f );
+            outTextID = text->getID();
+            (void)row->addChild( std::move( text ) );
+            (void)cell->addChild( std::move( row ) );
+            return cell;
+        }
+
+        /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). */
+        static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
+        {
+            const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
+            UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
+            const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
+            if ( wanted == cellCount )
+                return current;
+            if ( pBench != nullptr )
+                pBench->close();
+            return wanted > 0 ? uiSystem.pushScreen( UIStressTestScreen::create( wanted ) ) : kInvalidUIScreenHandle;
+        }
+
     public:
         REFLECT_BODY();
 
@@ -63,65 +109,14 @@ namespace sw
         uint32           _frameIndex;   ///< 바꾼 텍스트에 넣는 프레임 번호입니다.
     };
 
-    namespace
-    {
-        struct UIStressTestScreenInternal
-        {
-            static void setFixedSize( Widget& widget, float32 width, float32 height )
-            {
-                WidgetLayoutSlot slot   = widget.getLayoutSlot();
-                slot._widthOverride     = width;
-                slot._heightOverride    = height;
-                slot._verticalAlignment = UIAlignment::Center;
-                widget.setLayoutSlot( slot );
-            }
-
-            static unique_ptr<BorderPanel> makeCell( uint32 index, WidgetID& outTextID )
-            {
-                unique_ptr<BorderPanel> cell = make_unique<BorderPanel>();
-                cell->setBackground( UIBrush::makeSolid( float4{ 0.12f + 0.02f * static_cast<float32>( index % 4 ), 0.14f, 0.2f, 0.9f }, 6.0f ) );
-                cell->setContentPadding( float4{ 6.0f, 4.0f, 6.0f, 4.0f } );
-                setFixedSize( *cell, UIStressTestScreen::kCellWidth, UIStressTestScreen::kCellHeight );
-                unique_ptr<BoxPanel> row = make_unique<BoxPanel>();
-                row->setSpacing( 6.0f );
-                unique_ptr<ImageWidget> icon = make_unique<ImageWidget>();
-                icon->setBrush( UIBrush::makeSolid( float4{ 0.3f + 0.1f * static_cast<float32>( index % 5 ), 0.6f, 0.9f, 1.0f }, 4.0f ) );
-                setFixedSize( *icon, 24.0f, 24.0f );
-                (void)row->addChild( std::move( icon ) );
-                unique_ptr<TextWidget>                   text = make_unique<TextWidget>();
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "Cell %#", index );
-                text->setText( string( textBuilder.view() ) );
-                setFixedSize( *text, UIStressTestScreen::kCellWidth - 48.0f, 24.0f );
-                outTextID = text->getID();
-                (void)row->addChild( std::move( text ) );
-                (void)cell->addChild( std::move( row ) );
-                return cell;
-            }
-
-            /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). */
-            static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
-            {
-                const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
-                UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
-                const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
-                if ( wanted == cellCount )
-                    return current;
-                if ( pBench != nullptr )
-                    pBench->close();
-                return wanted > 0 ? uiSystem.pushScreen( UIStressTestScreen::create( wanted ) ) : kInvalidUIScreenHandle;
-            }
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw
 {
-    SW_UI_SCREEN_SWITCH( UIBench, "UIBench", 1, &UIStressTestScreenInternal::syncSwitch );
+    SW_UI_SCREEN_SWITCH( UIBench, "UIBench", 1, &UIStressTestScreen::syncSwitch );
 
     unique_ptr<UIStressTestScreen> UIStressTestScreen::create( uint32 cellCount )
     {
-        using Internal                 = UIStressTestScreenInternal;
         unique_ptr<CanvasPanel> root   = make_unique<CanvasPanel>();
         unique_ptr<ScrollPanel> scroll = make_unique<ScrollPanel>();
         WidgetLayoutSlot        slot   = scroll->getLayoutSlot();
@@ -139,7 +134,7 @@ namespace sw
         for ( uint32 index = 0; index < cellCount; ++index )
         {
             WidgetID textID = kInvalidWidgetID;
-            (void)grid->addChild( Internal::makeCell( index, textID ) );
+            (void)grid->addChild( makeCell( index, textID ) );
             listCellText.push_back( textID );
         }
         (void)scroll->addChild( std::move( grid ) );

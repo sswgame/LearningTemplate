@@ -39,6 +39,14 @@ namespace sw
      */
     class WebAudioBackend final : public IAudioOutputDevice
     {
+    private:
+        /** @brief 믹서가 한 번에 렌더해 넣는 프레임 수입니다(10.7 ms — ALSA 백엔드와 같다). */
+        static constexpr uint32 kMixFrameCount = 512;
+        /** @brief 링이 담는 프레임 수입니다(42.7 ms). 워클릿의 128 프레임 묶음 사이에 믹서가 늦어도 끊기지 않을 만큼 · 지연이 눈에 띄지 않을 만큼. */
+        static constexpr uint32 kRingFrameCount = 2048;
+        /** @brief 자리를 기다리다 정지 · 유실을 다시 보는 간격(나노초)입니다. 워클릿이 꺼낼 때마다 깨우므로 평소에는 닿지 않는다. */
+        static constexpr int64 kWaitNanoseconds = 20'000'000;
+
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다. */
         explicit WebAudioBackend( AudioSubsystem& service );
@@ -101,19 +109,6 @@ extern "C"
 
 namespace sw
 {
-    namespace
-    {
-        struct WebAudioBackendInternal
-        {
-            /** @brief 믹서가 한 번에 렌더해 넣는 프레임 수입니다(10.7 ms — ALSA 백엔드와 같다). */
-            static constexpr uint32 kMixFrameCount = 512;
-            /** @brief 링이 담는 프레임 수입니다(42.7 ms). 워클릿의 128 프레임 묶음 사이에 믹서가 늦어도 끊기지 않을 만큼 · 지연이 눈에 띄지 않을 만큼. */
-            static constexpr uint32 kRingFrameCount = 2048;
-            /** @brief 자리를 기다리다 정지 · 유실을 다시 보는 간격(나노초)입니다. 워클릿이 꺼낼 때마다 깨우므로 평소에는 닿지 않는다. */
-            static constexpr int64 kWaitNanoseconds = 20'000'000;
-        };
-    } // namespace
-
     /** @brief 웹 백엔드의 상태 전부입니다. */
     struct WebAudioBackendImpl
     {
@@ -159,9 +154,8 @@ namespace sw
 
     bool WebAudioBackend::startOutput( AudioChannelLayout layout )
     {
-        using Internal                               = WebAudioBackendInternal;
         const uint32                    channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-        unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( Internal::kRingFrameCount * channelCount );
+        unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( kRingFrameCount * channelCount );
         auto&                           ring         = state->_ring;
         const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.data(), ring.capacity(), channelCount, AudioBlockView::kSampleRate,
                                                                         reinterpret_cast<uint32*>( &state->_status ), reinterpret_cast<uint32*>( &state->_underrunCount ), state.get() );
@@ -174,16 +168,15 @@ namespace sw
         _impl->_pState       = state.release(); // 이제 링은 워클릿도 본다 — 놓는 것은 브라우저 쪽이다(`swWebAudioReleaseStream`)
         _impl->_contextID    = contextID;
         _impl->_channelCount = channelCount;
-        _impl->_listRender.assign( static_cast<size_t>( Internal::kMixFrameCount ) * channelCount, 0.0f );
+        _impl->_listRender.assign( static_cast<size_t>( kMixFrameCount ) * channelCount, 0.0f );
         _impl->_mixerThread = thread( EngineThreadAccess::getKey(), &WebAudioBackend::runMixer, this );
         SW_LOG_INFO_ID( "WebAudioBackend.StreamReady", "Web Audio stream ready (%# Hz, %# channels, ring %# frames). Sound starts after the first user gesture.", AudioBlockView::kSampleRate,
-                        channelCount, Internal::kRingFrameCount );
+                        channelCount, kRingFrameCount );
         return true;
     }
 
     void WebAudioBackend::runMixer( StopToken stopToken )
     {
-        using Internal               = WebAudioBackendInternal;
         WebAudioStreamState& state   = *_impl->_pState;
         auto&                ring    = state._ring;
         const uint32         samples = static_cast<uint32>( _impl->_listRender.size() );
@@ -198,10 +191,10 @@ namespace sw
             if ( ring.capacity() - ring.size() < samples )
             {
                 // 워클릿이 꺼낼 때마다 읽기 위치를 깨운다(`Atomics.notify`). 그 사이 값이 바뀌었으면 바로 돌아온다. 결과는 위 조건을 다시 보면 된다.
-                (void)emscripten_atomic_wait_u32( ring.getReadIndexAddress(), readIndex, Internal::kWaitNanoseconds );
+                (void)emscripten_atomic_wait_u32( ring.getReadIndexAddress(), readIndex, kWaitNanoseconds );
                 continue;
             }
-            _service.getEngine().render( _impl->_listRender.data(), Internal::kMixFrameCount );
+            _service.getEngine().render( _impl->_listRender.data(), kMixFrameCount );
             const uint32 pushed = ring.push( _impl->_listRender );
             SW_ASSERT( pushed == samples ); // 소비자는 자리를 늘리기만 하므로 위에서 본 자리가 그대로 있다
             (void)pushed;

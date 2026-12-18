@@ -31,6 +31,13 @@ namespace sw
     REFLECT( Category = "AI", DisplayName = "Perception AI Controller", Tooltip = "Senses sight and hearing from the scene's stimulus index into the blackboard; its behavior tree decides" )
     class PerceptionAIControllerComponent : public AIControllerComponent
     {
+    private:
+        static constexpr FormatDesc             kStateFormat{ "AIPC" };
+        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
+        static constexpr BlackboardKey<float3>  kSeenPositionKey{ "SeenPosition" };
+        static constexpr BlackboardKey<float32> kSeenDistanceKey{ "SeenDistance" };
+        static constexpr BlackboardKey<float3>  kAlertPositionKey{ "AlertPosition" };
+
     public:
         REFLECT_BODY();
 
@@ -69,15 +76,6 @@ namespace sw
 
     namespace
     {
-        struct PerceptionAIControllerComponentInternal
-        {
-            static constexpr FormatDesc             kStateFormat{ "AIPC" };
-            static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-            static constexpr BlackboardKey<float3>  kSeenPositionKey{ "SeenPosition" };
-            static constexpr BlackboardKey<float32> kSeenDistanceKey{ "SeenDistance" };
-            static constexpr BlackboardKey<float3>  kAlertPositionKey{ "AlertPosition" };
-        };
-
         const StatefulComponentRegistrar<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
     } // namespace
 
@@ -86,9 +84,8 @@ namespace sw
         , _memoryDuration{ Duration::fromSeconds( 5 ) }
         , _perception{}
     {
-        using Internal = PerceptionAIControllerComponentInternal;
         requireBehaviorTree();
-        getBlackboard().declare( Internal::kSelfPositionKey, Internal::kSeenPositionKey, Internal::kSeenDistanceKey, Internal::kAlertPositionKey );
+        getBlackboard().declare( kSelfPositionKey, kSeenPositionKey, kSeenDistanceKey, kAlertPositionKey );
     }
 
     SpawnStateReset PerceptionAIControllerComponent::resetToSpawnState()
@@ -99,7 +96,7 @@ namespace sw
 
     void PerceptionAIControllerComponent::serializeState( StateIO& io )
     {
-        io.header( PerceptionAIControllerComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         io.valueAtomic( _perception );
         io.end();
     }
@@ -127,17 +124,16 @@ namespace sw
         const float3  forward{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 
-        using Internal = PerceptionAIControllerComponentInternal;
-        blackboard.set( Internal::kSelfPositionKey, feet );
+        blackboard.set( kSelfPositionKey, feet );
         if ( const AIPerceivedTarget* pSeen = _perception.findNearestSeen( eye ) )
         {
-            blackboard.set( Internal::kSeenPositionKey, pSeen->_lastKnownPosition );
-            blackboard.set( Internal::kSeenDistanceKey, float3::getHorizontalDistance( feet, pSeen->_lastKnownPosition ) );
+            blackboard.set( kSeenPositionKey, pSeen->_lastKnownPosition );
+            blackboard.set( kSeenDistanceKey, float3::getHorizontalDistance( feet, pSeen->_lastKnownPosition ) );
         }
         else
         {
-            blackboard.clearValue( Internal::kSeenPositionKey );
-            blackboard.clearValue( Internal::kSeenDistanceKey );
+            blackboard.clearValue( kSeenPositionKey );
+            blackboard.clearValue( kSeenDistanceKey );
         }
         const AIPerceivedTarget* pAlert = nullptr;
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
@@ -147,9 +143,9 @@ namespace sw
                 pAlert = &target;
         }
         if ( pAlert != nullptr )
-            blackboard.set( Internal::kAlertPositionKey, float3{ pAlert->_lastKnownPosition._x, feet._y, pAlert->_lastKnownPosition._z } ); // 폰은 땅을 걷는다 — 높이는 폰의 것
+            blackboard.set( kAlertPositionKey, float3{ pAlert->_lastKnownPosition._x, feet._y, pAlert->_lastKnownPosition._z } ); // 폰은 땅을 걷는다 — 높이는 폰의 것
         else
-            blackboard.clearValue( Internal::kAlertPositionKey );
+            blackboard.clearValue( kAlertPositionKey );
     }
 } // namespace sw
 

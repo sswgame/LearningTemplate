@@ -37,6 +37,18 @@ namespace sw
              Tooltip = "Client side of a farm plot: spawns the field tiles of the Farm Plot Game Mode on the same object and sends the fast forward input to it" )
     class FarmPlotViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kHalfTile = 0.5f;
+
+        static uint8 findTileLook( const FarmTile& tile )
+        {
+            if ( tile._bReady != SW_FALSE )
+                return kTileLookReady;
+            if ( tile._bWatered != SW_FALSE )
+                return kTileLookWatered;
+            return tile._bTilled != SW_FALSE ? kTileLookTilled : kTileLookGrass;
+        }
+
     public:
         REFLECT_BODY();
 
@@ -92,20 +104,6 @@ namespace sw
             kTileLookWatered,
             kTileLookReady,
         };
-
-        struct FarmPlotViewComponentInternal
-        {
-            static constexpr float32 kHalfTile = 0.5f;
-
-            static uint8 findTileLook( const FarmTile& tile )
-            {
-                if ( tile._bReady != SW_FALSE )
-                    return kTileLookReady;
-                if ( tile._bWatered != SW_FALSE )
-                    return kTileLookWatered;
-                return tile._bTilled != SW_FALSE ? kTileLookTilled : kTileLookGrass;
-            }
-        };
     } // namespace
 
     FarmPlotViewComponent::FarmPlotViewComponent()
@@ -147,7 +145,7 @@ namespace sw
             for ( int32 x = 0; x < width; ++x )
             {
                 const FarmTile* const pTile = director.getField().findTile( x, y );
-                _tileViews.show( MathUtil::multiplySize( y, width ) + static_cast<size_t>( x ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
+                _tileViews.show( MathUtil::multiplySize( y, width ) + static_cast<size_t>( x ), pTile != nullptr ? findTileLook( *pTile ) : uint8{ kTileLookNone } );
             }
         }
         _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
@@ -156,9 +154,9 @@ namespace sw
             inoutHandle = GameObjectHandle{};
         }, [this, &manager, width]( size_t tileIndex, uint8 look )
         {
-            const float32 x       = static_cast<float32>( static_cast<int32>( tileIndex ) % width ) + FarmPlotViewComponentInternal::kHalfTile;
+            const float32 x       = static_cast<float32>( static_cast<int32>( tileIndex ) % width ) + kHalfTile;
             const int32   tileRow = static_cast<int32>( tileIndex ) / width;
-            const float32 y       = static_cast<float32>( tileRow ) + FarmPlotViewComponentInternal::kHalfTile;
+            const float32 y       = static_cast<float32>( tileRow ) + kHalfTile;
             return spawnTile( manager, float3{ x * _tileSpacing, 0.0f, y * _tileSpacing }, look );
         } );
     }

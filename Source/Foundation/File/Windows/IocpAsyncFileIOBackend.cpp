@@ -21,18 +21,6 @@ namespace sw
 {
     namespace
     {
-        struct WindowsAsyncFileIOBackendInternal
-        {
-            /** @brief 큐에 새 요청이 들어왔다는 완료 포트 패킷의 키입니다(OVERLAPPED 없음). */
-            static constexpr ULONG_PTR kWakeKey = 1;
-            /** @brief 파일 핸들을 포트에 묶을 때의 키입니다(읽기 완료 패킷). */
-            static constexpr ULONG_PTR kReadKey = 2;
-            /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
-            static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
-            /** @brief 포트가 실패한 뒤 취소한 읽기를 OS 가 놓기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
-            static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
-        };
-
         /** @brief OS 에 걸린 읽기 하나 — OVERLAPPED 가 맨 앞이라 완료 패킷의 포인터에서 바로 찾는다. */
         struct IocpReadOperation
         {
@@ -54,6 +42,16 @@ namespace sw
      */
     class IocpAsyncFileIOBackend final : public IAsyncFileIOBackend
     {
+    private:
+        /** @brief 큐에 새 요청이 들어왔다는 완료 포트 패킷의 키입니다(OVERLAPPED 없음). */
+        static constexpr ULONG_PTR kWakeKey = 1;
+        /** @brief 파일 핸들을 포트에 묶을 때의 키입니다(읽기 완료 패킷). */
+        static constexpr ULONG_PTR kReadKey = 2;
+        /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
+        static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
+        /** @brief 포트가 실패한 뒤 취소한 읽기를 OS 가 놓기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
+        static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
+
     public:
         explicit IocpAsyncFileIOBackend( AsyncFileIOQueue& queue )
             : _thread{}
@@ -93,7 +91,7 @@ namespace sw
         void wake() override
         {
             if ( _port.isValid() )
-                PostQueuedCompletionStatus( _port.get(), 0, WindowsAsyncFileIOBackendInternal::kWakeKey, nullptr );
+                PostQueuedCompletionStatus( _port.get(), 0, kWakeKey, nullptr );
         }
 
         AsyncIOBackendKind getKind() const override { return AsyncIOBackendKind::Iocp; }
@@ -147,7 +145,7 @@ namespace sw
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다. 아래 확인이 같게 다룬다
             }
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kFailureReap );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kFailureReap );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )
@@ -261,11 +259,11 @@ namespace sw
             if ( file._pBoundPort.compare_exchange_strong( pExpected, _port.get(), std::memory_order_acq_rel ) )
             {
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( file._handle ) );
-                if ( CreateIoCompletionPort( hFile, _port.get(), WindowsAsyncFileIOBackendInternal::kReadKey, 0 ) == nullptr )
+                if ( CreateIoCompletionPort( hFile, _port.get(), kReadKey, 0 ) == nullptr )
                 {
                     SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.CannotBindIOCompletion", "Cannot bind '%#' to the IO completion port (error %#) — reading it synchronously",
                                        file._path, static_cast<uint32>( GetLastError() ) );
-                    file._pBoundPort.store( WindowsAsyncFileIOBackendInternal::kUnbindablePort, std::memory_order_release );
+                    file._pBoundPort.store( kUnbindablePort, std::memory_order_release );
                     return false;
                 }
                 return true;

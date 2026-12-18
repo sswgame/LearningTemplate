@@ -12,7 +12,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
 - 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾는다. 뒤집을지는 CLAUDE.md 원칙 3 대로 상용 엔진과 견줘 정하고 이유를 남긴다.
 - 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존).
-- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자).
+- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`(그 클래스가 `.cpp` 에 선언돼 있으면 클래스의 private 정적 멤버, "Internal 규칙"). 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자).
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
 - 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
 - `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다. std 짝에 없는 연산은 컨테이너 멤버로 두지 않고 `ContainerUtil` · `VectorUtil` 에 둔다(`cpp-style` 규칙 31 강제, 사용자 결정 2026-12-19).
@@ -62,7 +62,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 | 쓰는 곳 | 둘 곳 |
 | --- | --- |
-| `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수) |
+| `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수). 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
 | 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
@@ -110,7 +110,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Internal 규칙
 
-- TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`).
+- TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`). 그 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 `XxxInternal` 을 두지 않고 그 클래스의 private 정적 멤버로 둔다(헤더에 드러날 것이 없다, 사용자 결정 2026-12-19).
 - 이름 있는 `namespace` 블록 하나에 클래스 정의는 하나.
 - `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고 자유 `static` 함수는 쓰지 않는다(`cpp-style` 규칙 3 강제).
 
@@ -154,16 +154,18 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 CodeGraph 로 찾는다.
 
+장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정 2026-12-19). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26 에 함께 올린다.
+
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
-| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
+| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · OS 시계(`QueryPerformanceCounter` · `QueryPerformanceFrequency` · `clock_gettime` · `gettimeofday` · `GetTickCount` · `timeGetTime`) · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
-| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
-| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |
+| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol`(Scripts 는 `common/run_process.py`) | `getenv` · `_dupenv_s` · `GetEnvironmentVariableW` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `popen` · `CreateProcessW` · `posix_spawn` · `fork` · `exec*` · `dlopen` · `dlsym` · `dlclose` · `LoadLibraryW` · `GetProcAddress` · `FreeLibrary` · Python `subprocess`(`code-patterns`) |
+| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `strtol` 류 · `sscanf` · 손으로 쪼개는 루프 |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
 | 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
-| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · 맨 `new` |
+| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.

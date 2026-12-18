@@ -18,68 +18,6 @@ namespace sw
 {
     namespace
     {
-        struct RigSecondaryNodesInternal
-        {
-            /** @brief 가우스 RBF 핵입니다. */
-            static float32 computeKernel( float32 angle, float32 radius ) { return std::exp( -( angle * angle ) / ( radius * radius ) ); }
-
-            /**
-             * @brief n × n 행렬(행 우선)의 역행렬을 가우스-요르단 소거로 구합니다. 특이하면 false 를 반환합니다.
-             * @details 포즈 구동의 포즈 수는 수 개에서 수십 개라서, 바인딩할 때 한 번만 푼다.
-             */
-            static bool invertMatrix( vector<float32> listMatrix, uint32 size, vector<float32>& outListInverse )
-            {
-                outListInverse.assign( MathUtil::multiplySize( size, size ), 0.0f );
-                for ( uint32 index = 0; index < size; ++index )
-                {
-                    outListInverse[index * size + index] = 1.0f;
-                }
-                for ( uint32 column = 0; column < size; ++column )
-                {
-                    uint32  pivot     = column;
-                    float32 pivotSize = MathUtil::abs( listMatrix[column * size + column] );
-                    for ( uint32 row = column + 1; row < size; ++row )
-                    {
-                        if ( MathUtil::abs( listMatrix[row * size + column] ) > pivotSize )
-                        {
-                            pivot     = row;
-                            pivotSize = MathUtil::abs( listMatrix[row * size + column] );
-                        }
-                    }
-                    if ( pivotSize < 1e-8f )
-                        return false;
-                    if ( pivot != column )
-                    {
-                        for ( uint32 item = 0; item < size; ++item )
-                        {
-                            std::swap( listMatrix[pivot * size + item], listMatrix[column * size + item] );
-                            std::swap( outListInverse[pivot * size + item], outListInverse[column * size + item] );
-                        }
-                    }
-                    const float32 scale = 1.0f / listMatrix[column * size + column];
-                    for ( uint32 item = 0; item < size; ++item )
-                    {
-                        listMatrix[column * size + item] *= scale;
-                        outListInverse[column * size + item] *= scale;
-                    }
-                    for ( uint32 row = 0; row < size; ++row )
-                    {
-                        if ( row == column )
-                            continue;
-                        const float32 factor = listMatrix[row * size + column];
-                        if ( factor == 0.0f )
-                            continue;
-                        for ( uint32 item = 0; item < size; ++item )
-                        {
-                            listMatrix[row * size + item] -= factor * listMatrix[column * size + item];
-                            outListInverse[row * size + item] -= factor * outListInverse[column * size + item];
-                        }
-                    }
-                }
-                return true;
-            }
-        };
-
         /**
          * @brief 스프링 체인(꼬리, 머리 가닥, 망토)입니다. 키는 `bones`, `stiffness`, `axis_pull`, `damping`, `gravity`, `particle_radius`, `fixedStep`,`max_substeps`,
          *        `joints`(`[{ "stiffness", "axis_pull", "damping", "gravity", "radius" }]` — 본 수 − 1 개, 입자마다 값),
@@ -305,6 +243,66 @@ namespace sw
          */
         class RigPoseDriverNode final : public RigNode
         {
+        private:
+            /** @brief 가우스 RBF 핵입니다. */
+            static float32 computeKernel( float32 angle, float32 radius ) { return std::exp( -( angle * angle ) / ( radius * radius ) ); }
+
+            /**
+             * @brief n × n 행렬(행 우선)의 역행렬을 가우스-요르단 소거로 구합니다. 특이하면 false 를 반환합니다.
+             * @details 포즈 구동의 포즈 수는 수 개에서 수십 개라서, 바인딩할 때 한 번만 푼다.
+             */
+            static bool invertMatrix( vector<float32> listMatrix, uint32 size, vector<float32>& outListInverse )
+            {
+                outListInverse.assign( MathUtil::multiplySize( size, size ), 0.0f );
+                for ( uint32 index = 0; index < size; ++index )
+                {
+                    outListInverse[index * size + index] = 1.0f;
+                }
+                for ( uint32 column = 0; column < size; ++column )
+                {
+                    uint32  pivot     = column;
+                    float32 pivotSize = MathUtil::abs( listMatrix[column * size + column] );
+                    for ( uint32 row = column + 1; row < size; ++row )
+                    {
+                        if ( MathUtil::abs( listMatrix[row * size + column] ) > pivotSize )
+                        {
+                            pivot     = row;
+                            pivotSize = MathUtil::abs( listMatrix[row * size + column] );
+                        }
+                    }
+                    if ( pivotSize < 1e-8f )
+                        return false;
+                    if ( pivot != column )
+                    {
+                        for ( uint32 item = 0; item < size; ++item )
+                        {
+                            std::swap( listMatrix[pivot * size + item], listMatrix[column * size + item] );
+                            std::swap( outListInverse[pivot * size + item], outListInverse[column * size + item] );
+                        }
+                    }
+                    const float32 scale = 1.0f / listMatrix[column * size + column];
+                    for ( uint32 item = 0; item < size; ++item )
+                    {
+                        listMatrix[column * size + item] *= scale;
+                        outListInverse[column * size + item] *= scale;
+                    }
+                    for ( uint32 row = 0; row < size; ++row )
+                    {
+                        if ( row == column )
+                            continue;
+                        const float32 factor = listMatrix[row * size + column];
+                        if ( factor == 0.0f )
+                            continue;
+                        for ( uint32 item = 0; item < size; ++item )
+                        {
+                            listMatrix[row * size + item] -= factor * listMatrix[column * size + item];
+                            outListInverse[row * size + item] -= factor * outListInverse[column * size + item];
+                        }
+                    }
+                }
+                return true;
+            }
+
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigPoseDriverNode>( *this ); }
 
@@ -377,10 +375,10 @@ namespace sw
                     for ( uint32 column = 0; column < poseCount; ++column )
                     {
                         const float32 angle              = quaternion::getAngleBetween( _listPose[row]._rotation, _listPose[column]._rotation );
-                        kernel[row * poseCount + column] = RigSecondaryNodesInternal::computeKernel( angle, _radius );
+                        kernel[row * poseCount + column] = computeKernel( angle, _radius );
                     }
                 }
-                if ( RigSecondaryNodesInternal::invertMatrix( kernel, poseCount, _listInverseKernel ) == false )
+                if ( invertMatrix( kernel, poseCount, _listInverseKernel ) == false )
                 {
                     SW_LOG_ERROR_ID( "RigSecondaryNodes.RigPoseDriverTwo", "Rig '%#': pose driver '%#' has two poses at the same rotation", context._label, getName().c_str() );
                     return false;
@@ -397,7 +395,7 @@ namespace sw
                 const uint32     poseCount = static_cast<uint32>( _listPose.size() );
                 for ( uint32 index = 0; index < poseCount; ++index )
                 {
-                    _listKernel[index] = RigSecondaryNodesInternal::computeKernel( quaternion::getAngleBetween( current, _listPose[index]._rotation ), _radius );
+                    _listKernel[index] = computeKernel( quaternion::getAngleBetween( current, _listPose[index]._rotation ), _radius );
                 }
                 for ( uint32 row = 0; row < poseCount; ++row )
                 {

@@ -28,17 +28,15 @@ namespace sw
 {
     namespace
     {
-        struct AccountOnlineServerKitInternal
-        {
-            static constexpr uint64 kSeedRequestTag = 0; ///< 시드 가입의 요청 태그 — 바인딩의 호출 표에 없어 완료가 조용히 버려진다
-        };
-
         /**
          * @class AccountOnlineServerKit
          * @brief 계정 키트의 서버 조립입니다. 로그인 서비스는 저장소 완료가 부르므로 저장소를 종료한 뒤(`shutdown`)에 종료합니다.
          */
         class AccountOnlineServerKit final : public OnlineServerKit<>
         {
+        private:
+            static constexpr uint64 kSeedRequestTag = 0; ///< 시드 가입의 요청 태그 — 바인딩의 호출 표에 없어 완료가 조용히 버려진다
+
         public:
             AccountOnlineServerKit()
                 : _crypto{ &game::getSubsystem<INetSecurityProvider>() }
@@ -133,7 +131,7 @@ namespace sw
                     return;
                 for ( const LoginCredential& credential : _listSeedAccount )
                 {
-                    _loginLogic.seedAccount( credential, now, AccountOnlineServerKitInternal::kSeedRequestTag );
+                    _loginLogic.seedAccount( credential, now, kSeedRequestTag );
                 }
                 SW_LOG_INFO_ID( "AccountOnlineServerKit.SeededTestAccountDevelopment", "Seeded %# test account(s) (development setting _listSeedTestAccount)", static_cast<uint32>( _listSeedAccount.size() ) );
                 _listSeedAccount.clear();

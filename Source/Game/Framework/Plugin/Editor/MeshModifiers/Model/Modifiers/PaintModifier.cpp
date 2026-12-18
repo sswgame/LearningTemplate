@@ -16,28 +16,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct PaintModifierInternal
-        {
-            static constexpr uint32 kBrushStride = 6;
-
-            /** @brief 브러시 하나가 점을 덮는 비율 [0,1] 입니다. 반경이 0 이하면 0 입니다. */
-            static float32 computeCoverage( const float32* pBrush, const float3& point )
-            {
-                const float32 radius = pBrush[3];
-                if ( radius <= MathUtil::kEpsilon )
-                    return 0.0f;
-                const float32 distance = ( point - float3{ pBrush[0], pBrush[1], pBrush[2] } ).getLength();
-                if ( distance >= radius )
-                    return 0.0f;
-                const float32 inner   = 1.0f - distance / radius;
-                const float32 smooth  = inner * inner * ( 3.0f - 2.0f * inner );
-                const float32 falloff = MathUtil::lerpDelta( 1.0f, smooth, MathUtil::saturate( pBrush[5] ) );
-                return MathUtil::saturate( MathUtil::abs( pBrush[4] ) * falloff );
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -45,6 +23,24 @@ namespace sw::editor
     /** @brief 정점 색 · 선택 가중치 칠하기입니다. */
     class PaintModifier final : public MeshModifier
     {
+    private:
+        static constexpr uint32 kBrushStride = 6;
+
+        /** @brief 브러시 하나가 점을 덮는 비율 [0,1] 입니다. 반경이 0 이하면 0 입니다. */
+        static float32 computeCoverage( const float32* pBrush, const float3& point )
+        {
+            const float32 radius = pBrush[3];
+            if ( radius <= MathUtil::kEpsilon )
+                return 0.0f;
+            const float32 distance = ( point - float3{ pBrush[0], pBrush[1], pBrush[2] } ).getLength();
+            if ( distance >= radius )
+                return 0.0f;
+            const float32 inner   = 1.0f - distance / radius;
+            const float32 smooth  = inner * inner * ( 3.0f - 2.0f * inner );
+            const float32 falloff = MathUtil::lerpDelta( 1.0f, smooth, MathUtil::saturate( pBrush[5] ) );
+            return MathUtil::saturate( MathUtil::abs( pBrush[4] ) * falloff );
+        }
+
     public:
         /** @brief Brushes 표의 열 — 위치 xyz · 반경 · 세기 · 감쇠(stride 6). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
@@ -61,7 +57,7 @@ namespace sw::editor
                                 .withLayout( nullptr, "0 = paint vertex color, 1 = paint vertex weight" ) )
         },
             _colorParam{ addParam( MeshModifierParamDef{ "Color", MeshModifierParamKind::Vector3, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Color painted by the brushes (Target 0)" ) ) },
-            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamKind::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, PaintModifierInternal::kBrushStride, "x y z radius strength falloff" }.withColumns( kArrColumn ) ) }
+            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamKind::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kBrushStride, "x y z radius strength falloff" }.withColumns( kArrColumn ) ) }
         {
         }
 
@@ -78,7 +74,7 @@ namespace sw::editor
         {
             (void)context;
             const vector<float32>& listNumber = getNumberList( _brushesParam );
-            const size_t           brushCount = listNumber.size() / PaintModifierInternal::kBrushStride;
+            const size_t           brushCount = listNumber.size() / kBrushStride;
             if ( brushCount == 0 )
                 return;
             const size_t vertexCount = inoutMesh.getVertexCount();
@@ -94,8 +90,8 @@ namespace sw::editor
                 const float3& point = inoutMesh._listPosition[vertexIndex];
                 for ( size_t brushIndex = 0; brushIndex < brushCount; ++brushIndex )
                 {
-                    const float32* pBrush   = listNumber.data() + brushIndex * PaintModifierInternal::kBrushStride;
-                    const float32  coverage = PaintModifierInternal::computeCoverage( pBrush, point );
+                    const float32* pBrush   = listNumber.data() + brushIndex * kBrushStride;
+                    const float32  coverage = computeCoverage( pBrush, point );
                     if ( coverage <= 0.0f )
                         continue;
                     const bool bErase = pBrush[4] < 0.0f;

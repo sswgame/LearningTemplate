@@ -36,7 +36,51 @@ namespace sw::editor
     /** @brief 바뀐 파일 표 · 상세(diff · 이력) · 되돌리기 확인을 그리는 도구 창입니다. */
     class SourceControlChangesPanel : public EditorPanel
     {
+    private:
+        static constexpr const utf8* kRevertPopupName = "Revert File##SourceControlRevert";
+
+        static const SourceControlChange* findChange( string_view path )
+        {
+            for ( const SourceControlChange& change : EditorSourceControlSubsystem::getInEditorScope().getChanges() )
+            {
+                if ( change._path == path )
+                    return &change;
+            }
+            return nullptr;
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
+        [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            if ( pSourceControl == nullptr )
+                return false;
+            outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
+            return true;
+        }
+
+        /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
+        [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            if ( pSourceControl == nullptr )
+                return false;
+            outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
+            return true;
+        }
+
+        /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
+        [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            if ( pSourceControl == nullptr )
+                return false;
+            outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
+            return true;
+        }
+
         /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`). */
         static constexpr const utf8* kPanelID = "source_control_changes";
 
@@ -63,61 +107,13 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved    : 6;
     };
 
-    namespace
-    {
-        struct SourceControlChangesPanelInternal
-        {
-            static constexpr const utf8* kRevertPopupName = "Revert File##SourceControlRevert";
-
-            static const SourceControlChange* findChange( string_view path )
-            {
-                for ( const SourceControlChange& change : EditorSourceControlSubsystem::getInEditorScope().getChanges() )
-                {
-                    if ( change._path == path )
-                        return &change;
-                }
-                return nullptr;
-            }
-
-            /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
-            [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
-                if ( pSourceControl == nullptr )
-                    return false;
-                outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
-            [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
-                if ( pSourceControl == nullptr )
-                    return false;
-                outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
-            [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
-                if ( pSourceControl == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
-                return true;
-            }
-        };
-    } // namespace
-
     SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, 2047 );
     SW_AUTOMATION_WATCH( editorSourceControlChangeCount, "Editor.SourceControlChangeCount", "Files the Changes window lists (-1 before the first listing)",
-                         &SourceControlChangesPanelInternal::readChangeCount, Simulation );
+                         &SourceControlChangesPanel::readChangeCount, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlTracksChanges, "Editor.SourceControlTracksChanges", "1 when the source control provider lists changes (git found)",
-                         &SourceControlChangesPanelInternal::readTracksChanges, Simulation );
+                         &SourceControlChangesPanel::readTracksChanges, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlDetailLines, "Editor.SourceControlDetailLines", "Lines of the last diff or history the Changes window read",
-                         &SourceControlChangesPanelInternal::readDetailLines, Simulation );
+                         &SourceControlChangesPanel::readDetailLines, Simulation );
 
     SourceControlChangesPanel::SourceControlChangesPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
@@ -217,9 +213,8 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawSelectedDetail()
     {
-        using Internal                              = SourceControlChangesPanelInternal;
         EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
-        const SourceControlChange*    pSelected     = Internal::findChange( _selectedPath );
+        const SourceControlChange*    pSelected     = findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "PickAFile" ) );
@@ -278,13 +273,12 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawRevertConfirm()
     {
-        using Internal = SourceControlChangesPanelInternal;
         if ( _bOpenRevert == SW_TRUE )
         {
-            EditorInputGUI::openPopup( Internal::kRevertPopupName );
+            EditorInputGUI::openPopup( kRevertPopupName );
             _bOpenRevert = SW_FALSE;
         }
-        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( Internal::kRevertPopupName );
+        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( kRevertPopupName );
         if ( popupScope.isOpen() == false )
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
@@ -293,7 +287,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "sourceControl.revert.confirm" );
         if ( bConfirmed )
         {
-            const SourceControlChange* pChange = Internal::findChange( _revertPath );
+            const SourceControlChange* pChange = findChange( _revertPath );
             if ( pChange != nullptr )
                 (void)EditorSourceControlSubsystem::getInEditorScope().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
             _revertPath.clear();

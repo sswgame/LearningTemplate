@@ -29,17 +29,19 @@ namespace sw
     {
         struct LoginLogicInternal
         {
-            static constexpr utf8   kMinimumBuildKey[]     = "account.minimum_build.";
-            static constexpr utf8   kRecommendedBuildKey[] = "account.recommended_build.";
-            static constexpr utf8   kStoreURLKey[]         = "account.store_url.";
-            static constexpr utf8   kRateKeyPrefix[]       = "login/rate/"; // `_attemptBurst` 를 옮긴 짧은 창. 긴 창(`login/attempt/`)과 셈이 섞이지 않게 접두를 가른다
-            static constexpr utf8   kAttemptKeyPrefix[]    = "login/attempt/";
-            static constexpr utf8   kPairKeyPrefix[]       = "login/pair/";
-            static constexpr utf8   kAddressKeyPrefix[]    = "login/address/"; // 비밀번호 로그인만 세는 주소 창. 가입 · 연동까지 세는 `login/attempt/` 와 셈을 가른다
-            static constexpr utf8   kAccountKeyPrefix[]    = "login/account/";
-            static constexpr uint64 kAccountKeyAddress     = 0; ///< 계정 창 키는 주소를 섞지 않는다(이름 하나에 창 하나)
-            static constexpr utf8   kNonceKeyPrefix[]      = "login/nonce/";
-            static constexpr utf8   kLimitSaltLabel[]      = "sw-login-limit-salt-v1";
+            static constexpr utf8   kMinimumBuildKey[]          = "account.minimum_build.";
+            static constexpr utf8   kRecommendedBuildKey[]      = "account.recommended_build.";
+            static constexpr utf8   kStoreURLKey[]              = "account.store_url.";
+            static constexpr utf8   kRateKeyPrefix[]            = "login/rate/"; // `_attemptBurst` 를 옮긴 짧은 창. 긴 창(`login/attempt/`)과 셈이 섞이지 않게 접두를 가른다
+            static constexpr utf8   kAttemptKeyPrefix[]         = "login/attempt/";
+            static constexpr utf8   kPairKeyPrefix[]            = "login/pair/";
+            static constexpr utf8   kAddressKeyPrefix[]         = "login/address/";          // 비밀번호 로그인만 세는 주소 창. 가입 · 연동까지 세는 `login/attempt/` 와 셈을 가른다
+            static constexpr utf8   kAccountKeyPrefix[]         = "login/account/";          // 낯선 곳(그 이름으로 들어온 적 없는 주소)의 계정 창
+            static constexpr utf8   kFamiliarAccountKeyPrefix[] = "login/familiar-account/"; // 낯익은 곳의 계정 창. 낯선 곳의 실패가 채우지 못한다(Microsoft Entra 스마트 잠금)
+            static constexpr utf8   kFamiliarKeyPrefix[]        = "login/familiar/";         // 그 (이름, 주소) 로 로그인에 성공했다는 표지. `_familiarLocationLifetime` 동안 산다
+            static constexpr uint64 kAccountKeyAddress          = 0;                         ///< 계정 창 키는 주소를 섞지 않는다(이름 하나에 창 하나)
+            static constexpr utf8   kNonceKeyPrefix[]           = "login/nonce/";
+            static constexpr utf8   kLimitSaltLabel[]           = "sw-login-limit-salt-v1";
 
             static constexpr const utf8* kAfterDeleteReplayJobID          = "account.after_delete_replay";
             static constexpr int32       kAfterDeleteReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅마다 계정의 표를 지우므로 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
@@ -79,8 +81,10 @@ namespace sw
         LoginOperation    _operation{ LoginOperation::Login };
         LoginRevokeReason _revokeReason{ LoginRevokeReason::Administrative };
         Secret32          _deviceSecret{};
-        string            _attemptPairKey{};    ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
-        string            _attemptAccountKey{}; ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 지운다
+        string            _attemptPairKey{};     ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
+        string            _attemptAccountKey{};  ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 낯익은 곳이면 낯익은 곳의 창 키로 바뀐다. 로그인이 되면 지운다
+        string            _familiarAccountKey{}; ///< 낯익은 곳의 계정 창 키. 규칙 밖 이름이면 비어 있다
+        string            _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
         uint8             _bUpdateRecommended{ SW_FALSE };
     };
 
@@ -701,13 +705,17 @@ namespace sw
         // 비밀번호 시도 창은 좁은 것부터 센다(OWASP 인증 치트시트: 계정 단위와 주소 단위를 따로 제한한다).
         // (이름, 주소) 쌍 `_maxFailedCount` → 주소 `_maxAddressAttemptCount`(이름을 바꿔 가며 훑기) → 계정 `_maxAccountFailedCount`(여러 주소로 나눈 추측).
         // 계정 창을 마지막에 둬 앞 창이 끊은 시도는 피해자의 계정 창에 세지 않는다. 없는 이름도 같은 셈 · 같은 답(kRateLimited)이라 계정 열거가 안 된다.
+        // 계정 창은 낯선 곳 · 낯익은 곳으로 둘이다(`acceptAccountAttempt`).
         string nameKey;
         if ( LoginStoreLogic::normalizeLoginName( credential._loginName, nameKey ) == false )
             nameKey.clear(); // 규칙 밖 이름은 저장소가 없는 이름으로 답한다. 주소마다 한 셈으로 모으고 계정 창은 없다(그 이름의 계정이 없다)
         string     addressKey;
+        const bool bAccountKeysMade = nameKey.empty() ||
+                                      ( tryMakeLimitKey( LoginLogicInternal::kAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._attemptAccountKey ) &&
+                                        tryMakeLimitKey( LoginLogicInternal::kFamiliarAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._familiarAccountKey ) &&
+                                        tryMakeLimitKey( LoginLogicInternal::kFamiliarKeyPrefix, clientKey, nameKey, input._familiarKey ) );
         const bool bKeysMade = tryMakeLimitKey( LoginLogicInternal::kPairKeyPrefix, clientKey, nameKey, input._attemptPairKey ) &&
-                               tryMakeLimitKey( LoginLogicInternal::kAddressKeyPrefix, clientKey, string_view{}, addressKey ) &&
-                               ( nameKey.empty() || tryMakeLimitKey( LoginLogicInternal::kAccountKeyPrefix, LoginLogicInternal::kAccountKeyAddress, nameKey, input._attemptAccountKey ) );
+                               tryMakeLimitKey( LoginLogicInternal::kAddressKeyPrefix, clientKey, string_view{}, addressKey ) && bAccountKeysMade;
         if ( bKeysMade == false )
         {
             input._credential._password.secureZero();
@@ -734,10 +742,31 @@ namespace sw
             (void)submitPasswordCall( admission, std::move( input ) ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
             return;
         }
-        const string accountKey = input._attemptAccountKey;
-        recordSharedAttempt( accountKey, SharedWindowLimit::fromWindow( _settings._maxAccountFailedCount, _settings._accountLockout ), LoginOperation::Login, requestTag, grant,
-                             [this, admission, input = std::move( input )]() mutable
-        { (void)submitPasswordCall( admission, std::move( input ) ); } );
+        if ( _pRouter == nullptr )
+        {
+            input._credential._password.secureZero();
+            pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
+            return;
+        }
+        // 스마트 잠금(Microsoft Entra): 이 (이름, 주소) 로 로그인한 적이 있으면 낯익은 곳의 창을 센다. 낯선 곳에서 남이 틀린 비밀번호로 계정 창을 채워도 본인은 잠기지 않는다.
+        // 없는 이름은 성공한 적이 없어 늘 낯선 곳이다. 있는 이름의 낯선 곳과 같은 읽기 · 같은 셈 · 같은 답이라 계정 열거가 안 된다.
+        const string familiarKey = input._familiarKey;
+        _pRouter->submit( CacheRequest::makeGet( familiarKey ), _cacheReplyOwner, [this, admission, grant, requestTag, input = std::move( input )]( const CacheReply& reply ) mutable
+        {
+            const bool bFamiliar = reply._result == ServiceStoreResult::Ok;
+            if ( bFamiliar == false && reply._result != ServiceStoreResult::NotFound )
+            {
+                input._credential._password.secureZero(); // 낯익은 곳인지 모르면 거절한다(fail-closed, 다른 시도 창과 같다)
+                pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
+                return;
+            }
+            if ( bFamiliar )
+                input._attemptAccountKey = input._familiarAccountKey; // 로그인이 되면 센 창을 지운다(`finishPasswordCall`)
+            const string accountKey = input._attemptAccountKey;
+            recordSharedAttempt( accountKey, SharedWindowLimit::fromWindow( _settings._maxAccountFailedCount, _settings._accountLockout ), LoginOperation::Login, requestTag, grant,
+                                 [this, admission, input = std::move( input )]() mutable
+            { (void)submitPasswordCall( admission, std::move( input ) ); } );
+        } );
     }
 
     void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
@@ -1146,7 +1175,7 @@ namespace sw
             completion._grant._storeURL           = call._input._storeURL;
         }
         call._input._credential._password.secureZero();
-        // 맞는 비밀번호로 들어왔으면 그 쌍과 계정의 셈을 지운다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않게 한다.
+        // 맞는 비밀번호로 들어왔으면 그 쌍과 이번에 센 계정 창(낯선 곳 · 낯익은 곳 중 하나)의 셈을 지운다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않게 한다.
         // 주소 창은 지우지 않는다. 지우면 공격자가 제 계정 로그인을 섞어 주소의 셈을 비운다.
         const bool bLoggedIn = completion._result == LoginResult::Ok && _pRouter != nullptr;
         for ( const string* pKey : { &call._input._attemptPairKey, &call._input._attemptAccountKey } )
@@ -1154,6 +1183,9 @@ namespace sw
             if ( bLoggedIn && pKey->empty() == false )
                 _pRouter->submit( CacheRequest::makeErase( *pKey ), _cacheReplyOwner, []( const CacheReply& ) {} );
         }
+        // 이 (이름, 주소) 를 낯익은 곳으로 적는다(들어올 때마다 수명을 새로 건다). 쓰지 못하면 다음 로그인이 낯선 곳의 창을 셀 뿐이라 답을 기다리지 않는다.
+        if ( bLoggedIn && call._input._familiarKey.empty() == false )
+            _pRouter->submit( CacheRequest::makeSet( call._input._familiarKey, CacheValue::makeMarker(), _settings._familiarLocationLifetime, CacheCondition::Always ), _cacheReplyOwner, []( const CacheReply& ) {} );
         _mapPasswordCall.erase( callIt );
         applyCompletion( std::move( completion ), serviceResult );
     }

@@ -66,6 +66,7 @@ namespace
         LoginLogicDesc settings               = test::LoginTestUtil::makeBaseSettings();
         settings._accountLockout              = Duration::fromMilliseconds( 900000 );
         settings._maxAccountFailedCount       = 20;
+        settings._familiarLocationLifetime    = Duration::fromMilliseconds( 2592000000ll );
         settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
         settings._maxAddressAttemptCount      = 300;
         settings._maxConcurrentPasswordHashes = 2;
@@ -125,7 +126,7 @@ namespace
         /** @brief 서버 · 클라이언트를 돌립니다. 해시는 작업 풀에서 돌므로 사이사이 해시를 기다린다(끝난 해시는 다음 update 가 잇는다). */
         void poll()
         {
-            for ( int32 round = 0; round < 6; ++round ) // 비밀번호 로그인의 시도 창 다섯이 캐시를 한 번씩 오간다
+            for ( int32 round = 0; round < 7; ++round ) // 비밀번호 로그인의 시도 창 다섯과 낯익은 곳 표지 읽기가 캐시를 한 번씩 오간다
             {
                 test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
                 (void)_loginLogic.waitForPasswordHashes( kHashWait );

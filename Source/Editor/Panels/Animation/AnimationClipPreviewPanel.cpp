@@ -37,7 +37,24 @@ namespace sw::editor
      */
     class AnimationClipPreviewPanel : public EditorPreviewPanel
     {
+    private:
+        /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
+        static constexpr float32 kFrameCenterHeight = 1.0f;
+        /// @brief 화면에 담을 반지름(미터)입니다.
+        static constexpr float32 kFrameRadius = 2.0f;
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
+            float32                          seconds{ 0.0f };
+            if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
+                return false;
+            outValue = static_cast<float64>( seconds );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "animation_clip_preview";
 
@@ -68,33 +85,13 @@ namespace sw::editor
         AnimationClipPreviewViewModel _model;
     };
 
-    namespace
-    {
-        struct AnimationClipPreviewPanelInternal
-        {
-            /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
-            static constexpr float32 kFrameCenterHeight = 1.0f;
-            /// @brief 화면에 담을 반지름(미터)입니다.
-            static constexpr float32 kFrameRadius = 2.0f;
-
-            [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
-                float32                          seconds{ 0.0f };
-                if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
-                    return false;
-                outValue = static_cast<float64>( seconds );
-                return true;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
     SW_AUTOMATION_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
-                         &AnimationClipPreviewPanelInternal::readClipDuration, Simulation );
+                         &AnimationClipPreviewPanel::readClipDuration, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
                                AnimationClipPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
@@ -187,8 +184,8 @@ namespace sw::editor
 
     bool AnimationClipPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
-        outCenter = float3{ 0.0f, AnimationClipPreviewPanelInternal::kFrameCenterHeight, 0.0f };
-        outRadius = AnimationClipPreviewPanelInternal::kFrameRadius;
+        outCenter = float3{ 0.0f, kFrameCenterHeight, 0.0f };
+        outRadius = kFrameRadius;
         return true;
     }
 

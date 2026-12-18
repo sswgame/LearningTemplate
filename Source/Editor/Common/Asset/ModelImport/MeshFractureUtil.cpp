@@ -1400,7 +1400,7 @@ namespace sw::editor
             const float64 dotBc   = b._x * c._x + b._y * c._y + b._z * c._z;
             const float64 dotCa   = c._x * a._x + c._y * a._y + c._z * a._z;
             const float64 denom   = lengthA * lengthB * lengthC + dotAb * lengthC + dotBc * lengthA + dotCa * lengthB;
-            solidAngle += 2.0 * ::atan2( numer, denom );
+            solidAngle += 2.0 * MathUtil::atan2( numer, denom );
         }
         const float64 winding = solidAngle / ( 4.0 * MathUtil::kPi64 );
         return MathUtil::abs( winding ) > 0.5;

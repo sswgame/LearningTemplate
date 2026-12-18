@@ -89,7 +89,7 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
 def make_account_kit(accounts: tuple[tuple[str, str], ...]) -> dict:
     """계정 키트 설정(@p accounts 는 시드 계정의 이름 · 비밀번호)."""
     return {"_name": "account", "_settings": {
-        "_login": {"_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300},
+        "_login": {"_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300},
         "_server": {"_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttl": 60000, "_refreshInterval": 30000}},
         "_expiredSessionTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
         "_attemptBurst": 10,

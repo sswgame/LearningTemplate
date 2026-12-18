@@ -36,6 +36,20 @@ namespace sw
              Tooltip = "Client side of a coop scavenger expedition: sends commands to the Scavenger Game Mode on the same object, draws the game and fills the HUD" )
     class ScavengerAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 표식의 크기(m)입니다.
+        static constexpr float3  kAreaSize     = float3( 4.0f, 0.1f, 4.0f );
+        static constexpr float3  kDoorSize     = float3( 0.5f, 0.3f, 0.5f );
+        static constexpr float3  kScrapSize    = float3( 0.4f, 0.4f, 0.4f );
+        static constexpr float3  kCrewSize     = float3( 0.6f, 1.7f, 0.6f );
+        static constexpr float3  kThreatSize   = float3( 1.0f, 1.2f, 1.0f );
+        static constexpr float32 kCrewSpacing  = 0.9f; ///< 한 곳에 선 승무원 사이
+        static constexpr float32 kScrapSpacing = 0.6f; ///< 한 곳에 놓인 고철 사이
+        static constexpr int32   kScrapColumns = 4;
+        static constexpr float32 kScrapRow     = -1.5f; ///< 고철 줄이 시작하는 깊이
+        static constexpr float32 kTerminalAxis = 0.5f;  ///< 걷기 축이 이만큼 기울면 터미널의 물건을 한 칸 옮긴다
+        static constexpr uint32  kTerminalUser = 0;     ///< 터미널을 쓰는 로컬 사용자(이 화면의 HUD 가 보이는 승무원)
+
     public:
         REFLECT_BODY();
 
@@ -100,25 +114,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved      : 7;
     };
 
-    namespace
-    {
-        /** @brief 표식의 크기(m)입니다. */
-        struct ScavengerAvatarComponentInternal
-        {
-            static constexpr float3  kAreaSize     = float3( 4.0f, 0.1f, 4.0f );
-            static constexpr float3  kDoorSize     = float3( 0.5f, 0.3f, 0.5f );
-            static constexpr float3  kScrapSize    = float3( 0.4f, 0.4f, 0.4f );
-            static constexpr float3  kCrewSize     = float3( 0.6f, 1.7f, 0.6f );
-            static constexpr float3  kThreatSize   = float3( 1.0f, 1.2f, 1.0f );
-            static constexpr float32 kCrewSpacing  = 0.9f; ///< 한 곳에 선 승무원 사이
-            static constexpr float32 kScrapSpacing = 0.6f; ///< 한 곳에 놓인 고철 사이
-            static constexpr int32   kScrapColumns = 4;
-            static constexpr float32 kScrapRow     = -1.5f; ///< 고철 줄이 시작하는 깊이
-            static constexpr float32 kTerminalAxis = 0.5f;  ///< 걷기 축이 이만큼 기울면 터미널의 물건을 한 칸 옮긴다
-            static constexpr uint32  kTerminalUser = 0;     ///< 터미널을 쓰는 로컬 사용자(이 화면의 HUD 가 보이는 승무원)
-        };
-    } // namespace
-
     ScavengerAvatarComponent::ScavengerAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ScavengerAvatarComponent::updateAvatar, &ScavengerAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _markers{}
@@ -156,7 +151,7 @@ namespace sw
         if ( pTerminal == nullptr || pTerminal->_listStock.empty() )
             return;
         const uint32 stockCount = static_cast<uint32>( pTerminal->_listStock.size() );
-        const bool   bAxis      = MathUtil::abs( axis ) >= ScavengerAvatarComponentInternal::kTerminalAxis;
+        const bool   bAxis      = MathUtil::abs( axis ) >= kTerminalAxis;
         if ( bAxis && _bTerminalAxis == SW_FALSE )
             _terminalIndex = ( _terminalIndex + ( axis > 0.0f ? 1u : stockCount - 1u ) ) % stockCount;
         _bTerminalAxis = bAxis ? SW_TRUE : SW_FALSE;
@@ -172,14 +167,13 @@ namespace sw
         command._moveTo          = director.findNeighborToward( player, input.getVector2D( _moveAction ) );
         command._bUseTriggered   = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
         command._bLeverTriggered = input.wasActionTriggered( _leverAction ) ? SW_TRUE : SW_FALSE;
-        if ( user == ScavengerAvatarComponentInternal::kTerminalUser && director.getExpedition().getPhase() == ScavengerPhase::InOrbit )
+        if ( user == kTerminalUser && director.getExpedition().getPhase() == ScavengerPhase::InOrbit )
             updateTerminal( director, input.getVector2D( _moveAction )._x, command._bUseTriggered == SW_TRUE, command );
         (void)director.submitCrewCommand( player, command ); // 승무원보다 많은 사용자의 입력은 쓸 곳이 없다
     }
 
     void ScavengerAvatarComponent::drawGame( GameObjectManager& manager, const ScavengerGameModeComponent& director )
     {
-        using Internal                        = ScavengerAvatarComponentInternal;
         const ScavengerExpedition& expedition = director.getExpedition();
         const ScavengerFacility&   facility   = expedition.getFacility();
         const hashed_string&       ship       = ScavengerExpedition::getShipAreaID();
@@ -189,30 +183,30 @@ namespace sw
             for ( const AreaDef& area : facility.getGraph().getAreas() )
             {
                 const SRGBColor& color = area._id == ship ? _shipColor : ( area._id == outside ? _outsideColor : _roomColor );
-                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( area._id ), Internal::kAreaSize, color );
+                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( area._id ), kAreaSize, color );
             }
             for ( const AreaLink& link : facility.getGraph().getLinks() )
             {
                 const float3 middle = ( director.computeAreaPosition( link._from )._value + director.computeAreaPosition( link._to )._value ) * 0.5f;
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ middle }, Internal::kDoorSize,
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ middle }, kDoorSize,
                                        facility.canTraverse( link._from, link._to ) ? _openDoorColor : _lockedDoorColor );
             }
             int32 scrapIndex = 0;
             for ( const ScavengerScrap& scrap : facility.getGroundScrap() )
             {
-                const float32 column = static_cast<float32>( scrapIndex % Internal::kScrapColumns );
-                const float3  offset{ ( column - static_cast<float32>( Internal::kScrapColumns - 1 ) * 0.5f ) * Internal::kScrapSpacing, Internal::kAreaSize._y, Internal::kScrapRow };
-                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( scrap._areaID ) + offset, Internal::kScrapSize, scrap.isBody() ? _bodyColor : _scrapColor );
+                const float32 column = static_cast<float32>( scrapIndex % kScrapColumns );
+                const float3  offset{ ( column - static_cast<float32>( kScrapColumns - 1 ) * 0.5f ) * kScrapSpacing, kAreaSize._y, kScrapRow };
+                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( scrap._areaID ) + offset, kScrapSize, scrap.isBody() ? _bodyColor : _scrapColor );
                 ++scrapIndex;
             }
             for ( const ScavengerThreat& threat : director.getThreats() )
             {
-                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( threat._areaID ), Internal::kThreatSize, _threatColor );
+                _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( threat._areaID ), kThreatSize, _threatColor );
             }
         }
         else
         {
-            _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( ship ), Internal::kAreaSize, _shipColor );
+            _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( ship ), kAreaSize, _shipColor );
         }
         const int32 crewCount = expedition.getCrewCount();
         for ( int32 player = 0; player < crewCount; ++player )
@@ -221,8 +215,8 @@ namespace sw
             if ( member.isDead() )
                 continue;
             const float32 column = static_cast<float32>( player ) - static_cast<float32>( crewCount - 1 ) * 0.5f;
-            const float3  offset{ column * Internal::kCrewSpacing, Internal::kAreaSize._y, 0.0f };
-            _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( member._areaID ) + offset, Internal::kCrewSize, player == 0 ? _playerColor : _crewColor );
+            const float3  offset{ column * kCrewSpacing, kAreaSize._y, 0.0f };
+            _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( member._areaID ) + offset, kCrewSize, player == 0 ? _playerColor : _crewColor );
         }
     }
 

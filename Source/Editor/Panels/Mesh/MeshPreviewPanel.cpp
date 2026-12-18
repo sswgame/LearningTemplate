@@ -38,6 +38,10 @@ namespace sw::editor
      */
     class MeshPreviewPanel : public EditorPreviewPanel
     {
+    private:
+        /// @brief 메시를 읽기 전 카메라가 담을 반지름(미터)입니다 — 읽힌 뒤 메시 경계로 다시 맞춘다.
+        static constexpr float32 kDefaultFrameRadius = 1.0f;
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "mesh_preview";
@@ -74,14 +78,6 @@ namespace sw::editor
         MeshPreviewLODState  _lodState; ///< 프레임마다 다시 채운다(LOD 표가 그린다)
     };
 
-    namespace
-    {
-        struct MeshPreviewPanelInternal
-        {
-            /// @brief 메시를 읽기 전 카메라가 담을 반지름(미터)입니다 — 읽힌 뒤 메시 경계로 다시 맞춘다.
-            static constexpr float32 kDefaultFrameRadius = 1.0f;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -99,7 +95,7 @@ namespace sw::editor
         : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _frameCenter{}
-        , _frameRadius{ MeshPreviewPanelInternal::kDefaultFrameRadius }
+        , _frameRadius{ kDefaultFrameRadius }
         , _lodState{}
     {
     }
@@ -208,7 +204,7 @@ namespace sw::editor
     {
         _model.populateScene( scene );
         _frameCenter = float3{};
-        _frameRadius = MeshPreviewPanelInternal::kDefaultFrameRadius;
+        _frameRadius = kDefaultFrameRadius;
     }
 
     void MeshPreviewPanel::syncPreviewSubject()

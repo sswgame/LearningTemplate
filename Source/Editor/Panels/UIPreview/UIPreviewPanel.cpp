@@ -83,6 +83,26 @@ namespace sw::editor
      */
     class UIPreviewPanel : public EditorDocumentPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize          = EditorPanelSize::ofText( 147.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32         kLeftColumns          = 45.0f;
+        static constexpr float32         kLanguageComboColumns = 20.0f; ///< 언어 콤보 폭(글자 칸) — 줄바꿈 판단과 폭이 같은 값을 쓴다
+        static constexpr float32         kIndentPerLevel       = 12.0f;
+        static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
+        static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
+        static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
+        /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
+        static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( 0.45f ); }
+        static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( 0.8f ); }
+
+        /** @brief 팔레트 위젯 타입 끌기가 진행 중이면 그 타입 이름을 @p outTypeName 에 담고 true 입니다(놓을 자리를 열지 않는다 — R11 의 거르기 입구). */
+        static bool peekPaletteType( string& outTypeName )
+        {
+            EditorDragPayload payload{};
+            return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) &&
+                   EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
+        }
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ui_preview";
@@ -174,31 +194,6 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( UIPreviewPanel, UIPreviewPanel::kPanelID, EditorPanelCategory::Tool, 950 );
 
-    namespace
-    {
-        struct UIPreviewPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize          = EditorPanelSize::ofText( 147.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32         kLeftColumns          = 45.0f;
-            static constexpr float32         kLanguageComboColumns = 20.0f; ///< 언어 콤보 폭(글자 칸) — 줄바꿈 판단과 폭이 같은 값을 쓴다
-            static constexpr float32         kIndentPerLevel       = 12.0f;
-            static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
-            static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
-            static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
-            /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
-            static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( 0.45f ); }
-            static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( 0.8f ); }
-
-            /** @brief 팔레트 위젯 타입 끌기가 진행 중이면 그 타입 이름을 @p outTypeName 에 담고 true 입니다(놓을 자리를 열지 않는다 — R11 의 거르기 입구). */
-            static bool peekPaletteType( string& outTypeName )
-            {
-                EditorDragPayload payload{};
-                return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) &&
-                       EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
-            }
-        };
-    } // namespace
-
     // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
                                      UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_widgetCount, Simulation );
@@ -243,8 +238,8 @@ namespace sw::editor
                                      UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_languageIndex, Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
-        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, UIPreviewPanelInternal::kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
-        , _model{ getDocumentCommandStack() }                                                                                                           // 기반이 먼저 섰다 — 문서의 스택이 있다
+        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
+        , _model{ getDocumentCommandStack() }                                                                                   // 기반이 먼저 섰다 — 문서의 스택이 있다
         , _grid{}
         , _paletteFilter{}
         , _listTreeRow{}
@@ -342,7 +337,7 @@ namespace sw::editor
     {
         const string& language = _model.getLanguage();
         const string  preview  = language.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : language;
-        EditorChrome::setNextItemWidthColumns( UIPreviewPanelInternal::kLanguageComboColumns );
+        EditorChrome::setNextItemWidthColumns( kLanguageComboColumns );
         const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
         EditorAutomationMarks::record( "uipreview.language" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewLanguage" ) );
@@ -407,7 +402,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( UIPreviewPanelInternal::kLanguageComboColumns ) );
+        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kLanguageComboColumns ) );
         drawLanguageCombo();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "UIScale" ) );
         EditorChrome::setNextItemWidthColumns( 19.0f );
@@ -547,7 +542,7 @@ namespace sw::editor
     {
         // 붙지 않을 자리는 놓을 자리를 열지 않는다(R11) — 놓은 뒤 경고로 버리지 않는다.
         string typeName;
-        if ( UIPreviewPanelInternal::peekPaletteType( typeName ) == false || _model.canAddWidget( screen.getTree(), hashed_string( typeName.c_str() ), pTarget ) == false )
+        if ( peekPaletteType( typeName ) == false || _model.canAddWidget( screen.getTree(), hashed_string( typeName.c_str() ), pTarget ) == false )
             return;
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
@@ -633,7 +628,6 @@ namespace sw::editor
 
     void UIPreviewPanel::drawSlotHandles( UIScreen& screen, const float2& drawSize, const float2& origin )
     {
-        using Internal             = UIPreviewPanelInternal;
         Widget*    pWidget         = screen.getTree().findWidgetByID( _model.getSelected() );
         const bool bCannotEditSlot = pWidget == nullptr || UIPreviewLogic::canEditSlotByHandle( *pWidget ) == false || drawSize._x <= 0.0f || drawSize._y <= 0.0f;
         if ( bCannotEditSlot )
@@ -643,7 +637,7 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
+        const float32     half     = kHandleSize.toScreen() * 0.5f;
         struct HandleRow
         {
             UIPreviewSlotHandle _handle;
@@ -688,7 +682,6 @@ namespace sw::editor
 
     void UIPreviewPanel::drawLayoutHandle( UIScreen& screen, const float2& drawSize, const float2& origin )
     {
-        using Internal                = UIPreviewPanelInternal;
         WidgetTree& tree              = screen.getTree();
         Widget*     pWidget           = tree.findWidgetByID( _model.getSelected() );
         const bool  bCannotEditLayout = pWidget == nullptr || UIPreviewLogic::canEditLayoutByHandle( *pWidget ) == false || drawSize._x <= 0.0f || drawSize._y <= 0.0f;
@@ -696,7 +689,7 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
+        const float32     half     = kHandleSize.toScreen() * 0.5f;
         const ImVec2      center{ origin._x + ( box._left + box._right ) * 0.5f, origin._y + ( box._top + box._bottom ) * 0.5f };
         const ImU32       color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) );
         ImGui::SetCursorScreenPos( ImVec2{ center.x - half, center.y - half } );
@@ -904,7 +897,6 @@ namespace sw::editor
 
     void UIPreviewPanel::drawWidgetList( UIScreen& screen )
     {
-        using Internal                            = UIPreviewPanelInternal;
         const vector<UIPreviewWidgetRow>& listRow = _model.getWidgetRows( screen.getTree() );
         const EditorListFilter            filter{ _treeFilter.c_str() };
         UIPreviewLogic::filterWidgetRows( listRow, filter, _listTreeRow );
@@ -913,12 +905,12 @@ namespace sw::editor
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
         // 팔레트를 끄는 중일 때만 줄마다 놓을 자리를 연다 — 끌지 않는 프레임에 줄마다 위젯 찾기 · 페이로드 보기를 하지 않는다.
         string     draggedType;
-        const bool bPaletteDragging = UIPreviewPanelInternal::peekPaletteType( draggedType );
+        const bool bPaletteDragging = peekPaletteType( draggedType );
         for ( const uint32 ordinal : _listTreeRow )
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
             const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-            const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
+            const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
             if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
             if ( EditorAutomationMarks::isEnabled() )
@@ -971,7 +963,6 @@ namespace sw::editor
 
     void UIPreviewPanel::drawImage( UIScreen& screen )
     {
-        using Internal                    = UIPreviewPanelInternal;
         const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const UIViewport&      viewport   = _model.getViewport();
         const bool             bInteract  = _model.isInteracting();
@@ -1008,7 +999,7 @@ namespace sw::editor
         const bool bImageHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::record( "uipreview.image" );
         string draggedType;
-        if ( bInteract == false && Internal::peekPaletteType( draggedType ) )
+        if ( bInteract == false && peekPaletteType( draggedType ) )
         {
             // 팔레트 항목을 이미지 위에 놓는다 — 놓은 점 아래 위젯이 받는 쪽을 정한다(패널이면 그 안, 아니면 그 뒤). 붙지 않을 자리면 놓을 자리를 열지 않는다(R11).
             const float2        mouse    = EditorInputGUI::readPointer()._position;
@@ -1037,14 +1028,14 @@ namespace sw::editor
             UIPreviewLogic::collectVisibleBounds( screen.getTree(), _listLayoutRect );
             for ( const UIRect& bounds : _listLayoutRect )
             {
-                drawBox( UIPreviewLogic::mapUIToImage( bounds, drawSize, viewport ), EditorColorUtil::toImU32( Internal::getLayoutColor() ), 1.0f );
+                drawBox( UIPreviewLogic::mapUIToImage( bounds, drawSize, viewport ), EditorColorUtil::toImU32( getLayoutColor() ), 1.0f );
             }
         }
         if ( pSelected != nullptr )
             drawBox( UIPreviewLogic::mapUIToImage( pSelected->getGeometry().computeScreenBounds(), drawSize, viewport ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ), 2.0f );
         UIRect safeZone{};
         if ( UIPreviewLogic::findSafeZoneRect( viewport, safeZone ) )
-            drawBox( UIPreviewLogic::mapUIToImage( safeZone, drawSize, viewport ), EditorColorUtil::toImU32( Internal::getSafeZoneColor() ), 1.0f );
+            drawBox( UIPreviewLogic::mapUIToImage( safeZone, drawSize, viewport ), EditorColorUtil::toImU32( getSafeZoneColor() ), 1.0f );
         // 끄는 도중 선택이 바뀌거나(Undo · 핫 리로드) 입력 흉내를 켜면 손잡이가 그려지지 않아 끝을 알 수 없다 — 깃발이 남으면 이미지 클릭 고르기가 영영 꺼진다. 아무것도 잡고 있지 않으면 내린다.
         if ( ImGui::IsAnyItemActive() == false )
         {
@@ -1067,7 +1058,6 @@ namespace sw::editor
 
     void UIPreviewPanel::drawDocumentContent()
     {
-        using Internal = UIPreviewPanelInternal;
         updateFocusedDocument();
         ensureDocumentLoaded();
         if ( UIPreviewViewModel::isUIRunning() == false ) // UI 시스템은 ViewModel 이 찾는다
@@ -1097,9 +1087,9 @@ namespace sw::editor
 
         // 왼쪽 영역: 위젯 트리, 팔레트, 고른 위젯의 프로퍼티(인스펙터)를 위에서 아래로. 오른쪽: 미리보기 이미지.
         {
-            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( Internal::kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
-            const float32          treeHeight    = ImGui::GetContentRegionAvail().y * Internal::kTreeRatio;
-            const float32          paletteHeight = ImGui::GetContentRegionAvail().y * Internal::kPaletteRatio;
+            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
+            const float32          treeHeight    = ImGui::GetContentRegionAvail().y * kTreeRatio;
+            const float32          paletteHeight = ImGui::GetContentRegionAvail().y * kPaletteRatio;
             {
                 const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders );
                 drawWidgetList( *pScreen );

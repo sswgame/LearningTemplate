@@ -35,7 +35,68 @@ namespace sw::editor
      */
     class TileSetPanel : public EditorDocumentPanel
     {
+    private:
+        static constexpr float32 kListLines       = 10.0f; ///< 브러시 · 규칙 목록이 보이는 줄 수
+        static constexpr float32 kPreviewCellEm   = 3.0f;  ///< 규칙 결과 · 프레임 그림 한 칸의 크기(글자 높이 배수)
+        static constexpr float32 kPatternButtonEm = 2.0f;  ///< 이웃 패턴 단추 한 칸의 크기(글자 높이 배수)
+
+        /** @brief 문서를 읽은 열린 타일셋 창입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] static const TileSetPanel* findLoadedPanel()
+        {
+            const TileSetPanel* pPanel = EditorPanelWatch::findPanel<TileSetPanel>();
+            return pPanel != nullptr && pPanel->isTileSetDocumentLoaded() ? pPanel : nullptr;
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        [[nodiscard]] static bool readBrushCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const TileSetPanel* pPanel = findLoadedPanel();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->getModel().getContent()._listBrush.size() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readRuleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const TileSetPanel* pPanel = findLoadedPanel();
+            const TileBrush*    pBrush = pPanel != nullptr ? pPanel->getModel().findSelectedBrush() : nullptr;
+            if ( pBrush == nullptr )
+                return false;
+            outValue = static_cast<float64>( pBrush->_listRule.size() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const TileSetPanel* pPanel  = findLoadedPanel();
+            const TileVisual*   pVisual = pPanel != nullptr ? pPanel->getModel().findSelectedVisual() : nullptr;
+            if ( pVisual == nullptr )
+                return false;
+            outValue = static_cast<float64>( pVisual->_listFrameCell.size() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readFirstCell( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const TileSetPanel* pPanel  = findLoadedPanel();
+            const TileVisual*   pVisual = pPanel != nullptr ? pPanel->getModel().findSelectedVisual() : nullptr;
+            if ( pVisual == nullptr || pVisual->_listFrameCell.empty() )
+                return false;
+            outValue = static_cast<float64>( pVisual->_listFrameCell.front() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const TileSetPanel* pPanel = findLoadedPanel();
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->getIssueCount() );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "tileset_editor";
 
@@ -80,79 +141,14 @@ namespace sw::editor
         int32                _nameBrush;  ///< `_nameBuffer` 를 채운 브러시 번호 — 고른 것이 바뀌면 다시 채운다
     };
 
-    namespace
-    {
-        struct TileSetPanelInternal
-        {
-            static constexpr float32 kListLines       = 10.0f; ///< 브러시 · 규칙 목록이 보이는 줄 수
-            static constexpr float32 kPreviewCellEm   = 3.0f;  ///< 규칙 결과 · 프레임 그림 한 칸의 크기(글자 높이 배수)
-            static constexpr float32 kPatternButtonEm = 2.0f;  ///< 이웃 패턴 단추 한 칸의 크기(글자 높이 배수)
-
-            /** @brief 문서를 읽은 열린 타일셋 창입니다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static const TileSetPanel* findLoadedPanel()
-            {
-                const TileSetPanel* pPanel = EditorPanelWatch::findPanel<TileSetPanel>();
-                return pPanel != nullptr && pPanel->isTileSetDocumentLoaded() ? pPanel : nullptr;
-            }
-
-            [[nodiscard]] static bool readBrushCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileSetPanel* pPanel = findLoadedPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getModel().getContent()._listBrush.size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRuleCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileSetPanel* pPanel = findLoadedPanel();
-                const TileBrush*    pBrush = pPanel != nullptr ? pPanel->getModel().findSelectedBrush() : nullptr;
-                if ( pBrush == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pBrush->_listRule.size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileSetPanel* pPanel  = findLoadedPanel();
-                const TileVisual*   pVisual = pPanel != nullptr ? pPanel->getModel().findSelectedVisual() : nullptr;
-                if ( pVisual == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pVisual->_listFrameCell.size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readFirstCell( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileSetPanel* pPanel  = findLoadedPanel();
-                const TileVisual*   pVisual = pPanel != nullptr ? pPanel->getModel().findSelectedVisual() : nullptr;
-                if ( pVisual == nullptr || pVisual->_listFrameCell.empty() )
-                    return false;
-                outValue = static_cast<float64>( pVisual->_listFrameCell.front() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileSetPanel* pPanel = findLoadedPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getIssueCount() );
-                return true;
-            }
-        };
-    } // namespace
-
     SW_EDITOR_PANEL( TileSetPanel, TileSetPanel::kPanelID, EditorPanelCategory::Tool, 1510 );
-    SW_AUTOMATION_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", &TileSetPanelInternal::readBrushCount, Simulation );
-    SW_AUTOMATION_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", &TileSetPanelInternal::readRuleCount, Simulation );
+    SW_AUTOMATION_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", &TileSetPanel::readBrushCount, Simulation );
+    SW_AUTOMATION_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", &TileSetPanel::readRuleCount, Simulation );
     SW_AUTOMATION_WATCH( editorTileSetFrameCount, "Editor.TileSetFrameCount", "Frames of the visual the Tile Set Editor edits (the selected rule, else the brush default)",
-                         &TileSetPanelInternal::readFrameCount, Simulation );
-    SW_AUTOMATION_WATCH( editorTileSetFirstCell, "Editor.TileSetFirstCell", "First atlas cell of the visual the Tile Set Editor edits", &TileSetPanelInternal::readFirstCell, Simulation );
+                         &TileSetPanel::readFrameCount, Simulation );
+    SW_AUTOMATION_WATCH( editorTileSetFirstCell, "Editor.TileSetFirstCell", "First atlas cell of the visual the Tile Set Editor edits", &TileSetPanel::readFirstCell, Simulation );
     SW_AUTOMATION_WATCH( editorTileSetIssueCount, "Editor.TileSetIssueCount", "Rule violations in the tile set the Tile Set Editor holds (saving is refused while above 0)",
-                         &TileSetPanelInternal::readIssueCount, Simulation );
+                         &TileSetPanel::readIssueCount, Simulation );
 
     TileSetPanel::TileSetPanel()
         : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
@@ -238,7 +234,6 @@ namespace sw::editor
 
     void TileSetPanel::drawBrushList()
     {
-        using Internal = TileSetPanelInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Brushes" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddTile" ) } ) )
             _model.addBrush( false ); // 모델이 "Add Tile Brush" 로 알린다(감사 E-16)
@@ -261,7 +256,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTileSet", "NoBrushesHint" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
             {
@@ -320,7 +315,6 @@ namespace sw::editor
 
     void TileSetPanel::drawRuleSection( const TileBrush& brush )
     {
-        using Internal = TileSetPanelInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Look" ) );
         // 기본 모습은 그냥 타일의 모습이고, 규칙 타일에서는 어느 규칙도 맞지 않을 때의 모습이다.
         if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorTileSet", "DefaultLook" ), _model.getSelectedRule().has_value() == false } ) )
@@ -377,7 +371,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Pattern" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "PatternTip" ) );
         const TileRule& rule       = brush._listRule[static_cast<size_t>( ruleIndex )];
-        const float32   buttonSide = ImGui::GetFontSize() * Internal::kPatternButtonEm;
+        const float32   buttonSide = ImGui::GetFontSize() * kPatternButtonEm;
         // 이웃 번호(`kNeighborOffset`)를 3 × 3 칸에 놓는다: 0 1 2 / 3 · 4 / 5 6 7.
         constexpr int32 kArrNeighborOfCell[9] = { 0, 1, 2, 3, -1, 4, 5, 6, 7 };
         for ( int32 cell = 0; cell < 9; ++cell )
@@ -400,10 +394,9 @@ namespace sw::editor
 
     void TileSetPanel::drawVisualRow( const TileVisual& visual )
     {
-        using Internal = TileSetPanelInternal;
         ImGui::TextUnformatted( SW_LOCKEY( "EditorTileSet", "Frames" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorTileSet", "FramesTip" ) );
-        const float32 side = ImGui::GetFontSize() * Internal::kPreviewCellEm;
+        const float32 side = ImGui::GetFontSize() * kPreviewCellEm;
         for ( size_t frameIndex = 0; frameIndex < visual._listFrameCell.size(); ++frameIndex )
         {
             if ( frameIndex > 0 )

@@ -59,10 +59,13 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 21. if/else 중괄호(`docs/agents/CppStyle.md` Braces): 몸통이 한 줄 문장 하나면 중괄호 없이 쓰고, 사슬의 한 갈래라도 중괄호가 있어야 하면(문장 여럿 · 여러 줄 · 주석 ·
    전처리 줄 · 안쪽 제어문 · 빈 블록) 모든 갈래가 받는다. clang-format InsertBraces 는 한 줄 if 까지 감싸 규칙 17 과 같은 까닭으로 쓰지 않는다.
 22. case 중괄호(`docs/agents/CppStyle.md` Layout and branches): 문장 둘 이상인 case(끝 `break;` 는 세지 않는다)는 중괄호를 받고, 그러면 같은 switch 의 본문 있는 case 가 모두 받는다.
-23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계 · `getenv` · `atoi` 류 · `std::abort` · `std::` 잠금.
+23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계와 OS 시계(`QueryPerformanceCounter` ·
+   `clock_gettime` 류) · 환경 변수 읽기 · 쓰기 · 지우기(`getenv` · `setenv` · `unsetenv` · `putenv` · `Get/SetEnvironmentVariable` 류) · `atoi` · `strtol` 류 · libm 삼각함수
+   (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
-24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` · `dlopen` 류 · `sscanf` · `std::async` · `malloc` 류 · raw `new`.
+24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
+   `dlopen` 류(`dlsym` · `dlclose` · `LoadLibrary` · `FreeLibrary` · `GetProcAddress`) · `sscanf` · `std::async` · `malloc` 류(정렬 할당 포함) · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
 25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities "Never `std::` containers"): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
    sw 이름이 std 형식 별칭이라 std 이름을 직접 써도 컴파일러가 막지 않는다. 여러 스레드가 동시에 만지는 고정 버퍼는 레이스 탐지기를 피해 C 배열로 둔다.
@@ -822,28 +825,39 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 
 # 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
 # 머리의 앞보기는 갈래들의 첫 글자 모음이다. 자리마다 뒤보기 갈래를 다 돌기 전에 한 글자로 걸러 파일당 5.7 -> 0.5 ms 다. 갈래를 더하면 첫 글자도 넣는다
-# (`test_cpp_style` 이 옛 꼴과 결과를 견준다).
-BANNED_CALL = re.compile(r"(?=[acdfgLmnprsvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+# (`test_cpp_style` 이 옛 꼴과 결과를 견준다). 장치 하나가 감싼 원시 함수는 읽기 · 쓰기 · 지우기 짝과 플랫폼마다의 이름을 한 갈래에 모두 둔다.
+# `free` 는 넣지 않는다: 할당기 멤버(`PoolAllocator::free` · `SpanAllocator::free`)와 글자로 가를 수 없고, 남은 C `free` 는 남의 C API(`__cxa_demangle` ·
+# `backtrace_symbols` · emscripten)가 malloc 으로 준 메모리를 돌려주는 자리다.
+BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
-                         r"|(?P<async>async\b)|(?P<optional>optional\b)"
+                         r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
-                         r"|(?<![\w.>])(?:(?P<getenv>(?:secure_)?getenv\s*\()|(?P<atoi>ato(?:i|l|ll|f)\s*\()"
-                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
-                         r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
-                         r"|(?P<new>new\s+(?!\()[A-Za-z_:])))")
+                         r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
+                         r"|(?P<setenv>(?:(?:un)?setenv|_?w?putenv(?:_s)?|SetEnvironmentVariable\w*)\s*\()|(?P<atoi>(?:ato(?:i|l|ll|f)|(?:str|wcs)to(?:u?ll?|[fd]|ld|u?imax))\s*\()"
+                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
+                         r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
+                         r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
+                         r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
+                         r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
+                         r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
+                         r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\())")
 BANNED_FACILITY = {
     "function": ("std::function", "Delegate · MulticastDelegate"),
     "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
+    "osclock": ("OS 시계(QueryPerformanceCounter · clock_gettime 류)", "MonotonicClock · WallClock"),
     "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
     "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
-    "getenv": ("getenv", "Process::tryReadEnvironment"),
-    "atoi": ("atoi 류", "StringUtil 의 수 읽기"),
+    "getenv": ("getenv 류", "Process::tryReadEnvironment"),
+    "setenv": ("setenv · unsetenv · putenv 류", "Process::trySetEnvironment · Process::tryUnsetEnvironment"),
+    "atoi": ("atoi · strtol 류", "StringUtil 의 수 읽기(parseInt · parseUint64 · parseDecimalPrefix)"),
+    "trig": ("libm 삼각함수", "MathUtil 삼각함수(float32 판이 결정적 구현)"),
+    "libm": ("libm 삼각함수", "MathUtil 삼각함수(float32 판이 결정적 구현)"),
     # 아래는 규칙 24(Never 목록)
     "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
     "assert": ("assert", "SW_ASSERT"),
     "rand": ("rand", "DeterministicRandom32 · GameRandom · SecureRandom"),
-    "system": ("system", "Process::execute"),
-    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt"),
+    "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
+    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol"),
     "sscanf": ("sscanf", "StringUtil 의 수 읽기 · split"),
     "async": ("std::async", "TaskSubsystem · sw::thread"),
     "malloc": ("malloc 류", "MemoryBlock · LinearAllocator · PoolAllocator"),

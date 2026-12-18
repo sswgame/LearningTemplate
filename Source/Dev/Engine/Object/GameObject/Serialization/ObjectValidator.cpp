@@ -24,8 +24,10 @@ namespace sw
 {
     namespace
     {
-        struct ObjectValidatorInternal
+        /** @brief 엔진이 로드 · 저장 · 플레이 시작 · 오브젝트 소멸에서 부르는 오브젝트 검증입니다(상태가 없다). */
+        class ObjectValidator final : public IObjectValidator
         {
+        private:
             /**
              * @brief 빈 필수 이름 칸(`PROPERTY( Required )` 의 이름 · 경로 형식)마다 @p onEmpty 를 부르고 그 수를 돌려줍니다.
              * @details 에디터 저장은 빈 칸도 속성으로 적어 "적힌" 것이 되지만, 다음 로드의 필수 칸 검사(`PropertyConstraints::isRequiredValueMissing`)는 빈 이름을 빠진 것으로 본다.
@@ -53,11 +55,7 @@ namespace sw
                 }
                 return issueCount;
             }
-        };
 
-        /** @brief 엔진이 로드 · 저장 · 플레이 시작 · 오브젝트 소멸에서 부르는 오브젝트 검증입니다(상태가 없다). */
-        class ObjectValidator final : public IObjectValidator
-        {
         public:
             uint32 validateGameObject( const GameObject& object, ValidationContext& context ) const override
             {
@@ -69,7 +67,7 @@ namespace sw
                     if ( pType == nullptr )
                         continue;
                     context.setSourceComponent( pComp->getComponentID() ); // 같은 타입 컴포넌트가 둘이면 맵 검사 고침이 첫째에 갔다
-                    issueCount += ObjectValidatorInternal::forEachEmptyRequiredName( *pType, pComp, [&context, pType]( const PropertyInfo& prop )
+                    issueCount += forEachEmptyRequiredName( *pType, pComp, [&context, pType]( const PropertyInfo& prop )
                     {
                         context.setScope( pType->_name, prop._name );
                         context.addWarning( "required name is empty - write it in the prefab or scene (the next load fails: Serialization.RequiredMissing)" );
@@ -107,7 +105,7 @@ namespace sw
                 const TypeInfo* pType = component.getTypeInfo();
                 if ( pType == nullptr )
                     return 0;
-                return ObjectValidatorInternal::forEachEmptyRequiredName( *pType, &component, [&component, pType]( const PropertyInfo& prop )
+                return forEachEmptyRequiredName( *pType, &component, [&component, pType]( const PropertyInfo& prop )
                 {
                     const GameObject* pOwner = component.getOwner();
                     SW_LOG_ERROR_ID( "ObjectValidation.RequiredEmptyAtBeginPlay", "%# on '%#' begins play with its required property %# empty - fill it where the component is added",

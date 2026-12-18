@@ -51,6 +51,49 @@ namespace sw::editor
             static void update( const vector<EditorPanelEntry>& listPanel );
             /** @brief 이번 세션에 워커가 쓴 문서 사본 수입니다(감시 값 `Editor.AutosaveDocumentCopyCount`). */
             static uint32 getWrittenCopyCount();
+
+            // 감시 값 · 개발 명령(`SW_AUTOMATION_WATCH` · `SW_DEV_COMMAND`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+            [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                    return false;
+                outValue = static_cast<float64>( getWrittenCopyCount() );
+                return true;
+            }
+
+            static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
+            {
+                getState()._bForceNext = true;
+                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
+            }
+
+        private:
+            /** @brief 주기 시계와 쓰기 잡입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
+            struct State
+            {
+                Stopwatch                      _sinceCopy{};
+                EditorDocumentAutosaveWriteJob _writeJob{};
+                vector<const EditorPanel*>     _listDeferred{};      ///< 지난 판에 미룬 패널 — 비어 있지 않으면 이 패널만 다시 묻는다(다른 문서의 글을 끄는 동안 프레임마다 만들지 않게). 지금 목록에 있는 것만 쓴다(비교만 한다)
+                uint32                         _writtenCount{ 0 };   ///< 워커가 쓴 사본 수(끝난 잡의 결과를 더한다)
+                bool                           _bForceNext{ false }; ///< 다음 판은 주기를 보지 않는다(`autosave.documentsNow`).
+            };
+
+            static State& getState() { return getEditorState<State>(); }
+
+            /** @brief 워커가 쓴 사본 @p listWritten 을 낸 패널에 확정하고 쓴 수를 셉니다. 그 사이 닫혀 목록에서 빠진 패널은 건너뛴다. */
+            static void confirmWrittenCopies( const vector<EditorPanelEntry>& listPanel, const vector<EditorDocumentAutosaveEntry>& listWritten, State& inoutState )
+            {
+                inoutState._writtenCount += static_cast<uint32>( listWritten.size() );
+                for ( const EditorDocumentAutosaveEntry& written : listWritten )
+                {
+                    for ( const EditorPanelEntry& panelEntry : listPanel )
+                    {
+                        EditorDocumentPanelBase* const pDocument = panelEntry._pInstance != nullptr ? panelEntry._pInstance->asDocumentPanel() : nullptr;
+                        if ( pDocument != nullptr && panelEntry._id == written._ownerPanelID )
+                            pDocument->confirmAutosaveCopy( written._documentPath, written._textHash );
+                    }
+                }
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -498,66 +541,18 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorDocumentAutosaveSchedulerInternal
-        {
-            /** @brief 주기 시계와 쓰기 잡입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
-            struct State
-            {
-                Stopwatch                      _sinceCopy{};
-                EditorDocumentAutosaveWriteJob _writeJob{};
-                vector<const EditorPanel*>     _listDeferred{};      ///< 지난 판에 미룬 패널 — 비어 있지 않으면 이 패널만 다시 묻는다(다른 문서의 글을 끄는 동안 프레임마다 만들지 않게). 지금 목록에 있는 것만 쓴다(비교만 한다)
-                uint32                         _writtenCount{ 0 };   ///< 워커가 쓴 사본 수(끝난 잡의 결과를 더한다)
-                bool                           _bForceNext{ false }; ///< 다음 판은 주기를 보지 않는다(`autosave.documentsNow`).
-            };
-
-            static State& getState() { return getEditorState<State>(); }
-
-            /** @brief 워커가 쓴 사본 @p listWritten 을 낸 패널에 확정하고 쓴 수를 셉니다. 그 사이 닫혀 목록에서 빠진 패널은 건너뛴다. */
-            static void confirmWrittenCopies( const vector<EditorPanelEntry>& listPanel, const vector<EditorDocumentAutosaveEntry>& listWritten, State& inoutState )
-            {
-                inoutState._writtenCount += static_cast<uint32>( listWritten.size() );
-                for ( const EditorDocumentAutosaveEntry& written : listWritten )
-                {
-                    for ( const EditorPanelEntry& panelEntry : listPanel )
-                    {
-                        EditorDocumentPanelBase* const pDocument = panelEntry._pInstance != nullptr ? panelEntry._pInstance->asDocumentPanel() : nullptr;
-                        if ( pDocument != nullptr && panelEntry._id == written._ownerPanelID )
-                            pDocument->confirmAutosaveCopy( written._documentPath, written._textHash );
-                    }
-                }
-            }
-
-            [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorDocumentAutosaveScheduler::getWrittenCopyCount() );
-                return true;
-            }
-
-            static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
-            {
-                getState()._bForceNext = true;
-                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
-            }
-        };
-    } // namespace
-
     SW_AUTOMATION_WATCH( editorAutosaveDocumentCopyCount, "Editor.AutosaveDocumentCopyCount", "Document autosave copies the writer finished this session",
-                         &EditorDocumentAutosaveSchedulerInternal::readCopyCount, Simulation );
+                         &EditorDocumentAutosaveScheduler::readCopyCount, Simulation );
     SW_DEV_COMMAND( AutosaveDocumentsNow, "autosave.documentsNow", "autosave.documentsNow",
-                    "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorDocumentAutosaveSchedulerInternal::runNow );
+                    "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorDocumentAutosaveScheduler::runNow );
 
     void EditorDocumentAutosaveScheduler::update( const vector<EditorPanelEntry>& listPanel )
     {
-        using Internal                            = EditorDocumentAutosaveSchedulerInternal;
-        Internal::State&                    state = Internal::getState();
+        State&                              state = getState();
         vector<EditorDocumentAutosaveEntry> listWritten;
         const EditorJobPoll                 poll = state._writeJob.take( listWritten ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
         if ( poll == EditorJobPoll::Ready )
-            Internal::confirmWrittenCopies( listPanel, listWritten, state );
+            confirmWrittenCopies( listPanel, listWritten, state );
         if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosave )
             return;
         if ( poll == EditorJobPoll::Running )
@@ -615,6 +610,6 @@ namespace sw::editor
 
     uint32 EditorDocumentAutosaveScheduler::getWrittenCopyCount()
     {
-        return EditorDocumentAutosaveSchedulerInternal::getState()._writtenCount;
+        return getState()._writtenCount;
     }
 } // namespace sw::editor

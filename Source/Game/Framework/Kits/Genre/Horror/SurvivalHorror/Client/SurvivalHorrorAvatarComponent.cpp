@@ -46,6 +46,13 @@ namespace sw
              Tooltip = "Client side of a survival horror game: sends commands to the Survival Horror Game Mode on the same object, draws the game and fills the HUD" )
     class SurvivalHorrorAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 표식의 크기(m)입니다.
+        static constexpr float32 kFloorHeight = 0.1f;
+        static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈(m)
+        static constexpr float3  kDoorSize    = float3( 0.8f, 0.4f, 0.8f );
+        static constexpr float3  kPlayerSize  = float3( 0.6f, 1.7f, 0.6f );
+
     public:
         REFLECT_BODY();
 
@@ -97,18 +104,6 @@ namespace sw
         unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    namespace
-    {
-        /** @brief 표식의 크기(m)입니다. */
-        struct SurvivalHorrorAvatarComponentInternal
-        {
-            static constexpr float32 kFloorHeight = 0.1f;
-            static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈(m)
-            static constexpr float3  kDoorSize    = float3( 0.8f, 0.4f, 0.8f );
-            static constexpr float3  kPlayerSize  = float3( 0.6f, 1.7f, 0.6f );
-        };
-    } // namespace
-
     SurvivalHorrorAvatarComponent::SurvivalHorrorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&SurvivalHorrorAvatarComponent::updateAvatar, &SurvivalHorrorAvatarComponent::submitInput>() )
         , _markers{}
@@ -149,12 +144,11 @@ namespace sw
 
     void SurvivalHorrorAvatarComponent::drawGame( GameObjectManager& manager, const SurvivalHorrorGameModeComponent& director )
     {
-        using Internal                   = SurvivalHorrorAvatarComponentInternal;
         using Director                   = SurvivalHorrorGameModeComponent;
         const SurvivalHorrorStage& stage = director.getStage();
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
-            const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
+            const float3 size{ area._width - kFloorInset, kFloorHeight, area._height - kFloorInset };
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, stage.isDarkArea( area ) ? _darkColor : _roomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
@@ -164,7 +158,7 @@ namespace sw
             if ( pFrom == nullptr || pTo == nullptr )
                 continue;
             const float2 middle = ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), Internal::kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
         for ( size_t index = 0; index < stage._listSpot.size(); ++index )
         {
@@ -172,7 +166,7 @@ namespace sw
             if ( director.isSpotUsed( index ) == false )
                 _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( spot._position ), _arrSpotLook[spot._kind]._size, _arrSpotLook[spot._kind]._color );
         }
-        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), Internal::kPlayerSize, _playerColor );
+        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), kPlayerSize, _playerColor );
     }
 
     void SurvivalHorrorAvatarComponent::fillHUD( SurvivalHorrorHUDViewModel& outViewModel, const SurvivalHorrorGameModeComponent& director )

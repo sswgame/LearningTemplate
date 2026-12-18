@@ -18,49 +18,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MultiplayerInspectorTabInternal
-        {
-            /** @brief 하이어라키 · 값 칸이 차지하는 높이(남은 높이에 대한 비율)입니다. 나머지는 입력줄 결과입니다. */
-            static constexpr float32 kTreeHeightRatio = 0.6f;
-            /** @brief 하이어라키 칸의 너비(창 너비에 대한 비율)입니다. */
-            static constexpr float32 kTreeWidthRatio = 0.4f;
-
-            /** @brief 입력줄의 Tab 자동완성입니다 — 첫 낱말을 검사기가 `help` 로 받은 명령 이름으로 채웁니다. 여럿이면 겹치는 머리까지 채웁니다. 사용자 자료는 탭의 ViewModel 입니다. */
-            static int32 onCommandLineEdit( ImGuiInputTextCallbackData* pData )
-            {
-                if ( pData->EventFlag != ImGuiInputTextFlags_CallbackCompletion )
-                    return 0;
-                const string_view line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
-                if ( line.find( ' ' ) != string_view::npos )
-                    return 0; // 이름 뒤(인자)는 채우지 않는다
-                vector<string> listName;
-                static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->collectCompletions( line, listName );
-                if ( listName.empty() )
-                    return 0;
-                string common = listName.front();
-                for ( const string& name : listName )
-                {
-                    const size_t shorter = MathUtil::min( common.size(), name.size() );
-                    size_t       length  = 0;
-                    while ( length < shorter && common[length] == name[length] )
-                    {
-                        ++length;
-                    }
-                    common.resize( length );
-                }
-                if ( listName.size() == 1 )
-                    common += ' ';
-                if ( common.size() > line.size() )
-                {
-                    pData->DeleteChars( 0, pData->BufTextLen );
-                    pData->InsertChars( 0, common.c_str() );
-                }
-                return 0;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -73,6 +30,45 @@ namespace sw::editor
      */
     class MultiplayerInspectorTab final : public IMultiplayerTab
     {
+    private:
+        /** @brief 하이어라키 · 값 칸이 차지하는 높이(남은 높이에 대한 비율)입니다. 나머지는 입력줄 결과입니다. */
+        static constexpr float32 kTreeHeightRatio = 0.6f;
+        /** @brief 하이어라키 칸의 너비(창 너비에 대한 비율)입니다. */
+        static constexpr float32 kTreeWidthRatio = 0.4f;
+
+        /** @brief 입력줄의 Tab 자동완성입니다 — 첫 낱말을 검사기가 `help` 로 받은 명령 이름으로 채웁니다. 여럿이면 겹치는 머리까지 채웁니다. 사용자 자료는 탭의 ViewModel 입니다. */
+        static int32 onCommandLineEdit( ImGuiInputTextCallbackData* pData )
+        {
+            if ( pData->EventFlag != ImGuiInputTextFlags_CallbackCompletion )
+                return 0;
+            const string_view line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
+            if ( line.find( ' ' ) != string_view::npos )
+                return 0; // 이름 뒤(인자)는 채우지 않는다
+            vector<string> listName;
+            static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->collectCompletions( line, listName );
+            if ( listName.empty() )
+                return 0;
+            string common = listName.front();
+            for ( const string& name : listName )
+            {
+                const size_t shorter = MathUtil::min( common.size(), name.size() );
+                size_t       length  = 0;
+                while ( length < shorter && common[length] == name[length] )
+                {
+                    ++length;
+                }
+                common.resize( length );
+            }
+            if ( listName.size() == 1 )
+                common += ' ';
+            if ( common.size() > line.size() )
+            {
+                pData->DeleteChars( 0, pData->BufTextLen );
+                pData->InsertChars( 0, common.c_str() );
+            }
+            return 0;
+        }
+
     public:
         MultiplayerInspectorTab();
 
@@ -152,7 +148,7 @@ namespace sw::editor
 
     void MultiplayerInspectorTab::drawTreeAndValues( float32 height )
     {
-        const float32 treeWidth = ImGui::GetContentRegionAvail().x * MultiplayerInspectorTabInternal::kTreeWidthRatio;
+        const float32 treeWidth = ImGui::GetContentRegionAvail().x * kTreeWidthRatio;
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", EditorSize{ EditorWidth::measured( treeWidth ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders ) )
         {
             // 덤프가 고른 이름을 바꾸므로 고를 이름을 모아 두었다가 테이블을 닫은 뒤 묻는다(요청은 테이블을 다시 채우지 않지만 순서를 분명히 한다).
@@ -221,7 +217,7 @@ namespace sw::editor
         constexpr ImGuiInputTextFlags kFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion;
         EditorWidth::fill().applyToNextItem();
         const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorCommand" ), SW_LOCKEY( "EditorMultiplayer", "InspectorConsoleHint" ), _commandLine.data(),
-                                                                _commandLine.capacity(), kFlags, &MultiplayerInspectorTabInternal::onCommandLineEdit, &_viewModel );
+                                                                _commandLine.capacity(), kFlags, &onCommandLineEdit, &_viewModel );
         if ( bEntered )
         {
             _viewModel.execute( _commandLine.c_str() ); // 결과(오류 포함)는 결과 줄에 남는다 — 다음 프레임에 모은다
@@ -238,7 +234,7 @@ namespace sw::editor
         if ( _viewState._bConnected == SW_FALSE )
             return;
         ImGui::Separator();
-        const float32 treeHeight = ImGui::GetContentRegionAvail().y * MultiplayerInspectorTabInternal::kTreeHeightRatio;
+        const float32 treeHeight = ImGui::GetContentRegionAvail().y * kTreeHeightRatio;
         drawTreeAndValues( treeHeight );
         drawConsole();
     }
