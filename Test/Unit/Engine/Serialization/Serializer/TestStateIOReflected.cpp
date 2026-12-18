@@ -440,4 +440,27 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestHandle::_target" ), refused.joinMessages().c_str() );
 }
 
+/**
+ * @brief [StateIOReflectedTest] 출시 대조의 배치 글(`describeReflectedLayout`)은 배치 해시의 정규 글이다: 시퀀스 표지 · 안쪽 구조체를 담고 상태가 아닌 칸은 빠지며,
+ *        실을 수 없는 칸은 형식 이름을 남기고 오류로 적힌다
+ */
+SW_TEST_CASE( StateIOReflectedTest, LayoutTextIsTheHashedCanonicalText )
+{
+    const sw::TypeInfo* pState = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestState>() );
+    SW_REQUIRE_NOT_NULL( pState );
+    sw::ValidationContext context;
+    const sw::string      layout = sw::StateIO::describeReflectedLayout( *pState, true, context );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_listPart:[" ), layout.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "{" ), layout.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_tuning" ) == false, layout.c_str() );
+    SW_EXPECT_EQUAL( 0u, context.countWithLogID( "StateIO.UnsupportedStateField" ) );
+
+    const sw::TypeInfo* pHandle = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestHandle>() );
+    SW_REQUIRE_NOT_NULL( pHandle );
+    sw::ValidationContext refused;
+    const sw::string      refusedLayout = sw::StateIO::describeReflectedLayout( *pHandle, true, refused );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refusedLayout, "_target:" ) && refusedLayout.size() > sw::string_view( "_target:;" ).size(), refusedLayout.c_str() );
+    SW_EXPECT_EQUAL( 1u, refused.countWithLogID( "StateIO.UnsupportedStateField" ) );
+}
+
 SW_TEST_FILE_END()
