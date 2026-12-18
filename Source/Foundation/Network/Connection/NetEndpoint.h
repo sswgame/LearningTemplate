@@ -446,7 +446,7 @@ namespace sw
         };
 
         /** @brief 연결 값이 실린 패킷(평문 데이터 · 봉인 패킷)을 받을지 정한 판정입니다(`classifyPayloadToken`). */
-        enum class PayloadTokenResult : uint8
+        enum class [[nodiscard]] PayloadTokenResult : uint8
         {
             Accept,         ///< 슬롯의 연결에 넘긴다.
             ResendResponse, ///< 클라이언트가 Accepted 를 받지 못했다. 챌린지 응답을 다시 보내 서버가 수락을 다시 보내게 한다.

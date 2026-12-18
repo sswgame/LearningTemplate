@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief 수신 결과입니다. */
-    enum class SocketReceiveResult : uint8
+    enum class [[nodiscard]] SocketReceiveResult : uint8
     {
         Received = 0,
         WouldBlock, ///< 받을 것이 없다

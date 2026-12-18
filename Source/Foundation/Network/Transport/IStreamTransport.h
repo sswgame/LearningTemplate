@@ -179,7 +179,7 @@ namespace sw
 namespace sw
 {
     /** @brief `StreamReceiveHold::accept` 의 결과입니다. */
-    enum class StreamReceiveHoldResult : uint8
+    enum class [[nodiscard]] StreamReceiveHoldResult : uint8
     {
         Deliver = 0, ///< 멈추지 않았고 든 것이 없다 — 받은 바이트를 바로 위 층에 넘긴다
         Held,        ///< 들었다(멈췄거나, 먼저 든 것이 아직 넘어가지 않아 순서를 지킨다)

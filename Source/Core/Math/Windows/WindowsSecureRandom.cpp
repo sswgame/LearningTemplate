@@ -1,13 +1,11 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/PlatformOSHeaders.h"
-
-    #include <bcrypt.h>
-    #include <cstdlib>
+#include <bcrypt.h>
+#include <cstdlib>
 
 namespace sw
 {
@@ -32,4 +30,3 @@ namespace sw
         return value;
     }
 } // namespace sw
-#endif

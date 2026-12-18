@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/CallStackCapture.h"
@@ -11,15 +13,10 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include <DbgHelp.h>
+#include <ProcessSnapshot.h>
+#include <csignal>
 #include <cstdio>
-
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/PlatformOSHeaders.h"
-    #include "Core/Base/Windows/ScopedWindowsHandle.h"
-
-    #include <DbgHelp.h>
-    #include <ProcessSnapshot.h>
-    #include <csignal>
 
 namespace sw
 {
@@ -493,5 +490,3 @@ namespace sw
         CallStackCapture::shutdown();
     }
 } // namespace sw
-
-#endif

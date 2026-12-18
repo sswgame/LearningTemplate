@@ -2,22 +2,20 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
+#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/Windows/ScopedWindowsHandle.h"
-    #include "Core/Concurrency/ThreadName.h"
-    #include "Core/Container/vector.h"
-    #include "Core/Log/Logger.h"
-    #include "Core/Memory/Memory.h"
-    #include "Core/Process/Process.h"
-    #include "Core/Time/IClock.h"
-    #include "Core/Time/MonotonicClock.h"
-
-    #include <thread>
+#include <thread>
 
 namespace sw
 {
@@ -293,4 +291,3 @@ namespace sw
         return make_unique<IocpAsyncFileIOBackend>( queue );
     }
 } // namespace sw
-#endif

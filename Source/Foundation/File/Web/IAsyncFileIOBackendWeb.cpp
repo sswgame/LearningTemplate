@@ -7,7 +7,6 @@
 
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
-#if defined( SW_PLATFORM_WEB )
 namespace sw
 {
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount )
@@ -18,4 +17,3 @@ namespace sw
         return nullptr;
     }
 } // namespace sw
-#endif

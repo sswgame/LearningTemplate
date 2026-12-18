@@ -9,20 +9,18 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Container/vector.h"
 #include "Core/File/FileWriteTarget.h"
+#include "Core/File/PathText.h"
+#include "Core/File/PlatformFileSystem.h"
+#include "Core/File/PlatformFileUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/Windows/ScopedWindowsHandle.h"
-    #include "Core/Container/vector.h"
-    #include "Core/File/PathText.h"
-    #include "Core/File/PlatformFileSystem.h"
-    #include "Core/File/PlatformFileUtil.h"
-    #include "Core/Math/MathUtil.h"
-    #include "Core/String/StringUtil.h"
-
-    #include <fcntl.h>
-    #include <io.h>
-    #include <winternl.h>
+#include <fcntl.h>
+#include <io.h>
+#include <winternl.h>
 
 // winternl.h 는 NtSetInformationFile 을 선언하지 않는다(ntifs.h 는 드라이버 헤더). ntdll.lib 가 잇는다(Core 의 CMake 링크 목록).
 // 정보 종류는 ULONG 으로 받는다 — winternl.h 의 FILE_INFORMATION_CLASS 는 값 1 하나만 두어 10 · 65 를 담으면 열거형 범위 밖이다(같은 4 바이트 인자다).
@@ -681,4 +679,3 @@ namespace sw
         return message;
     }
 } // namespace sw
-#endif

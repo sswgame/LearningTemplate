@@ -5,9 +5,8 @@
 
 #include "Foundation/Process/ShutdownSignal.h"
 
-#if defined( SW_PLATFORM_POSIX )
-    #include <signal.h>
-    #include <unistd.h>
+#include <signal.h>
+#include <unistd.h>
 
 namespace sw
 {
@@ -99,5 +98,3 @@ namespace sw
         return ShutdownSignalAction{ cause, false, false }; // 신호 처리기 안에서는 기다리지 않는다(async-signal-safe 만)
     }
 } // namespace sw
-
-#endif

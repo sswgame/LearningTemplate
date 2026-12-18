@@ -111,19 +111,19 @@ namespace sw
          * @param pInstance 정적 함수면 nullptr 이어도 됩니다
          * @param pOutResult 있으면 반환값을 담습니다(void 면 빈 값)
          */
-        static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& listArgument, ReflectedValue* pOutResult = nullptr );
+        [[nodiscard]] static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& listArgument, ReflectedValue* pOutResult = nullptr );
         /** @brief 인자를 글로 받아 부릅니다(콘솔 명령). 글마다 그 인자 타입으로 읽습니다. */
-        static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr );
+        [[nodiscard]] static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr );
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
-        static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
-                                             ReflectedValue* pOutResult = nullptr );
+        [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
+                                                           ReflectedValue* pOutResult = nullptr );
         /** @brief 인자를 그 함수의 C++ 타입대로 바꿔 묶습니다(`call` 의 앞 절반). 호출기를 직접 부를 때 씁니다. */
-        static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs );
+        [[nodiscard]] static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs );
 
         /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
         [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
         /** @brief 이벤트를 부릅니다 — 인자는 이벤트 타입대로 바꿉니다. */
-        static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArgument );
+        [[nodiscard]] static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArgument );
         /** @brief 붙은 받는 쪽이 하나라도 있으면 true 입니다. */
         static bool isEventBound( const EventInfo& event, const void* pInstance );
 

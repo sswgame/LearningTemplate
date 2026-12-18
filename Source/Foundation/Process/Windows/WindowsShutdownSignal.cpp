@@ -1,11 +1,9 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/atomic.h"
 
 #include "Foundation/Process/ShutdownSignal.h"
-
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/PlatformOSHeaders.h"
 
 namespace sw
 {
@@ -116,5 +114,3 @@ namespace sw
         }
     }
 } // namespace sw
-
-#endif

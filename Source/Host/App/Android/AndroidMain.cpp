@@ -7,27 +7,25 @@
  */
 #include "pch.h"
 
+#include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/File/UserDataPath.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Network/FileServe/FileServeContentSource.h"
+#include "Engine/Window/Android/AndroidWindow.h"
+
 #include "Host/App/AppEntry.h"
 
+#include "Foundation/File/Android/AndroidAssetFileReader.h"
+#include "Foundation/File/BundledContentFileSource.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
-#if defined( SW_PLATFORM_ANDROID )
-    #include "Core/Container/vector.h"
-    #include "Core/File/FileUtil.h"
-    #include "Core/File/ProcessRoots.h"
-    #include "Core/File/UserDataPath.h"
-    #include "Core/Log/Logger.h"
-    #include "Core/String/StringBuilder.h"
-    #include "Core/String/StringUtil.h"
-
-    #include "Engine/Network/FileServe/FileServeContentSource.h"
-    #include "Engine/Window/Android/AndroidWindow.h"
-
-    #include "Foundation/File/Android/AndroidAssetFileReader.h"
-    #include "Foundation/File/BundledContentFileSource.h"
-
-    #include <android_native_app_glue.h>
-    #include <stdlib.h>
+#include <android_native_app_glue.h>
+#include <stdlib.h>
 
 // NOLINTNEXTLINE(readability-identifier-naming): NDK 글루가 부르는 이름이다
 namespace
@@ -86,5 +84,3 @@ extern "C" void android_main( android_app* pApp )
     }
     sw::AndroidWindow::setApplication( nullptr );
 }
-
-#endif

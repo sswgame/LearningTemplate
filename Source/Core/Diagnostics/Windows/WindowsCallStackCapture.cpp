@@ -1,17 +1,15 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/PlatformOSHeaders.h"
-    #include "Core/Log/ScopedDeferredLog.h"
 
 namespace sw
 {
@@ -101,17 +99,17 @@ namespace sw
 
         STACKFRAME64 frame{};
         DWORD        machineType;
-    #if defined( SW_X64 )
+#if defined( SW_X64 )
         machineType            = IMAGE_FILE_MACHINE_AMD64;
         frame.AddrPC.Offset    = walkContext.Rip;
         frame.AddrFrame.Offset = walkContext.Rbp;
         frame.AddrStack.Offset = walkContext.Rsp;
-    #elif defined( SW_ARM64 )
+#elif defined( SW_ARM64 )
         machineType            = IMAGE_FILE_MACHINE_ARM64;
         frame.AddrPC.Offset    = walkContext.Pc;
         frame.AddrFrame.Offset = walkContext.Fp;
         frame.AddrStack.Offset = walkContext.Sp;
-    #endif
+#endif
         frame.AddrPC.Mode    = AddrModeFlat;
         frame.AddrFrame.Mode = AddrModeFlat;
         frame.AddrStack.Mode = AddrModeFlat;
@@ -199,5 +197,3 @@ namespace sw
     }
 
 } // namespace sw
-
-#endif

@@ -76,7 +76,7 @@ namespace sw
     };
 
     /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */
-    enum class FrameDecodeResult : uint8
+    enum class [[nodiscard]] FrameDecodeResult : uint8
     {
         Frame = 0, ///< `outFrame` 에 하나
         NeedMore,  ///< 더 받아야 한다

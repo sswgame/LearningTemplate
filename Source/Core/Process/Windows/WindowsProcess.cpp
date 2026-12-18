@@ -2,6 +2,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/JobObjectLimit.h"
@@ -11,15 +13,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Base/PlatformOSHeaders.h"
-    #include "Core/Base/Windows/ScopedWindowsHandle.h"
-
-    #include <DbgHelp.h>
-    #include <cstdlib>
-    #include <shellapi.h>
-    #include <shlobj.h>
-    #include <thread>
+#include <DbgHelp.h>
+#include <cstdlib>
+#include <shellapi.h>
+#include <shlobj.h>
+#include <thread>
 
 namespace sw
 {
@@ -527,7 +525,7 @@ namespace sw
         return _bNewProcessGroup && processID > 0 && GenerateConsoleCtrlEvent( CTRL_BREAK_EVENT, static_cast<DWORD>( processID ) ) != FALSE;
     }
 
-    #if !defined( SW_SHIPPING )
+#if !defined( SW_SHIPPING )
     expected<string> Process::requestDump( string_view dumpPath )
     {
         const int32 processID = _processID.load();
@@ -551,7 +549,7 @@ namespace sw
         }
         return path;
     }
-    #endif
+#endif
 
     bool Process::isRunning() const
     {
@@ -629,12 +627,12 @@ namespace sw
         return JobObjectLimit::readMemoryLimit();
     }
 
-    #if !defined( SW_SHIPPING )
+#if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {
         return IsDebuggerPresent() != FALSE;
     }
-    #endif
+#endif
 } // namespace sw
 
 // ------------------------------------------------------------------------------
@@ -914,5 +912,3 @@ namespace sw
             (void)CancelIoEx( hInput, nullptr ); // 걸린 읽기가 없으면 ERROR_NOT_FOUND 다 — `stop` 이 읽기 스레드가 끝날 때까지 다시 부른다
     }
 } // namespace sw
-
-#endif
