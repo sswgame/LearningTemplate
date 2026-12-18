@@ -203,6 +203,32 @@ namespace sw
                 return runResult;
             }
 
+            /** @brief 자식 하나가 맡은 체인의 단계 경로와 단계 보고(읽지 못했으면 그 까닭)입니다. 맡은 시나리오가 없는 자식은 비었다. */
+            struct ChildStageReports
+            {
+                vector<string>                      _listPath;
+                vector<expected<StageReportResult>> _listReport;
+            };
+
+            /** @brief 자식마다 단계 보고를 한 번 읽습니다(@p listScenarioList 는 자식 순서). 판정 모으기와 기록 대조가 같은 읽기를 쓴다. */
+            static vector<ChildStageReports> readChildStageReports( const vector<string>& listScenarioList, const vector<unique_ptr<Child>>& listChild )
+            {
+                vector<ChildStageReports> listChildReports( listChild.size() );
+                for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
+                {
+                    const Child& child = *listChild[childIndex];
+                    if ( child._reportPath.empty() )
+                        continue; // 맡은 시나리오가 없다
+                    ChildStageReports& reports = listChildReports[childIndex];
+                    reports._listPath          = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
+                    for ( size_t stage = 0; stage < reports._listPath.size(); ++stage )
+                    {
+                        reports._listReport.push_back( readStageReport( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, reports._listPath.size() ) ) );
+                    }
+                }
+                return listChildReports;
+            }
+
             /** @brief 부모 요약의 재료입니다 — 진 단계 판정과 단계 수(돌아야 했던 · 진 · 보고가 없는). */
             struct FailureSummary
             {
@@ -217,7 +243,7 @@ namespace sw
              * @details 보고가 없는 단계는 돌지 않은 것이다(앞 단계에서 멈춘 체인 · 크래시). 보고 없이 진 자식(크래시 · 죽임)은 그 종료 코드를 처음 돌지 못한 단계의 판정으로 적는다 —
              *          진 실행이 요약에서 빠지지 않게.
              */
-            static FailureSummary collectStageFailures( const vector<string>& listScenarioList, const vector<unique_ptr<Child>>& listChild )
+            static FailureSummary collectStageFailures( const vector<ChildStageReports>& listChildReports, const vector<unique_ptr<Child>>& listChild )
             {
                 FailureSummary summary;
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
@@ -225,13 +251,13 @@ namespace sw
                     const Child& child = *listChild[childIndex];
                     if ( child._reportPath.empty() )
                         continue; // 맡은 시나리오가 없다
-                    const vector<string> listPath         = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
-                    bool                 bReportedFailure = false;
-                    size_t               firstMissing     = listPath.size();
+                    const vector<string>& listPath         = listChildReports[childIndex]._listPath;
+                    bool                  bReportedFailure = false;
+                    size_t                firstMissing     = listPath.size();
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
                     {
                         ++summary._stageCount;
-                        const expected<StageReportResult> runResult = readStageReport( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() ) );
+                        const expected<StageReportResult>& runResult = listChildReports[childIndex]._listReport[stage];
                         if ( runResult.has_value() == false )
                         {
                             ++summary._notRunCount;
@@ -260,7 +286,7 @@ namespace sw
              * @brief 자식마다 맡은 체인(@p listScenarioList, 자식 순서)의 단계 보고를 읽어, 둘 이상의 백엔드에서 통과한 시나리오의 기록을 견줍니다. 문제마다 한 줄입니다.
              * @details 통과하지 않은 단계는 견주지 않는다(그 실패가 이미 실행을 진다). 통과한 자식(종료 0)의 보고를 읽지 못하면 그것도 문제다 — 견주지 못한 채 통과하지 않는다.
              */
-            static vector<string> compareChildRecords( const vector<string>& listScenarioList, const vector<unique_ptr<Child>>& listChild )
+            static vector<string> compareChildRecords( const vector<ChildStageReports>& listChildReports, const vector<unique_ptr<Child>>& listChild )
             {
                 vector<std::pair<string, vector<AutomationBackendRecords>>> listScenarioRecords; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
                 vector<string>                                              listProblem;
@@ -270,11 +296,10 @@ namespace sw
                     // 맡은 시나리오가 있는 자식을 모두 센다. `_bLaunched` 는 거둘 때(`finishChild`) 꺼지므로 그것으로 고르면 모든 자식이 빠진다
                     if ( child._reportPath.empty() )
                         continue;
-                    const vector<string> listPath = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
+                    const vector<string>& listPath = listChildReports[childIndex]._listPath;
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
                     {
-                        const AbsolutePath          stageReportPath = AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() );
-                        expected<StageReportResult> stageReport     = readStageReport( stageReportPath );
+                        const expected<StageReportResult>& stageReport = listChildReports[childIndex]._listReport[stage];
                         if ( stageReport.has_value() == false )
                         {
                             if ( child._exitCode == 0 )
@@ -287,7 +312,7 @@ namespace sw
                         }
                         if ( stageReport->_exitCode != 0 )
                             continue;
-                        AutomationBackendRecords records{ child._backend, std::move( stageReport->_listRecordLine ) };
+                        AutomationBackendRecords records{ child._backend, stageReport->_listRecordLine };
                         auto                     it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
                                             { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecords.end() )
@@ -856,7 +881,8 @@ namespace sw
         }
 
         // 백엔드 사이의 기록 대조 — 게임 상태는 CPU 에서만 정해지므로 같은 시나리오의 `<Record>` 는 모든 백엔드에서 같아야 한다.
-        const vector<string> listRecordMismatch = Internal::compareChildRecords( listScenarioList, listChild );
+        const vector<Internal::ChildStageReports> listChildReports   = Internal::readChildStageReports( listScenarioList, listChild );
+        const vector<string>                      listRecordMismatch = Internal::compareChildRecords( listChildReports, listChild );
         for ( const string& mismatch : listRecordMismatch )
         {
             SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendRecordMismatch", "[Scenario] per-backend: record mismatch - %#", mismatch.c_str() );
@@ -867,7 +893,7 @@ namespace sw
         const int32 exitCode = firstFailure != 0 ? firstFailure : bAnyPassed ? 0
                                                                              : getAutomationExitStatus( AutomationResult::Skipped );
         // 부모 요약 — 진 단계를 (단계 · 종류 · 까닭)으로 접어 백엔드를 붙인다. 자식의 판정 값(보고의 `failure`)을 읽을 뿐 로그 문구를 읽지 않는다.
-        const Internal::FailureSummary summary         = Internal::collectStageFailures( listScenarioList, listChild );
+        const Internal::FailureSummary summary         = Internal::collectStageFailures( listChildReports, listChild );
         const vector<string>           listFailureLine = foldFailures( summary._listStageFailure );
         for ( const string& line : listFailureLine )
         {
