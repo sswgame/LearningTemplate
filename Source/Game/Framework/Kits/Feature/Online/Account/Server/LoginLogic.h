@@ -46,6 +46,7 @@
 namespace sw
 {
     struct LoginCallInput;
+    struct LoginStoreContext;
     struct LoginMaintenanceInput;
     struct LoginPasswordCall;
     struct LoginRevocationEntry;
@@ -282,6 +283,8 @@ namespace sw
         [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _uniqueSetAbandonedTag.count( requestTag ) != 0; }
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
+        /** @brief 빌드 버전을 확인합니다(`evaluateClientBuild`). 받지 않는 빌드면 그 결과로 즉시 완료를 쌓고 false 입니다. */
+        [[nodiscard]] bool tryAcceptBuild( LoginOperation operation, const AccountClientInfo& clientInfo, uint64 requestTag, LoginGrant& outBuildGrant );
         /** @brief 외부 확인의 사전 준비입니다. 제공자와 표 크기를 보고, 서버 nonce 를 쓰는 제공자면 휘발 저장소에서 nonce 를 지운 뒤 `startVerification` 으로 넘깁니다. */
         void prepareVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                   const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
@@ -289,6 +292,8 @@ namespace sw
         void removeOfflineIdentities();
         /** @brief 요청 하나의 저장 일을 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( LoginCallInput&& input );
+        /** @brief 세션 토큰만 싣는 요청을 맡깁니다. */
+        void submitTokenCall( LoginOperation operation, const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /**
          * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
          * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`).
@@ -305,6 +310,8 @@ namespace sw
         /** @brief 끊김 · 세션 다시 읽기 · 탈퇴 정리 일을 맡깁니다. 응답이 없다. */
         void                  submitMaintenance( LoginMaintenanceInput&& input );
         static LoginCallInput makeCallInput( LoginOperation operation, uint64 requestTag, UnixMilliseconds now );
+        /** @brief 저장 일이 가져갈 도구와 설정의 복사입니다. */
+        LoginStoreContext makeStoreContext() const;
         /** @brief 저장 일의 완료입니다. 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
         void applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 철회 대기열 읽기의 완료입니다. 읽은 항목의 비밀을 풀어 제공자에 철회를 맡깁니다. */

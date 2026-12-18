@@ -27,6 +27,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
@@ -47,6 +48,7 @@ namespace sw
     enum class ServiceStoreResult : uint8;
 
     class IServiceStoreConnection;
+    class ServiceCommitAttempt;
     class ServiceTransaction;
 
     /** @brief 철회 대기열의 항목 하나입니다(탈퇴한 계정의 연동 비밀 — 암호화된 채로). */
@@ -225,8 +227,11 @@ namespace sw
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */
         LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                              uint64& outReplacedSessionID );
-        /** @brief 커밋된 새 세션을 결과(밀려남, 온라인, 이벤트)에 적습니다. */
-        void recordSessionOpened( uint64 accountID, const LoginSessionToken& token, uint64 replacedSessionID );
+        /**
+         * @brief 새 세션을 @p inoutTransaction 에 붙여 커밋하고, 결과(밀려남, 온라인, 이벤트)와 @p outGrant 의 토큰 · 만료 · 밀어낸 세션을 채웁니다.
+         * @return 충돌이면 nullopt 이다(부르는 쪽 `ServiceCommitRunner` 가 다시 읽는다). 신원은 부르는 쪽이 채운다.
+         */
+        [[nodiscard]] optional<LoginServiceResult> commitSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceCommitAttempt& attempt, LoginGrant& outGrant );
         /** @brief 계정의 현재 세션을 @p reason 이유의 묘비로 바꾸고 연결을 지우는 쓰기를 붙입니다. 세션이 없으면 아무것도 붙이지 않고 @p outSessionID 는 0입니다. */
         LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
         LoginServiceResult deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
