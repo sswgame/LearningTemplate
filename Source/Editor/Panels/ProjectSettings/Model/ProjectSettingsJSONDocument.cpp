@@ -378,6 +378,17 @@ namespace sw::editor
         } );
     }
 
+    expected<bool> ProjectSettingsJSONDocument::commitNumberText( uint32 node, string_view text, string_view path )
+    {
+        if ( text == getNode( node )._text )
+            return false;
+        if ( setLeafText( node, text ) )
+            return true;
+        StringBuilder<constant::buffer::kMax512> detail;
+        detail.appendFormat( "'%#' - %# keeps %#", text, path, getNode( node )._text );
+        return unexpected( Error{ ErrorKind::InvalidArgument, "the text is not a number", detail.view() } );
+    }
+
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )
     {
         const bool bArrayNode = arrayNode < _listNode.size() && _listNode[arrayNode]._type == JSONType::Array;
@@ -667,59 +678,5 @@ namespace sw::editor
                 break;
         }
         return node;
-    }
-
-    ProjectSettingsNumberDraft::ProjectSettingsNumberDraft()
-        : _text{}
-        , _path{}
-        , _node{ kNoNode }
-    {
-    }
-
-    const string& ProjectSettingsNumberDraft::getShownText( const ProjectSettingsJSONDocument& document, uint32 node ) const
-    {
-        return _node == node ? _text : document.getNode( node )._text;
-    }
-
-    expected<bool> ProjectSettingsNumberDraft::begin( ProjectSettingsJSONDocument& document, uint32 node, string_view path )
-    {
-        const expected<bool> previous = commit( document );
-        _node                         = node;
-        _text                         = document.getNode( node )._text;
-        _path                         = string( path );
-        return previous;
-    }
-
-    void ProjectSettingsNumberDraft::edit( uint32 node, string_view text )
-    {
-        if ( _node == node )
-            _text = string( text );
-    }
-
-    expected<bool> ProjectSettingsNumberDraft::finish( ProjectSettingsJSONDocument& document, uint32 node )
-    {
-        if ( _node != node )
-            return false; // 다른 칸을 시작하면서 이미 넣었다
-        return commit( document );
-    }
-
-    void ProjectSettingsNumberDraft::reset()
-    {
-        _node = kNoNode;
-        _text.clear();
-        _path.clear();
-    }
-
-    expected<bool> ProjectSettingsNumberDraft::commit( ProjectSettingsJSONDocument& document )
-    {
-        const uint32 node = _node;
-        _node             = kNoNode;
-        if ( node == kNoNode || _text == document.getNode( node )._text )
-            return false;
-        if ( document.setLeafText( node, _text ) )
-            return true;
-        StringBuilder<constant::buffer::kMax512> detail;
-        detail.appendFormat( "'%#' - %# keeps %#", _text, _path, document.getNode( node )._text );
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the text is not a number", detail.view() } );
     }
 } // namespace sw::editor

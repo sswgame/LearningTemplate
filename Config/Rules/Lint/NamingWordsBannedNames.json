@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "AnimationGraphNameDraft": "EditorTextFieldDraft(Editor/Common/Widgets/Model) — 한 번에 하나만 치는 칸의 초안은 공용 하나다(2026-12-18)",
+    "ProjectSettingsNumberDraft": "EditorTextFieldDraft + ProjectSettingsJSONDocument::commitNumberText — 칸 초안은 공용 하나, 수 검사는 문서가 쥔다(2026-12-18)",
     "subscribeModuleTypesRegistered": "ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase::TypesRegistered, … ) — 모듈 단계 알림은 모듈 표의 주인 하나가 단계 열거로 든다. TypeRegistry 의 셋과 등록 호스트의 이미지 알림이 따로 있었다(2026-12-15)",
     "subscribeModuleUnloading": "ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase::Unloading, … ) — 모듈 단계 알림은 모듈 표의 주인 하나가 단계 열거로 든다(2026-12-15)",
     "subscribeModuleObjectsDetached": "ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase::ObjectsDetached, … ) — 모듈 단계 알림은 모듈 표의 주인 하나가 단계 열거로 든다(2026-12-15)",

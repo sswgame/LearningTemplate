@@ -7,6 +7,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
@@ -282,7 +283,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
 }
 
 /**
- * @brief [ProjectSettingsJSONDocumentTest] 수 칸 B 의 활성이 앞 칸 A 의 비활성보다 먼저 와도(위에 그린 칸을 누름 · Shift+Tab) A 에 친 값이 들어간다. 수가 아닌 초안은 값을 두고 까닭을 돌려준다
+ * @brief [ProjectSettingsJSONDocumentTest] 수 칸 B 의 활성이 앞 칸 A 의 비활성보다 먼저 와도(위에 그린 칸을 누름 · Shift+Tab) A 에 친 값이 들어간다(공용 초안 `EditorTextFieldDraft` + `commitNumberText`). 수가 아닌 글은 값을 두고 까닭을 돌려준다
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, NumberDraftIsCommittedWhenAnotherFieldStarts )
 {
@@ -292,22 +293,24 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, NumberDraftIsCommittedWhenAnother
     const uint32 upper = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
     const uint32 lower = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
 
-    ProjectSettingsNumberDraft draft;
-    SW_REQUIRE_TRUE( draft.begin( document, lower, "lower" ).has_value() );
-    draft.edit( lower, "7" );
-    SW_EXPECT_EQUAL( draft.getShownText( document, lower ), string( "7" ) );
-    SW_EXPECT_EQUAL( draft.getShownText( document, upper ), string( "1" ) );
+    // 표 View 와 같은 차례로 부른다: 칸 id 는 ImGui id 자리이고 0 이 아니다.
+    constexpr uint32     kUpperField = 1;
+    constexpr uint32     kLowerField = 2;
+    EditorTextFieldDraft draft;
+    draft.onActivated( kLowerField, draft.prepare( kLowerField, document.getNode( lower )._text ) );
+    draft.prepare( kLowerField, document.getNode( lower )._text ) = "7";
+    SW_EXPECT_EQUAL( draft.prepare( kUpperField, document.getNode( upper )._text ), string( "1" ) );
     // 위 칸이 먼저 활성화되고 아래 칸의 비활성은 그 뒤에 온다.
-    const expected<bool> started = draft.begin( document, upper, "upper" );
-    SW_REQUIRE_TRUE( started.has_value() );
-    SW_EXPECT_TRUE( *started );
-    SW_EXPECT_EQUAL( document.getNode( lower )._text, string( "7" ) );
-    const expected<bool> lateFinish = draft.finish( document, lower );
+    draft.onActivated( kUpperField, draft.prepare( kUpperField, document.getNode( upper )._text ) );
+    const expected<bool> lateFinish = document.commitNumberText( lower, draft.prepare( kLowerField, document.getNode( lower )._text ), "lower" );
+    draft.onDeactivated( kLowerField );
     SW_REQUIRE_TRUE( lateFinish.has_value() );
-    SW_EXPECT_FALSE( *lateFinish );
+    SW_EXPECT_TRUE( *lateFinish );
+    SW_EXPECT_EQUAL( document.getNode( lower )._text, string( "7" ) );
 
-    draft.edit( upper, "0." );
-    const expected<bool> refused = draft.finish( document, upper );
+    draft.prepare( kUpperField, document.getNode( upper )._text ) = "0.";
+    const expected<bool> refused = document.commitNumberText( upper, draft.prepare( kUpperField, document.getNode( upper )._text ), "upper" );
+    draft.onDeactivated( kUpperField );
     SW_EXPECT_FALSE( refused.has_value() );
     SW_EXPECT_EQUAL( document.getNode( upper )._text, string( "1" ) );
     SW_EXPECT_EQUAL( document.makeText(), string( "{\"upper\":1,\"lower\":7}" ) );

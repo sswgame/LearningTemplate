@@ -4,13 +4,16 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 
-#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 
 namespace sw::editor
 {
+    class ProjectSettingsJSONDocument;
+
     /**
      * @class ProjectSettingsTableView
      * @brief 표 문서 하나를 트리 행으로 그리고 편집을 문서에 넣습니다. 더하기 · 빼기는 행을 다 그린 뒤에 적용한다(그리는 중에 자식 목록을 바꾸지 않는다 — `EditorPropertyGrid` 와 같다).
@@ -46,7 +49,7 @@ namespace sw::editor
         void applyDraftResult( const expected<bool>& result );
 
     private:
-        ProjectSettingsNumberDraft    _numberDraft;   ///< 고치는 중인 수 칸의 초안
+        EditorTextFieldDraft          _numberDraft;   ///< 고치는 중인 수 칸의 초안(칸 id 는 ImGui id)
         string                        _pendingKey;    ///< 더할 객체 멤버 키
         string                        _status;        ///< 이번 그리기의 상태 글(넣지 못한 수)
         uint32                        _pendingNode;   ///< 더하기 · 빼기의 대상 컨테이너

@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Panels/Animation/Model/AnimationGraphNameDraft.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 
 namespace sw
 {
@@ -41,6 +41,6 @@ namespace sw::editor
                                 bool bAllowNone );
 
     private:
-        AnimationGraphNameDraft _nameDraft; ///< 파라미터 이름 칸의 초안
+        EditorTextFieldDraft _nameDraft; ///< 파라미터 이름 칸의 초안
     };
 } // namespace sw::editor

@@ -128,7 +128,7 @@ namespace sw::editor
         AnimationGraphLayerEditor      _layerEditor;          ///< 레이어 탭의 레이어 · 본 마스크 편집
         AnimationGraphParameterEditor  _parameterEditor;      ///< 파라미터 탭의 선언 목록 편집
         string                         _nameEditBuffer;       ///< 상태 이름 입력란의 텍스트
-        AnimationGraphNameDraft        _nameDraft;            ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
+        EditorTextFieldDraft           _nameDraft;            ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
         vector<hashed_string>          _listPoseTypeName;     ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;            ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;      ///< 초안의 노드 id(0 = 초안 없음)

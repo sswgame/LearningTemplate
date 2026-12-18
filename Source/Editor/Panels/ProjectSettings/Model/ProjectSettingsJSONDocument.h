@@ -137,6 +137,11 @@ namespace sw::editor
          * @details 글 칸을 치는 동안(위젯이 활성)의 편집은 끄는 구간 하나라 되돌리기 한 단계다. 칸을 떠난 뒤 `flushEdit` 가 올린다.
          */
         [[nodiscard]] bool setLeafText( uint32 node, string_view text );
+        /**
+         * @brief 수 칸 @p node 를 떠날 때 친 글 @p text 를 넣습니다(치는 동안은 초안 `EditorTextFieldDraft` 에 두어 `0.` · `-` 를 거절하지 않는다).
+         * @return 값이 바뀌었으면 true, 같으면 false 입니다. JSON 수가 아니면 값을 그대로 두고 까닭(키 경로 @p path 와 남은 값)입니다.
+         */
+        [[nodiscard]] expected<bool> commitNumberText( uint32 node, string_view text, string_view path );
         /** @brief 쥔 편집 구간이 있고 칸을 떠났으면 한 단계로 올립니다. 표 그리기마다 부른다. */
         void flushEdit() { _state.flush(); }
 
@@ -182,40 +187,5 @@ namespace sw::editor
         int32                                                _indent;
         ProjectSettingsReadOnlyReason                        _readOnlyReason;
         uint8                                                _bTrailingNewLine : 1;
-    };
-
-    /**
-     * @class ProjectSettingsNumberDraft
-     * @brief 표 페이지에서 고치는 수 칸 하나의 초안입니다. 치는 동안은 글로 두고 칸을 떠날 때 JSON 수인지 보고 넣는다(치는 도중의 `0.` · `-` 를 거절해 글자가 사라지지 않게).
-     * @details 초안은 칸 하나만 든다. 위에 그린 칸을 누르면 그 칸의 활성이 앞 칸의 비활성보다 먼저 오므로, 새 칸을 시작할 때 남은 초안을 먼저 넣는다. 그러지 않으면 앞 칸의 값이 알림 없이 사라진다.
-     */
-    class ProjectSettingsNumberDraft
-    {
-    public:
-        ProjectSettingsNumberDraft();
-
-        /** @brief 노드 @p node 칸에 보일 글입니다. 고치는 중이면 초안, 아니면 문서의 값입니다. */
-        [[nodiscard]] const string& getShownText( const ProjectSettingsJSONDocument& document, uint32 node ) const;
-        /**
-         * @brief 키 경로 @p path 인 수 칸 @p node 를 고치기 시작합니다. 다른 칸의 초안이 남아 있으면 먼저 넣는다.
-         * @return 남은 초안을 넣었으면 true, 넣을 것이 없었으면 false 입니다. 남은 초안이 수가 아니면 그 칸의 값은 그대로이고 까닭입니다.
-         */
-        [[nodiscard]] expected<bool> begin( ProjectSettingsJSONDocument& document, uint32 node, string_view path );
-        /** @brief 고치는 칸 @p node 의 글을 @p text 로 바꿉니다. 다른 칸이면 아무것도 하지 않는다. */
-        void edit( uint32 node, string_view text );
-        /** @brief 칸 @p node 를 떠났습니다. 그 칸의 초안이면 넣고 비운다. 반환은 `begin` 과 같다. */
-        [[nodiscard]] expected<bool> finish( ProjectSettingsJSONDocument& document, uint32 node );
-        /** @brief 넣지 않고 버립니다(페이지를 바꾸거나 되돌릴 때, 칸을 뺄 때). */
-        void reset();
-
-    private:
-        [[nodiscard]] expected<bool> commit( ProjectSettingsJSONDocument& document );
-
-    private:
-        static constexpr uint32 kNoNode = ~0u;
-
-        string _text; ///< 고치는 중인 글
-        string _path; ///< 고치는 칸의 키 경로(넣지 못한 까닭에 적는다)
-        uint32 _node; ///< 고치는 노드(없으면 `kNoNode`)
     };
 } // namespace sw::editor

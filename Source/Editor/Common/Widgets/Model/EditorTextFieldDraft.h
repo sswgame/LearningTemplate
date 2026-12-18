@@ -1,6 +1,6 @@
 /**
- * @file AnimationGraphNameDraft.h
- * @brief 애니메이션 그래프 패널의 이름 칸(파라미터 이름 · 포즈 노드 입력 · 섹션 이름)이 함께 쓰는 초안입니다(ImGui 없음).
+ * @file EditorTextFieldDraft.h
+ * @brief 한 번에 하나만 치는 글 칸들이 함께 쓰는 초안입니다(ImGui 없음). 칸을 떠날 때 확정하는 칸(이름 · 수)이 쓴다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -11,12 +11,12 @@
 namespace sw::editor
 {
     /**
-     * @class AnimationGraphNameDraft
-     * @brief 한 번에 하나만 치는 이름 칸들의 초안입니다(칸마다 버퍼를 두지 않는다). 그리는 칸 차례로 `prepare` → 위젯 → `onActivated` · `onDeactivated` 를 부른다.
+     * @class EditorTextFieldDraft
+     * @brief 한 번에 하나만 치는 칸들의 초안입니다(칸마다 버퍼를 두지 않는다). 그리는 칸 차례로 `prepare` → 위젯 → `onActivated` · `onDeactivated` 를 부른다.
      * @details 위에 그린 칸 B 를 누르면 같은 프레임에 B 의 활성이 앞 칸 A 의 비활성보다 먼저 온다. 그때 A 의 초안을 떠나는 칸 자리로 옮겨 두어야 A 의 비활성이 친 글을 받는다.
-     *          옮기지 않으면 A 는 값 사본을 보고 확정하지 않아 친 이름이 알림 없이 사라진다.
+     *          옮기지 않으면 A 는 값 사본을 보고 확정하지 않아 친 글이 알림 없이 사라진다. 칸 id 는 ImGui id 다(0 은 "없음" 이라 ImGui 가 주지 않는다).
      */
-    class AnimationGraphNameDraft
+    class EditorTextFieldDraft
     {
     public:
         /** @brief 칸 @p fieldID 가 그릴 글입니다. 치는 칸 · 떠나는 칸이면 그 초안, 아니면 @p value 의 사본입니다. 다음 `prepare` 까지 유효합니다. */
@@ -50,6 +50,14 @@ namespace sw::editor
                 _activeID = 0;
             else if ( fieldID == _leavingID )
                 _leavingID = 0;
+        }
+        /** @brief 넣지 않고 버립니다(문서 · 페이지를 바꾸거나 칸을 뺄 때). 아직 활성인 칸은 다음 비활성에 값 사본을 보고 확정하지 않는다. */
+        void reset()
+        {
+            _activeID  = 0;
+            _leavingID = 0;
+            _activeText.clear();
+            _leavingText.clear();
         }
 
     private:
