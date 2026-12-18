@@ -184,9 +184,12 @@ namespace sw::editor
         BehaviorTreeEditNode*       pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return false;
-        vector<uint32>& listChild = pParent->_listChild;
-        const int32     index     = VectorUtil::findIndex<int32>( listChild, id ).value_or( static_cast<int32>( listChild.size() ) );
-        int32           target    = index + delta;
+        vector<uint32>&       listChild = pParent->_listChild;
+        const optional<int32> found     = VectorUtil::findIndex<int32>( listChild, id );
+        if ( found.has_value() == false )
+            return false; // 부모의 자식 목록에 없다 — 지울 자리가 없다(end() 를 지우지 않는다)
+        const int32 index  = *found;
+        int32       target = index + delta;
         if ( target < 0 )
             target = 0;
         const int32 lastIndex = static_cast<int32>( listChild.size() ) - 1;
