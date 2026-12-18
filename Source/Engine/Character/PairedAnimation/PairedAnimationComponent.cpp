@@ -82,7 +82,7 @@ namespace sw
         _bSystemUser                    = SW_FALSE;
         // 마지막 사용자가 떠나면 시스템을 뗀다(모듈을 내리면 컴포넌트가 먼저 지워진다 — `ISceneFrameSystem` 의 약속).
         if ( pSystem != nullptr && pSystem->unregisterUser() )
-            pManager->removeFrameSystem( hashed_string( PairedAnimationSystem::kFrameSystemKey ) );
+            pManager->removeFrameSystem<PairedAnimationSystem>();
         Component::onEndPlay();
     }
 

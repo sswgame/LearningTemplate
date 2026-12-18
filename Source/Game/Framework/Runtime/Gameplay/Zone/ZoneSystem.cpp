@@ -70,14 +70,8 @@ namespace sw
 
     void ZoneSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
-        // 일은 시스템을 붙잡지 않고 매니저에서 다시 찾는다 — 큐가 돌기 전에 마지막 지역 컴포넌트가 떠나 시스템이 떨어졌을 수 있다.
-        GameObjectManager* pManager = &manager;
-        manager.deferPostTick( [pManager, deltaTime]()
-        {
-            ZoneSystem* pSystem = find( *pManager );
-            if ( pSystem != nullptr )
-                pSystem->runFramePass( *pManager, deltaTime );
-        } );
+        manager.deferFrameSystemPass<ZoneSystem>( [deltaTime]( ZoneSystem& system, GameObjectManager& owner )
+        { system.runFramePass( owner, deltaTime ); } );
     }
 
     SceneFrameAccess ZoneSystem::getFrameAccess() const
