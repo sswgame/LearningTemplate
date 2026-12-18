@@ -576,6 +576,8 @@ namespace sw::editor
          * @brief 색이 들어간 작은 태그(칩) 버튼을 그립니다.
          */
         static void drawChip( const utf8* pLabel, const Color& color );
+        /** @brief 칩 여러 개를 지금 줄에 이어 그립니다(칩마다 앞 항목 옆에 붙인다). */
+        static void drawChipsOnLine( span<const string> listLabel, const Color& color );
 
         /**
          * @brief 프로퍼티 행의 라벨을 왼쪽에 그리고, 다음 항목이 라벨 열(테마 `Layout.PropertyLabelWidth` × DPI) 뒤의 남은 폭을 모두 쓰게 합니다.

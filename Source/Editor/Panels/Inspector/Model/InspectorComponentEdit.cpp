@@ -110,10 +110,10 @@ namespace sw::editor
         static_cast<SceneComponent&>( component ).setLocalScale( scale );
     }
 
-    void InspectorComponentEdit::collectTags( const Component& component, vector<string>& outListTag )
+    void InspectorComponentEdit::collectTags( const TagContainer& tags, vector<string>& outListTag )
     {
         outListTag.clear();
-        for ( const TagID& tag : static_cast<const TagComponent&>( component ).getTags().getTags() )
+        for ( const TagID& tag : tags.getTags() )
         {
             if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
                 outListTag.emplace_back( tag.getString() );
@@ -189,7 +189,7 @@ namespace sw::editor
     {
         outListTag.clear();
         if ( const Component* pComponent = findComponent( target ) )
-            collectTags( *pComponent, outListTag );
+            collectTags( static_cast<const TagComponent*>( pComponent )->getTags(), outListTag );
     }
 
     void InspectorComponentEdit::openSpriteClipTool()

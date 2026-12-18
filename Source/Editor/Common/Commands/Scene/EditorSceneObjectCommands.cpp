@@ -257,12 +257,7 @@ namespace sw::editor
             editor::getMainSceneSelection().getSelectedObjects( outListObject );
             return;
         }
-        for ( const uint64 objectID : target._listSelectedID )
-        {
-            GameObject* pObject = pManager->findGameObjectByID( objectID );
-            if ( pObject != nullptr )
-                outListObject.push_back( pObject );
-        }
+        editor::findObjectsByID( *pManager, target._listSelectedID, outListObject );
     }
 
     GameObject* EditorSceneObjectCommands::findTargetObject( const EditorCommandTarget& target )

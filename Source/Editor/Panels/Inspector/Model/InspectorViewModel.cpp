@@ -22,6 +22,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
@@ -333,11 +334,7 @@ namespace sw::editor
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
-            for ( const TagID& tag : pObject->getTags().getTags() )
-            {
-                if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
-                    outState._listTag.push_back( string( tag.getString() ) );
-            }
+            InspectorComponentEdit::collectTags( pObject->getTags(), outState._listTag );
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;
 

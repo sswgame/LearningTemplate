@@ -110,12 +110,7 @@ namespace sw::editor
             static void restoreSelection( GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
                 vector<GameObject*> listObject;
-                for ( const uint64 objectID : listSelectedID )
-                {
-                    GameObject* pObject = manager.findGameObjectByID( objectID );
-                    if ( pObject != nullptr )
-                        listObject.push_back( pObject );
-                }
+                editor::findObjectsByID( manager, listSelectedID, listObject );
                 (void)EditorSceneCommands::selectObjects( listObject ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 

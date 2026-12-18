@@ -613,11 +613,7 @@ namespace sw::editor
         if ( _state._listTag.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-            for ( const string& tag : _state._listTag )
-            {
-                ImGui::SameLine();
-                EditorWidgets::drawChip( tag.c_str(), SW_THEME_COLOR( "Signal", "Success" ) );
-            }
+            EditorWidgets::drawChipsOnLine( _state._listTag, SW_THEME_COLOR( "Signal", "Success" ) );
         }
     }
 

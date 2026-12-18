@@ -23,11 +23,7 @@ namespace sw::editor
             void drawFooter( const EditorPropertyGridTarget& target ) override
             {
                 InspectorComponentEdit::collectTags( target, _listTag );
-                for ( const string& tag : _listTag )
-                {
-                    ImGui::SameLine();
-                    EditorWidgets::drawChip( tag.c_str(), SW_THEME_COLOR( "Signal", "Success" ) );
-                }
+                EditorWidgets::drawChipsOnLine( _listTag, SW_THEME_COLOR( "Signal", "Success" ) );
             }
 
         private:

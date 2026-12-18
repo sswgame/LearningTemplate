@@ -300,6 +300,18 @@ namespace sw::editor
         return findObjectInScene( getActiveScene(), objectID );
     }
 
+    void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
+    {
+        outListObject.clear();
+        outListObject.reserve( listObjectID.size() );
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* pObject = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
+            if ( pObject != nullptr )
+                outListObject.push_back( pObject );
+        }
+    }
+
     GameObject* findGameObject( GameObjectHandle handle )
     {
         GameObjectManager* pManager = getActiveObjectManager();

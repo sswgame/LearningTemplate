@@ -690,6 +690,15 @@ namespace sw::editor
         ImGui::PopStyleColor( 3 );
     }
 
+    void EditorWidgets::drawChipsOnLine( span<const string> listLabel, const Color& color )
+    {
+        for ( const string& label : listLabel )
+        {
+            ImGui::SameLine();
+            drawChip( label.c_str(), color );
+        }
+    }
+
     void EditorWidgets::drawPropertyRowLabel( const utf8* pLabel, const utf8* pTooltip )
     {
         const float32 columnWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 예전 고정 120px 은 DPI 를 몰랐다
