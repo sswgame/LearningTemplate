@@ -75,7 +75,7 @@ namespace sw
 {
     struct StreamEndpointDesc
     {
-        int32              _maxFrameBodySize{ StreamFrameConstant::kDefaultMaxFrameSize };
+        int32              _maxFrameBodySize{ StreamFrameView::kDefaultMaxFrameSize };
         int32              _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
         int32              _maxDecompressRatio{ 256 };                                             ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
         int32              _maxPingsPerSecond{ 4 };                                                ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)

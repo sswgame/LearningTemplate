@@ -25,28 +25,18 @@ namespace sw
         Pong,
         Count
     };
-
-    struct StreamFrameFlag
-    {
-        static constexpr uint8 kCompressed = 0x01;        ///< 몸이 압축 봉투다(`NetCompressionDesc`) — 받는 쪽은 자기 설정과 상관없이 푼다
-        static constexpr uint8 kKnownMask  = kCompressed; ///< 모르는 깃발 비트는 거절한다
-    };
 } // namespace sw
 
 namespace sw
 {
-    struct StreamFrameConstant
+    /** @brief 해독한 프레임 하나 — 몸은 해독기 버퍼를 가리키며 다음 `append` 전까지 유효합니다. 프레임 와이어 형식의 상수(머리 크기 · 몸 상한 · 깃발 비트)도 여기 둔다. */
+    struct StreamFrameView
     {
         static constexpr int32 kHeaderSize          = 6;                                                         ///< 길이 4 + 종류 1 + 깃발 1
         static constexpr int32 kDefaultMaxFrameSize = static_cast<int32>( constant::memory::kBytesPerMegabyte ); ///< 몸 상한
-    };
-} // namespace sw
+        static constexpr uint8 kCompressedFlag      = 0x01;                                                      ///< 몸이 압축 봉투다(`NetCompressionDesc`) — 받는 쪽은 자기 설정과 상관없이 푼다
+        static constexpr uint8 kKnownFlagMask       = kCompressedFlag;                                           ///< 모르는 깃발 비트는 거절한다
 
-namespace sw
-{
-    /** @brief 해독한 프레임 하나 — 몸은 해독기 버퍼를 가리키며 다음 `append` 전까지 유효합니다. */
-    struct StreamFrameView
-    {
         const uint8*    _pBody{ nullptr };
         int32           _bodySize{ 0 };
         StreamFrameKind _kind{ StreamFrameKind::Count };
@@ -71,7 +61,7 @@ namespace sw
     class SW_API StreamFrameDecoder
     {
     public:
-        explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameConstant::kDefaultMaxFrameSize );
+        explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
         void              append( const uint8* pData, int32 size );
         FrameDecodeResult next( StreamFrameView& outFrame );
@@ -93,12 +83,12 @@ namespace sw
          */
         template <typename TBytes>
         [[nodiscard]] static bool appendFrame( TBytes& outBytes, StreamFrameKind kind, uint8 flags, const uint8* pBody, int32 bodySize,
-                                               int32 maxBodySize = StreamFrameConstant::kDefaultMaxFrameSize )
+                                               int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize )
         {
             if ( bodySize < 0 || bodySize > maxBodySize )
                 return false;
-            const uint32 length                                      = static_cast<uint32>( bodySize ) + 2;
-            const uint8  arrHeader[StreamFrameConstant::kHeaderSize] = {
+            const uint32 length                                  = static_cast<uint32>( bodySize ) + 2;
+            const uint8  arrHeader[StreamFrameView::kHeaderSize] = {
                 static_cast<uint8>( length ),
                 static_cast<uint8>( length >> 8 ),
                 static_cast<uint8>( length >> 16 ),
@@ -108,12 +98,12 @@ namespace sw
             };
             if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
             {
-                outBytes.append( arrHeader, StreamFrameConstant::kHeaderSize );
+                outBytes.append( arrHeader, StreamFrameView::kHeaderSize );
                 outBytes.append( pBody, static_cast<size_t>( bodySize ) );
             }
             else
             {
-                outBytes.insert( outBytes.end(), arrHeader, arrHeader + StreamFrameConstant::kHeaderSize );
+                outBytes.insert( outBytes.end(), arrHeader, arrHeader + StreamFrameView::kHeaderSize );
                 if ( bodySize > 0 )
                     outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
             }

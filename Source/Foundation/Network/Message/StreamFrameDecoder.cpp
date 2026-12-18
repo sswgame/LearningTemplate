@@ -31,9 +31,9 @@ namespace sw
             return FrameDecodeResult::NeedMore;
         const uint8 kind  = pHeader[4];
         const uint8 flags = pHeader[5];
-        if ( kind >= static_cast<uint8>( StreamFrameKind::Count ) || ( flags & static_cast<uint8>( ~StreamFrameFlag::kKnownMask ) ) != 0 )
+        if ( kind >= static_cast<uint8>( StreamFrameKind::Count ) || ( flags & static_cast<uint8>( ~StreamFrameView::kKnownFlagMask ) ) != 0 )
             return FrameDecodeResult::Malformed;
-        outFrame._pBody    = pHeader + StreamFrameConstant::kHeaderSize;
+        outFrame._pBody    = pHeader + StreamFrameView::kHeaderSize;
         outFrame._bodySize = static_cast<int32>( length ) - 2;
         outFrame._kind     = static_cast<StreamFrameKind>( kind );
         outFrame._flags    = flags;
