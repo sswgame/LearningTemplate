@@ -34,6 +34,8 @@
 
 #include "sw/config/ConfigConstants.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #if defined( TileShape )
     #undef TileShape
 #endif
@@ -846,7 +848,7 @@ namespace sw::editor
         if ( bSRGB && srgbFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoSRGBPair", "Texture format family '%#' picks %# which has no sRGB pair, but the rule reads the texture as sRGB: %#", family._name,
-                             RHIFormatInfo::getName( familyFormat ), sourcePath.str() );
+                             getEnumName( familyFormat ), sourcePath.str() );
             return false;
         }
         const RHIFormat format = bSRGB ? *srgbFormat : familyFormat;
@@ -858,7 +860,7 @@ namespace sw::editor
         const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
         if ( dxgiFormat.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );
+            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, getEnumName( format ), sourcePath.str() );
             return false;
         }
         vector<uint8> payload;

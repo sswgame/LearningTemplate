@@ -33,7 +33,7 @@ namespace sw
     } // namespace
 
     // EngineConfig 로드 실패 시에도 WindowSettings::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
-    // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 getDefaultPlatformBackend() 로 내려간다.
+    // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 RHIAvailability::getPlatformDefaultBackend() 로 내려간다.
     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::SW_RHI_BACKEND_DEFAULT, "Current RHI Backend" );
 
     RHIPipelineStateDesc::RHIPipelineStateDesc() noexcept
@@ -310,7 +310,7 @@ namespace sw
         else if ( RHIAvailability::isAvailable( currentBackend ) == false )
         {
             // 설정 · 사용자 설정이 고른 백엔드(지난 실행의 선택일 수 있다)가 이 빌드에 없다 - 기동은 하되 말없이 바꾸지 않는다(언리얼도 지원하는 RHI 로 내려가며 로그를 남긴다).
-            const RHIBackend platformBackend = getDefaultPlatformBackend();
+            const RHIBackend platformBackend = RHIAvailability::getPlatformDefaultBackend();
 #if defined( SW_PLATFORM_LINUX )
             // 설정 파일은 플랫폼 공용이고 기본값이 Direct3D 다 - 리눅스에서 그것을 못 쓰는 것은 고칠 일이 아니다.
             if ( currentBackend == RHIBackend::DirectX11 || currentBackend == RHIBackend::DirectX12 )
@@ -494,10 +494,5 @@ namespace sw
     {
         const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
         return pInfo != nullptr ? pInfo->_pName : "Unknown";
-    }
-
-    RHIBackend RHI::getDefaultPlatformBackend()
-    {
-        return RHIAvailability::getPlatformDefaultBackend();
     }
 } // namespace sw

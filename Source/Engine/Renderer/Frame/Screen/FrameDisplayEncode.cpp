@@ -10,9 +10,10 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -102,7 +103,7 @@ namespace sw
 
         const RHITextureEnsureResult result = target.ensure( *_pDevice, desc, pDebugName );
         if ( result == RHITextureEnsureResult::Failed )
-            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, RHIFormatInfo::getName( format ) );
+            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, getEnumName( format ) );
         return result;
     }
 

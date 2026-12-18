@@ -300,7 +300,7 @@ namespace sw
             const HRESULT   resizeHr = resizeBuffers( getImageExtent(), DXGIFormatRow::toNative( format ) );
             if ( FAILED( resizeHr ) )
             {
-                SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", RHIFormatInfo::getName( format ), static_cast<uint32>( resizeHr ) );
+                SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", getEnumName( format ), static_cast<uint32>( resizeHr ) );
                 return from;
             }
             if ( applyDXGIColorSpace( _swapChain.Get(), to, toMetadata, isForcedHDROutput() ) )

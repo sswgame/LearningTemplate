@@ -9,7 +9,6 @@
 
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/RHIFrameCompletion.h"
-#include "Engine/Graphics/RHI/RHIMinimal.h"
 
 namespace sw
 {

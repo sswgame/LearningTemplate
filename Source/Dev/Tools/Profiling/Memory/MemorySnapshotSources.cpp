@@ -17,7 +17,6 @@
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -193,7 +192,7 @@ namespace sw
             else
                 resource.appendFormat( "%# %#", getEnumName( entry._key._space ), entry._key._id );
             const bool        bTexture = entry._key._space == RHIMemoryKeySpace::Texture;
-            const string_view format   = bTexture ? string_view{ RHIFormatInfo::getName( entry._shape._format ) } : string_view{};
+            const string_view format   = bTexture ? string_view{ getEnumName( entry._shape._format ) } : string_view{};
             outSheet._listRow.push_back( MemoryRow{
                 { Internal::text( resource.view() ), Internal::text( entry._label ), Internal::text( getEnumName( entry._kind ) ),
                  Internal::text( format ), Internal::number( entry._shape._width ), Internal::number( entry._shape._height ),
