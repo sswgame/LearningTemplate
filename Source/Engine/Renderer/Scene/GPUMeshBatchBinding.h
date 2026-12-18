@@ -12,6 +12,7 @@
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw
 {
@@ -20,16 +21,20 @@ namespace sw
      * @brief 에뮬 bindless 백엔드(DX11 · GL · WebGPU)가 배치마다 t16..t31 에 거는 머티리얼 텍스처 SRV(서수 순서)입니다. 네이티브 bindless 백엔드에서는 늘 빈 값입니다.
      * @details 네이티브(DX12 · Vulkan)는 텍스처 번호를 머티리얼 원소 바이트(g_SwMaterials)에서 읽으므로 이 칸을 채우지 않는다. 그래서 병합 키에서 비교해도
      *          빈 값끼리라 늘 같고, 텍스처만 다른 배치가 멀티 드로우 하나로 묶인다(언리얼 bindless 머티리얼이 텍스처를 드로우 키에서 빼는 자리).
-     *          초기값은 칸마다 적는다. 빠진 칸은 0(유효한 SRV 번호)이 되어 다른 텍스처를 건다.
+     *          모든 칸을 생성자가 빈 값으로 채운다. 0 은 유효한 SRV 번호라 빈 칸이 0 이면 다른 텍스처를 건다.
      */
     struct EmulatedMaterialTextureSlots
     {
-        RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount] = {
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
-        static_assert( shaderslot::kMaterialTextureCount == 16, "_arrSRV 의 초기값을 칸 수만큼 적는다" );
+        RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount];
+
+        EmulatedMaterialTextureSlots()
+            : _arrSRV{}
+        {
+            for ( RHITextureSRVIndex& srv : _arrSRV )
+            {
+                srv = kInvalidDescriptorIndex;
+            }
+        }
 
         /** @brief 머티리얼 사본의 SRV @p arrSRV 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
         static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &arrSRV )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
@@ -73,10 +78,10 @@ namespace sw
         uint32 _baseVertex{ 0 };
         /// @brief 인덱스 버퍼 안에서 이 배치의 첫 인덱스입니다(풀이면 메시의 인덱스 풀 시작 + 구간 첫 인덱스). 간접 인자의 startIndex 가 됩니다.
         uint32 _firstIndex{ 0 };
-        /** @brief 모프 풀에서 이 배치 메시의 시작 오프셋(정점 단위)입니다. 0xFFFFFFFF 이면 모프를 하지 않습니다(`GPUScene::assignMorphBases`). 배치 표 `GPUBatchInfo` 에 실린다. */
-        uint32 _morphVertexBase{ 0xFFFFFFFFu };
-        /** @brief 정점 애니메이션(VAT) 테이블에서 이 배치 메시의 첫 원소입니다. 0xFFFFFFFF 이면 VAT 가 없습니다(`GPUScene::assignVertexAnimationBases`). */
-        uint32 _vertexAnimationBase{ 0xFFFFFFFFu };
+        /** @brief 모프 풀에서 이 배치 메시의 시작 오프셋(정점 단위)입니다. `kInvalidPoolBase` 면 모프를 하지 않습니다(`GPUScene::assignMorphBases`). 배치 표 `GPUBatchInfo` 에 실린다. */
+        uint32 _morphVertexBase{ kInvalidPoolBase };
+        /** @brief 정점 애니메이션(VAT) 테이블에서 이 배치 메시의 첫 원소입니다. `kInvalidPoolBase` 면 VAT 가 없습니다(`GPUScene::assignVertexAnimationBases`). */
+        uint32 _vertexAnimationBase{ kInvalidPoolBase };
         /**
          * @brief 변형(모프 · 스킨 · VAT)이 필요한 메시인데 풀이 받지 못했습니다(상한 초과 · 버퍼 생성 실패). 이 배치는 그리지 않습니다.
          * @details 바인드 · 레스트 포즈로 대신 그리지 않는다 — 풀이 이유를 오류로 남겼다(`FrameRecorder::shouldDrawBatchInPass` 가 거른다).

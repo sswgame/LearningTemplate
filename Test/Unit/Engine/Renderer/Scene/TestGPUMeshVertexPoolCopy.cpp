@@ -155,12 +155,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     device._bufferUpdateResult = RHISubmitResult::Busy;
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex == GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex == kInvalidPoolBase );
     SW_EXPECT_EQUAL( 0u, pool.getVertexCount() );
 
     device._bufferUpdateResult = RHISubmitResult::Accepted;
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
     SW_EXPECT_EQUAL( 3u, pool.getVertexCount() );
     pool.release( &device );
 }
@@ -231,7 +231,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
-    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
     SW_EXPECT_EQUAL( 3u, pool.getVertexCount() ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
 }
@@ -251,10 +251,10 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
     SW_EXPECT_LOG( "GPUMeshVertexPool.VertexPoolFullVertices" );
     GPUMeshVertexPool small{ MeshVertexFormat::Packed };
     (void)small.update( &device, vector<Mesh*>{ mesh.get() }, kSmallLimit );
-    SW_EXPECT_TRUE( small.getPlacementOf( mesh.get() )._baseVertex == GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_TRUE( small.getPlacementOf( mesh.get() )._baseVertex == kInvalidPoolBase );
     GPUMeshVertexPool large{ MeshVertexFormat::Packed };
     (void)large.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices );
-    SW_EXPECT_TRUE( large.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
+    SW_EXPECT_TRUE( large.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
 }
 
 SW_TEST_FILE_END()

@@ -31,9 +31,6 @@ namespace sw
     class SW_API GPUVertexAnimationPool
     {
     public:
-        /** @brief 풀에 없는 메시가 받는 값입니다(셰이더의 kInvalidIndex). */
-        static constexpr uint32 kInvalidBase = constant::invalid_index::kUint32;
-
         GPUVertexAnimationPool()                                           = default;
         ~GPUVertexAnimationPool()                                          = default;
         GPUVertexAnimationPool( const GPUVertexAnimationPool& )            = delete;
@@ -44,7 +41,7 @@ namespace sw
          * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 보관하는 동안만 유효합니다. VAT 가 없는 메시는 건너뜁니다.
          */
         void rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh );
-        /** @brief 메시의 헤더 원소 번호입니다. 풀에 없으면 `kInvalidBase` 입니다. */
+        /** @brief 메시의 헤더 원소 번호입니다. 풀에 없으면 `kInvalidPoolBase` 입니다. */
         uint32 getBaseOf( const Mesh* pMesh ) const;
         /** @brief 테이블 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
         const RHIStructuredBuffer& getBuffer() const { return _table; }

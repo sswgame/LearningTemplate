@@ -470,7 +470,7 @@ namespace sw
     void FramePassRecorder::prepareMeshMorphPool( const RHIUploadPhase& phase )
     {
         const MeshMorphDiagMode morphDiag = getEffectiveMeshMorphDiag();
-        // 백엔드가 못 하면 풀을 만들지도 않는다. 배치의 base 가 kInvalidBase 로 남아 셰이더가
+        // 백엔드가 못 하면 풀을 만들지도 않는다. 배치의 base 가 kInvalidPoolBase 로 남아 셰이더가
         // 레스트 포즈로 그린다(언리얼의 스킨 캐시 폴백과 같다). 자세한 사연은 RHICapabilities.h 를 참고한다.
         _state._deform._bDeformDispatchSkipped = SW_FALSE;
         if ( _pDevice == nullptr )
@@ -531,7 +531,7 @@ namespace sw
         }
 
         // 배치에 구간을 기록해 둔다. upload() 가 배치 테이블(g_SwBatches)에 싣는다. 풀에 들어가지 못한 메시(상한 초과 · 버퍼 실패)는
-        // kInvalidBase 와 _bDeformRefused 를 받아 그리지 않는다 — 레스트 포즈로 대신 그리지 않는다(풀이 오류를 남겼다).
+        // kInvalidPoolBase 와 _bDeformRefused 를 받아 그리지 않는다 — 레스트 포즈로 대신 그리지 않는다(풀이 오류를 남겼다).
         _state._gpuScene.assignMorphBases( _state._deform._meshMorphPool );
         {
             SW_PROFILE_SCOPE( "RT.Deform.rebuildVertexAnimationPool" );
@@ -554,8 +554,8 @@ namespace sw
             return;
         for ( const Mesh* pMesh : deform._listScratchMorphMesh )
         {
-            const uint32 base = ( pMesh != nullptr ) ? deform._meshMorphPool.getBaseOf( pMesh ) : GPUMeshMorphPool::kInvalidBase;
-            if ( base == GPUMeshMorphPool::kInvalidBase )
+            const uint32 base = ( pMesh != nullptr ) ? deform._meshMorphPool.getBaseOf( pMesh ) : kInvalidPoolBase;
+            if ( base == kInvalidPoolBase )
                 continue;
             deform._listScratchRestResult.clear();
             for ( const MeshVertex& vertex : pMesh->getCPUView().getVertices() )

@@ -298,7 +298,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
     rebuild( vector<Mesh*>{ meshB.get(), meshC.get() } );
     rebuild( vector<Mesh*>{ meshB.get(), meshC.get() } );
     SW_EXPECT_EQUAL( 2u, repackCount );
-    SW_EXPECT_TRUE( pool.getBaseOf( meshC.get() ) != GPUVertexAnimationPool::kInvalidBase );
+    SW_EXPECT_TRUE( pool.getBaseOf( meshC.get() ) != kInvalidPoolBase );
     const uint64 words = Util::getTableWords( *meshA ) + Util::getTableWords( *meshB ) + Util::getTableWords( *meshC );
     SW_EXPECT_EQUAL( words * uint64{ sizeof( uint32 ) }, device._bufferUpdateBytes );
     pool.release( &device );
@@ -358,7 +358,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     {
         listMesh.push_back( listOwned[index].get() );
         listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
-        listLOD.push_back( GPUMeshMorphPool::kInvalidBase );
+        listLOD.push_back( kInvalidPoolBase );
         pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
         if ( pool.getSkinRestBuffer()._buffer != lastBuffer )
             ++repackCount;

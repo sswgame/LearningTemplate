@@ -98,7 +98,7 @@ namespace sw
         static void placeParticles( vector_reference<const GPUTransparentSortKey> listBatchHeadKey, vector_reference<const GPUTransparentSortKey> listParticleKey,
                                     vector<GPUTransparentParticleSlot>& outListSlot );
         /** @brief 첫 인스턴스의 키를 모르는 배치에 주는 레이어 키입니다. 어떤 입자보다도 뒤에 그린다. */
-        static constexpr uint32 kNoBatchHeadLayer = 0xFFFFFFFFu;
+        static constexpr uint32 kNoBatchHeadLayer = MathUtil::kMaxUInt32;
         /**
          * @brief 투명 인스턴스 하나의 정렬 키를 채웁니다. 주 뷰(`GPUSceneBuilder::sortTransparent`)와 추가 뷰가 같은 규칙을 씁니다.
          * @details 키를 채우는 루프가 원소마다 부르므로 헤더에 둡니다(인라인). 깊이를 쓰는 곳은 여기뿐이다.

@@ -117,7 +117,7 @@ namespace sw
             // VAT 메시는 모프 풀이 아니라 VAT 풀이 판정한다(assignVertexAnimationBases).
             const Mesh* pMesh        = batch._mesh.get();
             const bool  bNeedsDeform = pMesh != nullptr && pMesh->findVertexAnimation() == nullptr && pMesh->hasSkin() == false && pMesh->isGPUMorphEnabled();
-            gpu._bDeformRefused      = ( bNeedsDeform && meshBase == GPUMeshMorphPool::kInvalidBase ) ? SW_TRUE : SW_FALSE;
+            gpu._bDeformRefused      = ( bNeedsDeform && meshBase == kInvalidPoolBase ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -136,7 +136,7 @@ namespace sw
             const Mesh*                pMesh       = batch._mesh.get();
             const MeshVertexAnimation* pAnimation  = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
             const bool                 bNeedsTable = pAnimation != nullptr && pAnimation->isEmpty() == false;
-            if ( bNeedsTable && base == GPUVertexAnimationPool::kInvalidBase )
+            if ( bNeedsTable && base == kInvalidPoolBase )
                 gpu._bDeformRefused = SW_TRUE;
         }
     }
@@ -250,7 +250,7 @@ namespace sw
             const MeshVertexFormat             format    = batch._mesh != nullptr ? batch._mesh->getVertexFormat() : MeshVertexFormat::Packed;
             const GPUMeshVertexPool&           pool      = _arrVertexPool[static_cast<size_t>( format )];
             const GPUMeshVertexPool::Placement placement = pool.getPlacementOf( batch._mesh.get() );
-            if ( placement._baseVertex != GPUMeshVertexPool::kInvalidBase && pool.getVertexBuffer() != nullptr )
+            if ( placement._baseVertex != kInvalidPoolBase && pool.getVertexBuffer() != nullptr )
             {
                 gpu._vertexBuffer    = pool.getVertexBuffer();
                 gpu._attributeOffset = pool.getAttributeOffset();

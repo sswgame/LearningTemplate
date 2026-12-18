@@ -100,7 +100,7 @@ namespace sw
             const size_t needed = shaderslot::kVertexAnimationHeaderWords + pAnimation->_listFrameVertex.size() * shaderslot::kVertexAnimationWordsPerElement;
             if ( needed > kMaxWordCount )
             {
-                // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
+                // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
                 SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolLimit", "Vertex animation pool limit exceeded (%# words, table needs %#) - that mesh is not drawn", kMaxWordCount, static_cast<uint32>( needed ) );
                 continue;
             }
@@ -132,9 +132,9 @@ namespace sw
     {
         const MeshVertexAnimation* pAnimation = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
         if ( pAnimation == nullptr )
-            return kInvalidBase;
+            return kInvalidPoolBase;
         const Entry* const pEntry = _spans.find( pAnimation->_contentID );
-        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_arrBase[0] : kInvalidBase;
+        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_arrBase[0] : kInvalidPoolBase;
     }
 
     void GPUVertexAnimationPool::release( IRHIDevice* pDevice )

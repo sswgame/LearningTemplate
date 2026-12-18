@@ -192,13 +192,13 @@ namespace sw
          */
         uint8 _highlightStyleMask{ 0 };
         /** @brief 머티리얼 데이터 그룹(셰이더 타입) 인덱스입니다(`GPUSceneSnapshot::getMaterialGroups`). 없으면 kInvalidMaterialGroup 입니다. */
-        uint32 _materialGroup{ 0xFFFFFFFFu };
+        uint32 _materialGroup{ kInvalidMaterialGroup };
         /**
          * @brief 이 배치를 그릴 셰이더 퍼뮤테이션입니다. `_pListShaderPermutation` 의 인덱스이며 `GPUScene::findShaderPermutation` 으로 찾습니다.
          * @details 없으면 kInvalidShaderPermutation 이고, 그때는 패스가 자기 PSO 로 그린다. 배치 키에 이 퍼뮤테이션
          *          해시가 들어가므로, 한 배치의 인스턴스는 반드시 모두 같은 셰이더다.
          */
-        uint32 _shaderPermutation{ 0xFFFFFFFFu };
+        uint32 _shaderPermutation{ kInvalidShaderPermutation };
         /**
          * @brief 이 배치가 그릴 인스턴스 칸을 가질 수 있으면 true 입니다(가시 구간이 비지 않았다).
          * @details CPU 인스턴스 수(`_instanceCount`)가 아니라 이것으로 거른다. LOD 그룹의 낮은 단계 배치는 인스턴스를 가지지 않지만(`_instanceCount` 0) 컬링이 채우는 구간이 있다.

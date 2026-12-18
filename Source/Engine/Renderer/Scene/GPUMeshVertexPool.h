@@ -53,14 +53,11 @@ namespace sw
     class SW_API GPUMeshVertexPool
     {
     public:
-        /** @brief 풀에 들어가지 못한 메시가 받는 값입니다. 그 배치는 자기 정점 · 인덱스 버퍼로 그립니다. */
-        static constexpr uint32 kInvalidBase = constant::invalid_index::kUint32;
-
-        /** @brief 풀 안 메시 하나의 자리입니다. 못 들어간 메시는 둘 다 `kInvalidBase` 입니다. */
+        /** @brief 풀 안 메시 하나의 자리입니다. 못 들어간 메시는 둘 다 `kInvalidPoolBase` 입니다. */
         struct Placement
         {
-            uint32 _baseVertex{ kInvalidBase }; ///< 정점 풀 시작(간접 인자의 baseVertex)
-            uint32 _firstIndex{ kInvalidBase }; ///< 인덱스 풀 시작(구간 · LOD 단계의 첫 인덱스를 더해 startIndex)
+            uint32 _baseVertex{ kInvalidPoolBase }; ///< 정점 풀 시작(간접 인자의 baseVertex)
+            uint32 _firstIndex{ kInvalidPoolBase }; ///< 인덱스 풀 시작(구간 · LOD 단계의 첫 인덱스를 더해 startIndex)
         };
 
         /** @brief @p format 형식의 메시만 담는 풀을 만듭니다. */
@@ -76,13 +73,13 @@ namespace sw
          * @brief 이번 프레임의 메시 집합에 풀을 맞춥니다. 프레임마다 한 번 부릅니다(돌려받은 구간의 대기 번호가 이 호출 수입니다).
          * @details 순서가 아니라 집합을 봅니다. 배치 정렬이 바뀌어도 메시가 같으면 아무것도 올리지 않습니다. 항목의 키가 주소가 아니라
          *          내용 토큰(`Mesh::getContentID`)이라, 지워진 자리에 새 메시가 생기거나 정점이 바뀐 메시는 저절로 나간 메시 + 들어온 메시입니다.
-         *          예산(@p maxVertexCount — `RenderSettings::_meshPoolMaxVertices`, 인덱스는 그 `kIndicesPerVertex` 배)을 넘는 메시는 들어가지 못하고 `kInvalidBase` 를 받습니다.
+         *          예산(@p maxVertexCount — `RenderSettings::_meshPoolMaxVertices`, 인덱스는 그 `kIndicesPerVertex` 배)을 넘는 메시는 들어가지 못하고 `kInvalidPoolBase` 를 받습니다.
          * @param listMesh 소유하지 않는 포인터들. 스냅샷 배치가 소유권을 보관하는 동안에만 유효합니다.
          * @return 어느 메시의 시작 오프셋이라도 바뀌었으면(들어옴, 나감, 다시 채움) true 입니다. 배치 테이블을 다시 올려야 합니다.
          */
         bool update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
 
-        /** @brief 메시의 풀 자리(정점 · 인덱스 시작)를 반환합니다. 풀에 없으면 둘 다 `kInvalidBase` 입니다. */
+        /** @brief 메시의 풀 자리(정점 · 인덱스 시작)를 반환합니다. 풀에 없으면 둘 다 `kInvalidPoolBase` 입니다. */
         Placement getPlacementOf( const Mesh* pMesh ) const;
 
         /** @brief 풀 정점 버퍼를 반환합니다. 0 이면 풀이 비어 있습니다. */
@@ -164,7 +161,7 @@ namespace sw
             RHIBufferHandle _source{ 0 };
             uint64          _sourceOffset{ 0 };
             uint64          _sizeBytes{ 0 };
-            uint32          _base{ kInvalidBase }; ///< 도착 구간의 시작 정점 — 구간을 돌려줄 때 아직 기록하지 않은 복사를 이 값으로 찾아 버린다
+            uint32          _base{ kInvalidPoolBase }; ///< 도착 구간의 시작 정점 — 구간을 돌려줄 때 아직 기록하지 않은 복사를 이 값으로 찾아 버린다
         };
 
     private:
