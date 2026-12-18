@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -20,11 +21,11 @@ namespace sw
     {
         static constexpr uint32 kNameCapacity = 48;
 
-        utf8         _arrName[kNameCapacity]{}; ///< 동작 이름(넘치면 자른다)
-        uint64       _sequence{ 0 };            ///< 켠 뒤 몇 번째 호출인지
-        ActionResult _result{ ActionResult::Succeeded };
-        uint8        _bJustStarted{ SW_FALSE }; ///< 실행기가 이번에 시작한 호출
-        uint8        _bAborted{ SW_FALSE };     ///< 중단으로 불린 호출
+        fixed_string<kNameCapacity> _name{};        ///< 동작 이름(넘치면 UTF-8 글자 경계에서 자르고 표지를 붙인다)
+        uint64                      _sequence{ 0 }; ///< 켠 뒤 몇 번째 호출인지
+        ActionResult                _result{ ActionResult::Succeeded };
+        uint8                       _bJustStarted{ SW_FALSE }; ///< 실행기가 이번에 시작한 호출
+        uint8                       _bAborted{ SW_FALSE };     ///< 중단으로 불린 호출
     };
 
     /**

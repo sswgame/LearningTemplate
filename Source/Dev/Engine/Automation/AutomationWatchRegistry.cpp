@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -70,11 +71,9 @@ namespace sw
             static string describeSiblings( const vector<TObject*>& listObject )
             {
                 string text;
-                for ( size_t index = 0; index < listObject.size() && index < kSiblingNameLimit; ++index )
-                {
-                    text += ( index == 0 ? "" : ", " );
-                    text += listObject[index]->getName().c_str();
-                }
+                StringUtil::appendJoined( text, span<TObject* const>( listObject ).first( MathUtil::min( listObject.size(), kSiblingNameLimit ) ), ", ",
+                                          []( const TObject* pObject )
+                { return pObject->getName().view(); } );
                 if ( listObject.size() > kSiblingNameLimit )
                     text += ", ...";
                 return text;

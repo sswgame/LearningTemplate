@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -89,7 +90,7 @@ namespace sw
                 GameObjectManager* const pManager   = object.getMutableManager();
                 // 결과는 오브젝트가 사는 월드의 표다. 매니저 밖에서 만든 오브젝트는 둘 월드가 없어 결과 수만 돌려준다(로그는 아래가 남긴다).
                 if ( pManager != nullptr )
-                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( object.getObjectID(), context.getIssues() );
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( object.getObjectID(), context.getIssues() );
                 if ( bLog )
                 {
                     for ( const ValidationIssue& issue : context.getIssues() )
@@ -120,7 +121,7 @@ namespace sw
                 // 표는 자기 월드의 것이다 — 매니저가 소멸하는 중이어도 서비스는 오브젝트보다 늦게 내려가므로(저장소를 먼저 비운다) 아직 있다.
                 SceneValidationIssuesSubsystem* const pIssues = pManager != nullptr ? pManager->getSceneScope().find<SceneValidationIssuesSubsystem>() : nullptr;
                 if ( pIssues != nullptr )
-                    pIssues->getLog().removeSource( objectID );
+                    pIssues->removeSource( objectID );
             }
         };
 
@@ -131,7 +132,6 @@ namespace sw
     SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
-        : _log{}
     {
     }
 
@@ -141,6 +141,60 @@ namespace sw
 
     void SceneValidationIssuesSubsystem::onSceneCleared()
     {
-        _log.clear();
+        ScopedLock<mutex> lock{ _mutex };
+        if ( _mapIssueBySource.empty() == false )
+            _revision.fetch_add( 1, std::memory_order_acq_rel );
+        _mapIssueBySource.clear();
+        _issueCount = 0;
+    }
+
+    void SceneValidationIssuesSubsystem::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& listIssue )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        const auto        foundIt     = _mapIssueBySource.find( sourceID );
+        const bool        bRemovedAny = foundIt != _mapIssueBySource.end();
+        if ( bRemovedAny )
+        {
+            _scannedIssueCount.add( foundIt->second.size() );
+            // 인스펙터 편집은 프레임마다 다시 검증한다 — 같은 결과면 번호를 올리지 않아 맵 검사 패널이 목록을 다시 모으지 않는다.
+            if ( foundIt->second == listIssue )
+                return;
+            _issueCount -= static_cast<uint32>( foundIt->second.size() );
+            _mapIssueBySource.erase( foundIt );
+        }
+        if ( listIssue.empty() == false )
+        {
+            vector<ValidationIssue>& listStored = _mapIssueBySource[sourceID];
+            listStored                          = listIssue;
+            for ( ValidationIssue& issue : listStored )
+            {
+                issue._sourceID = sourceID;
+            }
+            _issueCount += static_cast<uint32>( listStored.size() );
+        }
+        if ( bRemovedAny || listIssue.empty() == false )
+            _revision.fetch_add( 1, std::memory_order_acq_rel );
+    }
+
+    void SceneValidationIssuesSubsystem::removeSource( const uint64 sourceID )
+    {
+        replaceIssues( sourceID, {} );
+    }
+
+    void SceneValidationIssuesSubsystem::collectIssues( vector<ValidationIssue>& outListIssue ) const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        outListIssue.clear();
+        outListIssue.reserve( _issueCount );
+        for ( const auto& entry : _mapIssueBySource )
+        {
+            outListIssue.insert( outListIssue.end(), entry.second.begin(), entry.second.end() );
+        }
+    }
+
+    uint32 SceneValidationIssuesSubsystem::getIssueCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _issueCount;
     }
 } // namespace sw

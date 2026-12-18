@@ -78,8 +78,8 @@ namespace sw::editor
         const Stopwatch stopwatch;
         vector<string>  listPackAsset;
         EditorMapCheckInternal::collectPackAssets( listPackAsset );
-        ValidationIssueLog& log   = manager.getSubsystem<SceneValidationIssuesSubsystem>().getLog();
-        uint32              count = 0;
+        SceneValidationIssuesSubsystem& log   = manager.getSubsystem<SceneValidationIssuesSubsystem>();
+        uint32                          count = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )
         {
             const EditorMapCheckRegistration& registration = MapCheckRegistry::getAt( index );

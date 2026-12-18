@@ -28,7 +28,7 @@ namespace sw::editor
         uint32 _errorCount{ 0 };
         uint32 _warningCount{ 0 };
 
-        // `ValidationIssueLog` 의 결과로 패널 줄을 만듭니다. 오류가 먼저, 그 안에서 오브젝트 · 타입 · 프로퍼티 순입니다(언리얼 Map Check 와 같다).
+        // `SceneValidationIssuesSubsystem` 의 결과로 패널 줄을 만듭니다. 오류가 먼저, 그 안에서 오브젝트 · 타입 · 프로퍼티 순입니다(언리얼 Map Check 와 같다).
         /** @brief @p listIssue 를 @p filter 로 걸러 정렬한 줄을 @p outListRow 에 채우고(먼저 비운다) 거르기 전 무게별 수를 셉니다. */
         static void populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts );
         /** @brief 무게별 수만 셉니다(상태줄). */

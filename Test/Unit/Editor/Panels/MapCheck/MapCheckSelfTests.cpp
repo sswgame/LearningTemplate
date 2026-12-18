@@ -54,7 +54,7 @@ namespace sw::editor
                         issue._sourceLabel = kObjectName;
                         issue._typeName    = hashed_string( "sw::PointLightComponent" );
                         issue._severity    = LogLevel::Error;
-                        pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( probe._objectID, { issue } );
+                        pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
                         (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanel<MapCheckPanel>();
@@ -72,7 +72,7 @@ namespace sw::editor
                     }
                     (void)context.expect( bSelected, "clicking the issue row did not select its object" );
 
-                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().removeSource( probe._objectID );
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( probe._objectID );
                     editor::getMainSceneSelection().clearObjectSelection();
                     GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
                     if ( pObject != nullptr )
@@ -119,7 +119,7 @@ namespace sw::editor
                     if ( pStack != nullptr )
                         (void)pStack->undo(); // 고침 단계를 남기지 않는다 — 뒤 테스트가 되돌리기 수를 본다
                 }
-                pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().removeSource( pObject->getObjectID() );
+                pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( pObject->getObjectID() );
                 pManager->destroyGameObject( pObject );
                 return test::TestStep::Done;
             }
