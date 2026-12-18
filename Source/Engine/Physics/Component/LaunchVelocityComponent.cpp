@@ -78,7 +78,7 @@ namespace sw
         _bPending                    = SW_FALSE;
         GameObject*           pOwner = getOwner();
         RigidBodyComponent*   pBody  = pOwner != nullptr ? pOwner->getComponent<RigidBodyComponent>() : nullptr;
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot  = findOwnerScene();
         const bool            bReady = pBody != nullptr && pRoot != nullptr && pBody->getBodyType() == PhysicsBodyType::Dynamic;
         if ( bReady == false )
         {
@@ -106,7 +106,7 @@ namespace sw
             return;
         GameObject*           pOwner        = getOwner();
         RigidBodyComponent*   pBody         = pOwner != nullptr ? pOwner->getComponent<RigidBodyComponent>() : nullptr;
-        const SceneComponent* pRoot         = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot         = findOwnerScene();
         const bool            bHasAwakeBody = pBody != nullptr && pRoot != nullptr && pBody->isSleeping() == false;
         if ( bHasAwakeBody == false )
             return;

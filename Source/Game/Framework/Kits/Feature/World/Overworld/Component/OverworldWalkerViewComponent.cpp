@@ -67,7 +67,7 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
         const OverworldGameModeComponent* pGameMode = findGameMode<OverworldGameModeComponent>();

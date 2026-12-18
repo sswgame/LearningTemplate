@@ -113,9 +113,8 @@ namespace sw
         const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
         if ( bNothingToMeasure )
             return;
-        const GameObject*     pOwner      = getOwner();
         const GameObject*     pActivator  = manager.resolveGameObject( _activator );
-        const SceneComponent* pSelf       = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pSelf       = findOwnerScene();
         const SceneComponent* pOther      = pActivator != nullptr ? pActivator->getPrimarySceneComponent() : nullptr;
         const bool            bBothPlaced = pSelf != nullptr && pOther != nullptr;
         if ( bBothPlaced == false || pActivator->isActiveInHierarchy() == false )

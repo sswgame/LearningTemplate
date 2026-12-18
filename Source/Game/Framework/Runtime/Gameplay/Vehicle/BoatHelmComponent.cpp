@@ -33,7 +33,7 @@ namespace sw
         GameObject*           pOwner     = getOwner();
         const PawnComponent*  pPawn      = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
         BoatComponent*        pBoat      = pOwner != nullptr ? pOwner->getComponent<BoatComponent>() : nullptr;
-        const SceneComponent* pRoot      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot      = findOwnerScene();
         const bool            bBoatReady = pPawn != nullptr && pBoat != nullptr && pRoot != nullptr;
         if ( bBoatReady == false )
         {

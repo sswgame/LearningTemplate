@@ -78,7 +78,7 @@ namespace sw
     ShooterArenaBox ShooterBlockerComponent::computeBox() const
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         ShooterArenaBox       box{};
         box._halfSize = _halfSize;
         if ( pScene == nullptr )

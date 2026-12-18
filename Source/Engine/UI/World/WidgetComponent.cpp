@@ -530,8 +530,7 @@ namespace sw
 
     bool WidgetComponent::computeWorldQuadMatrix( float4x4& outMatrix ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         // 사각형 오브젝트는 오너의 자식이고 로컬 스케일만 `_worldSize` 다(`createWorldQuad`) — 행벡터 규약이라 로컬 × 부모 순서다.

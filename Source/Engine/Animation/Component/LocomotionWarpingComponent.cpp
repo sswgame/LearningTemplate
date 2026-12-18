@@ -117,7 +117,7 @@ namespace sw
     void LocomotionWarpingComponent::updateFromMovement( SkeletalMeshComponent& skeletalMesh )
     {
         GameObject*     pOwner = skeletalMesh.getOwner();
-        SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pRoot  = skeletalMesh.findOwnerScene();
         if ( pRoot == nullptr )
             return;
         // 속도 — 캐릭터 컨트롤러가 있으면 그 마지막 스텝의 속도, 없으면 트랜스폼 변화 ÷ 프레임 시간.

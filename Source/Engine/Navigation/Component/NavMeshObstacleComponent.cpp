@@ -87,8 +87,7 @@ namespace sw
     bool NavMeshObstacleComponent::makeVolume( NavConvexVolume& outVolume ) const
     {
         outVolume._listPoint.clear();
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         const float4x4 world       = pScene->getWorldMatrix();
@@ -128,7 +127,7 @@ namespace sw
     bool NavMeshObstacleComponent::refreshVolume()
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
         {
             _volume._listPoint.clear();
@@ -157,7 +156,7 @@ namespace sw
     bool NavMeshObstacleComponent::makeCacheObstacle( NavCacheObstacleDesc& outDesc ) const
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         // 뚫는 부피(`makeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).

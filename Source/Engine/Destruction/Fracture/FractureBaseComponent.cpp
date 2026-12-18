@@ -487,8 +487,7 @@ namespace sw
 
     bool FractureBaseComponent::readObjectPose( float3& outPosition, quaternion& outRotation, float32& outScale ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             pScene = this;
         float3 scale{};

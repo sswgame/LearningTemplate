@@ -79,7 +79,7 @@ namespace sw
     {
         GameObject*              pOwner      = getOwner();
         const GameObjectManager* pManager    = findManager(); // 광선 읽기만 한다
-        SceneComponent*          pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*          pScene      = findOwnerScene();
         const bool               bCannotMove = pManager == nullptr || pScene == nullptr || isMoving();
         if ( bCannotMove )
             return false;
@@ -114,7 +114,7 @@ namespace sw
 
     void PushBlockComponent::handleUsed( const GameObject& user )
     {
-        const SceneComponent* pScene  = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene  = findOwnerScene();
         const SceneComponent* pPusher = user.getPrimarySceneComponent();
         if ( pScene != nullptr && pPusher != nullptr )
             (void)push( pScene->getWorldPosition() - pPusher->getWorldPosition() ); // 막혔거나 움직이는 중이면 밀리지 않을 뿐이다
@@ -132,7 +132,7 @@ namespace sw
 
     void PushBlockComponent::stepOnce()
     {
-        SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
         if ( _stepsLeft <= 0 )

@@ -57,7 +57,7 @@ namespace sw
     void SurfaceStampComponent::applyStamp( GameObjectManager& manager )
     {
         GameObject*           pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr || pOwner->isActiveInHierarchy() == false )
             return;
         if ( _bStampChecked == SW_FALSE )

@@ -51,7 +51,7 @@ namespace sw
     {
         Component::onBeginPlay();
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr && _bStarted == false )
         {
             _startPosition = pOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
@@ -136,7 +136,7 @@ namespace sw
     void InterpToMovementComponent::applySeconds( float64 seconds )
     {
         GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr || _bStarted == false )
             return;
         const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );

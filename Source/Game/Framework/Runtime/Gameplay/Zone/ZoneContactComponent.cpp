@@ -179,7 +179,7 @@ namespace sw
     {
         using Internal                                  = ZoneContactComponentInternal;
         GameObject* const                        pOwner = getOwner();
-        const SceneComponent* const              pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const              pScene = findOwnerScene();
         const shared_ptr<const SurfaceKindTable> pTable = pScene != nullptr ? SurfaceKindTable::findDefault() : nullptr;
         if ( pTable == nullptr )
             return;

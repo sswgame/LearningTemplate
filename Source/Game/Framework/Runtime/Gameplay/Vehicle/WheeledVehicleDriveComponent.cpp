@@ -51,7 +51,7 @@ namespace sw
         GameObject*              pOwner           = getOwner();
         const PawnComponent*     pPawn            = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
         WheeledVehicleComponent* pVehicle         = pOwner != nullptr ? pOwner->getComponent<WheeledVehicleComponent>() : nullptr;
-        const SceneComponent*    pRoot            = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*    pRoot            = findOwnerScene();
         const bool               bMissingCarParts = pPawn == nullptr || pVehicle == nullptr || pRoot == nullptr;
         if ( bMissingCarParts )
             return;

@@ -119,7 +119,7 @@ namespace sw
     {
         const InteractableComponent* const pInteractable = getOwner() != nullptr ? getOwner()->getComponent<InteractableComponent>() : nullptr;
         const InteractionDef* const        pDef          = pInteractable != nullptr ? pInteractable->getDefinition() : nullptr;
-        const SceneComponent* const        pSpot         = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const        pSpot         = findOwnerScene();
         const SceneComponent* const        pRoot         = who.getPrimarySceneComponent();
         const bool                         bBothPlaced   = pSpot != nullptr && pRoot != nullptr;
         if ( pDef == nullptr || bBothPlaced == false )

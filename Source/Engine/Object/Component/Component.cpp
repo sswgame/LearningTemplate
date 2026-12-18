@@ -609,6 +609,11 @@ namespace sw
         return _pOwner != nullptr ? _pOwner->getManager() : nullptr;
     }
 
+    SceneComponent* Component::findOwnerScene() const
+    {
+        return _pOwner != nullptr ? _pOwner->getPrimarySceneComponent() : nullptr;
+    }
+
     GameObjectManager* Component::findMutableManager() const
     {
         return _pOwner != nullptr ? _pOwner->getMutableManager() : nullptr;

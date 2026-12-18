@@ -687,7 +687,7 @@ namespace sw
     bool RagdollComponent::startGetUp()
     {
         GameObject*                pOwner                  = getOwner();
-        SceneComponent*            pRoot                   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*            pRoot                   = findOwnerScene();
         SkeletalAnimatorComponent* pAnimator               = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         const bool                 bCannotApplyPhysicsPose = _state != RagdollState::Ragdoll || _bHasPhysicsPose == false || _pUnit == nullptr || pRoot == nullptr || pAnimator == nullptr;
         if ( bCannotApplyPhysicsPose )

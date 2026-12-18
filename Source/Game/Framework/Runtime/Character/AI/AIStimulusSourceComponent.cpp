@@ -45,7 +45,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 위치가 없는 원천(씬 컴포넌트 없음)은 색인에 오르지 않는다.
-        const SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
         if ( _team >= kTeamCount )
@@ -117,7 +117,7 @@ namespace sw
                     // 이 층들의 열쇠는 원천 자신이다(`onRegister`). 해제가 항목을 빼므로 살아 있다.
                     const AIStimulusSourceComponent& source  = *static_cast<const AIStimulusSourceComponent*>( pKey );
                     const GameObject*                pObject = source.getOwner();
-                    const SceneComponent*            pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                    const SceneComponent*            pScene  = source.findOwnerScene();
                     if ( pScene == nullptr )
                         continue;
                     const float3 position = pScene->getWorldPosition();

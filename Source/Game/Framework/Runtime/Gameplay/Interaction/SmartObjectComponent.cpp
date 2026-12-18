@@ -241,8 +241,7 @@ namespace sw
     {
         ScopedLock<mutex>         lock{ _mutex };
         const SmartObjectSlotDef* pSlot  = _slots.findSlotDef( slot );
-        const GameObject*         pOwner = getOwner();
-        const SceneComponent*     pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*     pScene = findOwnerScene();
         if ( pSlot == nullptr || pScene == nullptr )
             return false;
         const float4x4 world = pScene->getWorldMatrix();

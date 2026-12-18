@@ -153,8 +153,7 @@ namespace sw
     void NavMeshAgentComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
             _agentPosition = pScene->getWorldPosition();
     }

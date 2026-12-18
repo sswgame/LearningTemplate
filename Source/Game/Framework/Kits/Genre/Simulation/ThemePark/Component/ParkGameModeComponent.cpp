@@ -148,7 +148,7 @@ namespace sw
     bool ParkGameModeComponent::placeLayout( const ParkLayout& layout )
     {
         const GameObject* const     pOwner  = getOwner();
-        const SceneComponent* const pOrigin = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const pOrigin = findOwnerScene();
         if ( pOrigin == nullptr )
         {
             SW_LOG_ERROR_ID( "ParkGameMode.OriginMissing", "[Park] '%#' has no scene component - the park has no origin and cannot open", pOwner != nullptr ? pOwner->getName().c_str() : "?" );

@@ -70,8 +70,7 @@ namespace sw
 
     bool GuardDemoComponent::readEye( float3& outEye, float3& outForward ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         outEye     = pScene->getWorldPosition();
