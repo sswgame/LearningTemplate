@@ -191,7 +191,7 @@ namespace sw
     struct ThreadUtil
     {
         /** @brief @p duration 만큼 재웁니다. */
-        static void sleep( Duration duration ) { std::this_thread::sleep_for( std::chrono::nanoseconds( duration.toNanoseconds() ) ); }
+        static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
         /**

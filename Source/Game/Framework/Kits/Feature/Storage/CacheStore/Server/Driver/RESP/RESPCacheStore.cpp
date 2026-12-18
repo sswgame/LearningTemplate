@@ -764,7 +764,7 @@ namespace sw
                 if ( bTransportHasThread )
                 {
                     // I/O 스레드의 받기 · 닫힘 콜백이 깨운다(`_subscribeProgress`). 조건은 위에서 잠금 안에서 봤다.
-                    (void)_subscribeProgress.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
+                    (void)_subscribeProgress.wait_for( lock, remaining.toChrono() );
                     continue;
                 }
             }

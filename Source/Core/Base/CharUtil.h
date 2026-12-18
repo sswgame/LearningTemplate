@@ -90,6 +90,8 @@ namespace sw
         {
             return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
         }
+        /** @brief 경로 구분자(`/` · `\`)인지입니다. 경로 규칙(`PathRules`)과 층 0 의 소스 경로 판정(`DevSourcePath.h`)이 함께 쓴다. */
+        [[nodiscard]] static constexpr bool isPathSeparator( const utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
         /** @brief C 식별자의 첫 글자(영문자 · `_`)인지입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isIdentifierStart( const CharT ch ) noexcept

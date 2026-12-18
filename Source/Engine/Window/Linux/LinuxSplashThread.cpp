@@ -66,7 +66,7 @@ namespace sw
         bool bReported = false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            bReported = _readyCondition.wait_for( lock, std::chrono::nanoseconds( timeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+            bReported = _readyCondition.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _startMask != 0; } );
             if ( bReported == false )
             {

@@ -238,7 +238,7 @@ namespace sw
                 const Duration remaining = deadline - MonotonicClock::now();
                 if ( bResolved || remaining <= Duration::zero() )
                     break;
-                (void)_stateChanged.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
+                (void)_stateChanged.wait_for( lock, remaining.toChrono() );
             }
         }
         if ( bConnected )
@@ -305,7 +305,7 @@ namespace sw
             const Duration remaining = deadline - MonotonicClock::now();
             if ( remaining <= Duration::zero() )
                 break;
-            (void)_stateChanged.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
+            (void)_stateChanged.wait_for( lock, remaining.toChrono() );
         }
         return unexpected<string>( "no answer within the request timeout" );
     }

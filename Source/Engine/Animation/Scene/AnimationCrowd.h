@@ -146,10 +146,10 @@ namespace sw
         size_t computeHash() const
         {
             size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * 1315423911u;
-            hash ^= static_cast<size_t>( _skinDataID.getKey() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( _pClip ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= static_cast<size_t>( ( _variation * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( _pNextClip ) + static_cast<size_t>( _blendStartFrame ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _skinDataID.getKey() ) ) );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pClip ) ) );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( ( _variation * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) ) );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pNextClip ) + static_cast<uint64>( _blendStartFrame ) ) );
             return hash;
         }
     };

@@ -39,7 +39,7 @@ namespace sw
         /** @brief 경로 구분자 글자들입니다(`find_first_of` · 나누기용). */
         static constexpr string_view kSeparators{ "/\\" };
 
-        [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
+        [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return CharUtil::isPathSeparator( ch ); }
 
         /** @brief 디스크 비교 규칙의 글자 하나입니다(`\` → `/`, 대소문자는 Windows 만 접는다). 글자마다 1:1 이라 접은 글은 길이가 같다. 디스크 경로의 같음 판정과 비교용 글이 모두 이것을 쓴다. */
         [[nodiscard]] static utf8 foldDiskPathChar( utf8 ch ) noexcept

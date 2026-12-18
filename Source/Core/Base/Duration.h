@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include <chrono>
 #include <type_traits>
 
 namespace sw
@@ -91,6 +92,8 @@ namespace sw
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
+        /** @brief 표준 대기 함수(`condition_variable::wait_for` · `this_thread::sleep_for`)에 넘길 길이입니다. 표준 단위로 바꾸는 곳은 여기 하나다(밀리초로 자르지 않는다). */
+        [[nodiscard]] constexpr std::chrono::nanoseconds toChrono() const noexcept { return std::chrono::nanoseconds( _nanoseconds ); }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }
         /** @brief 밀리초입니다(0 쪽으로 버린다). */

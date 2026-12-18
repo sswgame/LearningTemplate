@@ -22,7 +22,7 @@ namespace sw
         uint64 hash{ 0 };
         for ( uint32 frameIndex = 0; frameIndex < _frameCount; ++frameIndex )
         {
-            hash ^= reinterpret_cast<uint64>( _arrFrame[frameIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash = RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _arrFrame[frameIndex] ) );
         }
         return ( _frameCount != 0 && hash == 0 ) ? 1 : hash;
     }

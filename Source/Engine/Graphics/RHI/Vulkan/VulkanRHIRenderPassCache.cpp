@@ -57,7 +57,7 @@ namespace sw
         hash ^= static_cast<size_t>( _depthMip ) + RandomMix::kGoldenRatio32; // 밉은 같음 비교가 가른다 — 해시는 퍼뜨리기만 한다
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash ^= static_cast<size_t>( _arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColor[colorIndex].getPacked() ) ) );
             hash ^= static_cast<size_t>( _arrColorLoadOp[colorIndex] ) + RandomMix::kGoldenRatio32;
             hash ^= ( static_cast<size_t>( _arrColorStoreOp[colorIndex] ) << 3 ) + RandomMix::kGoldenRatio32;
             hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
@@ -83,7 +83,7 @@ namespace sw
         hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash ^= static_cast<size_t>( _arrColorFormat[colorIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColorFormat[colorIndex] ) ) );
         }
         return hash;
     }

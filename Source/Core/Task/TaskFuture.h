@@ -68,7 +68,7 @@ namespace sw
                 constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
                 const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
                 UniqueLock<mutex>  lock{ _mutex };
-                return _cv.wait_for( lock, std::chrono::nanoseconds( clamped.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+                return _cv.wait_for( lock, clamped.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return _bReady.load( std::memory_order_acquire );
                 } );

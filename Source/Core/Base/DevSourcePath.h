@@ -6,17 +6,14 @@
  *          같은 DLL 안의 폴더라 include 게이트로는 가르지 못하고, 유니티 빌드는 파일마다 정의를 달리할 수 없어 경로를 상수로 본다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
+
 #include "sw/config/DevSourceFolders.gen.h"
 
 namespace sw
 {
     namespace internal
     {
-        constexpr bool isSeparator( char ch )
-        {
-            return ch == '/' || ch == '\\';
-        }
-
         /** @brief [@p pBegin, @p pEnd) 가 @p pName 과 같으면 true 입니다. */
         constexpr bool equalsSegment( const char* pBegin, const char* pEnd, const char* pName )
         {
@@ -33,7 +30,7 @@ namespace sw
         {
             for ( ; *pPrefix != '\0'; ++pPath, ++pPrefix )
             {
-                const bool bSame = *pPrefix == '/' ? isSeparator( *pPath ) : *pPath == *pPrefix;
+                const bool bSame = *pPrefix == '/' ? CharUtil::isPathSeparator( *pPath ) : *pPath == *pPrefix;
                 if ( bSame == false )
                     return nullptr;
             }
@@ -46,7 +43,7 @@ namespace sw
             const char* pSegment = pPath;
             for ( const char* p = pPath; *p != '\0'; ++p )
             {
-                if ( isSeparator( *p ) )
+                if ( CharUtil::isPathSeparator( *p ) )
                 {
                     if ( equalsSegment( pSegment, p, pName ) )
                         return true;
@@ -79,7 +76,7 @@ namespace sw
             const char* pSegment = pPath;
             for ( const char* p = pPath; *p != '\0'; ++p )
             {
-                if ( isSeparator( *p ) == false )
+                if ( CharUtil::isPathSeparator( *p ) == false )
                     continue;
                 if ( equalsSegment( pSegment, p, "Source" ) )
                     root = SourceRoot{ p + 1, false };

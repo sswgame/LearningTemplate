@@ -307,7 +307,7 @@ namespace sw
                 hash ^= static_cast<size_t>( _depthSlice ) * 2654435761u;
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash ^= static_cast<size_t>( _arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+                    hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColor[colorIndex].getPacked() ) ) );
                     hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
                 }
                 return hash;
