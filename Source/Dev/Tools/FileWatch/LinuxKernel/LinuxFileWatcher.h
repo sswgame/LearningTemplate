@@ -39,8 +39,6 @@ namespace sw
         [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth depth ) override;
         /** @brief eventfd 로 워커를 깨운 뒤 모든 watch 를 뗍니다. */
         void stopWatching() override;
-        /** @brief 워커가 돌고 있으면 true 입니다. */
-        bool isWatching() const override { return _bIsWatching; }
 
     private:
         /** @brief inotify 이벤트를 읽어 큐에 넣습니다. */

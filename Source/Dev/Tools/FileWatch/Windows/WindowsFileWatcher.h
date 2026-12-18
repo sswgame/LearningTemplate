@@ -38,8 +38,6 @@ namespace sw
         [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth depth ) override;
         /** @brief IOCP 로 워커를 깨워 멈춘 뒤 핸들을 닫습니다. */
         void stopWatching() override;
-        /** @brief 워커가 돌고 있으면 true 입니다. 워커가 오류로 멈추면 false 가 됩니다(`reportWatchLost`). */
-        bool isWatching() const override { return _bIsWatching; }
 
     private:
         /** @brief ReadDirectoryChangesW 의 완료 결과를 이벤트 큐에 넣습니다. */

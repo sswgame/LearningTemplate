@@ -98,7 +98,6 @@ namespace sw
         : _mutex{}
         , _listEntry{}
         , _frame{ 0 }
-        , _capacity{ kDefaultCapacity }
     {
     }
 
@@ -121,19 +120,6 @@ namespace sw
     const utf8* VisualLoggerSubsystem::findGameInstanceState() const
     {
         return getEntryCount() == 0 ? nullptr : "visual log entries";
-    }
-
-    bool VisualLoggerSubsystem::setCapacity( uint32 capacity )
-    {
-        if ( capacity == 0 )
-        {
-            SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLoggerCapacityMustLeast", "VisualLoggerSubsystem capacity must be at least 1 entry" );
-            return false;
-        }
-        ScopedLock<mutex> lock{ _mutex };
-        _capacity = capacity;
-        trimLocked();
-        return true;
     }
 
     void VisualLoggerSubsystem::endFrame()
@@ -162,7 +148,7 @@ namespace sw
 
     void VisualLoggerSubsystem::trimLocked()
     {
-        while ( _listEntry.size() > _capacity )
+        while ( _listEntry.size() > kCapacity )
         {
             _listEntry.pop_front();
         }
@@ -182,30 +168,16 @@ namespace sw
 
     void VisualLoggerSubsystem::logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color )
     {
-        if ( isEnabled() == false )
-            return;
-        VisualLogEntry entry;
-        entry._objectID = objectID;
-        entry._category = category;
-        entry._shape    = VisualLogShape::Text;
-        entry._position = position;
-        entry._color    = color;
-        entry._text     = string( text );
-        append( std::move( entry ) );
+        if ( isEnabled() )
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Text, position, color, text ) );
     }
 
     void VisualLoggerSubsystem::logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note )
     {
         if ( isEnabled() == false )
             return;
-        VisualLogEntry entry;
-        entry._objectID = objectID;
-        entry._category = category;
-        entry._shape    = VisualLogShape::Line;
-        entry._position = from;
-        entry._extent   = to._value - from._value;
-        entry._color    = color;
-        entry._text     = string( note );
+        VisualLogEntry entry = VisualLogEntry::make( objectID, category, VisualLogShape::Line, from, color, note );
+        entry._extent        = to._value - from._value;
         append( std::move( entry ) );
     }
 
@@ -213,14 +185,8 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
-        VisualLogEntry entry;
-        entry._objectID = objectID;
-        entry._category = category;
-        entry._shape    = VisualLogShape::Sphere;
-        entry._position = center;
-        entry._radius   = radius;
-        entry._color    = color;
-        entry._text     = string( note );
+        VisualLogEntry entry = VisualLogEntry::make( objectID, category, VisualLogShape::Sphere, center, color, note );
+        entry._radius        = radius;
         append( std::move( entry ) );
     }
 
@@ -228,14 +194,8 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
-        VisualLogEntry entry;
-        entry._objectID = objectID;
-        entry._category = category;
-        entry._shape    = VisualLogShape::Box;
-        entry._position = center;
-        entry._extent   = halfExtent;
-        entry._color    = color;
-        entry._text     = string( note );
+        VisualLogEntry entry = VisualLogEntry::make( objectID, category, VisualLogShape::Box, center, color, note );
+        entry._extent        = halfExtent;
         append( std::move( entry ) );
     }
 
@@ -243,14 +203,8 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
-        VisualLogEntry entry;
-        entry._objectID = objectID;
-        entry._category = category;
-        entry._shape    = VisualLogShape::Arrow;
-        entry._position = from;
-        entry._extent   = to._value - from._value;
-        entry._color    = color;
-        entry._text     = string( note );
+        VisualLogEntry entry = VisualLogEntry::make( objectID, category, VisualLogShape::Arrow, from, color, note );
+        entry._extent        = to._value - from._value;
         append( std::move( entry ) );
     }
 

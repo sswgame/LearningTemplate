@@ -982,8 +982,7 @@ namespace sw
         const bool bShown = isShown();
         if ( bShown == false && _bSectionsDrawn == SW_FALSE )
             return;
-        SceneSubsystem* const          pSceneManager  = engine::findSubsystem<SceneSubsystem>();
-        Scene* const                   pScene         = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        Scene* const                   pScene         = engine::findActiveScene();
         DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
         const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
         _bSectionsDrawn                               = bShown && bNothingToDraw == false ? SW_TRUE : SW_FALSE;

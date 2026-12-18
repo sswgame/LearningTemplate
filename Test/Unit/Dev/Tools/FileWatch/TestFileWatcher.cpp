@@ -26,7 +26,6 @@ namespace
 
         [[nodiscard]] bool startWatching( const sw::DiskPath&, sw::ScanDepth ) override { return true; }
         void               stopWatching() override {}
-        bool               isWatching() const override { return true; }
 
         /** @brief 보호된 `pushChange` 를 테스트에서 부를 수 있게 엽니다. */
         void push( sw::FileWatcherAction action, sw::string_view filename )

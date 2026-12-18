@@ -51,7 +51,6 @@ namespace
             return true;
         }
         void stopWatching() override {}
-        bool isWatching() const override { return true; }
         void push( FileWatcherAction action, string_view filename ) { pushChange( action, _folderPath.str(), filename ); }
         /** @brief OS 버퍼가 넘친 모양입니다(Windows 워커가 받은 바이트가 0 일 때 내는 것과 같다). */
         void pushOverflow() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }

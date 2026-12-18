@@ -61,7 +61,7 @@ namespace sw
                 writer.addLineFormat( "covered", "%# / %#", stats._coveredTileCount, stats._tileCount );
                 writer.addLineFormat( "nearest depth", "%.4f", static_cast<float64>( stats._nearestDepth ) );
 
-                GameObjectManager* const pManager = engine::getSubsystem<SceneSubsystem>().findActiveObjectManager();
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 vector<float4> listSphere;

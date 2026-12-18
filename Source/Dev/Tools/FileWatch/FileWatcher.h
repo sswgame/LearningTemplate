@@ -120,9 +120,6 @@ namespace sw
          */
         virtual void stopWatching() = 0;
 
-        /** @brief 워커가 돌고 있으면 true 입니다. */
-        virtual bool isWatching() const = 0;
-
     protected:
         /**
          * @brief 폴링하기 전까지 쌓아 둘 변경 이벤트의 상한입니다.

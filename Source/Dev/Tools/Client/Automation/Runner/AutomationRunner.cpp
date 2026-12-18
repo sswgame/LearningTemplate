@@ -986,9 +986,10 @@ namespace sw
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
         for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
-            const GlobalVariableInfo* pInfo           = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name ) : nullptr;
-            bool                      bMatched        = false;
-            const bool                bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
+            GlobalVariableManager* const pVariables      = engine::findSubsystem<GlobalVariableManager>();
+            const GlobalVariableInfo*    pInfo           = pVariables != nullptr ? pVariables->findVariable( variable._name ) : nullptr;
+            bool                         bMatched        = false;
+            const bool                   bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
             if ( bLaunchedWithIt == false )
             {
                 StringBuilder<constant::buffer::kMax256> reason;

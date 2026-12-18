@@ -473,6 +473,8 @@ namespace sw
          *          `SceneSubsystem` 를 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
          */
         SW_API GameObjectManager* findActiveObjectManager();
+        /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다(창구 규칙은 `findActiveObjectManager` 와 같다). */
+        SW_API Scene* findActiveScene();
         /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
         SW_API GameObject* findActiveObject( const hashed_string& name );
     } // namespace engine
