@@ -271,16 +271,10 @@ namespace sw
             static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, const LedgerAssetID& assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
-                ServiceMailMessage mail;
+                ServiceMailMessage mail = ServiceMail::makeMintMessage( accountID, std::move( idempotencyKey ), now );
                 mail._listAttachment.push_back( ServiceMailAttachment{ assetID, amount } );
-                mail._titleKey           = string( titleKey );
-                mail._senderName         = string( senderName );
-                mail._idempotencyKey     = std::move( idempotencyKey );
-                mail._fundingHolder      = LedgerHolder::makeMint();
-                mail._recipientAccountID = accountID;
-                mail._created            = now;
-                mail._expires            = now + ServiceMailConstant::kDefaultRetention;
-                mail._expiryAction       = ServiceMail::getDefaultExpiryAction( mail._fundingHolder );
+                mail._titleKey   = string( titleKey );
+                mail._senderName = string( senderName );
                 string mailKey;
                 bool   bReplayed = false;
                 return ServiceMail::stageSend( connection, mail, inoutTransaction, mailKey, bReplayed );
@@ -838,16 +832,11 @@ namespace sw
                     ServiceTransaction player;
                     if ( stagePlayer( connection, player, board, season, listPage[index], firstRank + static_cast<int32>( index ), now ) == false )
                         return false;
-                    const size_t writeCount = transaction.getWrites().size() + player.getWrites().size();
-                    if ( writeCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
-                    {
-                        if ( ServiceCommitRunner::commitOnce( connection, transaction ) != ServiceStoreResult::Ok )
-                            return false;
-                        transaction.clear();
-                    }
+                    if ( ServiceCommitRunner::commitWhenFull( connection, transaction, player.getWrites().size() ) != ServiceStoreResult::Ok )
+                        return false;
                     Ledger::appendWrites( player, transaction );
                 }
-                return transaction.isEmpty() || ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok;
+                return ServiceCommitRunner::commitRemaining( connection, transaction ) == ServiceStoreResult::Ok;
             }
 
         private:
@@ -1037,23 +1026,16 @@ namespace sw
         if ( idempotency != ServiceStoreResult::Ok )
             return idempotency;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
+        constexpr size_t   kWritesPerRow = 2; ///< 줄 하나에 지우기 둘(행 · TTL 색인)
         ServiceTransaction transaction;
-        auto               flush = [&connection, &transaction]() -> ServiceStoreResult
-        {
-            if ( transaction.getWrites().size() + 2 <= static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
-                return ServiceStoreResult::Ok;
-            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
-            transaction                        = ServiceTransaction{};
-            return committed;
-        };
-        auto removeScore = [&]( const LeaderboardBoard& board, uint64 periodID ) -> ServiceStoreResult
+        auto               removeScore = [&]( const LeaderboardBoard& board, uint64 periodID ) -> ServiceStoreResult
         {
             const LeaderboardScoreKey key{ board._keyID, periodID, accountID };
             transaction.erase( LeaderboardLogic::getScoreTable(), key.view() );
             const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID );
             if ( expiryBase.has_value() )
                 transaction.erase( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key.view() ) );
-            return flush();
+            return ServiceCommitRunner::commitWhenFull( connection, transaction, kWritesPerRow );
         };
         for ( const LeaderboardBoard& board : _boardCatalog.getAll() )
         {
@@ -1082,7 +1064,7 @@ namespace sw
                         const LeaderboardSeasonResultKey resultKey{ board._keyID, season._seasonID, accountID };
                         transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey.view() );
                         transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( Internal::computeSettlementEnd( season ), resultKey.view() ) );
-                        erased = flush();
+                        erased = ServiceCommitRunner::commitWhenFull( connection, transaction, kWritesPerRow );
                     }
                     break;
                 }
@@ -1095,7 +1077,7 @@ namespace sw
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
-        const ServiceStoreResult committed = transaction.getWrites().empty() ? ServiceStoreResult::Ok : ServiceCommitRunner::commitOnce( connection, transaction );
+        const ServiceStoreResult committed = ServiceCommitRunner::commitRemaining( connection, transaction );
         if ( committed != ServiceStoreResult::Ok )
             return committed;
         // 캐시 정리가 끝났다는 표시는 메모리에만 있다. 프로세스가 내려가면 다음 회차가 다시 대기에 넣으므로 대기열 줄이 캐시 정리보다 먼저 지워지지 않는다

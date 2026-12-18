@@ -23,6 +23,20 @@ namespace sw
         return connection.commit( transaction, pOutInfo );
     }
 
+    ServiceStoreResult ServiceCommitRunner::commitWhenFull( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, size_t nextWriteCount )
+    {
+        if ( inoutTransaction.getWrites().size() + nextWriteCount <= static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
+            return ServiceStoreResult::Ok;
+        const ServiceStoreResult committed = commitOnce( connection, inoutTransaction );
+        inoutTransaction.clear();
+        return committed;
+    }
+
+    ServiceStoreResult ServiceCommitRunner::commitRemaining( IServiceStoreConnection& connection, const ServiceTransaction& transaction )
+    {
+        return transaction.isEmpty() ? ServiceStoreResult::Ok : commitOnce( connection, transaction );
+    }
+
     ServiceStoreResult ServiceCommitRunner::erasePrefix( IServiceStoreConnection& connection, const hashed_string& table, string_view prefix )
     {
         constexpr int32 kPageSize = 32;

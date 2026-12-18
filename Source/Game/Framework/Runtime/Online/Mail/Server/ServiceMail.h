@@ -168,6 +168,8 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, int32 maxCount, vector<ServiceMailNotification>& outListNotification );
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
         static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
+        /** @brief 재원을 발행하는 우편(운영 · 보상)의 틀입니다. 받는 계정 · 멱등 키 · 만든 시각과 기본 보관 기간(`ServiceMailConstant::kDefaultRetention`) · 기본 만료 처리를 채우고 첨부 · 글은 부르는 쪽이 채운다. */
+        [[nodiscard]] static ServiceMailMessage makeMintMessage( uint64 recipientAccountID, string idempotencyKey, UnixMilliseconds now );
         /** @brief 우편의 맡김 보유자 `esc/mail/<토큰>` 을 반환합니다. 토큰은 우편 키의 `/` 를 `.` 로 바꾼 값입니다. */
         static LedgerHolder makeEscrowHolder( string_view mailKey );
         /**

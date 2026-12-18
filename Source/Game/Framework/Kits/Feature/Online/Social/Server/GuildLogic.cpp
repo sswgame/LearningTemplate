@@ -1368,19 +1368,13 @@ namespace sw
                         if ( bInvolved == false )
                             continue;
                         transaction.erase( GuildLogic::getGrantTable(), record._key, record._version );
-                        if ( transaction.getWrites().size() < static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
-                            continue;
-                        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
-                        if ( committed != ServiceStoreResult::Ok )
-                            return committed;
-                        transaction = ServiceTransaction{};
-                    }
-                    if ( transaction.getWrites().empty() == false )
-                    {
-                        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+                        const ServiceStoreResult committed = ServiceCommitRunner::commitWhenFull( connection, transaction );
                         if ( committed != ServiceStoreResult::Ok )
                             return committed;
                     }
+                    const ServiceStoreResult committed = ServiceCommitRunner::commitRemaining( connection, transaction );
+                    if ( committed != ServiceStoreResult::Ok )
+                        return committed;
                     if ( static_cast<int32>( listGrant.size() ) < Internal::kGrantPageSize )
                         return ServiceStoreResult::Ok;
                     cursor = listGrant.back()._key;

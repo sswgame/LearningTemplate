@@ -88,6 +88,12 @@ namespace sw
                 return kArrResult[result];
             }
 
+            /** @brief 받기 커밋의 결과입니다. 커밋에서 난 `Invalid` 는 이 우편 · 캠페인을 받는 트랜잭션이 규칙 · 쓰기 상한을 넘었다는 뜻이라 다시 해도 같아 `kInvalidRequest` 다. */
+            static MailboxServiceResult toCommitResult( LedgerResult committed )
+            {
+                return committed == LedgerResult::Invalid ? MailboxServiceResult::fail( OnlineError::kInvalidRequest ) : toResult( committed );
+            }
+
             static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& inoutListBalance )
             {
                 const LedgerHolder account = LedgerHolder::makeAccount( accountID );
@@ -95,16 +101,10 @@ namespace sw
                 {
                     if ( holderBalance._holder != account )
                         continue;
-                    bool bReplaced = false;
-                    for ( LedgerBalance& existing : inoutListBalance )
-                    {
-                        if ( existing._assetID == holderBalance._balance._assetID )
-                        {
-                            existing  = holderBalance._balance;
-                            bReplaced = true;
-                        }
-                    }
-                    if ( bReplaced == false )
+                    LedgerBalance* const pExisting = VectorUtil::findBy<&LedgerBalance::_assetID>( inoutListBalance, holderBalance._balance._assetID );
+                    if ( pExisting != nullptr )
+                        *pExisting = holderBalance._balance; // 같은 자산은 마지막 잔액 하나만 둔다
+                    else
                         inoutListBalance.push_back( holderBalance._balance );
                 }
             }
@@ -156,13 +156,33 @@ namespace sw
                     if ( committed == LedgerResult::Conflict )
                         return nullopt;
                     if ( committed != LedgerResult::Ok )
-                        return toResult( committed );
+                        return toCommitResult( committed );
                     if ( serviceResult._bReplayed == SW_TRUE )
                         return MailboxResult::AlreadyClaimed;
                     collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
                     ++outReply._claimedCount;
                     return MailboxServiceResult{ MailboxResult::Ok };
                 } );
+            }
+
+            /** @brief 모두 받기의 우편 하나입니다. 받을 수 있으면 받고 @p inoutFirstFailure 에 첫 실패를 남깁니다. */
+            static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention,
+                                  const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
+            {
+                ServiceMailRecord mail;
+                const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
+                                        isExpired( mail._message, now ) == false;
+                if ( bClaimable == false )
+                    return;
+                MailboxClaimInput input;
+                input._mailKey                           = record._key;
+                input._accountID                         = accountID;
+                input._now                               = now;
+                input._claimedRetention                  = claimedRetention;
+                const MailboxServiceResult result        = MailboxStoreLogic::claim( connection, input, ledgerPolicy, inoutReply );
+                const bool                 bFirstFailure = result != MailboxResult::Ok && result != MailboxResult::AlreadyClaimed && inoutFirstFailure == MailboxResult::Ok;
+                if ( bFirstFailure )
+                    inoutFirstFailure = result; // 하나가 상한에 걸려도 나머지는 받는다. 첫 실패를 알린다
             }
 
             /** @brief 만료 인덱스 하나를 처리할 트랜잭션을 붙입니다. 실패하면 false 를 반환하며 그 인덱스는 다음 정리가 다시 봅니다. */
@@ -289,11 +309,10 @@ namespace sw
                 view._listAttachment = campaign._listAttachment;
             }
         }
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), ServiceMail::makeRecipientPrefix( accountID ), request._cursor,
-                                                                         request._maxCount, SortOrder::Descending, listRecord )
-                                              ._result;
-        if ( listed != ServiceStoreResult::Ok )
+        vector<ServiceRecord>   listRecord;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), ServiceMail::makeRecipientPrefix( accountID ), request._cursor, request._maxCount,
+                                                                      SortOrder::Descending, listRecord );
+        if ( page.isOk() == false )
             return MailboxServiceResult::fail( OnlineError::kUnavailable );
         for ( const ServiceRecord& record : listRecord )
         {
@@ -308,8 +327,7 @@ namespace sw
             mail._mailKey = record._key;
             outReply._listMail.push_back( MailboxStoreLogicInternal::makeView( mail ) );
         }
-        if ( static_cast<int32>( listRecord.size() ) == request._maxCount )
-            outReply._nextCursor = listRecord.back()._key;
+        outReply._nextCursor = page._nextCursor;
         return MailboxResult::Ok;
     }
 
@@ -397,10 +415,8 @@ namespace sw
                 const LedgerResult committed = Ledger::commitTransfer( attempt, transaction, request, serviceResult );
                 if ( committed == LedgerResult::Conflict )
                     return nullopt; // 그사이 읽음 표시 등으로 버전이 바뀌었다
-                if ( committed == LedgerResult::Invalid )
-                    return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                 if ( committed != LedgerResult::Ok )
-                    return MailboxStoreLogicInternal::toResult( committed );
+                    return MailboxStoreLogicInternal::toCommitResult( committed );
                 MailboxStoreLogicInternal::collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
                 outReply._claimedCount += serviceResult._bReplayed == SW_FALSE ? 1 : 0; // 응답만 잃었거나 다른 기기가 먼저 받았으면 원장은 이미 한 번 움직였다
                 return MailboxServiceResult{ MailboxResult::Ok };
@@ -438,7 +454,7 @@ namespace sw
                     break;
                 }
                 ++scannedCount;
-                claimOne( connection, record, accountID, now, claimedRetention, ledgerPolicy, outReply, firstFailure );
+                MailboxStoreLogicInternal::claimOne( connection, record, accountID, now, claimedRetention, ledgerPolicy, outReply, firstFailure );
             }
             if ( outReply._bMoreRemaining == SW_TRUE || page.hasMore() == false )
                 break;
@@ -447,25 +463,6 @@ namespace sw
         const MailboxServiceResult serviceResult = outReply._claimedCount > 0 ? MailboxServiceResult{ MailboxResult::Ok } : firstFailure;
         outReply._result                         = serviceResult._result;
         return serviceResult;
-    }
-
-    void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention,
-                                      const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
-    {
-        ServiceMailRecord mail;
-        const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
-                                MailboxStoreLogicInternal::isExpired( mail._message, now ) == false;
-        if ( bClaimable == false )
-            return;
-        MailboxClaimInput input;
-        input._mailKey                           = record._key;
-        input._accountID                         = accountID;
-        input._now                               = now;
-        input._claimedRetention                  = claimedRetention;
-        const MailboxServiceResult result        = claim( connection, input, ledgerPolicy, inoutReply );
-        const bool                 bFirstFailure = result != MailboxResult::Ok && result != MailboxResult::AlreadyClaimed && inoutFirstFailure == MailboxResult::Ok;
-        if ( bFirstFailure )
-            inoutFirstFailure = result; // 하나가 상한에 걸려도 나머지는 받는다. 첫 실패를 알린다
     }
 
     MailboxServiceResult MailboxStoreLogic::deleteMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey )
@@ -519,14 +516,11 @@ namespace sw
         for ( const ServiceMailCampaign& campaign : listCampaign )
         {
             claims.erase( ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ campaign._campaignID, accountID }.view() );
-            if ( claims.getWrites().size() < static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
-                continue;
-            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, claims );
+            const ServiceStoreResult committed = ServiceCommitRunner::commitWhenFull( connection, claims );
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
-            claims = ServiceTransaction{};
         }
-        return claims.getWrites().empty() ? ServiceStoreResult::Ok : ServiceCommitRunner::commitOnce( connection, claims );
+        return ServiceCommitRunner::commitRemaining( connection, claims );
     }
 
     void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats )

@@ -108,6 +108,14 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr );
 
         /**
+         * @brief 모아 쓰는 @p inoutTransaction 이 쓰기 @p nextWriteCount 개를 더 받으면 상한(`ServiceTransaction::kMaxWriteCount`)을 넘을 때 지금까지를 `commitOnce` 하고 비웁니다.
+         * @return 더 받을 수 있으면 아무것도 하지 않고 Ok, 커밋했으면 그 결과입니다. 끝에 남은 쓰기는 `commitRemaining` 이 커밋한다.
+         */
+        [[nodiscard]] static ServiceStoreResult commitWhenFull( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, size_t nextWriteCount = 1 );
+        /** @brief 모아 쓴 @p transaction 의 남은 쓰기를 `commitOnce` 합니다. 비었으면 Ok 입니다. */
+        [[nodiscard]] static ServiceStoreResult commitRemaining( IServiceStoreConnection& connection, const ServiceTransaction& transaction );
+
+        /**
          * @brief @p table 에서 @p prefix 로 시작하는 레코드를 모두 지웁니다(읽은 버전 조건, 한 쪽씩 `commitOnce`). 저장소 스레드에서 부릅니다.
          * @return 다 지웠으면 Ok, 그사이 바뀐 레코드가 있으면 Conflict, 저장소 문제면 그 결과입니다. 탈퇴 정리 훅(`IAfterDeleteAccount`)이 계정 접두어 표에 씁니다.
          */

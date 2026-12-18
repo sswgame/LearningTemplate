@@ -85,16 +85,11 @@ namespace sw
             /** @brief 계정 @p accountID 앞으로 금화 우편을 저장소에 맡깁니다. */
             static void submitMail( ServiceStore& store, HubOnlineFlow& flow, const string& currency, AccountID accountID, int64 amount, UnixMilliseconds now )
             {
-                ServiceMailMessage message;
-                message._listAttachment.push_back( ServiceMailAttachment{ LedgerAssetID::parseOrEmpty( currency ), amount } );
-                message._titleKey = "mail.reward";
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
                 idempotencyKeyBuilder.appendFormat( "hub.selfmail.%#.%#", accountID, now.count() );
-                message._idempotencyKey     = string( idempotencyKeyBuilder.view() );
-                message._fundingHolder      = LedgerHolder::makeMint();
-                message._recipientAccountID = accountID;
-                message._created            = now;
-                message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
+                ServiceMailMessage message = ServiceMail::makeMintMessage( accountID, string( idempotencyKeyBuilder.view() ), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
+                message._listAttachment.push_back( ServiceMailAttachment{ LedgerAssetID::parseOrEmpty( currency ), amount } );
+                message._titleKey = "mail.reward";
                 // 서버 키트 없이 기반의 우편 표만 써서 금화 우편 하나를 넣는다
                 store.submit( make_unique<OnlineSelfMailJob>( flow, std::move( message ) ) );
             }

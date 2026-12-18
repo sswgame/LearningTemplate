@@ -101,20 +101,14 @@ namespace sw
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
             {
                 const AdminRequest& request = command._request;
-                ServiceMailMessage  message;
-                message._recipientAccountID = recipient;
+                ServiceMailMessage  message = ServiceMail::makeMintMessage( recipient, std::move( idempotencyKey ), command._now );
                 message._listAttachment     = request._listAttachment;
                 message._titleKey           = request._titleKey;
                 message._body               = request._body;
                 message._senderName         = kGMSenderName;
                 message._bLiteralText       = SW_TRUE;
-                message._fundingHolder      = LedgerHolder::makeMint();
                 message._instigatorID       = command._adminID;
                 message._instigatorKind     = LedgerInstigatorKind::Admin;
-                message._created            = command._now;
-                message._expires            = command._now + ServiceMailConstant::kDefaultRetention;
-                message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
-                message._idempotencyKey     = std::move( idempotencyKey );
                 return message;
             }
 
