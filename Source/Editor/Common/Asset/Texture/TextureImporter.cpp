@@ -70,9 +70,7 @@ namespace sw::editor
          */
         struct BandCompressJob
         {
-            /** @brief 띠 하나의 화소 행 수입니다. BC 블록 높이이므로 4 의 배수여야 합니다. */
-            static constexpr uint32 kBandRows = 64;
-            static_assert( kBandRows % 4 == 0, "BC bands must cover whole 4x4 block rows" );
+            static constexpr uint32 kBandRows = TextureBlockEncoder::kBandRows;
 
             struct Band
             {

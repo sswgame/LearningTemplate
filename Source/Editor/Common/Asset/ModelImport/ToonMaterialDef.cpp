@@ -43,21 +43,13 @@ namespace sw::editor
                 Vrm0MtoonTextureParams _texture;
             };
 
-            static void appendIgnored( vector<string>* pOutListIgnored, string_view key )
-            {
-                if ( pOutListIgnored == nullptr )
-                    return;
-                const string name{ key };
-                VectorUtil::addUnique( *pOutListIgnored, name );
-            }
-
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
             template <typename TParams>
             static void appendFieldKey( const TParams& params, const void* pField, string_view source, string_view suffix, vector<string>* pOutListIgnored )
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#%#", source, XMLFields::getFieldAttributeName( &params, *TParams::StaticType(), pField ), suffix );
-                appendIgnored( pOutListIgnored, keyBuilder.view() );
+                ModelImportJSON::addIgnored( pOutListIgnored, keyBuilder.view() );
             }
 
             static float4 convertColorToLinear( const float4& gamma )
@@ -83,7 +75,7 @@ namespace sw::editor
                 {
                     for ( const string& extension : extensions.getMemberNames() )
                     {
-                        appendIgnored( pOutListIgnored, extension );
+                        ModelImportJSON::addIgnored( pOutListIgnored, extension );
                     }
                 }
                 const JSONValue textureCoord = textureInfo.get( "texCoord" );
@@ -93,7 +85,7 @@ namespace sw::editor
                     if ( textureCoordIndex.has_value() == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( textureCoord.describe() ) );
                     if ( *textureCoordIndex != 0 )
-                        appendIgnored( pOutListIgnored, "texCoord" );
+                        ModelImportJSON::addIgnored( pOutListIgnored, "texCoord" );
                 }
                 inoutTexture = static_cast<uint32>( *index );
                 return {};

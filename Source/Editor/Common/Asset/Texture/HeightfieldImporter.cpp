@@ -242,14 +242,8 @@ namespace sw::editor
                 return false;
             }
         }
-        outData._width  = static_cast<uint32>( lowImage._width );
-        outData._height = static_cast<uint32>( lowImage._height );
-        if ( outData._width > LayerWeightsAsset::kMaxResolution || outData._height > LayerWeightsAsset::kMaxResolution )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXMost", "Splat source '%#' is %#x%# - at most %# per side", sourcePath.str(), lowImage._width, lowImage._height, LayerWeightsAsset::kMaxResolution );
-            outData = LayerWeightsAsset{};
-            return false;
-        }
+        outData._width          = static_cast<uint32>( lowImage._width );
+        outData._height         = static_cast<uint32>( lowImage._height );
         const size_t texelCount = static_cast<size_t>( outData._width ) * outData._height;
         outData._bytes.assign( texelCount * SurfaceLayerWeights::kLayerCount, 0u );
         for ( size_t texel = 0; texel < texelCount; ++texel )
@@ -258,12 +252,7 @@ namespace sw::editor
             if ( bHasHigh )
                 Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
         }
-        if ( outData.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXMost", "Splat source '%#' is %#x%# - at most %# per side", sourcePath.str(), lowImage._width, lowImage._height, LayerWeightsAsset::kMaxResolution );
-            outData = LayerWeightsAsset{};
-            return false;
-        }
+        SW_ASSERT( outData.isValid() ); // 크기는 `readSplatImage` 가 1..kMaxResolution 로 거른 이미지의 것이다
         return true;
     }
 

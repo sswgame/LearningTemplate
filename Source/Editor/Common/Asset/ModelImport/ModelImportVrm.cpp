@@ -96,7 +96,7 @@ namespace sw::editor
         for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
         {
             const cgltf_mesh& mesh = data.meshes[meshIndex];
-            outNames._listMeshName.push_back( mesh.name != nullptr ? string( mesh.name ) : string{} );
+            outNames._listMeshName.push_back( ModelImportUtil::makeMeshName( data, mesh ) );
             // 모프 가중치 커브(readMorphWeightCurves)와 같이 첫 프리미티브의 타깃 수가 메시의 타깃 수다(glTF 는 프리미티브마다 같은 수를 요구한다).
             const cgltf_size targetCount = mesh.primitives_count > 0 ? mesh.primitives[0].targets_count : 0;
             for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )

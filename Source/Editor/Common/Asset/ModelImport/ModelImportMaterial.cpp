@@ -107,13 +107,7 @@ namespace sw::editor
     {
         if ( pMesh == nullptr )
             return VrmFirstPersonMode::Auto;
-        const size_t                             meshIndex = static_cast<size_t>( pMesh - data.meshes );
-        StringBuilder<constant::buffer::kMax256> nameBuilder;
-        if ( pMesh->name != nullptr && pMesh->name[0] != '\0' )
-            nameBuilder.append( pMesh->name );
-        else
-            nameBuilder.appendFormat( "mesh%#", static_cast<uint64>( meshIndex ) );
-        const string_view name = nameBuilder.view();
+        const string name = ModelImportUtil::makeMeshName( data, *pMesh );
         for ( const VrmFirstPersonMesh& annotated : avatar._listFirstPersonMesh )
         {
             if ( string_view( annotated._mesh ) == name )
@@ -595,9 +589,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
             return false;
         }
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath materialPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        const AbsolutePath materialPath = makeSlotPath( sideFolder, fileStem );
         if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourcePath, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
@@ -670,9 +662,7 @@ namespace sw::editor
 
     bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
         AssetMeta sourceMeta;
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
@@ -698,11 +688,16 @@ namespace sw::editor
         return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, assetPaths.toAssetID( sharedPath ) ) );
     }
 
-    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
+    AbsolutePath ModelImportMaterial::makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem )
     {
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        return sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+    }
+
+    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
+    {
+        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         string             text;
         XMLDocument        document;
         if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )

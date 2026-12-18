@@ -24,6 +24,13 @@ namespace sw::editor
         /** @brief glTF 의 모든 객체에 올 수 있는 공통 키입니다. 무시 목록에 올리지 않는다. */
         static constexpr string_view kArrCommonKey[] = { "extensions", "extras" };
 
+        /** @brief 지원하지 않는 값의 경로 @p path 를 무시 목록 @p pOutListIgnored(nullptr 이면 모으지 않는다)에 한 번만 넣습니다. */
+        static void addIgnored( vector<string>* pOutListIgnored, string_view path )
+        {
+            if ( pOutListIgnored != nullptr )
+                VectorUtil::addUnique( *pOutListIgnored, string{ path } );
+        }
+
         /**
          * @brief 객체 @p object 를 리플렉션 구조체 @p inoutParams 에 겹쳐 읽습니다. 적지 않은 칸은 지금 값(부르는 쪽이 넣은 명세 기본값)입니다.
          * @details 모르는 키는 `<source>.<키>` 로 @p pOutListIgnored 에 한 번씩 간다(공통 키 `kArrCommonKey` 는 빼고). 객체가 없거나 null 이면 읽지 않는다.
@@ -40,8 +47,8 @@ namespace sw::editor
             for ( const string& ignoredKey : listIgnoredKey )
             {
                 const string_view key = string_view( ignoredKey ).substr( source.size() + 1 ); // `<source>.` 뒤
-                if ( pOutListIgnored != nullptr && VectorUtil::contains( kArrCommonKey, key ) == false )
-                    VectorUtil::addUnique( *pOutListIgnored, ignoredKey );
+                if ( VectorUtil::contains( kArrCommonKey, key ) == false )
+                    addIgnored( pOutListIgnored, ignoredKey );
             }
             if ( bRead == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a value cannot be read (the log names the key)", context } );

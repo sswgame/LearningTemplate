@@ -33,8 +33,6 @@ namespace sw::editor
     {
         struct EditorAssetIndexInternal
         {
-            /** @brief `.meta` 의 GUID 칸 머리입니다(`AssetMeta::_guid`). 서술의 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다 — 여기는 줄만 찾는다. */
-            static constexpr string_view kMetaGUIDKey = "_guid=\"";
             /** @brief 파일 수가 이보다 적으면 나누지 않습니다. 파일 하나가 읽기 · 파싱이라 디스패치 비용보다 훨씬 큽니다. */
             static constexpr uint32 kSerialFileThreshold = 8;
 
@@ -88,17 +86,6 @@ namespace sw::editor
                 if ( end < name.size() || text.substr( end - name.size(), name.size() ) != name )
                     return false;
                 return end == name.size() || AssetPaths::isAssetIDChar( text[end - name.size() - 1] ) == false;
-            }
-
-            /** @brief `.meta` 글의 GUID 입니다. 칸이 없거나 글 표기가 아니면 없음입니다. */
-            static optional<AssetGUID> readMetaGUID( string_view text )
-            {
-                const size_t keyAt = text.find( kMetaGUIDKey );
-                if ( keyAt == string_view::npos )
-                    return nullopt;
-                const size_t valueAt  = keyAt + kMetaGUIDKey.size();
-                const size_t valueEnd = text.find( '"', valueAt );
-                return valueEnd == string_view::npos ? nullopt : AssetGUID::tryParse( text.substr( valueAt, valueEnd - valueAt ) );
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
@@ -324,7 +311,7 @@ namespace sw::editor
         }
         else if ( pMetaText != nullptr )
         {
-            content._guid = EditorAssetIndexInternal::readMetaGUID( *pMetaText );
+            content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
         }
         return content;
     }

@@ -27,8 +27,14 @@ namespace sw::editor
         [[nodiscard]] static ImGuiKey toImGuiModifier( Key key );
         /** @brief 엔진 키가 지금 ImGui 에서 눌려 있으면 true 입니다. 짝이 없는 키(`Key::Unknown`)는 false 입니다. */
         [[nodiscard]] static bool isKeyDown( Key key );
+        /** @brief `findPressedKey` 가 볼 키입니다. */
+        enum class KeyFilter : uint8
+        {
+            Any,
+            NonModifier ///< 수정 키(`toImGuiModifier` 가 짝을 주는 키)는 건너뛴다
+        };
         /** @brief 이번 프레임에 새로 눌린 키(자동 반복 제외) 하나를 돌려줍니다. 없으면 `Key::Unknown` 입니다. */
-        [[nodiscard]] static Key findPressedKey();
+        [[nodiscard]] static Key findPressedKey( KeyFilter filter = KeyFilter::Any );
         /** @brief 이번 프레임에 눌리거나(자동 반복 포함) 떼어진 키를 @p outListEvent 에 덧붙입니다. 반복 표시(`_bRepeat`)는 입력 관리자가 적용할 때 채운다. */
         static void appendKeyChanges( vector<RawInputEvent>& outListEvent );
         /** @brief 이번 프레임에 ImGui 가 받은 글자 입력(`io.InputQueueCharacters`)을 글자마다 `TextInput` 사건으로 @p outListEvent 에 덧붙입니다. */

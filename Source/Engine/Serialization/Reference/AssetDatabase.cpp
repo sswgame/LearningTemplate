@@ -552,6 +552,17 @@ namespace sw
         return guid;
     }
 
+    optional<AssetGUID> AssetMeta::findGUID( string_view text )
+    {
+        constexpr string_view kGUIDKey = "_guid=\""; // `_guid` 칸의 XML 속성 머리(`toXML` 이 쓰는 꼴)
+        const size_t          keyAt    = text.find( kGUIDKey );
+        if ( keyAt == string_view::npos )
+            return nullopt;
+        const size_t valueAt  = keyAt + kGUIDKey.size();
+        const size_t valueEnd = text.find( '"', valueAt );
+        return valueEnd == string_view::npos ? nullopt : AssetGUID::tryParse( text.substr( valueAt, valueEnd - valueAt ) );
+    }
+
     void AssetMeta::renameSource( string_view sourcePath )
     {
         optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( _source );

@@ -36,18 +36,19 @@ namespace sw::editor
             TextureImportFormat _format;
             uint32              _dxgiFormat;
             uint32              _srgbDXGIFormat;
+            TextureFormatUsage  _usage;
         };
         static constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
-            {              TextureImportFormat::BC1, 71, 72},
-            {              TextureImportFormat::BC3, 77, 78},
-            {              TextureImportFormat::BC4, 80, 80},
-            {              TextureImportFormat::BC5, 83, 83},
-            {             TextureImportFormat::BC6H, 95, 95},
-            {              TextureImportFormat::BC7, 98, 99},
-            {         TextureImportFormat::B8G8R8A8, 87, 91},
-            {         TextureImportFormat::R8G8B8A8, 28, 29},
-            {TextureImportFormat::R16G16B16A16Float, 10, 10},
-            {               TextureImportFormat::R8, 61, 61},
+            {              TextureImportFormat::BC1, 71, 72,  TextureFormatUsage::Color},
+            {              TextureImportFormat::BC3, 77, 78,  TextureFormatUsage::Color},
+            {              TextureImportFormat::BC4, 80, 80,   TextureFormatUsage::Mask},
+            {              TextureImportFormat::BC5, 83, 83, TextureFormatUsage::Normal},
+            {             TextureImportFormat::BC6H, 95, 95,    TextureFormatUsage::HDR},
+            {              TextureImportFormat::BC7, 98, 99,  TextureFormatUsage::Color},
+            {         TextureImportFormat::B8G8R8A8, 87, 91,    TextureFormatUsage::Raw},
+            {         TextureImportFormat::R8G8B8A8, 28, 29,    TextureFormatUsage::Raw},
+            {TextureImportFormat::R16G16B16A16Float, 10, 10,    TextureFormatUsage::Raw},
+            {               TextureImportFormat::R8, 61, 61,    TextureFormatUsage::Raw},
         };
 
         /** @brief 규칙 @p rule 이 sRGB 로 읽는데 형식에 sRGB 짝이 없는지입니다. 그런 규칙은 읽기 오류다(선형으로 조용히 굽지 않는다). */
@@ -202,25 +203,7 @@ namespace sw::editor
 
     TextureFormatUsage TextureImportFormatTable::getUsage( TextureImportFormat format )
     {
-        switch ( format )
-        {
-            case TextureImportFormat::BC1:
-            case TextureImportFormat::BC3:
-            case TextureImportFormat::BC7:
-                return TextureFormatUsage::Color;
-            case TextureImportFormat::BC4:
-                return TextureFormatUsage::Mask;
-            case TextureImportFormat::BC5:
-                return TextureFormatUsage::Normal;
-            case TextureImportFormat::BC6H:
-                return TextureFormatUsage::HDR;
-            case TextureImportFormat::B8G8R8A8:
-            case TextureImportFormat::R8G8B8A8:
-            case TextureImportFormat::R16G16B16A16Float:
-            case TextureImportFormat::R8:
-                return TextureFormatUsage::Raw;
-        }
-        return TextureFormatUsage::Raw;
+        return findFormatEntryInternal( format )._usage;
     }
 
     const TextureImportRule& TextureImportConfig::getKindRule( TextureKind kind ) const

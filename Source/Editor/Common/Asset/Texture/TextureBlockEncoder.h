@@ -25,6 +25,10 @@ namespace sw::editor
      */
     struct TextureBlockEncoder
     {
+        /** @brief 나눠 인코딩하는 띠 하나의 화소 행 수입니다. 블록 높이(4)의 배수다. BC 압축의 띠(`TextureImporter` `BandCompressJob`)도 이 값을 쓴다. */
+        static constexpr uint32 kBandRows = 64;
+        static_assert( kBandRows % 4 == 0, "bands must cover whole 4x4 block rows" );
+
         /** @brief 이 인코더가 만드는 형식이면 true 입니다. */
         [[nodiscard]] static bool isEncodable( RHIFormat format );
         /**
