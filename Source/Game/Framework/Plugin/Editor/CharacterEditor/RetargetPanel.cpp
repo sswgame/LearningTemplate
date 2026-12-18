@@ -528,8 +528,7 @@ namespace sw::editor
                 bChanged       = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -596,8 +595,7 @@ namespace sw::editor
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 bChanged = true;
             EditorAutomationMarks::record( "retarget.targetPose.rotation" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -639,8 +637,7 @@ namespace sw::editor
         {
             const EditorIDScope idScope( static_cast<int32>( pairIndex ) );
             ImGui::Text( "%s -> %s", listPair[pairIndex]._source.c_str(), listPair[pairIndex]._target.c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = pairIndex;
         }
         bool bChanged = false;

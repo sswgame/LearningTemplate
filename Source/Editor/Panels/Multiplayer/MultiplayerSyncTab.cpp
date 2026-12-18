@@ -126,23 +126,19 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncToken" ), "token", _arrToken[sourceIndex].data(), _arrToken[sourceIndex].capacity(), ImGuiInputTextFlags_Password );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReadServer" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ) } ) )
             _viewModel.loadFromChannel( sourceIndex, _arrAddress[sourceIndex].c_str(), _arrToken[sourceIndex].c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) );
 
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
         (void)EditorWidgets::drawHintField( "##SyncPath", _arrPath[sourceIndex], "StateHashes/<name>.txt", nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LoadFile" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
             _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
                 _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
                 _viewModel.clearSource( sourceIndex );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) );
@@ -153,10 +149,9 @@ namespace sw::editor
         const bool bSessionRunning = _viewState._bSessionRunning != SW_FALSE;
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
         (void)EditorWidgets::drawHintField( "##SyncReplayPath", _arrReplayPath, "<name>.swreplay", nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReplayServer" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
                 _viewModel.startReplayServer( _arrReplayPath.c_str() );
         }
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
@@ -165,8 +160,7 @@ namespace sw::editor
             EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldStepEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
             _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Step" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
                 _viewModel.stepServer( _replayStepCount );
         }
     }

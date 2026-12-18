@@ -232,8 +232,7 @@ namespace sw::editor
             // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
             // 저장하지 않은 사본은 버리기 전에 묻는다(패널 닫기 확인과 같은 Save / Don't Save / Cancel). 묻지 않으면 편집과 되돌리기 기록이 함께 사라진다.
             if ( isDocumentDirty() )
@@ -272,8 +271,7 @@ namespace sw::editor
                 pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
             }
             EditorAutomationMarks::record( "audioevents.duplicate" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
                 pEvent = _edit.findEvent();
             EditorAutomationMarks::record( "audioevents.delete" );
         }
@@ -385,8 +383,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
         EditorAutomationMarks::record( "audioevents.postEvent" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
         {
             // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
             if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
@@ -401,10 +398,9 @@ namespace sw::editor
             drawLibraryEditor();
             return;
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
             {
                 // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
                 if ( getLoadedAssetPath() == _selectedLibrary.view() )

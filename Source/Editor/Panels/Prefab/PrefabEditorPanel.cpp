@@ -136,11 +136,9 @@ namespace sw::editor
         const bool bNested = _viewState._bNested != SW_FALSE;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 모두 이것을 거친다 — 실패는 상태 줄에 남는다
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( bNested ? "Save & Back" : "Save & Close" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bNested ? "Save & Back" : "Save & Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Save & Back" : "Save & Close" } ) )
             (void)exitIsolation( true );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( bNested ? "Back" : "Close" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bNested ? "Back" : "Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Back" : "Close" } ) )
             (void)exitIsolation( false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "prefabwindow", nullptr );
     }

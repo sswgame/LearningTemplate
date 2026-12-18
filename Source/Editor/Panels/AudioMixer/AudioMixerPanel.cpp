@@ -157,10 +157,9 @@ namespace sw::editor
                     _model.selectEvent( index );
             }
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
                 _model.postSelectedEvent();
             EditorAutomationMarks::record( "audiomixer.postEvent" );
         }
@@ -170,10 +169,9 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 32.0f );
         (void)EditorWidgets::drawAssetPathField( "##AudioMixerClip", _clipPath, "audio/sample.wav", ".wav,.ogg", "audiomixer.clipPath" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
                 (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
             EditorAutomationMarks::record( "audiomixer.playClip" );
         }

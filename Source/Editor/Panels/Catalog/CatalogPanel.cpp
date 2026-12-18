@@ -101,8 +101,7 @@ namespace sw::editor
 
     void CatalogPanel::drawToolbarTail()
     {
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
             validateSavedFile();
         EditorAutomationMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
@@ -212,8 +211,7 @@ namespace sw::editor
         // 이번 저장 전 글이 없으면(방금 연 파일) 되쓸 것이 없다 — 같은 글을 되쓰는 단추를 보이지 않는다.
         if ( _session.canRestorePrevious() == false )
             return;
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
             restorePreviousFile();
         EditorAutomationMarks::record( "catalog.restore" );
     }

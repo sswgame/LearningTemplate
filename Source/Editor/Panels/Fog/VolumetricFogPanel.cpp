@@ -98,14 +98,13 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EditorVolumetricFog", "DebugView" ) );
         for ( uint32 index = 0; index < 4; ++index )
         {
-            if ( index > 0 )
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( arrLabel[index] ) );
             const utf8* pName   = getEnumName( arrView[index] );
             const bool  bActive = current == pName;
             // 볼륨이 없으면 비교 · 단면은 그릴 것이 없다 — 단추를 끄고 까닭은 위 문장이 말한다.
+            // 첫 칩은 앞 항목(구분 제목)이 줄을 다 써 늘 새 줄에서 시작한다.
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( index > 0 && bVolumeActive == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, arrLabel[index], bActive } ) && bActive == false )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, arrLabel[index], bActive } ) && bActive == false )
                     _viewModel.setDebugView( arrView[index] );
             }
             EditorAutomationMarks::record( arrMark[index] );
@@ -127,9 +126,8 @@ namespace sw::editor
             return;
         }
         ImGui::TextUnformatted( _viewState._fogObjectName.c_str() );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) ) );
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) } ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
         EditorAutomationMarks::record( "volumetricFog.selectFog" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) );

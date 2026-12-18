@@ -176,17 +176,15 @@ namespace sw::editor
 
         const bool bAudioReady = AudioGraphViewModel::isPreviewAudioReady();
         _model.refreshPreview();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "Preview" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
                 _model.stopPreview();
         }
         if ( isDocumentDirty() )

@@ -50,9 +50,9 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> label;
             label.assignFormatTruncated( "Add %#", getEnumName( kind ) );
-            if ( kind != AnimationParameterKind::Float )
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
+            const EditorButtonDesc addDesc{ EditorButtonShape::SmallText, label.c_str() };
+            const bool             bAdd = kind != AnimationParameterKind::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            if ( bAdd )
             {
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, kind );
                 bEdited = true;

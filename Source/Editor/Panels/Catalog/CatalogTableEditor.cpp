@@ -171,19 +171,16 @@ namespace sw::editor
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationMarks::record( "catalog.row.duplicate.first" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationMarks::record( "catalog.row.remove.first" );
         if ( document.canCreateVariant( elementIndex ) )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::CreateVariant, elementIndex, string(), string() };
             // 자식 창 버튼은 줄 동작과 함께 고정 열에 둔다 - 끝 열이면 칸이 많은 표에서 가로로 스크롤해야 보인다.
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
             {
                 _childOwner      = elementIndex;
                 _bOpenChildPopup = SW_TRUE;
@@ -217,8 +214,7 @@ namespace sw::editor
             CatalogCurve::collectCurves( document.getParsed(), elementIndex, _listProbeCurve );
             if ( _listProbeCurve.empty() == false )
             {
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Curves" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
                 {
                     _curveOwner      = elementIndex;
                     _bOpenCurvePopup = SW_TRUE;
@@ -593,8 +589,7 @@ namespace sw::editor
             drawCell( document, key._elementIndex, "_value", false, fieldWidth );
             ImGui::SameLine();
             drawCell( document, key._elementIndex, "_interpolation", false, fieldWidth );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, key._elementIndex, string(), string() };
             if ( key._bValid == false )
             {

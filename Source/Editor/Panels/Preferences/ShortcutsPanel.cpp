@@ -77,8 +77,7 @@ namespace sw::editor
             _capture.confirmReplace( bindings );
         EditorAutomationMarks::record( "shortcuts.replace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ReplaceShortcut" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             _capture.cancel( bindings );
         EditorAutomationMarks::record( "shortcuts.cancel" );
     }
@@ -132,8 +131,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } ) )
                 _capture.resetShortcut( bindings, desc._inputAction );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetShortcut" ) );
         }

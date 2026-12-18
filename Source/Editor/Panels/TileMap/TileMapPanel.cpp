@@ -205,8 +205,7 @@ namespace sw::editor
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() } );
         EditorAutomationMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
             _canvasView.reset();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) );
         ImGui::SameLine();
@@ -472,8 +471,7 @@ namespace sw::editor
             _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-        const bool bLoad = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
+        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
         EditorAutomationMarks::record( "tileMap.load" );
         if ( bLoad )
         {
@@ -533,8 +531,7 @@ namespace sw::editor
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
                 _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );

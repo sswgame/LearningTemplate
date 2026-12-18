@@ -107,10 +107,10 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NetworkPresetsCouldNotBeReadSeeThe" ) );
         for ( size_t presetIndex = 0; presetIndex < _viewState._listPresetLabel.size(); ++presetIndex )
         {
-            const string& label = _viewState._listPresetLabel[presetIndex];
-            if ( presetIndex > 0 )
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, label.c_str() } ) )
+            const string&          label = _viewState._listPresetLabel[presetIndex];
+            const EditorButtonDesc presetDesc{ EditorButtonShape::Text, label.c_str() };
+            const bool             bApply = presetIndex > 0 ? EditorWidgets::drawInlineButton( presetDesc ) : EditorWidgets::drawButton( presetDesc ); // 첫 단추는 새 줄에서 시작한다
+            if ( bApply )
                 _viewModel.applyPreset( presetIndex, targetIndex, _bApplyToAll );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsPreset" ) );
@@ -143,8 +143,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
             _viewModel.disconnect( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsDisconnect" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Reconnect" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Reconnect" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Reconnect" ) } ) )
             _viewModel.reconnect( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) );
         ImGui::SameLine();
@@ -152,8 +151,7 @@ namespace sw::editor
         EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spike, Duration::zero(), Duration::zero(), "%.1f s" );
         if ( _spike < Duration::zero() )
             _spike = Duration::zero();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Spike" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spike" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spike" ) } ) )
             _viewModel.spike( _spike, targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) );
 

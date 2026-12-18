@@ -299,8 +299,7 @@ namespace sw::editor
             _revertPath.clear();
             ImGui::CloseCurrentPopup();
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _revertPath.clear();
             ImGui::CloseCurrentPopup();

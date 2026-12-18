@@ -63,12 +63,10 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
             BugReportViewModel::showInFileExplorer( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "ShowInExplorer" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Copy" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Camera" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ) } ) )
             BugReportViewModel::goTo( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "GoTo" ) );
     }
@@ -87,8 +85,7 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "bugReport.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "Capture" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
             _viewModel.refresh();
 
         ImGui::Separator();

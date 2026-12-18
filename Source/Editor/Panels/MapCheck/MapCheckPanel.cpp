@@ -132,11 +132,10 @@ namespace sw::editor
         const uint32                            fixableCount = _viewState._fixableRowCount;
         StringBuilder<constant::buffer::kMax64> fixAllLabel;
         fixAllLabel.appendFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         bool bFixAll = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                               = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
+            bFixAll                               = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
         }
         EditorAutomationMarks::record( "mapCheck.fixAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );

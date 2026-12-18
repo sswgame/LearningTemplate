@@ -191,8 +191,7 @@ namespace sw::editor
             }
         }
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AutoLayout" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
             _model.autoLayout();
         EditorAutomationMarks::record( "gimmick.layout" );
         ImGui::SameLine();
@@ -498,8 +497,7 @@ namespace sw::editor
             _statusText = SW_LOCKEY( "EdPlugin", "SelectAnObjectInTheHierarchyFirst" );
         }
         EditorAutomationMarks::record( "gimmick.target.use" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ClearTarget" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClearTarget" ) } ) && node._target.isValid() )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClearTarget" ) } ) && node._target.isValid() )
         {
             editSetTarget( node._graphID, GameObjectHandle{} );
             return;
@@ -584,8 +582,7 @@ namespace sw::editor
                 editSetInvert( wire._graphID, bInvert );
                 return;
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeWireID = wire._graphID;
         }
         if ( removeWireID != 0 )

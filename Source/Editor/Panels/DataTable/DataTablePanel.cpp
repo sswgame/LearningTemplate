@@ -212,12 +212,10 @@ namespace sw::editor
             bGather                               = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "GatherText" ) } );
             EditorAutomationMarks::record( "dataTable.gatherText" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "GatherTextTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "CheckText" ) ) );
-            bCheck = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ) } );
+            bCheck = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ) } );
             EditorAutomationMarks::record( "dataTable.checkText" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "CheckTextTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ExportPo" ) ) );
-            bExport = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ) } );
+            bExport = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ) } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ExportPoTip" ) );
         }
         if ( bGather )
@@ -294,14 +292,12 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveLocalization" ) ) );
 
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveLocalization" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveLocalization" ) } ) )
                 _model.saveLocalization( getAssetWriter() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
                 _model.reloadLocalization();
             EditorAutomationMarks::record( "dataTable.reload" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ReloadTip" ) );
@@ -310,8 +306,7 @@ namespace sw::editor
             EditorChrome::setNextItemWidthColumns( 21.0f );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationMarks::record( "dataTable.newKey" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "AddKey" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) && _model.addKey( _newKeyBuffer.c_str() ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) && _model.addKey( _newKeyBuffer.c_str() ) )
                 _newKeyBuffer.clear();
             EditorAutomationMarks::record( "dataTable.addKey" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) );
@@ -534,15 +529,13 @@ namespace sw::editor
             {
                 // 에셋 id 로 보인다 — 팩마다 같은 이름의 표가 있어 파일 이름만으로는 어느 팩의 것인지 모른다.
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", getDocumentAssetPath() ) ).c_str() );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )
                 {
                     (void)_model.saveGameDataFile( getAssetWriter() ); // 이 표만 쓴다 — 실패는 모델이 알리고 dirty 가 남는다
                     syncDocumentDirty();
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveFileTip" ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                     EditorDocumentPanel::reloadDocument(); // 이 표만 디스크에서 다시 읽는다 — 현지화 표는 그대로다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RevertTip" ) );
 

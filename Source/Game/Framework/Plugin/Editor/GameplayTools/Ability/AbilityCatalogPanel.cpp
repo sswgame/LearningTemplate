@@ -294,8 +294,7 @@ namespace sw::editor
                 _selectedEntry = *added;
         }
         EditorAutomationMarks::record( "abilityCatalog.addEffect" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::Ability );
             reportEdit( added.has_value() );
@@ -303,8 +302,7 @@ namespace sw::editor
                 _selectedEntry = *added;
         }
         EditorAutomationMarks::record( "abilityCatalog.addAbility" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::AbilitySet );
             reportEdit( added.has_value() );
@@ -362,8 +360,7 @@ namespace sw::editor
         const optional<int32> target = ref._target;
         if ( target.has_value() )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Go" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
     }
@@ -457,8 +454,7 @@ namespace sw::editor
             _selectedEntry = copy.value_or( entry );
         }
         EditorAutomationMarks::record( "abilityCatalog.duplicate" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Remove" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );

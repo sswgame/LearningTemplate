@@ -54,8 +54,7 @@ namespace sw::editor
         drawToolbarLead();
         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( hasFile() == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, _pMarkPrefix, nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
             revertToSavedText();
         EditorAutomationMarks::recordFormat( "%#.revert", _pMarkPrefix );
         drawUndoRedoButtons( _pMarkPrefix, true ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다(파생 생성자)

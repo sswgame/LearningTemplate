@@ -481,8 +481,7 @@ namespace sw::editor
                     saveCollections( bSharedScope );
                 ImGui::CloseCurrentPopup();
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
                 ImGui::CloseCurrentPopup();
         }
     }
@@ -587,8 +586,7 @@ namespace sw::editor
             (void)confirmDeleteAsset(); // 실패는 deleteAsset 이 알린다(파일을 그대로 둔다)
             ImGui::CloseCurrentPopup();
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _model.cancelDeleteAsset();
             ImGui::CloseCurrentPopup();
@@ -701,8 +699,7 @@ namespace sw::editor
             (void)_model.confirmMoveRequest(); // 실패는 applyAssetMoves 가 알린다(되돌리고 남은 것을 적는다)
             ImGui::CloseCurrentPopup();
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        const bool bCanceled = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
+        const bool bCanceled = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
         EditorAutomationMarks::record( "contentBrowser.move.cancel" );
         if ( bCanceled || EditorInputGUI::wasCancelPressed() )
         {
@@ -900,8 +897,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) } ) )
             EditorInputGUI::openPopup( "##cb_add" );
         EditorAutomationMarks::record( "contentBrowser.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) );
@@ -909,10 +905,9 @@ namespace sw::editor
 
         _syncedAssetID                  = ContentBrowserViewModel::findMainSelectionAssetID(); // 메인 씬 칸만 따른다(미리보기 창의 선택은 아니다)
         const utf8* const pFindSelected = SW_LOCKEY( "EditorContentBrowser", "FindSelected" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pFindSelected ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _syncedAssetID.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
                 SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
         }
         EditorAutomationMarks::record( "contentBrowser.findSelected" );
@@ -976,8 +971,7 @@ namespace sw::editor
         if ( importClicked )
             _model.importFilesFromDialog();
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _model.refreshAll();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "Refresh" ) );
     }

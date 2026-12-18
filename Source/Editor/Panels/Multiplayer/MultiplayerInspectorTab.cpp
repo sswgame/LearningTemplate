@@ -116,11 +116,9 @@ namespace sw::editor
         if ( _viewState._bConnected != SW_FALSE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Disconnect" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 _viewModel.refresh();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) );
         }
@@ -144,8 +142,7 @@ namespace sw::editor
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorAddress" ), "127.0.0.1:<port>", _address.data(), _address.capacity() );
             ImGui::SameLine();
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorToken" ), "token", _token.data(), _token.capacity(), ImGuiInputTextFlags_Password );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Attach" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
                 _viewModel.attachByAddress( _address.c_str(), _token.c_str() );
         }
     }

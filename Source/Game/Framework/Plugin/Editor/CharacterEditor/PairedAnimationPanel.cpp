@@ -249,8 +249,7 @@ namespace sw::editor
     void PairedAnimationPanel::drawHistoryRow()
     {
         drawUndoRedoButtons( "pairedanim" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
             _status = _model.isValid() ? SW_LOCKEY( "EdPlugin", "PairedAnimRulesPassed" ) : SW_LOCKEY( "EdPlugin", "PairedAnimRulesBroken" );
         EditorAutomationMarks::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
@@ -395,8 +394,7 @@ namespace sw::editor
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
                 }
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )

@@ -129,11 +129,10 @@ namespace sw::editor
         if ( _model.hasBody( getPreviewScene() ) )
         {
             // 재생 · 멈춤 · 속도 · 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(EditorPreviewPanel).
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorAutomationMarks::record( "clip.restart" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
             bool bLoop = _model.getLoopMode() == LoopMode::Loop;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
                 _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );

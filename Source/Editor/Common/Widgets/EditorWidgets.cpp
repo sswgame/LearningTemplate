@@ -517,6 +517,41 @@ namespace sw::editor
         return bPressed && bDisabled == false;
     }
 
+    bool EditorWidgets::drawInlineButton( const EditorButtonDesc& desc )
+    {
+        float32 width = 0.0f;
+        switch ( desc._shape )
+        {
+            case EditorButtonShape::Text:
+            {
+                const float32 fixedWidth = desc._size.toImGui().x;
+                width                    = fixedWidth > 0.0f ? fixedWidth : EditorChrome::measureSmallButton( desc._pID );
+                break;
+            }
+            case EditorButtonShape::Chip:
+            case EditorButtonShape::SmallText:
+            {
+                width = EditorChrome::measureSmallButton( desc._pID );
+                break;
+            }
+            case EditorButtonShape::Small:
+            {
+                width = EditorChrome::measureSmallButton( desc._pIcon );
+                break;
+            }
+            case EditorButtonShape::Icon:
+            case EditorButtonShape::StateIcon:
+            case EditorButtonShape::RowStateIcon:
+            case EditorButtonShape::Arrow:
+            {
+                width = EditorChrome::measureArrowButton(); // 아이콘 · 화살표 단추는 한 변이 줄 높이인 정사각이다
+                break;
+            }
+        }
+        EditorChrome::sameLineIfFits( width );
+        return drawButton( desc );
+    }
+
     void EditorWidgets::drawClampedLabel( string_view text, const EditorWidth& labelWidth, uint32 maxLineCount )
     {
         const float32       width = labelWidth.computeScreen();

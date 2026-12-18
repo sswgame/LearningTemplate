@@ -117,10 +117,9 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureTip" ) );
 
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pRemote ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pRemote } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pRemote } ) )
                 _viewModel.captureRemote();
         }
         EditorAutomationMarks::record( "memory.captureRemote" );
@@ -163,10 +162,9 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CompareWithTip" ) );
 
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPrevious ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPrevious } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pPrevious } ) )
                 _viewModel.compareWithPrevious();
         }
         EditorAutomationMarks::record( "memory.comparePrevious" );
@@ -175,12 +173,10 @@ namespace sw::editor
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportTable ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportTable } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportTable } ) )
                 _viewModel.exportTable();
             EditorAutomationMarks::record( "memory.exportTable" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportSnapshot ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportSnapshot } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportSnapshot } ) )
                 _viewModel.exportSnapshot();
             EditorAutomationMarks::record( "memory.exportSnapshot" );
         }
@@ -314,10 +310,9 @@ namespace sw::editor
         if ( _viewState._sheet == MemorySheetKind::Assets )
         {
             const utf8* pReveal = SW_LOCKEY( "EditorMemory", "ShowInContentBrowser" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pReveal ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
                     revealSelectedAsset();
             }
             EditorAutomationMarks::record( "memory.reveal" );

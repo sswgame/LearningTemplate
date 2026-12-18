@@ -149,8 +149,7 @@ namespace sw::editor
         const bool  bSelected  = _selectedLayer.isIn( listLayer.size() );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##layer" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
                  AnimationGraphLayerEditModel::removeLayer( inoutGraph, _selectedLayer.get() ) )
             {
                 _selectedLayer.clear();
@@ -160,17 +159,15 @@ namespace sw::editor
             // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), -1 ) );
                     pEdit = "Reorder Animation Layers";
                 }
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.get() + 1 >= layerCount );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), 1 ) );
                     pEdit = "Reorder Animation Layers";
@@ -329,10 +326,9 @@ namespace sw::editor
         const AnimationGraphLayerDef* pUser =
             bSelected ? AnimationGraphLayerEditModel::findLayerUsingMask( inoutGraph, listMask[static_cast<size_t>( _selectedMask.get() )]._name ) : nullptr;
         // 레이어가 쓰는 마스크를 지우면 저장한 그래프가 로드 오류가 된다 — 그 레이어의 마스크를 먼저 바꾼다.
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##mask" ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false || pUser != nullptr );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask.get() ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask.get() ) )
             {
                 _selectedMask.clear();
                 pEdit = "Remove Bone Mask";
@@ -553,16 +549,14 @@ namespace sw::editor
                 pInoutEdit = "Paint Bone Mask";
             EditorAutomationMarks::record( "animationGraph.mask.paintSubtree" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
                 pInoutEdit = "Paint Bone Mask";
             EditorAutomationMarks::record( "animationGraph.mask.paintBone" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
             const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bHasEntry == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
                     pInoutEdit = "Reset Bone Mask Bone";
             }
             EditorAutomationMarks::record( "animationGraph.mask.resetBone" );

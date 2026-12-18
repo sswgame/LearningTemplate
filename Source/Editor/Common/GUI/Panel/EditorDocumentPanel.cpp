@@ -80,10 +80,9 @@ namespace sw::editor
     bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
     {
         // 패널마다 단추 · 동작 · 표지 · 툴팁을 따로 적으면 저장 단추 하나가 저장 길을 건너뛰기 쉽다(못 읽은 문서 덮어쓰기). 언리얼 FAssetEditorToolkit 의 Save · Reload 도구 줄 자리다.
-        const bool  bSave  = action == EditorDocumentFileAction::Save;
-        const utf8* pLabel = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pLabel ) );
-        const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Text, pLabel } );
+        const bool  bSave    = action == EditorDocumentFileAction::Save;
+        const utf8* pLabel   = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
+        const bool  bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pLabel } );
         EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
@@ -94,9 +93,8 @@ namespace sw::editor
 
     bool EditorDocumentPanel::drawDocumentFileIconButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
     {
-        const bool bSave = action == EditorDocumentFileAction::Save;
-        EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() ); // 아이콘 단추는 줄 높이의 정사각형이다(`EditorButtonShape::Icon`)
-        const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
+        const bool bSave    = action == EditorDocumentFileAction::Save;
+        const bool bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
         EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bPressed )
             applyDocumentFileAction( action );

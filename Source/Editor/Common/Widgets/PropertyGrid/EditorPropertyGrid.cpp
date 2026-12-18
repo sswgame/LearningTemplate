@@ -80,8 +80,7 @@ namespace sw::editor
                         inoutEditedValue |= choice._value;
                     }
                 }
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ClearAll" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
@@ -780,8 +779,7 @@ namespace sw::editor
                 _pendingEdit      = PendingRowEdit::AddElement;
                 _pendingEditRowID = row._rowID;
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::ClearElements;
                 _pendingEditRowID = row._rowID;
@@ -1122,8 +1120,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? SW_LOCKEY( "EditorInspector", "EventBound" ) : SW_LOCKEY( "EditorInspector", "EventUnbound" ) );
             if ( event.getParameterCount() == 0 )
             {
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Broadcast" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
                     _model.broadcastEvent( event );
             }
         } );

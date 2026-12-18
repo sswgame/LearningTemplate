@@ -432,13 +432,11 @@ namespace sw::editor
             _viewModel.applyToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Apply );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertToPrefab" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Revert );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unlink" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Unlink );
 
@@ -561,8 +559,7 @@ namespace sw::editor
     void InspectorPanel::drawComponentPresetItems( const EditorCommandTarget& target )
     {
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        const bool bPresetSaved = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
+        const bool bPresetSaved = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
         if ( bPresetSaved )
             _presetNameBuffer.clear();
         ImGui::Separator();
@@ -605,8 +602,7 @@ namespace sw::editor
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unparent" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ) } ) )
                 _viewModel.detachObjectFromParent( _state._objectID );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "Unparent" ) );
         }

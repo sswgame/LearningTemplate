@@ -183,10 +183,9 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveToRig" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
                 _viewModel.saveToRig();
         }
         EditorAutomationMarks::record( "rigdebug.save" );

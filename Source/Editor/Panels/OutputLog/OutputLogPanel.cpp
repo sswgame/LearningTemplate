@@ -109,13 +109,12 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax32> label;
                 label.assignFormatTruncated( "%# (%#)", pName, static_cast<uint64>( count ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 bool bClicked = false;
                 {
                     EditorStyleScope textColor;
                     if ( pSignalColor != nullptr )
                         textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
-                    bClicked = EditorWidgets::drawButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
+                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
                 }
                 if ( bClicked )
                     inoutEnabled = ( inoutEnabled == false );
@@ -342,8 +341,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "console.clear" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Collapse" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorAutomationMarks::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );
