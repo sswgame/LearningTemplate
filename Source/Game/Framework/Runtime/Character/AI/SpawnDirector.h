@@ -157,7 +157,6 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "SpawnTable"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadEntry( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCurve( const XMLNode& node, ValidationContext& context );
 
     private:

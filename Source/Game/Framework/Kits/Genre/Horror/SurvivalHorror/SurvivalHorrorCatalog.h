@@ -293,7 +293,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCombine( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSequence( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadDocument( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDeduction( const XMLNode& node, ValidationContext& context );
 
     private:

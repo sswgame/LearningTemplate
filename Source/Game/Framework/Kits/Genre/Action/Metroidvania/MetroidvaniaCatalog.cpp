@@ -111,7 +111,8 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
             Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
             Element::of<&MetroidvaniaCatalog::_siteCatalog>( "Site" ),
-            Element::of<&MetroidvaniaCatalog::loadPickup>( "Pickup" ),
+            // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
+            Element::of<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
@@ -134,15 +135,6 @@ namespace sw
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( ability, context, _abilityCatalog );
-    }
-
-    bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, ValidationContext& context )
-    {
-        // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
-        auto [pickup, bPickupRead] = XMLFields::readProperties<MetroidvaniaPickupDef>( node, context );
-        if ( bPickupRead == false )
-            return false;
-        return GameDataXML::addUnique( pickup, context, _pickupCatalog );
     }
 
     bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
