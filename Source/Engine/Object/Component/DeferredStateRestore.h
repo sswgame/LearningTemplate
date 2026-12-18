@@ -99,6 +99,19 @@ namespace sw
             reopen();
             reportRebind( component, component.readState( state ) );
         }
+        /**
+         * @brief 카탈로그 묶음 @p binding(`SharedAssetBinding`)이 다시 읽혀 새 판이 있으면 그 판에 묶고, 열린 상태를 @p reopen( 새 판 ) 으로 다시 엽니다(`rebind`).
+         * @details 다시 묶기 앞뒤에 따로 할 일이 없는 컴포넌트의 몸통이다. 틱 뒤(`deferPostTickOnComponent`)에서 부른다.
+         */
+        template <typename TComponent, typename TBinding, typename TReopen>
+        void relinkCatalog( TComponent& component, TBinding& binding, const TReopen& reopen )
+        {
+            binding.relink( [this, &component, &reopen]( const auto& catalog )
+            {
+                rebind( component, [&reopen, &catalog]()
+                { reopen( catalog ); } );
+            } );
+        }
 
         /**
          * @brief 열리기 전에 들고 있는 바이트가 있으면 그대로 씁니다(true 면 컴포넌트의 `serializeState` 는 자기 본문을 쓰지 않는다). 읽기면 늘 false 입니다.
