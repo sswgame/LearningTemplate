@@ -1162,6 +1162,50 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
     return problems
 
 
+#: std 로 바꿔 끼우는 컨테이너의 자체 구현 클래스(파일 이름 → 클래스). 기반 몸통의 공개 멤버도 그대로 컨테이너의 API 다.
+STD_CONTAINER_CLASSES = {"array.h": {"array"}, "deque.h": {"deque"}, "string.h": {"basic_string"}, "vector.h": {"vector"}, "map.h": {"map"}, "set.h": {"set"},
+                         "unordered_map.h": {"unordered_map"}, "unordered_set.h": {"unordered_set"}, "SortedContainerBase.h": {"SortedContainerBase"},
+                         "DenseHashTable.h": {"DenseHashTable"}}
+#: C++17 std 컨테이너 · basic_string 의 멤버 함수 이름.
+STD_MEMBER_NAMES = frozenset("""
+    append assign at back begin bucket bucket_count bucket_size c_str capacity cbegin cend clear compare copy count crbegin crend data emplace emplace_back emplace_front
+    emplace_hint empty end equal_range erase extract fill find find_first_not_of find_first_of find_last_not_of find_last_of front get_allocator hash_function insert
+    insert_or_assign key_comp key_eq length load_factor lower_bound max_bucket_count max_load_factor max_size merge pop_back pop_front push_back push_front rbegin rehash
+    rend replace reserve resize rfind shrink_to_fit size substr swap try_emplace upper_bound value_comp
+    """.split())
+
+
+#: 다른 std 컨테이너에는 있어도 그 컨테이너의 std 짝에는 없는 이름(클래스 → 이름).
+STD_ABSENT_MEMBERS = {"SortedContainerBase": {"capacity", "reserve", "shrink_to_fit"}, "map": {"capacity", "reserve", "shrink_to_fit"},
+                      "set": {"capacity", "reserve", "shrink_to_fit"}, "DenseHashTable": {"capacity", "shrink_to_fit"},
+                      "unordered_map": {"capacity", "shrink_to_fit"}, "unordered_set": {"capacity", "shrink_to_fit"}}
+
+
+def find_std_member_problems(code: str, relative: str) -> list[Finding]:
+    """
+    규칙 31: std 로 바꿔 끼우는 컨테이너는 std 에 없는 공개 멤버 함수를 두지 않는다(`ContainerUtil` · `VectorUtil` 에 둔다). 두면 그것을 부른 코드는
+    `SW_ENABLE_STL_CONTAINER` 구성에서만 컴파일되지 않는데 그 구성은 검증에서 짓지 않는다.
+    """
+    folder, _, name = relative.rpartition("/")
+    class_names = STD_CONTAINER_CLASSES.get(name) if folder == "Source/Core/Container" else None
+    if class_names is None:
+        return []
+    problems = []
+    for info in collect_classes(code):
+        if info.name not in class_names:
+            continue
+        for kind, access, line, statement in info.items:
+            match = re.search(r"(\w+)\s*\(", statement) if kind == "func" and access == "public" else None
+            member = match.group(1) if match else ""
+            # 연산자 · 매크로 · static_assert 류는 이름 대조 대상이 아니다
+            if not member or "operator" in statement or member.isupper() or member.startswith(("SW_", "static_", "noexcept", "decltype")):
+                continue
+            if member not in STD_MEMBER_NAMES or member in STD_ABSENT_MEMBERS.get(info.name, ()):
+                problems.append((line, f"`{info.name}::{member}` 는 std 에 없는 공개 멤버다 — `ContainerUtil` · `VectorUtil` 로 옮긴다(CppStyle.md Core/Container). "
+                                       f"불가피하면 {HINT.format('_stdMember')} 적는다", "_stdMember", f"{relative}|{member}"))
+    return problems
+
+
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
@@ -1198,6 +1242,7 @@ class CppStyleRule(LintRule):
             list_plain += find_anonymous_namespace_problems(code)
             list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
         list_finding += find_static_owner_problems(code, file.path)
+        list_finding += find_std_member_problems(code, file.path)
         list_plain += find_include_inside_brace_problems(file.text, code)
         list_plain += find_file_tag_problems(file.text, file.path)
         list_plain += find_shared_test_temp_problems(code, file.path)
@@ -1224,7 +1269,7 @@ class CppStyleRule(LintRule):
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", FORWARD_SECTION)
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", FORWARD_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
         delegate_names = load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
 
@@ -1245,6 +1290,9 @@ class CppStyleRule(LintRule):
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
+        container = "class vector\n{\npublic:\n    void push_back( int32 v );\n    void resizeFast( int32 n );\n    int32& operator[]( int32 i );\nprivate:\n    void grow();\n};\n"
+        assert [key for *_, key in find_std_member_problems(container, "Source/Core/Container/vector.h")] == ["Source/Core/Container/vector.h|resizeFast"], "only non-std public members"
+        assert find_std_member_problems(container, "Source/Core/Container/span.h") == [], "types without a std twin pass"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
         assert [line for line, _ in find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"

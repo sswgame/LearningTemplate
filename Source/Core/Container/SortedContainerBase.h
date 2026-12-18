@@ -462,19 +462,6 @@ namespace sw::internal
             return _storage.max_size();
         }
 
-        /** @brief 정렬 벡터의 용량을 미리 잡습니다. std::map · std::set 에 없는 멤버라 std 구성에서는 컴파일되지 않는다(자체 구현의 테스트만 쓴다). */
-        void reserve( size_type count )
-        {
-            SW_SCOPED_RACE_WRITE();
-            _storage.reserve( count );
-        }
-
-        size_type capacity() const noexcept
-        {
-            SW_SCOPED_RACE_READ();
-            return _storage.capacity();
-        }
-
         /** @brief 키와 같은 원소의 개수(0 또는 1)를 반환합니다. */
         template <typename K>
         size_type count( const K& key ) const

@@ -6,6 +6,7 @@
         "Source/Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h|Engine/Serialization/XML/XMLElementReadResult.h": "SpawnDirector.h 와 같다(내보낸 WeaponCatalog 의 기반 readRoot). ProjectileDef.h 를 거쳐 받던 정의에 기대지 않는다",
         "Source/Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h|Engine/Serialization/XML/XMLElementReadResult.h": "SpawnDirector.h 와 같다(내보낸 KartItemCatalog 의 기반 readRoot). LootCatalog.h 를 거쳐 받던 정의에 기대지 않는다"
     },
+    "_stdMember": {},
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",

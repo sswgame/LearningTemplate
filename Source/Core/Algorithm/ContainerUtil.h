@@ -87,5 +87,14 @@ namespace sw
         {
             return find( container, key ) != container.end();
         }
+
+#if !defined( SW_ENABLE_STL_CONTAINER )
+        /** @brief 자체 해시 컨테이너의 남는 용량을 놓습니다. std 해시 컨테이너에는 없는 연산입니다. */
+        template <typename TContainer>
+        static void shrinkToFit( TContainer& container )
+        {
+            container.shrink_to_fit();
+        }
+#endif
     };
 } // namespace sw
