@@ -63,6 +63,21 @@ namespace sw
                 return nullptr;
             }
 
+            /** @brief @p def 의 접미사 중 @p accept 가 받고 @p path 끝에 맞는 가장 긴 것(`.prefab.json` 이 `.prefab` 보다 먼저, 같으면 먼저 적은 것)입니다. 없으면 nullptr 입니다. */
+            template <typename FAccept>
+            static const AssetSuffix* findLongestSuffix( const AssetTypeDef& def, string_view path, const FAccept& accept )
+            {
+                const AssetSuffix* pBest = nullptr;
+                for ( uint32 index = 0; index < def._suffixCount; ++index )
+                {
+                    const AssetSuffix& suffix     = def._pSuffix[index];
+                    const bool         bCandidate = ( pBest == nullptr || pBest->_text.size() < suffix._text.size() ) && accept( suffix );
+                    if ( bCandidate && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
+                        pBest = &suffix;
+                }
+                return pBest;
+            }
+
             /** @brief @p suffix 가 점으로 시작하면 true 입니다. `AssetCookPath::toSourcePath` 가 원본 접미사의 마지막 확장자를 점으로 찾는다. */
             static bool startsWithDot( const AssetSuffix& suffix ) { return suffix._text.empty() == false && suffix._text.front() == '.'; }
 
@@ -178,30 +193,14 @@ namespace sw
 
     const AssetSuffix* AssetTypeDef::findSuffix( string_view path ) const
     {
-        const AssetSuffix* pBest = nullptr;
-        for ( uint32 index = 0; index < _suffixCount; ++index )
-        {
-            const AssetSuffix& suffix  = _pSuffix[index];
-            const bool         bLonger = pBest == nullptr || pBest->_text.size() < suffix._text.size(); // 가장 긴 것(`.prefab.json` 이 `.prefab` 보다 먼저)
-            if ( bLonger && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
-                pBest = &suffix;
-        }
-        return pBest;
+        return AssetTypeRegistryInternal::findLongestSuffix( *this, path, []( const AssetSuffix& )
+        { return true; } );
     }
 
     const AssetSuffix* AssetTypeDef::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
-        const AssetSuffix* pBest = nullptr;
-        for ( uint32 index = 0; index < _suffixCount; ++index )
-        {
-            const AssetSuffix& suffix     = _pSuffix[index];
-            const bool         bRole      = std::find( listRole.begin(), listRole.end(), suffix._role ) != listRole.end();
-            const bool         bLonger    = pBest == nullptr || pBest->_text.size() < suffix._text.size();
-            const bool         bCandidate = bRole && bLonger;
-            if ( bCandidate && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
-                pBest = &suffix;
-        }
-        return pBest;
+        return AssetTypeRegistryInternal::findLongestSuffix( *this, path, [listRole]( const AssetSuffix& suffix )
+        { return std::find( listRole.begin(), listRole.end(), suffix._role ) != listRole.end(); } );
     }
 
     string_view AssetTypeDef::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
@@ -227,13 +226,10 @@ namespace sw
             AssetSuffixMatch best{};
             for ( const AssetTypeDef* pType : types.getItems() )
             {
-                for ( uint32 index = 0; index < pType->_suffixCount; ++index )
-                {
-                    const AssetSuffix& suffix  = pType->_pSuffix[index];
-                    const bool         bLonger = best.isMatched() == false || best._pSuffix->_text.size() < suffix._text.size(); // 가장 긴 것, 같으면 먼저 올린 것
-                    if ( bLonger && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
-                        best = AssetSuffixMatch{ pType, &suffix };
-                }
+                const AssetSuffix* const pSuffix = pType->findSuffix( path );
+                const bool               bLonger = pSuffix != nullptr && ( best.isMatched() == false || best._pSuffix->_text.size() < pSuffix->_text.size() ); // 같으면 먼저 올린 것
+                if ( bLonger )
+                    best = AssetSuffixMatch{ pType, pSuffix };
             }
             return best;
         } );
@@ -249,25 +245,6 @@ namespace sw
     {
         const AssetSuffixMatch match = findSuffix( path );
         return match.isMatched() ? match._pType->_excludeGroup : string_view{};
-    }
-
-    bool AssetTypeRegistry::hasExcludeGroup( string_view group )
-    {
-        if ( group.empty() )
-            return false;
-        bool bFound = false;
-        AssetTypeRegistryInternal::getTypes().withLock( [&]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )
-        {
-            for ( const AssetTypeDef* pType : types.getItems() )
-            {
-                if ( StringUtil::equals( pType->_excludeGroup, group, TextCase::IgnoreCase ) )
-                {
-                    bFound = true;
-                    return;
-                }
-            }
-        } );
-        return bFound;
     }
 
     void AssetTypeRegistry::collectProblems( vector<string>& outListProblem )

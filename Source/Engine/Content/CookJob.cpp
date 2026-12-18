@@ -49,21 +49,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief 디스크 읽기 입력의 종류와 출처입니다. 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)입니다. */
-            [[nodiscard]] static bool makeDiskInput( const DiskPath& diskPath, CookInputKind& outKind, string& outSource )
-            {
-                if ( isRecordableDiskPath( diskPath ) == false )
-                    return false;
-                outSource = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
-                outKind   = CookInputKind::Asset;
-                if ( outSource.empty() )
-                {
-                    outSource = diskPath.str();
-                    outKind   = CookInputKind::DiskFile;
-                }
-                return true;
-            }
-
             /** @brief 작업에 내용 입력(에셋 · 디스크 파일) 하나를 기록합니다. */
             static void recordContentInput( CookJob& job, CookInputKind kind, string source, optional<uint64> contentHash )
             {
@@ -281,9 +266,13 @@ namespace sw
 
     optional<CookInput> CookJob::makeDiskInput( const DiskPath& diskPath, optional<uint64> contentHash )
     {
-        CookInput input;
-        if ( CookJobInternal::makeDiskInput( diskPath, input._kind, input._source ) == false )
+        if ( CookJobInternal::isRecordableDiskPath( diskPath ) == false )
             return nullopt;
+        // 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)이다.
+        CookInput input;
+        input._source      = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
+        input._kind        = input._source.empty() ? CookInputKind::DiskFile : CookInputKind::Asset;
+        input._source      = input._source.empty() ? diskPath.str() : input._source;
         input._contentHash = contentHash;
         return input;
     }
