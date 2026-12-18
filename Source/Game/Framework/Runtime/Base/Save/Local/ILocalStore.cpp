@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
+
 namespace sw
 {
     namespace
@@ -33,6 +35,41 @@ namespace sw
 
 namespace sw
 {
+    uint64 ILocalStore::submitRead( string_view slot, LocalStoreSeal seal )
+    {
+        LocalStoreRequest request;
+        request._slot         = string( slot );
+        request._params._seal = seal;
+        request._operation    = LocalStoreOperation::Read;
+        return submit( std::move( request ) );
+    }
+
+    uint64 ILocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params )
+    {
+        LocalStoreRequest request;
+        request._bytes     = std::move( bytes );
+        request._slot      = string( slot );
+        request._params    = params;
+        request._operation = LocalStoreOperation::Write;
+        return submit( std::move( request ) );
+    }
+
+    uint64 ILocalStore::submitErase( string_view slot )
+    {
+        LocalStoreRequest request;
+        request._slot      = string( slot );
+        request._operation = LocalStoreOperation::Erase;
+        return submit( std::move( request ) );
+    }
+
+    uint64 ILocalStore::submitList( string_view groupPrefix )
+    {
+        LocalStoreRequest request;
+        request._slot      = string( groupPrefix );
+        request._operation = LocalStoreOperation::List;
+        return submit( std::move( request ) );
+    }
+
     bool ILocalStore::isValidSlotName( string_view slot )
     {
         if ( slot.empty() || static_cast<int32>( slot.size() ) > kMaxSlotNameSize )

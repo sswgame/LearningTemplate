@@ -28,41 +28,6 @@ namespace sw
         shutdown();
     }
 
-    uint64 ThreadedLocalStore::submitRead( string_view slot, LocalStoreSeal seal )
-    {
-        LocalStoreRequest request;
-        request._slot         = string( slot );
-        request._params._seal = seal;
-        request._operation    = LocalStoreOperation::Read;
-        return enqueueRequest( std::move( request ) );
-    }
-
-    uint64 ThreadedLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params )
-    {
-        LocalStoreRequest request;
-        request._bytes     = std::move( bytes );
-        request._slot      = string( slot );
-        request._params    = params;
-        request._operation = LocalStoreOperation::Write;
-        return enqueueRequest( std::move( request ) );
-    }
-
-    uint64 ThreadedLocalStore::submitErase( string_view slot )
-    {
-        LocalStoreRequest request;
-        request._slot      = string( slot );
-        request._operation = LocalStoreOperation::Erase;
-        return enqueueRequest( std::move( request ) );
-    }
-
-    uint64 ThreadedLocalStore::submitList( string_view groupPrefix )
-    {
-        LocalStoreRequest request;
-        request._slot      = string( groupPrefix );
-        request._operation = LocalStoreOperation::List;
-        return enqueueRequest( std::move( request ) );
-    }
-
     int32 ThreadedLocalStore::pollCompletions( vector<LocalStoreCompletion>& outListCompletion )
     {
         vector<LocalStoreCompletion> listCompletion;
@@ -96,7 +61,7 @@ namespace sw
         _worker.stop();
     }
 
-    uint64 ThreadedLocalStore::enqueueRequest( LocalStoreRequest request )
+    uint64 ThreadedLocalStore::submit( LocalStoreRequest&& request )
     {
         uint64 requestID = 0;
         {
