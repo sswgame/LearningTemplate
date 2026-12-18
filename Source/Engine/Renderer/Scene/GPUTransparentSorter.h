@@ -38,6 +38,18 @@ namespace sw
         uint32              _candidateIndex{ 0 };
         int32               _renderQueue{ 0 };                          ///< `Material::getRenderQueue`. 입자는 0 이다
         TransparentDrawBand _drawBand{ TransparentDrawBand::Ordinary }; ///< 차례보다 앞선 첫 키. 입자는 Ordinary 다
+
+        /** @brief 띠 · 차례 · 레이어 키 순으로 견줍니다. 먼저 그리면 음수, 같으면 0 입니다(깊이 · 후보 번호는 보지 않는다). 정렬 루프가 원소마다 부르므로 인라인입니다. */
+        int32 compareLayer( const GPUTransparentSortKey& other ) const
+        {
+            if ( _drawBand != other._drawBand )
+                return _drawBand < other._drawBand ? -1 : 1;
+            if ( _renderQueue != other._renderQueue )
+                return _renderQueue < other._renderQueue ? -1 : 1;
+            if ( _sortKey != other._sortKey )
+                return _sortKey < other._sortKey ? -1 : 1;
+            return 0;
+        }
     };
 } // namespace sw
 
@@ -64,12 +76,9 @@ namespace sw
          */
         static bool isDrawnBefore( const GPUTransparentSortKey& keyA, const GPUTransparentSortKey& keyB )
         {
-            if ( keyA._drawBand != keyB._drawBand )
-                return keyA._drawBand < keyB._drawBand;
-            if ( keyA._renderQueue != keyB._renderQueue )
-                return keyA._renderQueue < keyB._renderQueue;
-            if ( keyA._sortKey != keyB._sortKey )
-                return keyA._sortKey < keyB._sortKey;
+            const int32 layerOrder = keyA.compareLayer( keyB );
+            if ( layerOrder != 0 )
+                return layerOrder < 0;
             if ( keyA._depth != keyB._depth )
                 return keyA._depth > keyB._depth;
             return keyA._candidateIndex < keyB._candidateIndex;
@@ -80,13 +89,8 @@ namespace sw
          */
         static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey )
         {
-            if ( batchKey._drawBand != particleKey._drawBand )
-                return batchKey._drawBand < particleKey._drawBand;
-            if ( batchKey._renderQueue != particleKey._renderQueue )
-                return batchKey._renderQueue < particleKey._renderQueue;
-            if ( batchKey._sortKey != particleKey._sortKey )
-                return batchKey._sortKey < particleKey._sortKey;
-            return batchKey._depth >= particleKey._depth;
+            const int32 layerOrder = batchKey.compareLayer( particleKey );
+            return layerOrder != 0 ? layerOrder < 0 : batchKey._depth >= particleKey._depth;
         }
         /**
          * @brief 입자 그리기마다 투명 배치 순서 안의 자리를 정합니다(메시 투명과 입자의 교차 정렬).
