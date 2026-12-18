@@ -282,8 +282,11 @@ namespace sw
         const MaterialProperty* findProperty( hashed_string name ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
         MaterialProperty* findProperty( hashed_string name );
-        /** @brief 프로퍼티의 원시 데이터를 반환합니다. */
-        const void* getParameterData( string_view name ) const;
+        /**
+         * @brief 프로퍼티의 원시 데이터를 반환합니다. 없거나 [오프셋, 오프셋 + @p sizeBytes) 가 바이트 밖이면 nullptr 입니다.
+         * @details 레이아웃 오류로 바이트를 비운 머티리얼(`discardBytesAfterLayoutError`)도 `Ready` 로 남아 크기를 보지 않으면 빈 벡터 밖을 읽는다(`getScalarParameter` 와 같은 검사).
+         */
+        const void* getParameterData( string_view name, uint32 sizeBytes ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /**

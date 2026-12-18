@@ -1013,12 +1013,13 @@ namespace sw
         return nullptr;
     }
 
-    const void* Material::getParameterData( string_view name ) const
+    const void* Material::getParameterData( string_view name, uint32 sizeBytes ) const
     {
         for ( const MaterialProperty& prop : _data._listProperty )
         {
-            if ( prop._name == name && MaterialPacking::isNonBufferType( prop._type ) == false )
-                return _data._bytes.data() + prop._offset;
+            if ( prop._name != name || MaterialPacking::isNonBufferType( prop._type ) )
+                continue;
+            return static_cast<size_t>( prop._offset ) + sizeBytes <= _data._bytes.size() ? _data._bytes.data() + prop._offset : nullptr;
         }
         return nullptr;
     }
