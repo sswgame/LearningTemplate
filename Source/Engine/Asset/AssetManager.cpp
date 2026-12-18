@@ -18,10 +18,10 @@
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
@@ -92,7 +92,7 @@ namespace sw
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
-        if ( FrameJobCompletion::current().shouldFinishThisFrame() && DiskIOForbiddenScope::isActive() == false )
+        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && DiskIOForbiddenScope::isActive() == false )
         {
             job();
             return;

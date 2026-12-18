@@ -11,6 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -276,7 +277,7 @@ namespace sw
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) ) );
-        buildSubLevels( budget, FrameJobCompletion::current().shouldFinishThisFrame() );
+        buildSubLevels( budget, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
     }
 
     void SceneSubLevelSubsystem::buildRestoredSubLevels()

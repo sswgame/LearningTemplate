@@ -10,9 +10,9 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/ContentSource.h"
@@ -1017,7 +1017,7 @@ namespace sw
             return;
         const span<const StreamingSource> listSource       = streaming.getActiveSources();
         const float32                     unloadMargin     = streaming.getUnloadMargin();
-        const bool                        bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
+        const bool                        bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 셀이 오르내렸으면 그 구역의 입력이 바뀌었다 — 기하를 다시 모으고 닿은 타일의 입력 해시를 다시 잰다(언리얼 내비 타일 무효화).
         vector<StreamingCellBounds> listChangedBounds;

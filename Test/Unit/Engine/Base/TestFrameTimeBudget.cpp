@@ -1,4 +1,4 @@
-// FrameTimeBudgetTest · FrameCountLimitTest · FrameJobCompletionTest · FrameTimeModeTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 되며, 걸린 일의 기다림과 프레임 시간 방식도 같은 정책을 따른다. nogpu.
+// FrameTimeBudgetTest · FrameCountLimitTest · DeterministicRunPolicyTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 되며, 걸린 일의 기다림과 프레임 시간 방식도 같은 정책을 따른다. nogpu.
 #include "pch.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -80,37 +80,37 @@ SW_TEST_CASE( FrameCountLimitTest, KeepsCountAndDeterministicRunIsUnlimited )
     SW_EXPECT_EQUAL( limit.getMaxCount(), UINT32_MAX );
 }
 
-SW_TEST_CASE( FrameJobCompletionTest, FollowsPolicyAndDefaultDoesNotWait )
+SW_TEST_CASE( DeterministicRunPolicyTest, FinishAssetJobsFollowsPolicyAndDefaultDoesNotWait )
 {
-    SW_EXPECT_FALSE( FrameJobCompletion{}.shouldFinishThisFrame() );
+    SW_EXPECT_FALSE( DeterministicRunPolicy{}.shouldFinishAssetJobsEachFrame() );
     DeterministicRunPolicy policy;
-    SW_EXPECT_FALSE( FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() );
+    SW_EXPECT_FALSE( policy.shouldFinishAssetJobsEachFrame() );
     policy.setFinishAssetJobsEachFrame( true );
-    SW_EXPECT_TRUE( FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() );
+    SW_EXPECT_TRUE( policy.shouldFinishAssetJobsEachFrame() );
 
     const ScopedDeterministicRun deterministic;
-    SW_EXPECT_TRUE( FrameJobCompletion::current().shouldFinishThisFrame() );
+    SW_EXPECT_TRUE( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
 }
 
-SW_TEST_CASE( FrameTimeModeTest, FollowsPolicyAndDefaultIsWallClock )
+SW_TEST_CASE( DeterministicRunPolicyTest, FrameTimeFollowsPolicyAndDefaultIsWallClock )
 {
-    SW_EXPECT_TRUE( FrameTimeMode{}.getFixedFrameDelta() == Duration::zero() );
-    SW_EXPECT_EQUAL( FrameTimeMode{}.getRealTimeFrameRate(), 0 );
+    SW_EXPECT_TRUE( DeterministicRunPolicy{}.getFixedFrameDelta() == Duration::zero() );
+    SW_EXPECT_EQUAL( DeterministicRunPolicy{}.getRealTimeFrameRate(), 0 );
     DeterministicRunPolicy policy;
     const uint64           defaultHash = policy.makeHash();
     policy.setFixedFrameDelta( Duration::fromSeconds( -1 ) ); // 0 이하는 벽시계
-    SW_EXPECT_TRUE( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() == Duration::zero() );
+    SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::zero() );
     SW_EXPECT_EQUAL( policy.makeHash(), defaultHash );
     policy.setFixedFrameDelta( Duration::fromMilliseconds( 500 ) );
     policy.setRealTimeFrameRate( 30 );
-    SW_EXPECT_TRUE( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() == Duration::fromMilliseconds( 500 ) );
-    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getRealTimeFrameRate(), 30 );
+    SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_EQUAL( policy.getRealTimeFrameRate(), 30 );
     SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
 
-    SW_EXPECT_FALSE( LoadingScreenMinimumTime{}.shouldSkip() );
-    SW_EXPECT_FALSE( LoadingScreenMinimumTime::fromPolicy( policy ).shouldSkip() );
+    SW_EXPECT_FALSE( DeterministicRunPolicy{}.shouldSkipLoadingScreenMinimum() );
+    SW_EXPECT_FALSE( policy.shouldSkipLoadingScreenMinimum() );
     policy.setSkipLoadingScreenMinimum( true );
-    SW_EXPECT_TRUE( LoadingScreenMinimumTime::fromPolicy( policy ).shouldSkip() );
+    SW_EXPECT_TRUE( policy.shouldSkipLoadingScreenMinimum() );
 }
 
 SW_TEST_FILE_END()

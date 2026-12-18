@@ -727,7 +727,7 @@ namespace sw
         if ( frameCount <= policy->_advanceDrawnFrames )
             return; // 모두 그린다
         frameCount -= policy->_advanceDrawnFrames;
-        const Duration                             fixedFrameDelta = FrameTimeMode::current().getFixedFrameDelta();
+        const Duration                             fixedFrameDelta = engine::getRunPolicy().getFixedFrameDelta();
         SimulationOnlyFrameCounterSubsystem* const pQueue          = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         if ( pQueue == nullptr || pQueue->request( frameCount, fixedFrameDelta ) == false )
         {
@@ -1211,7 +1211,7 @@ namespace sw
             SimulationOnlyFrameCounterSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() : nullptr;
             const bool                                 bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
             if ( bQueueIdle && bScreenshotInFlight == false )
-                (void)pQueue->request( 1, FrameTimeMode::current().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
+                (void)pQueue->request( 1, engine::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;
         }
         _run._bSimulationOnlyWait = SW_FALSE;
@@ -1250,7 +1250,7 @@ namespace sw
         const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;
+        const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;
         if ( bReadsState == false || bWallClockOrLoad )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();

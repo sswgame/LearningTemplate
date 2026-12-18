@@ -62,7 +62,7 @@ namespace sw
         if ( _state == FramePacingState::Background )
             _frameRateLimit = gv_backgroundFrameRate;
         else if ( _state == FramePacingState::Automation )
-            _frameRateLimit = FrameTimeMode::current().getRealTimeFrameRate(); // 벽시계로 도는 시나리오의 상한(고정 시간 시나리오는 0 — 전속)
+            _frameRateLimit = engine::getRunPolicy().getRealTimeFrameRate(); // 벽시계로 도는 시나리오의 상한(고정 시간 시나리오는 0 — 전속)
     }
 
     void FramePacer::endFrame( GenericWindow& window ) const

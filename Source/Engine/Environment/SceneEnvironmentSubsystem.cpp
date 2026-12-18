@@ -32,7 +32,7 @@ namespace sw
 
     bool SceneEnvironmentSubsystem::isEnvironmentTimeFrozen()
     {
-        return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
+        return engine::getRunPolicy().shouldFreezeEnvironmentTime();
     }
 
     void SceneEnvironmentSubsystem::update( GameSeconds deltaTime )

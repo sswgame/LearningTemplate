@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -405,7 +406,7 @@ namespace sw
         (void)deltaTime;
         if ( _pScene == nullptr )
             return;
-        const bool bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
+        const bool bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 1. 모든 원점에서 (그 원점 반경 + 여유)보다 멀거나 레이어가 꺼진 셀을 되돌린다(읽기 취소 · 상태를 떠 두고 내리기). 내리기 전에 소속을 지금 자리로 다시 정한다(파일 머리말의 셀 경계).
         _listScratchUnload.clear();

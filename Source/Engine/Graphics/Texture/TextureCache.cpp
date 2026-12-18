@@ -26,6 +26,7 @@
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
@@ -161,7 +162,7 @@ namespace sw
             TextureMipRequest               _request;
             uint64                          _byteSize{ 0 }; ///< `_bytesInFlight` 에 센 바이트
             shared_ptr<StreamingReadResult> _pResult;
-            AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`FrameJobCompletion`)
+            AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)
         };
         struct RenderTargetDeclaration
         {
@@ -799,7 +800,7 @@ namespace sw
         const uint32 maxCount = maxUpgrades.getMaxCount();
         if ( pDevice == nullptr )
             return 0;
-        const bool bFinishThisFrame = FrameJobCompletion::current().shouldFinishThisFrame();
+        const bool bFinishThisFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
         uint32     upgradedCount    = 0;
         // 항목의 올리는 중 표시를 내리고 결과를 반영한다 — 마지막 참조가 그사이 놓였으면 표에서 지우고 잠금 밖에서 내린다(`reload` 와 같다).
         const auto completeUpgrade = [this, pDevice, &upgradedCount]( const string& key, bool bUpgraded, const Texture2DRetiredResource& retired )
