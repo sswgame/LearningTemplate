@@ -1,7 +1,7 @@
 /**
  * @file XMLDocument.h
  * @brief 리플렉션 없이 XML 을 파싱하고 탐색합니다. 콘텐츠 테이블, 맵, 툴에서 씁니다.
- * @note 리플렉션 객체 그래프는 XMLSerializer 나 IXMLBackend 를 사용합니다.
+ * @note 리플렉션 객체 그래프는 XMLSerializer 를 사용합니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

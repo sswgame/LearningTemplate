@@ -317,93 +317,23 @@ namespace sw
             writeBytes( pData, byteSize );
     }
 
-    bool Archive::readSection( vector<uint8>& outBytes )
+    uint32 Archive::readSectionSize()
     {
         uint32 size = 0;
         ( *this ) >> size;
-        if ( _bError == SW_TRUE )
-            return false;
-
-        if ( size == 0 )
-        {
-            outBytes.clear();
-            return true;
-        }
-
-        if ( size > _dataSize - _offset )
-        {
+        const bool bPastEnd = size > 0 && ( getData() == nullptr || size > _dataSize - _offset );
+        if ( bPastEnd )
             _bError = SW_TRUE;
-            outBytes.clear();
-            return false;
-        }
+        return _bError == SW_TRUE ? 0 : size;
+    }
 
+    bool Archive::readSection( vector<uint8>& outBytes )
+    {
+        const uint32 size = readSectionSize();
         outBytes.resize( size );
-        return readBytes( outBytes.data(), size );
-    }
-
-    Archive& Archive::operator<<( bool data )
-    {
-        return ( *this ) << static_cast<uint8>( data ? 1 : 0 );
-    }
-
-    Archive& Archive::operator<<( uint8 data )
-    {
-        writeBytes( &data, sizeof( uint8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint16 data )
-    {
-        writeBytes( &data, sizeof( uint16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint32 data )
-    {
-        writeBytes( &data, sizeof( uint32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint64 data )
-    {
-        writeBytes( &data, sizeof( uint64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int8 data )
-    {
-        writeBytes( &data, sizeof( int8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int16 data )
-    {
-        writeBytes( &data, sizeof( int16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int32 data )
-    {
-        writeBytes( &data, sizeof( int32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int64 data )
-    {
-        writeBytes( &data, sizeof( int64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( float32 data )
-    {
-        writeBytes( &data, sizeof( float32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( float64 data )
-    {
-        writeBytes( &data, sizeof( float64 ) );
-        return *this;
+        if ( size > 0 )
+            readLatched( outBytes.data(), size ); // 남은 길이는 readSectionSize 가 보았다
+        return _bError == SW_FALSE;
     }
 
     Archive& Archive::operator<<( string_view data )
@@ -415,30 +345,6 @@ namespace sw
     Archive& Archive::operator<<( const vector<uint8>& bytes )
     {
         writeSection( bytes.data(), bytes.size() );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float2& data )
-    {
-        writeBytes( &data, sizeof( float2 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float3& data )
-    {
-        writeBytes( &data, sizeof( float3 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float4& data )
-    {
-        writeBytes( &data, sizeof( float4 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float4x4& data )
-    {
-        writeBytes( &data, sizeof( float4x4 ) );
         return *this;
     }
 
@@ -455,54 +361,6 @@ namespace sw
         if ( byte > 1 )
             _bError = SW_TRUE;
         outData = byte == 1;
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint8& outData )
-    {
-        readLatched( &outData, sizeof( uint8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint16& outData )
-    {
-        readLatched( &outData, sizeof( uint16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint32& outData )
-    {
-        readLatched( &outData, sizeof( uint32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint64& outData )
-    {
-        readLatched( &outData, sizeof( uint64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int8& outData )
-    {
-        readLatched( &outData, sizeof( int8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int16& outData )
-    {
-        readLatched( &outData, sizeof( int16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int32& outData )
-    {
-        readLatched( &outData, sizeof( int32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int64& outData )
-    {
-        readLatched( &outData, sizeof( int64 ) );
         return *this;
     }
 
@@ -542,57 +400,16 @@ namespace sw
 
     Archive& Archive::operator>>( string& outData )
     {
-        uint32 byteCount{ 0 };
-        ( *this ) >> byteCount;
-        if ( _bError == SW_TRUE )
-        {
-            outData.clear();
-            return *this;
-        }
-
-        if ( byteCount > 0 )
-        {
-            if ( getData() == nullptr || byteCount > _dataSize - _offset )
-            {
-                _bError = SW_TRUE;
-                outData.clear();
-                return *this;
-            }
-            outData.resize( byteCount );
-            readLatched( outData.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
-        }
-        else
-        {
-            outData.clear();
-        }
+        const uint32 size = readSectionSize();
+        outData.resize( size );
+        if ( size > 0 )
+            readLatched( outData.data(), size ); // 남은 길이는 readSectionSize 가 보았다
         return *this;
     }
 
     Archive& Archive::operator>>( vector<uint8>& outBytes )
     {
-        uint32 byteCount{ 0 };
-        ( *this ) >> byteCount;
-        if ( _bError == SW_TRUE )
-        {
-            outBytes.clear();
-            return *this;
-        }
-
-        if ( byteCount > 0 )
-        {
-            if ( getData() == nullptr || byteCount > _dataSize - _offset )
-            {
-                _bError = SW_TRUE;
-                outBytes.clear();
-                return *this;
-            }
-            outBytes.resize( byteCount );
-            readLatched( outBytes.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
-        }
-        else
-        {
-            outBytes.clear();
-        }
+        (void)readSection( outBytes ); // 실패는 isError 에 남는다
         return *this;
     }
 

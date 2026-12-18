@@ -83,7 +83,7 @@ namespace sw
             class ContainerWriter final : public IContainerWriter
             {
             public:
-                ContainerWriter( IXMLBackend& backend, const SerializeContext& context, const NestedContainerInfo& shape )
+                ContainerWriter( XMLDocumentBackend& backend, const SerializeContext& context, const NestedContainerInfo& shape )
                     : _backend{ backend }
                     , _context{ context }
                     , _shape{ shape }
@@ -158,7 +158,7 @@ namespace sw
                 }
 
             private:
-                IXMLBackend&            _backend;
+                XMLDocumentBackend&     _backend;
                 const SerializeContext& _context;
                 NestedContainerInfo     _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
@@ -167,7 +167,7 @@ namespace sw
             class ContainerReader final : public IContainerReader
             {
             public:
-                ContainerReader( IXMLBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
+                ContainerReader( XMLDocumentBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
                                  const PropertyInfo& propForOrphan )
                     : _backend{ backend }
                     , _context{ context }
@@ -282,7 +282,7 @@ namespace sw
                 }
 
             private:
-                IXMLBackend&                   _backend;
+                XMLDocumentBackend&            _backend;
                 const SerializeContext&        _context;
                 const ObjectReadSession&       _ownerSession;     ///< 컨테이너 칸을 가진 객체의 세션(orphan 을 모을 곳)
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 소프트 읽기가 되돌린 칸(모든 깊이) — 루트의 범위 검사가 뺀다. 엄격 읽기는 nullptr
@@ -292,7 +292,7 @@ namespace sw
             };
 
             // 주소는 프로퍼티를 가진 객체다. 구조체 칸은 그 값 주소를 안쪽 타입의 객체 주소로 적어 다시 부른다.
-            static void writeXMLProperties( const ObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend,
+            static void writeXMLProperties( const ObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend,
                                             const SerializeContext& context )
             {
                 const void* const pInstance = instance.get();
@@ -385,7 +385,7 @@ namespace sw
              * @details 루트 원소는 `readCurrentElementSoft` 가 따로 훑는다. 안쪽 원소의 모르는 이름은 타입 이름을 붙여 적는다(`SpriteComponent._clipPth`) —
              *          로드가 끝난 뒤 `finishVersionedRead` 이 루트 타입 이름과 함께 경고한다.
              */
-            [[nodiscard]] static FieldReadResult readNestedXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
+            [[nodiscard]] static FieldReadResult readNestedXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend, const SerializeContext& context,
                                                                             vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
                 const FieldReadResult propertiesResult = readXMLIntoInstance( instance, typeInfo, backend, context, pOutListOrphan, pOutListRestored );
@@ -400,7 +400,7 @@ namespace sw
              *          쌓인 orphan 을 지우고 칸 원문 하나로 바꾼다(바이너리 · JSON 이 칸 페이로드 하나를 orphan 으로 남기는 것과 같다).
              * @return 칸 원문을 읽지 못하거나 orphan 상한(`ObjectReadSession::appendOrphan`)을 넘으면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
              */
-            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, const SerializeContext& context, IXMLBackend& backend, size_t orphanCountBefore,
+            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, const SerializeContext& context, XMLDocumentBackend& backend, size_t orphanCountBefore,
                                                                 vector<SchemaOrphanValue>& outListOrphan )
             {
                 string fieldXML;
@@ -423,7 +423,7 @@ namespace sw
             {
                 ObjectReadSession              _session;
                 MutableObjectAddress           _instance;
-                IXMLBackend&                   _backend;
+                XMLDocumentBackend&            _backend;
                 const SerializeContext&        _context;
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 되돌린 칸을 모을 곳(모든 깊이가 같은 목록) — 엄격 읽기는 nullptr
 
@@ -507,7 +507,7 @@ namespace sw
              * @return 금지된 필드가 있거나 되돌리지 못하면 ObjectRejected, 엄격 읽기(orphan 목록 없음)에서 읽지 못한 필드가 있으면 FieldFailed 입니다.
              *         소프트 읽기는 읽지 못한 필드를 orphan 으로 넘기고 Read 입니다.
              */
-            [[nodiscard]] static FieldReadResult readXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
+            [[nodiscard]] static FieldReadResult readXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend, const SerializeContext& context,
                                                                       vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
                 XMLReadState state{
@@ -554,7 +554,7 @@ namespace sw
             }
 
             /** @brief 지금 원소에 프로퍼티 @p prop 의 속성이나 자식(지금 이름 또는 옛 이름)이 있으면 true 입니다. 읽는 위치는 그대로입니다. */
-            static bool hasXMLField( IXMLBackend& backend, const PropertyInfo& prop )
+            static bool hasXMLField( XMLDocumentBackend& backend, const PropertyInfo& prop )
             {
                 string     ignoredText;
                 const bool bAttribute = tryNameOrAlias( prop, [&]( const utf8* pName )
@@ -752,11 +752,6 @@ namespace sw
     string XMLDocumentBackend::endSerialize()
     {
         return _impl->_doc.saveToString();
-    }
-
-    XMLNode IXMLBackend::getCurrentNode() const
-    {
-        return XMLNode{};
     }
 
     XMLNode XMLDocumentBackend::getCurrentNode() const

@@ -176,60 +176,47 @@ namespace sw
         /** @brief 크기 헤더를 읽고 그 크기만큼 페이로드 바이트 블록을 읽어 옵니다. */
         [[nodiscard]] bool readSection( vector<uint8>& outBytes );
 
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( bool data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint8 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint16 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint64 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int8 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int16 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int64 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( float32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( float64 data );
+        /**
+         * @brief 바이트 그대로 쓰고 읽는 값 형식입니다(정수 · 실수 · 실수 벡터 · 행렬, 쓰기는 bool 도).
+         * @details 형식을 하나씩 적는 까닭: 산술 형식 전체를 받으면 `char` · 열거가 승격 없이 제 폭으로 쓰여 읽는 쪽과 어긋난다. 목록 밖 형식은 컴파일 오류다.
+         */
+        template <typename T>
+        static constexpr bool kIsRawInteger = std::is_same_v<T, uint8> || std::is_same_v<T, uint16> || std::is_same_v<T, uint32> || std::is_same_v<T, uint64> || std::is_same_v<T, int8> ||
+                                              std::is_same_v<T, int16> || std::is_same_v<T, int32> || std::is_same_v<T, int64>;
+        template <typename T>
+        static constexpr bool kIsRawWriteValue = kIsRawInteger<T> || std::is_same_v<T, bool> || std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, float2> ||
+                                                 std::is_same_v<T, float3> || std::is_same_v<T, float4> || std::is_same_v<T, float4x4>;
+
+        /** @brief 값을 바이트 그대로 기록합니다. bool 은 한 바이트(0 · 1)입니다. */
+        template <typename T, std::enable_if_t<kIsRawWriteValue<T>, int> = 0>
+        Archive& operator<<( const T& data )
+        {
+            if constexpr ( std::is_same_v<T, bool> )
+            {
+                const uint8 byte = data ? 1 : 0;
+                writeBytes( &byte, sizeof( uint8 ) );
+            }
+            else
+            {
+                writeBytes( &data, sizeof( T ) );
+            }
+            return *this;
+        }
         /** @brief 문자열을 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( string_view data );
         /** @brief 바이트 벡터를 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( const vector<uint8>& bytes );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float2& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float3& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float4& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float4x4& data );
 
         /** @brief 한 바이트를 읽습니다. 0 · 1 이 아니면 깨진 데이터라 false 로 두고 오류를 남깁니다(정의 없는 `bool` 값을 만들지 않는다). */
         Archive& operator>>( bool& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint8& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint16& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint32& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint64& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int8& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int16& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int32& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int64& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
+        /** @brief 정수를 바이트 그대로 읽어 옵니다. */
+        template <typename T, std::enable_if_t<kIsRawInteger<T>, int> = 0>
+        Archive& operator>>( T& outData )
+        {
+            readLatched( &outData, sizeof( T ) );
+            return *this;
+        }
+        /** @brief 실수를 읽어 옵니다. 유한하지 않으면 0 으로 두고 오류를 남깁니다(`readFiniteFloats`). */
         Archive& operator>>( float32& outData );
         /** @brief 값을 바이트 그대로 읽어 옵니다. */
         Archive& operator>>( float64& outData );
@@ -319,6 +306,8 @@ namespace sw
          *          버리는 자리가 이 함수 하나라 연산자들에 `(void)` 가 흩어지지 않는다.
          */
         void readLatched( void* pOutBuffer, uint64 byteSize );
+        /** @brief 길이 접두사(uint32)를 읽습니다. 남은 바이트보다 길면 오류를 남기고 0 입니다(글 · 바이트 목록 · 섹션 읽기가 함께 쓴다). */
+        [[nodiscard]] uint32 readSectionSize();
         /** @brief 빌린 바이트를 자기 버퍼로 옮깁니다. 쓰기 전에 부릅니다(새 바이트는 빌린 바이트 뒤에 붙는다). */
         void copyBorrowedBytes();
         /** @brief 비밀 아카이브면 버퍼가 @p size 바이트를 담게 미리 늘립니다(옛 블록은 지우고 놓는다). 보통 아카이브는 vector 의 늘리기에 맡긴다. */
