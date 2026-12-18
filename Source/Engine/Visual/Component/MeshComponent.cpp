@@ -677,6 +677,9 @@ namespace sw
 
     void MeshComponent::setVisible( bool bVisible )
     {
+        // 같은 값이면 렌더 상태를 다시 짓지 않는다. 뷰가 프레임마다 불러도 비용이 없게 해 호출부마다 가드를 두지 않는다.
+        if ( isVisible() == bVisible )
+            return;
         _bVisible = bVisible ? SW_TRUE : SW_FALSE;
         markRenderStateDirty();
     }

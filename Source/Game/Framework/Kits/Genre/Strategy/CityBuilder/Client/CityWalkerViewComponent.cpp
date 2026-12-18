@@ -39,8 +39,7 @@ namespace sw
         // 같은 그룹의 다른 일꾼과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
         const vector<CityWalker>& listWalker = pGameMode->getCity().getWalkers();
         const bool                bShown     = 0 <= _walkerIndex && _walkerIndex < static_cast<int32>( listWalker.size() );
-        if ( pMesh->isVisible() != bShown )
-            pMesh->setVisible( bShown );
+        pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
         const CityWalker& walker   = listWalker.data()[_walkerIndex];

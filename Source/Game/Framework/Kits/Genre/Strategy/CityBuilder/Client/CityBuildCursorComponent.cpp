@@ -56,8 +56,7 @@ namespace sw
         int2                           tile{};
         int32                          size   = 1;
         const bool                     bShown = pBuildInput != nullptr && pBuildInput->findCursor( tile, size );
-        if ( pMesh->isVisible() != bShown )
-            pMesh->setVisible( bShown );
+        pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
         const float32 extent = static_cast<float32>( size );
