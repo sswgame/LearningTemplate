@@ -67,6 +67,19 @@ namespace sw
             } );
             io.end();
         }
+
+        struct SceneNavigationSubsystemInternal
+        {
+            /** @brief 경로 일입니다. 풀이는 절대 자리에서 한다 — 원점이 그 사이 옮겨져도 같은 길이다. */
+            static NavPathJob makePathJob( const WorldOrigin& origin, const hashed_string& agentType, const float3& start, const float3& end )
+            {
+                NavPathJob job;
+                job._agentType = agentType;
+                job._start     = origin.toAbsolute( start );
+                job._end       = origin.toAbsolute( end );
+                return job;
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -874,19 +887,12 @@ namespace sw
 
     NavPathTicket SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end )
     {
-        NavPathJob job;
-        job._agentType = agentType;
-        job._start     = _pManager->getWorldOrigin().toAbsolute( start ); // 풀이는 절대 자리에서 한다 — 원점이 그 사이 옮겨져도 같은 길이다
-        job._end       = _pManager->getWorldOrigin().toAbsolute( end );
-        return _pathQueue.request( std::move( job ) );
+        return _pathQueue.request( SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end ) );
     }
 
     NavPathTicket SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter )
     {
-        NavPathJob job;
-        job._agentType     = agentType;
-        job._start         = _pManager->getWorldOrigin().toAbsolute( start );
-        job._end           = _pManager->getWorldOrigin().toAbsolute( end );
+        NavPathJob job     = SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end );
         job._filter        = filter;
         job._bCustomFilter = true;
         return _pathQueue.request( std::move( job ) );
