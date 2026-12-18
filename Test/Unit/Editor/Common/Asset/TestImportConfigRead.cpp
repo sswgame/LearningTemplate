@@ -13,6 +13,7 @@
 
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestImportConfigRead )
@@ -37,6 +38,32 @@ namespace
                            R"( "PixelArt": { "format": "R8G8B8A8", "generateMips": false }, "Data": { "format": "R8G8B8A8", "sRGB": false }%#%# } })",
                            colorEntry, extraEntry.empty() ? "" : ", ", extraEntry );
         return sw::string( text.view() );
+    }
+
+    /** @brief 임포트 규칙 칸 하나가 임포트 스탬프의 어디에 드는지 적은 줄입니다(리플렉션 칸 이름, 섞는 함수 또는 빼는 이유). */
+    struct DigestFieldRow
+    {
+        const char* _pName;
+        const char* _pWhere;
+    };
+
+    /** @brief @p type 의 칸 가운데 @p arrRow 에 없는 칸 이름입니다. 줄 수가 칸 수와 다르면 "<줄 수>" 이고, 모두 맞으면 빈 글입니다. */
+    template <size_t kRowCount>
+    sw::string findUnlistedDigestField( const sw::TypeInfo& type, const DigestFieldRow ( &arrRow )[kRowCount] )
+    {
+        const sw::PropertyListView listProperty = type.getPropertiesWithBase();
+        for ( size_t index = 0; index < listProperty.size(); ++index )
+        {
+            const sw::string_view name    = listProperty[index]._name.view();
+            bool                  bListed = false;
+            for ( const DigestFieldRow& row : arrRow )
+            {
+                bListed = bListed || name == sw::string_view( row._pName );
+            }
+            if ( bListed == false )
+                return sw::string( name );
+        }
+        return listProperty.size() == kRowCount ? sw::string{} : sw::string( "<줄 수>" );
     }
 } // namespace
 
@@ -345,6 +372,45 @@ SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton_minion.glb"] } } ] })" ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
     SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["raw/common/models/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })" ) );
+}
+
+/**
+ * @brief [ImportConfigReadTest] 모델 · 텍스처 임포트 규칙의 리플렉션 칸이 모두 임포트 스탬프에 들거나 빼는 이유가 적혀 있다.
+ * @details 스탬프 글은 손으로 칸을 나열한다(끈 기본값은 섞지 않아 옛 스탬프가 맞고, 단계를 쓰지 않는 모델은 굽기 단계 글이 비고, 텍스처는 해석한 형식을 섞는다).
+ *          칸을 더하고 스탬프 함수를 고치지 않으면 규칙을 바꿔도 다시 임포트하지 않는데, 컴파일은 잡지 못한다. 이 표에 없는 칸이 생기면 여기서 진다.
+ */
+SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
+{
+    constexpr const char* kAnimation = "ModelImportRule::makeAnimationHashText";
+    constexpr const char* kSource    = "ModelImporter::computeSourceHash";
+    constexpr const char* kSelect    = "규칙을 고르는 칸 — 결과를 바꾸지 않는다";
+    constexpr DigestFieldRow kArrModel[] = {
+        { "_name", kSelect }, { "_filter", kSelect }, { "_fracture", "ModelImportRule::makeFractureHashText" }, { "_impostor", "ModelImportRule::makeImpostorHashText" },
+        { "lods", "ModelImportRule::makeLODHashText" }, { "translation", kSource }, { "_recenter", kSource }, { "clips", kAnimation }, { "_animationCodec", kAnimation },
+        { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
+        { "_bodySurface", kAnimation }, { "_bodySurfaceDistance", kAnimation }, { "_bImportAnimations", kAnimation }, { "_bImportAttachments", kAnimation },
+        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation },
+    };
+    constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
+    constexpr DigestFieldRow kArrFracture[] = {
+        { "levels", kFracture }, { "_interiorColor", kFracture }, { "_impactPoint", kFracture }, { "_clusterRadius", kFracture }, { "_clusterFraction", kFracture },
+        { "_interiorUvScale", kFracture }, { "_sliceJitter", kFracture }, { "_seed", kFracture }, { "pieces", kFracture }, { "slices", kFracture },
+        { "maxHullPoints", kFracture }, { "_pattern", kFracture }, { "_volume", kFracture },
+    };
+    constexpr DigestFieldRow kArrImpostor[] = { { "_framesPerAxis", "ModelImportRule::makeImpostorHashText" }, { "_frameResolution", "ModelImportRule::makeImpostorHashText" } };
+    constexpr DigestFieldRow kArrLOD[]      = { { "_triangleRatio", "ModelImportRule::makeLODHashText" }, { "_maxError", "ModelImportRule::makeLODHashText" } };
+    constexpr const char*   kTextureRule   = "TextureImporter::makeRuleText";
+    constexpr const char*   kTextureSource = "TextureImporter::computeSourceHash";
+    constexpr DigestFieldRow kArrTexture[]  = {
+        { "kind", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "_format", kTextureRule }, { "_swizzle", kTextureRule }, { "_bGenerateMips", kTextureRule }, { "_bSRGB", kTextureRule },
+        { "_bInvertGreen", kTextureRule }, { "_bQuickCompress", kTextureRule }, { "_bPreserveMipCoverage", kTextureRule }, { "_bDilateColor", kTextureRule },
+        { "_mipCoverageAlphaRef", kTextureRule }, { "channelSources", kTextureSource }, { "normalRoughnessSource", kTextureSource }, { "_normalRoughnessChannel", kTextureSource },
+    };
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportRule::StaticType(), kArrModel ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::FractureSettings::StaticType(), kArrFracture ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportImpostorRule::StaticType(), kArrImpostor ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportLODRule::StaticType(), kArrLOD ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::TextureImportRule::StaticType(), kArrTexture ) );
 }
 
 SW_TEST_FILE_END()
