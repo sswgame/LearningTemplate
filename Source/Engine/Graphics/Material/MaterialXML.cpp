@@ -291,7 +291,6 @@ namespace sw
         inoutDesc._renderQueue       = rootParams._renderQueue;
         inoutDesc._bTwoSidedLighting = rootParams._bTwoSidedLighting ? SW_TRUE : SW_FALSE;
         inoutDesc._blendPreset       = rootParams._blendPreset;
-        inoutDesc._listBlendTarget.clear();
 
         bool       bValid = true;
         const auto fail   = [&bValid]()
@@ -347,18 +346,16 @@ namespace sw
             const utf8* const pReason = target.findInvalidReason();
             if ( pReason != nullptr )
             {
-                SW_LOG_ERROR_ID( "Material.BlendTargetInvalid", "%#: blend target %#: %#", sourceName, static_cast<uint32>( inoutDesc._listBlendTarget.size() ), pReason );
+                SW_LOG_ERROR_ID( "Material.BlendTargetInvalid", "%#: blend target %#: %#", sourceName, static_cast<uint32>( stateOverride._blendTargetCount ), pReason );
                 fail();
             }
-            if ( inoutDesc._listBlendTarget.size() >= kMaxColorAttachments )
+            if ( stateOverride._blendTargetCount >= kMaxColorAttachments )
             {
                 SW_LOG_ERROR_ID( "Material.TooManyBlendTargets", "%#: more than %# blend targets", sourceName, kMaxColorAttachments );
                 fail();
                 break;
             }
-            stateOverride._arrBlendTarget[inoutDesc._listBlendTarget.size()] = target;
-            inoutDesc._listBlendTarget.push_back( target );
-            stateOverride._blendTargetCount = static_cast<uint8>( inoutDesc._listBlendTarget.size() );
+            stateOverride._arrBlendTarget[stateOverride._blendTargetCount++] = target;
         }
         for ( uint32 targetIndex = 0; targetIndex < stateOverride._blendTargetCount; ++targetIndex )
         {
@@ -444,12 +441,14 @@ namespace sw
             pFlipped[byteIndex] = static_cast<uint8>( pFlipped[byteIndex] ^ pMask[byteIndex] );
         }
         XMLFields::writeProperties( root, &values, &flipped, *FixedRenderState::StaticType() );
-        if ( desc._listBlendTarget.empty() )
+        // 프리셋이 있으면 덮어쓰기의 블렌드 칸은 프리셋이 채운 것이라 목록으로 쓰지 않는다(`blendPreset` 이 따로 쓰인다).
+        const RenderStateOverride& stateOverride = desc._renderStateOverride;
+        if ( desc._blendPreset.empty() == false || stateOverride._blendTargetCount == 0 )
             return;
         const XMLNode list = root.appendChild( MaterialXMLInternal::kBlendTargetListName );
-        for ( const BlendTargetState& target : desc._listBlendTarget )
+        for ( uint32 targetIndex = 0; targetIndex < stateOverride._blendTargetCount; ++targetIndex )
         {
-            XMLFields::writeEveryField( list.appendChild( "BlendTargetState" ), target );
+            XMLFields::writeEveryField( list.appendChild( "BlendTargetState" ), stateOverride._arrBlendTarget[targetIndex] );
         }
     }
 } // namespace sw
