@@ -1,7 +1,7 @@
 /**
  * @file FrameProfileSessionSubsystem.h
  * @brief `-gv_profileFrames=N` · `-gv_profileSeconds=S` 계측 한 회분입니다(워밍업 버리기 → 측정 → 보고 → 종료 요청). 개발 도구(`DevTools`)에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
- * @details 예전에는 엔진(`Engine`)이 값으로 들고 프레임 끝마다 불러 배포 바이너리에 계측 실행 · 테스트용 변수가 실렸다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
+ * @details 엔진이 들면 배포 바이너리에 계측 실행 · 테스트용 변수가 실린다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
  *          `FrameProfileReport` · GPU 메모리 표)는 엔진에 두고, 언제 재고 언제 끝낼지는 개발 도구가 프레임 끝 훅(`DevToolsHostSubsystem::onFrameEnd`)에서 정한다 —
  *          언리얼 `stat startfile` · `-benchmark` 처럼 계측 실행은 개발 쪽의 일이다.
  */
@@ -78,9 +78,6 @@ namespace sw
          * @param activeSceneID 보고에 적을 활성 씬 식별자(`EngineFrameContext::_activeSceneID`)
          */
         EngineFrameExit onFrameEnd( string_view activeSceneID );
-
-        /** @brief 측정 창의 기계 판독 보고입니다(보고 뒤에 유효). */
-        const FrameProfileReport& getReport() const { return _report; }
 
         /**
          * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-gv_profileSeconds` 계측은 측정이 곧 실행 전체다).

@@ -27,7 +27,6 @@ namespace sw
         string _stem;          ///< 파일 이름 줄기 — `materials/` 아래 경로를 `_` 로 이은 것(`a/b` 와 `a_b` 가 겹칠 수 있어 `claimStem` 이 한 갱신 안에서 막는다)
         string _materialPath;  ///< 베이스 머티리얼(`game/x/materials/a/b.gen.material`)
 
-        // 파일 머리말 참고.
         /** @brief 생성된 머티리얼의 접미사입니다. */
         static constexpr string_view kGeneratedMaterialSuffix = ".gen.material";
 

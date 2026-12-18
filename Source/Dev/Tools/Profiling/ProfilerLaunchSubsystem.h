@@ -2,8 +2,7 @@
  * @file ProfilerLaunchSubsystem.h
  * @brief 프로파일러 출력을 실행 인자로 켜는 개발 도구입니다 — Tracy(`-gv_tracy` · `-gv_tracyMemory`), 종료 트레이스(`-gv_traceSaveOnExit`), 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`),
  *        종료 때 에셋 로드 표(`-gv_assetLoadReport`).
- * @details 예전에는 엔진(`ProfilerBackend::initialize` · `Engine::initialize` · `Engine::shutdown`)과 서버 틱 루프(`ServerApp::run`)가 테스트용 변수를 읽었다.
- *          출력 자체(`ProfilerBackend` · `ProfilerTraceExport`)는 엔진에 두고, 실행 인자로 언제 켜고 어디에 쓸지는 개발 도구가 정한다 — 배포 호스트는 DevTools 를 링크하지 않는다
+ * @details 출력 자체(`ProfilerBackend` · `ProfilerTraceExport`)는 엔진에 두고, 실행 인자로 언제 켜고 어디에 쓸지는 개발 도구가 정한다 — 배포 호스트는 DevTools 를 링크하지 않는다
  *          (언리얼 `-tracehost` · `-trace=` 실행 인자가 Developer 쪽 트레이스 모듈에서 읽히는 자리).
  */
 #pragma once

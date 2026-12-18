@@ -856,10 +856,10 @@ namespace sw
                 {
                     const string                 inputsText = readSettingText( kind, node, "Inputs" );
                     vector<MaterialGraphPinDecl> listPin;
-                    const utf8*                  findCustomPinProblemResult = findCustomPinProblem( inputsText, listPin );
-                    if ( findCustomPinProblemResult != nullptr )
+                    const utf8*                  pProblem = findCustomPinProblem( inputsText, listPin );
+                    if ( pProblem != nullptr )
                     {
-                        report( scope, node._name, "BadCustom", findCustomPinProblemResult );
+                        report( scope, node._name, "BadCustom", pProblem );
                         return;
                     }
                     const MaterialGraphValueKind outputType = MaterialGraphNodeRegistry::parseValueType( readSettingText( kind, node, "Output" ) );

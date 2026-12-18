@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -40,11 +41,11 @@ namespace sw
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 int32 bindIndex = 0;
-                if ( listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], bindIndex ) == false )
+                if ( listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, bindIndex ) == false )
                     return DevCommandFailure::invalidArguments();
                 const hashed_string action( listArgument[0].c_str() );
                 InputMap&           map             = *pDebugKeys->getInputMap();
-                const bool          bRebindRejected = bindIndex < 0 || map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
+                const bool          bRebindRejected = map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
                 if ( bRebindRejected )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

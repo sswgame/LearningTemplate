@@ -25,9 +25,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include <algorithm>
-#include <cmath>
-
 namespace sw
 {
     /** @brief `-gv_serverPoseOverlayPort=N`: 클라이언트가 서버의 디버그 채널(루프백 포트 N)에서 포즈를 읽어 권위 고스트를 겹칩니다(0=끄기). Shipping 에는 없습니다. */
@@ -68,7 +65,7 @@ namespace sw
 
             static float32 computeAngleDegrees( const float4& left, const float4& right )
             {
-                const float32 dot     = std::fabs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
+                const float32 dot     = MathUtil::abs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
                 const float32 cosHalf = dot > 1.0f ? 1.0f : dot;
                 return 2.0f * MathUtil::acos( cosHalf ) * MathUtil::kRadianToDegree;
             }

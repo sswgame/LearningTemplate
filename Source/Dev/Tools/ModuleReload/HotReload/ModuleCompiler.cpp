@@ -91,7 +91,7 @@ namespace sw
     string ModuleCompiler::resolveBuildTarget( string_view moduleName )
     {
         // 게임 모듈은 모듈 이름(`SWGame` — 산출물 Bin/Modules/SWGame)과 빌드 대상 이름이 다르다: 게임 팩마다 `SWGame_<게임>`(`sw_add_game_module`).
-        // 모듈 이름을 그대로 넘기면 ninja 가 "unknown target 'SWGame'" 으로 졌다(에디터 Compile · `<RebuildModule name="SWGame">`).
+        // 모듈 이름을 그대로 넘기면 ninja 가 "unknown target 'SWGame'" 으로 진다(에디터 Compile · `<RebuildModule name="SWGame">`).
         if ( moduleName == kGameModuleName )
         {
             StringBuilder<constant::buffer::kMax128> target;
@@ -160,7 +160,7 @@ namespace sw
 
     AbsolutePath ModuleCompiler::findBuildFolder()
     {
-        // 빌드 트리는 바이너리 폴더(Bin)의 부모다. 없으면(패키지 · 복사한 바이너리) 빈 글 - 예전에는 Bin 으로 물러나 `cmake --build` 가 엉뚱한 이유로 실패했다.
+        // 빌드 트리는 바이너리 폴더(Bin)의 부모다. 없으면(패키지 · 복사한 바이너리) 빈 글 - Bin 으로 물러나면 `cmake --build` 가 엉뚱한 이유로 진다.
         const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();
         const bool         bBuildTree = FileUtil::isRegularFile( parentDir.join( "build.ninja" ) ) || FileUtil::isRegularFile( parentDir.join( "CMakeCache.txt" ) );
         return bBuildTree ? parentDir : AbsolutePath{};

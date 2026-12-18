@@ -14,6 +14,7 @@
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
@@ -27,9 +28,8 @@ namespace sw
     {
         struct SceneHLODMeshCookerInternal
         {
-            static constexpr string_view kMeshSuffix        = ".hlod.mesh";
-            static constexpr const utf8* kInstancedTypeName = "InstancedMeshComponent";
-            static constexpr const utf8* kPartsName         = "_listPart"; ///< 합친 대리만 가진 칸(`InstancedMeshComponent::isMerged`)
+            static constexpr string_view kMeshSuffix = ".hlod.mesh";
+            static constexpr const utf8* kPartsName  = "_listPart"; ///< 합친 대리만 가진 칸(`InstancedMeshComponent::isMerged`)
 
             /** @brief 조각의 HLOD 대리 파일 id 들입니다. */
             static unordered_set<uint64> collectProxyFileIDs( const SceneDocument& doc )
@@ -100,7 +100,7 @@ namespace sw
                 return nullopt;
             }
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
-            for ( XMLNode component = listComponent.findChild( Internal::kInstancedTypeName ); component.isValid(); component = component.findNextSibling( Internal::kInstancedTypeName ) )
+            for ( XMLNode component = listComponent.findChild( SceneMeshTypeNames::kInstancedMesh ); component.isValid(); component = component.findNextSibling( SceneMeshTypeNames::kInstancedMesh ) )
             {
                 const XMLNode listPart = component.findChild( Internal::kPartsName );
                 if ( listPart.isValid() == false )

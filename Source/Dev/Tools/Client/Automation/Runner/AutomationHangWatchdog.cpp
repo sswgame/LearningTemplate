@@ -45,8 +45,6 @@ namespace sw
             /** @brief `reason` 글의 버퍼 크기(바이트)입니다. 고정 문구(200 자 안팎)와 숫자 둘에 마지막 단계(`kLastStepBytes`)를 더해도 넉넉하다. */
             static constexpr uint32 kReasonCapacity = AutomationHangPayload::kLastStepBytes + 512;
 
-            static string_view toView( const utf8* pText ) { return string_view{ pText }; }
-
             /** @brief 문자열 멤버 하나를 씁니다. */
             static void writeStringField( JSONWriter& writer, string_view key, string_view value )
             {
@@ -68,17 +66,13 @@ namespace sw
             static DevCommandResult runHang( const vector<string>& listArgument )
             {
                 int32 seconds = 0;
-                if ( StringUtil::parseInt( listArgument[0], seconds ) == false )
-                    return DevCommandFailure::invalidArguments();
-                const Duration hold     = Duration::fromSeconds( seconds );
-                const bool     bInRange = 1 <= seconds && hold <= kMaxHang;
-                if ( bInRange == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds ), seconds ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
                     return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
                 }
-                SystemMonotonicClock::sleep( hold );
+                SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
@@ -111,18 +105,18 @@ namespace sw
             return 0;
         // 게임 스레드가 멈춘 채 힙 잠금을 쥐고 있을 수 있다 — 고정 버퍼 쓰기기와 스택 버퍼만 쓰고 할당하지 않는다.
         JSONWriter                              writer{ pOutText, capacity, 2 };
-        const string_view                       lastStep = Internal::toView( payload._lastStep );
+        const string_view                       lastStep = string_view{ payload._lastStep };
         fixed_string<Internal::kReasonCapacity> reason;
         reason.assignFormat( "hang watchdog: the scenario was not ended by the runner within its wall-clock limit of %# ms plus grace (elapsed %# ms) - the game thread stopped running frames; "
                              "last known position: %#",
                              payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
         // 실행기 보고(`AutomationReportWriter`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
         TestReportWriter report{ writer, TestReportKind::Scenario };
-        AutomationReportWriter::writeRun( writer, AutomationReportRun{ Internal::toView( payload._backend ), Internal::toView( payload._game ), Internal::toView( payload._startedAt ),
-                                                                       Internal::toView( payload._reproduce ), payload._startedUnixMs > 0 ? payload._startedUnixMs : 0,
+        AutomationReportWriter::writeRun( writer, AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt },
+                                                                       string_view{ payload._reproduce }, payload._startedUnixMs > 0 ? payload._startedUnixMs : 0,
                                                                        getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true } );
         report.beginItems();
-        report.beginItem( TestReportItem{ Internal::toView( payload._scenario ), Internal::toView( payload._result ), Internal::toView( payload._failureKind ), reason.view(),
+        report.beginItem( TestReportItem{ string_view{ payload._scenario }, string_view{ payload._result }, string_view{ payload._failureKind }, reason.view(),
                                           elapsedMilliseconds, nullptr } );
         Internal::writeStringField( writer, AutomationReportKey::kStep, lastStep );
         writer.key( AutomationReportKey::kFrames );

@@ -198,8 +198,7 @@ namespace sw
         [[nodiscard]] static bool collectActivePackRoots( vector<string>& outListPackRoot );
 
         /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
-        AbsolutePath            makeRecordPath( string_view outputID ) const;
-        const DerivedDataCache& getDerivedDataCache() const { return _derivedDataCache; }
+        AbsolutePath makeRecordPath( string_view outputID ) const;
         /** @brief 이 저장소로 만든 출력의 결과 수입니다(누적). */
         const CookStats& getStats() const { return _stats; }
         /** @brief 이 저장소가 출력 내용 해시(재사용 판정 · 기록 만들기)에 쓴 시간의 누적(ns)입니다. 쿠킹 요약이 전후 차로 읽는다. */

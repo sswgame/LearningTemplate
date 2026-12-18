@@ -75,8 +75,8 @@ namespace sw
         {
             /**
              * @brief 폴더 @p folder 를 훑은 목록의 파일 @p absPath 를 그 폴더 기준 경로로 바꿉니다. 못 바꾸면 오류를 남기고 false 입니다.
-             * @details 목록은 그 폴더 아래에서 나왔으므로 못 바꾸는 것은 폴더 글이 잘못된 때다(`..` 구간 — 포함 판정이 밖으로 본다). 예전에는 조용히 넘겨
-             *          `--cooked-dir=../Cooked` 의 스테이징(셰이더 바이너리 · 번역 표)이 팩에서 통째로 빠지고 `-cooked-content` 실행에서야 드러났다.
+             * @details 목록은 그 폴더 아래에서 나왔으므로 못 바꾸는 것은 폴더 글이 잘못된 때다(`..` 구간 — 포함 판정이 밖으로 본다). 조용히 넘기면
+             *          `--cooked-dir=../Cooked` 의 스테이징(셰이더 바이너리 · 번역 표)이 팩에서 통째로 빠지고 `-cooked-content` 실행에서야 드러난다.
              */
             [[nodiscard]] static bool makeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
             {
@@ -784,13 +784,7 @@ namespace sw
                 outListGameConfig.clear();
                 const AbsolutePath   folder = params._projectRoot.join( sw::config::kDirRuntimeGamePreset );
                 vector<AbsolutePath> listConfigPath;
-                const bool           bListed = FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listConfigPath]( const FolderEntry& entry )
-                          {
-                    if ( entry._bFolder == false && StringUtil::endsWith( entry._path, ".json" ) )
-                        listConfigPath.push_back( entry.makePath() );
-                    return true;
-                } );
-                if ( bListed == false )
+                if ( FileUtil::collectFiles( folder, ".json", listConfigPath, ScanDepth::TopOnly ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.GameConfigFolderUnreadable", "Pack cook: the game preset folder %# could not be listed - game cook rules cannot be merged", folder.str() );
                     return false;
@@ -870,7 +864,7 @@ namespace sw
 
             /**
              * @brief 파일 하나를 읽어 팩에 담습니다. 디스크 읽기 입구(`AssetIO::readBinaryFile`)가 읽기와 작업 입력 기록(`CookJob::recordDiskReadInput`)을 함께 한다.
-             * @details 팩은 마운트된 팩이 아니라 느슨한 트리 · 스테이징(콘텐츠 루트 밖)에서 베이크하므로 디스크 경로로 읽는다. 예전에는 `FileUtil` 로 읽고 입력을 손으로 기록했다(같은 일 둘).
+             * @details 팩은 마운트된 팩이 아니라 느슨한 트리 · 스테이징(콘텐츠 루트 밖)에서 베이크하므로 디스크 경로로 읽는다.
              *          읽기 시간에는 입력 해시가 들어 있다.
              */
             [[nodiscard]] static bool readStagedFile( const AbsolutePath& absPath, PackCookTiming& ioTiming, vector<uint8>& outBytes )
@@ -1035,7 +1029,7 @@ namespace sw
                 MaterialTagIndex index;
                 for ( const PackItem& item : listItem )
                 {
-                    const bool bSourceMaterial = item._source == PackItemSource::Source && StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase );
+                    const bool bSourceMaterial = item._source == PackItemSource::Source && StringUtil::endsWith( item._relativePath, Material::kExtension, TextCase::IgnoreCase );
                     if ( params._shaderFolder.empty() || bSourceMaterial == false )
                         continue;
                     const string     assetID   = AssetPaths::makePackedAssetID( domain, item._relativePath );

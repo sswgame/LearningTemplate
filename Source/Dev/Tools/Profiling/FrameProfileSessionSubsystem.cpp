@@ -77,17 +77,6 @@ namespace sw
 
             static bool isNameBefore( const Row& lhs, const Row& rhs ) { return lhs._name < rhs._name; }
 
-            /** @brief 그 이름의 줄이 이미 있는지 봅니다. */
-            static bool containsName( const vector<Row>& listRow, string_view name )
-            {
-                for ( const Row& row : listRow )
-                {
-                    if ( string_view{ row._name } == name )
-                        return true;
-                }
-                return false;
-            }
-
             /**
              * @brief 캐시 계측(`CacheStats`)의 센 값과 `AssetManager` 의 캐시 목록을 합쳐 캐시마다 한 줄로 남기는 보고입니다.
              * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 항목 수는 캐시가 계측에 알린 값(`CacheStatsCounters::addItemCount`)이고, 알리지 않은 캐시는
@@ -134,7 +123,8 @@ namespace sw
                     for ( const AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
                     {
                         const utf8* pKindName = pCache->getAssetKindName();
-                        if ( pKindName == nullptr || containsName( listRow, pKindName ) )
+                        if ( pKindName == nullptr || VectorUtil::containsIf( listRow, [pKindName]( const Row& row )
+                        { return string_view{ row._name } == pKindName; } ) )
                             continue;
                         Row row{};
                         row._name            = pKindName;
@@ -241,7 +231,7 @@ namespace sw
         FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         _profilerRequest.set( profiler, true );
         profiler.reset(); // 워밍업을 지금부터 센다
-        // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다 — 예전에는 엔진이 "프로파일 실행 중" 을 앱 루프에 따로 알렸다. 실행 인자가 고른 페이싱은 그대로 둔다.
+        // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다. 실행 인자가 고른 페이싱은 그대로 둔다.
         GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
         const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
         if ( pPacing != nullptr && pPacing->getValueAsString() == "Auto" )

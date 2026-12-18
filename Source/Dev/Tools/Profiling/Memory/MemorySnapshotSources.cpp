@@ -38,8 +38,6 @@ namespace sw
             /** @brief 숫자 칸 하나입니다. */
             static MemoryCell number( uint64 value ) { return MemoryCell{ string{}, value }; }
 
-            /** @brief 키 공간의 표시 이름입니다(GPU 자원 줄의 정체 글). */
-
             /** @brief 기호를 푼 콜스택 여러 줄을 한 줄로 접습니다(표 칸 · CSV 칸 하나). 빈 줄과 앞뒤 공백은 버린다. */
             static string foldStackText( string_view stackText )
             {

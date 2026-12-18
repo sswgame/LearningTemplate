@@ -55,7 +55,6 @@ namespace sw
         : _mutex{}
         , _listKind{}
         , _listSlowest{}
-        , _loadCount{ 0 }
         , _syncLoadTotal{}
         , _setSyncLoadPath{}
         , _bEnabled{ SW_TRUE }
@@ -73,12 +72,6 @@ namespace sw
     bool AssetLoadProfilerSubsystem::isEnabled() const
     {
         return _bEnabled.load( std::memory_order_relaxed ) != SW_FALSE;
-    }
-
-    void AssetLoadProfilerSubsystem::setEnabled( bool bEnabled )
-    {
-        gv_assetLoadProfile = bEnabled ? 1 : 0;
-        refreshEnabled();
     }
 
     void AssetLoadProfilerSubsystem::refreshEnabled()
@@ -169,7 +162,6 @@ namespace sw
             ++summary._count;
             summary._asyncCount += record._bAsync != SW_FALSE ? 1u : 0u;
             summary._failedCount += record._bSucceeded == SW_FALSE ? 1u : 0u;
-            ++_loadCount;
 
             // 가장 느린 것들 — 자리가 있거나 가장 빠른 것보다 느리면 넣고 다시 줄 세운다.
             const bool bFits = _listSlowest.size() < kSlowestCount || total > _listSlowest.back().computeTotalNanos();
@@ -212,12 +204,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         outListRecord = _listSlowest;
-    }
-
-    uint32 AssetLoadProfilerSubsystem::getLoadCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _loadCount;
     }
 
     void AssetLoadProfilerSubsystem::report( [[maybe_unused]] const utf8* pTitle ) const
@@ -265,7 +251,6 @@ namespace sw
             entry._summary._kind     = kind;
         }
         _listSlowest.clear();
-        _loadCount     = 0;
         _syncLoadTotal = SyncLoadTotal{};
         _setSyncLoadPath.clear();
     }
