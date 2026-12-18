@@ -366,6 +366,12 @@ namespace sw
         void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findIndex( const hashed_string& settingID ) const;
+        /**
+         * @brief 프리셋 @p preset 의 값마다 묶인 설정의 순번과 정규화한 값으로 @p func( memberIndex, normalized ) 를 부릅니다. @p func 가 false 를 돌려주면 그 값은 맞지 않은 것이다.
+         * @return 없는 설정 · 받지 않는 값이 없고 @p func 가 모두 true 면 true 입니다(없는 설정 · 받지 않는 값은 건너뛴다). 몸통은 이 서브시스템의 .cpp 에만 있다.
+         */
+        template <typename Func>
+        bool forEachPresetMember( const ScalabilityPresetDef& preset, Func&& func ) const;
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */

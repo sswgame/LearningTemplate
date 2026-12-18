@@ -426,15 +426,9 @@ namespace sw
             {
                 vector<UserSettingOption> listOption;
                 pSettings->collectChoices( binding._sourceField, listOption );
+                const UserSettingOption* const pOption = UserSettingOption::find( listOption, text );
                 if ( binding._target._kind != ReflectBuiltinClass::Number )
-                {
-                    for ( const UserSettingOption& option : listOption )
-                    {
-                        if ( option._value == text )
-                            return UIBindingValue::makeText( UIBindingManagerInternal::getOptionText( option ) );
-                    }
-                    return UIBindingValue::makeText( text );
-                }
+                    return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
                 // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
                 // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
                 const bool bTextOptionList = binding._optionList.isValid() &&
@@ -453,12 +447,8 @@ namespace sw
                         widget.notifyPropertyWritten( binding._optionList.getRootProperty() );
                     }
                 }
-                for ( uint32 index = 0; index < static_cast<uint32>( listOption.size() ); ++index )
-                {
-                    if ( listOption[index]._value == text )
-                        return UIBindingValue::makeNumber( index, true );
-                }
-                return UIBindingValue::makeNumber( static_cast<float64>( constant::invalid_index::kUint32 ), true );
+                const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - listOption.data() ) : constant::invalid_index::kUint32;
+                return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
             }
             case UserSettingKind::KeyBinding:
             case UserSettingKind::String:

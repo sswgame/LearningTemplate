@@ -543,6 +543,12 @@ namespace sw
 
 namespace sw
 {
+    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listOption, string_view value )
+    {
+        return VectorUtil::findIf( listOption, [value]( const UserSettingOption& option )
+        { return StringUtil::equals( option._value, value ); } );
+    }
+
     UserSettingsSchema::UserSettingsSchema()
         : _listCategory{}
         , _listSetting{}
@@ -756,15 +762,11 @@ namespace sw
                     outValue = string( value );
                     return UserSettingSetResult::Accepted;
                 }
-                for ( const UserSettingOption& option : def._listOption )
-                {
-                    if ( StringUtil::equals( value, option._value ) )
-                    {
-                        outValue = option._value;
-                        return UserSettingSetResult::Accepted;
-                    }
-                }
-                return UserSettingSetResult::Rejected;
+                const UserSettingOption* const pOption = UserSettingOption::find( def._listOption, value );
+                if ( pOption == nullptr )
+                    return UserSettingSetResult::Rejected;
+                outValue = pOption->_value;
+                return UserSettingSetResult::Accepted;
             }
             case UserSettingKind::KeyBinding:
             {
