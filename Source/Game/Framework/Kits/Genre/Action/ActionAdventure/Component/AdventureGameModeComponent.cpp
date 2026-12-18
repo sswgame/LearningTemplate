@@ -170,9 +170,7 @@ namespace sw
         const float32 radiusSquared = _useRadius * _useRadius;
         const auto    isNear        = [this, radiusSquared]( const AdventureSiteDef& site )
         {
-            const float32 dx = site._position._x - _playerPosition._x;
-            const float32 dz = site._position._y - _playerPosition._y;
-            return site.isSet() && dx * dx + dz * dz <= radiusSquared;
+            return site.isSet() && float2::getDistanceSquared( site._position, _playerPosition ) <= radiusSquared;
         };
         if ( isNear( region._beacon ) )
         {

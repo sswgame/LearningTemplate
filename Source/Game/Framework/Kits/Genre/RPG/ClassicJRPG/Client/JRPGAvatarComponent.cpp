@@ -195,11 +195,11 @@ namespace sw
 
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
     {
-        if ( director.getGamePhase() == JRPGGamePhase::Explore )
+        if ( director.getPhase() == JRPGGamePhase::Explore )
             submitExploreInput( director, input );
-        else if ( director.getGamePhase() == JRPGGamePhase::Battle )
+        else if ( director.getPhase() == JRPGGamePhase::Battle )
             submitBattleInput( director, input );
-        else if ( director.getGamePhase() == JRPGGamePhase::Timing && input.wasActionTriggered( _attackAction ) )
+        else if ( director.getPhase() == JRPGGamePhase::Timing && input.wasActionTriggered( _attackAction ) )
             (void)director.submitTiming(); // 타이밍 단계인 것은 위에서 보았다
     }
 
@@ -285,11 +285,11 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const JRPGParty& party = director.getParty();
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setGold( director.getGold() );
         _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() == party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
-        _hudViewModel->setRestShown( director.getGamePhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );

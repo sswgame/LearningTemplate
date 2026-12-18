@@ -75,7 +75,7 @@ namespace sw
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
         FUNCTION( Watch = "PartyArena.Phase", Tooltip = "PartyGamePhase name of the party game" )
-        PartyGamePhase getGamePhase() const { return _phase; }
+        PartyGamePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
         int32 getRound() const { return _series.getRoundNumber(); }
         int32 getWinner() const { return _winner; }

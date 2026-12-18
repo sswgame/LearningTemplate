@@ -126,12 +126,12 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     TrampolineInput input;
     input._moveX = 1.0f;
-    for ( int32 frame = 0; frame < kMaxPartyFrames && _pGameMode->getGamePhase() != PartyGamePhase::Finished; ++frame )
+    for ( int32 frame = 0; frame < kMaxPartyFrames && _pGameMode->getPhase() != PartyGamePhase::Finished; ++frame )
     {
         (void)_pGameMode->submitPlayerInput( input ); // 쉬는 시간에는 받지 않는다
         advance( 1 );
     }
-    SW_REQUIRE_TRUE( _pGameMode->getGamePhase() == PartyGamePhase::Finished );
+    SW_REQUIRE_TRUE( _pGameMode->getPhase() == PartyGamePhase::Finished );
     SW_EXPECT_TRUE( _pGameMode->getPlayerRingOutCount() > 0 );
     SW_EXPECT_TRUE( _pGameMode->getPlayerTotal() > 0 ); // 순위 점수는 꼴찌도 받는다
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );

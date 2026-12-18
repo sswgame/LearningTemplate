@@ -174,7 +174,7 @@ namespace sw
         if ( input.wasActionTriggered( _stationAction ) )
             (void)director.submitAddStation( _row );
         if ( input.wasActionTriggered( _openAction ) )
-            (void)( director.getGamePhase() == RestaurantPhase::Closed ? director.submitNextDay() : director.submitOpen() );
+            (void)( director.getPhase() == RestaurantPhase::Closed ? director.submitNextDay() : director.submitOpen() );
     }
 
     void RestaurantCounterComponent::updateHUD( const RestaurantGameModeComponent& director )
@@ -189,7 +189,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const RestaurantSimulation& simulation = director.getSimulation();
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
         _hudViewModel->setHouse( director.getReputation(), director.getBestCookLevel() );

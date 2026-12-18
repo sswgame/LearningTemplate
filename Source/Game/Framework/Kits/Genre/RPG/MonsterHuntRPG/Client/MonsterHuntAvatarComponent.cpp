@@ -136,7 +136,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         vector<const MonsterHuntClueDef*> listClue; // 카탈로그의 것이라 프레임을 넘겨 들지 않는다
-        if ( director.getGamePhase() == MonsterHuntPhase::Investigate )
+        if ( director.getPhase() == MonsterHuntPhase::Investigate )
             director.collectNearbyClues( listClue );
         updateHUD( director, listClue.empty() == false );
         _bodies.begin();
@@ -150,7 +150,7 @@ namespace sw
     {
         // 지금 단계에 맞지 않거나 쓸 수 없는 명령(쿨다운 · 스태미나 · 빈 물약)은 디렉터가 거절하고 판은 그대로다.
         (void)director.submitMove( input.getVector2D( _moveAction ) );
-        const bool bHaggle = director.getGamePhase() == MonsterHuntPhase::Haggle;
+        const bool bHaggle = director.getPhase() == MonsterHuntPhase::Haggle;
         if ( input.wasActionTriggered( _fastAction ) )
             (void)( bHaggle ? director.submitAccept() : director.submitAttack( false ) );
         if ( input.wasActionTriggered( _strongAction ) )
@@ -186,7 +186,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         using Internal = MonsterHuntAvatarComponentInternal;
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setReward( director.getReward() );
         _hudViewModel->setHunter( director.getPlayerHP(), Internal::toShown( director.getCombat().getStamina().getValue() ) );
         _hudViewModel->setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
@@ -203,7 +203,7 @@ namespace sw
             _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, Internal::kClueSize, _clueColor );
         }
         (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), Internal::kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
-        if ( director.getGamePhase() == MonsterHuntPhase::Hunt && director.isMatchEnded() == false )
+        if ( director.getPhase() == MonsterHuntPhase::Hunt && director.isMatchEnded() == false )
             (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), Internal::kMonsterScale, 0.0f, _monsterColor );
     }
 } // namespace sw

@@ -59,7 +59,7 @@ namespace sw
                 if ( isSpotFree( rider, preferred ) )
                     return result;
                 const float3  offset   = seat.getExitOffset();
-                const float32 distance = MathUtil::sqrt( offset._x * offset._x + offset._z * offset._z );
+                const float32 distance = offset.getHorizontal().getLength();
                 const float32 baseYaw  = MathUtil::atan2( offset._x, offset._z );
                 for ( int32 probeIndex = 1; probeIndex < kExitProbeCount; ++probeIndex )
                 {
@@ -93,11 +93,9 @@ namespace sw
             return MountResult::NoSocket;
         if ( seat.isFree() == false || findSeatOf( riderPawn ) != nullptr )
             return MountResult::SeatTaken;
-        const float3  riderPosition   = pRiderRoot->getWorldPosition();
-        const float3  vehiclePosition = pVehicleRoot->getWorldPosition();
-        const float32 deltaX          = riderPosition._x - vehiclePosition._x;
-        const float32 deltaZ          = riderPosition._z - vehiclePosition._z;
-        if ( MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ ) > seat.getEnterDistance() )
+        const float3 riderPosition   = pRiderRoot->getWorldPosition();
+        const float3 vehiclePosition = pVehicleRoot->getWorldPosition();
+        if ( float3::getHorizontalDistance( riderPosition, vehiclePosition ) > seat.getEnterDistance() )
             return MountResult::TooFar;
 
         // 운전석은 빙의를 넘긴다. 넘길 조종자와 받을 폰이 있어야 한다.
@@ -307,9 +305,7 @@ namespace sw
             if ( bSeatUnavailable )
                 continue;
             const float3  vehiclePosition = pVehicleRoot->getWorldPosition();
-            const float32 deltaX          = riderPosition._x - vehiclePosition._x;
-            const float32 deltaZ          = riderPosition._z - vehiclePosition._z;
-            const float32 distance        = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+            const float32 distance        = float3::getHorizontalDistance( riderPosition, vehiclePosition );
             if ( distance > pSeat->getEnterDistance() )
                 continue;
             // 운전석을 먼저 보고, 같은 종류끼리는 가까운 것을 먼저 본다.

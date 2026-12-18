@@ -18,7 +18,7 @@ namespace sw
             /** @brief 길이를 1로 자른 조종 방향을 반환합니다. */
             static float2 clampSteer( const float2& steer )
             {
-                const float32 length = MathUtil::sqrt( steer._x * steer._x + steer._y * steer._y );
+                const float32 length = steer.getLength();
                 if ( length <= 1.0f )
                     return steer;
                 return float2{ steer._x / length, steer._y / length };

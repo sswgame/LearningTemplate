@@ -88,7 +88,6 @@ namespace sw
         const JRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         const JRPGParty&   getParty() const { return _party; }
         const JRPGBattle&  getBattle() const { return _battle; }
-        JRPGGamePhase      getGamePhase() const { return _phase; }
         /** @brief 전투 중(명령 · 타이밍)이면 true 입니다. */
         bool isInBattle() const { return _phase == JRPGGamePhase::Battle || _phase == JRPGGamePhase::Timing; }
         /** @brief 판이 열렸고 자동 플레이가 아니라 플레이어의 명령을 받으면 true 입니다. */

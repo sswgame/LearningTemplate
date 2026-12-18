@@ -158,9 +158,9 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )
     {
-        if ( director.getGamePhase() == MonsterCollectorPhase::Explore )
+        if ( director.getPhase() == MonsterCollectorPhase::Explore )
             submitExploreInput( director, input );
-        else if ( director.getGamePhase() == MonsterCollectorPhase::Battle )
+        else if ( director.getPhase() == MonsterCollectorPhase::Battle )
             submitBattleInput( director, input );
     }
 
@@ -228,11 +228,11 @@ namespace sw
         // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
-        const bool bBattle = director.getGamePhase() == MonsterCollectorPhase::Battle;
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult(), director.isAwaitingSwitch() );
+        const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
         _hudViewModel->setLead( Internal::findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
-        _hudViewModel->setRestShown( director.getGamePhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        _hudViewModel->setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );
@@ -247,7 +247,7 @@ namespace sw
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, Internal::kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
-        if ( director.getGamePhase() != MonsterCollectorPhase::Battle )
+        if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
         (void)_bodies.show( manager, _bodyPrefab, player + Internal::kLeadOffset, Internal::kMonsterScale, 0.0f, _leadColor );
         (void)_bodies.show( manager, _bodyPrefab, player + Internal::kFoeOffset, Internal::kMonsterScale, 0.0f, _foeColor );

@@ -80,7 +80,6 @@ namespace sw
         const MonsterCollectorCatalog* findCatalog() const { return _pCatalog.get(); }
         const MonsterStorage&          getStorage() const { return _storage; }
         const MonsterBattle&           getBattle() const { return _battle; }
-        MonsterCollectorPhase          getGamePhase() const { return _phase; }
         FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
         MonsterCollectorPhase getPhase() const { return _phase; }
         /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */

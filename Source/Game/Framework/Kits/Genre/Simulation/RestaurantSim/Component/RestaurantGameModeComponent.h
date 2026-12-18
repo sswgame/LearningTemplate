@@ -80,7 +80,6 @@ namespace sw
         const Inventory&                   getPantry() const { return _pantry; }
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
-        RestaurantPhase                    getGamePhase() const { return _phase; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
         RestaurantPhase getPhase() const { return _phase; }
         /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */

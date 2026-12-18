@@ -105,7 +105,6 @@ namespace sw
         const MonsterHuntBestiary&      getBestiary() const { return _bestiary; }
         const MonsterHuntCombat&        getCombat() const { return _combat; }
         const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
-        MonsterHuntPhase                getGamePhase() const { return _phase; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
         /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
