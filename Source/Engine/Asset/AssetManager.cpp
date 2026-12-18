@@ -375,9 +375,8 @@ namespace sw
     void AssetManager::releaseAssetCache( AssetCacheBase* pCache )
     {
         (void)_registeredAssetCache.remove( pCache ); // 구독 하나가 등록 하나라 늘 있다(주소로만 찾는다 — 역참조하지 않는다)
-        _listReloadEntry.erase( std::remove_if( _listReloadEntry.begin(), _listReloadEntry.end(), [pCache]( const ReloadEntry& entry )
-        { return entry._pCache == pCache; } ),
-                                _listReloadEntry.end() );
+        VectorUtil::removeIf( _listReloadEntry, [pCache]( const ReloadEntry& entry )
+        { return entry._pCache == pCache; } );
     }
 
     vector<AssetCacheBase*> AssetManager::getAllAssetCache() const

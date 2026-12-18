@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -274,13 +275,9 @@ namespace sw
 
     uint32 AbilitySystemComponent::getActiveEffectCount() const
     {
-        uint32 activeCount = 0;
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
-        {
-            if ( pActiveEffect->_bPendingRemove == SW_FALSE )
-                ++activeCount;
-        }
-        return activeCount;
+        return static_cast<uint32>(
+            VectorUtil::countIf( _activeEffects, []( const unique_ptr<ActiveGameplayEffect>& pActiveEffect )
+        { return pActiveEffect->_bPendingRemove == SW_FALSE; } ) );
     }
 
     float32 AbilitySystemComponent::getActiveEffectRemainingTime( ActiveEffectHandle handle ) const

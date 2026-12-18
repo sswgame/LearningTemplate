@@ -2,6 +2,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildTarget.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -1308,7 +1309,7 @@ namespace sw
             string relative;
             return PathText::tryMakePathUnderRoot( contentRoot.str(), path.str(), relative ) && isScratchAssetID( relative );
         };
-        outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
+        VectorUtil::removeIf( outListFile, isScratch );
         return true;
     }
 } // namespace sw

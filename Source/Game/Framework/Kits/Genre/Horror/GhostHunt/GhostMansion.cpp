@@ -249,13 +249,7 @@ namespace sw
 
     int32 GhostMansion::countCaughtBoos() const
     {
-        int32 count = 0;
-        for ( const HidingGhostInstance& boo : _listBoo )
-        {
-            if ( boo._state == HidingGhostState::Caught )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&HidingGhostInstance::_state>( _listBoo, HidingGhostState::Caught );
     }
 
     bool GhostMansion::isSearched( const hashed_string& furnitureID ) const

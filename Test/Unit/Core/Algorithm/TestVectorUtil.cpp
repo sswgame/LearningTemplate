@@ -326,6 +326,8 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
     };
     SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 7 ), 2 );
     SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 9 ), 0 );
+    SW_EXPECT_EQUAL( sw::VectorUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._id == 1 && item._kind == 7; } ), 1 );
+    SW_EXPECT_EQUAL( sw::VectorUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind > 9; } ), 0 );
 
     const VectorUtilMemberTestItem* pDuplicate = sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_id>( listItem );
     SW_REQUIRE_NOT_NULL( pDuplicate );

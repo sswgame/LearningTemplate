@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
@@ -173,13 +174,8 @@ namespace sw
 
     int32 ActionCombatRoom::getAliveEnemyCount() const
     {
-        int32 count = 0;
-        for ( const Combatant& combatant : _listCombatant )
-        {
-            if ( combatant._bAlive == SW_TRUE )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countIf( _listCombatant, []( const Combatant& combatant )
+        { return combatant._bAlive == SW_TRUE; } );
     }
 
     ActionCombatRoomFrameResult ActionCombatRoom::update( GameSeconds frameTime, const ActionCombatRoomFrameInput& input )

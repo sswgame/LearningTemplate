@@ -194,9 +194,8 @@ namespace sw
     {
         (void)removeOwnedBy( ownerID );
         // 알림 안에서 구독을 놓는다 — 이 주인은 다시 알리지 않는다(사라지는 중이다).
-        _listOwnerSubscription.erase( std::remove_if( _listOwnerSubscription.begin(), _listOwnerSubscription.end(), [ownerID]( const OwnerSubscription& subscription )
-        { return subscription._ownerID == ownerID; } ),
-                                      _listOwnerSubscription.end() );
+        VectorUtil::removeIf( _listOwnerSubscription, [ownerID]( const OwnerSubscription& subscription )
+        { return subscription._ownerID == ownerID; } );
     }
 
     void CommandStack::push( Command cmd )

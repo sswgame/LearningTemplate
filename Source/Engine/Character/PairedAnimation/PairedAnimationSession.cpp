@@ -2,6 +2,7 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -98,13 +99,8 @@ namespace sw
 
     uint32 PairedAnimationSession::getPlayingRoleCount() const
     {
-        uint32 playingCount = 0;
-        for ( const RoleState& role : _listRole )
-        {
-            if ( role._stage == PairedAnimationRoleStage::Playing )
-                ++playingCount;
-        }
-        return playingCount;
+        return static_cast<uint32>( VectorUtil::countIf( _listRole, []( const RoleState& role )
+        { return role._stage == PairedAnimationRoleStage::Playing; } ) );
     }
 
     bool PairedAnimationSession::isRolePlaying( const hashed_string& roleName ) const

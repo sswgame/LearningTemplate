@@ -434,24 +434,12 @@ namespace sw
 
     int32 CreatureTown::countHabitats( const hashed_string& habitatID ) const
     {
-        int32 count = 0;
-        for ( const HabitatInstance& instance : _listHabitat )
-        {
-            if ( instance._habitatID == habitatID )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&HabitatInstance::_habitatID>( _listHabitat, habitatID );
     }
 
     int32 CreatureTown::countResidents( uint32 habitatInstanceID ) const
     {
-        int32 count = 0;
-        for ( const TownCreature& creature : _listCreature )
-        {
-            if ( creature._habitat == habitatInstanceID )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&TownCreature::_habitat>( _listCreature, habitatInstanceID );
     }
 
     int32 CreatureTown::countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const

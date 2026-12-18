@@ -1093,13 +1093,7 @@ namespace sw
 
     uint32 ResolvedAppearance::countTrace( const hashed_string& source ) const
     {
-        uint32 count = 0;
-        for ( const AppearanceTraceEntry& entry : _listTrace )
-        {
-            if ( entry._source == source )
-                ++count;
-        }
-        return count;
+        return static_cast<uint32>( VectorUtil::countBy<&AppearanceTraceEntry::_source>( _listTrace, source ) );
     }
 
     float32 ResolvedAppearance::snapDamage( float32 damage )

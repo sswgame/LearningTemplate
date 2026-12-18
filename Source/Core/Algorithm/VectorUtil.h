@@ -275,6 +275,18 @@ namespace sw
             return count;
         }
 
+        /** @brief `predicate` 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 키가 비트 필드라 멤버 포인터로 못 넘기거나 조건이 둘 이상이면 `countBy` 대신 씁니다. */
+        template <typename TVector, typename TPredicate>
+        [[nodiscard]] static int32 countIf( const TVector& list, TPredicate predicate )
+        {
+            int32 count = 0;
+            for ( const auto& element : list )
+            {
+                count += predicate( element ) ? 1 : 0;
+            }
+            return count;
+        }
+
         /** @brief 앞의 원소와 같은 첫 원소입니다. 겹침이 없으면 nullptr 입니다. 목록이 짧은 데이터 검사에 쓴다(제곱 시간). */
         template <typename TVector>
         [[nodiscard]] static const typename TVector::value_type* findDuplicate( const TVector& list )

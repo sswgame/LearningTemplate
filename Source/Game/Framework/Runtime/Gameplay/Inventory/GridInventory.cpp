@@ -242,13 +242,8 @@ namespace sw
 
     int32 GridInventory::countFreeCells() const
     {
-        int32 freeCount = 0;
-        for ( const uint32 occupant : _listCell )
-        {
-            if ( occupant == kNoInstance )
-                ++freeCount;
-        }
-        return freeCount;
+        return VectorUtil::countIf( _listCell, []( const uint32 occupant )
+        { return occupant == kNoInstance; } );
     }
 
     bool GridInventory::findShape( const hashed_string& itemID, GridItemShape& outShape ) const
