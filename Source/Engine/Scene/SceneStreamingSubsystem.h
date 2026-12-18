@@ -79,6 +79,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneObjectGroupTable.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -401,7 +402,7 @@ namespace sw
         vector<uint32>                        _listActive;           ///< 올라 있거나 올리는 중인 조각(`setSlotState` 가 맞춘다, 차례 없음)
         vector<uint32>                        _listHLODDirty;        ///< 대리를 다시 맞출 조각(올랐거나 내려갔다 · 대리가 아직 서지 않았다)
         vector<uint32>                        _listLayeredHLOD;      ///< 레이어가 있고 대리가 있는 조각 — 레이어를 껐다 켜면 대리가 다시 서므로 프레임마다 본다
-        unordered_map<uint64, uint32>         _mapObjectSlot;        ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
+        SceneObjectGroupTable<uint32>         _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
         vector<StreamingSource>               _listExternalSource;   ///< `setExternalSources`
         StreamingSource                       _cameraSource;         ///< `setCameraSource`. 반경은 월드 설정의 로딩 반경
         uint8                                 _bCameraSourceSet : 1; ///< 카메라 원점을 한 번이라도 받았다

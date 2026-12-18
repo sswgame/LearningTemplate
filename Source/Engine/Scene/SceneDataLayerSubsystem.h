@@ -35,6 +35,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneObjectGroupTable.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -155,7 +156,7 @@ namespace sw
     private:
         /** @brief 바라는 상태와 다른 묶음을 내리고 짓습니다. 큰 집합을 먼저 내리고 작은 집합을 먼저 짓습니다. */
         void applyGroups();
-        /** @brief 묶음 오브젝트 표(`_mapObjectGroup`)를 묶음의 id 목록으로 다시 만듭니다. */
+        /** @brief 묶음 오브젝트 표(`_objectGroups`)를 묶음의 id 목록으로 다시 만듭니다. */
         void rebuildObjectGroupMap();
         /** @brief 켜진 레이어 집합을 바꾼 뒤 부릅니다. 번호(`getActiveSerial`)를 올리고 에셋 태그 `layer` 축으로 넣습니다. 에셋의 `<_when _if="layer.Winter">` 가 읽고, 그 태그에 기댄 에셋은 다음 프레임에 다시 읽힌다. */
         void publishActiveLayers();
@@ -165,9 +166,9 @@ namespace sw
         SceneSettings                 _settings;
         vector<Group>                 _listGroup;
         unordered_set<string>         _uniqueActiveLayer;
-        unordered_map<uint64, uint32> _mapObjectGroup; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
-        Subscription                  _layerTags;      ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
-        uint64                        _activeSerial;   ///< `getActiveSerial`
-        uint8                         _bDirty : 1;     ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
+        SceneObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
+        Subscription                  _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
+        uint64                        _activeSerial; ///< `getActiveSerial`
+        uint8                         _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
     };
 } // namespace sw

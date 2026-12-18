@@ -42,6 +42,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneObjectGroupTable.h"
 #include "Engine/Scene/SceneSubLevelCapture.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -203,7 +204,7 @@ namespace sw
         void includeAnchorObject( SubLevel& subLevel );
         /** @brief 하위 레벨의 오브젝트를 내리고 표에서 뺍니다. */
         void unloadSubLevel( SubLevel& subLevel );
-        /** @brief 오브젝트 표(`_mapObjectSubLevel`)를 하위 레벨의 id 목록으로 다시 만듭니다. */
+        /** @brief 오브젝트 표(`_objectSubLevels`)를 하위 레벨의 id 목록으로 다시 만듭니다. */
         void rebuildObjectMap();
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 앵커 오브젝트 id 입니다. 하위 레벨에 들지 않았으면 nullopt 입니다. */
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
@@ -213,6 +214,6 @@ namespace sw
         GameObjectManager*            _pManager;  ///< 이 서비스의 매니저(빌림)
         TaskStageHandle               _readStage; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
         vector<unique_ptr<SubLevel>>  _listSubLevel;
-        unordered_map<uint64, uint64> _mapObjectSubLevel; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
+        SceneObjectGroupTable<uint64> _objectSubLevels; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
     };
 } // namespace sw

@@ -62,7 +62,7 @@ namespace sw
         , _listActive{}
         , _listHLODDirty{}
         , _listLayeredHLOD{}
-        , _mapObjectSlot{}
+        , _objectSlots{}
         , _listExternalSource{}
         , _cameraSource{}
         , _bCameraSourceSet{ SW_FALSE }
@@ -204,7 +204,7 @@ namespace sw
         _listActive.clear();
         _listHLODDirty.clear();
         _listLayeredHLOD.clear();
-        _mapObjectSlot.clear();
+        _objectSlots.clear();
         _listRestoredSlot.clear(); // 번호가 가리키던 조각이 사라졌다
     }
 
@@ -365,29 +365,19 @@ namespace sw
 
     bool SceneStreamingSubsystem::isListedObject( const uint64 objectID ) const
     {
-        return _mapObjectSlot.find( objectID ) != _mapObjectSlot.end();
+        return _objectSlots.contains( objectID );
     }
 
     void SceneStreamingSubsystem::releaseObject( const uint64 objectID )
     {
-        const auto slotIt = _mapObjectSlot.find( objectID );
-        if ( slotIt == _mapObjectSlot.end() )
-            return;
-        (void)VectorUtil::removeValue( getSlot( slotIt->second )._listObjectID, objectID );
-        _mapObjectSlot.erase( slotIt );
+        const optional<uint32> slotIndex = _objectSlots.take( objectID );
+        if ( slotIndex.has_value() )
+            (void)VectorUtil::removeValue( getSlot( *slotIndex )._listObjectID, objectID );
     }
 
     bool SceneStreamingSubsystem::isCellObject( const uint64 objectID ) const
     {
-        if ( _pScene == nullptr || _mapObjectSlot.empty() )
-            return false;
-        // 셀 씬 오브젝트에 붙은 자식(중첩 프리팹 부품)은 셀이 다시 지을 때 함께 선다 — 조상이 셀에 들었으면 셀 몫이다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
-        for ( const GameObject* pObject = _pScene->getObjectManager()->findGameObjectByID( objectID ); pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
-        {
-            if ( _mapObjectSlot.find( pObject->getObjectID() ) != _mapObjectSlot.end() )
-                return true;
-        }
-        return false;
+        return _pScene != nullptr && _objectSlots.findInChain( _pScene->getObjectManager()->findGameObjectByID( objectID ) ) != nullptr;
     }
 
     bool SceneStreamingSubsystem::isCellStreamingCompleted( const StreamingCellCoord& cell ) const
@@ -777,12 +767,12 @@ namespace sw
             StreamingCellCoord cell{};
             if ( computeObjectCell( *pObject, cell ) == false )
                 return; // 자리가 없다 — 쿠커도 기본 묶음에 둔다
-            const uint64 objectID = pObject->getObjectID();
-            const auto   ownerIt  = _mapObjectSlot.find( objectID );
-            if ( ownerIt != _mapObjectSlot.end() )
+            const uint64        objectID   = pObject->getObjectID();
+            const uint32* const pOwnerSlot = _objectSlots.find( objectID );
+            if ( pOwnerSlot != nullptr )
             {
-                if ( getSlot( ownerIt->second )._cell != cell )
-                    listMove.push_back( MoveCandidate{ objectID, ownerIt->second, cell } );
+                if ( getSlot( *pOwnerSlot )._cell != cell )
+                    listMove.push_back( MoveCandidate{ objectID, *pOwnerSlot, cell } );
                 return;
             }
             // 셀에 들지 않은 루트 — 늘 올라 있는 것 · 레이어 묶음 · 네트워크로 복제하는 스폰(생성 번호, `NetObjectTableSubsystem::registerSpawned`)은 그대로,
@@ -863,7 +853,7 @@ namespace sw
             for ( const uint64 objectID : listGroup )
             {
                 to._listObjectID.push_back( objectID );
-                _mapObjectSlot[objectID] = toIndex;
+                _objectSlots.set( objectID, toIndex );
             }
             return;
         }
@@ -876,7 +866,7 @@ namespace sw
         _pScene->captureNodesForUnload( listGroup, listNode );
         for ( const uint64 objectID : listGroup )
         {
-            _mapObjectSlot.erase( objectID );
+            _objectSlots.erase( objectID );
         }
         _pScene->unloadCell( listGroup );
         // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 씬 오브젝트는 조각이 다 지어져도 서지 않는다.
@@ -1002,7 +992,7 @@ namespace sw
         }
         for ( const uint64 objectID : slot._listObjectID )
         {
-            _mapObjectSlot[objectID] = slotIndex;
+            _objectSlots.set( objectID, slotIndex );
         }
         setSlotState( slot, CellState::Loaded );
         slot._changeSerial = ++_changeSerial;
@@ -1045,7 +1035,7 @@ namespace sw
                 }
                 for ( const uint64 objectID : slot._listObjectID )
                 {
-                    _mapObjectSlot.erase( objectID );
+                    _objectSlots.erase( objectID );
                 }
                 _pScene->unloadCell( slot._listObjectID );
                 slot._listObjectID.clear();

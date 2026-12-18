@@ -257,6 +257,11 @@ namespace sw
         /** @brief 앵커 파일 id 에서 멤버의 id 범위를 만듭니다(0 이 아니고, 같은 앵커면 늘 같다). */
         [[nodiscard]] SW_API static uint64 computeInstanceIDScope( uint64 anchorFileID );
         /**
+         * @brief 안쪽 문서의 노드 @p inoutMember 를 앵커 아래 멤버로 옮깁니다. 파일 id · 글 상태 범위 · 앵커 id 를 앵커 범위(`computeInstanceIDScope`)로 XOR 하고 이름 앞에 `앵커이름/` 을 붙인다.
+         * @details 씬 인스턴스 펼치기(`expandSceneInstances`)와 하위 레벨(`SceneSubLevelSubsystem::makeMemberNodes`)이 같은 규칙을 쓴다. 쿠킹 상태 범위는 쿠킹본을 받는 하위 레벨만 옮긴다.
+         */
+        SW_API static void rebaseMember( SceneObjectNode& inoutMember, uint64 anchorFileID, string_view anchorName );
+        /**
          * @brief 멤버 경로(`_instancePartPath`)를 맨 위 앵커의 파일 id 와 그 안의 경로로 가릅니다.
          * @return 앵커와 경로로 갈리지 않으면 false 입니다.
          */

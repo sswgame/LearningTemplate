@@ -428,6 +428,18 @@ namespace sw
         return mixed != 0 ? mixed : 1;
     }
 
+    void SceneDocument::rebaseMember( SceneObjectNode& inoutMember, const uint64 anchorFileID, string_view anchorName )
+    {
+        // 내부 문서의 평평한 id · 범위에 이 앵커의 범위를 XOR 한다 — 글 상태의 내부 id 가 그대로 이 문서의 평평한 id 로 옮겨 간다.
+        const uint64 scope                = computeInstanceIDScope( anchorFileID );
+        inoutMember._instanceAnchorFileID = inoutMember._instanceAnchorFileID == 0 ? anchorFileID : ( inoutMember._instanceAnchorFileID ^ scope );
+        inoutMember._fileID ^= scope;
+        inoutMember._idScope ^= scope;
+        StringBuilder<constant::buffer::kMax256> memberName;
+        memberName.appendFormat( "%#%#%#", anchorName, SceneDocumentInternal::kInstanceNameSeparator, inoutMember._name );
+        inoutMember._name = string( memberName.view() );
+    }
+
     bool SceneDocument::splitInstancePartPath( string_view partPath, uint64& outAnchorFileID, string_view& outRelativePath )
     {
         const size_t separator = partPath.find( '/' );
@@ -503,18 +515,11 @@ namespace sw
                 _sceneSettings._listDataLayer.back()._bInherited = true;
             }
 
-            const uint64  scope = computeInstanceIDScope( anchor._fileID );
             vector<uint8> listPartUsed( listPart.size(), SW_FALSE );
             for ( SceneObjectNode& member : inner._listSceneObjectNode )
             {
-                // 내부 문서의 평평한 id · 범위에 이 앵커의 범위를 XOR 한다 — 글 상태의 내부 id 가 그대로 이 문서의 평평한 id 로 옮겨 간다.
-                const string partPath        = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
-                member._instanceAnchorFileID = member._instanceAnchorFileID == 0 ? anchor._fileID : ( member._instanceAnchorFileID ^ scope );
-                member._fileID ^= scope;
-                member._idScope ^= scope;
-                StringBuilder<constant::buffer::kMax256> memberName;
-                memberName.appendFormat( "%#%#%#", anchor._name, SceneDocumentInternal::kInstanceNameSeparator, member._name );
-                member._name             = string( memberName.view() );
+                const string partPath = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
+                rebaseMember( member, anchor._fileID, anchor._name );
                 member._instancePartPath = PrefabPartOverride::joinPath( sw::to_string( anchor._fileID ), partPath );
                 member._instanceTopOverrideXML.clear();
                 for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
