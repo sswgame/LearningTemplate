@@ -363,7 +363,7 @@ namespace sw
         uint8                          _bInitialized     : 1; /**< initialize 가 끝났는지입니다. */
         uint8                          _bOutputSuspended : 1; /**< 앱 멈춤으로 출력을 닫아 두었는지입니다(`suspendOutput`). */
 
-        SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional, GameVisible );
     };
 } // namespace sw
 

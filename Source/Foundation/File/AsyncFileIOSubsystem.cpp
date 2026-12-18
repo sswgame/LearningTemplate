@@ -868,10 +868,4 @@ namespace sw
     {
         shutdown();
     }
-
-    span<const utf8* const> AsyncFileIOSubsystem::getSubsystemDependencies() const
-    {
-        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName };
-        return kArrDependency;
-    }
 } // namespace sw

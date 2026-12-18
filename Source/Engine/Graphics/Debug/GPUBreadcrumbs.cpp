@@ -227,5 +227,6 @@ namespace sw
 namespace sw
 {
     // 디바이스 소실 보고의 패스 이름 표 — 백엔드를 바꿔도 같은 실행의 것이다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( GPUBreadcrumbLogSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( GPUBreadcrumbLogSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( GPUBreadcrumbLogSubsystem );
+    SW_ENGINE_SUBSYSTEM( GPUBreadcrumbLogSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

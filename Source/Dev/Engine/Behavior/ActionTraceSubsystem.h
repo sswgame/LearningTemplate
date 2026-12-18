@@ -83,6 +83,6 @@ namespace sw
         uint64 _count    SW_GUARDED_BY( _mutex );
         EngineView       _engineView;
 
-        SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };
 } // namespace sw

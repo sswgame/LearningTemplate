@@ -363,6 +363,6 @@ namespace sw
     private:
         unique_ptr<State> _pState;
 
-        SW_SUBSYSTEM_SLOT( AssetPaths, Required );
+        SW_SUBSYSTEM_SLOT( AssetPaths, Required, GameVisible );
     };
 } // namespace sw

@@ -208,7 +208,7 @@ class PureInterfaceExportTest(unittest.TestCase):
     def test_interface_with_definitions_keeps_macro(self) -> None:
         for marker, replacement in (("struct SW_API", "struct"),
                                     ("virtual int32 getConnectionCount() const = 0;", "virtual int32 getConnectionCount() const = 0;\n        REFLECT_BODY();"),
-                                    ("virtual int32 getConnectionCount() const = 0;", "virtual int32 getConnectionCount() const = 0;\n        SW_SUBSYSTEM_SLOT( IServerService, Optional );"),
+                                    ("virtual int32 getConnectionCount() const = 0;", "virtual int32 getConnectionCount() const = 0;\n        SW_SUBSYSTEM_SLOT( IServerService, Optional, GameVisible );"),
                                     ("virtual ~IServerService() = default;", "virtual ~IServerService();"),
                                     ("virtual int32 getConnectionCount() const = 0;", "static IServerService* findDefault();"),
                                     ("virtual int32 getConnectionCount() const = 0;", "static int32 s_count;"),

@@ -39,5 +39,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIGlobalCommandRegistrySubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIGlobalCommandRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( UIGlobalCommandRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

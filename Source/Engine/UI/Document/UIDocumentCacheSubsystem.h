@@ -72,6 +72,6 @@ namespace sw
         Subscription     _documentRegistration;   ///< 문서 캐시의 레지스트리 등록 구독(기동이 받고 종료가 놓는다 — 캐시보다 먼저 풀린다, 나중에 선언)
         Subscription     _styleSheetRegistration; ///< 스타일 시트 캐시의 레지스트리 등록 구독
 
-        SW_SUBSYSTEM_SLOT( UIDocumentCacheSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIDocumentCacheSubsystem, Required, HostOnly );
     };
 } // namespace sw

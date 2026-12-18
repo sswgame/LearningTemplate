@@ -87,6 +87,6 @@ namespace sw
         /** @brief 쥔 자리의 소리 @p playingID 를 @p fadeSeconds 동안 줄여 멈추고 자리를 놓습니다. */
         virtual void releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) = 0;
 
-        SW_SUBSYSTEM_SLOT( ISoundPlayer, Optional );
+        SW_SUBSYSTEM_SLOT( ISoundPlayer, Optional, GameVisible );
     };
 } // namespace sw

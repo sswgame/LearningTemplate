@@ -82,7 +82,7 @@ namespace sw
         AssetRemapInternal::State _state;
         AssetReadRemapHook        _readRemapHook;
 
-        SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required, HostOnly );
     };
 
     namespace
@@ -227,7 +227,8 @@ namespace sw
 namespace sw
 {
     // 경로 교체 표 — 팩 설정(`PackEngineSettingsSubsystem`)이 채우고 파일 읽기(`AssetIO`)가 교체 함수 칸으로 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRemapTableSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( AssetRemapTableSubsystem );
+    SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         AssetRemapTableSubsystem& table = scope.emplaceSubsystem<AssetRemapTableSubsystem>();
@@ -235,5 +236,5 @@ namespace sw
     } );
 
     // 위 공장이 건 교체 함수의 칸이다. 콘텐츠 층의 에셋 입구가 이 층을 include 하지 않고 찾는다(`AssetReadRemapHook.h`).
-    SW_ENGINE_SUBSYSTEM_SLOT( AssetReadRemapHook, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( AssetReadRemapHook );
 } // namespace sw

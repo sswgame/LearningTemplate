@@ -450,7 +450,8 @@ namespace sw
 {
     // 외부 프로파일러 출력(`ProfilerBackend`)은 프레임 프로파일러 바로 앞에, 엔진 범위가 모두 사라진 뒤에 내린다 — 할당 관찰을 떼고 출력을 비운다.
     // 켜는 쪽은 개발 도구다(실행 인자 `-gv_tracy` 는 `ProfilerLaunchSubsystem`, 에디터의 "Tracy 열기" 는 `TracyProfilerBackend::start`). 출력 객체(Tracy)는 프로세스 수명이라 남은 구간을 닫을 수 있다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( FrameProfilerSubsystem, GameVisible, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( FrameProfilerSubsystem );
+    SW_ENGINE_SUBSYSTEM( FrameProfilerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();

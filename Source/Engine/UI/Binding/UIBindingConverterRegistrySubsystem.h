@@ -65,6 +65,6 @@ namespace sw
     private:
         RegistrationList<UIBindingConverter> _registry; ///< 엔진 기본은 구독 없는 값, 게임 · 키트 것은 구독 있는 값(`addOverride` — 풀리면 덮었던 기본으로 돌아간다)
 
-        SW_SUBSYSTEM_SLOT( UIBindingConverterRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIBindingConverterRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw

@@ -642,7 +642,8 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetManager, GameVisible, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
+    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>();
@@ -664,5 +665,5 @@ namespace sw
 
     // 위 공장이 건 팩 매니저의 서브시스템 칸(아래 층 · 아무 스레드의 에셋 입구가 읽는다). 비어 있을 수 있다 — 엔진 없이 도는 도구 · 쿠커 · 테스트는 팩이 없고
     // 빌드 기본 정책을 읽는다(언리얼 `FPakPlatformFile` 이 플랫폼 파일 계층에 걸리는 자리).
-    SW_ENGINE_SUBSYSTEM_SLOT( PackManager, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( PackManager );
 } // namespace sw

@@ -91,7 +91,8 @@ namespace sw
 
     span<const utf8* const> SceneRHISubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
+        // RHI 는 공장이 받아 의존이 적힌다. 엔진 기본 에셋은 받지 않고 초기화에서 읽는다(자리 텍스처 경로 — `ensureStandInTextures`) — 만드는 순서가 아니라 초기화 순서가 필요하다.
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -103,7 +104,7 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Process, Startup, ( RHISubsystem, EngineDefaultAssetsSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;

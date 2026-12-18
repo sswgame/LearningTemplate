@@ -687,6 +687,7 @@ namespace sw
         return createdCount;
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( CrashReportSubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( CrashReportSubsystem ) );
-    SW_ENGINE_SUBSYSTEM( CrashReportStartupSubsystem, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( CrashReportStartupSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( CrashReportSubsystem );
+    SW_ENGINE_SUBSYSTEM( CrashReportSubsystem, Shared, engine::kDefaultSubsystemFactory );
+    SW_ENGINE_SUBSYSTEM( CrashReportStartupSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -82,5 +82,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( DebugOverlaySubsystem, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( DebugOverlaySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( DebugOverlaySubsystem );
+    SW_ENGINE_SUBSYSTEM( DebugOverlaySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

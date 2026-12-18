@@ -46,11 +46,11 @@ namespace sw
     };
 
     /**
-     * @brief 서브시스템이 든 상태의 수명입니다. 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` …)이 꼭 고른다 — 기본값이 없다.
+     * @brief 서브시스템이 든 상태의 수명입니다. 형식이 정하고 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` …)이 형식에서 읽는다(`kSubsystemLifetimeConsistent`).
      * @details 예전에는 엔진 서브시스템이 모두 프로세스 수명이라 떠 있는 자막 · 알림 · 재생 중인 소리 · 열린 화면이 게임을 다시 시작해도 남았고, 샐 때마다 하나씩 자동화 되돌리기로 등록했다.
      *          언리얼이 `UEngineSubsystem` 과 `UGameInstanceSubsystem` 을 형식으로 가르는 자리다. 여기서는 객체를 다시 만들지 않고 상태만 비운다 —
      *          서브시스템을 빌려 든 쪽(칸 · 다른 서브시스템)이 많고, 장치 · 구독처럼 게임을 넘어 남을 것과 한 객체에 있다.
-     *          `GameInstance` 는 `Subsystem` 의 두 함수를 재정의하고 키 선언(`kSimulationState`)을 두어야 하며, `Process` 는 어느 것도 두면 안 된다(`kSubsystemLifetimeMatches` — 컴파일 오류).
+     *          `GameInstance` 는 `Subsystem` 의 두 함수를 재정의하고 키 선언(`kSimulationState`)을 두어야 하며, `Process` 는 어느 것도 두면 안 된다(`kSubsystemLifetimeConsistent` — 등록 줄에서 컴파일 오류).
      */
     enum class SubsystemLifetime : uint8
     {
@@ -344,4 +344,13 @@ namespace sw
         lifetime == SubsystemLifetime::GameInstance
             ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
             : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && SubsystemSimulationState::isDeclaredBy<T>() == false );
+
+    /**
+     * @brief 형식 @p T 의 수명 선언이 앞뒤가 맞으면 true 입니다. 등록 줄은 수명을 적지 않고 형식에서 읽는다 — 키 선언(`kSimulationState`)이 있으면 `GameInstance`, 없으면 `Process` 다.
+     * @details 등록 줄이 수명을 따로 적으면 형식과 같은 사실을 두 번 적게 된다(언리얼도 `UGameInstanceSubsystem` 처럼 형식이 수명을 정한다).
+     */
+    template <typename T>
+    inline constexpr bool kSubsystemLifetimeConsistent =
+                              kSubsystemLifetimeMatches < T,
+                          kSubsystemSimulationStateDeclared<T> ? SubsystemLifetime::GameInstance : SubsystemLifetime::Process > ;
 } // namespace sw

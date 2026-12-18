@@ -482,5 +482,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ShaderCacheSubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( ShaderCacheSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( ShaderCacheSubsystem );
+    SW_ENGINE_SUBSYSTEM( ShaderCacheSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

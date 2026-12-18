@@ -725,5 +725,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepObserver, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepObserver );
 } // namespace sw

@@ -207,5 +207,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( UITooltipSubsystem, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UITooltipSubsystem ) );
+    SW_ENGINE_SUBSYSTEM( UITooltipSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

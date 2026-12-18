@@ -1331,5 +1331,6 @@ namespace sw
 namespace sw
 {
     // 씬 매니저가 서브시스템이다 — 씬이 바뀌면 되돌리기 기록을 비우는 구독도 그것이 건다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( SceneSubsystem, GameVisible, GameInstance, Startup, (), SW_ENGINE_DEFAULT_FACTORY( SceneSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( SceneSubsystem );
+    SW_ENGINE_SUBSYSTEM( SceneSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

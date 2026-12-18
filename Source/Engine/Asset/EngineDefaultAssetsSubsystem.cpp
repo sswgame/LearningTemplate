@@ -112,7 +112,7 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( EngineDefaultAssetsSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( EngineDefaultAssetsSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         const EngineDefaultAssetsSubsystem& defaultAssets = scope.emplaceSubsystem<EngineDefaultAssetsSubsystem>();
@@ -120,5 +120,5 @@ namespace sw
     } );
 
     // 위 공장이 건 엔진 기본 에셋 경로 표의 서브시스템 칸(읽기 전용). 게임 프레임워크도 엔진 데이터(포토 모드 입력 맵 등)의 경로를 여기서 읽는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( EngineDefaultAssets, GameVisible );
+    SW_ENGINE_SUBSYSTEM_SLOT( EngineDefaultAssets );
 } // namespace sw

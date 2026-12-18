@@ -187,6 +187,6 @@ namespace sw
         Subscription                   _sheetReloadedSubscription;
         Subscription                   _assetCacheRegistration; ///< 에셋 캐시 레지스트리 등록 구독(캐시보다 먼저 풀린다, 나중에 선언)
 
-        SW_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem, Required, HostOnly );
     };
 } // namespace sw

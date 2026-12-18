@@ -48,12 +48,6 @@ namespace sw
         _renderThread->stop(); // 붙인 렌더 쪽 객체 셋을 함께 놓는다
     }
 
-    span<const utf8* const> RenderThreadSubsystem::getSubsystemDependencies() const
-    {
-        static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName };
-        return kArrDependency;
-    }
-
     SubsystemHostMask RenderThreadSubsystem::getSubsystemHost() const
     {
         return EngineSubsystemHost::kClient;
@@ -62,7 +56,7 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( RenderThreadSubsystem, Process, Startup, ( RHISubsystem, FrameRendererSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( RenderThreadSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;

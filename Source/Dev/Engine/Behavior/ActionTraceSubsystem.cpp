@@ -149,7 +149,8 @@ namespace sw
 namespace sw
 {
     // 추적은 개발 도구가 들고, 엔진 창구 칸(`IActionCallObserver` — 정의는 ActionRegistry.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ActionTraceSubsystem, HostOnly, GameInstance, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( ActionTraceSubsystem );
+    SW_ENGINE_SUBSYSTEM( ActionTraceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         ActionTraceSubsystem& trace    = scope.emplaceSubsystem<ActionTraceSubsystem>();

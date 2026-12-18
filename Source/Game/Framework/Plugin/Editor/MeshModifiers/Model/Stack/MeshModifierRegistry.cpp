@@ -53,7 +53,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_MODULE_SUBSYSTEM( Engine, Process, MeshModifierRegistrySubsystem, MeshModifierRegistrySubsystem );
+    SW_MODULE_SUBSYSTEM( Engine, MeshModifierRegistrySubsystem, MeshModifierRegistrySubsystem );
 } // namespace sw::editor
 
 namespace sw::editor

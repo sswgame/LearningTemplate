@@ -216,13 +216,6 @@ namespace sw
         return EngineSubsystemHost::kClient;
     }
 
-    span<const utf8* const> RHIBackendSwitchSubsystem::getSubsystemDependencies() const
-    {
-        // RHI · 렌더 스레드 서브시스템을 참조로 든다 — 먼저 서고 나중에 진다.
-        static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName };
-        return kArrDependency;
-    }
-
     RHI* RHIBackendSwitchSubsystem::findRHI() const
     {
         return _rhiSubsystem.findRHI();
@@ -346,7 +339,7 @@ namespace sw
     }
 
     // 렌더러가 있는 클라이언트만 — 창 · RHI 를 두지 않는 기동(헤드리스 작업 · 단위 테스트)은 교체할 장치가 없다.
-    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Process, Startup, ( RHISubsystem, RenderThreadSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;

@@ -158,6 +158,6 @@ namespace sw
         Subscription             _beforeLayoutSubscription; ///< 레이아웃 앞 칸(`UISubsystem::onUpdateBeforeLayout`) 구독
         Subscription             _afterPaintSubscription;   ///< 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
 
-        SW_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem, Required, GameVisible );
     };
 } // namespace sw

@@ -318,5 +318,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIWidgetSkinSubsystem, HostOnly, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIWidgetSkinSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem );
+    SW_ENGINE_SUBSYSTEM( UIWidgetSkinSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

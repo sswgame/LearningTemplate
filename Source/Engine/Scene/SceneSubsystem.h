@@ -459,7 +459,7 @@ namespace sw
         uint32                        _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)
         SubscriptionList<>            _activeUpdateHolds;          ///< `holdActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
-        SW_SUBSYSTEM_SLOT( SceneSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };
 } // namespace sw
 

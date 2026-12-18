@@ -520,6 +520,6 @@ namespace sw
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _screenCloseSubscriptions; ///< 소유한 쪽이 닫을 화면의 구독입니다(`ownScreen`).
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _layerHideSubscriptions;   ///< 레이어 숨김 요청의 구독입니다(`addLayerHideRequest`).
 
-        SW_SUBSYSTEM_SLOT( UISubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UISubsystem, Required, GameVisible );
     };
 } // namespace sw

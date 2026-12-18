@@ -254,6 +254,6 @@ namespace sw
         unique_ptr<LoadThread>                                           _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
         uint8                                                            _bLiveDebugCodegen;                 ///< `isLiveDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
 
-        SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required, GameVisible );
     };
 } // namespace sw

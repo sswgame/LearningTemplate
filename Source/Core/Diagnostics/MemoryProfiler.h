@@ -480,6 +480,6 @@ namespace sw
         mutable mutex                                                    _stackMapMutex;
         unordered_map<uint64, CallStackAllocInfo> _mapCallStackAllocInfo SW_GUARDED_BY( _stackMapMutex );
 
-        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional );
+        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, HostOnly );
     };
 } // namespace sw

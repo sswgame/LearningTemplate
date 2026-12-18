@@ -48,6 +48,6 @@ namespace sw
         uint32       _recordTickLimit;
         uint8        _bExitAfterPlay : 1;
 
-        SW_SUBSYSTEM_SLOT( ReplayLaunchSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ReplayLaunchSubsystem, Required, GameVisible );
     };
 } // namespace sw

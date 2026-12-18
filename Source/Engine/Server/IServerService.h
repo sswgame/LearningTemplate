@@ -3,7 +3,7 @@
  * @brief 전용 서버 루프가 돌리는 서버 서비스의 창구(`IServerService`)와 그 문맥입니다. 모듈 서브시스템(호스트 `EngineSubsystemHost::kServer`)이 공개하고 서버가 범위에서 찾습니다.
  * @details - 서버 서비스는 게임 틱과 따로 서버 프로세스와 함께 사는 일입니다(온라인 서비스 호스트, 서버 등록). 언리얼 `UEngineSubsystem`(모듈이 올라오면 엔진이 만든다)에
  *            `FTickableGameObject`(루프가 부르는 갱신)를 더한 자리입니다.
- *          - 서비스는 모듈 서브시스템이 멤버로 들고 이 형식으로 공개합니다(`SW_MODULE_SUBSYSTEM( Engine, Process, X, IServerService )`). 서버는 `engine::findSubsystem<IServerService>()` 로 찾는다.
+ *          - 서비스는 모듈 서브시스템이 멤버로 들고 이 형식으로 공개합니다(`SW_MODULE_SUBSYSTEM( Engine, X, IServerService )`). 서버는 `engine::findSubsystem<IServerService>()` 로 찾는다.
  *            범위 조회는 형식 하나에 객체 하나라 서비스는 서버에 하나다. 둘째가 필요하면 첫째가 그것을 들고 묶는다.
  *          - 수명: 모듈 서브시스템은 모듈을 올릴 때(엔진 기동) 서지만, 서비스는 서버가 설정 · 관측 · 게임을 세운 뒤 `startService` 로 시작하고 게임보다 먼저 `stopService` 로 멈춥니다.
  *            모듈을 내리면(리로드 · 종료) 그 모듈의 자식 범위가 걷히며 서브시스템의 `stopSubsystem` 이 서비스를 멈춥니다.

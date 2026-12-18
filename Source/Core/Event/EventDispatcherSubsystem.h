@@ -264,6 +264,6 @@ namespace sw
         uint8               _bDispatching : 1; ///< `processEvents` 가 이벤트를 나눠 주는 중이다. 버스 스레드만 만진다(재진입 막기)
 
     private:
-        SW_SUBSYSTEM_SLOT( EventDispatcherSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( EventDispatcherSubsystem, Required, GameVisible );
     };
 } // namespace sw

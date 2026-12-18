@@ -27,7 +27,7 @@ namespace sw
      * @class RHIBackendSwitchSubsystem
      * @brief `gv_rhiBackend` 변경을 받아 백엔드 교체를 RHI 에 예약하고, 시나리오 · 개발 명령의 교체 · 장치 제거 창구를 듭니다.
      * @details 요청은 메뉴 · 콘솔(`gv_rhiBackend`)과 시나리오 단계 `SwapBackend` 가 같은 길로 합니다. 단계와 감시 값은 `engine::findSubsystem<RHIBackendSwitchSubsystem>()` 로 찾습니다.
-     *          RHI 단계에 의존을 선언하지 않는다 — 기대면 백엔드 교체(`shutdownDependents`)가 이것도 내렸다 세운다. RHI · 렌더 스레드는 쓸 때 찾는다(`EngineRenderer` 와 같은 까닭).
+     *          RHI · 렌더 스레드 단계를 참조로 들어(공장이 받는다) 그 둘에 기대므로 백엔드 교체(`shutdownDependents`)가 이것도 내렸다 세운다 — 변경 훅은 다시 세울 때 다시 건다.
      */
     class SW_DEV_TOOLS_API RHIBackendSwitchSubsystem final : public Subsystem
     {
@@ -45,10 +45,9 @@ namespace sw
         /** @brief `gv_rhiBackend` 변경 훅을 겁니다. 변수가 없으면 기동을 멈춘다(교체 요청이 조용히 사라지지 않게). */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 변경 훅 · 렌더 스레드 훅을 뗍니다. */
-        void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        SubsystemHostMask       getSubsystemHost() const override;
-        span<const utf8* const> getSubsystemDependencies() const override;
+        void              shutdownSubsystem() override;
+        const utf8*       getSubsystemName() const override { return kSubsystemName; }
+        SubsystemHostMask getSubsystemHost() const override;
 
         // --- 자동화 창구(시나리오 단계 `SwapBackend` 와 감시 값 `RHI.*`) -------------------------------------------------
         /** @brief 지금 확정된(디바이스가 실제로 쓰는) 백엔드입니다. RHI 가 없으면 false 입니다. */

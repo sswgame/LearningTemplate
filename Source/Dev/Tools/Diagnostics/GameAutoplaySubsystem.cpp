@@ -73,7 +73,7 @@ namespace sw
         GameAutoplayQuery _query;
     };
 
-    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         GameAutoplaySubsystem& subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();

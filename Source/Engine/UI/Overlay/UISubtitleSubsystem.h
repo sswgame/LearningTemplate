@@ -177,6 +177,6 @@ namespace sw
         uint8                  _bGamePaused     : 1; ///< 게임이 멈췄다(`setGamePaused`)
         uint8                  _bDocumentFailed : 1; ///< 문서를 만들지 못했는지 나타냅니다. 같은 오류를 매 프레임 내지 않기 위한 값입니다.
 
-        SW_SUBSYSTEM_SLOT( UISubtitleSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UISubtitleSubsystem, Required, GameVisible );
     };
 } // namespace sw

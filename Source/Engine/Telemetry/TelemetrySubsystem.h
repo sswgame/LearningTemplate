@@ -222,6 +222,6 @@ namespace sw
         /** @brief 디스크 스풀과 그 스레드입니다. 잠금 순서는 `_mutex` → 스풀 잠금이다(스풀 스레드는 `_mutex` 를 잡지 않는다). 맨 뒤라 먼저 사라진다 — 소멸자가 넘긴 일을 모두 기다린 뒤다. */
         TelemetrySpool _spool;
 
-        SW_SUBSYSTEM_SLOT( TelemetrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( TelemetrySubsystem, Required, GameVisible );
     };
 } // namespace sw

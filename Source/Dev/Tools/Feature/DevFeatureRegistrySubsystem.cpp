@@ -167,7 +167,7 @@ namespace sw
      * 기능 DLL 의 등록자(`SW_DEV_FEATURE`)가 붙는 곳이다. 프로세스 범위인 까닭은 게임 기능과 같다 — 엔진 범위는 모듈 내리기보다 먼저 내려가,
      * 기능 DLL 이 내려가며 뗄 때 등록부가 없다.
      */
-    SW_MODULE_SUBSYSTEM( Process, Process, DevFeatureRegistrySubsystem, DevFeatureRegistrySubsystem );
+    SW_MODULE_SUBSYSTEM( Process, DevFeatureRegistrySubsystem, DevFeatureRegistrySubsystem );
 
     // 리로드 시나리오(`engine/automation/devfeaturereload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
     SW_AUTOMATION_WATCH( devFeatureAttached, "DevFeature.Attached", "Dev features attached now (a feature whose attach failed is not counted)",

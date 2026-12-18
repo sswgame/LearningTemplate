@@ -208,7 +208,7 @@ namespace sw
         /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
         RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 
-        SW_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw
 

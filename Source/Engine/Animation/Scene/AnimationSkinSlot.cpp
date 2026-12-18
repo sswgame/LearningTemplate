@@ -31,7 +31,7 @@ namespace sw
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-        SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required, HostOnly );
     };
 
     AnimationSkinSlot::AnimationSkinSlot()
@@ -59,5 +59,6 @@ namespace sw
         registry._listFree.push_back( _slot );
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationSkinSlotRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationSkinSlotRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( AnimationSkinSlotRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

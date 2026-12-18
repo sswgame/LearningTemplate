@@ -21,7 +21,7 @@ namespace sw
     } // namespace
 
     // 엔진이 공용 범위에 손으로 세운다(`Engine::initialize`). 칸만 등록해 게임 · 에디터 모듈 범위에도 건다.
-    SW_ENGINE_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, GameVisible );
+    SW_ENGINE_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem );
 
     ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )
         : _pProcessScope{ &processScope }

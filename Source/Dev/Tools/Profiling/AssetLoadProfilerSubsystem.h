@@ -132,6 +132,6 @@ namespace sw
         atomic<uint8>                          _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
         EngineView                             _engineView;
 
-        SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional, HostOnly );
     };
 } // namespace sw

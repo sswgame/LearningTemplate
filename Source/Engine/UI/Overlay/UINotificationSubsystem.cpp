@@ -325,7 +325,8 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UINotificationSubsystem, GameVisible, GameInstance, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( UINotificationSubsystem );
+    SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         UINotificationSubsystem& service  = scope.emplaceSubsystem<UINotificationSubsystem>();

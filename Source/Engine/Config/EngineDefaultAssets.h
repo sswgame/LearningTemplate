@@ -286,7 +286,7 @@ namespace sw
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID = {} );
 
-        SW_SUBSYSTEM_SLOT_CONST( EngineDefaultAssets, Required );
+        SW_SUBSYSTEM_SLOT_CONST( EngineDefaultAssets, Required, GameVisible );
 
     private:
         // 읽기는 빈 표에 읽고 다 읽었을 때만 옮긴다(`StagedRead`). 그 빈 표만 이 생성자로 만든다.

@@ -203,6 +203,6 @@ namespace sw
         atomic<uint32>                                      _completedSerial{ 0 };
         atomic<uint32>                                      _completedPacketSerial{ 0 };
 
-        SW_SUBSYSTEM_SLOT( ScreenshotRequestQueueSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( ScreenshotRequestQueueSubsystem, Optional, HostOnly );
     };
 } // namespace sw

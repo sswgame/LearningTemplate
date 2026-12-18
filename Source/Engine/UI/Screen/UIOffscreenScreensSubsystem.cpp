@@ -306,5 +306,6 @@ namespace sw
 namespace sw
 {
     // 화면 스택 밖 화면(에디터 UI 미리보기) — UI 갱신의 그리기 뒤 칸에 건다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIOffscreenScreensSubsystem, HostOnly, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIOffscreenScreensSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem );
+    SW_ENGINE_SUBSYSTEM( UIOffscreenScreensSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

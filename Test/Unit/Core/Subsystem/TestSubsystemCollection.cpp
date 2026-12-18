@@ -158,6 +158,29 @@ SW_TEST_CASE( SubsystemCollectionTest, DependenciesOrderAndNameBreaksTies )
 }
 
 /**
+ * @brief 적은 간선(`addDependency`)은 선언한 의존과 같이 순서를 정하고, 순환이면 정렬이 거절한다
+ * @details 엔진 공장이 받아 만든 서브시스템의 수명 의존이 이 길로 들어온다. 겹친 간선(같은 간선 두 번 · 이미 선언한 의존)은 하나로 센다.
+ */
+SW_TEST_CASE( SubsystemCollectionTest, AddedDependencyOrdersLikeADeclaredOne )
+{
+    SubsystemRecorder   recorder;
+    SubsystemCollection collection;
+    addRendererShapedGraph( collection, recorder );
+    Subsystem& config = collection.getSubsystem( 7 );
+    Subsystem& tools  = collection.getSubsystem( 6 );
+    collection.addDependency( config, tools );
+    collection.addDependency( config, tools );
+    collection.addDependency( collection.getSubsystem( 1 ), collection.getSubsystem( 2 ) ); // RenderThread 는 Renderer 를 이미 선언했다
+    SW_REQUIRE_TRUE_MSG( collection.sort(), collection.getError() );
+    SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
+    SW_EXPECT_EQUAL( string( "Tools Config Device Renderer RenderThread Resource Scene SceneDevice" ), recorder.joinEvents( 'I' ) );
+    collection.shutdownAll();
+
+    collection.addDependency( tools, config );
+    SW_EXPECT_FALSE( collection.sort() );
+}
+
+/**
  * @brief 종료는 초기화의 정확한 역순이고, 두 번 불러도 다시 내리지 않는다
  */
 SW_TEST_CASE( SubsystemCollectionTest, ShutdownRunsInReverseOfInitialization )

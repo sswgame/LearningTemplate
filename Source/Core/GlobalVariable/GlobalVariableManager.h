@@ -737,7 +737,7 @@ namespace sw
         /** @brief 잠금을 놓고 변수 정보 포인터를 쓰는 방송(`updateFromCommandLine` · `resetAllToDefault`) 수입니다. 0 이 아닐 때 등록 해제는 단언한다. */
         atomic<uint32> _broadcastCount{ 0 };
 
-        SW_SUBSYSTEM_SLOT( GlobalVariableManager, Required );
+        SW_SUBSYSTEM_SLOT( GlobalVariableManager, Required, GameVisible );
     };
 } // namespace sw
 

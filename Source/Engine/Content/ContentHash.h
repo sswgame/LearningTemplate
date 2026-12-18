@@ -136,7 +136,7 @@ namespace sw
         const FileWriteObserver                     _writeObserver;             ///< 파일 계층에 건 쓰기 관찰자(`_pUser` 가 이 서브시스템)
         PlatformFileUtil::WriteObserverSubscription _writeObserverRegistration; ///< 쓰기 관찰자 등록 — 내릴 때 뗀다(관찰자는 하나라 둘째는 단언)
 
-        SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ContentHashCacheSubsystem, Required, HostOnly );
     };
 } // namespace sw
 

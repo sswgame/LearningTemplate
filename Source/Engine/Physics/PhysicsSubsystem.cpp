@@ -135,7 +135,8 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( PhysicsSubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( PhysicsSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( PhysicsSubsystem );
+    SW_ENGINE_SUBSYSTEM( PhysicsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw
 
 // 물리 설정은 상수로 읽는다(이름 검증은 서비스 없이도) - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`).

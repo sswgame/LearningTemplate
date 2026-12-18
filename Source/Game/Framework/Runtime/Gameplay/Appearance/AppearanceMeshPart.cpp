@@ -479,5 +479,5 @@ namespace sw
 
 namespace sw
 {
-    SW_MODULE_SUBSYSTEM( Engine, GameInstance, AppearanceBakedMeshSubsystem, AppearanceBakedMeshSubsystem );
+    SW_MODULE_SUBSYSTEM( Engine, AppearanceBakedMeshSubsystem, AppearanceBakedMeshSubsystem );
 } // namespace sw

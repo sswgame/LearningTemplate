@@ -105,7 +105,12 @@ namespace
         const utf8* getSubsystemName() const override { return "ScopeDeclaredDerived"; }
     };
 
-    // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다.
+    // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
+    static_assert( kSubsystemLifetimeConsistent<ScopeProbeSubsystem> );
+    static_assert( kSubsystemLifetimeConsistent<ScopeInstanceSubsystem> );
+    static_assert( kSubsystemLifetimeConsistent<IScopeProbe> );
+    static_assert( kSubsystemLifetimeConsistent<ScopeHalfInstanceSubsystem> == false );       // 함수 하나만 재정의했다
+    static_assert( kSubsystemLifetimeConsistent<ScopeUndeclaredInstanceSubsystem> == false ); // 재정의했지만 키 선언이 없다
     static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::Process> );
     static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::GameInstance> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::GameInstance> );

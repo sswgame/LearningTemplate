@@ -28,6 +28,6 @@ namespace sw
         /** @brief 게임이 일시정지했는지 알립니다(프레임마다, `update` 앞). 멈춘 동안 게임 소리가 그 자리에 선다 — 무엇이 계속 나는지는 믹서의 버스가 정한다. */
         virtual void setGamePaused( bool bPaused ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IEngineAudio, Optional );
+        SW_SUBSYSTEM_SLOT( IEngineAudio, Optional, HostOnly );
     };
 } // namespace sw

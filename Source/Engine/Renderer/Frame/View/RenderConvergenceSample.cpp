@@ -85,7 +85,7 @@ namespace sw
         optional<float32>                                              _maxHistoryShare;     ///< 기록 수렴 조건의 문턱(`_mapConditionThreshold.RenderHistoryConvergence`)
         atomic<uint32>                                                 _maxGIErrorBits;      ///< 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트. 싣지 않았으면 0
 
-        SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required, HostOnly );
     };
 
     uint32 RenderConvergenceSample::advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion )
@@ -238,5 +238,6 @@ namespace sw
         return engine::getSubsystem<RenderConvergenceStatusSubsystem>().loadPresentedFrames();
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RenderConvergenceStatusSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RenderConvergenceStatusSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem );
+    SW_ENGINE_SUBSYSTEM( RenderConvergenceStatusSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

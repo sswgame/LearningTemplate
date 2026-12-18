@@ -122,6 +122,6 @@ namespace sw
         uint32                    _pendingClientWidth;  ///< `setPendingClientSize` 가 적은 너비(0 이면 요청 없음)
         uint32                    _pendingClientHeight; ///< `setPendingClientSize` 가 적은 높이
 
-        SW_SUBSYSTEM_SLOT( MainWindowSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( MainWindowSubsystem, Optional, HostOnly );
     };
 } // namespace sw

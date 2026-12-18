@@ -119,6 +119,6 @@ namespace sw
         /** @brief `loadFromPack` 의 XML 문자열 버전입니다(테스트가 씁니다). @p sourceName 은 오류 로그에 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
-        SW_SUBSYSTEM_SLOT_CONST( PackEngineSettings, Required );
+        SW_SUBSYSTEM_SLOT_CONST( PackEngineSettings, Required, HostOnly );
     };
 } // namespace sw

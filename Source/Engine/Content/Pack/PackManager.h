@@ -267,7 +267,7 @@ namespace sw
         PackChunkManifest                        _chunkManifest;             ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
         AbsolutePath                             _packsFolder;               ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
-        SW_SUBSYSTEM_SLOT( PackManager, Optional );
+        SW_SUBSYSTEM_SLOT( PackManager, Optional, HostOnly );
     };
 
 } // namespace sw

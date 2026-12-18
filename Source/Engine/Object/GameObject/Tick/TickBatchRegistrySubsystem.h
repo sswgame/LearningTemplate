@@ -113,7 +113,7 @@ namespace sw
         RegistrationList<Entry> _listEntry SW_GUARDED_BY( _mutex ){ "TickBatchRegistrySubsystem",
                                                                     SW_DELEGATE_METHOD( RegistrationList<Entry>::ReleaseFunction, &TickBatchRegistrySubsystem::releaseEntry, this ) };
 
-        SW_SUBSYSTEM_SLOT( TickBatchRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( TickBatchRegistrySubsystem, Required, HostOnly );
     };
 
     /**

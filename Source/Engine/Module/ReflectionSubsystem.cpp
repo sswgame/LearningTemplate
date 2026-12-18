@@ -50,7 +50,7 @@ namespace sw
 namespace sw
 {
     // 타입 표
-    SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ReflectionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         const ReflectionSubsystem& reflection = scope.emplaceSubsystem<ReflectionSubsystem>( sw::make_unique<TypeRegistry>() );
@@ -58,5 +58,5 @@ namespace sw
     } );
 
     // 위 공장이 건 타입 표의 서브시스템 칸 — 컴포넌트 캐스트 · 직렬화가 프레임마다 읽는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( TypeRegistry, GameVisible );
+    SW_ENGINE_SUBSYSTEM_SLOT( TypeRegistry );
 } // namespace sw

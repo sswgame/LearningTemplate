@@ -34,5 +34,6 @@ namespace sw
 namespace sw
 {
     // 강체 칸 저장소 — 트랜스폼 칸 저장소와 같은 서비스 범위라 엔진 범위의 어느 컴포넌트보다 나중에 내려간다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( PhysicsPoseStorageSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( PhysicsPoseStorageSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( PhysicsPoseStorageSubsystem );
+    SW_ENGINE_SUBSYSTEM( PhysicsPoseStorageSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

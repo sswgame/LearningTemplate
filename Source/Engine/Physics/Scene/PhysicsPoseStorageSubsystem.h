@@ -302,6 +302,6 @@ namespace sw
         CommandPool<CharacterCommand2D> _commandPool2D;
         CommandPool<VehicleDriverInput> _vehicleInputPool;
 
-        SW_SUBSYSTEM_SLOT( PhysicsPoseStorageSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( PhysicsPoseStorageSubsystem, Required, HostOnly );
     };
 } // namespace sw

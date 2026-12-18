@@ -69,6 +69,7 @@ namespace sw
         : _listOwned{}
         , _listOrder{}
         , _listDependency{}
+        , _listAddedDependency{}
         , _listInitialized{}
         , _listStopped{}
         , _listInitTiming{}
@@ -93,6 +94,18 @@ namespace sw
         _bSorted = SW_FALSE;
     }
 
+    void SubsystemCollection::addDependency( const Subsystem& dependent, const Subsystem& dependency )
+    {
+        const auto isOwned = [this]( const Subsystem& subsystem )
+        { return VectorUtil::containsIf( _listOwned, [&subsystem]( const OwnedSubsystem& owned )
+          { return owned._pSubsystem == &subsystem; } ); };
+        const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
+        if ( &dependent == &dependency || bBothOwned == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        _listAddedDependency.push_back( AddedDependency{ &dependent, &dependency } );
+        _bSorted = SW_FALSE;
+    }
+
     bool SubsystemCollection::sort()
     {
         _bSorted = SW_TRUE;
@@ -100,11 +113,33 @@ namespace sw
         _listOrder.clear();
         _listDependency.clear();
 
+        // 적은 간선(`addDependency`)은 선언한 의존 이름에 합친다. 정렬 · 순환 · 호스트 판정은 선언한 의존과 같은 길을 지난다.
+        vector<vector<const utf8*>> listMergedDependency( _listOwned.size() );
+        for ( const AddedDependency& added : _listAddedDependency )
+        {
+            const OwnedSubsystem* const pDependent = VectorUtil::findIf( _listOwned, [&added]( const OwnedSubsystem& owned )
+            { return owned._pSubsystem == added._pDependent; } );
+            vector<const utf8*>&        listName   = listMergedDependency[static_cast<size_t>( pDependent - _listOwned.data() )]; // 적을 때 소유를 확인했다
+            if ( listName.empty() )
+            {
+                for ( const utf8* const pName : added._pDependent->getSubsystemDependencies() )
+                {
+                    listName.push_back( pName );
+                }
+            }
+            const string_view dependencyName{ added._pDependency->getSubsystemName() };
+            if ( VectorUtil::containsIf( listName, [dependencyName]( const utf8* pName )
+            { return string_view{ pName } == dependencyName; } ) == false )
+                listName.push_back( added._pDependency->getSubsystemName() );
+        }
         vector<SubsystemNode> listNode;
         listNode.reserve( _listOwned.size() );
-        for ( const OwnedSubsystem& owned : _listOwned )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listOwned.size() ); ++index )
         {
-            listNode.push_back( { owned._pSubsystem->getSubsystemName(), owned._pSubsystem->getSubsystemDependencies(), owned._pSubsystem->getSubsystemDependents() } );
+            const Subsystem&              subsystem      = *_listOwned[index]._pSubsystem;
+            const vector<const utf8*>&    listMerged     = listMergedDependency[index];
+            const span<const utf8* const> listDependency = listMerged.empty() ? subsystem.getSubsystemDependencies() : span<const utf8* const>{ listMerged.data(), listMerged.size() };
+            listNode.push_back( { subsystem.getSubsystemName(), listDependency, subsystem.getSubsystemDependents() } );
         }
         expected<SubsystemGraph> result = computeGraph( listNode );
         if ( result.has_value() == false )
@@ -317,6 +352,8 @@ namespace sw
         _listOrder.shrink_to_fit();
         _listDependency.clear();
         _listDependency.shrink_to_fit();
+        _listAddedDependency.clear();
+        _listAddedDependency.shrink_to_fit();
         _listInitialized.shrink_to_fit(); // `shutdownAll` 이 비웠다
         _listStopped.shrink_to_fit();
         _listInitTiming.clear();

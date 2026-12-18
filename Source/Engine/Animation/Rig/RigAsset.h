@@ -72,7 +72,7 @@ namespace sw
         RegistrationList<RigNodeFactory> _registry;               ///< 종류 이름 → 생성 함수(등록 순서, 목록이 소유)
         uint8                            _bEngineNodesRegistered; ///< 엔진 노드가 모두 등록됐는가(생성자가 정하고 `initializeSubsystem` 이 본다)
 
-        SW_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw
 

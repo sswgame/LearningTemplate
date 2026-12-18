@@ -39,7 +39,7 @@ namespace sw
 
 namespace sw
 {
-    SW_MODULE_SUBSYSTEM( Engine, Process, AccountTicketSubsystem, AccountTicketSubsystem );
+    SW_MODULE_SUBSYSTEM( Engine, AccountTicketSubsystem, AccountTicketSubsystem );
 
     AccountTicketSubsystem::AccountTicketSubsystem()
         : _tlsContext{}

@@ -75,6 +75,6 @@ namespace sw
 namespace sw
 {
     // 이 서브시스템이 든 명령줄 · 전역 변수 표의 서브시스템 칸 — 엔진 범위의 코어 범위에 건다(`Engine::initialize`). 게임은 전역 변수만 본다.
-    SW_ENGINE_SUBSYSTEM_SLOT( CommandLine, HostOnly );
-    SW_ENGINE_SUBSYSTEM_SLOT( GlobalVariableManager, GameVisible );
+    SW_ENGINE_SUBSYSTEM_SLOT( CommandLine );
+    SW_ENGINE_SUBSYSTEM_SLOT( GlobalVariableManager );
 } // namespace sw

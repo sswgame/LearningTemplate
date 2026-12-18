@@ -416,7 +416,7 @@ namespace sw
 namespace sw
 {
     // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
-    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
         (void)build;
@@ -429,8 +429,8 @@ namespace sw
 
     // 위 공장이 건 호스트 설정 둘의 서브시스템 칸(읽기 전용). 정적 활성본(`EngineConfig::getActive()` 따위)을 대신한다 — 다시 읽기는 같은 자리에서 일어나 칸의 주소가 바뀌지 않는다.
     // 엔진 설정은 엔진과 에디터가 읽고, 게임은 게임 설정만 본다.
-    SW_ENGINE_SUBSYSTEM_SLOT( EngineConfig, HostOnly );
-    SW_ENGINE_SUBSYSTEM_SLOT( GameConfig, GameVisible );
-    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheSettings, GameVisible ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
-    SW_ENGINE_SUBSYSTEM_SLOT( MinigameSettings, GameVisible );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
+    SW_ENGINE_SUBSYSTEM_SLOT( EngineConfig );
+    SW_ENGINE_SUBSYSTEM_SLOT( GameConfig );
+    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheSettings ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
+    SW_ENGINE_SUBSYSTEM_SLOT( MinigameSettings );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
 } // namespace sw

@@ -23,6 +23,6 @@ namespace sw
         /** @brief 지금 올라온 게임의 개발 스위치가 자동 플레이를 켰으면 true 입니다(등록이 없으면 false). */
         [[nodiscard]] virtual bool isGameAutoplayOn() const = 0;
 
-        SW_SUBSYSTEM_SLOT( IGameAutoplayQuery, Optional );
+        SW_SUBSYSTEM_SLOT( IGameAutoplayQuery, Optional, GameVisible );
     };
 } // namespace sw

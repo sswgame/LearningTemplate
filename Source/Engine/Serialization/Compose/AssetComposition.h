@@ -141,7 +141,7 @@ namespace sw
     private:
         unique_ptr<State> _pState;
 
-        SW_SUBSYSTEM_SLOT( AssetComposition, Required );
+        SW_SUBSYSTEM_SLOT( AssetComposition, Required, GameVisible );
     };
 
     /** @brief 유예가 지나도 어긋난 한 줄입니다(`AssetDigestComparer::update`). */
