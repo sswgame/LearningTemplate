@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -124,6 +125,9 @@ namespace sw
         {
             WesternCarcass::ageCarcass( carcass, gameHours );
         }
+        // 썩은 사체는 손질도 팔기도 거절되므로 버린다(RDR2 도 썩은 사체는 사라진다). 남기면 사체 수 · HUD · 저장에 영원히 남는다.
+        VectorUtil::removeIf( _listCarcass, [this]( const WesternCarcass& carcass )
+        { return WesternCarcass::isRotten( *_pCatalog, carcass ); } );
         _law.update( frameTime );
         for ( int32 dayIndex = 0; dayIndex < dayCount; ++dayIndex )
         {
@@ -183,12 +187,8 @@ namespace sw
 
     void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<WesternWitness>& listCandidate )
     {
-        bool bSeen = false;
-        for ( const WesternWitness& witness : listCandidate )
-        {
-            if ( witness._bLawman != SW_FALSE && _sight.canWitnessSee( witness, position ) )
-                bSeen = true;
-        }
+        const bool bSeen = VectorUtil::containsIf( listCandidate, [this, &position]( const WesternWitness& witness )
+        { return witness._bLawman != SW_FALSE && _sight.canWitnessSee( witness, position ); } );
         _law.setSeenByLaw( _regionID, bSeen );
     }
 
