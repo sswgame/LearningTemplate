@@ -517,8 +517,6 @@ namespace sw
         physics.queuePoseWrite( *this, position, _worldRotation, _worldScale );
     }
 
-    static_assert( static_cast<uint8>( CharacterMovementMode::Climbing ) == 4, "CharacterMotionState::_movementMode 의 Max 를 열거의 끝 값과 맞춘다" );
-
     void CharacterControllerComponent::setManualSimulation( bool bManual )
     {
         const uint8 bNewManual = bManual ? SW_TRUE : SW_FALSE;
@@ -544,7 +542,7 @@ namespace sw
         state._fieldVelocity = _fieldVelocity;
         state._airVelocity   = _airVelocity;
         state._verticalSpeed = _verticalSpeed;
-        state._movementMode  = static_cast<uint8>( _movementMode );
+        state._movementMode  = _movementMode;
         state._bGrounded     = _bGrounded ? SW_TRUE : SW_FALSE;
         return state;
     }

@@ -83,13 +83,13 @@ namespace sw
         PROPERTY( Replicated, Min = -10000, Max = 10000 )
         float32 _verticalSpeed{ 0.0f };
 
-        PROPERTY( Replicated, Min = 0, Max = 4 )
-        uint8 _movementMode{ 0 }; ///< `CharacterMovementMode`. 범위는 cpp 의 static_assert 가 열거의 끝 값과 맞춘다
+        PROPERTY( Replicated )
+        CharacterMovementMode _movementMode{ CharacterMovementMode::Walking }; ///< 범위는 열거자 값 표가 정한다(레이아웃 스키마가 모르는 값을 거절한다)
 
         PROPERTY( Replicated, Min = 0, Max = 1 )
         uint8 _bGrounded{ SW_FALSE };
 
-        CharacterMovementMode getMovementMode() const { return static_cast<CharacterMovementMode>( _movementMode ); }
+        CharacterMovementMode getMovementMode() const { return _movementMode; }
     };
 } // namespace sw
 

@@ -21,7 +21,7 @@ namespace
         HubPawnState state;
         state._walk._motion._position      = float3{ 12.5f, 0.05f, -33.25f };
         state._walk._motion._verticalSpeed = -2.5f;
-        state._walk._motion._movementMode  = static_cast<uint8>( CharacterMovementMode::Falling );
+        state._walk._motion._movementMode  = CharacterMovementMode::Falling;
         state._walk._velocity              = float3{ 1.0f, 0.0f, 3.0f };
         state._walk._facingYaw             = -2.75f;
         state._ride._position              = float3{ 70.125f, 0.0f, 8.5f };
