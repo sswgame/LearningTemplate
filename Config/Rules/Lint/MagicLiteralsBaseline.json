@@ -288,7 +288,7 @@
     "Source/Engine/Character/Fit/CharacterSurfaceState.cpp": {"float": 2},
     "Source/Engine/Character/Fit/FitSolver.cpp": {"float": 1, "integer": 7},
     "Source/Engine/Character/Fit/IFitOperator.cpp": {"float": 1},
-    "Source/Engine/Character/Hit/CharacterRayHit.cpp": {"float": 3},
+    "Source/Engine/Character/Hit/CharacterRayHit.cpp": {"float": 1},
     "Source/Engine/Character/Hit/RagdollComponent.cpp": {"float": 1},
     "Source/Engine/Character/PairedAnimation/PairedAnimationDef.cpp": {"float": 1},
     "Source/Engine/Character/Socket/SocketBindingComponent.cpp": {"integer": 1},
