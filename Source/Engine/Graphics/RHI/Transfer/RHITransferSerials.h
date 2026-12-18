@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 
@@ -226,6 +227,60 @@ namespace sw
         RHITransferSerials&     _serials;
         mutable mutex           _mutex;
         deque<Entry> _listEntry SW_GUARDED_BY( _mutex );
+    };
+
+    /**
+     * @class RHITransferJobPool
+     * @brief 펜스를 지나 놀고 있는 전송 작업(커맨드 리스트 · 버퍼 묶음)을 큐 종류(복사 큐 · 그 밖)별로 모아 다시 씁니다. DX12 · Vulkan 이 같이 씁니다.
+     * @details 자기 뮤텍스는 잎(leaf)이다 — `give` 는 `RHITransferFenceQueue::retireDone` 의 회수 콜백 안에서도 부른다.
+     */
+    template <typename Job>
+    class RHITransferJobPool
+    {
+    public:
+        RHITransferJobPool()                                       = default;
+        RHITransferJobPool( const RHITransferJobPool& )            = delete;
+        RHITransferJobPool& operator=( const RHITransferJobPool& ) = delete;
+
+        /** @brief @p bCopyQueue 쪽에서 놀던 작업 하나를 @p outJob 으로 꺼냅니다. 없으면 false 이고 @p outJob 은 그대로입니다. */
+        [[nodiscard]] bool tryTake( bool bCopyQueue, Job& outJob )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            vector<Job>&      listFree = bCopyQueue ? _listFreeCopy : _listFree;
+            if ( listFree.empty() )
+                return false;
+            outJob = std::move( listFree.back() );
+            listFree.pop_back();
+            return true;
+        }
+
+        /** @brief 끝난 작업을 @p bCopyQueue 쪽에 돌려놓습니다. */
+        void give( bool bCopyQueue, Job&& job )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            ( bCopyQueue ? _listFreeCopy : _listFree ).push_back( std::move( job ) );
+        }
+
+        /** @brief 놀던 작업을 모두 @p outList 뒤로 옮깁니다(종료). 네이티브 해제가 잠금 밖에서 하도록 목록으로 돌려준다. */
+        void takeAll( vector<Job>& outList )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            for ( Job& job : _listFree )
+            {
+                outList.push_back( std::move( job ) );
+            }
+            for ( Job& job : _listFreeCopy )
+            {
+                outList.push_back( std::move( job ) );
+            }
+            _listFree.clear();
+            _listFreeCopy.clear();
+        }
+
+    private:
+        mutex                     _mutex;
+        vector<Job> _listFree     SW_GUARDED_BY( _mutex );
+        vector<Job> _listFreeCopy SW_GUARDED_BY( _mutex ); ///< 복사 큐 작업
     };
 } // namespace sw
 

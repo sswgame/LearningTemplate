@@ -495,7 +495,7 @@ namespace sw
 
         /**
          * @struct VulkanTransferJob
-         * @brief 텍스처 전송 제출 하나의 커맨드 버퍼와 펜스입니다. 제출 뒤에도 살아 있다가 펜스를 지나면 `_listFreeTransferJob` 으로 돌아가 다시 쓰인다.
+         * @brief 텍스처 전송 제출 하나의 커맨드 버퍼와 펜스입니다. 제출 뒤에도 살아 있다가 펜스를 지나면 `_transferJobPool` 로 돌아가 다시 쓰인다.
          * @details 버퍼는 `_transferCommandPool` 에서 받는다(`_transferMutex` 가 풀을 지킨다). 펜스는 다시 쓰기 직전에 리셋한다.
          *          복사 큐 작업은 버퍼가 둘이고 펜스가 없다. 복사 버퍼는 `_copyCommandPool`, acquire 버퍼는 `_transferCommandPool` 에서 받고, 끝은 acquire 타임라인이 `_copyValue` 에 이른 것으로 본다.
          *          작업이 펜스를 소유해 이동만 된다 — 펜스 줄 · 빈 목록 · 기록 중인 쪽 가운데 한 곳에만 있고, 빈 목록을 비우면 펜스가 놓인다.
@@ -1272,11 +1272,9 @@ namespace sw
          * @brief 텍스처 전송의 기록과 제출을 직렬화합니다. 전송 커맨드 풀, 전송이 바꾸는 레이아웃 기록의 순서를 지킨다.
          * @details 잡는 순서는 `_transferMutex` → `_queueMutex` → `_transferFenceQueue` 이다(레이아웃 기록은 레코드의 원자값이라 락이 없다). 링 할당과 소스 복사는 이 락 밖에서 한다.
          */
-        mutex                                              _transferMutex;
-        mutex                                              _transferJobMutex; ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
-        vector<VulkanTransferJob> _listFreeTransferJob     SW_GUARDED_BY( _transferJobMutex );
-        vector<VulkanTransferJob> _listFreeCopyTransferJob SW_GUARDED_BY( _transferJobMutex ); ///< 복사 큐 작업(복사 버퍼 + acquire 버퍼)
-        uint64 _copyTimelineValue                          SW_GUARDED_BY( _queueMutex ) = 0;   ///< 복사 큐에 마지막으로 낸 값
+        mutex                                 _transferMutex;
+        RHITransferJobPool<VulkanTransferJob> _transferJobPool;                 ///< 놀고 있는 전송 작업(복사 큐 쪽은 복사 버퍼 + acquire 버퍼)
+        uint64 _copyTimelineValue             SW_GUARDED_BY( _queueMutex ) = 0; ///< 복사 큐에 마지막으로 낸 값
         /// @brief 복사 큐에 냈지만 그래픽스 큐에 아직 내지 않은 acquire 버퍼입니다(복사 제출 차례). 다음 `submitToGraphicsQueue` 가 모두 낸다.
         vector<VkCommandBuffer> _listPendingAcquire SW_GUARDED_BY( _queueMutex );
 

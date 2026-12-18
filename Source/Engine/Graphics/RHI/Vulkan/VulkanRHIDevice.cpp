@@ -174,8 +174,7 @@ namespace sw
         , _uploadRing{}
         , _readbackRing{}
         , _transferMutex{}
-        , _transferJobMutex{}
-        , _listFreeTransferJob{}
+        , _transferJobPool{}
         , _frameStreamContext{ nullptr }
         , _lastSubmittedEventMarker{}
         , _submittedMarkerMutex{}
@@ -3441,12 +3440,7 @@ namespace sw
         {
             // 작업이 펜스를 들고 있어 목록을 비우면 펜스가 놓인다. 장치 호출은 잎 잠금 밖에서 한다.
             vector<VulkanTransferJob> listFreeJob;
-            vector<VulkanTransferJob> listFreeCopyJob; // 펜스가 없다
-            {
-                ScopedLock<mutex> jobLock{ _transferJobMutex };
-                listFreeJob.swap( _listFreeTransferJob );
-                listFreeCopyJob.swap( _listFreeCopyTransferJob );
-            }
+            _transferJobPool.takeAll( listFreeJob );
         }
         {
             ScopedLock<mutex> queueLock{ _queueMutex };
@@ -3529,18 +3523,8 @@ namespace sw
     bool VulkanRHIDevice::beginTransferJob( VulkanTransferJob& outJob, bool bCopyQueue )
     {
         outJob = VulkanTransferJob{};
-        {
-            ScopedLock<mutex>          jobLock{ _transferJobMutex };
-            vector<VulkanTransferJob>& listFree = bCopyQueue ? _listFreeCopyTransferJob : _listFreeTransferJob;
-            if ( listFree.empty() == false )
-            {
-                outJob = std::move( listFree.back() );
-                listFree.pop_back();
-            }
-        }
-
         VkResult result{ VK_SUCCESS };
-        if ( outJob._commandBuffer == VK_NULL_HANDLE )
+        if ( _transferJobPool.tryTake( bCopyQueue, outJob ) == false )
         {
             // 복사 큐 작업은 전송 패밀리 풀의 복사 버퍼와 그래픽스 패밀리 풀의 acquire 버퍼를 함께 든다. 끝은 acquire 타임라인으로 보므로 펜스가 없다.
             const VkCommandPool         copyPool = bCopyQueue ? _objects._copyCommandPool.get() : _objects._transferCommandPool.get();
@@ -3680,9 +3664,9 @@ namespace sw
 
     void VulkanRHIDevice::recycleTransferJob( VulkanTransferJob&& job )
     {
-        job._copyValue = 0;
-        ScopedLock<mutex> jobLock{ _transferJobMutex };
-        ( job.isCopyQueue() ? _listFreeCopyTransferJob : _listFreeTransferJob ).push_back( std::move( job ) );
+        job._copyValue        = 0;
+        const bool bCopyQueue = job.isCopyQueue();
+        _transferJobPool.give( bCopyQueue, std::move( job ) );
     }
 
     void VulkanRHIDevice::retireFinishedTransfers()

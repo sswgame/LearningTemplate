@@ -519,6 +519,29 @@ SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
 }
 
 /**
+ * @brief [RHITransferTest] 전송 작업 풀: 큐 종류별로 따로 돌려주고, 비면 false 이며 꺼낼 칸을 건드리지 않고, takeAll 이 두 쪽을 모두 비운다
+ * @details 변이: 복사 큐 쪽과 그 밖 쪽을 한 목록으로 두면 둘째 단언(복사 큐에서 꺼낸 값)이 7 대신 3 이다.
+ */
+SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueKindsApart )
+{
+    RHITransferJobPool<uint32> pool;
+    pool.give( true, 7u );
+    pool.give( false, 3u ); // 한 목록이면 맨 뒤의 이것이 먼저 나온다
+
+    uint32 job{ 0 };
+    SW_EXPECT_TRUE( pool.tryTake( true, job ) );
+    SW_EXPECT_EQUAL( 7u, job );
+    SW_EXPECT_FALSE( pool.tryTake( true, job ) );
+    SW_EXPECT_EQUAL( 7u, job );
+
+    pool.give( true, 9u );
+    vector<uint32> listTaken;
+    pool.takeAll( listTaken );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
+    SW_EXPECT_FALSE( pool.tryTake( false, job ) );
+}
+
+/**
  * @brief [RHITransferTest] 읽기 보관표: 결과는 한 번만 나가고, 업로드 티켓(없는 시리얼)과 두 번째 가져가기는 false 다
  */
 SW_TEST_CASE( RHITransferTest, PendingReadbackTableGivesEachResultOnce )

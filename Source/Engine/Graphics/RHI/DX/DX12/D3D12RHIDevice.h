@@ -1139,10 +1139,8 @@ namespace sw
         /// @brief 업로드 스테이징 링입니다(`_rhi._stagingRingMegabytes`).
         D3D12StagingRing _uploadRing;
         D3D12StagingRing _readbackRing; ///< 텍스처 되읽기 도착지(READBACK 힙). 예전에는 되읽기마다 읽기 버퍼를 새로 만들었다
-        /// @brief 놀고 있는 전송 작업 목록입니다. 펜스 줄의 회수 콜백 안에서도 잡는 잎 락(`_transferJobMutex`)이 지킵니다.
-        mutex                                             _transferJobMutex;
-        vector<D3D12TransferJob> _listFreeTransferJob     SW_GUARDED_BY( _transferJobMutex );
-        vector<D3D12TransferJob> _listFreeCopyTransferJob SW_GUARDED_BY( _transferJobMutex ); ///< 복사 큐 작업(COPY 얼로케이터 · 리스트)
+        /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
+        RHITransferJobPool<D3D12TransferJob> _transferJobPool;
         /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다(DX12 텍스처는 레코드 없이 리소스 포인터만 들고 있다).
         mutable mutex _textureTransferMutex;
         /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.

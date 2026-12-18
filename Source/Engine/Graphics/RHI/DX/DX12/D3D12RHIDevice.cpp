@@ -122,9 +122,7 @@ namespace sw
         , _transferFenceQueue{ _transferSerials }
         , _uploadRing{}
         , _readbackRing{}
-        , _transferJobMutex{}
-        , _listFreeTransferJob{}
-        , _listFreeCopyTransferJob{}
+        , _transferJobPool{}
         , _textureTransferMutex{}
         , _mapTextureTransferMarks{}
         , _readbackTable{}
@@ -2634,9 +2632,8 @@ namespace sw
         // 전송을 기다리던 해제를 프레임 해제 큐로 넘기고 바로 비운다 — 네이티브 디바이스가 사라진 뒤의 소멸자에 맡기지 않는다(종료 3 · 4단계가 넣은 해제는 부를 단계가 없다).
         abandonReleases();
         {
-            ScopedLock<mutex> jobLock{ _transferJobMutex };
-            _listFreeTransferJob.clear();
-            _listFreeCopyTransferJob.clear();
+            vector<D3D12TransferJob> listFreeJob;
+            _transferJobPool.takeAll( listFreeJob ); // ComPtr 를 놓는다
         }
         {
             ScopedLock<mutex> lock{ _textureTransferMutex };
@@ -2706,17 +2703,7 @@ namespace sw
     bool D3D12RHIDevice::beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type )
     {
         outJob = D3D12TransferJob{};
-        {
-            ScopedLock<mutex>         jobLock{ _transferJobMutex };
-            vector<D3D12TransferJob>& listFree = type == D3D12_COMMAND_LIST_TYPE_COPY ? _listFreeCopyTransferJob : _listFreeTransferJob;
-            if ( listFree.empty() == false )
-            {
-                outJob = std::move( listFree.back() );
-                listFree.pop_back();
-            }
-        }
-
-        if ( outJob._list == nullptr )
+        if ( _transferJobPool.tryTake( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
         {
             // 새 리스트는 열린 채로 만들어진다 — 바로 기록한다.
             outJob._type              = type;
@@ -2798,9 +2785,9 @@ namespace sw
 
     void D3D12RHIDevice::recycleTransferJob( D3D12TransferJob&& job )
     {
-        job._fenceValue = 0;
-        ScopedLock<mutex> jobLock{ _transferJobMutex };
-        ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? _listFreeCopyTransferJob : _listFreeTransferJob ).push_back( std::move( job ) );
+        job._fenceValue       = 0;
+        const bool bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
+        _transferJobPool.give( bCopyQueue, std::move( job ) );
     }
 
     bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )
