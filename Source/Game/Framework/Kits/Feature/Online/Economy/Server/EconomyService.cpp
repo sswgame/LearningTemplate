@@ -694,8 +694,7 @@ namespace sw
 
 namespace sw
 {
-    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod{}, EconomyPushName::BalanceChanged, EconomyProtocol::MessageTypes{},
-                                                            OnlinePushBody<EconomyBalanceChanged>{} };
+    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
 
     SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, EconomyDevOnlineInternal::kDevExtension );
 } // namespace sw

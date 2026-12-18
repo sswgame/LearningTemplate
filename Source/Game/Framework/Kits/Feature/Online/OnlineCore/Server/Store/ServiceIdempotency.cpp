@@ -3,14 +3,13 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-
-#include <cstring>
 
 namespace sw
 {
@@ -54,11 +53,10 @@ namespace sw
             return result;
         const SecretBytes    stored      = ServiceOpaqueTable::takeBytes( record );
         const vector<uint8>& storedBytes = stored.reveal();
-        uint64               storedHash  = 0;
         if ( storedBytes.size() < Internal::kHeaderSize )
             return ServiceStoreResult::Invalid; // 지문 없는 기록은 어느 요청의 것인지 모른다
-        std::memcpy( &storedHash, storedBytes.data(), Internal::kHashSize );
-        if ( storedHash != requestHash )
+        ByteReader reader( storedBytes.data(), storedBytes.size() );
+        if ( reader.readUint64() != requestHash )
             return ServiceStoreResult::Invalid;
         outReplyBytes.assign( storedBytes.begin() + Internal::kHeaderSize, storedBytes.end() ); // 답 바이트는 그 키트의 응답 형식이다. 여기서는 뜻을 읽지 않는다
         return ServiceStoreResult::Ok;
@@ -67,12 +65,12 @@ namespace sw
     ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, AccountID ownerID, string_view scope, uint64 keyHigh,
                                                    uint64 keyLow, uint64 requestHash, UnixMilliseconds now, vector<uint8> replyBytes )
     {
-        using Internal        = ServiceIdempotencyInternal;
-        const int64   written = now.count();
-        vector<uint8> storedBytes( Internal::kHeaderSize );
-        std::memcpy( storedBytes.data(), &requestHash, Internal::kHashSize );
-        std::memcpy( storedBytes.data() + Internal::kHashSize, &written, Internal::kTimeSize );
-        storedBytes.insert( storedBytes.end(), replyBytes.begin(), replyBytes.end() );
+        vector<uint8> storedBytes;
+        ByteWriter    writer( storedBytes );
+        writer.reserve( ServiceIdempotencyInternal::kHeaderSize + replyBytes.size() );
+        writer.writeUint64( requestHash );
+        writer.writeInt64( now.count() );
+        writer.writeBytes( replyBytes.data(), replyBytes.size() );
         const ServiceIdempotencyKey key{ ownerID, scope, keyHigh, keyLow };
         inoutTransaction.put( getTable(), key.view(), SecretBytes( storedBytes.data(), storedBytes.size() ), ServiceRecord::kAbsentVersion );
         inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( now, key.view() ), ServiceRecord::kAnyVersion );
@@ -113,10 +111,10 @@ namespace sw
         const vector<uint8>& storedBytes = ServiceOpaqueTable::getBytes( record ).reveal();
         if ( storedBytes.size() < Internal::kHeaderSize )
             return false;
-        int64 written = 0;
-        std::memcpy( &written, storedBytes.data() + Internal::kHashSize, Internal::kTimeSize );
-        outTime = UnixMilliseconds{ written };
-        return true;
+        ByteReader reader( storedBytes.data(), storedBytes.size() );
+        const bool bSkipped = reader.skipBytes( Internal::kHashSize );
+        outTime             = UnixMilliseconds{ reader.readInt64() };
+        return bSkipped;
     }
 
     const ServiceTTLConfig& ServiceIdempotency::getTTLConfig( const OnlineServerConfig& config )

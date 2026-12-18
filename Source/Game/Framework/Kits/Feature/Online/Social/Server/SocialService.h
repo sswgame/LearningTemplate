@@ -69,7 +69,6 @@ namespace sw
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
-        void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
@@ -85,7 +84,6 @@ namespace sw
         void fillReply( GuildApplicationsReply& reply, GuildCompletion& completion );
 
     private:
-        void attachHost( OnlineServiceHost& host );
         /** @brief 길드 요청에 호출 공통 칸(계정, 시각, 창고 분개 키)을 채워 로직에 맡깁니다. */
         void submitGuild( uint64 callID, const OnlineCallContext& context, GuildOperation operation, GuildRequest& inoutRequest );
         void sendNotifications( OnlineServiceHost& host );
@@ -98,7 +96,5 @@ namespace sw
         SocialLogic*               _pSocialLogic;
         GuildLogic*                _pGuildLogic;
         AccountPresence*           _pPresence;
-        OnlineServiceHost*         _pHost;               ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        vector<Subscription>       _listBusSubscription; ///< 버스 주제 둘의 구독. 서버가 한 대면 비어 있다
     };
 } // namespace sw

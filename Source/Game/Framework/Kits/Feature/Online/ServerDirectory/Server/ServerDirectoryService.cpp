@@ -12,8 +12,6 @@ namespace sw
 {
     ServerDirectoryService::ServerDirectoryService()
         : _pService{ nullptr }
-        , _pHost{ nullptr }
-        , _busSubscription{}
     {
     }
 
@@ -26,18 +24,10 @@ namespace sw
 
     void ServerDirectoryService::shutdown()
     {
-        _busSubscription.reset();
+        detachHost();
         _calls.clear();
-        _pHost    = nullptr;
         _pService = nullptr;
         setReady( false );
-    }
-
-    void ServerDirectoryService::onHostShutdown( OnlineServiceHost& host )
-    {
-        (void)host;
-        _busSubscription.reset();
-        _pHost = nullptr;
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -60,8 +50,7 @@ namespace sw
 
     void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( _pHost == nullptr )
-            attachHost( host );
+        (void)attachHostOnce( host, { ServerDirectoryBus::kChangedTopic.getName() } );
         if ( _pService == nullptr )
             return;
         _pService->update( now );
@@ -78,12 +67,5 @@ namespace sw
         ServerDirectoryChanged changed;
         if ( _pService != nullptr && ServerDirectoryBus::kChangedTopic.readFromPeer( bus, message, changed ) )
             _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다
-    }
-
-    void ServerDirectoryService::attachHost( OnlineServiceHost& host )
-    {
-        _pHost = &host;
-        if ( host.getServerBus() != nullptr ) // 서버가 한 대면 들을 버스가 없다
-            _busSubscription = host.subscribeServerBus( ServerDirectoryBus::kChangedTopic.getName(), this );
     }
 } // namespace sw

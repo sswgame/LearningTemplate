@@ -32,7 +32,7 @@ namespace sw
     public:
         LiveOpsService();
 
-        /** @brief 넘긴 객체는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. @p pDispatcher 가 없으면 기기 메서드는 kUnavailable 입니다. 발송기의 틱도 바인딩이 돌립니다. */
+        /** @brief 넘긴 객체는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. 둘 중 하나라도 없으면 모든 요청이 kUnavailable 입니다. 발송기의 틱도 바인딩이 돌립니다. */
         void initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
@@ -44,12 +44,10 @@ namespace sw
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
-        void onHostShutdown( OnlineServiceHost& host ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
     private:
-        void attachHost( OnlineServiceHost& host );
-        /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPush`). 발송기가 없으면 버립니다. */
+        /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPush`). */
         void announceStarts( UnixMilliseconds now );
 
     private:
@@ -57,7 +55,5 @@ namespace sw
         vector<LiveEventStart>      _listStartScratch;
         LiveOpsLogic*               _pService;
         PushNotificationDispatcher* _pDispatcher;
-        OnlineServiceHost*          _pHost;           ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        Subscription                _busSubscription; ///< 버스 주제의 구독. 서버가 한 대면 비어 있다
     };
 } // namespace sw

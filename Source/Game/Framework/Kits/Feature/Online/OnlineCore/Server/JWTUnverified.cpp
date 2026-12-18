@@ -261,9 +261,9 @@ namespace sw
         if ( provider.signData( algorithm, privateKeyPem, reinterpret_cast<const uint8*>( signingInput.data() ), static_cast<int32>( signingInput.size() ), signature ) ==
              false )
             return false;
-        StringBuilder<constant::buffer::kMax2048> compact;
-        compact.appendFormat( "%#.%#", signingInput, Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe ) );
-        outCompact = string( compact.view() );
+        signingInput.push_back( '.' );
+        signingInput += Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe );
+        outCompact = std::move( signingInput );
         return true;
     }
 

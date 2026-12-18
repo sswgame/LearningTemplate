@@ -174,26 +174,22 @@ namespace sw
 
     void TradeService::pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )
     {
-        uint16 kind = TradeMethod::Update::kKind;
+        TradePushName pushName = TradePushName::Update;
         if ( snapshot._state == TradeState::Invited )
-            kind = TradeMethod::Invited::kKind;
+            pushName = TradePushName::Invited;
         else if ( snapshot.isClosed() )
-            kind = TradeMethod::Closed::kKind;
+            pushName = TradePushName::Closed;
         const auto ledgerIt = _mapTradeToLedger.find( snapshot._tradeID );
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
-            if ( kind == TradeMethod::Invited::kKind && sideIndex == 0 )
+            if ( pushName == TradePushName::Invited && sideIndex == 0 )
                 continue; // 신청한 쪽은 응답으로 알게 된다
             const AccountID   accountID = snapshot._arrSide[sideIndex]._accountID;
             TradeNotification push;
             push._snapshot = snapshot;
             if ( ledgerIt != _mapTradeToLedger.end() )
                 collectBalances( ledgerIt->second, accountID, push._listBalance );
-            BitWriter body;
-            if ( TradeSessionRecord::MessageTypes::write( body, push ) == false )
-                continue; // write 가 범위 밖 값을 로그에 남겼다
-            if ( host.sendPush( accountID, kind, body ) == false && _presenceFinds.hasPresence() )
-                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, static_cast<TradePushName>( kind - TradeMethod::kFirstPush ), push ); // 상대가 다른 서버에 접속해 있다
+            sendPushOrRelay( host, _presenceFinds.getPresence(), accountID, pushName, push );
         }
     }
 
@@ -233,7 +229,7 @@ namespace sw
 namespace sw
 {
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", TradeMethod{}, TradePushName::Invited, TradeSessionRecord::MessageTypes{}, OnlinePushBody<TradeNotification>{} };
-    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", TradeMethod{}, TradePushName::Update, TradeSessionRecord::MessageTypes{}, OnlinePushBody<TradeNotification>{} };
-    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", TradeMethod{}, TradePushName::Closed, TradeSessionRecord::MessageTypes{}, OnlinePushBody<TradeNotification>{} };
+    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", TradeMethod::Invited{}, TradeSessionRecord::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", TradeMethod::Update{}, TradeSessionRecord::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", TradeMethod::Closed{}, TradeSessionRecord::MessageTypes{} };
 } // namespace sw

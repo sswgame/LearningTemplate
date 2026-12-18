@@ -67,16 +67,6 @@ namespace sw
         return outCredentials._tokenURL.overrideFromConfig( keyFile._value._tokenURL );
     }
 
-    void ServiceAccountCredentials::secureZero()
-    {
-        _privateKeyPem.secureZero();
-    }
-
-    ServiceAccountCredentials::~ServiceAccountCredentials()
-    {
-        secureZero();
-    }
-
     ServiceAccountTokenSource::ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient,
                                                           Duration requestTimeout )
         : _credentials{ std::move( credentials ) }
@@ -88,11 +78,6 @@ namespace sw
         , _expires{ 0 }
         , _requestID{ 0 }
     {
-    }
-
-    ServiceAccountTokenSource::~ServiceAccountTokenSource()
-    {
-        _credentials.secureZero(); // 서명 키를 메모리에 남기지 않는다(액세스 토큰은 `SecretText` 가 지운다)
     }
 
     bool ServiceAccountTokenSource::request( UnixMilliseconds now )

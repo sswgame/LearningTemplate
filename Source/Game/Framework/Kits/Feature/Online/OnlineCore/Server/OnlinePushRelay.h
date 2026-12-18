@@ -108,15 +108,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `OnlinePushRelayEntry` 의 본문 타입을 넘기는 태그입니다. */
-    template <typename TBody>
-    struct OnlinePushBody
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class OnlinePushRelayEntry
      * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
@@ -134,19 +125,7 @@ namespace sw
 
         /**
          * @param pName 로그와 목록에 쓰는 이름(문자열 리터럴, 빌드 안에서 하나뿐)입니다.
-         * 나머지는 키트의 메서드 테이블(`XxxMethod`), 알림 열거자, 키트 메시지 목록(`XxxProtocol::MessageTypes`), 본문 타입 태그입니다.
-         */
-        template <typename TMethodTable, typename TMessageTypes, typename TBody>
-        OnlinePushRelayEntry( const utf8* pName, TMethodTable, typename TMethodTable::PushName pushName, TMessageTypes, OnlinePushBody<TBody>,
-                              SourceLocation site = SourceLocation::current() )
-            : OnlinePushRelayEntry( pName, TMethodTable::toPush( pushName ), static_cast<int64>( pushName ), &typeFqn<typename TMethodTable::PushName>, &getBodyFqn<TBody>,
-                                    &convertBody<TMessageTypes, TBody>, site )
-        {
-            static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
-        }
-        /**
-         * @param pName 위와 같습니다.
-         * 나머지는 알림 서술자(`XxxMethod::NewMail`)와 키트 메시지 목록입니다. 열거자와 본문 타입이 서술자 하나에서 나옵니다.
+         * 나머지는 알림 서술자(`XxxMethod::NewMail`)와 키트 메시지 목록(`XxxProtocol::MessageTypes`)입니다. 열거자와 본문 타입이 서술자 하나에서 나와 짝이 어긋날 수 없습니다.
          */
         template <typename TPush, typename TMessageTypes>
         OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, SourceLocation site = SourceLocation::current() )

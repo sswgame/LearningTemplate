@@ -162,10 +162,8 @@ namespace sw
             [[nodiscard]] expected<void> exposeAccount( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const AccountKitConfig& kitConfig )
             {
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
-                AccountServiceDesc serverSettings;
-                static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
-                AccountService& accountService                       = _accountService.emplace( context._metricRegistry );
-                accountService.initialize( &_loginLogic, serverSettings );
+                AccountService& accountService = _accountService.emplace( context._metricRegistry );
+                accountService.initialize( &_loginLogic, kitConfig._server );
                 return registerServerService( context, entry, &accountService )
                     .and_then( [&]
                 { return exposeInterface<IAccountDirectory>( context, entry, _loginLogic ); } )

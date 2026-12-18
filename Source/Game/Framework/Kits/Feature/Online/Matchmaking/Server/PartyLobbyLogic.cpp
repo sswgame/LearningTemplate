@@ -844,7 +844,7 @@ namespace sw
                                                             _policy._inviteTTL ) );
                 PartyLobbyNotification notification;
                 notification._listRecipientID.push_back( request._targetID );
-                notification._pushKind          = MatchmakingMethod::PartyInvited::kKind;
+                notification._pushName          = MatchmakingPushName::PartyInvite;
                 notification._invite._partyID   = request._partyID;
                 notification._invite._inviterID = request._instigatorID;
                 _notificationBuffer.push( std::move( notification ) );
@@ -959,7 +959,7 @@ namespace sw
         {
             PartyLobbyNotification notification;
             notification._listRecipientID = party._listMemberID;
-            notification._pushKind        = MatchmakingMethod::Party::kKind;
+            notification._pushName        = MatchmakingPushName::Party;
             notification._party           = party;
             _notificationBuffer.push( std::move( notification ) );
         }
@@ -967,7 +967,7 @@ namespace sw
             return;
         PartyLobbyNotification removed;
         removed._listRecipientID.push_back( removedID );
-        removed._pushKind       = MatchmakingMethod::Party::kKind;
+        removed._pushName       = MatchmakingPushName::Party;
         removed._party._partyID = party._partyID; // 멤버가 비어 있으면 이 파티에서 빠진 것이다
         _notificationBuffer.push( std::move( removed ) );
     }
@@ -982,7 +982,7 @@ namespace sw
             {
                 notification._listRecipientID.push_back( member._accountID );
             }
-            notification._pushKind = MatchmakingMethod::Lobby::kKind;
+            notification._pushName = MatchmakingPushName::Lobby;
             notification._lobby    = lobby;
             _notificationBuffer.push( std::move( notification ) );
         }
@@ -990,7 +990,7 @@ namespace sw
             return;
         PartyLobbyNotification removed;
         removed._listRecipientID.push_back( removedID );
-        removed._pushKind       = MatchmakingMethod::Lobby::kKind;
+        removed._pushName       = MatchmakingPushName::Lobby;
         removed._lobby._lobbyID = lobby._lobbyID;
         _notificationBuffer.push( std::move( removed ) );
     }

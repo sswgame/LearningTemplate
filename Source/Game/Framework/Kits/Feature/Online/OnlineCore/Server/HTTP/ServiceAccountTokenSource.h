@@ -29,21 +29,11 @@ namespace sw
         string     _projectID{};
         string     _clientEmail{};
         string     _keyID{};
-        SecretText _privateKeyPem{};                                          ///< 사라질 때 지워진다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
+        SecretText _privateKeyPem{};                                          ///< 사본마다 사라질 때 `SecretText` 가 지운다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
         SecureURL  _tokenURL{ SecureURL::parse( kDefaultTokenURL ).value() }; ///< 서명 어서션을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
 
         /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
-        /** @brief 서명 키를 메모리에서 지웁니다. */
-        void secureZero();
-
-        /** @brief 서명 키를 지웁니다. 만든 함수가 중간에 돌아가도, 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
-        ~ServiceAccountCredentials();
-        ServiceAccountCredentials()                                                  = default;
-        ServiceAccountCredentials( const ServiceAccountCredentials& )                = default;
-        ServiceAccountCredentials( ServiceAccountCredentials&& ) noexcept            = default;
-        ServiceAccountCredentials& operator=( const ServiceAccountCredentials& )     = default;
-        ServiceAccountCredentials& operator=( ServiceAccountCredentials&& ) noexcept = default;
     };
 } // namespace sw
 
@@ -67,7 +57,6 @@ namespace sw
 
         /** @brief @p scope 는 토큰이 쓰일 권한 범위입니다. @p pSecurity · @p pHTTPClient 는 빌려 씁니다. */
         ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient, Duration requestTimeout );
-        ~ServiceAccountTokenSource();
 
         ServiceAccountTokenSource( const ServiceAccountTokenSource& )            = delete;
         ServiceAccountTokenSource& operator=( const ServiceAccountTokenSource& ) = delete;
