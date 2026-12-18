@@ -300,39 +300,28 @@ SW_TEST_CASE( DDSLoaderTest, InconsistentHeadersFail )
 }
 
 /**
- * @brief [DDSLoaderTest] 크기 표는 번호가 겹치지 않고, 옛 머리 표가 가리키는 형식은 모두 크기 표에 있으며, 블록은 1×1 이거나 4×4 다
+ * @brief [DDSLoaderTest] 크기 표의 블록은 1×1 이거나 4×4 이고, 옛 머리 표가 가리키는 형식은 모두 크기 표에 있다(번호는 맵 열쇠라 겹칠 수 없다)
  */
 SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
 {
-    const vector<DDSFormatSize> listSize    = DDSLoader::getFormatSizeTable();
-    const auto                  countOfDXGI = [&listSize]( uint32 dxgiFormat )
-    {
-        uint32 count = 0;
-        for ( const DDSFormatSize& row : listSize )
-        {
-            count += row._dxgiFormat == dxgiFormat ? 1u : 0u;
-        }
-        return count;
-    };
-    for ( const DDSFormatSize& row : listSize )
+    for ( const auto& [dxgiFormat, row] : DDSFormat::getFormatTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
-        text.assignFormat( "duplicate DXGI %#", row._dxgiFormat );
-        SW_EXPECT_TRUE_MSG( countOfDXGI( row._dxgiFormat ) == 1, text );
-        SW_EXPECT_TRUE( row._blockBytes > 0 );
-        SW_EXPECT_TRUE( ( row._blockWidth == 1 && row._blockHeight == 1 ) || ( row._blockWidth == 4 && row._blockHeight == 4 ) );
+        text.assignFormat( "DXGI %# has a bad block", dxgiFormat );
+        SW_EXPECT_TRUE_MSG( row._blockBytes > 0, text );
+        SW_EXPECT_TRUE_MSG( ( row._blockWidth == 1 && row._blockHeight == 1 ) || ( row._blockWidth == 4 && row._blockHeight == 4 ), text );
     }
     for ( const DDSLegacyFourCC& row : DDSLoader::getLegacyFourCCTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
         text.assignFormat( "legacy FourCC maps to DXGI %# which has no size", row._dxgiFormat );
-        SW_EXPECT_TRUE_MSG( countOfDXGI( row._dxgiFormat ) == 1, text );
+        SW_EXPECT_TRUE_MSG( DDSFormat::findRow( row._dxgiFormat ) != nullptr, text );
     }
     for ( const DDSLegacyRGBMask& row : DDSLoader::getLegacyRGBMaskTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
         text.assignFormat( "legacy RGB mask maps to DXGI %# which has no size", row._dxgiFormat );
-        SW_EXPECT_TRUE_MSG( countOfDXGI( row._dxgiFormat ) == 1, text );
+        SW_EXPECT_TRUE_MSG( DDSFormat::findRow( row._dxgiFormat ) != nullptr, text );
     }
 }
 

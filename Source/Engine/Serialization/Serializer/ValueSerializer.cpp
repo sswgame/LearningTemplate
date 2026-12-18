@@ -32,6 +32,18 @@ namespace sw
     {
         struct ValueSerializerInternal
         {
+            /** @brief uint32 크기 머리를 두고 @p writeBody 가 붙인 바이트 수를 그 자리에 적습니다. 바이너리 값 블록(구조체 · 소유 포인터 · 글 · 상태 값)의 한 꼴이다. */
+            template <typename TWrite>
+            static bool writeSizedBlock( vector<uint8>& inoutBuffer, const TWrite& writeBody )
+            {
+                const size_t sizePosition = inoutBuffer.size();
+                ByteOrderCodec::appendUint32( inoutBuffer, 0 );
+                const size_t blockStart = inoutBuffer.size();
+                const bool   bWritten   = writeBody();
+                ByteOrderCodec::writeUint32( inoutBuffer.data() + sizePosition, static_cast<uint32>( inoutBuffer.size() - blockStart ) );
+                return bWritten;
+            }
+
             /** @brief uint32 하나를 읽고 오프셋을 그만큼 옮깁니다. */
             [[nodiscard]] static bool readUint32( const uint8* pData, size_t dataSize, size_t& inoutOffset, uint32& outValue )
             {
@@ -236,14 +248,8 @@ namespace sw
                     buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLength );
                 }
 
-                const size_t sizePosition = buffer.size();
-                ByteOrderCodec::appendUint32( buffer, 0 );
-
-                const size_t bodyStart = buffer.size();
-                const bool   bWritten  = NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context );
-                const uint32 bodySize  = static_cast<uint32>( buffer.size() - bodyStart );
-                ByteOrderCodec::writeUint32( buffer.data() + sizePosition, bodySize );
-                return bWritten;
+                return writeSizedBlock( buffer, [&]()
+                { return NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context ); } );
             }
 
             /**
@@ -594,38 +600,29 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            const size_t sizePosition = listBuffer.size();
-            ByteOrderCodec::appendUint32( listBuffer, 0 );
-
-            const size_t structStart = listBuffer.size();
-            const bool   bWritten    = NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context );
-            const uint32 structSize  = static_cast<uint32>( listBuffer.size() - structStart );
-
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, structSize );
-            return bWritten;
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            { return NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context ); } );
         }
 
         const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
-            string       str    = ( *pTextWriter )( pValuePointer );
-            const uint32 size   = static_cast<uint32>( str.size() );
-            const uint8* pBytes = reinterpret_cast<const uint8*>( &size );
-            listBuffer.insert( listBuffer.end(), pBytes, pBytes + sizeof( uint32 ) );
-            const uint8* pStringBytes = reinterpret_cast<const uint8*>( str.data() );
-            listBuffer.insert( listBuffer.end(), pStringBytes, pStringBytes + str.size() );
-            return true;
+            const string text = ( *pTextWriter )( pValuePointer );
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            {
+                listBuffer.insert( listBuffer.end(), text.begin(), text.end() );
+                return true;
+            } );
         }
 
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            const size_t sizePosition = listBuffer.size();
-            ByteOrderCodec::appendUint32( listBuffer, 0 );
-            const size_t blockStart = listBuffer.size();
-            StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, static_cast<uint32>( listBuffer.size() - blockStart ) );
-            return true;
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            {
+                StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
+                return true;
+            } );
         }
 
         // 실을 수 없는 타입은 아무 바이트도 쓰지 않고 실패를 돌려준다. 이유는 부른 쪽이 프로퍼티 이름과 함께 알린다(바이너리 직렬화기).

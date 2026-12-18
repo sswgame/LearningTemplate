@@ -30,7 +30,6 @@ using sw::test::FakeBindlessFactory;
 
 namespace
 {
-    constexpr uint32 kDXGIFormatR8G8B8A8Unorm   = 28;  ///< DXGI_FORMAT_R8G8B8A8_UNORM
     constexpr uint32 kStreamedTextureExtent     = 128; ///< 밉 0 — 밉 1(64)이 `Texture2D::kMinMipDropExtent` 라 스트리밍 기반은 밉 하나를 버린다
     constexpr uint32 kStreamedTextureMipCount   = 2;
     constexpr uint32 kRGBA8BytesPerPixel        = 4;
@@ -44,7 +43,7 @@ namespace
         image._width      = kStreamedTextureExtent;
         image._height     = kStreamedTextureExtent;
         image._mipCount   = kStreamedTextureMipCount;
-        image._dxgiFormat = kDXGIFormatR8G8B8A8Unorm;
+        image._dxgiFormat = DDSFormat::kDXGIFormatR8G8B8A8Unorm;
         const uint32 mip0 = kStreamedTextureExtent * kStreamedTextureExtent * kRGBA8BytesPerPixel;
         image._bytes.assign( mip0 + mip0 / 4u, 0u );
         return image;

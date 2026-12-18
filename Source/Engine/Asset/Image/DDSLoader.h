@@ -3,6 +3,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -91,16 +92,16 @@ namespace sw
      */
     struct SW_API DDSHeaderInfo
     {
-        uint32        _width{ 0 };
-        uint32        _height{ 0 };
-        uint32        _depth{ 1 };
-        uint32        _mipCount{ 1 };
-        uint32        _layerCount{ 1 }; ///< 배열 원소 × 큐브 면 — 바이트는 층마다 밉 사슬 하나씩이다
-        uint32        _dxgiFormat{ 0 };
-        uint32        _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리)
-        DDSFormatSize _formatSize{};    ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
-        uint8         _bIsBgra{ 0 };
-        uint8         _bCompressed{ 0 };
+        uint32       _width{ 0 };
+        uint32       _height{ 0 };
+        uint32       _depth{ 1 };
+        uint32       _mipCount{ 1 };
+        uint32       _layerCount{ 1 }; ///< 배열 원소 × 큐브 면 — 바이트는 층마다 밉 사슬 하나씩이다
+        uint32       _dxgiFormat{ 0 };
+        uint32       _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리)
+        DDSFormatRow _formatRow{};     ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
+        uint8        _bIsBgra{ 0 };
+        uint8        _bCompressed{ 0 };
 
         /** @brief 층 하나 · 밉 하나의 바이트입니다(블록 수 × 블록 바이트 × 그 밉의 깊이). */
         [[nodiscard]] uint64 computeMipBytes( uint32 mip ) const;
@@ -132,14 +133,9 @@ namespace sw
          */
         [[nodiscard]] static expected<DDSHeaderInfo> parseHeader( const uint8* pBuffer, size_t bufferSize );
 
-        /** @brief 로더가 아는 옛 머리 FourCC 표입니다(읽기가 쓰는 표 그대로). */
-        [[nodiscard]] static vector<DDSLegacyFourCC> getLegacyFourCCTable();
+        /** @brief 로더가 아는 옛 머리 FourCC 표입니다(읽기가 쓰는 표 그대로). 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있어야 한다. */
+        [[nodiscard]] static span<const DDSLegacyFourCC> getLegacyFourCCTable();
         /** @brief 로더가 아는 옛 머리 RGB 마스크 표입니다(읽기가 쓰는 표 그대로). */
-        [[nodiscard]] static vector<DDSLegacyRGBMask> getLegacyRGBMaskTable();
-        /**
-         * @brief 로더가 읽는 DXGI 형식과 그 블록 크기의 표입니다(`DDSFormat::getFormatTable` 그대로). 이 표에 없는 형식은 읽기가 거절한다.
-         * @details 픽셀 바이트 수는 이 표로 셈한 밉 사슬 × 층 × 깊이와 정확히 같아야 한다 — 짧으면 업로드가 버퍼 밖을 읽고, 길면 형식 · 밉 수를 잘못 읽은 파일이다.
-         */
-        [[nodiscard]] static vector<DDSFormatSize> getFormatSizeTable();
+        [[nodiscard]] static span<const DDSLegacyRGBMask> getLegacyRGBMaskTable();
     };
 } // namespace sw

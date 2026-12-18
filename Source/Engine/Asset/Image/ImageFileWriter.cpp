@@ -61,9 +61,9 @@ namespace sw
     bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat )
     {
         // 행 · 밉 0 바이트와 픽셀 바이트 전체는 로더와 같은 블록 표로 셈한다. 표에 없는 형식이나 길이가 다른 사슬은 로더가 거절할 파일이라 쓰지 않는다.
-        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( dxgiFormat );
-        const bool                    bEmptySize = width == 0 || height == 0 || mipCount == 0;
-        if ( formatSize.has_value() == false || bEmptySize )
+        const DDSFormatRow* const pFormatRow = DDSFormat::findRow( dxgiFormat );
+        const bool                bEmptySize = width == 0 || height == 0 || mipCount == 0;
+        if ( pFormatRow == nullptr || bEmptySize )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.InvalidDDS", "DDS '%#': DXGI format %# at %# x %# with %# mips cannot be written (unknown format or empty size)", path.c_str(), dxgiFormat, width,
                              height, mipCount );
@@ -74,7 +74,7 @@ namespace sw
         info._height     = height;
         info._mipCount   = mipCount;
         info._dxgiFormat = dxgiFormat;
-        info._formatSize = *formatSize;
+        info._formatRow  = *pFormatRow;
         if ( payload.size() != info.computePayloadBytes() )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.DDSPayloadSize", "DDS '%#': payload is %# bytes but DXGI format %# at %# x %#, %# mips needs %# bytes", path.c_str(), payload.size(), dxgiFormat,
@@ -82,13 +82,13 @@ namespace sw
             return false;
         }
 
-        const bool    bCompressed = formatSize->_blockWidth > 1;
+        const bool    bCompressed = pFormatRow->_blockWidth > 1;
         DDSFileHeader header{};
         header._size                = DDSFormat::kHeaderSize;
         header._flags               = DDSFormat::kHeaderFlagsRequired | ( bCompressed ? DDSFormat::kHeaderFlagLinearSize : DDSFormat::kHeaderFlagPitch );
         header._height              = height;
         header._width               = width;
-        header._pitchOrLinearSize   = bCompressed ? static_cast<uint32>( info.computeMipBytes( 0 ) ) : width * formatSize->_blockBytes;
+        header._pitchOrLinearSize   = bCompressed ? static_cast<uint32>( info.computeMipBytes( 0 ) ) : width * pFormatRow->_blockBytes;
         header._mipMapCount         = mipCount;
         header._pixelFormat._size   = DDSFormat::kPixelFormatSize;
         header._pixelFormat._flags  = DDSFormat::kPixelFormatFourCCFlag;
