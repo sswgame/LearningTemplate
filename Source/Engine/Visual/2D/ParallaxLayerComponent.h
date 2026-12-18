@@ -8,6 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/ObjectFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -68,8 +69,11 @@ namespace sw
         void applyCamera( const float2& camera );
 
     private:
-        /** @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡습니다. 잡았으면 true 입니다. */
-        bool captureOrigin();
+        /**
+         * @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡고, 자리를 옮길 장면 컴포넌트를 돌려줍니다. 지금 없으면 nullptr 입니다.
+         * @details 원점을 잡았다는 깃발로 장면 컴포넌트가 있다고 보지 않는다. 잡은 뒤에 장면 컴포넌트가 지워질 수 있어 부를 때마다 다시 찾는다.
+         */
+        SceneComponent* captureOrigin();
 
     private:
         PROPERTY( Category = "Parallax", DisplayName = "Scroll Factor", Tooltip = "Fraction of the camera motion this layer follows on screen; 1 = world, 0 = fixed to the camera" )
