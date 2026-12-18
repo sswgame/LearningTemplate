@@ -56,6 +56,29 @@ namespace sw
                 return best;
             }
 
+            /** @brief @p anchorCell 과 이웃한 살아 있는 같은 편이고 이번 판에 지원을 아직 쓰지 않았으면 true 입니다(@p selfIndex 자신은 빠진다). */
+            static bool isSupportCandidate( const SRPGUnit& ally, int32 allyIndex, int32 selfIndex, const SRPGUnit& self, const int2& anchorCell )
+            {
+                return allyIndex != selfIndex && ally._bAlive == SW_TRUE && ally._team == self._team && ally._bSupportUsed == SW_FALSE &&
+                       GridTopology::getManhattanDistance( ally._cell, anchorCell ) == 1;
+            }
+
+            /** @brief 공격자가 이번 차례에 아직 공격하지 않았고 움직일 수 있으면 true 입니다. */
+            static bool canStartAttack( const SRPGBattlefield& field, int32 attackerIndex )
+            {
+                const SRPGUnit* pAttacker = field.findUnit( attackerIndex );
+                return pAttacker != nullptr && field.canAct( attackerIndex ) && pAttacker->_bAttacked == SW_FALSE;
+            }
+
+            /** @brief 무기를 쓰고 공격자를 공격 · 이동 끝으로 표시합니다. 공격한 뒤에는 움직이지 않는다. */
+            static void commitAttack( SRPGBattlefield& field, int32 attackerIndex, int32 weaponIndex )
+            {
+                field.consumeWeapon( attackerIndex, weaponIndex );
+                SRPGUnit* pAttacker   = field.findUnit( attackerIndex );
+                pAttacker->_bAttacked = SW_TRUE;
+                pAttacker->_bMoved    = SW_TRUE;
+            }
+
             /** @brief 방어자와 이웃한 아군 중, 대신 맞아도 쓰러지지 않고 HP 가 가장 많은 유닛을 반환합니다. 없으면 비어 있습니다. */
             static optional<int32> findSupportDefender( const SRPGBattlefield& field, int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex )
             {
@@ -67,10 +90,8 @@ namespace sw
                 int32           bestHP = 0;
                 for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
                 {
-                    const SRPGUnit& ally       = field.getUnits()[static_cast<size_t>( index )];
-                    const bool      bCandidate = index != defenderIndex && ally._bAlive == SW_TRUE && ally._team == pDefender->_team &&
-                                            ally._bSupportUsed == SW_FALSE && GridTopology::getManhattanDistance( ally._cell, pDefender->_cell ) == 1;
-                    if ( bCandidate == false )
+                    const SRPGUnit& ally = field.getUnits()[static_cast<size_t>( index )];
+                    if ( isSupportCandidate( ally, index, defenderIndex, *pDefender, pDefender->_cell ) == false )
                         continue;
                     const SRPGStrikePreview preview = field.computeStrike( attackerIndex, attackerCell, weaponIndex, index, ally._cell,
                                                                            constant::ratio::kPercent<int32> - settings._supportDefenseReduction );
@@ -94,10 +115,8 @@ namespace sw
                     return best;
                 for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
                 {
-                    const SRPGUnit& ally       = field.getUnits()[static_cast<size_t>( index )];
-                    const bool      bCandidate = index != attackerIndex && ally._bAlive == SW_TRUE && ally._team == pAttacker->_team &&
-                                            ally._bSupportUsed == SW_FALSE && GridTopology::getManhattanDistance( ally._cell, attackerCell ) == 1;
-                    if ( bCandidate == false )
+                    const SRPGUnit& ally = field.getUnits()[static_cast<size_t>( index )];
+                    if ( isSupportCandidate( ally, index, attackerIndex, *pAttacker, attackerCell ) == false )
                         continue;
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );
                     if ( preview.isValid() == false )
@@ -293,20 +312,15 @@ namespace sw
 
     SRPGWeaponStatus SRPGBattlefield::executeAttack( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGCombatResult& outResult )
     {
-        outResult                          = SRPGCombatResult{};
-        const SRPGUnit* pAttacker          = findUnit( attackerIndex );
-        const bool      bAttackerCannotAct = pAttacker == nullptr || canAct( attackerIndex ) == false || pAttacker->_bAttacked == SW_TRUE;
-        if ( bAttackerCannotAct )
+        outResult = SRPGCombatResult{};
+        if ( SRPGCombatInternal::canStartAttack( *this, attackerIndex ) == false )
             return outResult._status = SRPGWeaponStatus::CannotAct;
         SRPGForecast forecast;
         outResult._status = computeForecast( attackerIndex, weaponIndex, defenderIndex, forecast );
         if ( outResult._status != SRPGWeaponStatus::Ok )
             return outResult._status;
 
-        consumeWeapon( attackerIndex, weaponIndex );
-        SRPGUnit* pMutableAttacker   = findUnit( attackerIndex );
-        pMutableAttacker->_bAttacked = SW_TRUE;
-        pMutableAttacker->_bMoved    = SW_TRUE; // 공격한 뒤에는 움직이지 않는다
+        SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
         if ( forecast._supportDefender.has_value() )
             findUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
@@ -332,12 +346,11 @@ namespace sw
 
     SRPGWeaponStatus SRPGBattlefield::executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, SRPGCombatResult& outResult )
     {
-        outResult                             = SRPGCombatResult{};
-        const SRPGUnit* pAttacker             = findUnit( attackerIndex );
-        const bool      bAttackerCannotAttack = pAttacker == nullptr || canAct( attackerIndex ) == false || pAttacker->_bAttacked == SW_TRUE;
-        if ( bAttackerCannotAttack )
+        outResult = SRPGCombatResult{};
+        if ( SRPGCombatInternal::canStartAttack( *this, attackerIndex ) == false )
             return outResult._status = SRPGWeaponStatus::CannotAct;
-        outResult._status = computeWeaponStatus( *pAttacker, weaponIndex, pAttacker->_bMoved == SW_TRUE );
+        const SRPGUnit* pAttacker = findUnit( attackerIndex );
+        outResult._status         = computeWeaponStatus( *pAttacker, weaponIndex, pAttacker->_bMoved == SW_TRUE );
         if ( outResult._status != SRPGWeaponStatus::Ok )
             return outResult._status;
         vector<int2> listCell;
@@ -358,10 +371,7 @@ namespace sw
         if ( listStrike.empty() )
             return outResult._status = SRPGWeaponStatus::InvalidTarget;
 
-        consumeWeapon( attackerIndex, weaponIndex );
-        SRPGUnit* pMutableAttacker   = findUnit( attackerIndex );
-        pMutableAttacker->_bAttacked = SW_TRUE;
-        pMutableAttacker->_bMoved    = SW_TRUE;
+        SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
         for ( const SRPGStrikePreview& strike : listStrike )
         {
             SRPGCombatInternal::resolveStrike( *this, strike, SRPGStrikeRole::Map, outResult );

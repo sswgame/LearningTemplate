@@ -524,28 +524,19 @@ namespace sw
                        unit._position._z - radius <= maxCorner._z;
             }
 
+            /** @brief 유닛 id 목록을 명령과 같은 꼴(`RTSCommand::serializeState`)로 싣고, 읽을 때 겹친 id 를 거절합니다. */
             static void serializeList( StateIO& io, vector<RTSUnitID>& listUnit )
             {
-                vector<uint64> listPacked;
-                listPacked.reserve( listUnit.size() );
-                for ( const RTSUnitID unitID : listUnit )
-                {
-                    listPacked.push_back( unitID.packed() );
-                }
-                io.list( listPacked );
+                vector<RTSUnitID> listRead = listUnit; // 읽다 거절하면 원래 목록을 지킨다
+                io.list( listRead, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
+                { io.value( unitID ); } );
                 if ( io.isWriting() || io.isOk() == false )
                     return;
                 // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
-                vector<uint64> listSorted = listPacked;
+                vector<RTSUnitID> listSorted = listRead;
                 VectorUtil::sort( listSorted );
-                if ( io.check( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) == false )
-                    return;
-                listUnit.clear();
-                listUnit.reserve( listPacked.size() );
-                for ( const uint64 packed : listPacked )
-                {
-                    listUnit.push_back( RTSUnitID::fromPacked( packed ) );
-                }
+                if ( io.check( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) )
+                    listUnit = std::move( listRead );
             }
 
             static void sortCorners( const float3& cornerA, const float3& cornerB, float3& outMin, float3& outMax )

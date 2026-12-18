@@ -99,13 +99,8 @@ namespace sw
 
     void RTSCommanderAI::collectArmy( vector<RTSUnitID>& outListUnit ) const
     {
-        outListUnit.clear();
-        _pWorld->forEachUnit( [&]( const RTSUnit& unit )
-        {
-            const bool bCombatUnit = unit._owner == _player && unit.isMobile() && unit._pDef->_bWorker == SW_FALSE && unit._pDef->canAttack();
-            if ( bCombatUnit )
-                outListUnit.push_back( unit._id );
-        } );
+        _pWorld->collectUnits( [&]( const RTSUnit& unit )
+        { return unit._owner == _player && unit.isArmy(); }, outListUnit );
     }
 
     bool RTSCommanderAI::orderConstruction( const hashed_string& buildingID )
@@ -173,12 +168,8 @@ namespace sw
         if ( pDepot == nullptr )
             return ActionResult::Failed;
         vector<RTSUnitID> listIdle;
-        world.forEachUnit( [&]( const RTSUnit& unit )
-        {
-            const bool bIdleWorker = unit._owner == self._player && unit._pDef->_bWorker && unit.isIdle();
-            if ( bIdleWorker )
-                listIdle.push_back( unit._id );
-        } );
+        world.collectUnits( [&]( const RTSUnit& unit )
+        { return unit._owner == self._player && unit._pDef->_bWorker == SW_TRUE && unit.isIdle(); }, listIdle );
         for ( const RTSUnitID workerID : listIdle )
         {
             const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, RTSResourceKind::Minerals, self._settings._resourceSearchRadius );
@@ -230,12 +221,10 @@ namespace sw
         RTSCommanderAI&   self  = *static_cast<RTSCommanderAI*>( context._pOwner );
         RTSSimulation&    world = *self._pWorld;
         vector<RTSUnitID> listIdleProducer;
-        world.forEachUnit( [&]( const RTSUnit& unit )
-        {
-            const bool bIdleProducer = unit._owner == self._player && unit._pDef->_id == self._units._productionID.key() && unit.isConstructed() && unit._listProduction.empty();
-            if ( bIdleProducer )
-                listIdleProducer.push_back( unit._id );
-        } );
+        world.collectUnits(
+            [&]( const RTSUnit& unit )
+        { return unit._owner == self._player && unit._pDef->_id == self._units._productionID.key() && unit.isConstructed() && unit._listProduction.empty(); },
+            listIdleProducer );
         bool bTrained = false;
         for ( const RTSUnitID producerID : listIdleProducer )
         {
