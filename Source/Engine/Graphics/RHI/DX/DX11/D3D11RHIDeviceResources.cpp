@@ -846,9 +846,9 @@ namespace sw
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         D3D11RHIDevice::UAVEntry     entry{};
-        entry._uav           = pUAV;
-        entry._sourceBuffer  = owner._buffer;
-        entry._sourceTexture = owner._texture;
+        entry._source._buffer  = owner._buffer;
+        entry._source._texture = owner._texture;
+        entry._uav             = pUAV;
         return RHIUnorderedAccessIndex{ _bindless._uav.allocate( entry ) };
     }
 

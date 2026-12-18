@@ -148,14 +148,14 @@ namespace sw
         void                submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<LiveEventDef>                        _listEvent;
-        vector<OpenWindow>                          _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
-        EventBuffer<LiveEventStart>                 _startedBuffer;
-        ServiceAuditedWriteQueue<LiveOpsCompletion> _writeQueue;
-        LiveOpsDependencies                         _dependencies;
-        uint64                                      _lastOpenHash;
-        ServicePeriodicJob                          _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
-        ServiceStoreTracker                         _store;     ///< 저장소에 맡긴 일의 앞이다
-        uint8                                       _bStateChanged;
+        vector<LiveEventDef>                    _listEvent;
+        vector<OpenWindow>                      _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
+        EventBuffer<LiveEventStart>             _startedBuffer;
+        ServiceAuditedWriteQueue<LiveOpsResult> _writeQueue;
+        LiveOpsDependencies                     _dependencies;
+        uint64                                  _lastOpenHash;
+        ServicePeriodicJob                      _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
+        ServiceStoreTracker                     _store;     ///< 저장소에 맡긴 일의 앞이다
+        uint8                                   _bStateChanged;
     };
 } // namespace sw

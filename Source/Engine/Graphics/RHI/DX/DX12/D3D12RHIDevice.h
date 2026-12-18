@@ -32,7 +32,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
@@ -48,6 +47,7 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
     struct RHIDeviceDesc;
     struct RHIReleasedResource;
 } // namespace sw
@@ -464,23 +464,18 @@ namespace sw
         static constexpr uint32 kNullTextureBindlessIndex = 0;
         static_assert( kOnlineBlockDescriptorCount >= kMaxSlotTableSize, "온라인 블록이 슬롯 테이블 하나보다 작다" );
 
-        /// @brief 힙 슬롯에 등록된 버퍼와 텍스처입니다.
+        /// @brief 힙 슬롯에 등록된 버퍼와 텍스처입니다. 버퍼 · 텍스처 · 구간은 공용 칸 값이고(구간 크기는 쓰지 않아 0) 자원 · 힙 핸들만 이 백엔드 것이다.
         struct BindlessResourceRecord
         {
             Microsoft::WRL::ComPtr<ID3D12Resource> _resource;
             D3D12_CPU_DESCRIPTOR_HANDLE            _cpuHandle{};        ///< 셰이더 가시 힙의 핸들(텍스처 배열이 인덱스로 읽는 위치)
             D3D12_CPU_DESCRIPTOR_HANDLE            _offlineCPUHandle{}; ///< 오프라인 힙의 같은 뷰. 슬롯 테이블 복사 원본이다(가시 힙은 복사 원본이 될 수 없다).
-            RHIBufferHandle                        _buffer{ 0 };
-            RHITextureHandle                       _texture{ 0 };
-            uint32                                 _sliceOffset{ 0 }; ///< 상수 버퍼 페이지 구간의 오프셋(`registerBindlessBufferSRV( RHIBufferSlice )`, 아니면 0)
+            RHIBindlessResourceEntry               _entry{};            ///< 구간 오프셋은 `registerBindlessBufferSRV( RHIBufferSlice )` 때만 0 이 아니다
 
             /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다(핸들 값은 번호에서 나오므로 보지 않는다). */
-            bool operator==( const BindlessResourceRecord& other ) const
-            {
-                return _resource.Get() == other._resource.Get() && _buffer == other._buffer && _texture == other._texture;
-            }
+            bool operator==( const BindlessResourceRecord& other ) const { return _resource.Get() == other._resource.Get() && _entry == other._entry; }
             /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
+            RHIBindlessOwner getBindlessOwner() const { return _entry.getBindlessOwner(); }
         };
 
         /// @brief bindless 번호 한 칸의 등록표 · 기록 경로가 락 없이 읽는 값입니다(공용 형식 — `RHIBindlessReadSlot`).

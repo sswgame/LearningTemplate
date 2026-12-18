@@ -643,15 +643,14 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D11Query> _arrFrameDoneQuery[RHIFrameFenceRing::kSlotCount];
         uint64                              _lastTimestampFrequency; ///< 마지막으로 읽은 disjoint 의 주파수(틱/초)
 
-        /// @brief UAV 번호 하나입니다. 뷰와 그 원본(버퍼 UAV 면 버퍼로 SRV/UAV 해저드를 풀 때 본다, 텍스처 UAV 면 텍스처로 텍스처를 부술 때 번호를 놓는다).
+        /// @brief UAV 번호 하나입니다. 원본(버퍼 UAV 면 버퍼로 SRV/UAV 해저드를 풀 때 본다, 텍스처 UAV 면 텍스처로 텍스처를 부술 때 번호를 놓는다)은 공용 칸 값이고 뷰만 이 백엔드 것이다.
         struct UAVEntry
         {
+            RHIBindlessResourceEntry                          _source{};
             Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> _uav{};
-            RHIBufferHandle                                   _sourceBuffer{ 0 };
-            RHITextureHandle                                  _sourceTexture{ 0 };
 
-            bool             operator==( const UAVEntry& other ) const { return _uav.Get() == other._uav.Get() && _sourceBuffer == other._sourceBuffer && _sourceTexture == other._sourceTexture; }
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _sourceBuffer, _sourceTexture }; }
+            bool             operator==( const UAVEntry& other ) const { return _source == other._source && _uav.Get() == other._uav.Get(); }
+            RHIBindlessOwner getBindlessOwner() const { return _source.getBindlessOwner(); }
         };
         /// @brief 세 번호 공간과 그 잠금입니다. 커맨드 기록(D3D11RHICommandContext 의 바인드 경로)이 번호로 표를 읽는 동안 등록 · 해제가 표를 다시 할당하면
         ///        기록 스레드가 쓰레기를 읽으므로 잠금 아래에서만 만진다(읽기는 공유 잠금이라 병렬 기록을 줄 세우지 않는다).

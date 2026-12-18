@@ -11,20 +11,19 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
@@ -323,20 +322,15 @@ namespace sw::editor
         if ( _spawnedPrefabPath == _activePrefabPath && string_view{ _spawnedAssetPath } == assetPath )
             return;
 
-        pManager->destroyGameObject( _body );
-        _body                  = GameObjectHandle{};
-        _spawnedPrefabPath     = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
-        _spawnedAssetPath      = assetPath;
-        AssetManager* pAssets  = pManager->findAssetManager();
-        GameObject*   pSpawned = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( pManager, _activePrefabPath, SpawnLifetime::Persistent ) : nullptr;
-        if ( pSpawned == nullptr )
+        _spawnedPrefabPath                  = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
+        _spawnedAssetPath                   = assetPath;
+        const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _body, _activePrefabPath );
+        if ( spawned.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Prefab '%#' could not be spawned - see the log", _activePrefabPath );
-            _status = string( statusBuilder.view() );
+            _status = toString( spawned.error() );
             return;
         }
-        _body                            = pSpawned->getHandle();
+        GameObject*            pSpawned  = *spawned; // 경로가 비지 않았으니(맨 위 검사) 값은 널이 아니다
         SkeletalMeshComponent* pBodyMesh = pSpawned->getComponent<SkeletalMeshComponent>();
         if ( pBodyMesh == nullptr )
         {

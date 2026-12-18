@@ -1240,7 +1240,7 @@ namespace sw
 
         UniqueLock<RHIBindlessMutex>                  lock{ _bindlessMutex };
         const D3D12RHIDevice::BindlessResourceRecord* pPrevious = _srvRegistry.find( index );
-        if ( pPrevious == nullptr || pPrevious->_texture == nullptr )
+        if ( pPrevious == nullptr || pPrevious->_entry._texture == nullptr )
             return false; // 산 텍스처 번호가 아니다(버퍼 번호를 텍스처로 다시 묶지 않는다)
 
         const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = makeBindlessTextureDesc( pResource );
@@ -1249,7 +1249,7 @@ namespace sw
         const BindlessHandleSet handle = bindlessHandlesAt( index );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
-        record._texture = texture;
+        record._entry._texture = texture;
         if ( _srvRegistry.rebind( index, record ) == false )
             return false;
         publishBindlessReadSlot( index, D3D12RHIDevice::BindlessReadRegistry::ShaderResource, record );
@@ -1306,9 +1306,9 @@ namespace sw
         RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target =
             ( registry == BindlessRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
-        record._buffer      = buffer;
-        record._texture     = texture;
-        record._sliceOffset = sliceOffset;
+        record._entry._buffer      = buffer;
+        record._entry._texture     = texture;
+        record._entry._sliceOffset = sliceOffset;
         // 번호는 `acquireBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
         if ( target.assign( index, record, link ) == false )
             reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );

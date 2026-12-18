@@ -104,7 +104,11 @@ namespace sw
             string_view _name;
             TextCase    _textCase;
         };
-        /** @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다. */
+        /**
+         * @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다.
+         * @details 열쇠 옆 해시 구조체를 두는 까닭: 열쇠가 `string` 이라 `computeHash` 를 둘 자리가 없고, 늘 대소문자를 접는 `hashed_string` 열쇠로 바꾸면
+         *          대소문자를 가리는 목록이 철자만 다른 두 이름을 한 칸으로 본다(`RegistrationNameEqual` 이 넣기 · 빼기는 철자 그대로 견준다).
+         */
         struct RegistrationNameHash
         {
             using is_transparent = void;

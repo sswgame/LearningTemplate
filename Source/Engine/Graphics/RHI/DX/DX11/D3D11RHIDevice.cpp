@@ -290,7 +290,7 @@ namespace sw
     RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index )._sourceBuffer;
+        return _bindless._uav.get( index )._source._buffer;
     }
 
     RHIBufferHandle D3D11RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D11Buffer> buffer, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv )

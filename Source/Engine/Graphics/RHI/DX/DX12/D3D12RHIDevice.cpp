@@ -2619,9 +2619,10 @@ namespace sw
         if ( index >= kBindlessDescriptorCapacity )
             reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
         // 텍스처는 GPU 주소가 없다(GetGPUVirtualAddress 는 버퍼만 뜻이 있다). 상수 버퍼 크기는 등록이 같은 배타 락 안에서 읽는다. 값을 다 쓴 뒤 공개한다(`RHIBindlessReadSlot::publish`).
-        const BufferRecord* const pBuffer = record._buffer != nullptr ? findBufferRecord( record._buffer ) : nullptr;
-        _arrBindlessReadSlot.get()[index].publish( registry, record._buffer != nullptr && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + record._sliceOffset : 0, record._offlineCPUHandle.ptr,
-                                                   pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, record._texture != nullptr );
+        const RHIBindlessResourceEntry& entry   = record._entry;
+        const BufferRecord* const       pBuffer = entry._buffer != nullptr ? findBufferRecord( entry._buffer ) : nullptr;
+        _arrBindlessReadSlot.get()[index].publish( registry, entry._buffer != nullptr && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + entry._sliceOffset : 0, record._offlineCPUHandle.ptr,
+                                                   pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, entry._texture != nullptr );
     }
 
     const D3D12RHIDevice::BindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const

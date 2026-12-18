@@ -10,9 +10,11 @@
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
@@ -292,5 +294,19 @@ namespace sw::editor
                 ++spawnedCount;
         }
         return spawnedCount;
+    }
+
+    expected<GameObject*> EditorPreviewViewport::respawnPrefab( GameObjectManager& manager, GameObjectHandle& ioObject, string_view prefabPath )
+    {
+        manager.destroyGameObject( ioObject );
+        ioObject = GameObjectHandle{};
+        if ( prefabPath.empty() )
+            return static_cast<GameObject*>( nullptr );
+        AssetManager* pAssets  = manager.findAssetManager();
+        GameObject*   pSpawned = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent ) : nullptr;
+        if ( pSpawned == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "The prefab could not be spawned - see the log", prefabPath } );
+        ioObject = pSpawned->getHandle();
+        return pSpawned;
     }
 } // namespace sw::editor

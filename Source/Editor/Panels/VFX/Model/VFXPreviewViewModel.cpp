@@ -8,14 +8,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/AssetID.h"
@@ -25,7 +24,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
@@ -255,25 +253,19 @@ namespace sw::editor
             SceneComponent* pEffectRoot = pEffect->getPrimarySceneComponent();
             if ( pEffectRoot != nullptr )
                 pEffectRoot->setLocalPosition( float3{} );
-            _bTargetAttached = SW_FALSE;
-            pManager->destroyGameObject( _target );
-            _target         = GameObjectHandle{};
-            _bTargetPending = SW_FALSE; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
-            if ( _activeTargetPath.empty() )
+            _bTargetAttached                    = SW_FALSE;
+            _bTargetPending                     = SW_FALSE; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
+            const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _target, _activeTargetPath );
+            if ( spawned.has_value() == false )
+            {
+                _status = toString( spawned.error() );
+                return;
+            }
+            if ( *spawned == nullptr )
             {
                 _status = "Target cleared";
                 return;
             }
-            AssetManager* pAssets  = pManager->findAssetManager();
-            GameObject*   pSpawned = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( pManager, _activeTargetPath, SpawnLifetime::Persistent ) : nullptr;
-            if ( pSpawned == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> statusBuilder;
-                statusBuilder.appendFormat( "Target prefab '%#' could not be spawned - see the log", _activeTargetPath );
-                _status = string( statusBuilder.view() );
-                return;
-            }
-            _target = pSpawned->getHandle();
             _status = "Target spawned";
         }
         GameObject* pTarget = pManager->resolveGameObject( _target );

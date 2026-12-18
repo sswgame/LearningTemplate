@@ -198,17 +198,17 @@ namespace sw
         void             submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<unique_ptr<ServerDirectoryReader>>           _listReader;
-        vector<MaintenanceWindow>                           _listMaintenance;
-        vector<ServiceAnnouncement>                         _listAnnouncement; ///< 우선순위 내림차순이다
-        ServiceAuditedWriteQueue<ServerDirectoryCompletion> _writeQueue;
-        ServerDirectoryLogicDesc                            _settings;
-        ServerDirectoryDependencies                         _dependencies;
-        uint64                                              _lastVisibleHash;
-        uint64                                              _statusRevision;
-        ServicePeriodicJob                                  _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
-        ServiceStoreTracker                                 _store;     ///< 저장소에 맡긴 일의 앞이다
-        MaintenanceConnectAdmission                         _connectAdmission;
-        uint8                                               _bStatusChanged;
+        vector<unique_ptr<ServerDirectoryReader>>       _listReader;
+        vector<MaintenanceWindow>                       _listMaintenance;
+        vector<ServiceAnnouncement>                     _listAnnouncement; ///< 우선순위 내림차순이다
+        ServiceAuditedWriteQueue<ServerDirectoryResult> _writeQueue;
+        ServerDirectoryLogicDesc                        _settings;
+        ServerDirectoryDependencies                     _dependencies;
+        uint64                                          _lastVisibleHash;
+        uint64                                          _statusRevision;
+        ServicePeriodicJob                              _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
+        ServiceStoreTracker                             _store;     ///< 저장소에 맡긴 일의 앞이다
+        MaintenanceConnectAdmission                     _connectAdmission;
+        uint8                                           _bStatusChanged;
     };
 } // namespace sw

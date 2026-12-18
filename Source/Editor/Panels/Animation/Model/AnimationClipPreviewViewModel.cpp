@@ -8,15 +8,14 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -86,21 +85,15 @@ namespace sw::editor
             return;
         if ( _spawnedPrefabPath != _activePrefabPath )
         {
-            pManager->destroyGameObject( _body );
-            _body       = GameObjectHandle{};
             _clipLength = Duration::zero();
             _playedClipPath.clear();
-            _spawnedPrefabPath     = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
-            AssetManager* pAssets  = pManager->findAssetManager();
-            GameObject*   pSpawned = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( pManager, _activePrefabPath, SpawnLifetime::Persistent ) : nullptr;
-            if ( pSpawned == nullptr )
+            _spawnedPrefabPath                  = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
+            const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _body, _activePrefabPath );
+            if ( spawned.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> statusBuilder;
-                statusBuilder.appendFormat( "Prefab '%#' could not be spawned - see the log", _activePrefabPath );
-                _status = string( statusBuilder.view() );
+                _status = toString( spawned.error() );
                 return;
             }
-            _body = pSpawned->getHandle();
         }
 
         SkeletalAnimatorComponent* pAnimator = findAnimator( pScene );

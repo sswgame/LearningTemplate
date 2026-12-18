@@ -185,7 +185,7 @@ namespace sw
 
     /**
      * @brief 기록 때 번호를 자원으로 푸는 백엔드(GL · WebGPU · DX11 버퍼 · Vulkan UAV)의 칸 값입니다. 버퍼 칸이면 `_buffer`, 텍스처 · RW 텍스처 칸이면 `_texture` 다(둘 다 0 이면 빈 칸).
-     * @details 뷰 · 힙 핸들을 함께 드는 백엔드(DX12 · DX11 UAV)는 제 칸 형식을 둔다. 쓰지 않는 칸은 0 으로 둔다.
+     * @details 뷰 · 힙 핸들을 함께 드는 백엔드(DX12 · DX11 UAV)는 이 값을 칸으로 들고 COM 뷰 · 핸들만 제 기록에 더한다. 쓰지 않는 칸은 0 으로 둔다.
      */
     struct RHIBindlessResourceEntry
     {
