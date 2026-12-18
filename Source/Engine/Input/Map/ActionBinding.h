@@ -140,12 +140,11 @@ namespace sw
         Pressed = 0,
         Released,
         Down,
-        DoubleClicked,
         HoldThreshold,
         HoldAndRelease, ///< 임계 시간 이상 누르고 있다가 뗀 순간 발화한다(차지 샷).
         Tap,            ///< 짧게 눌렀다 뗀 순간 발화한다(회피, 대시).
         Pulse,          ///< 누르고 있는 동안 주기적으로 반복 발화한다(연사).
-        DoubleTap,      ///< 같은 키를 짧은 시간 안에 두 번 탭하면 발화한다.
+        DoubleTap,      ///< 같은 키를 짧은 시간 안에 두 번 탭하면 발화한다. 마우스 슬롯은 두 누름이 가까워야 한다(더블클릭).
         Repeat,         ///< 처음 누를 때 한 번 발화하고, navRepeatDelay 뒤부터 navRepeatRate 간격으로 반복 발화한다(UI 내비게이션).
         MultiTap,       ///< 같은 키를 누름 사이 간격 안에 N 번(`ActionBinding::_tapCount`) 누르면 발화한다(유니티 MultiTap). DoubleTap 은 N = 2 인 경우다.
         /**
@@ -280,7 +279,7 @@ namespace sw
         mutable uint8 _bJoystickAnchored : 1; /**< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지 나타냅니다. */
         /**
          * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerRules::getEffectiveTriggerTime`).
-         * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap · DoubleClicked 는 두 누름 사이 최대 간격이다.
+         * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap 은 두 누름 사이 최대 간격이다.
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
          */

@@ -87,7 +87,7 @@ namespace sw
 
         const InputSettings& getSettings() const { return _settings; }
 
-        /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap · DoubleClicked 는 2, 나머지는 0 입니다. */
+        /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap 은 2, 나머지는 0 입니다. */
         static uint32 getRequiredTapCount( const ActionBinding& binding );
         /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 트리거별 맵 값입니다. 시간을 쓰지 않는 트리거는 0 입니다. */
         float32 getEffectiveTriggerTime( const ActionBinding& binding ) const;

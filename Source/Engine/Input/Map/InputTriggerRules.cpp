@@ -76,7 +76,7 @@ namespace sw
     {
         if ( binding._trigger == ActionTrigger::MultiTap )
             return ( binding._tapCount < 2 ) ? 2u : static_cast<uint32>( binding._tapCount );
-        if ( binding._trigger == ActionTrigger::DoubleTap || binding._trigger == ActionTrigger::DoubleClicked )
+        if ( binding._trigger == ActionTrigger::DoubleTap )
             return 2u;
         return 0u;
     }
@@ -102,7 +102,6 @@ namespace sw
                 mapTime = _settings._pulseInterval;
                 break;
             }
-            case ActionTrigger::DoubleClicked:
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
@@ -164,7 +163,7 @@ namespace sw
             }
         }
 
-        // 간격 안에 이어진 누름을 센다. 필요한 수(DoubleTap · DoubleClicked 는 2, MultiTap 은 `_tapCount`)에 닿으면
+        // 간격 안에 이어진 누름을 센다. 필요한 수(DoubleTap 은 2, MultiTap 은 `_tapCount`)에 닿으면
         // 발화하고 처음부터 다시 센다. 2 일 때는 옛 더블 판정과 같다. 다른 트리거도 `_bDoubleClicked` 는 2 연타로 둔다.
         const uint32 streakGoal = ( requiredTaps > 0 ) ? requiredTaps : 2u;
         state._tapStreak        = bContinuesStreak ? static_cast<uint8>( state._tapStreak + 1 ) : static_cast<uint8>( 1 );
@@ -197,7 +196,6 @@ namespace sw
             {
                 return state._bDown == SW_TRUE;
             }
-            case ActionTrigger::DoubleClicked:
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {

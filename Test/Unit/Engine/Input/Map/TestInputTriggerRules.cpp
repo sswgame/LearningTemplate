@@ -201,7 +201,7 @@ SW_TEST_CASE( InputTriggerRulesTest, MultiTapFiresAtItsCountAndRestarts )
 SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
 {
     const InputTriggerRules rules{ InputTestUtil::makeSettings() };
-    const ActionBinding     mouse = Util::makeMouseBinding( ActionTrigger::DoubleClicked );
+    const ActionBinding     mouse = Util::makeMouseBinding( ActionTrigger::DoubleTap );
     InputBindingState       distant{};
     (void)Util::step( rules, mouse, distant, true, Util::kStep, int2{ 0, 0 } );
     (void)Util::step( rules, mouse, distant, false, Util::kStep, int2{ 0, 0 } );
@@ -212,7 +212,7 @@ SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
     (void)Util::step( rules, mouse, nearby, false, Util::kStep, int2{ 0, 0 } );
     SW_EXPECT_TRUE( Util::step( rules, mouse, nearby, true, Util::kStep, int2{ 2, 0 } ) );
 
-    const ActionBinding key = Util::makeBinding( ActionTrigger::DoubleClicked );
+    const ActionBinding key = Util::makeBinding( ActionTrigger::DoubleTap );
     InputBindingState   keyState{};
     (void)Util::step( rules, key, keyState, true, Util::kStep, int2{ 0, 0 } );
     (void)Util::step( rules, key, keyState, false, Util::kStep, int2{ 0, 0 } );
