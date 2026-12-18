@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -22,6 +23,7 @@
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
+#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ParserContext.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
@@ -37,9 +39,6 @@ namespace sw
     {
         struct ReflectionPipelineInternal
         {
-            /** @brief 방출 바이트 로그의 백분율 눈금입니다. */
-            static constexpr uint64 kPercentScale = 100;
-
             /** @brief @p manifestPath 의 스탬프입니다. 없거나 읽을 수 없으면 비었습니다. */
             static optional<GeneratedManifest> readManifest( const AbsolutePath& manifestPath )
             {
@@ -221,17 +220,9 @@ namespace sw
         , _incrementalCheck{ params, session._config, CursorReader::takeString( clang_getClangVersion() ) }
         , _runStartTime{ 0 }
         , _listIncludePath{}
-        , _arrEmitBytes{}
-        , _arrPhaseMicroseconds{}
+        , _phaseMutex{}
+        , _phaseTimings{}
     {
-        for ( atomic<uint64>& bytes : _arrEmitBytes )
-        {
-            bytes.store( 0, std::memory_order_relaxed );
-        }
-        for ( atomic<uint64>& microseconds : _arrPhaseMicroseconds )
-        {
-            microseconds.store( 0, std::memory_order_relaxed );
-        }
         // 출력 디렉터리를 include 경로 맨 앞에 한 번만 넣는다(원본이 다른 생성 헤더를 include 할 수 있다).
         _listIncludePath.reserve( params._listIncludePath.size() + 1 );
         _listIncludePath.push_back( params._outputDir.str() );
@@ -245,7 +236,7 @@ namespace sw
     {
         Stopwatch runTimer;
         Stopwatch phaseTimer;
-        addPhaseTime( ParsePhase::Setup, setupSeconds.toSecondsFloat32() );
+        addPhaseTime( parsephase::kSetup, setupSeconds );
         int32                   errorCount = 0;
         [[maybe_unused]] uint32 upToDate   = 0;
         [[maybe_unused]] uint32 noReflect  = 0;
@@ -310,7 +301,7 @@ namespace sw
             listTarget.push_back( PendingInput{ &record, std::move( content ), inputWriteTime } );
         }
 
-        addPhaseTime( ParsePhase::Check, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kCheck, phaseTimer.lap() );
         SW_LOG_INFO_ID( "ReflectionPipeline.ParsingInputUpDate", "Parsing %# of %# input(s) (%# up to date, %# without annotations).", listPending.size() + listPendingSource.size(),
                         _pParams->_listInputFile.size(), upToDate, noReflect );
         // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 묶음 TU 도 같은 앞부분을 다시 읽는다.
@@ -319,7 +310,7 @@ namespace sw
         ModulePch    pch;
         const bool   bWantPch  = listPendingSource.empty() == false && translationUnitCount >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPch );
         const bool   bPchBaked = bWantPch && bakeModulePch( pch );
-        addPhaseTime( ParsePhase::Pch, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kPch, phaseTimer.lap() );
         if ( bWantPch && bPchBaked == false )
         {
             ++errorCount; // 까닭은 bakeModulePch 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
@@ -334,7 +325,6 @@ namespace sw
         // PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
         if ( bPchBaked && FileUtil::removeFile( pch._pchPath ).has_value() == false )
             SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePchNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
-        logEmitBytes();
         static_cast<void>( phaseTimer.lap().toSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
 
         if ( writeFlagOpsUmbrella( listInput ) == false )
@@ -347,7 +337,7 @@ namespace sw
             ++errorCount;
         if ( writeDepfile( listInput ) == false )
             ++errorCount;
-        addPhaseTime( ParsePhase::Lists, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kLists, phaseTimer.lap() );
         logPhaseTimes( listPending.size() + listPendingSource.size(), setupSeconds.toSeconds() + runTimer.getElapsed().toSeconds() );
         return errorCount;
     }
@@ -428,13 +418,13 @@ namespace sw
         ParserContext context( _pSession->_config );
         Stopwatch     phaseTimer;
         const bool    bParsed = context.parse( batchPath, _listIncludePath, listUnsaved, false, ReflectionPipelineInternal::makePchArgs( pPch != nullptr ? &pPch->_pchPath : nullptr ) );
-        addPhaseTime( ParsePhase::Parse, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kParse, phaseTimer.lap() );
         if ( bParsed == false )
             return false;
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTargetFile );
         visitor.visit();
-        addPhaseTime( ParsePhase::Visit, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
@@ -453,7 +443,7 @@ namespace sw
             if ( writeOutputs( *listPending[index]._pRecord, listHeader[index], listPending[index]._inputWriteTime, listDependency ) == false )
                 ++outErrorCount;
         }
-        addPhaseTime( ParsePhase::Emit, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kEmit, phaseTimer.lap() );
         return true;
     }
 
@@ -469,7 +459,7 @@ namespace sw
         };
         Stopwatch  phaseTimer;
         const bool bParsed = context.parse( inputFile.str(), _listIncludePath, listUnsaved, true, ReflectionPipelineInternal::makePchArgs( pPch != nullptr ? &pPch->_pchPath : nullptr ) );
-        addPhaseTime( ParsePhase::Parse, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kParse, phaseTimer.lap() );
         if ( bParsed == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ParseFailed", "Parse failed: %#", inputFile.str() );
@@ -478,7 +468,7 @@ namespace sw
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession );
         const bool bVisited = visitor.visit() && visitor.hasError() == false;
-        addPhaseTime( ParsePhase::Visit, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         if ( bVisited == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ASTAnalysisFailed", "AST analysis failed: %#", inputFile.str() );
@@ -502,7 +492,7 @@ namespace sw
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );
-        addPhaseTime( ParsePhase::Emit, phaseTimer.lap().toSecondsFloat32() );
+        addPhaseTime( parsephase::kEmit, phaseTimer.lap() );
         return bWritten;
     }
 
@@ -640,11 +630,7 @@ namespace sw
                                    enumInfo._fullyQualifiedName, inputFile.str() );
         }
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
-        for ( size_t section = 0; section < SW_COUNT_OF( _arrEmitBytes ); ++section )
-        {
-            _arrEmitBytes[section].fetch_add( generator.getEmitBytes()._arrBytes[section], std::memory_order_relaxed );
-        }
-        const bool bWritten = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
+        const bool   bWritten   = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
                               ( paths.isInline() || ( GeneratedFileUtil::writeIfChanged( paths._headerPath, headerText ) &&
                                                       GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) ) &&
                               manifest.write( paths._manifestPath );
@@ -779,40 +765,21 @@ namespace sw
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
-    void ReflectionPipeline::logEmitBytes() const
+    void ReflectionPipeline::addPhaseTime( const utf8* pPhaseName, const Duration elapsed ) const
     {
-        uint64 total = 0;
-        for ( const atomic<uint64>& bytes : _arrEmitBytes )
-        {
-            total += bytes.load( std::memory_order_relaxed );
-        }
-        if ( total == 0 )
-            return;
-        // 한 줄에 구역마다 `이름=바이트(백분율)` — 표로 바꿀 후보는 합계의 25 % 를 넘는 구역이다. 이번 실행이 다시 만든 헤더만 센다.
-        StringBuilder<constant::buffer::kMax1024> text;
-        for ( size_t section = 0; section < SW_COUNT_OF( _arrEmitBytes ); ++section )
-        {
-            const uint64 bytes = _arrEmitBytes[section].load( std::memory_order_relaxed );
-            text.appendFormat( " %#=%#(%#", CodeEmitByteReport::toString( static_cast<CodeEmitSection>( section ) ), bytes, bytes * ReflectionPipelineInternal::kPercentScale / total );
-            text.append( "%)" );
-        }
-        SW_LOG_INFO_ID( "ReflectionParser.EmitBytes", "Generated .gen.cpp bytes by emitter (headers generated in this run, total %#):%#", total, text.view() );
-    }
-
-    void ReflectionPipeline::addPhaseTime( const ParsePhase phase, const float32 seconds ) const
-    {
-        const float64 microseconds = static_cast<float64>( seconds ) * static_cast<float64>( constant::time::kMicrosecondsPerSecond );
-        _arrPhaseMicroseconds[static_cast<size_t>( phase )].fetch_add( microseconds > 0.0 ? static_cast<uint64>( microseconds ) : 0u, std::memory_order_relaxed );
+        ScopedLock<mutex> lock( _phaseMutex );
+        _phaseTimings.add( pPhaseName, elapsed );
     }
 
     void ReflectionPipeline::logPhaseTimes( const size_t parsedCount, const float64 totalSeconds ) const
     {
-        const auto toMs = [this]( const ParsePhase phase )
-        { return static_cast<float64>( _arrPhaseMicroseconds[static_cast<size_t>( phase )].load( std::memory_order_relaxed ) ) / static_cast<float64>( constant::time::kMicrosecondsPerMillisecond ); };
+        ScopedLock<mutex> lock( _phaseMutex );
+        const auto        toMs = [this]( const utf8* pPhaseName )
+        { return _phaseTimings.findDuration( pPhaseName ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ); };
         SW_LOG_INFO_ID( "ReflectionParser.PhaseTime", "Module %# (%# of %# input(s) parsed): total %# ms, setup %# ms, check %# ms, pch %# ms, parse %# ms, visit %# ms, emit %# ms, lists %# ms",
                         _pParams->_moduleName, parsedCount, _pParams->_listInputFile.size(), totalSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ),
-                        toMs( ParsePhase::Setup ), toMs( ParsePhase::Check ), toMs( ParsePhase::Pch ), toMs( ParsePhase::Parse ), toMs( ParsePhase::Visit ), toMs( ParsePhase::Emit ),
-                        toMs( ParsePhase::Lists ) );
+                        toMs( parsephase::kSetup ), toMs( parsephase::kCheck ), toMs( parsephase::kPch ), toMs( parsephase::kParse ), toMs( parsephase::kVisit ),
+                        toMs( parsephase::kEmit ), toMs( parsephase::kLists ) );
     }
 
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const

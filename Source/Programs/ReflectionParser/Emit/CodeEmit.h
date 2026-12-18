@@ -3,83 +3,11 @@
  * @brief 들여쓰기를 유지하며 .gen.cpp 를 출력하는 ReflectionParser 도우미입니다.
  */
 #pragma once
-#include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
 
 namespace sw
 {
     using CodeEmitBuffer = StringBuilder<constant::buffer::kMax8192>;
-
-    // ------------------------------------------------------------------------------
-    // 0) 방출 바이트 계측 — `.gen.cpp` 를 어느 방출 함수가 얼마나 내는가(`ReflectionParser.EmitBytes`)
-    // ------------------------------------------------------------------------------
-    /** @brief 바이트를 세는 방출 함수 구역입니다. 표로 바꿀 다음 후보를 숫자로 고르는 데 쓴다. */
-    enum class CodeEmitSection : uint8
-    {
-        FileHeader,        ///< 머리 · include
-        TypeRegistrar,     ///< 타입 서술자의 골격과 타입 칸(아래 구역을 뺀 몫)
-        PropertyBinding,   ///< 프로퍼티의 드문 칸 표(옛 이름 · 접근자 · 알림 · 검증 · 비트필드)
-        PropertyContainer, ///< 컨테이너 모양 표(중첩 단계)
-        PropertyDesc,      ///< 프로퍼티 서술자 표 · 값 검사
-        PropertyMetadata,  ///< 프로퍼티 메타데이터 표
-        EventList,
-        MethodList,    ///< 메서드 표(호출 함수를 뺀 몫)
-        MethodInvoker, ///< 메서드 호출 람다 — 형식이 있어야 해 표로 바꿀 수 없다
-        LayoutSchema,  ///< 스키마 결합형 서술자 표 · 스키마
-        TickBatch,
-        EnumRegistrar,
-        Count,
-    };
-
-    /** @brief 구역마다 낸 바이트(안쪽 구역을 뺀 몫)입니다. 방출 하나(헤더 하나)가 한 스레드에서 채운다. */
-    struct CodeEmitByteReport
-    {
-        array<uint64, kEnumCount<CodeEmitSection>> _arrBytes{};
-        vector<uint64>                             _listOpenChildBytes; ///< 열린 구역마다 그 안쪽 구역이 낸 바이트입니다(스택)
-
-        static const utf8* toString( const CodeEmitSection section ) noexcept
-        {
-            constexpr const utf8* kArrName[] = { "FileHeader", "TypeRegistrar", "PropertyBinding", "PropertyContainer", "PropertyDesc", "PropertyMetadata", "EventList",
-                                                 "MethodList", "MethodInvoker", "LayoutSchema", "TickBatch", "EnumRegistrar" };
-            static_assert( SW_COUNT_OF( kArrName ) == kEnumCount<CodeEmitSection>, "CodeEmitSection names are out of date" );
-            return kArrName[static_cast<size_t>( section )];
-        }
-    };
-
-    /**
-     * @class CodeEmitByteScope
-     * @brief 방출 함수 하나를 감싸 그 동안 @p buffer 가 늘어난 바이트를 구역에 더합니다. 안쪽 구역의 몫은 빼므로 구역 합이 전체와 같다.
-     * @details 안쪽 구역이 다른 버퍼에 쓰고 바깥이 그 글을 붙여도, 안쪽 몫을 바깥에서 빼니 두 번 세지 않는다.
-     */
-    class CodeEmitByteScope
-    {
-    public:
-        CodeEmitByteScope( CodeEmitByteReport& report, const CodeEmitBuffer& buffer, const CodeEmitSection section )
-            : _report{ report }
-            , _buffer{ buffer }
-            , _startSize{ buffer.view().size() }
-            , _section{ section }
-        {
-            _report._listOpenChildBytes.push_back( 0 );
-        }
-        ~CodeEmitByteScope()
-        {
-            const uint64 total = _buffer.view().size() - _startSize;
-            const uint64 child = _report._listOpenChildBytes.back();
-            _report._listOpenChildBytes.pop_back();
-            _report._arrBytes[static_cast<size_t>( _section )] += total > child ? total - child : 0;
-            if ( _report._listOpenChildBytes.empty() == false )
-                _report._listOpenChildBytes.back() += total;
-        }
-        CodeEmitByteScope( const CodeEmitByteScope& )            = delete;
-        CodeEmitByteScope& operator=( const CodeEmitByteScope& ) = delete;
-
-    private:
-        CodeEmitByteReport&   _report;
-        const CodeEmitBuffer& _buffer;
-        size_t                _startSize;
-        CodeEmitSection       _section;
-    };
 
     // ------------------------------------------------------------------------------
     // 1) emit — 들여쓰기·한 줄 서식 (.gen.cpp)

@@ -5,31 +5,30 @@
  *          따로 있어 어느 하나만 다시 쓸 수 있습니다.
  */
 #pragma once
-#include "Core/Container/EnumArray.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
-#include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
 {
+    struct ParsedHeader;
     struct ParserParams;
     struct ParserSession;
 
-    /** @brief 파서 실행의 단계입니다(단계별 시간 로그 `ReflectionParser.PhaseTime`). */
-    enum class ParsePhase : uint8
+    /** @brief 파서 실행의 단계 이름입니다(단계별 시간 로그 `ReflectionParser.PhaseTime`, `PhaseTimings` 의 단계). */
+    namespace parsephase
     {
-        Setup, ///< 명령줄 · 설정 · 표 · 템플릿 읽기와 도구 시각 측정(파이프라인을 세우기까지, `main` 이 잰다)
-        Check, ///< 입력마다 증분 판정 · 내용 읽기 · 키워드 거르기
-        Pch,   ///< 모듈 공통 앞부분(`pch.h`)의 PCH 굽기. 번역 단위가 둘 이상이고 .cpp 입력이 있을 때만 한다
-        Parse, ///< clang 이 번역 단위를 만든다(공통 include 가 거의 전부)
-        Visit, ///< AST 를 돌며 리플렉션 사실을 모은다
-        Emit,  ///< 코드젠 · 산출물 쓰기 · 스탬프
-        Lists, ///< 대상 전체의 목록(FlagOps 우산 · 형식 · 경로 칸 · 스키마 결합형 · depfile)
-        Count,
-    };
+        inline constexpr const utf8* kSetup = "setup"; ///< 명령줄 · 설정 · 표 · 템플릿 읽기와 도구 시각 측정(파이프라인을 세우기까지, `main` 이 잰다)
+        inline constexpr const utf8* kCheck = "check"; ///< 입력마다 증분 판정 · 내용 읽기 · 키워드 거르기
+        inline constexpr const utf8* kPch   = "pch";   ///< 모듈 공통 앞부분(`pch.h`)의 PCH 굽기. 번역 단위가 둘 이상이고 .cpp 입력이 있을 때만 한다
+        inline constexpr const utf8* kParse = "parse"; ///< clang 이 번역 단위를 만든다(공통 include 가 거의 전부)
+        inline constexpr const utf8* kVisit = "visit"; ///< AST 를 돌며 리플렉션 사실을 모은다
+        inline constexpr const utf8* kEmit  = "emit";  ///< 코드젠 · 산출물 쓰기 · 스탬프
+        inline constexpr const utf8* kLists = "lists"; ///< 대상 전체의 목록(FlagOps 우산 · 형식 · 경로 칸 · 스키마 결합형 · depfile)
+    } // namespace parsephase
 
     class ReflectionPipeline
     {
@@ -116,16 +115,14 @@ namespace sw
          * @details 끊어진 경로 검사 · 옮기기 도구가 어느 칸이 경로인지 아는 근거다. 손으로 맞추던 이름 표를 대신한다(`Scripts/generators/asset_reference_field_list.py` 가 모은다).
          */
         [[nodiscard]] bool writeAssetFieldList( const vector<InputRecord>& listInput ) const;
-        /** @brief 이번 실행이 만든 `.gen.cpp` 바이트를 방출 함수 구역마다 로그 `ReflectionParser.EmitBytes` 한 줄로 남깁니다(만든 것이 없으면 남기지 않는다). */
-        void logEmitBytes() const;
         /**
          * @brief 단계마다 걸린 시간을 로그 `ReflectionParser.PhaseTime` 한 줄로 남깁니다. 파싱한 입력이 없는 실행도 남긴다(모두 최신인 실행의 비용도 잰다).
          * @details 재는 장치만이다 — 통합이 Release 빌드 로그에서 최적화마다 단계별로 견준다. parse · visit · emit 은 워커 시간을 더한 값이라
          *          병렬로 돌면 벽시계 합(`total`)보다 클 수 있다.
          */
         void logPhaseTimes( size_t parsedCount, float64 totalSeconds ) const;
-        /** @brief @p phase 에 걸린 시간을 더합니다(워커가 함께 부른다). */
-        void addPhaseTime( ParsePhase phase, float32 seconds ) const;
+        /** @brief @p pPhaseName(`parsephase`) 단계에 걸린 시간을 더합니다(워커가 함께 부른다). */
+        void addPhaseTime( const utf8* pPhaseName, Duration elapsed ) const;
         /** @brief 대상의 `.gen.cpp` 들에서 스키마 결합형 정규 문자열 줄을 모아 `LayoutSchemas.gen.txt` 를 씁니다. */
         [[nodiscard]] bool writeLayoutSchemaList( const vector<InputRecord>& listInput ) const;
 
@@ -135,9 +132,7 @@ namespace sw
         IncrementalCheck     _incrementalCheck;
         uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
         vector<string>       _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
-        /// @brief 방출 함수 구역마다 낸 바이트의 합입니다. 헤더마다 워커가 더한다(`parseEachInParallel`). 여러 스레드가 동시에 더해 레이스 탐지기가 붙은 sw::array 대신 C 배열이다.
-        mutable atomic<uint64> _arrEmitBytes[kEnumCount<CodeEmitSection>];
-        /// @brief 단계마다 걸린 시간의 합(마이크로초)입니다.
-        mutable atomic<uint64> _arrPhaseMicroseconds[kEnumCount<ParsePhase>];
+        mutable mutex        _phaseMutex;      ///< 워커가 함께 더하는 `_phaseTimings` 를 지킨다
+        mutable PhaseTimings _phaseTimings;    ///< 단계마다 걸린 시간의 합입니다
     };
 } // namespace sw

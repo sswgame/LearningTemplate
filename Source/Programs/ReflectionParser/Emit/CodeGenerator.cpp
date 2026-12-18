@@ -169,7 +169,6 @@ namespace sw
         , _session{ session }
         , _sourceFilePath{ sourceFilePath }
         , _moduleName{ moduleName }
-        , _emitBytes{}
     {
     }
 
@@ -180,7 +179,6 @@ namespace sw
 
     string CodeGenerator::makeSourceText() const
     {
-        _emitBytes = CodeEmitByteReport{};
         CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
@@ -195,7 +193,6 @@ namespace sw
 
     string CodeGenerator::makeInlineText() const
     {
-        _emitBytes = CodeEmitByteReport{};
         CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
@@ -203,14 +200,11 @@ namespace sw
             return buffer.toString();
         }
 
-        {
-            const CodeEmitByteScope byteScope{ _emitBytes, buffer, CodeEmitSection::FileHeader };
-            // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
-            buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
-            // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
-            buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-            buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
-        }
+        // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
+        buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
+        // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
+        buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
+        buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.append( "#if !defined( SW_SHIPPING )\n" );
@@ -279,7 +273,6 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::FileHeader };
         appendTemplate( outBuffer, EmitTemplate::FileHeader, {
                                                                  {templatekey::kSourcePath,                   _sourceFilePath},
                                                                  {    templatekey::kBanner, sw::config::kTextReflectionBanner}
@@ -289,7 +282,6 @@ namespace sw
     void CodeGenerator::emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo,
                                            const ParsedFunctionInfo& method, const string& callArgs ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::MethodInvoker };
         // 표 칸에 들어가는 상태 없는 람다다 — 함수 포인터(`FunctionDesc::InvokeFunction`)로 바뀐다.
         emit.line( "[]( void* objPtr, const ::sw::TaskArgs& args ) -> ::sw::TaskValue" );
         emit.line( "{" );
@@ -340,7 +332,6 @@ namespace sw
 
     void CodeGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::MethodList };
         // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kProperties` 와 같은 모양). 인자 표를 먼저 쓴다.
         vector<string> listParamTable;
         for ( size_t methodIndex = 0; methodIndex < typeInfo._listMethod.size(); ++methodIndex )
@@ -412,8 +403,7 @@ namespace sw
 
     void CodeGenerator::emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::EventList };
-        vector<string>          listParamTable;
+        vector<string> listParamTable;
         for ( size_t eventIndex = 0; eventIndex < typeInfo._listEvent.size(); ++eventIndex )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
@@ -436,10 +426,9 @@ namespace sw
 
     void CodeGenerator::emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, const size_t typeIndex ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TypeRegistrar };
-        const string            registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
-        string                  keyDeclaration;
-        const string            registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
+        const string registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
+        string       keyDeclaration;
+        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
         appendTemplate( outBuffer, EmitTemplate::TypeRegistrarBegin, {
                                                                          {templatekey::kFqn, typeInfo._fullyQualifiedName},
@@ -598,11 +587,8 @@ namespace sw
             emitMethodList( emit, typeInfo );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kMethods" ) );
         }
-        {
-            const CodeEmitByteScope codecScope{ _emitBytes, outBuffer, CodeEmitSection::LayoutSchema };
-            _layoutSchema.emitRegistration( emit, typeIndex );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );
-        }
+        _layoutSchema.emitRegistration( emit, typeIndex );
+        listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );
 
         emit.line( "static constexpr TypeDesc kType =" );
         emit.push();
@@ -620,7 +606,6 @@ namespace sw
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TickBatch };
         // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `makeDeclaredTickEntry` 줄이고,
         // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
         if ( typeInfo.needsTickRegistration() == false )
@@ -653,8 +638,7 @@ namespace sw
 
     void CodeGenerator::emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::EnumRegistrar };
-        const string            registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
+        const string registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
 
         const ParsedEnumeratorInfo* invalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
         const ParsedEnumeratorInfo* countEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );

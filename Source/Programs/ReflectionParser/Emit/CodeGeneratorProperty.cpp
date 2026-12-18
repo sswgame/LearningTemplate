@@ -134,8 +134,7 @@ namespace sw
 {
     string CodeGenerator::emitPropertyMetadata( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::PropertyMetadata };
-        AnnotationOutput        output = AnnotationOutput::collectRuntime( prop );
+        AnnotationOutput output = AnnotationOutput::collectRuntime( prop );
         // 범위는 경계마다 값과 "있음" 표시가 함께 가는 Manual 필드다. 적힌 쪽만 낸다 — 표시가 하나면 `Min` 만 적어도
         // 위 경계(기본 1)까지 나가 인스펙터가 그 값을 1 에서 막는다.
         if ( prop._bHasMinRange != SW_FALSE )
@@ -213,7 +212,6 @@ namespace sw
 
     string CodeGenerator::emitPropertyContainer( CodeEmit& emit, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::PropertyContainer };
         if ( prop._bIsContainer == SW_FALSE )
             return string( "nullptr" );
 
@@ -297,8 +295,7 @@ namespace sw
 
     string CodeGenerator::emitPropertyBinding( CodeEmit& emit, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::PropertyBinding };
-        string                  aliasTable( "nullptr" );
+        string aliasTable( "nullptr" );
         if ( prop._listAlias.empty() == false )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
@@ -373,7 +370,6 @@ namespace sw
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::PropertyDesc };
         // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `ReflectGenerated.h` 의 검사가 막는다(타입마다 한 줄).
         StringBuilder<constant::buffer::kMax1024> declTypes;
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
