@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/set.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -267,6 +268,32 @@ SW_TEST_CASE( CompareUtilTest, LexicographicMixesDirections )
     SW_EXPECT_EQUAL( 3, listItem[1]._id );
     SW_EXPECT_EQUAL( 1, listItem[2]._id );
     SW_EXPECT_EQUAL( 4, listItem[3]._id );
+}
+
+namespace
+{
+    struct NamedItem
+    {
+        sw::string _name;
+        int32      _value{ 0 };
+    };
+} // namespace
+
+/**
+ * @brief [CompareUtilTest] Ascending 은 투명 비교자라 string 키 집합을 string_view 로 찾는다
+ */
+SW_TEST_CASE( CompareUtilTest, AscendingFindsByStringViewKey )
+{
+    sw::set<NamedItem, sw::Ascending<&NamedItem::_name>> setItem;
+    setItem.insert( NamedItem{ "c", 3 } );
+    setItem.insert( NamedItem{ "a", 1 } );
+    setItem.insert( NamedItem{ "b", 2 } );
+
+    const auto found = setItem.find( sw::string_view{ "b" } );
+    SW_REQUIRE_TRUE( found != setItem.end() );
+    SW_EXPECT_EQUAL( 2, found->_value );
+    SW_EXPECT_TRUE( setItem.find( sw::string_view{ "z" } ) == setItem.end() );
+    SW_EXPECT_TRUE( setItem.begin()->_name == "a" );
 }
 
 SW_TEST_CASE( VectorUtilTest, FindDuplicateReturnsTheLaterElement )

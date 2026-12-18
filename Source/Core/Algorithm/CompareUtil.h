@@ -7,6 +7,7 @@
  *          키는 데이터 멤버(`&T::_x`)나 인자 없는 const 멤버 함수(`&T::getX`)이고 `std::invoke` 로 읽으므로 원소가 값 · 원시 포인터 ·
  *          `unique_ptr` 어느 것이어도 같은 비교자를 씁니다.
  *          `operator<` 가 없는 키(`hashed_string`)는 컴파일되지 않습니다. 그런 키는 `HashedStringLexicalLess` 를 씁니다.
+ *          한쪽에 원소 대신 키 값을 주면(정렬 컨테이너의 `find( 키 )`) 그 값을 키로 견주고, 글 키는 `string_view` 로도 찾습니다.
  *
  * @code
  *   VectorUtil::sort( listItem, Ascending<&Item::_order>{} );
@@ -17,6 +18,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {
@@ -31,16 +33,47 @@ namespace sw
         [[nodiscard]] static bool isLessByMember( const TLeft& lhs, const TRight& rhs )
         {
             static_assert( std::is_member_pointer_v<decltype( First )>, "키는 멤버 포인터(&T::_member 또는 &T::getX)여야 합니다." );
-            const auto& left  = std::invoke( First, lhs );
-            const auto& right = std::invoke( First, rhs );
-            if ( left < right )
+            static_assert( sizeof...( Rest ) == 0 || ( isElement<First, TLeft>() && isElement<First, TRight>() ), "키 값으로 찾는 비교는 키가 하나일 때만 됩니다." );
+            const auto& left  = readKey<First>( lhs );
+            const auto& right = readKey<First>( rhs );
+            if ( isKeyLess( left, right ) )
                 return true;
-            if ( right < left )
+            if ( isKeyLess( right, left ) )
                 return false;
             if constexpr ( sizeof...( Rest ) > 0 )
                 return isLessByMember<Rest...>( lhs, rhs );
             else
                 return false;
+        }
+
+    private:
+        /** @brief @p T 가 키를 읽을 원소인지(아니면 키 값 그 자체 — 정렬 컨테이너의 `find( 키 )`)입니다. */
+        template <auto Key, typename T>
+        static constexpr bool isElement()
+        {
+            return std::is_invocable_v<decltype( Key ), const T&>;
+        }
+
+        /** @brief 원소면 그 키를, 키 값이면 그대로 돌려줍니다. */
+        template <auto Key, typename T>
+        static decltype( auto ) readKey( const T& value )
+        {
+            if constexpr ( isElement<Key, T>() )
+                return std::invoke( Key, value );
+            else
+                return ( value );
+        }
+
+        /** @brief 두 키를 견줍니다. 글 키(`string`)와 글 보기(`string_view`)처럼 형식이 다른 글은 둘 다 보기로 바꿔 견준다. */
+        template <typename TLeftKey, typename TRightKey>
+        static bool isKeyLess( const TLeftKey& left, const TRightKey& right )
+        {
+            constexpr bool kbMixedText = std::is_same_v<TLeftKey, TRightKey> == false && std::is_constructible_v<string_view, const TLeftKey&> &&
+                                         std::is_constructible_v<string_view, const TRightKey&>;
+            if constexpr ( kbMixedText )
+                return string_view{ left } < string_view{ right };
+            else
+                return left < right;
         }
     };
 } // namespace sw
@@ -55,6 +88,8 @@ namespace sw
     struct Ascending
     {
         static_assert( sizeof...( Member ) > 0, "키 멤버를 하나 이상 주십시오." );
+        /// 정렬 컨테이너가 키 값으로 찾게 한다(`set<T, Ascending<&T::_name>>::find( string_view )`, 키가 하나일 때).
+        using is_transparent = void;
 
         /** @brief @p lhs 의 키가 @p rhs 보다 작으면 true 입니다. */
         template <typename TLeft, typename TRight>

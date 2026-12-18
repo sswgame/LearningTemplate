@@ -10,6 +10,7 @@
  *          XML 읽기 · 쓰기는 직렬화 층의 `PackManifestXML` 이 맡는다.
  */
 #pragma once
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/set.h"
@@ -45,15 +46,6 @@ namespace sw
     {
         string                    _name;
         vector<PackChunkPackFile> _listPack;
-
-        /** @brief 이름 순 비교자입니다. 이름 글만으로도 찾는다(`set::find( string_view )`). */
-        struct NameLess
-        {
-            using is_transparent = void;
-            bool operator()( const PackChunkFiles& left, const PackChunkFiles& right ) const { return left._name < right._name; }
-            bool operator()( const PackChunkFiles& left, string_view right ) const { return string_view{ left._name } < right; }
-            bool operator()( string_view left, const PackChunkFiles& right ) const { return left < string_view{ right._name }; }
-        };
     };
 
     /** @brief 씬 하나와 그 씬을 열기 전에 마운트할 청크 이름(기동 필수 청크는 적지 않는다)입니다. */
@@ -61,15 +53,6 @@ namespace sw
     {
         string         _sceneID;
         vector<string> _listChunk;
-
-        /** @brief 씬 id 순 비교자입니다. id 글만으로도 찾는다. */
-        struct IDLess
-        {
-            using is_transparent = void;
-            bool operator()( const PackSceneEntry& left, const PackSceneEntry& right ) const { return left._sceneID < right._sceneID; }
-            bool operator()( const PackSceneEntry& left, string_view right ) const { return string_view{ left._sceneID } < right; }
-            bool operator()( string_view left, const PackSceneEntry& right ) const { return left < string_view{ right._sceneID }; }
-        };
     };
 
     /**
@@ -78,8 +61,8 @@ namespace sw
      */
     struct SW_API PackChunkManifest
     {
-        using ChunkSet = set<PackChunkFiles, PackChunkFiles::NameLess>;
-        using SceneSet = set<PackSceneEntry, PackSceneEntry::IDLess>;
+        using ChunkSet = set<PackChunkFiles, Ascending<&PackChunkFiles::_name>>;    ///< 이름 글만으로도 찾는다(`find( string_view )`)
+        using SceneSet = set<PackSceneEntry, Ascending<&PackSceneEntry::_sceneID>>; ///< id 글만으로도 찾는다
 
         /** @brief 목록 파일 이름의 앞뒤입니다(`packchunks.<도메인 줄기>.xml`). */
         static constexpr string_view kFilePrefix = "packchunks.";

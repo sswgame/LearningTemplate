@@ -8115,6 +8115,11 @@
     "PipelineKeyHash": "PipelineKey::computeHash — 열쇠 옆 해시 구조체 대신 열쇠의 computeHash 를 DefaultHash 가 부른다(2026-12-18)",
     "TextureInstanceKeyHash": "TextureInstanceKey::computeHash — 열쇠 옆 해시 구조체 대신 열쇠의 computeHash 를 DefaultHash 가 부른다(2026-12-18)",
     "HashFunc": "DefaultHash — hashed_string 은 std::hash 특수화, StringKey 는 computeHash 를 DefaultHash 가 부른다(2026-12-18)",
+    "AnimationSetEntryNameLess": "Ascending<&AnimationSetEntry::_name> — 원소 안 열쇠 하나의 투명 비교자는 Ascending 이 string_view 찾기까지 받는다(2026-12-18)",
+    "NameLess": "Ascending<&T::_name> — 원소 안 열쇠 하나의 투명 비교자는 Ascending 이 string_view 찾기까지 받는다(PackChunkFiles::NameLess, 2026-12-18)",
+    "IDLess": "Ascending<&T::_id> — 원소 안 열쇠 하나의 투명 비교자는 Ascending 이 string_view 찾기까지 받는다(PackSceneEntry::IDLess, 2026-12-18)",
+    "isFamilyNameLess":"Ascending<&Family::_name> — 멤버 열쇠 정렬은 Ascending 하나다(2026-12-18)",
+    "isAchievementIDLess": "Ascending<&OnlineAchievementDef::_achievementID> — 멤버 열쇠 정렬은 Ascending 하나다(2026-12-18)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
