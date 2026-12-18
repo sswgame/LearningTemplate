@@ -246,7 +246,7 @@ namespace sw::editor
         drawViewBar();
         if ( _bMinimapVisible )
             drawMinimap();
-        recordMinimapShown( _bMinimapVisible );
+        getDrawnState()._bMinimapShown = _bMinimapVisible != SW_FALSE;
         ed::SetCurrentEditor( nullptr );
         _bindModuleCopy( nullptr );
     }
@@ -326,8 +326,8 @@ namespace sw::editor
             }
             alignedCount = static_cast<uint32>( listRect.size() );
         }
-        recordAlignedNodeCount( alignedCount );
-        _pendingAlign = EditorGraphAlign::Count;
+        getDrawnState()._alignedNodeCount = alignedCount;
+        _pendingAlign                     = EditorGraphAlign::Count;
     }
 
     bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& listComment, bool bSeed )
@@ -354,7 +354,7 @@ namespace sw::editor
             ed::EndNode();
         }
         ed::PopStyleColor( 2 );
-        recordCommentCount( static_cast<uint32>( listComment.size() ) );
+        getDrawnState()._commentCount = static_cast<uint32>( listComment.size() );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
         const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
@@ -532,7 +532,7 @@ namespace sw::editor
     void EditorNodeGraph::finishCanvas( const uint32 drawnNodeCount )
     {
         applyContentFitIfNeeded();
-        recordDrawnNodeCount( drawnNodeCount );
+        getDrawnState()._nodeCount = drawnNodeCount;
         endCanvas();
     }
 
@@ -901,7 +901,7 @@ namespace sw::editor
             if ( findPin( pin._pinID, candidate ) == false || EditorNodeGraphRules::canConnect( _autoLinkPin, sourceInfo, pin._pinID, candidate, outFromPin, outToPin, pReason ) == false )
                 continue;
             _autoLinkPin = 0;
-            recordAutoLink();
+            ++getDrawnState()._autoLinkCount;
             return true;
         }
         // 새 노드가 아직 없거나(다음 프레임에 그린다) 맞는 핀이 없다 — 기다릴 프레임이 다하면 요청을 버린다.

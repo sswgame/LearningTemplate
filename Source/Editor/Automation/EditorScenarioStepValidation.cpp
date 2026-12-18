@@ -38,12 +38,12 @@ namespace sw::editor
         outMask = 0;
         if ( mods.empty() )
             return true;
-        size_t begin = 0;
-        while ( begin <= mods.size() )
+        // 낱말 가르기는 키 묶음(`splitKeyChord`)과 같은 길이다. 이름 → 비트만 여기서 한다(이 파일은 ImGui 키를 모른다).
+        vector<string_view> listToken;
+        if ( splitKeyChord( mods, listToken ) == false )
+            return false;
+        for ( const string_view token : listToken )
         {
-            const size_t      plus  = mods.find( '+', begin );
-            const size_t      end   = plus == string_view::npos ? mods.size() : plus;
-            const string_view token = mods.substr( begin, end - begin );
             if ( StringUtil::equals( token, "ctrl" ) )
                 outMask |= EditorModifierBit::kCtrl;
             else if ( StringUtil::equals( token, "shift" ) )
@@ -52,9 +52,6 @@ namespace sw::editor
                 outMask |= EditorModifierBit::kAlt;
             else
                 return false;
-            if ( plus == string_view::npos )
-                break;
-            begin = plus + 1;
         }
         return true;
     }

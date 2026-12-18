@@ -7177,7 +7177,7 @@
     "canAttachThumbnail": "validateThumbnailTarget — 안 되면 _status 에 이유를 쓴다 — 오류를 남기는 검사는 validate",
     "computeAttackDamage": "applyRiposteMultiplier — 리포스트 창을 쓰면 지운다 — compute 는 같은 입력에 같은 값",
     "computeAgentMoveDirection": "updateAgentMoveDirection — 에이전트를 멈추고 목적지를 보내고 상태를 바꾼다 — compute 는 값 계산",
-    "addAutoLinkCount": "recordAutoLink — 같은 파일의 recordMinimapShown · recordCommentCount 와 맞춘다",
+    "addAutoLinkCount": "EditorNodeGraph::getDrawnState()._autoLinkCount — 감시 값은 DrawnState 칸을 바로 쓴다",
     "countControlReply": "recordControlReply — 답 프레임 수를 기록하고 한도를 넘으면 연결을 끊는다",
     "spawnFromField": "commitBodyPrefabPath — 입력란 경로를 확정할 뿐 만들지 않는다(다음 sync 가 놓는다)",
     "spawnTargetFromField": "commitTargetPrefabPath — 입력란 경로를 확정할 뿐 만들지 않는다(다음 sync 가 놓는다)",
