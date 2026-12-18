@@ -141,7 +141,7 @@ namespace sw::editor
             {
                 found = node.appendChild( key._element.c_str() );
                 if ( key._keyAttribute.empty() == false )
-                    found.appendAttribute( key._keyAttribute.c_str(), string_view( key._keyValue ) );
+                    found.setAttribute( key._keyAttribute.c_str(), string_view( key._keyValue ) );
             }
             node = found;
         }

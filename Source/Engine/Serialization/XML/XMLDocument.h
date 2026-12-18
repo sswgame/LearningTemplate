@@ -235,20 +235,10 @@ namespace sw
             return childNode;
         }
 
-        /** @brief 새 속성을 추가합니다. */
-        void appendAttribute( const utf8* pName, const utf8* pValue ) const;
-        /** @brief 새 속성을 추가합니다. */
-        void appendAttribute( const utf8* pName, string_view value ) const;
-        /** @brief bool 속성(1/0)을 추가합니다. */
-        void appendAttribute( const utf8* pName, bool value ) const;
-        /** @brief 숫자 속성을 추가합니다(int32, uint32, float32). */
-        template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-        void appendAttribute( const utf8* pName, T value ) const
-        {
-            appendAttribute( pName, formatNumber( value ).c_str() );
-        }
-
-        /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
+        /**
+         * @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. 속성 쓰기는 이 하나다.
+         * @details 따로 "덧붙이기" 를 두지 않는다 — 같은 이름을 두 번 덧붙이면 읽기가 거절하는 겹친 속성이 생긴다. 원소마다 속성이 몇 개라 찾기 비용은 없다시피 하다.
+         */
         void setAttribute( const utf8* pName, const utf8* pValue ) const;
         /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
         void setAttribute( const utf8* pName, string_view value ) const;
@@ -469,6 +459,16 @@ namespace sw
             string _message;
             bool   _bNotFound{ false };
         };
+
+        /** @brief 실패 까닭을 서식 @p pFormat 으로 적고("파일 없음" 아님) false 를 돌려줍니다. 실패 자리마다 `return setError( … );` 한 줄이다. */
+        template <typename... Args>
+        [[nodiscard]] bool setError( const utf8* pFormat, const Args&... args )
+        {
+            StringBuilder<constant::buffer::kMax1024> message;
+            message.appendFormat( pFormat, args... );
+            _lastError = LastError{ string( message.view() ) };
+            return false;
+        }
 
     private:
         unique_ptr<Impl> _impl;

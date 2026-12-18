@@ -360,9 +360,9 @@ namespace sw
     void BehaviorTreeXML::writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data )
     {
         if ( data._inheritID.empty() == false )
-            node.appendAttribute( "id", string_view{ data._inheritID } );
+            node.setAttribute( "id", string_view{ data._inheritID } );
         if ( data._name.empty() == false )
-            node.appendAttribute( "name", string_view{ data._name } );
+            node.setAttribute( "name", string_view{ data._name } );
         const InstancedStruct defaults( BehaviorTreeAssetInternal::findPropertiesOps( data._type ) );
         XMLFields::writeProperties( node, data._params.getInstance(), defaults.getInstance(), *data._params.getType() );
         if ( data._actionParams.isValid() )
@@ -372,7 +372,7 @@ namespace sw
         }
         for ( const BehaviorRawParam& param : data._listRawParam )
         {
-            node.appendAttribute( param._name.c_str(), string_view{ param._value } );
+            node.setAttribute( param._name.c_str(), string_view{ param._value } );
         }
     }
 

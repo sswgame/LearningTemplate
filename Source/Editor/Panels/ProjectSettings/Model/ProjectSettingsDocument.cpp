@@ -473,7 +473,7 @@ namespace sw::editor
             const utf8* pDefaultValue = defaultRoot.isValid() ? defaultRoot.findAttribute( attr.getName() ) : nullptr;
             if ( pDefaultValue != nullptr && StringUtil::equals( pDefaultValue, attr.getValue() ) )
                 continue;
-            element.appendAttribute( attr.getName(), attr.getValue() );
+            element.setAttribute( attr.getName(), attr.getValue() );
         }
         for ( XMLNode child = currentRoot.findChild(); child.isValid(); child = child.findNextSibling() )
         {

@@ -304,19 +304,19 @@ namespace sw
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "SourceStringTable" );
-        root.appendAttribute( "culture", string_view{ _culture } );
+        root.setAttribute( "culture", string_view{ _culture } );
         const XMLNode entries = root.appendChild( "entries" );
         for ( const auto& [key, entry] : _mapEntry )
         {
             const XMLNode value = entries.appendChild( "entry" );
-            value.appendAttribute( "key", string_view{ key } );
-            value.appendAttribute( "source", string_view{ entry._source } );
+            value.setAttribute( "key", string_view{ key } );
+            value.setAttribute( "source", string_view{ entry._source } );
             if ( entry._context.empty() == false )
-                value.appendAttribute( "context", string_view{ entry._context } );
+                value.setAttribute( "context", string_view{ entry._context } );
             if ( entry._comment.empty() == false )
-                value.appendAttribute( "comment", string_view{ entry._comment } );
+                value.setAttribute( "comment", string_view{ entry._comment } );
             if ( entry._maxLength != 0 )
-                value.appendAttribute( "maxLength", entry._maxLength );
+                value.setAttribute( "maxLength", entry._maxLength );
             if ( entry._listOrigin.empty() == false )
                 LocalizationDocumentsInternal::writeStringList( value, "origins", entry._listOrigin );
         }
@@ -352,19 +352,19 @@ namespace sw
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "TranslationTable" );
-        root.appendAttribute( "culture", string_view{ _culture } );
+        root.setAttribute( "culture", string_view{ _culture } );
         const XMLNode entries = root.appendChild( "entries" );
         for ( const auto& [key, entry] : _mapEntry )
         {
             const XMLNode value = entries.appendChild( "entry" );
-            value.appendAttribute( "key", string_view{ key } );
-            value.appendAttribute( "text", string_view{ entry._text } );
+            value.setAttribute( "key", string_view{ key } );
+            value.setAttribute( "text", string_view{ entry._text } );
             if ( entry._sourceHash != 0 )
-                value.appendAttribute( "sourceHash", string_view{ HexUtil::encodeUint64( entry._sourceHash ) } );
+                value.setAttribute( "sourceHash", string_view{ HexUtil::encodeUint64( entry._sourceHash ) } );
             if ( entry._bReview )
-                value.appendAttribute( "review", string_view{ "true" } );
+                value.setAttribute( "review", string_view{ "true" } );
             if ( entry._translatorComment.empty() == false )
-                value.appendAttribute( "translatorComment", string_view{ entry._translatorComment } );
+                value.setAttribute( "translatorComment", string_view{ entry._translatorComment } );
         }
         return document.saveToString();
     }

@@ -923,9 +923,9 @@ namespace sw
 
         XMLDocument xmlDoc;
         XMLNode     root = xmlDoc.appendRoot( PrefabAssetInternal::kRoot );
-        root.appendAttribute( "formatVersion", static_cast<uint32>( PrefabAsset::kAssetType._formatVersion ) );
+        root.setAttribute( "formatVersion", static_cast<uint32>( PrefabAsset::kAssetType._formatVersion ) );
         if ( _basePath.empty() == false )
-            root.appendAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
+            root.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
         XMLFields::writeProperties( root, PrefabRootParams{ _name } );
 
         // 변형은 부모와 다른 점만 쓴다. 다른 점을 만들지 못하면 쓰지 않는다 — 모든 칸을 적어 부모를 끊지 않는다.
@@ -948,7 +948,7 @@ namespace sw
             const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
             for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
             {
-                completeRoot.appendAttribute( attribute.getName(), attribute.getValue() );
+                completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
             }
             const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
             XMLDocument  fullBodyDoc;
@@ -999,7 +999,7 @@ namespace sw
         const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            completeRoot.appendAttribute( attribute.getName(), attribute.getValue() );
+            completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         XMLDocument fullBodyDoc;
         const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody ) && fullBodyDoc.getRoot().isValid();

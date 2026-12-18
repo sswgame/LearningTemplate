@@ -59,6 +59,15 @@ namespace sw
             static const utf8* getShape( const float2& ) { return "x y"; }
             static const utf8* getShape( const float3& ) { return "x y z"; }
             static const utf8* getShape( const float4& ) { return "x y z w"; }
+
+            /** @brief 읽기 결과 @p bLoaded 와 루트 찾기를 한 결과로 접습니다. 세 입구(에셋 · 글 · 에셋 글)가 같은 판정을 쓴다. */
+            static XMLRootStatus findRoot( const bool bLoaded, const XMLDocument& document, const utf8* pRootName, XMLNode& outRoot )
+            {
+                if ( bLoaded == false )
+                    return XMLRootStatus::NotLoaded;
+                outRoot = document.getRoot( pRootName );
+                return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
+            }
         };
     } // namespace
 } // namespace sw
@@ -67,27 +76,18 @@ namespace sw
 {
     XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
     {
-        if ( outDocument.loadAsset( assetID, pOutOrigin ) == false )
-            return XMLRootStatus::NotLoaded;
-        outRoot = outDocument.getRoot( pRootName );
-        return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
+        return XMLReadUtilInternal::findRoot( outDocument.loadAsset( assetID, pOutOrigin ), outDocument, pRootName, outRoot );
     }
 
     XMLRootStatus XMLReadUtil::parseRoot( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const utf8* pRootName,
                                           XMLNode& outRoot )
     {
-        if ( outDocument.parseData( xmlText, sourceName ) == false )
-            return XMLRootStatus::NotLoaded;
-        outRoot = outDocument.getRoot( pRootName );
-        return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
+        return XMLReadUtilInternal::findRoot( outDocument.parseData( xmlText, sourceName ), outDocument, pRootName, outRoot );
     }
 
     XMLRootStatus XMLReadUtil::parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot )
     {
-        if ( outDocument.parseAssetText( xmlText, assetID ) == false )
-            return XMLRootStatus::NotLoaded;
-        outRoot = outDocument.getRoot( pRootName );
-        return outRoot.isValid() ? XMLRootStatus::Found : XMLRootStatus::RootMissing;
+        return XMLReadUtilInternal::findRoot( outDocument.parseAssetText( xmlText, assetID ), outDocument, pRootName, outRoot );
     }
 
     template <typename T>

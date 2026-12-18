@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
@@ -18,8 +17,6 @@ namespace sw::editor
     {
         struct CatalogInheritanceViewInternal
         {
-            static bool isElement( const XMLNode& node ) { return node.isValid() && StringUtil::isNullOrEmpty( node.getName() ) == false; }
-
             /** @brief 원소의 글 값 칸들을 @p inoutListColumn 에 더합니다. */
             static void addNodeColumns( const XMLNode& node, vector<string>& inoutListColumn )
             {
@@ -93,7 +90,7 @@ namespace sw::editor
                         continue;
                     for ( XMLNode child = pNode->findChild(); child.isValid(); child = child.findNextSibling() )
                     {
-                        if ( isElement( child ) )
+                        if ( child.isElement() )
                             VectorUtil::addUnique( outListName, child.getName() );
                     }
                 }

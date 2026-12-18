@@ -663,8 +663,8 @@ namespace sw::editor
         const XMLNode                root           = document.appendRoot( "MaterialDef" );
         constexpr AssetFormatVersion kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        root.appendAttribute( "name", fileStem );
-        root.appendAttribute( "_base", sharedAssetID );
+        root.setAttribute( "name", fileStem );
+        root.setAttribute( "_base", sharedAssetID );
         return document.saveToString();
     }
 

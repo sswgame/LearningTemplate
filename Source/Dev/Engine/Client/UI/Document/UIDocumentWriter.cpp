@@ -38,7 +38,7 @@ namespace sw
                     const utf8* pDefault = defaults.isValid() ? defaults.findAttribute( attribute.getName() ) : nullptr;
                     if ( pDefault != nullptr && StringUtil::equals( pDefault, attribute.getValue() ) )
                         continue;
-                    destination.appendAttribute( attribute.getName(), attribute.getValue() );
+                    destination.setAttribute( attribute.getName(), attribute.getValue() );
                     bWritten = true;
                 }
                 for ( XMLNode child = current.findChild(); child.isValid(); child = child.findNextSibling() )
@@ -90,7 +90,7 @@ namespace sw
                 const XMLNode destination = destinationParent.appendChild( source.getName() );
                 for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    destination.appendAttribute( attribute.getName(), attribute.getValue() );
+                    destination.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 const utf8* pText = source.getText(); // 글만 든 요소를 비었다고 보지 않으면서 글을 버리면 다시 읽을 때 값이 사라진다
                 if ( StringUtil::isNullOrEmpty( pText ) == false )
@@ -146,7 +146,7 @@ namespace sw
         using Internal = UIDocumentWriterInternal;
         XMLDocument   document;
         const XMLNode documentRoot = document.appendRoot( UIDocumentAsset::kRootElementName );
-        documentRoot.appendAttribute( kSchemaVersionKey, UIDocumentAsset::kVersion );
+        documentRoot.setAttribute( kSchemaVersionKey, UIDocumentAsset::kVersion );
 
         // 화면 서술은 기본값과 다른 필드가 있을 때만 쓴다.
         XMLDocument       currentDesc;

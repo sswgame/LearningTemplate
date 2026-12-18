@@ -134,9 +134,9 @@ namespace sw
                 defines.append( define );
             }
             const XMLNode line = root.appendChild( Internal::kEntryName );
-            line.appendAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
-            line.appendAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
-            line.appendAttribute( Internal::kDefineAttribute, string_view{ defines } );
+            line.setAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
+            line.setAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
+            line.setAttribute( Internal::kDefineAttribute, string_view{ defines } );
         }
         return document.saveToString();
     }

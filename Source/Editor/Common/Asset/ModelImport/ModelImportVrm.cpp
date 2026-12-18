@@ -53,9 +53,9 @@ namespace sw::editor
                     ++localID;
                 }
                 const XMLNode component = listComponent.appendChild( pTypeName );
-                component.appendAttribute( "_componentName", pTypeName );
-                component.appendAttribute( "_localID", string_view{ to_string( localID ) } );
-                component.appendAttribute( "_bActive", "true" );
+                component.setAttribute( "_componentName", pTypeName );
+                component.setAttribute( "_localID", string_view{ to_string( localID ) } );
+                component.setAttribute( "_bActive", "true" );
                 return component;
             }
 
@@ -259,12 +259,12 @@ namespace sw::editor
         // 문서 트리로 만들어 엔진 XML 서식으로 저장한다(이스케이프는 문서가 한다) — 저장소의 엔진 형식 파일은 바이트 그대로 왕복해야 한다(XMLAssetMerge).
         XMLDocument   prefabDocument;
         const XMLNode prefab = prefabDocument.appendRoot( "Prefab" );
-        prefab.appendAttribute( "formatVersion", "0" ); // `PrefabAsset::kAssetType._formatVersion`
-        prefab.appendAttribute( "name", stem );
+        prefab.setAttribute( "formatVersion", "0" ); // `PrefabAsset::kAssetType._formatVersion`
+        prefab.setAttribute( "name", stem );
         const XMLNode gameObject = prefab.appendChild( "GameObject" );
-        gameObject.appendAttribute( "_schemaVersion", "0" );
-        gameObject.appendAttribute( "_name", stem );
-        gameObject.appendAttribute( "_bActive", "true" );
+        gameObject.setAttribute( "_schemaVersion", "0" );
+        gameObject.setAttribute( "_name", stem );
+        gameObject.setAttribute( "_bActive", "true" );
         const XMLNode listComponent = gameObject.appendChild( "_listComponent" );
 
         // 주 컴포넌트(스킨드는 스켈레탈 메시, 아니면 메시)가 첫 구간을 그리고, 나머지 구간은 같은 메시 객체를 빌려 그린다(MeshSectionComponent). 구간 컴포넌트는 주 컴포넌트에 붙어 따라 움직인다.
@@ -272,23 +272,23 @@ namespace sw::editor
         const string              mainRef   = ComponentStableKey::formatKey( 1 ); // 주 컴포넌트는 목록의 첫 원소다(`appendComponent` 의 지역 id)
         const ModelImportSection& first     = result._listSection.front();
         const XMLNode             mainMesh  = Internal::appendComponent( listComponent, pMainType );
-        mainMesh.appendAttribute( "_meshID", string_view{ meshID } );
-        mainMesh.appendAttribute( "_materialPath", string_view{ getMaterialOf( first ) } );
-        mainMesh.appendAttribute( "_sectionName", string_view{ first._sectionName } );
+        mainMesh.setAttribute( "_meshID", string_view{ meshID } );
+        mainMesh.setAttribute( "_materialPath", string_view{ getMaterialOf( first ) } );
+        mainMesh.setAttribute( "_sectionName", string_view{ first._sectionName } );
         if ( bSkinned )
-            mainMesh.appendAttribute( "_skeletonPath", string_view{ skeletonPath } );
+            mainMesh.setAttribute( "_skeletonPath", string_view{ skeletonPath } );
         for ( size_t index = 1; index < result._listSection.size(); ++index )
         {
             const ModelImportSection& section     = result._listSection[index];
             const XMLNode             meshSection = Internal::appendComponent( listComponent, "MeshSectionComponent" );
-            meshSection.appendAttribute( "_attachComponent", string_view{ mainRef } );
-            meshSection.appendAttribute( "_materialPath", string_view{ getMaterialOf( section ) } );
-            meshSection.appendAttribute( "_sectionName", string_view{ section._sectionName } );
+            meshSection.setAttribute( "_attachComponent", string_view{ mainRef } );
+            meshSection.setAttribute( "_materialPath", string_view{ getMaterialOf( section ) } );
+            meshSection.setAttribute( "_sectionName", string_view{ section._sectionName } );
         }
         if ( writesFacialRig( result ) )
-            Internal::appendComponent( listComponent, "FacialAnimationComponent" ).appendAttribute( "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
+            Internal::appendComponent( listComponent, "FacialAnimationComponent" ).setAttribute( "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
         if ( writesSpringRig( result ) )
-            Internal::appendComponent( listComponent, "PoseModifierComponent" ).appendAttribute( "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
+            Internal::appendComponent( listComponent, "PoseModifierComponent" ).setAttribute( "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
 
         if ( bMissingMaterial )
         {

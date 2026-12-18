@@ -204,7 +204,7 @@ namespace sw
                 XMLNode partial = parent.appendChild( pName );
                 for ( const XMLAttribute& attribute : listAttribute )
                 {
-                    partial.appendAttribute( attribute.getName(), attribute.getValue() );
+                    partial.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( const XMLNode& child : listChild )
                 {
@@ -221,14 +221,14 @@ namespace sw
                     const utf8* pValue   = partial.isValid() ? partial.findAttribute( attribute.getName() ) : nullptr;
                     if ( bRenamed )
                         pValue = pName;
-                    out.appendAttribute( attribute.getName(), pValue != nullptr ? pValue : attribute.getValue() );
+                    out.setAttribute( attribute.getName(), pValue != nullptr ? pValue : attribute.getValue() );
                 }
                 if ( partial.isValid() == false )
                     return;
                 for ( XMLAttribute attribute = partial.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( base.findAttribute( attribute.getName() ) == nullptr && attribute.isNamed( kObjectName ) == false )
-                        out.appendAttribute( attribute.getName(), attribute.getValue() );
+                        out.setAttribute( attribute.getName(), attribute.getValue() );
                 }
             }
 
@@ -479,7 +479,7 @@ namespace sw
         {
             if ( baseComponent._bUsed )
                 continue;
-            outRoot.appendChild( PrefabOverridesInternal::kRemove ).appendAttribute( PrefabOverridesInternal::kKey, baseComponent._key );
+            outRoot.appendChild( PrefabOverridesInternal::kRemove ).setAttribute( PrefabOverridesInternal::kKey, baseComponent._key );
             bAny = true;
         }
         for ( const PrefabOverridesInternal::KeyedComponentNode& instanceComponent : listInstance )
@@ -492,7 +492,7 @@ namespace sw
             if ( listAttribute.empty() && listChild.empty() )
                 continue;
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kOverride );
-            entry.appendAttribute( PrefabOverridesInternal::kKey, instanceComponent._key );
+            entry.setAttribute( PrefabOverridesInternal::kKey, instanceComponent._key );
             PrefabOverridesInternal::appendPartial( entry, instanceComponent._node.getName(), listAttribute, listChild );
             bAny = true;
         }
@@ -507,7 +507,7 @@ namespace sw
             }
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kAdd );
             if ( pLastInheritedKey != nullptr )
-                entry.appendAttribute( PrefabOverridesInternal::kAfter, *pLastInheritedKey );
+                entry.setAttribute( PrefabOverridesInternal::kAfter, *pLastInheritedKey );
             entry.appendClone( instanceComponent._node );
             bAny = true;
         }
@@ -647,14 +647,14 @@ namespace sw
         {
             const utf8* pValue = stateRoot.findAttribute( pRootField );
             if ( pValue != nullptr )
-                outRoot.appendAttribute( pRootField, pValue );
+                outRoot.setAttribute( pRootField, pValue );
         }
         vector<XMLAttribute> listAttribute;
         vector<XMLNode>      listChild;
         PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, listAttribute, listChild );
         for ( const XMLAttribute& attribute : listAttribute )
         {
-            outRoot.appendAttribute( attribute.getName(), attribute.getValue() );
+            outRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         for ( const XMLNode& child : listChild )
         {
@@ -684,18 +684,18 @@ namespace sw
             // 빼면 다시 읽은 컴포넌트의 id 가 0 이라 부착 키(#16진)를 찾지 못해 기본값 빼기 대조가 늘 졌다(PrefabAsset.DefaultOmitMismatch).
             const utf8* pLocalID = component.findAttribute( PrefabOverridesInternal::kLocalID );
             if ( pLocalID != nullptr )
-                element.appendAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
+                element.setAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
             for ( const string& required : PrefabOverridesInternal::collectKeptPropertyNames( typeName ) )
             {
                 const utf8* pValue       = component.findAttribute( required.c_str() );
                 const utf8* pDefault     = defaultElement.findAttribute( required.c_str() );
                 const bool  bBothWritten = pValue != nullptr && pDefault != nullptr;
                 if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
-                    element.appendAttribute( required.c_str(), pValue );
+                    element.setAttribute( required.c_str(), pValue );
             }
             for ( const XMLAttribute& attribute : listAttribute )
             {
-                element.appendAttribute( attribute.getName(), attribute.getValue() );
+                element.setAttribute( attribute.getName(), attribute.getValue() );
             }
             for ( const XMLNode& child : listChild )
             {
@@ -801,7 +801,7 @@ namespace sw
             if ( partRoot.isValid() == false )
                 return false;
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kPart );
-            entry.appendAttribute( PrefabOverridesInternal::kPath, part._partPath );
+            entry.setAttribute( PrefabOverridesInternal::kPath, part._partPath );
             entry.appendClone( partRoot );
         }
         inoutOverrideXML = outRoot.toString();

@@ -726,7 +726,7 @@ namespace sw
             return;
 
         string sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
-        _impl->_currentParent.appendAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
+        _impl->_currentParent.setAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
     }
 
     void XMLDocumentBackend::beginMap( const utf8* pTagName )

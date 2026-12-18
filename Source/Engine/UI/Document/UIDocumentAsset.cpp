@@ -91,7 +91,7 @@ namespace sw
                             inoutNode._listBinding.push_back( UIBindingDef{ string( propertyPath.view() ), string( attribute.getValue() ), kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
-                        destination.appendAttribute( attribute.getName(), attribute.getValue() );
+                        destination.setAttribute( attribute.getName(), attribute.getValue() );
                     }
                     const utf8* pText = source.getText();
                     if ( StringUtil::isNullOrEmpty( pText ) == false )
@@ -147,7 +147,7 @@ namespace sw
                             node._listBinding.push_back( UIBindingDef{ string( pName ), string( attribute.getValue() ), kInvalidWidgetID, node._sourceLine } );
                             continue;
                         }
-                        propertyRoot.appendAttribute( pName, attribute.getValue() );
+                        propertyRoot.setAttribute( pName, attribute.getValue() );
                     }
 
                     vector<XMLNode> listChildWidget;

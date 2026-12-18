@@ -3,6 +3,7 @@
 #include "Engine/Serialization/XML/XMLBinary.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -78,6 +79,12 @@ namespace sw
                 return reinterpret_cast<const XMLBinaryAttribute*>( getNodes( header ) + header._nodeCount );
             }
             [[nodiscard]] static const utf8* getStrings( const XMLBinaryHeader& header ) { return reinterpret_cast<const utf8*>( getAttributes( header ) + header._attributeCount ); }
+            /** @brief 원소 · 속성 레코드가 가리키는 글 표의 @p offset 자리입니다. */
+            template <typename TRecord>
+            [[nodiscard]] static const utf8* getRecordText( const TRecord& record, const uint32 offset )
+            {
+                return getStrings( getHeader( record ) ) + offset;
+            }
 
             /**
              * @brief 원소 · 속성 수의 합과 글 묶음 바이트가 문서 입구 상한(`ReadLimits::forDocument`) 안이면 true 입니다.
@@ -94,7 +101,7 @@ namespace sw
             {
                 for ( const XMLBinaryAttribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
                 {
-                    target.appendAttribute( XMLBinary::getText( *pAttribute, pAttribute->_name ), XMLBinary::getText( *pAttribute, pAttribute->_value ) );
+                    target.setAttribute( XMLBinary::getText( *pAttribute, pAttribute->_name ), XMLBinary::getText( *pAttribute, pAttribute->_value ) );
                 }
                 const utf8* pText = XMLBinary::getText( source, source._text );
                 if ( pText[0] != 0 )
@@ -143,17 +150,13 @@ namespace sw
         }
         const XMLBinaryHeader header{ kFormat._tag, kFormat._version, static_cast<uint32>( builder._listNode.size() ), static_cast<uint32>( builder._listAttribute.size() ),
                                       static_cast<uint32>( builder._strings.size() ) };
-        outBytes.resize( sizeof( header ) + nodeBytes + attributeBytes + builder._strings.size() );
-        uint8* pOut = outBytes.data();
-        std::memcpy( pOut, &header, sizeof( header ) );
-        pOut += sizeof( header );
-        std::memcpy( pOut, builder._listNode.data(), nodeBytes );
-        pOut += nodeBytes;
-        if ( attributeBytes > 0 )
-            std::memcpy( pOut, builder._listAttribute.data(), attributeBytes );
-        pOut += attributeBytes;
-        std::memcpy( pOut, builder._strings.data(), builder._strings.size() );
-        return true;
+        outBytes.reserve( sizeof( header ) + nodeBytes + attributeBytes + builder._strings.size() );
+        ByteWriter writer( outBytes );
+        writer.writePod( header );
+        writer.writeBytes( reinterpret_cast<const uint8*>( builder._listNode.data() ), nodeBytes );
+        writer.writeBytes( reinterpret_cast<const uint8*>( builder._listAttribute.data() ), attributeBytes );
+        writer.writeBytes( reinterpret_cast<const uint8*>( builder._strings.data() ), builder._strings.size() );
+        return writer.hasFailed() == false;
     }
 
     bool XMLBinary::validate( string_view bytes )
@@ -248,11 +251,11 @@ namespace sw
 
     const utf8* XMLBinary::getText( const XMLBinaryNode& node, uint32 offset )
     {
-        return XMLBinaryInternal::getStrings( XMLBinaryInternal::getHeader( node ) ) + offset;
+        return XMLBinaryInternal::getRecordText( node, offset );
     }
 
     const utf8* XMLBinary::getText( const XMLBinaryAttribute& attribute, uint32 offset )
     {
-        return XMLBinaryInternal::getStrings( XMLBinaryInternal::getHeader( attribute ) ) + offset;
+        return XMLBinaryInternal::getRecordText( attribute, offset );
     }
 } // namespace sw

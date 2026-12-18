@@ -632,7 +632,7 @@ namespace sw
             return false;
 
         XMLNode root = xmlDoc.appendRoot( SceneDocumentInternal::kRoot );
-        root.appendAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
+        root.setAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
             // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.

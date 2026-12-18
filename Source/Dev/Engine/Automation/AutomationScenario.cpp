@@ -211,7 +211,7 @@ namespace sw
         const XMLNode node = document.appendRoot( _kind.c_str() );
         for ( const AutomationAttribute& attribute : _listAttribute )
         {
-            node.appendAttribute( attribute._name.c_str(), string_view{ attribute._value } );
+            node.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
         // 단계 위치는 `describeError` 가 붙이므로 결과 글 앞에 짧은 출처 이름만 단다.
         ValidationContext issues;

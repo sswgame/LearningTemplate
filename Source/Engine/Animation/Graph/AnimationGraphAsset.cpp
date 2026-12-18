@@ -849,7 +849,7 @@ namespace sw
         XMLDocument   doc;
         const XMLNode root = doc.appendRoot( "AnimationGraphAsset" );
         if ( _entryNode.empty() == false )
-            root.appendAttribute( "entry", string_view{ _entryNode } );
+            root.setAttribute( "entry", string_view{ _entryNode } );
 
         if ( _listParameter.empty() == false )
         {

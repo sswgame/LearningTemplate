@@ -146,12 +146,12 @@ namespace sw
         const bool bNothingToAppend = parent.isValid() == false || pName == nullptr || value.empty();
         if ( bNothingToAppend )
             return;
-        parent.appendAttribute( pName, value );
+        parent.setAttribute( pName, value );
     }
 
     void MaterialXML::appendBoolAttribute( XMLNode parent, const utf8* pName, bool value )
     {
-        parent.appendAttribute( pName, value );
+        parent.setAttribute( pName, value );
     }
 
     bool MaterialXML::parsePermutationNode( XMLNode root, MaterialPermutationDef& outDesc )

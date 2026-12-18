@@ -105,8 +105,6 @@ namespace sw
             return readDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
 
-        /** @brief 원소 이름 @p name 이 @p pElement 와 같은 이름인지(`XMLNode::isSameName` 과 같은 규칙) 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
-        [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }
         /** @brief `id` 속성을 반환합니다. 없거나 비면 "<원소> without an id - skipped" 를 @p context 에 경고로 적고 nullptr 를 반환합니다. */
         static const utf8* findRequiredID( const XMLNode& node, ValidationContext& context );
 

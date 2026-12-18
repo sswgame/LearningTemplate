@@ -922,7 +922,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     // 범위(Min = 0)는 적은 원소에 걸린다.
     sw::XMLDocument   negative;
     const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
-    negativeRoot.appendAttribute( "delay", "-1" );
+    negativeRoot.setAttribute( "delay", "-1" );
     sw::ValidationContext negativeContext( "OptionalFieldSubject" );
     SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::OptionalFieldSubject>( negativeRoot, negativeContext )._bValid );
 }
@@ -936,7 +936,7 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.appendAttribute( "pick", "Beta" );
+    root.setAttribute( "pick", "Beta" );
 
     const auto makeDirty = []()
     {
@@ -978,9 +978,9 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.appendAttribute( "layout", "grid 3x2" );
-    root.appendAttribute( "count", "3" );
-    root.appendAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::kArrCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
+    root.setAttribute( "layout", "grid 3x2" );
+    root.setAttribute( "count", "3" );
+    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::kArrCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
 
     const sw::HandReadSubject defaults{};
     const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
@@ -1014,8 +1014,8 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.appendAttribute( "count", "5" );
-    root.appendAttribute( "weathers", "sunny" );
+    root.setAttribute( "count", "5" );
+    root.setAttribute( "weathers", "sunny" );
     const auto claimsCountAndWeathers = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "count" ) || sw::XMLNode::isSameName( pName, "weathers" ); };
     sw::ValidationContext context( "Row" );
     auto [read, bRead] = sw::XMLFields::readProperties<sw::HandReadSubject>( root, context, +claimsCountAndWeathers );
@@ -1218,7 +1218,7 @@ SW_TEST_CASE( ReflectionContainersTest, TextFieldLongerThanTheLimitIsAFieldError
 
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.appendAttribute( "text", sw::string_view{ atLimit } );
+    root.setAttribute( "text", sw::string_view{ atLimit } );
     auto [fits, bFitsRead] = sw::XMLFields::readPropertiesAndReport<sw::ExternalScalarSubject>( root, "Row" );
     SW_REQUIRE_TRUE( bFitsRead );
     SW_EXPECT_EQUAL( atLimit.size(), fits._text.size() );
@@ -1234,7 +1234,7 @@ SW_TEST_CASE( ReflectionContainersTest, TextFieldLongerThanTheLimitIsAFieldError
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     sw::XMLDocument   longDocument;
     const sw::XMLNode longRoot = longDocument.appendRoot( "Row" );
-    longRoot.appendAttribute( "text", sw::string_view{ overLimit } );
+    longRoot.setAttribute( "text", sw::string_view{ overLimit } );
     auto [tooLong, bLongRead] = sw::XMLFields::readPropertiesAndReport<sw::ExternalScalarSubject>( longRoot, "Row" );
     SW_EXPECT_FALSE( bLongRead );
     SW_EXPECT_TRUE( tooLong._text.empty() );

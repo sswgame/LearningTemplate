@@ -274,7 +274,7 @@ namespace sw
             const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
             if ( bOmitDefault && text == PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context ) )
                 continue;
-            node.appendAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
+            node.setAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
         }
     }
 } // namespace sw

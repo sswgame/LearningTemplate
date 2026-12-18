@@ -376,7 +376,7 @@ namespace sw
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "VisemeTrack" );
-        root.appendAttribute( "_frameRate", _frameRate );
+        root.setAttribute( "_frameRate", _frameRate );
         const XMLNode visemes = root.appendChild( "_listViseme" );
         for ( const hashed_string& name : _listViseme )
         {
