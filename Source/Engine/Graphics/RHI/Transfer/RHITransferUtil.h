@@ -163,9 +163,7 @@ namespace sw
                 , _ticket{ other._ticket }
                 , _pHeldSlot{ other._pHeldSlot }
             {
-                other._pFactory  = nullptr;
-                other._ticket    = RHITransferTicket{};
-                other._pHeldSlot = nullptr;
+                other.clear();
             }
 
             PendingReadback& operator=( PendingReadback&& other ) noexcept
@@ -173,12 +171,10 @@ namespace sw
                 if ( this != &other )
                 {
                     discard();
-                    _pFactory        = other._pFactory;
-                    _ticket          = other._ticket;
-                    _pHeldSlot       = other._pHeldSlot;
-                    other._pFactory  = nullptr;
-                    other._ticket    = RHITransferTicket{};
-                    other._pHeldSlot = nullptr;
+                    _pFactory  = other._pFactory;
+                    _ticket    = other._ticket;
+                    _pHeldSlot = other._pHeldSlot;
+                    other.clear();
                 }
                 return *this;
             }
@@ -203,9 +199,7 @@ namespace sw
                 if ( _pFactory->takeTextureReadback( _ticket, outBytes ) == false )
                     return false;
                 releaseHeldSlot( _pHeldSlot );
-                _pFactory  = nullptr;
-                _ticket    = RHITransferTicket{};
-                _pHeldSlot = nullptr;
+                clear();
                 return true;
             }
 
@@ -215,6 +209,13 @@ namespace sw
                 if ( isValid() )
                     _pFactory->discardTextureReadback( _ticket );
                 releaseHeldSlot( _pHeldSlot );
+                clear();
+            }
+
+        private:
+            /** @brief 티켓 · 계수 칸을 놓지 않고 비웁니다(옮겨 간 쪽 · 이미 놓은 쪽). */
+            void clear() noexcept
+            {
                 _pFactory  = nullptr;
                 _ticket    = RHITransferTicket{};
                 _pHeldSlot = nullptr;
@@ -235,6 +236,9 @@ namespace sw
         static void assertBlockingAllowed();
         /** @brief `assertBlockingAllowed` 에 더해, 이 스레드가 `PendingReadback` 을 쥐고 있어도 Debug 에서 단언이 걸립니다(제출하는 `...AndWait` 진입에서 부릅니다). */
         static void assertNoHeldReadbackBeforeSubmit();
+        /** @brief 업로드 제출 @p submit 을 `Busy` 가 아닐 때까지 되풀이하고 끝날 때까지 기다립니다(`uploadTexture2D…AndWait` 의 몸통). 이 파일에서만 쓴다. */
+        template <typename SubmitFn>
+        [[nodiscard]] static bool submitUploadAndWait( IRHIDevice& factory, SubmitFn&& submit );
         /** @brief 이 스레드의 쥔 읽기 티켓 수를 올리고 그 계수 칸을 돌려줍니다. */
         static void* acquireHeldSlot() noexcept;
         /** @brief `acquireHeldSlot` 의 칸을 놓습니다. 다른 스레드에서 놓으면 단언이 걸리고 아무것도 하지 않습니다. nullptr 이면 아무 일도 하지 않습니다. */

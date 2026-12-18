@@ -280,10 +280,7 @@ namespace sw
         if ( _gpuBuffers.take( buffer, owned ) == false )
             return false;
 
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const auto                   ignore = []( RHIDescriptorIndex ) {};
-        _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-        _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+        _bindless.releaseOwnedBy( buffer );
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
@@ -698,13 +695,7 @@ namespace sw
         if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
-        {
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-            // 텍스처 UAV 번호도 함께 놓는다. SRV 표만 놓으면 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남는다.
-            const auto ignore = []( RHIDescriptorIndex ) {};
-            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-        }
+        _bindless.releaseOwnedBy( texture ); // 텍스처 UAV 번호도 함께 놓는다. SRV 표만 놓으면 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남는다.
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;

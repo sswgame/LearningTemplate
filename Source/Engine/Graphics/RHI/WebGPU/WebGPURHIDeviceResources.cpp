@@ -645,14 +645,8 @@ namespace sw
         WebGPUBufferRecord record{};
         if ( _buffers.take( buffer, record ) == false )
             return false;
-        {
-            // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약).
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            ++_resourceDestroySerial; // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
-        }
+        _bindless.releaseOwnedBy( buffer, [this]()
+        { ++_resourceDestroySerial; } ); // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
         const WGPUBuffer native = record._buffer;
         outReleased._release    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native]()
            {
@@ -764,14 +758,8 @@ namespace sw
         WebGPUTextureRecord record{};
         if ( _textures.take( texture, record ) == false )
             return false;
-        // 그 텍스처의 번호를 모두 놓는다(다섯 백엔드 같은 계약 — `registerBindlessTexture`).
-        {
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            ++_resourceDestroySerial; // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
-        }
+        _bindless.releaseOwnedBy( texture, [this]()
+        { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         releaseDepthSampleCopy( record );
         const WGPUTexture       native   = record._texture;
         vector<WGPUTextureView> listView = std::move( record._listSliceView ); // 면 뷰 → 샘플 뷰 차례로 놓는다

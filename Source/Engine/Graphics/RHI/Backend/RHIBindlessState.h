@@ -50,6 +50,34 @@ namespace sw
         [[nodiscard]] TBufferEntry findBuffer( RHIBufferSRVIndex index ) const { return findIn( _buffer, index ); }
         /** @brief UAV 번호 @p index 의 칸 사본입니다. 산 칸이 아니면 빈 값이다. */
         [[nodiscard]] TUAVEntry findUAV( RHIUnorderedAccessIndex index ) const { return findIn( _uav, index ); }
+        /**
+         * @brief 버퍼 @p buffer 가 가진 버퍼 · UAV 번호를 모두 비웁니다(버퍼를 부술 때 — 백엔드 셋의 같은 계약, `IRHIDevice::registerBindlessTexture`).
+         * @details 같은 배타 잠금 아래에서 @p fnUnderLock() 을 부른다. 잠금 밖으로 빼면 경쟁인 일(WebGPU 의 파괴 시리얼)이 쓴다.
+         */
+        template <typename FnUnderLock>
+        void releaseOwnedBy( RHIBufferHandle buffer, FnUnderLock&& fnUnderLock )
+        {
+            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            const auto                   ignore = []( RHIDescriptorIndex ) {};
+            _buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            fnUnderLock();
+        }
+        /** @brief 텍스처 @p texture 가 가진 텍스처 · UAV 번호를 모두 비웁니다(텍스처를 부술 때). @p fnUnderLock 은 버퍼 판과 같다. */
+        template <typename FnUnderLock>
+        void releaseOwnedBy( RHITextureHandle texture, FnUnderLock&& fnUnderLock )
+        {
+            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            const auto                   ignore = []( RHIDescriptorIndex ) {};
+            _texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            fnUnderLock();
+        }
+        template <typename THandle>
+        void releaseOwnedBy( THandle handle )
+        {
+            releaseOwnedBy( handle, []() {} );
+        }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
         {

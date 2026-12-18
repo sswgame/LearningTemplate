@@ -309,13 +309,7 @@ namespace sw
             return false;
         const uint32 glName = taken._glName;
 
-        {
-            // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약 — `IRHIDevice::registerBindlessTexture`). 예전에는 값만 지우고 번호를 돌려받지 않아 칸이 샜다.
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-        }
+        _bindless.releaseOwnedBy( buffer );
 
         OpenGLRHIDevice* pDevice   = this;
         auto             releaseCb = [glBuffer = glName, pDevice]()
@@ -712,12 +706,7 @@ namespace sw
         const GLuint fboName     = owned._fbo;
         const GLuint textureName = owned._texture;
 
-        {
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-        }
+        _bindless.releaseOwnedBy( texture );
 
         auto releaseCb = [fboName, textureName]()
         { deleteTextureNames( fboName, textureName ); };

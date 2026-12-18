@@ -82,22 +82,25 @@ namespace sw
         return result == RHITransferWaitResult::Complete;
     }
 
-    bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    template <typename SubmitFn>
+    bool RHITransferUtil::submitUploadAndWait( IRHIDevice& factory, SubmitFn&& submit )
     {
         assertNoHeldReadbackBeforeSubmit();
-        RHITransferSubmit submit{};
-        const bool        bCompleted = submitWhileBusy( [&]()
-        { return factory.submitTextureUpload( texture, desc ); }, submit );
-        return bCompleted && submit.isAccepted() && waitForTransfer( factory, submit._ticket );
+        RHITransferSubmit result{};
+        const bool        bCompleted = submitWhileBusy( submit, result );
+        return bCompleted && result.isAccepted() && waitForTransfer( factory, result._ticket );
+    }
+
+    bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    {
+        return submitUploadAndWait( factory, [&]()
+        { return factory.submitTextureUpload( texture, desc ); } );
     }
 
     bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        assertNoHeldReadbackBeforeSubmit();
-        RHITransferSubmit submit{};
-        const bool        bCompleted = submitWhileBusy( [&]()
-        { return factory.submitTextureRegionUpload( texture, desc ); }, submit );
-        return bCompleted && submit.isAccepted() && waitForTransfer( factory, submit._ticket );
+        return submitUploadAndWait( factory, [&]()
+        { return factory.submitTextureRegionUpload( texture, desc ); } );
     }
 
     bool RHITransferUtil::readbackTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
