@@ -59,10 +59,10 @@ namespace sw
         return true;
     }
 
-    bool AdventureVitals::resetHealth()
+    bool AdventureVitals::revive()
     {
         HealthRules health;
-        health._maxHealth = static_cast<float32>( _heartCount * kQuartersPerHeart );
+        health._maxHealth = static_cast<float32>( getMaxHealthQuarters() );
         return _health.initialize( health );
     }
 
@@ -97,7 +97,7 @@ namespace sw
         if ( _heartCount >= _settings._maxHeartCount )
             return false;
         ++_heartCount;
-        _health.setMaxHealth( static_cast<float32>( _heartCount * kQuartersPerHeart ), true ); // 새 그릇은 가득 찬 상태로 시작한다(알림과 상태는 그대로 둔다)
+        _health.setMaxHealth( static_cast<float32>( getMaxHealthQuarters() ), true ); // 새 그릇은 가득 찬 상태로 시작한다(알림과 상태는 그대로 둔다)
         return true;
     }
 
@@ -167,7 +167,7 @@ namespace sw
     bool AdventureVitals::addStaminaVessel()
     {
         const float32 bonus = _stamina.getMaxBonus();
-        if ( bonus + _settings._staminaVessel > _settings._staminaVesselMax + 0.001f )
+        if ( bonus + _settings._staminaVessel > _settings._staminaVesselMax + MathUtil::kLooseEpsilon )
             return false;
         _stamina.setMaxBonus( bonus + _settings._staminaVessel );
         return true;
@@ -183,7 +183,7 @@ namespace sw
         // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(게이지는 보너스 상한을 보지 않는다).
         const bool bWithinSettings = _heartCount <= _settings._maxHeartCount && _heartPieceCount < _settings._piecesPerHeart;
         const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() && _stamina.getValue() <= _stamina.getMax();
-        const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + 0.001f &&
+        const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + MathUtil::kLooseEpsilon &&
                                  ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
         const bool bVitalsValid = bWithinSettings && bWithinMax && bBonusValid;
         if ( bVitalsValid == false )
@@ -192,7 +192,7 @@ namespace sw
 
     void AdventureVitals::finishStateRead()
     {
-        const float32 maxHealth      = static_cast<float32>( _heartCount * kQuartersPerHeart );
+        const float32 maxHealth      = static_cast<float32>( getMaxHealthQuarters() );
         const bool    bHeartsInRange = 1 <= _heartCount && _heartCount <= _settings._maxHeartCount;
         if ( bHeartsInRange == false || _health.getHealth() > maxHealth )
             return; // 설정을 두면 읽기 검사가 거절한다(여기서 설정 오류 로그를 남기지 않는다)

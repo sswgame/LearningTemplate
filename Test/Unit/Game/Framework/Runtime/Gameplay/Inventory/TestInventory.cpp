@@ -734,6 +734,28 @@ SW_TEST_CASE( ItemStackListTest, AddRefusesACountOverflow )
     SW_EXPECT_EQUAL( kMax, items.getTotalCount() );
 }
 
+/** @brief [ItemStackListTest] 같은 종류 · 개수면 추가한 순서가 달라도 같고, 개수 하나나 종류 하나가 다르면 다르다 */
+SW_TEST_CASE( ItemStackListTest, SameItemsIgnoresOrder )
+{
+    const sw::hashed_string kGem{ "gem" };
+    const sw::hashed_string kOre{ "ore" };
+    sw::ItemStackList       lhs;
+    sw::ItemStackList       rhs;
+    SW_REQUIRE_TRUE( lhs.addItem( kGem, 2 ) );
+    SW_REQUIRE_TRUE( lhs.addItem( kOre, 1 ) );
+    SW_REQUIRE_TRUE( rhs.addItem( kOre, 1 ) );
+    SW_REQUIRE_TRUE( rhs.addItem( kGem, 2 ) );
+    SW_EXPECT_TRUE( lhs.hasSameItems( rhs ) );
+
+    SW_REQUIRE_TRUE( rhs.addItem( kGem, 1 ) );
+    SW_EXPECT_FALSE( lhs.hasSameItems( rhs ) );
+
+    sw::ItemStackList partial;
+    SW_REQUIRE_TRUE( partial.addItem( kGem, 2 ) );
+    SW_EXPECT_FALSE( partial.hasSameItems( lhs ) );
+    SW_EXPECT_FALSE( lhs.hasSameItems( partial ) );
+}
+
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */
 SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
 {

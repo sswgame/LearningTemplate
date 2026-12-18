@@ -160,17 +160,22 @@ namespace sw
         }
     }
 
-    AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
+    const AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef ) const
     {
         if ( _pCatalog == nullptr )
             return nullptr;
         const optional<int32> found = _pCatalog->findIndex( dungeonID );
         if ( found.has_value() == false || static_cast<size_t>( *found ) >= _listRuntime.size() )
             return nullptr;
-        const int32 index = *found;
+        const size_t index = static_cast<size_t>( *found );
         if ( ppOutDef != nullptr )
-            *ppOutDef = &_pCatalog->getAll()[static_cast<size_t>( index )];
-        return &_listRuntime[static_cast<size_t>( index )];
+            *ppOutDef = &_pCatalog->getAt( index );
+        return &_listRuntime[index];
+    }
+
+    AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
+    {
+        return const_cast<DungeonState*>( static_cast<const AdventureDungeonState*>( this )->findRuntime( dungeonID, ppOutDef ) );
     }
 
     bool AdventureDungeonState::addSmallKey( const hashed_string& dungeonID, int32 count )
@@ -244,9 +249,9 @@ namespace sw
 
     int32 AdventureDungeonState::revealMap( const hashed_string& dungeonID, AreaGraph& areaGraph ) const
     {
-        const AdventureDungeonProgress* pProgress       = findProgress( dungeonID );
-        const AdventureDungeonDef*      pDungeon        = _pCatalog != nullptr ? _pCatalog->find( dungeonID ) : nullptr;
-        const bool                      bMapUnavailable = pProgress == nullptr || pDungeon == nullptr || pProgress->_bMap == SW_FALSE;
+        const AdventureDungeonDef* pDungeon        = nullptr;
+        const DungeonState*        pRuntime        = findRuntime( dungeonID, &pDungeon );
+        const bool                 bMapUnavailable = pRuntime == nullptr || pRuntime->_progress._bMap == SW_FALSE;
         if ( bMapUnavailable )
             return 0;
         return areaGraph.discoverRegion( pDungeon->_region );
@@ -256,9 +261,9 @@ namespace sw
                                                       vector<const AdventureTreasureDef*>& outListTreasure ) const
     {
         outListTreasure.clear();
-        const AdventureDungeonProgress* pProgress           = findProgress( dungeonID );
-        const AdventureDungeonDef*      pDungeon            = _pCatalog != nullptr ? _pCatalog->find( dungeonID ) : nullptr;
-        const bool                      bCompassUnavailable = pProgress == nullptr || pDungeon == nullptr || pProgress->_bCompass == SW_FALSE;
+        const AdventureDungeonDef* pDungeon            = nullptr;
+        const DungeonState*        pRuntime            = findRuntime( dungeonID, &pDungeon );
+        const bool                 bCompassUnavailable = pRuntime == nullptr || pRuntime->_progress._bCompass == SW_FALSE;
         if ( bCompassUnavailable )
             return;
         for ( const AdventureTreasureDef& treasure : pDungeon->_listTreasure )
@@ -331,18 +336,14 @@ namespace sw
 
     const AdventureDungeonProgress* AdventureDungeonState::findProgress( const hashed_string& dungeonID ) const
     {
-        if ( _pCatalog == nullptr )
-            return nullptr;
-        const optional<int32> index = _pCatalog->findIndex( dungeonID );
-        return index.has_value() && static_cast<size_t>( *index ) < _listRuntime.size() ? &_listRuntime[static_cast<size_t>( *index )]._progress : nullptr;
+        const DungeonState* pRuntime = findRuntime( dungeonID, nullptr );
+        return pRuntime != nullptr ? &pRuntime->_progress : nullptr;
     }
 
     const Gimmick* AdventureDungeonState::findCircuit( const hashed_string& dungeonID ) const
     {
-        if ( _pCatalog == nullptr )
-            return nullptr;
-        const optional<int32> index = _pCatalog->findIndex( dungeonID );
-        return index.has_value() && static_cast<size_t>( *index ) < _listRuntime.size() ? &_listRuntime[static_cast<size_t>( *index )]._circuit : nullptr;
+        const DungeonState* pRuntime = findRuntime( dungeonID, nullptr );
+        return pRuntime != nullptr ? &pRuntime->_circuit : nullptr;
     }
 
     void AdventureDungeonState::pushEvent( AdventureDungeonEventKind type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item,

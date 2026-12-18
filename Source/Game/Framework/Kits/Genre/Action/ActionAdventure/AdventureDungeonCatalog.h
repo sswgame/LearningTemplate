@@ -214,7 +214,9 @@ namespace sw
             vector<GimmickFlagBinding> _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
         };
 
-        DungeonState* findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef );
+        /** @brief 던전의 지금 상태입니다. @p ppOutDef 가 있으면 정의도 줍니다. 카탈로그가 없거나 모르는 던전이면 nullptr 입니다. */
+        const DungeonState* findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef ) const;
+        DungeonState*       findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef );
         /** @brief 트리거 노드 @p nodeID 가 있는 회로입니다. 모르는 던전 · 노드이거나 트리거가 아니면 nullptr 입니다. */
         Gimmick* findTriggerCircuit( const hashed_string& dungeonID, const hashed_string& nodeID, int32& outNode );
         void     pushEvent( AdventureDungeonEventKind type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item = hashed_string{},

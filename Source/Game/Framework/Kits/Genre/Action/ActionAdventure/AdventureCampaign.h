@@ -61,24 +61,16 @@ namespace sw
         /** @brief 지역의 전투를 깼습니다. 클리어 깃발을 세우고 퀘스트에 `Clear` 지역과 보스 종마다 `Defeat` 를 알립니다. */
         void clearEncounter( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const;
 
-        /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 입니다. */
-        [[nodiscard]] bool takeDamage( int32 quarters ) { return _vitals.applyDamage( quarters ); }
-        /** @brief 쓰러진 뒤 일어섭니다(체력을 채운다). 일어설 자리는 `getRespawnRegion` 지역의 일어설 자리다. */
-        [[nodiscard]] bool respawn() { return _vitals.revive(); }
-        /** @brief 쌓인 체력 알림을 @p outListEvent 뒤에 붙이고 비웁니다(프레임마다 — 부르지 않으면 끝없이 쌓인다). */
-        void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _vitals.pollHealthEvents( outListEvent ); }
         /**
          * @brief 퀘스트 일지 알림을 보상으로 바꿉니다 — 단계에 들어설 때의 보상 값(`gold` · `heart`)을 지갑 · 몸에 준다.
          * @return 이번 알림에서 끝난 퀘스트 수입니다.
          */
         int32 applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet );
 
-        bool isBeaconLit( const AdventureRegionDef& region, const GameFlags& flags ) const;
-        bool isEncounterCleared( const AdventureRegionDef& region, const GameFlags& flags ) const;
-        bool isVisited( const AdventureRegionDef& region, const GameFlags& flags ) const;
-
         const AdventureVitals& getVitals() const { return _vitals; }
-        const hashed_string&   getRespawnRegion() const { return _respawnRegion; }
+        /** @brief 플레이어의 몸입니다(피해 `applyDamage` · 일어서기 `revive` · 체력 알림 `pollHealthEvents`). 일어설 자리는 `getRespawnRegion` 지역의 일어설 자리다. */
+        AdventureVitals&     getVitals() { return _vitals; }
+        const hashed_string& getRespawnRegion() const { return _respawnRegion; }
         /** @brief 일어설 지역을 바꿉니다(불러온 판에서 그 지역이 표에 없을 때 디렉터가 시작 지역으로 되돌린다). */
         void setRespawnRegion( const hashed_string& region ) { _respawnRegion = region; }
 

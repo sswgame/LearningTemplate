@@ -132,7 +132,7 @@ namespace sw
             showBorder( region, manager );
             if ( region._beacon.isSet() )
             {
-                const bool             bLit = director.getCampaign().isBeaconLit( region, pState->getFlags() );
+                const bool             bLit = region.isBeaconLit( pState->getFlags() );
                 const AbsolutePosition center{ float3( region._beacon._position._x, _beaconSize._y * 0.5f, region._beacon._position._y ) };
                 (void)_cubeViews.show( manager, _cubePrefab, center, _beaconSize, 0.0f, bLit ? _litBeaconColor : _unlitBeaconColor );
             }

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureTargeting.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -108,11 +109,9 @@ namespace sw
 
     void AdventureTargeting::refreshTargetPosition( const vector<LockOnCandidate>& listCandidate )
     {
-        for ( const LockOnCandidate& candidate : listCandidate )
-        {
-            if ( candidate._id == _selector.getTarget() )
-                _targetPosition = candidate._position;
-        }
+        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
+        if ( pTarget != nullptr )
+            _targetPosition = pTarget->_position;
     }
 
 } // namespace sw

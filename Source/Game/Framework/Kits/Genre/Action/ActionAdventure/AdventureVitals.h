@@ -117,7 +117,7 @@ namespace sw
         /** @brief 하트 그릇 하나를 얻고 체력을 가득 채웁니다. 이미 최대면 false 를 반환합니다. */
         bool addHeartContainer();
         /** @brief 쓰러진 뒤(또는 쉬는 자리에서) 체력을 가득 채워 다시 섭니다. 하트 수 · 조각 · 마법 · 스태미나는 그대로입니다. 죽은 체력은 `heal` 이 채우지 않는다. */
-        [[nodiscard]] bool revive() { return resetHealth(); }
+        [[nodiscard]] bool revive();
 
         [[nodiscard]] bool trySpendMagic( float32 amount ) { return _magic.trySpend( amount ); }
         void               restoreMagic( float32 amount ) { _magic.restore( amount ); }
@@ -158,10 +158,6 @@ namespace sw
          * @details 하트 수가 설정 밖이거나 체력이 새 최대를 넘으면 설정을 두고, 읽기 검사가 거절한다(처리기는 읽기 검사보다 먼저 돈다).
          */
         void finishStateRead();
-
-    private:
-        /** @brief 하트 수에 맞춰 체력 최대값을 다시 설정하고 체력을 가득 채웁니다. 하트 수가 범위 안이면 실패하지 않습니다. */
-        [[nodiscard]] bool resetHealth();
 
     private:
         PROPERTY( Transient )

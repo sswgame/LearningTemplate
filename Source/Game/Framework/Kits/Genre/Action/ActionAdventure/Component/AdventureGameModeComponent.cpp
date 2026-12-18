@@ -133,7 +133,7 @@ namespace sw
         _pendingArea           = pRegion->_id;
         SW_LOG_INFO_ID( "Adventure.RegionEntered", "[Adventure] entered '%#'%#", pRegion->_name, bFirstVisit ? " for the first time" : "" );
         const bool bEncounterFree = _encounterRegion.empty() && pRegion->hasEncounter();
-        if ( bEncounterFree && _campaign.isEncounterCleared( *pRegion, state.getFlags() ) == false )
+        if ( bEncounterFree && pRegion->isEncounterCleared( state.getFlags() ) == false )
             _pendingEncounter = pRegion->_id;
     }
 
@@ -155,7 +155,7 @@ namespace sw
     bool AdventureGameModeComponent::applyPlayerDamage( int32 quarters )
     {
         const AdventureRegionCatalog* const pRegions = findRegions();
-        if ( pRegions == nullptr || _campaign.takeDamage( quarters ) == false )
+        if ( pRegions == nullptr || _campaign.getVitals().applyDamage( quarters ) == false )
             return false;
         handlePlayerDowned( *pRegions );
         return true;
@@ -212,7 +212,7 @@ namespace sw
         if ( pRespawn != nullptr )
             _playerPosition = pRespawn->_respawn;
         _currentRegion = hashed_string{}; // 일어선 자리의 진입을 다음 틱이 다시 처리한다
-        if ( _campaign.respawn() == false )
+        if ( _campaign.getVitals().revive() == false )
             SW_LOG_ERROR_ID( "Adventure.CannotRise", "Adventure: the player could not rise - the vitals settings were refused" );
         SW_LOG_INFO_ID( "Adventure.Fell", "[Adventure] the player fell and rises in '%#'", _campaign.getRespawnRegion().c_str() );
     }
@@ -270,7 +270,7 @@ namespace sw
                 getSoundQueue().queueEvent( _coinSound );
         }
         _listHealthEvent.clear();
-        _campaign.pollHealthEvents( _listHealthEvent );
+        _campaign.getVitals().pollHealthEvents( _listHealthEvent );
         for ( const HealthEvent& event : _listHealthEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._type] );

@@ -524,7 +524,6 @@
     "Source/Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.cpp": {"float": 2, "integer": 1},
     "Source/Game/Framework/Kits/Genre/Action/AbilityArena/ArenaDashAbility.cpp": {"float": 1},
     "Source/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.cpp": {"integer": 1},
-    "Source/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.cpp": {"hex": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.cpp": {"minus-one": 2, "integer": 1, "hex": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.cpp": {"float": 2},

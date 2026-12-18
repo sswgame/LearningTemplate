@@ -16,25 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 레시피의 재료가 냄비와 똑같은지(종류와 개수 모두) 확인합니다. */
-        bool isSameItems( const ItemStackList& lhs, const ItemStackList& rhs )
-        {
-            if ( lhs.getItems().size() != rhs.getItems().size() )
-                return false;
-            for ( const auto& [itemID, count] : lhs.getItems() )
-            {
-                if ( rhs.getItemCount( itemID ) != count )
-                    return false;
-            }
-            return true;
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     AdventureCooking::AdventureCooking()
         : _effectCatalog{}
         , _rules{}
@@ -100,19 +81,16 @@ namespace sw
         outDish._heartQuarters = MathUtil::roundToInt<int32>( static_cast<float32>( heartQuarters ) * _rules._heartScale );
         if ( effect.empty() )
             return AdventureCookResult::Ok;
-        const AdventureCookEffectDef* pEffect = _effectCatalog.find( effect );
-        outDish._effect                       = effect;
-        outDish._potency                      = potency;
-        outDish._duration                     = duration + _rules._durationPerIngredient * static_cast<int64>( listIngredient.size() );
-        outDish._effectTier                   = 1;
-        if ( pEffect != nullptr )
-        {
-            if ( potency >= pEffect->_tier3Potency )
-                outDish._effectTier = 3;
-            else if ( potency >= pEffect->_tier2Potency )
-                outDish._effectTier = 2;
-            outDish._duration = outDish._duration < pEffect->_maxDuration ? outDish._duration : pEffect->_maxDuration;
-        }
+        const AdventureCookEffectDef& effectDef = *_effectCatalog.find( effect ); // 위 반복이 재료마다 선언된 효과인지 보았다
+        outDish._effect                         = effect;
+        outDish._potency                        = potency;
+        outDish._effectTier                     = 1;
+        if ( potency >= effectDef._tier3Potency )
+            outDish._effectTier = 3;
+        else if ( potency >= effectDef._tier2Potency )
+            outDish._effectTier = 2;
+        const Duration totalDuration = duration + _rules._durationPerIngredient * static_cast<int64>( listIngredient.size() );
+        outDish._duration            = totalDuration < effectDef._maxDuration ? totalDuration : effectDef._maxDuration;
         return AdventureCookResult::Ok;
     }
 
@@ -139,7 +117,7 @@ namespace sw
             for ( const RecipeDef& recipe : recipes.getAll() )
             {
                 const bool bSingleOutput   = recipe._outputs.getItems().size() == 1;
-                const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || isSameItems( recipe._inputs, pot ) == false;
+                const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || recipe._inputs.hasSameItems( pot ) == false;
                 if ( bRecipeMismatch )
                     continue;
                 const CraftResult craftResult = crafter.craft( recipe._id, inventory, _rules._station, level );
