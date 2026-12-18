@@ -160,6 +160,7 @@ namespace sw
         }
 
     private:
+        /** @brief 오브젝트 쌍 열쇠입니다. 바디 핸들이 아니라 오브젝트 id 에 트리거 · 차원 깃발까지 들어 바디 쌍 열쇠(`PhysicsBodyPairKey`)와 신원이 다르다. */
         struct PairKey
         {
             uint64 _first{ 0 };
@@ -167,14 +168,8 @@ namespace sw
             uint8  _flags{ 0 }; ///< 비트 0 · 1: 첫째 · 둘째 트리거, 비트 2: 2D
 
             bool operator==( const PairKey& other ) const noexcept { return _first == other._first && _second == other._second && _flags == other._flags; }
-        };
-
-        struct PairKeyHash
-        {
-            size_t operator()( const PairKey& key ) const noexcept
-            {
-                return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( key._first, key._second, key._flags ) );
-            }
+            /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
+            uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( _first, _second, _flags ) ); }
         };
 
         struct PairState
@@ -187,7 +182,7 @@ namespace sw
             bool                _bBegunThisFrame{ false }; ///< 이번 프레임에 시작이 왔다(들고 남을 가린다).
         };
 
-        using PairMap = unordered_map<PairKey, PairState, PairKeyHash>;
+        using PairMap = unordered_map<PairKey, PairState>;
 
         /** @brief 작은 오브젝트 id 를 A 로 둡니다(같으면 작은 바디가 A). */
         static PhysicsOverlapEvent makeOrdered( const PhysicsOverlapEvent& event )

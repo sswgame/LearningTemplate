@@ -8104,6 +8104,7 @@
     "EditorLabelLayoutInternal": "EditorWidgetsInternal —.cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
     "LobbyStartRequest": "EventBuffer<LobbySnapshot> — 로비 시작 알림은 스냅숏을 그대로 나른다(2026-12-18)",
     "EditorAssetImportItemResult": "AssetSourceBatchItem — 임포트 잡 결과는 임포터가 채운 원본 항목을 그대로 든다(2026-12-18)",
+    "StreamFrameEncoder": "StreamFrameView::appendFrame — 정적 함수 하나만 든 형식이었다. 프레임 와이어 상수를 든 StreamFrameView 가 쓰기도 쥔다(WebSocketProtocol::appendFrame 과 같은 자리, 2026-12-18)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

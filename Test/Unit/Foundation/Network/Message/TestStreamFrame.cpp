@@ -17,8 +17,8 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
 {
     vector<uint8> wire;
     const uint8   arrBody[3] = { 7, 8, 9 };
-    SW_REQUIRE_TRUE( StreamFrameEncoder::appendFrame( wire, StreamFrameKind::Message, 0, arrBody, 3 ) );
-    SW_REQUIRE_TRUE( StreamFrameEncoder::appendFrame( wire, StreamFrameKind::Request, 0, nullptr, 0 ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameKind::Message, 0, arrBody, 3 ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameKind::Request, 0, nullptr, 0 ) );
     StreamFrameDecoder decoder( 1024 );
     StreamFrameView    frame;
     int32              frameCount = 0;
@@ -52,7 +52,7 @@ SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
     SW_EXPECT_TRUE( exact.next( frame ) == FrameDecodeResult::NeedMore );
 
     vector<uint8> wire;
-    SW_EXPECT_FALSE( StreamFrameEncoder::appendFrame( wire, StreamFrameKind::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
+    SW_EXPECT_FALSE( StreamFrameView::appendFrame( wire, StreamFrameKind::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
     SW_EXPECT_TRUE( wire.empty() );
 }
 

@@ -362,7 +362,7 @@ namespace sw
                         return false;
                     }
                     connection._frameScratch.secureZero();
-                    if ( StreamFrameEncoder::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
+                    if ( StreamFrameView::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
                         (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
                     connection._frameScratch.secureZero();
                     break;
@@ -480,7 +480,7 @@ namespace sw
             flags         = StreamFrameView::kCompressedFlag;
         }
         if ( bodySize > _settings->_maxFrameBodySize ||
-             StreamFrameEncoder::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
+             StreamFrameView::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );

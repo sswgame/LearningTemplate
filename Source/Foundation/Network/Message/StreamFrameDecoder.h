@@ -29,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 해독한 프레임 하나 — 몸은 해독기 버퍼를 가리키며 다음 `append` 전까지 유효합니다. 프레임 와이어 형식의 상수(머리 크기 · 몸 상한 · 깃발 비트)도 여기 둔다. */
+    /** @brief 해독한 프레임 하나 — 몸은 해독기 버퍼를 가리키며 다음 `append` 전까지 유효합니다. 프레임 와이어 형식의 상수(머리 크기 · 몸 상한 · 깃발 비트)와 쓰기(`appendFrame`)도 여기 둔다. */
     struct StreamFrameView
     {
         static constexpr int32 kHeaderSize          = 6;                                                         ///< 길이 4 + 종류 1 + 깃발 1
@@ -41,6 +41,38 @@ namespace sw
         int32           _bodySize{ 0 };
         StreamFrameKind _kind{ StreamFrameKind::Count };
         uint8           _flags{ 0 };
+
+        /**
+         * @brief @p outBytes 끝에 프레임 하나를 붙입니다. 몸이 @p maxBodySize 를 넘으면 붙이지 않고 false 입니다.
+         * @details 버퍼 형식을 가리지 않는다 — 연결의 재사용 버퍼(`vector`)와 보내는 쪽 스택의 인라인 버퍼(`small_vector`)가 같은 머리 쓰기를 쓴다.
+         */
+        template <typename TBytes>
+        [[nodiscard]] static bool appendFrame( TBytes& outBytes, StreamFrameKind kind, uint8 flags, const uint8* pBody, int32 bodySize, int32 maxBodySize = kDefaultMaxFrameSize )
+        {
+            if ( bodySize < 0 || bodySize > maxBodySize )
+                return false;
+            const uint32 length                 = static_cast<uint32>( bodySize ) + 2;
+            const uint8  arrHeader[kHeaderSize] = {
+                static_cast<uint8>( length ),
+                static_cast<uint8>( length >> 8 ),
+                static_cast<uint8>( length >> 16 ),
+                static_cast<uint8>( length >> 24 ),
+                static_cast<uint8>( kind ),
+                flags,
+            };
+            if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
+            {
+                outBytes.append( arrHeader, kHeaderSize );
+                outBytes.append( pBody, static_cast<size_t>( bodySize ) );
+            }
+            else
+            {
+                outBytes.insert( outBytes.end(), arrHeader, arrHeader + kHeaderSize );
+                if ( bodySize > 0 )
+                    outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
+            }
+            return true;
+        }
     };
 
     /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */
@@ -70,44 +102,5 @@ namespace sw
     private:
         SecretReceiveBuffer _bytes;
         int32               _maxBodySize;
-    };
-} // namespace sw
-
-namespace sw
-{
-    struct SW_API StreamFrameEncoder
-    {
-        /**
-         * @brief @p outBytes 끝에 프레임 하나를 붙입니다. 몸이 @p maxBodySize 를 넘으면 붙이지 않고 false 입니다.
-         * @details 버퍼 형식을 가리지 않는다 — 연결의 재사용 버퍼(`vector`)와 보내는 쪽 스택의 인라인 버퍼(`small_vector`)가 같은 머리 쓰기를 쓴다.
-         */
-        template <typename TBytes>
-        [[nodiscard]] static bool appendFrame( TBytes& outBytes, StreamFrameKind kind, uint8 flags, const uint8* pBody, int32 bodySize,
-                                               int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize )
-        {
-            if ( bodySize < 0 || bodySize > maxBodySize )
-                return false;
-            const uint32 length                                  = static_cast<uint32>( bodySize ) + 2;
-            const uint8  arrHeader[StreamFrameView::kHeaderSize] = {
-                static_cast<uint8>( length ),
-                static_cast<uint8>( length >> 8 ),
-                static_cast<uint8>( length >> 16 ),
-                static_cast<uint8>( length >> 24 ),
-                static_cast<uint8>( kind ),
-                flags,
-            };
-            if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
-            {
-                outBytes.append( arrHeader, StreamFrameView::kHeaderSize );
-                outBytes.append( pBody, static_cast<size_t>( bodySize ) );
-            }
-            else
-            {
-                outBytes.insert( outBytes.end(), arrHeader, arrHeader + StreamFrameView::kHeaderSize );
-                if ( bodySize > 0 )
-                    outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
-            }
-            return true;
-        }
     };
 } // namespace sw
