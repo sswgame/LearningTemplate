@@ -14,7 +14,7 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
@@ -613,11 +613,6 @@ namespace sw
         /// @brief 즉시 컨텍스트가 쓰는 기록 상태입니다. 리스트는 각자 자기 것을 가집니다.
         D3D11RecordingState _recordingState;
 
-        /// @brief 디스크립터 레지스트리를 보호합니다. 커맨드 기록(D3D11RHICommandContext 의 바인드 경로)이
-        /// 인덱스로 이 목록들을 읽는 동안 register/unregister 가 push_back 으로 재할당을 일으키면
-        /// 기록 스레드가 쓰레기를 읽습니다. 읽기는 공유 락이라 병렬 기록을 직렬화하지 않습니다.
-        mutable RHIBindlessMutex _bindlessMutex;
-
         /**
          * @brief GPU 타임스탬프입니다. 프레임 링만큼 묶음을 돌려 씁니다.
          * @details 읽기는 그 묶음을 다시 쓰기 직전(링 한 바퀴 뒤)에 DONOTFLUSH 로 한 번만 묻는다.
@@ -658,11 +653,10 @@ namespace sw
             bool             operator==( const UAVEntry& other ) const { return _uav.Get() == other._uav.Get() && _sourceBuffer == other._sourceBuffer && _sourceTexture == other._sourceTexture; }
             RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _sourceBuffer, _sourceTexture }; }
         };
-        /// @brief 세 번호 공간(`RHIBindlessRegistry`, `_bindlessMutex` 아래). DX11 은 번호를 기록 때 뷰로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
+        /// @brief 세 번호 공간과 그 잠금입니다. 커맨드 기록(D3D11RHICommandContext 의 바인드 경로)이 번호로 표를 읽는 동안 등록 · 해제가 표를 다시 할당하면
+        ///        기록 스레드가 쓰레기를 읽으므로 잠금 아래에서만 만진다(읽기는 공유 잠금이라 병렬 기록을 줄 세우지 않는다).
         ///        버퍼 칸은 버퍼와, 상수 버퍼 페이지 구간이면 그 오프셋 · 크기다(`_texture` 는 늘 0).
-        RHIBindlessRegistry<RHIBindlessResourceEntry>                    _bufferRegistry;
-        RHIBindlessRegistry<RHITextureHandle, RHIBindlessTextureOwnerOf> _textureRegistry;
-        RHIBindlessRegistry<UAVEntry>                                    _uavRegistry;
+        RHIBindlessState<RHITextureHandle, RHIBindlessResourceEntry, UAVEntry, RHIBindlessTextureOwnerOf> _bindless;
 
         SlotHandleTable<D3D11PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 

@@ -40,12 +40,9 @@ namespace sw
         , _pendingBufferMutex{}
         , _listPendingBufferCreate{}
         , _pendingBufferCount{ 0 }
-        , _bindlessMutex{}
-        , _bufferRegistry{}
-        , _uavRegistry{}
+        , _bindless{}
         , _gpuTextures{ _frameFenceRing }
         , _mapCompositeFbo{}
-        , _textureRegistry{}
         , _arrTimestampQuery{}
         , _pipelineStates{ _frameFenceRing }
         , _arrFrameDoneSync{}
@@ -355,28 +352,25 @@ namespace sw
 
     bool OpenGLRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        if ( space == RHIBindlessIndexSpace::Texture )
-            return _textureRegistry.isLive( index );
-        return _bufferRegistry.isLive( index );
+        return _bindless.isLive( space, index );
     }
 
     RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _bufferRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._buffer.get( index );
     }
 
     RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _uavRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._uav.get( index );
     }
 
     RHITextureHandle OpenGLRHIDevice::findBindlessTexture( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureRegistry.get( index )._texture;
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.get( index )._texture;
     }
 
     namespace
@@ -937,10 +931,10 @@ namespace sw
         } );
         _recordingState = OpenGLRecordingState{};
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-            _bufferRegistry.clear();
-            _uavRegistry.clear();
-            _textureRegistry.clear();
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+            _bindless._buffer.clear();
+            _bindless._uav.clear();
+            _bindless._texture.clear();
         }
 
         _pipelineStates.forEach( []( OpenGLPipelineStateRecord& pso )
@@ -1325,10 +1319,7 @@ namespace sw
 
     void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        out.addReadRegistry( _textureRegistry.getOccupancy() );
-        out.addReadRegistry( _bufferRegistry.getOccupancy() );
-        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+        _bindless.collectOccupancy( out );
     }
 
     void OpenGLRHIDevice::beginFrameInternal()

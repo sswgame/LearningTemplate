@@ -320,7 +320,7 @@ namespace sw
 
     WGPUTextureView WebGPURHICommandContext::resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const
     {
-        const RHIBindlessResourceEntry entry    = _pDevice->findBindless( _pDevice->_textureTable, index );
+        const RHIBindlessResourceEntry entry    = _pDevice->findBindless( _pDevice->_bindless._texture, index );
         const WebGPUTextureRecord*     pTexture = entry._texture != nullptr ? _pDevice->findTexture( entry._texture ) : nullptr;
         if ( pTexture == nullptr )
         {
@@ -375,7 +375,7 @@ namespace sw
             {
                 const uint32                   slot  = binding - wgpu::kUShift;
                 const RHIDescriptorIndex       index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
-                const RHIBindlessResourceEntry entry = _pDevice->findBindless( _pDevice->_uavTable, index );
+                const RHIBindlessResourceEntry entry = _pDevice->findBindless( _pDevice->_bindless._uav, index );
                 if ( entry._texture != nullptr )
                 {
                     const WebGPUTextureRecord* pTexture = _pDevice->findTexture( entry._texture );
@@ -415,7 +415,7 @@ namespace sw
                     listEntry.push_back( Internal::makeTextureEntry( binding, resolveSampledView( slot, index ) ) );
                     continue;
                 }
-                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
+                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bindless._buffer, index );
                 const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
@@ -448,7 +448,7 @@ namespace sw
             else
             {
                 const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
-                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
+                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bindless._buffer, index );
                 const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {

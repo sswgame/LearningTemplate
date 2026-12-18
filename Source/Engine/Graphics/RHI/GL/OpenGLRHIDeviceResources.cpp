@@ -322,10 +322,10 @@ namespace sw
 
         {
             // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약 — `IRHIDevice::registerBindlessTexture`). 예전에는 값만 지우고 번호를 돌려받지 않아 칸이 샜다.
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bufferRegistry.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            _uavRegistry.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
         }
 
         OpenGLRHIDevice* pDevice   = this;
@@ -724,10 +724,10 @@ namespace sw
         const GLuint textureName = owned._texture;
 
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _textureRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _uavRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
         }
 
         auto releaseCb = [fboName, textureName]()
@@ -768,8 +768,8 @@ namespace sw
     // bindless 등록표는 번호 → 핸들이고 텍스처 · 버퍼 이름은 기록 때 푼다 — 등록 · 해제에는 GL 컨텍스트가 필요 없다.
     RHITextureSRVIndex OpenGLRHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ _textureRegistry.allocate( OpenGLRHIDevice::BindlessTextureRecord{ texture } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHITextureSRVIndex{ _bindless._texture.allocate( OpenGLRHIDevice::BindlessTextureRecord{ texture } ) };
     }
 
     RHIBufferSRVIndex OpenGLRHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
@@ -777,8 +777,8 @@ namespace sw
         // 이름이 아니라 레코드를 본다. 등록은 컨텍스트 없이 오고, 아직 만들지 않은 버퍼(`OpenGLRHIDevice::createGlBuffer`)도 받는다.
         if ( resolveGlBufferSize( buffer ) == 0 )
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferRegistry.allocate( RHIBindlessResourceEntry{ buffer } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIBufferSRVIndex{ _bindless._buffer.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex OpenGLRHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
@@ -787,63 +787,57 @@ namespace sw
         record._buffer      = slice._buffer;
         record._sliceOffset = slice._offset;
         record._sliceSize   = slice._size;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferRegistry.allocate( record ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIBufferSRVIndex{ _bindless._buffer.allocate( record ) };
     }
 
     bool OpenGLRHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _bufferRegistry.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseBuffer( index );
     }
 
     bool OpenGLRHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         // 기록 때 번호를 텍스처 이름으로 풀므로 등록표 값만 바꾼다(다음 바인딩부터 새 텍스처).
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureRegistry.rebind( index, OpenGLRHIDevice::BindlessTextureRecord{ texture } );
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.rebind( index, OpenGLRHIDevice::BindlessTextureRecord{ texture } );
     }
 
     RHITextureSRVIndex OpenGLRHIDevice::reserveBindlessTextureIndexNative()
     {
-        // 번호 발급기만 건드린다(어느 스레드든).
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ _textureRegistry.reserveIndex() };
+        return RHITextureSRVIndex{ _bindless.reserveTextureIndex() };
     }
 
     bool OpenGLRHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureRegistry.assign( index, OpenGLRHIDevice::BindlessTextureRecord{ texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.assign( index, OpenGLRHIDevice::BindlessTextureRecord{ texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
     }
 
     bool OpenGLRHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureRegistry.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseTexture( index );
     }
 
     RHIUnorderedAccessIndex OpenGLRHIDevice::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
     {
         if ( resolveGlBufferSize( buffer ) == 0 ) // SRV 등록과 같다 — 아직 만들지 않은 버퍼도 받는다
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavRegistry.allocate( RHIBindlessResourceEntry{ buffer } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIUnorderedAccessIndex{ _bindless._uav.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIUnorderedAccessIndex OpenGLRHIDevice::registerBindlessTextureUAVNative( RHITextureHandle texture )
     {
         RHIBindlessResourceEntry record{};
         record._texture = texture;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavRegistry.allocate( record ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIUnorderedAccessIndex{ _bindless._uav.allocate( record ) };
     }
 
     bool OpenGLRHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        // 이중 해제는 등록표가 막는다. 막지 않으면 같은 인덱스가 프리리스트에 두 번 들어간다.
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _uavRegistry.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseUAV( index ); // 이중 해제는 등록표가 막는다(같은 번호가 빈 목록에 두 번 들어가지 않는다)
     }
 
     RHIPipelineStateHandle OpenGLRHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )

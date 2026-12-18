@@ -16,7 +16,7 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
@@ -203,7 +203,7 @@ namespace sw
 
         /**
          * @brief 텍스처 · 버퍼 등록 표의 그 자리에 핸들이 있으면 true 입니다(GL 은 인덱스를 텍스처 유닛 · 버퍼 바인딩으로 흉내 낸다).
-         * @note 등록표는 `_bindlessMutex` 가 지킨다 — 진단(`BindlessIndexValidator`)은 GL 컨텍스트 없이 어느 스레드에서나 묻는다.
+         * @note 등록표는 `_bindless._mutex` 가 지킨다 — 진단(`BindlessIndexValidator`)은 GL 컨텍스트 없이 어느 스레드에서나 묻는다.
          */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
 
@@ -586,16 +586,11 @@ namespace sw
         /// @brief 기록 상태입니다. GL 은 실제 상태가 하나라 리스트도 이것을 함께 씁니다(OpenGLRecordingState 참고).
         OpenGLRecordingState _recordingState;
 
-        /// @brief 세 번호 공간(`RHIBindlessRegistry`)을 지킨다. 등록 · 해제는 배타, 읽기(바인딩 · `isBindlessIndexLive` 진단)는 공유 잠금이다.
-        ///        GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        mutable RHIBindlessMutex                      _bindlessMutex;
-        RHIBindlessRegistry<RHIBindlessResourceEntry> _bufferRegistry;
-        RHIBindlessRegistry<RHIBindlessResourceEntry> _uavRegistry;
+        /// @brief 세 번호 공간과 그 잠금입니다. GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
+        RHIBindlessState<BindlessTextureRecord, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         unordered_map<CompositeFboKey, uint32, CompositeFboKeyHash>                                        _mapCompositeFbo;
-
-        RHIBindlessRegistry<BindlessTextureRecord> _textureRegistry;
 
         /**
          * @brief GPU 타임스탬프입니다. 프레임 링만큼 쿼리 묶음을 돌려 씁니다.

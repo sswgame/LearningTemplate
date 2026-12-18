@@ -647,10 +647,10 @@ namespace sw
             return false;
         {
             // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약).
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _bufferTable.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            _uavTable.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
             ++_resourceDestroySerial; // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
         }
         const WGPUBuffer native = record._buffer;
@@ -773,10 +773,10 @@ namespace sw
             return false;
         // 그 텍스처의 번호를 모두 놓는다(다섯 백엔드 같은 계약 — `registerBindlessTexture`).
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _textureTable.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _uavTable.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
             ++_resourceDestroySerial; // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         }
         releaseDepthSampleCopy( record );
@@ -1041,41 +1041,39 @@ namespace sw
 
     RHITextureSRVIndex WebGPURHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ _textureTable.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHITextureSRVIndex{ _bindless._texture.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
     }
 
     bool WebGPURHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         // 바인드 그룹은 기록 때 번호를 뷰로 풀어 그 뷰로 캐시한다(`WebGPUBindGroupCache` — 번호 키가 아니다). 등록표 값만 바꾸면 다음 그룹이 새 뷰를 쓴다.
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureTable.rebind( index, RHIBindlessResourceEntry{ 0, texture } );
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.rebind( index, RHIBindlessResourceEntry{ 0, texture } );
     }
 
     RHITextureSRVIndex WebGPURHIDevice::reserveBindlessTextureIndexNative()
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ _textureTable.reserveIndex() };
+        return RHITextureSRVIndex{ _bindless.reserveTextureIndex() };
     }
 
     bool WebGPURHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureTable.assign( index, RHIBindlessResourceEntry{ 0, texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.assign( index, RHIBindlessResourceEntry{ 0, texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
     }
 
     bool WebGPURHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureTable.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseTexture( index );
     }
 
     RHIBufferSRVIndex WebGPURHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
     {
         if ( findBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferTable.allocate( RHIBindlessResourceEntry{ buffer } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIBufferSRVIndex{ _bindless._buffer.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex WebGPURHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
@@ -1084,33 +1082,31 @@ namespace sw
         entry._buffer      = slice._buffer;
         entry._sliceOffset = slice._offset;
         entry._sliceSize   = slice._size;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferTable.allocate( entry ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIBufferSRVIndex{ _bindless._buffer.allocate( entry ) };
     }
 
     bool WebGPURHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _bufferTable.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseBuffer( index );
     }
 
     RHIUnorderedAccessIndex WebGPURHIDevice::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
     {
         if ( findBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavTable.allocate( RHIBindlessResourceEntry{ buffer } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIUnorderedAccessIndex{ _bindless._uav.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIUnorderedAccessIndex WebGPURHIDevice::registerBindlessTextureUAVNative( RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavTable.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return RHIUnorderedAccessIndex{ _bindless._uav.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
     }
 
     bool WebGPURHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _uavTable.release( index, RHIBindlessReuse::Immediately );
+        return _bindless.releaseUAV( index );
     }
 } // namespace sw
