@@ -74,15 +74,14 @@ namespace sw
         ModuleResolution resolution;
         if ( ModuleCatalogLoader::loadAndResolve( ModuleCatalog::getBuildTargetMask(), catalog, resolution ) == false )
             return false;
-        for ( const string& moduleName : resolution._listLoadOrder )
+        vector<const ModuleManifest*> listExtension;
+        resolution.collectLoadOrderOfKind( catalog, ModuleKind::EditorExtension, listExtension );
+        for ( const ModuleManifest* const pManifest : listExtension )
         {
-            const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
-            if ( pManifest == nullptr || pManifest->_kind != ModuleKind::EditorExtension )
-                continue;
-            ModuleLibrary extension = ModuleLibrary::load( moduleName );
+            ModuleLibrary extension = ModuleLibrary::load( pManifest->_name );
             if ( extension.isValid() == false )
             {
-                SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", moduleName );
+                SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", pManifest->_name );
                 return false;
             }
             _listExtension.push_back( std::move( extension ) );

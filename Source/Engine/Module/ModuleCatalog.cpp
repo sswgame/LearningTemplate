@@ -445,6 +445,17 @@ namespace sw
         std::reverse( listKept.begin(), listKept.end() );
         _listLoadOrder = std::move( listKept );
     }
+
+    void ModuleResolution::collectLoadOrderOfKind( const ModuleCatalog& catalog, ModuleKind kind, vector<const ModuleManifest*>& outListManifest ) const
+    {
+        outListManifest.clear();
+        for ( const string& moduleName : _listLoadOrder )
+        {
+            const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
+            if ( pManifest != nullptr && pManifest->_kind == kind )
+                outListManifest.push_back( pManifest );
+        }
+    }
 } // namespace sw
 
 namespace sw
