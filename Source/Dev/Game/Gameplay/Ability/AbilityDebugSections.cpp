@@ -30,14 +30,10 @@ namespace sw
 
             static void writeAbility( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const      pManager = engine::findActiveObjectManager();
-                const AbilitySystemComponent* const pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const AbilitySystemComponent* const pAbility = GameplayDebugTarget::findInActiveScene<AbilitySystemComponent>( writer.getSceneIterationKey() );
+                GameplayDebugTarget::addTargetLine( writer, pAbility, "none (no ability component in the active scene)" );
                 if ( pAbility == nullptr )
-                {
-                    writer.addLine( "target", "none (no ability component in the active scene)" );
                     return;
-                }
-                writer.addLine( "target", pAbility->getOwner() != nullptr ? string( pAbility->getOwner()->getName().c_str() ) : string( "?" ) );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(target)을 뺀 몫
                 uint32 effectLineCount = 0;
                 for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )

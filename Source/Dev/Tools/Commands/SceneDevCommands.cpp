@@ -45,7 +45,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<SceneComponent*> rootNode = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[0] );
                 if ( rootNode.has_value() == false )
-                    return DevCommandFailure::make( toString( rootNode.error() ) );
+                    return DevCommandFailure::make( rootNode.error() );
                 return *rootNode;
             }
 
@@ -206,7 +206,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 GameObject* const                        pObject = *found;
                 StringBuilder<constant::buffer::kMax256> reply;
                 const optional<TagID>                    tag = TagRegistry::find( listArgument[1] );

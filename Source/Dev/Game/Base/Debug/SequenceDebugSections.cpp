@@ -29,8 +29,7 @@ namespace sw
 
             static void writeSequence( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const       pManager = engine::findActiveObjectManager();
-                const SequencePlayerComponent* const pPlayer  = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<SequencePlayerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const SequencePlayerComponent* const pPlayer = GameplayDebugTarget::findInActiveScene<SequencePlayerComponent>( writer.getSceneIterationKey() );
                 if ( pPlayer == nullptr || pPlayer->getOwner() == nullptr )
                 {
                     writer.addLine( "sequence", "none (no sequence player in the active scene)" );

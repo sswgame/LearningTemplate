@@ -37,10 +37,10 @@ namespace sw
             {
                 const expected<GameObject*> claimant = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( claimant.has_value() == false )
-                    return DevCommandFailure::make( toString( claimant.error() ) );
+                    return DevCommandFailure::make( claimant.error() );
                 const expected<SmartObjectComponent*> smart = AutomationTarget::findComponentInActiveScene<SmartObjectComponent>( listArgument[1] );
                 if ( smart.has_value() == false )
-                    return DevCommandFailure::make( toString( smart.error() ) );
+                    return DevCommandFailure::make( smart.error() );
                 return ClaimTarget{ *claimant, *smart };
             }
 

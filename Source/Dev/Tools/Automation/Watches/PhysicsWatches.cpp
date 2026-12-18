@@ -244,7 +244,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<RigidBodyComponent*> body = AutomationTarget::findComponentInActiveScene<RigidBodyComponent>( listArgument[0] );
                 if ( body.has_value() == false )
-                    return DevCommandFailure::make( toString( body.error() ) );
+                    return DevCommandFailure::make( body.error() );
                 ( *body )->setLinearVelocity( velocity );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "pushed %#", listArgument[0] );

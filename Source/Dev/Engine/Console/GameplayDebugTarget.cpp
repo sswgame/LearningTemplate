@@ -11,6 +11,12 @@
 
 namespace sw
 {
+    void GameplayDebugTarget::addTargetLine( DebugHUDSectionWriter& writer, const Component* pComponent, const utf8* pNoneText )
+    {
+        const GameObject* const pOwner = pComponent != nullptr ? pComponent->getOwner() : nullptr;
+        writer.addLine( "target", pComponent == nullptr ? string_view( pNoneText ) : ( pOwner != nullptr ? string_view( pOwner->getName().c_str() ) : string_view( "?" ) ) );
+    }
+
     // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`game::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
     GameObjectHandle GameplayDebugTarget::getTarget()
     {

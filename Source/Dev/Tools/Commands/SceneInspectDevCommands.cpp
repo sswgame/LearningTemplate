@@ -84,7 +84,7 @@ namespace sw
                 string                      replyText;
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 const GameObject* const pObject = *found;
                 replyText                       = "object ";
                 replyText += listArgument[0];
@@ -117,7 +117,7 @@ namespace sw
             {
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 SceneComponent* const pScene = ( *found )->getPrimarySceneComponent();
                 if ( pScene == nullptr )
                 {
@@ -188,7 +188,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 StringBuilder<constant::buffer::kMax256> reply;
                 ( *found )->setActive( listArgument[1] == "1" );
                 reply.appendFormat( "%#%#", listArgument[1] == "1" ? "activated " : "deactivated ", listArgument[0] );
@@ -200,7 +200,7 @@ namespace sw
             {
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 GameObject* const                        pObject  = *found;
                 GameObjectManager* const                 pManager = pObject->getMutableManager();
                 StringBuilder<constant::buffer::kMax256> reply;

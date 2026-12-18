@@ -161,7 +161,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
-                    return DevCommandFailure::make( toString( face.error() ) );
+                    return DevCommandFailure::make( face.error() );
                 FacialAnimationComponent* const          pFace = *face;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
@@ -178,7 +178,7 @@ namespace sw
             {
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
-                    return DevCommandFailure::make( toString( face.error() ) );
+                    return DevCommandFailure::make( face.error() );
                 FacialAnimationComponent* const          pFace     = *face;
                 const bool                               bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
                 StringBuilder<constant::buffer::kMax256> reply;

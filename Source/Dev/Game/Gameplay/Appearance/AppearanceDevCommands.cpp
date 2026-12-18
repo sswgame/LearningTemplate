@@ -39,7 +39,7 @@ namespace sw
                 const AbsolutePath&                           path       = *readPath;
                 const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )
-                    return DevCommandFailure::make( toString( appearance.error() ) );
+                    return DevCommandFailure::make( appearance.error() );
                 CharacterAppearanceComponent* const pAppearance = *appearance;
                 const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
                 AppearanceSelection                 selection;
@@ -68,7 +68,7 @@ namespace sw
                 const AbsolutePath&                           path       = *readPath;
                 const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )
-                    return DevCommandFailure::make( toString( appearance.error() ) );
+                    return DevCommandFailure::make( appearance.error() );
                 CharacterAppearanceComponent* const pAppearance = *appearance;
                 const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
                 string                              code;

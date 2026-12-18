@@ -32,7 +32,7 @@ namespace sw
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
             {
                 const UISubsystem* const pUI   = game::findSubsystem<UISubsystem>();
-                const ShopScreen* const  pShop = pUI != nullptr ? castTo<ShopScreen>( pUI->findTopOpenScreen( *ShopScreen::StaticType() ) ) : nullptr;
+                const ShopScreen* const  pShop = pUI != nullptr ? pUI->findTopOpenScreen<ShopScreen>() : nullptr;
                 if ( pShop == nullptr )
                     outValue.setText( "no shop screen is open" );
                 return pShop;

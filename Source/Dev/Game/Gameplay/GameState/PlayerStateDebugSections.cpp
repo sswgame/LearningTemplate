@@ -8,7 +8,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
@@ -37,14 +36,12 @@ namespace sw
             template <typename T>
             static const T* findDebugTarget( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager   = engine::findActiveObjectManager();
-                const T*                       pComponent = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<T>( writer.getSceneIterationKey(), *pManager ) : nullptr;
-                if ( pComponent == nullptr || pComponent->isOpen() == false )
-                {
-                    writer.addLineFormat( "target", "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
-                    return nullptr;
-                }
-                writer.addLine( "target", pComponent->getOwner() != nullptr ? string( pComponent->getOwner()->getName().c_str() ) : string( "?" ) );
+                const T* pComponent = GameplayDebugTarget::findInActiveScene<T>( writer.getSceneIterationKey() );
+                if ( pComponent != nullptr && pComponent->isOpen() == false )
+                    pComponent = nullptr;
+                fixed_string<constant::buffer::kMax128> noneText;
+                noneText.assignFormatTruncated( "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
+                GameplayDebugTarget::addTargetLine( writer, pComponent, noneText.c_str() );
                 return pComponent;
             }
 

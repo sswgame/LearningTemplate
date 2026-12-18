@@ -37,7 +37,7 @@ namespace sw
             {
                 const expected<RagdollComponent*> ragdoll = AutomationTarget::findComponentInActiveScene<RagdollComponent>( objectName );
                 if ( ragdoll.has_value() == false )
-                    return DevCommandFailure::make( toString( ragdoll.error() ) );
+                    return DevCommandFailure::make( ragdoll.error() );
                 RagdollComponent* const pRagdoll = *ragdoll;
                 GameObject* const       pObject  = pRagdoll->getOwner();
                 const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
@@ -96,7 +96,7 @@ namespace sw
             {
                 const expected<NavMeshAgentComponent*> agent = AutomationTarget::findComponentInActiveScene<NavMeshAgentComponent>( listArgument[0] );
                 if ( agent.has_value() == false )
-                    return DevCommandFailure::make( toString( agent.error() ) );
+                    return DevCommandFailure::make( agent.error() );
                 NavMeshAgentComponent* const pAgent = *agent;
                 float3                       destination{};
                 if ( listArgument.size() == 4 )
@@ -114,7 +114,7 @@ namespace sw
                 {
                     const expected<GameObject*> goal = AutomationTarget::findInActiveScene( listArgument[1] );
                     if ( goal.has_value() == false )
-                        return DevCommandFailure::make( toString( goal.error() ) );
+                        return DevCommandFailure::make( goal.error() );
                     const SceneComponent* pScene = ( *goal )->getPrimarySceneComponent();
                     if ( pScene == nullptr )
                     {

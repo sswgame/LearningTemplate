@@ -26,7 +26,7 @@ namespace sw
         {
             const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
             if ( found.has_value() == false )
-                return DevCommandFailure::make( toString( found.error() ) );
+                return DevCommandFailure::make( found.error() );
             return ExecFunctionCommand::run( **found, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
         }
     } // namespace

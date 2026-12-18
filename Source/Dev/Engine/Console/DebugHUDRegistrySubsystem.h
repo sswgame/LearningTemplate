@@ -67,8 +67,6 @@ namespace sw
         void setRemainingLineLimit( uint32 maxLines );
         /** @brief 줄 하나를 더합니다. @p style 이 `Warning` 이면 HUD 가 값을 경고색으로 그린다(실패 · 경고 상태에만). 상한을 넘으면 남은 수만 센다. */
         void addLine( string_view label, string_view value, DebugHUDLineStyle style = DebugHUDLineStyle::Neutral );
-        /** @brief 상한(`setRemainingLineLimit`)에 닿아 더는 줄을 받지 않으면 true 입니다. 줄을 만드는 비용이 큰 섹션이 일찍 멈출 때 본다. */
-        bool isLineLimitReached() const { return _lineCount >= _lineLimit; }
         /**
          * @brief 값을 printf 형식(`formatInto` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
          * @details 정의는 `Dev/Engine/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.

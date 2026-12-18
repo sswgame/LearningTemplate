@@ -38,7 +38,7 @@ namespace sw
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::Give;
                 command._itemID                               = hashed_string( listArgument[1] );
@@ -65,7 +65,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::Equip;
                 command._fromSlot                             = bagSlot;
@@ -89,7 +89,7 @@ namespace sw
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::PickUp;
                 command._pickupName                           = hashed_string( listArgument[1] );
@@ -122,7 +122,7 @@ namespace sw
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 CharacterEquipmentComponent* const pEquipment = *equipment;
                 const hashed_string                slot       = hashed_string( listArgument[1] );
                 const InventorySlot*               pWorn      = pEquipment->getEquipment().findEquipped( slot );
@@ -178,7 +178,7 @@ namespace sw
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Sort;
                 if ( ( *equipment )->applyCommand( command ).has_value() == false )

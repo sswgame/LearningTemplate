@@ -37,6 +37,8 @@ namespace sw
         static unexpected<DevCommandFailure> invalidArguments() { return unexpected<DevCommandFailure>( DevCommandFailure{} ); }
         /** @brief 일을 못 했다. @p reason 이 비면 `invalidArguments` 와 같다(인자 도우미가 까닭을 적지 않은 경우). */
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
+        /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
+        SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
     };
 
     /**

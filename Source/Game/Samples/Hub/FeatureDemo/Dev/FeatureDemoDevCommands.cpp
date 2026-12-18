@@ -30,7 +30,7 @@ namespace sw
             {
                 const expected<TDemo*> demo = AutomationTarget::findStartedComponentInActiveScene<TDemo>( objectName );
                 if ( demo.has_value() == false )
-                    return DevCommandFailure::make( toString( demo.error() ) );
+                    return DevCommandFailure::make( demo.error() );
                 return *demo;
             }
 
@@ -149,7 +149,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<AIStimulusSourceComponent*> source = AutomationTarget::findComponentInActiveScene<AIStimulusSourceComponent>( listArgument[0] );
                 if ( source.has_value() == false )
-                    return DevCommandFailure::make( toString( source.error() ) );
+                    return DevCommandFailure::make( source.error() );
                 ( *source )->reportNoise( radius );
                 return DevCommandReply::ok( FeatureDemoCommandInternal::format( "%# makes noise of radius %#", listArgument[0], radius ) );
             }

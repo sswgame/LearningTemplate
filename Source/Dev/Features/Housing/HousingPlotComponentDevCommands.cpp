@@ -83,7 +83,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot              = *plot;
                 candidate._partID                              = hashed_string( listArgument[1] );
                 const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
@@ -100,7 +100,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot               = *plot;
                 candidate._partID                               = hashed_string( listArgument[1] );
                 uint32                                   newID  = 0;
@@ -121,7 +121,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot    = *plot;
                 const HousingPlotDesc&      settings = pPlot->getLayout().getSettings();
                 const HousingPartCatalog&   catalog  = *pPlot->getLayout().getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
@@ -169,7 +169,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot = *plot;
                 return describe( *pPlot, pPlot->remove( placementID ), {} );
             }
@@ -185,7 +185,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot = *plot;
                 return describe( *pPlot, pPlot->move( placementID, transform, mode ), {} );
             }
@@ -199,7 +199,7 @@ namespace sw
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot = *plot;
                 if ( saveToFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
@@ -217,7 +217,7 @@ namespace sw
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
-                    return DevCommandFailure::make( toString( plot.error() ) );
+                    return DevCommandFailure::make( plot.error() );
                 HousingPlotComponent* const pPlot = *plot;
                 if ( loadFromFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: load failed (see the log)" );

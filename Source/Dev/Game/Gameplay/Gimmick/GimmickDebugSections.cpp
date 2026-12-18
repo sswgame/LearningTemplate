@@ -35,14 +35,10 @@ namespace sw
 
             static void writeGimmick( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
-                const GimmickComponent* const  pCircuit = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<GimmickComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const GimmickComponent* const pCircuit = GameplayDebugTarget::findInActiveScene<GimmickComponent>( writer.getSceneIterationKey() );
+                GameplayDebugTarget::addTargetLine( writer, pCircuit, "none (no gimmick in the active scene)" );
                 if ( pCircuit == nullptr )
-                {
-                    writer.addLine( "target", "none (no gimmick in the active scene)" );
                     return;
-                }
-                writer.addLine( "target", pCircuit->getOwner() != nullptr ? string( pCircuit->getOwner()->getName().c_str() ) : string( "?" ) );
                 for ( const ValidationIssue& issue : pCircuit->getIssues() )
                 {
                     writer.addLine( "error", issue._message );

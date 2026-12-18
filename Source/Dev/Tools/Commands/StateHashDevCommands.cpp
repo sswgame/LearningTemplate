@@ -50,7 +50,7 @@ namespace sw
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
-                    return DevCommandFailure::make( toString( tick.error() ) );
+                    return DevCommandFailure::make( tick.error() );
                 SceneObjectHash::writeTickedObjectReport( *tick, listObject, reply );
                 return DevCommandReply::ok( reply );
             }
@@ -62,7 +62,7 @@ namespace sw
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
-                    return DevCommandFailure::make( toString( tick.error() ) );
+                    return DevCommandFailure::make( tick.error() );
                 if ( SceneObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
@@ -116,7 +116,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                    return DevCommandFailure::make( toString( history.error() ) );
+                    return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 2 );
                 if ( pHistory->hasChannel( channelName ) == false )
@@ -134,7 +134,7 @@ namespace sw
                 string                                           reply;
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                    return DevCommandFailure::make( toString( history.error() ) );
+                    return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory = *history;
                 vector<string>                   listName;
                 pHistory->collectChannelNames( listName );
@@ -164,7 +164,7 @@ namespace sw
                 }
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                    return DevCommandFailure::make( toString( history.error() ) );
+                    return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 1 );
                 if ( pHistory->hasChannel( channelName ) == false )

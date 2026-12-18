@@ -245,7 +245,7 @@ namespace sw::editor
             {
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
-                    return DevCommandFailure::make( toString( text.error() ) );
+                    return DevCommandFailure::make( text.error() );
                 getEditorState<ScratchSnapshotState>()._mapTextByID.insert_or_assign( listArgument[0], std::move( *text ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "snapshot of %#", listArgument[0] );
@@ -260,7 +260,7 @@ namespace sw::editor
             {
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
-                    return DevCommandFailure::make( toString( text.error() ) );
+                    return DevCommandFailure::make( text.error() );
                 const unordered_map<string, string>& mapSnapshot = getEditorState<ScratchSnapshotState>()._mapTextByID;
                 const auto                           iter        = mapSnapshot.find( listArgument[0] );
                 if ( iter == mapSnapshot.end() )
@@ -327,7 +327,7 @@ namespace sw::editor
             {
                 const expected<string> text = readScratchText( vector<string>{ listArgument[0] }, "asset.expectScratchContains" );
                 if ( text.has_value() == false )
-                    return DevCommandFailure::make( toString( text.error() ) );
+                    return DevCommandFailure::make( text.error() );
                 if ( text->find( listArgument[1] ) == string::npos )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -362,7 +362,7 @@ namespace sw::editor
             {
                 const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.moveScratch" );
                 if ( move.has_value() == false )
-                    return DevCommandFailure::make( toString( move.error() ) );
+                    return DevCommandFailure::make( move.error() );
                 AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
                 EditorAssetIndex* const  pIndex    = hotReload.findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
@@ -389,7 +389,7 @@ namespace sw::editor
             {
                 const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.expectScratchMoveRefused" );
                 if ( move.has_value() == false )
-                    return DevCommandFailure::make( toString( move.error() ) );
+                    return DevCommandFailure::make( move.error() );
                 const EditorAssetIndex* const pIndex = editor::getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
                     return DevCommandFailure::make( "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first" );
@@ -481,7 +481,7 @@ namespace sw::editor
                 const AbsolutePath&          sourcePath = *readSourcePath;
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[1] );
                 if ( folderPath.has_value() == false )
-                    return DevCommandFailure::make( toString( folderPath.error() ) );
+                    return DevCommandFailure::make( folderPath.error() );
                 if ( EditorAssetFileCommands::importFiles( *folderPath, { sourcePath } ) != 1 )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -550,7 +550,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[0] );
                 if ( folderPath.has_value() == false )
-                    return DevCommandFailure::make( toString( folderPath.error() ) );
+                    return DevCommandFailure::make( folderPath.error() );
                 if ( FileUtil::removeFolder( *folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

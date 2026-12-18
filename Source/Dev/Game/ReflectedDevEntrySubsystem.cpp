@@ -171,7 +171,7 @@ namespace sw
                 {
                     const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
                     if ( found.has_value() == false )
-                        return DevCommandFailure::make( toString( found.error() ) );
+                        return DevCommandFailure::make( found.error() );
                     pObject = *found;
                     first   = 1;
                 }

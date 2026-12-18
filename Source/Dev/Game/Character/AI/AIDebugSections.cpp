@@ -77,8 +77,7 @@ namespace sw
             /** @brief AI 절 — 판단 상태 · 이동 · 행동 트리의 머문 잎 · 블랙보드 칸(이름순). */
             static void writeController( DebugHUDSectionWriter& writer, uint32 maxLines )
             {
-                const GameObjectManager* const     pManager    = engine::findActiveObjectManager();
-                const AIControllerComponent* const pController = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AIControllerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const AIControllerComponent* const pController = GameplayDebugTarget::findInActiveScene<AIControllerComponent>( writer.getSceneIterationKey() );
                 if ( pController == nullptr )
                 {
                     writer.addLine( "ai", "none (no AI controller in the active scene)" );

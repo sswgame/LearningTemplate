@@ -9,6 +9,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -18,6 +19,11 @@
 
 namespace sw
 {
+    unexpected<DevCommandFailure> DevCommandFailure::make( const Error& error )
+    {
+        return make( toString( error ) );
+    }
+
     namespace
     {
         /// 씬을 도는 명령에 넘길 열쇠. 개발 층은 `SceneIterationKey` 의 친구 목록에 오르지 않고 위 층 길(`KeyIssuer`)로 연다.
