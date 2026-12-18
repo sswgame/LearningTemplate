@@ -17,12 +17,16 @@
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 namespace sw
 {
     void ModPackBuilder::addIdentity( const string& relativePath, const vector<uint8>& bytes, AssetPackIndex& inoutIndex )
     {
+        // 정체성 색인은 모드가 새로 더한 에셋(`mods/` 아래)만 싣는다. 덮어쓰는 기본 에셋은 기본 GUID 를 그대로 지니고, 그 줄은 마운트 검사(`ModSession.IndexOutsideMod`)가 모드 전체를 거절한다.
+        if ( AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
+            return;
         const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
         if ( StringUtil::endsWith( relativePath, AssetMeta::kExtension ) )
         {

@@ -447,21 +447,31 @@ namespace sw
             HousingPlotOwner _owner{ HousingPlotOwner::None };
         };
 
+        /** @brief 다시 맞추기를 요청한 부지 하나입니다. 상태가 올 때까지 그 부지의 델타는 버린다. */
+        struct AwaitingSnapshot
+        {
+            uint64 _plotHash{ 0 };
+            int32  _idleUpdateCount{ 0 }; ///< 요청을 보낸 뒤 조각이 오지 않은 갱신 수. 다시 보낼 때가 되면(보내지 못한 요청 포함) 다시 보낸다
+            bool   _bRetry{ true };       ///< 받은 상태가 이 클라이언트의 카탈로그에 맞지 않았으면 false — 다시 받아도 같으므로 더 청하지 않는다
+        };
+
         /** @brief 델타 하나를 부지에 적용합니다. 모르는 부품이거나 규칙을 어기면 false 입니다(부지는 그대로). */
         [[nodiscard]] static bool applyDelta( const HousingNetPlotRef& plot, const PendingOp& op );
         void                      requestSnapshot( uint64 plotHash );
-        void                      setOwner( uint64 plotHash, HousingPlotOwner owner );
+        /** @brief 답(첫 조각)이 오지 않은 다시 맞추기 요청을 다시 보냅니다. 보내지 못했거나 서버가 틱 요청 상한으로 버린 요청을 잃지 않는다. */
+        void resendSnapshotRequests();
+        void setOwner( uint64 plotHash, HousingPlotOwner owner );
 
     private:
-        vector<PendingOp>       _listOp;
-        vector<Assembly>        _listAssembly;
-        vector<uint64>          _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
-        vector<ReceivedReply>   _listReply;
-        vector<OwnerEntry>      _listOwner;
-        HousingReplicationStats _stats;
-        NetMessageWriter        _writer;
-        INetPeers*              _pHost;
-        IDAllocator<uint32>     _requestIDAllocator;
-        uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
+        vector<PendingOp>        _listOp;
+        vector<Assembly>         _listAssembly;
+        vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<ReceivedReply>    _listReply;
+        vector<OwnerEntry>       _listOwner;
+        HousingReplicationStats  _stats;
+        NetMessageWriter         _writer;
+        INetPeers*               _pHost;
+        IDAllocator<uint32>      _requestIDAllocator;
+        uint8                    _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
     };
 } // namespace sw

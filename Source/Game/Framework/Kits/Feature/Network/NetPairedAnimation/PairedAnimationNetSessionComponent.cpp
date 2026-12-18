@@ -111,11 +111,18 @@ namespace sw
     void PairedAnimationNetSessionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const bool bSends = _routerSubscription.isActive() && _bServer == SW_TRUE;
-        if ( bSends )
-            _server.update();
-        if ( _routerSubscription.isActive() )
-            reportReplicaStats();
+        if ( _routerSubscription.isActive() == false )
+            return;
+        // 보내기는 연결에 쓰고 복제 표는 전역 세션에 쓴다 — 틱은 자기 오브젝트만 쓰므로 틱 뒤 게임 스레드에서 한다(형제 세션 컴포넌트와 같다).
+        context.deferPostTickOnComponent( *this, []( PairedAnimationNetSessionComponent& component, GameObjectManager& manager )
+        {
+            (void)manager;
+            if ( component._routerSubscription.isActive() == false )
+                return; // 틱과 틱 뒤 사이에 세션이 닫혔다
+            if ( component._bServer == SW_TRUE )
+                component._server.update();
+            component.reportReplicaStats();
+        } );
     }
 } // namespace sw
 

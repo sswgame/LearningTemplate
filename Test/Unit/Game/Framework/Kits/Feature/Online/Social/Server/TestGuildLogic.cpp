@@ -1345,6 +1345,21 @@ namespace
             commit( database, transaction );
         }
 
+        /** @brief @p depositorID 가 @p granteeID 에게 준 허용 @p count 개(자산 `cur.g100` 부터)를 서비스를 거치지 않고 넣습니다. 그 허용들의 키 앞부분입니다. */
+        static string putGrants( MemoryServiceDatabase& database, uint64 guildID, AccountID depositorID, AccountID granteeID, int32 count )
+        {
+            StringBuilder<constant::buffer::kMax128> prefixBuilder;
+            prefixBuilder.appendFormat( "%#/%#/", makePairKey( guildID, depositorID ), ServiceKeyUtil::makeHex64( granteeID ) );
+            const string prefix( prefixBuilder.view() );
+            for ( int32 index = 0; index < count; ++index )
+            {
+                StringBuilder<constant::buffer::kMax128> keyBuilder;
+                keyBuilder.appendFormat( "%#cur.g%#", prefix, 100 + index );
+                putGrant( database, string( keyBuilder.view() ), 1 );
+            }
+            return prefix;
+        }
+
         static int32 countPrefix( MemoryServiceDatabase& database, const hashed_string& table, const string& prefix )
         {
             int32                    count  = 0;
@@ -1393,21 +1408,33 @@ SW_TEST_CASE( GuildLogicTest, LeavingErasesEveryGrantPastOnePage )
     const uint64  guildID = rig.makeGuild();
     rig.grant( kMember, 10, "cur.gem" );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/grant.dep", "cur.gem" )._result == SocialResult::Ok );
-    StringBuilder<constant::buffer::kMax128> prefixBuilder;
-    prefixBuilder.appendFormat( "%#/", GuildRawRecord::makePairKey( guildID, kMember ) );
-    const string    prefix( prefixBuilder.view() );
-    constexpr int32 kGrantCount = GuildLimit::kMaxStorageGrant + 8;
-    for ( int32 index = 0; index < kGrantCount; ++index )
-    {
-        StringBuilder<constant::buffer::kMax128> keyBuilder;
-        keyBuilder.appendFormat( "%#%#/cur.g%#", prefix, ServiceKeyUtil::makeHex64( kOfficer ), 100 + index );
-        const string key( keyBuilder.view() );
-        GuildRawRecord::putGrant( rig._database, key, 1 );
-    }
+    const string prefix = GuildRawRecord::putGrants( rig._database, guildID, kMember, kOfficer, GuildLimit::kMaxStorageGrant + 8 );
 
     SW_REQUIRE_TRUE( rig.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/grant.leave" ) == SocialResult::Ok );
     SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, GuildLogic::getGrantTable(), prefix ) );
     SW_EXPECT_EQUAL( int64( 10 ), rig.getBalanceOf( kMember, "cur.gem" ) );
+}
+
+/**
+ * @brief [GuildLogicTest] 받은 꺼내기 허용이 한 트랜잭션의 쓰기 상한(64)보다 많아도 내보내기 · 떠나기가 끝나고 받은 허용이 모두 지워진다
+ * @details 옛 구현은 받은 허용을 모두 한 커밋에 실어 Invalid 로 멈췄다 — 그 멤버는 탈퇴 말고는 나가지도 내보내지지도 못했다.
+ */
+SW_TEST_CASE( GuildLogicTest, ManyReceivedGrantsDoNotBlockKickOrLeave )
+{
+    PaidGemPolicy   policy;
+    GuildFixture    rig{ policy };
+    const uint64    guildID     = rig.makeGuild();
+    constexpr int32 kGrantCount = ServiceTransaction::kMaxWriteCount + 6;
+
+    const string officerPrefix = GuildRawRecord::putGrants( rig._database, guildID, kMember, kOfficer, kGrantCount );
+    SW_REQUIRE_TRUE( rig.runKeyed( GuildOperation::Kick, kMaster, kOfficer, "test/kick.many" ) == SocialResult::Ok );
+    SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, GuildLogic::getGrantTable(), officerPrefix ) );
+
+    const string memberPrefix = GuildRawRecord::putGrants( rig._database, guildID, kMaster, kMember, kGrantCount );
+    const string givenPrefix  = GuildRawRecord::putGrants( rig._database, guildID, kMember, kMaster, 3 ); // 맡긴 적 없이 준 허용 — 옛 구현은 맡긴 사람 기록이 없으면 남겼다
+    SW_REQUIRE_TRUE( rig.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/leave.many" ) == SocialResult::Ok );
+    SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, GuildLogic::getGrantTable(), memberPrefix ) );
+    SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, GuildLogic::getGrantTable(), givenPrefix ) );
 }
 
 /**

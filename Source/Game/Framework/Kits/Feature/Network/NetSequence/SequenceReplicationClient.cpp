@@ -52,9 +52,11 @@ namespace sw
             if ( play._audience != SequenceTriggerAudience::Activator || play._bSkipRequested == SW_TRUE )
                 continue;
             SequenceNetSkipRequestBody body;
-            body._playID = play._playID;
-            if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) )
-                ++_stats._skipRequestCount;
+            body._playID     = play._playID;
+            const bool bSent = _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
+            if ( bSent == false )
+                continue; // 보내지 못한 요청은 표시하지 않는다 — 다시 누르면 다시 보낸다
+            ++_stats._skipRequestCount;
             play._bSkipRequested = SW_TRUE;
         }
     }

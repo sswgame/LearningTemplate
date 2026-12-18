@@ -27,6 +27,8 @@ namespace sw
             static constexpr int32  kOwnerBits        = 2;
             static constexpr uint32 kMaxDeltaEntries  = NetHousingMessage::kMaxDeltaBytes; ///< 델타의 id · 배치 수 상한(하나가 적어도 1 바이트다)
             static constexpr int32  kChunkHeaderBytes = 64;                                ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
+            /** @brief 다시 맞추기 요청에 첫 조각이 오지 않을 때 다시 보내기까지의 클라이언트 갱신 수입니다(60 Hz 로 2 초). 서버는 틱 요청 상한을 넘은 요청을 답 없이 버린다. */
+            static constexpr int32 kSnapshotRetryUpdateCount = 120;
             static_assert( static_cast<uint32>( HousingEditOp::Count ) <= ( 1u << kOpBits ), "edit ops must fit their bits" );
             static_assert( static_cast<uint32>( HousingPlotOwner::Count ) <= ( 1u << kOwnerBits ), "the owner must fit its bits" );
             static_assert( NetHousingMessage::kSnapshotChunkBytes + kChunkHeaderBytes <= NetConnection::kMaxReliableMessageSize, "a snapshot chunk must fit one reliable message" );
@@ -223,9 +225,11 @@ namespace sw
         const uint64 plotHash = body._plotHash;
         const bool   bQueued  = VectorUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
            { return entry._connectionID == context._connectionID && entry._plotHash == plotHash; } );
-        if ( bQueued == false && acceptRequest( context._connectionID ) )
+        // 그 부지의 상태를 이미 보내는 중이면 그것이 답이다 — 받으면 전송을 처음부터 다시 해 끝나지 않을 수 있다
+        const bool bAnswered = bQueued || hasTransfer( plotHash, context._connectionID );
+        if ( bAnswered == false && acceptRequest( context._connectionID ) )
             _listSnapshotRequest.push_back( SnapshotRequestEntry{ plotHash, context._connectionID } );
-        return NetHandleResult::Handled; // 넘친 다시 맞추기 요청은 버린다 — 클라이언트는 델타를 버리며 기다리다 다시 요청하지 않으므로 다음 틱의 같은 요청이 온다
+        return NetHandleResult::Handled; // 넘친 다시 맞추기 요청은 답 없이 버린다 — 첫 조각이 오지 않으면 클라이언트가 `kSnapshotRetryUpdateCount` 갱신 뒤 다시 보낸다
     }
 
     void HousingReplicationServer::onPeerEnteredWorld( int32 connectionID )
@@ -816,16 +820,36 @@ namespace sw
 
     void HousingReplicationClient::requestSnapshot( uint64 plotHash )
     {
-        if ( _pHost == nullptr || VectorUtil::contains( _listAwaitingSnapshot, plotHash ) )
+        if ( _pHost == nullptr || VectorUtil::containsBy<&AwaitingSnapshot::_plotHash>( _listAwaitingSnapshot, plotHash ) )
             return;
-        _listAwaitingSnapshot.push_back( plotHash );
-        HousingSnapshotRequestBody body;
-        body._plotHash   = plotHash;
-        const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
-        if ( bSent )
+        // 보내기는 갱신 끝(`resendSnapshotRequests`)이 한다 — 다시 보낼 때가 된 것으로 넣는다
+        _listAwaitingSnapshot.push_back( AwaitingSnapshot{ plotHash, HousingReplicationInternal::kSnapshotRetryUpdateCount, true } );
+    }
+
+    void HousingReplicationClient::resendSnapshotRequests()
+    {
+        using Internal = HousingReplicationInternal;
+        if ( _pHost == nullptr )
+            return;
+        for ( AwaitingSnapshot& awaiting : _listAwaitingSnapshot )
+        {
+            // 조각이 오는 중이면 서버가 요청을 받았다 — 다시 보내면 서버가 전송을 처음부터 다시 한다
+            const bool bReceiving     = VectorUtil::containsBy<&Assembly::_plotHash>( _listAssembly, awaiting._plotHash );
+            awaiting._idleUpdateCount = bReceiving ? 0 : awaiting._idleUpdateCount + 1;
+            const bool bDue           = awaiting._bRetry && awaiting._idleUpdateCount >= Internal::kSnapshotRetryUpdateCount;
+            if ( bDue == false )
+                continue;
+            HousingSnapshotRequestBody body;
+            body._plotHash   = awaiting._plotHash;
+            const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
+            if ( bSent == false )
+            {
+                ++_stats._sendFailedCount; // 다음 갱신에 다시 보낸다
+                continue;
+            }
             ++_stats._snapshotRequestCount;
-        else
-            ++_stats._sendFailedCount;
+            awaiting._idleUpdateCount = 0;
+        }
     }
 
     void HousingReplicationClient::setOwner( uint64 plotHash, HousingPlotOwner owner )
@@ -862,14 +886,18 @@ namespace sw
                     // 서버와 카탈로그 · 규칙이 다르다(다른 콘텐츠) — 다시 받아도 같으므로 요청하지 않고 지금 상태를 그대로 둔다.
                     SW_LOG_ERROR_ID( "HousingReplication.PlotStateRefused", "Housing client: the server state of plot '%#' does not fit this client's catalog or rules - the plot keeps its last state",
                                      plot._pLayout->getSettings()._plotID.c_str() );
+                    AwaitingSnapshot* pAwaiting = VectorUtil::findBy<&AwaitingSnapshot::_plotHash>( _listAwaitingSnapshot, op._plotHash );
+                    if ( pAwaiting != nullptr )
+                        pAwaiting->_bRetry = false;
                     continue;
                 }
-                (void)VectorUtil::removeValue( _listAwaitingSnapshot, op._plotHash );
+                (void)VectorUtil::removeIf( _listAwaitingSnapshot, [&op]( const AwaitingSnapshot& awaiting )
+                { return awaiting._plotHash == op._plotHash; } );
                 ++_stats._snapshotAppliedCount;
             }
             else
             {
-                if ( VectorUtil::contains( _listAwaitingSnapshot, op._plotHash ) )
+                if ( VectorUtil::containsBy<&AwaitingSnapshot::_plotHash>( _listAwaitingSnapshot, op._plotHash ) )
                     continue; // 다시 맞추기를 기다린다 — 그 뒤의 델타는 상태에 이미 들어 있다
                 if ( applyDelta( plot, op ) == false )
                 {
@@ -884,6 +912,7 @@ namespace sw
             setOwner( op._plotHash, op._owner );
         }
         _listOp = std::move( listKept );
+        resendSnapshotRequests();
         // 판정 — 모르는 부지의 답은 버린다(그 부지에 요청을 보낸 적이 없다).
         for ( const ReceivedReply& received : _listReply )
         {

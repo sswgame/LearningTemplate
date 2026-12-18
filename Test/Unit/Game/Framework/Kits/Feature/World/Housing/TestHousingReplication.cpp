@@ -136,6 +136,25 @@ namespace
             return request;
         }
 
+        /** @brief 복제를 거치지 않고 @p layout 에 바닥 하나를 놓습니다. */
+        static void placeFloor( HousingLayout& layout, float32 x, float32 z )
+        {
+            HousingCandidate candidate;
+            candidate._partID              = hashed_string( "floor" );
+            candidate._transform._position = float2{ x, z };
+            uint32 placementID             = 0;
+            SW_REQUIRE_TRUE( layout.place( candidate, placementID ) == HousingPlaceResult::Ok );
+        }
+
+        /** @brief 첫 클라이언트(연결 0)가 보낸 메시지 @p listSent 를 서버에 바로 넘깁니다. 받는 차례를 테스트가 정한다. */
+        void deliver( const vector<FakeNetPeers::Sent>& listSent )
+        {
+            for ( const FakeNetPeers::Sent& sent : listSent )
+            {
+                (void)_server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+            }
+        }
+
         /** @brief 요청을 보냅니다. */
         void send( size_t clientIndex, const HousingEditRequest& request ) { SW_EXPECT_TRUE( _listClient[clientIndex]->_replication.sendEdit( _settings._plotID, request ) != 0 ); }
 
@@ -395,6 +414,47 @@ SW_TEST_CASE( HousingReplicationTest, LateJoinerReceivesTheSamePlotState )
     SW_EXPECT_TRUE( late._listReply[0]._result == HousingPlaceResult::Ok );
     SW_EXPECT_TRUE( late._listReply[1]._result == HousingPlaceResult::NothingToUndo );
     SW_EXPECT_TRUE( late._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
+}
+
+/**
+ * @brief [HousingReplicationTest] 다시 맞추기 요청을 보내지 못했거나 서버가 틱 요청 상한으로 버려도 클라이언트가 다시 보내 부지 상태를 받는다
+ * @details 옛 구현은 요청을 한 번만 보내고 기다려 그 부지의 델타를 끝없이 버렸다.
+ */
+SW_TEST_CASE( HousingReplicationTest, LostSnapshotRequestIsSentAgain )
+{
+    HousingNetRig          rig( 100, 1 ); // 틱당 요청 하나
+    HousingNetRig::Client& client = rig.connect();
+    rig.update(); // 처음 상태
+    const HousingReplicationStats& stats = client._replication.getStats();
+    SW_REQUIRE_EQUAL( uint64{ 1 }, stats._snapshotAppliedCount );
+
+    // 서버와 갈린 배치 — 서버의 다음 델타가 클라이언트에 맞지 않아 다시 맞추기를 청한다.
+    HousingNetRig::placeFloor( client._pPlot->_layout, 1.5f, 0.5f );
+    HousingNetRig::placeFloor( client._pPlot->_layout, 0.5f, 0.5f );
+    HousingNetRig::placeFloor( rig._pServerPlot->_layout, 0.5f, 0.5f );
+    SW_EXPECT_LOG( "HousingReplication.DeltaRefused" );
+    client._peers._listRejected.push_back( 0 );
+    rig.update();
+    SW_EXPECT_EQUAL( uint64{ 0 }, stats._snapshotRequestCount ); // 보내지 못했다
+    client._peers._listRejected.clear();
+    rig.update();
+    SW_EXPECT_EQUAL( uint64{ 1 }, stats._snapshotRequestCount ); // 다음 갱신에 다시 보냈다
+
+    // 같은 틱에 편집이 먼저 와 요청 상한을 다 썼다 — 서버는 다시 맞추기 요청을 답 없이 버린다.
+    const vector<FakeNetPeers::Sent> listRequest = client._peers.takeSent();
+    rig.send( 0, HousingNetRig::makeOp( HousingEditOp::Claim ) );
+    rig.deliver( client._peers.takeSent() );
+    rig.deliver( listRequest );
+    rig.update();
+    SW_EXPECT_EQUAL( size_t{ 2 }, client._pPlot->_layout.getPlacements().size() );
+
+    for ( int32 tick = 0; tick < 200 && stats._snapshotAppliedCount < 2; ++tick )
+    {
+        rig.update();
+    }
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._snapshotRequestCount );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._snapshotAppliedCount );
+    SW_EXPECT_EQUAL( size_t{ 1 }, client._pPlot->_layout.getPlacements().size() );
 }
 
 /**
