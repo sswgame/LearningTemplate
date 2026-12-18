@@ -106,7 +106,7 @@ namespace sw
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
     {
         using Internal                           = PassVisibilityReadbackInternal;
-        const RHIBufferHandle       args         = gpuScene.getIndirectArgsBuffer();
+        const RHIBufferHandle       args         = gpuScene.getCullArgs()._buffer;
         const vector<GPUMeshBatch>& listBatch    = gpuScene.getAllBatches();
         const uint32                batchCount   = static_cast<uint32>( listBatch.size() );
         const bool                  bNoArguments = args == nullptr || batchCount == 0;

@@ -534,18 +534,19 @@ namespace sw
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
     {
-        if ( _state._gpuScene.getInstanceBuffer() == nullptr || _state._gpuScene.getInstanceSRV() == kInvalidDescriptorIndex )
+        const RHIStructuredBuffer& instances = _state._gpuScene.getInstanceBuffer();
+        if ( instances._buffer == nullptr || instances._srv == kInvalidDescriptorIndex )
             return;
         // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭).
-        context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Instances,
-                                                  _state._gpuScene.getInstanceBuffer(), _state._gpuScene.getInstanceSRV() );
+        context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Instances, instances._buffer, instances._srv );
         context._passValues.setUint( engineConstantNames().get( EngineConstant::SwInstanceCount ), _state._gpuScene.getInstanceSlotCount() ); // 칸 순 버퍼 — 인스턴스 번호는 칸이다
 
         // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
         // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
-        if ( _state._gpuScene.getBatchInfoBuffer() != nullptr && _state._gpuScene.getBatchInfoSRV() != kInvalidDescriptorIndex )
+        const RHIStructuredBuffer& batchInfo = _state._gpuScene.getBatchInfoBuffer();
+        if ( batchInfo._buffer != nullptr && batchInfo._srv != kInvalidDescriptorIndex )
         {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Batches, _state._gpuScene.getBatchInfoBuffer(), _state._gpuScene.getBatchInfoSRV() );
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Batches, batchInfo._buffer, batchInfo._srv );
             context._passValues.setUint( engineConstantNames().get( EngineConstant::SwBatchCount ), _state._gpuScene.getIndirectCommandCount() );
         }
 
@@ -918,7 +919,7 @@ namespace sw
         context.setPipeline( pso );
 
         // 모든 백엔드의 VS 가 인스턴스 구조 버퍼(g_SwInstances, t4)를 읽는다. 드로우마다 g_World 를 쓰는 폴백 경로는 없다.
-        if ( _state._gpuScene.getInstanceSRV() != kInvalidDescriptorIndex )
+        if ( _state._gpuScene.getInstanceBuffer()._srv != kInvalidDescriptorIndex )
             registerInstanceBuffer( context );
 
         BatchDrawState state{};

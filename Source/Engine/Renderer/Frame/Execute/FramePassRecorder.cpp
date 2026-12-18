@@ -47,8 +47,8 @@ namespace sw
             // 컬링이 쓴 인자와 가시 목록을 그대로 읽고 쓴다(슬롯 구간은 정렬 상수의 g_Segment). 순번 테이블은 추가 뷰의 것이고, 그 밖의 뷰는 자리 표시용이다.
             ComputeShaderParameters<InstanceSortShader> parameters;
             parameters.set( InstanceSortShader::SortParams, renderView._sortCb._index );
-            parameters.set( InstanceSortShader::Instances, gpuScene.getInstanceSRV() );
-            parameters.set( InstanceSortShader::BatchInfo, gpuScene.getBatchInfoSRV() );
+            parameters.set( InstanceSortShader::Instances, gpuScene.getInstanceBuffer()._srv );
+            parameters.set( InstanceSortShader::BatchInfo, gpuScene.getBatchInfoBuffer()._srv );
             parameters.set( InstanceSortShader::ViewRank, rankSRV );
             // 정렬 배치는 컬링이 차례를 적어 두었다 — 정렬한 뒤 차례 → 칸으로 바꿔 쓴다.
             parameters.set( InstanceSortShader::InstanceOrder, gpuScene.getInstanceOrderBuffer()._srv );
@@ -220,7 +220,7 @@ namespace sw
             table.registerBuffer( VFXGPUSimulation::getLightBufferUAV()._name, 0, _state._lightBuffer.getBuffer(), RenderGraphAccess::ShaderRead );
         // 이번 프레임에 쓰는 패스가 있는 버퍼만 등록한다 — 쓰지 않는 프레임은 등록 접근(셰이더 읽기)에서 쉬어 쓰는 패스 앞뒤의 전이가 나지 않는다(읽는 패스는 이미 그 상태를 본다).
         if ( shouldAnimateInstances() || simulation.writesMeshInstances() )
-            table.registerBuffer( VFXGPUSimulation::getInstanceBufferUAV()._name, 0, _state._gpuScene.getInstanceStructuredBuffer(), RenderGraphAccess::ShaderRead );
+            table.registerBuffer( VFXGPUSimulation::getInstanceBufferUAV()._name, 0, _state._gpuScene.getInstanceBuffer(), RenderGraphAccess::ShaderRead );
         const GPUMeshMorphPool& morphPool           = _state._deform._meshMorphPool;
         const bool              bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
         if ( morphPool.getMorphBuffer().isValid() && bDeformDispatchable )
@@ -364,8 +364,8 @@ namespace sw
         // 마커가 있는 프레임에만 등록했다(`beginFrame`). 판정을 다시 하지 않는다.
         if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
             return;
-        _state._canvasRenderer.recordMarkerProjection( *_pCmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer(),
-                                                       _state._gpuScene.getInstanceSRV(), _transparentRankPlaceholder._srv, _state._gpuMessages,
+        _state._canvasRenderer.recordMarkerProjection( *_pCmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer()._buffer,
+                                                       _state._gpuScene.getInstanceBuffer()._srv, _transparentRankPlaceholder._srv, _state._gpuMessages,
                                                        _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
@@ -380,7 +380,7 @@ namespace sw
         if ( _pDevice != nullptr )
         {
             _state._particleRenderer.collectGPUMeshProbeSources( _listScratchMeshProbeSource );
-            _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getIndirectArgsBuffer(),
+            _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _listScratchMeshProbeSource, _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
                                                      isGPUCullingActive() );
             // 주 시점이 배치마다 그린 수 — 다음 프레임들의 패스 고르기가 숨은 굴절 · 왜곡 패스를 뺀다(`FrameRenderer::prepareViewPassSceneState`).
             _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber() );
@@ -414,7 +414,7 @@ namespace sw
         const bool bSpinAnimationNeeded =
             _state._gpuScene.isUploaded() && _state._gpuScene.getInstanceSlotCount() > 0 && _state._gpuScene.getSpinInstanceCount() > 0;
         return bSpinAnimationNeeded && _psoManager.getEnginePSO( RenderPassKind::InstanceAnimation ) != nullptr && _state._deform._instanceAnimationCb.isValid() &&
-               _state._gpuScene.getInstanceUAV() != kInvalidDescriptorIndex;
+               _state._gpuScene.getInstanceBuffer()._uav != kInvalidDescriptorIndex;
     }
 
     void FramePassRecorder::dispatchInstanceAnimation( const RenderGraphPassContext& graphContext )
@@ -436,7 +436,7 @@ namespace sw
         _state._deform._instanceAnimationCb.update( *_pCmd, &animationParams, sizeof( animationParams ) );
         ComputeShaderParameters<InstanceAnimationShader> parameters;
         parameters.set( InstanceAnimationShader::AnimationParams, _state._deform._instanceAnimationCb._index );
-        parameters.set( InstanceAnimationShader::Instances, _state._gpuScene.getInstanceUAV() );
+        parameters.set( InstanceAnimationShader::Instances, _state._gpuScene.getInstanceBuffer()._uav );
         if ( parameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::InstanceAnimation ) ) )
             _pCmd->dispatchThreads( instanceCount, 1, 1 );
     }
@@ -986,8 +986,8 @@ namespace sw
         input._bMeshPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXMeshInstance ) != nullptr;
         input._bSortPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXParticleSort ) != nullptr;
         input._bNativeBindless          = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
-        input._instanceBuffer           = _state._gpuScene.getInstanceBuffer();
-        input._instanceUAV              = _state._gpuScene.getInstanceUAV();
+        input._instanceBuffer           = _state._gpuScene.getInstanceBuffer()._buffer;
+        input._instanceUAV              = _state._gpuScene.getInstanceBuffer()._uav;
         // 파티클 라이트는 라이트 버퍼의 GPU 구간에 쓴다. 구간이 없는 프레임(요청 없음 · 생산자가 GPU 가 아님)은 슬롯 수 0 이라 쓰지 않는다.
         input._lightBuffer    = _state._lightBuffer.getBuffer()._buffer;
         input._lightUAV       = _state._lightBuffer.getGPULightUAV();
@@ -1068,7 +1068,7 @@ namespace sw
         const GPUScene&                        scene = _state._gpuScene;
         ComputeShaderParameters<GPUCullShader> resetParameters;
         resetParameters.set( GPUCullShader::CullParams, cullCb._index );
-        resetParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        resetParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoBuffer()._srv );
         resetParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
         resetParameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav ); // 성긴 칸 · 블록 개수를 비운다
         // 앞 단계 행이 있으면 가려진 차례 목록의 머리도 비운다(목록 길이 · 뒤 단계 그룹 수).
@@ -1087,8 +1087,8 @@ namespace sw
         // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 슬롯이 공유한다(절두체와 HZB 만 다르다).
         ComputeShaderParameters<GPUCullShader> cullParameters;
         cullParameters.set( GPUCullShader::CullParams, cullCb._index );
-        cullParameters.set( GPUCullShader::Instances, scene.getInstanceSRV() );
-        cullParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        cullParameters.set( GPUCullShader::Instances, scene.getInstanceBuffer()._srv );
+        cullParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoBuffer()._srv );
         cullParameters.set( GPUCullShader::HZB, occlusionSRV );
         cullParameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
         cullParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
@@ -1158,7 +1158,7 @@ namespace sw
         const RenderGraphBufferUAV             visible{ FrameResource::cullVisibleInstances() };
         ComputeShaderParameters<GPUCullShader> parameters;
         parameters.set( GPUCullShader::CullParams, cullConstants._index );
-        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoBuffer()._srv );
         parameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
         parameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::VisibleInstanceBlockOffsets ) ) )
@@ -1177,7 +1177,7 @@ namespace sw
         // 컬링이 쓴 개수를 읽는다 — 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. 쓰는 구간은 읽는 구간과 겹치지 않는다(gpu_cull.hlsl SW_CULL_COMPACT_ARGS). 그룹의 y 가 뷰 표의 행이다.
         ComputeShaderParameters<GPUCullShader> parameters;
         parameters.set( GPUCullShader::CullParams, cullConstants._index );
-        parameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoSRV() );
+        parameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoBuffer()._srv );
         parameters.set( GPUCullShader::IndirectArgs, _state._gpuScene.getCullArgs()._uav );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsCompact ) ) )
             cmd.dispatchThreads( batchCount, viewCount, 1 );
@@ -1369,8 +1369,8 @@ namespace sw
         // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.
         ComputeShaderParameters<GPUCullShader> parameters;
         parameters.set( GPUCullShader::CullParams, _lateCullCb._index );
-        parameters.set( GPUCullShader::Instances, scene.getInstanceSRV() );
-        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        parameters.set( GPUCullShader::Instances, scene.getInstanceBuffer()._srv );
+        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoBuffer()._srv );
         parameters.set( GPUCullShader::HZB, hzbSRV );
         parameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
         parameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
@@ -1383,7 +1383,7 @@ namespace sw
         const RenderGraphBufferUAV             orders = ViewGraphResource::occludedOrders();
         ComputeShaderParameters<GPUCullShader> argsParameters;
         argsParameters.set( GPUCullShader::CullParams, _lateCullCb._index );
-        argsParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        argsParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoBuffer()._srv );
         argsParameters.set( GPUCullShader::IndirectArgs, _lateCullDispatchArgs._uav );
         argsParameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav ); // 뒤 단계 행은 칸을 비우지 않는다 — 셰이더가 묶음 칸을 선언해 건다
         argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );

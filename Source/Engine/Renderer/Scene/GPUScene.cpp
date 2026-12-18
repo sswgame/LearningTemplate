@@ -166,7 +166,7 @@ namespace sw
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
-        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
+        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || _cullArgs._buffer == nullptr;
         const bool bTablesClean = _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE;
         if ( bCPUDirty == false && bTablesClean )
             return true;
@@ -204,7 +204,7 @@ namespace sw
         // 표 · 간접 인자를 못 올렸으면 더티로 남겨 다음 호출이 다시 낸다. 표는 프레임마다 다시 짓는 작은 값이라 `Rejected`(버퍼 생성 실패 포함)도 다시 낸다.
         _bBatchTablesDirty = tablesResult != RHISubmitResult::Accepted ? SW_TRUE : SW_FALSE;
 
-        return _instances._buffer != nullptr && getIndirectArgsBuffer() != nullptr;
+        return _instances._buffer != nullptr && _cullArgs._buffer != nullptr;
     }
 
     void GPUScene::updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices )
