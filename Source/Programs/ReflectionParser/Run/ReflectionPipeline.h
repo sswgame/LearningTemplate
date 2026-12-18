@@ -51,11 +51,9 @@ namespace sw
          */
         struct InputRecord
         {
-            const AbsolutePath*    _pInputFile;
-            GeneratedPaths         _paths;
-            GeneratedManifest      _manifest;         ///< `_bHasManifest` 일 때만 뜻이 있다
-            uint8                  _bHasManifest : 1; ///< 디스크에 읽을 수 있는 스탬프가 있다(없으면 자리 표시자이거나 이번 실행에 실패했다)
-            [[maybe_unused]] uint8 _reserved     : 7;
+            const AbsolutePath*         _pInputFile;
+            GeneratedPaths              _paths;
+            optional<GeneratedManifest> _manifest; ///< 디스크에 읽을 수 있는 스탬프(없으면 자리 표시자이거나 이번 실행에 실패했다)
         };
 
         /** @brief 파싱해야 하는 입력 하나입니다. 키워드를 거를 때 읽은 내용을 파서에 그대로 넘깁니다(이중 I/O 방지). */

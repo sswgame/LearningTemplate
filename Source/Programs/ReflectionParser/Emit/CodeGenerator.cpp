@@ -736,7 +736,7 @@ namespace sw
         CodeEmitBuffer buffer;
         CodeEmit       emit( buffer );
         emit.line( sw::config::kTextReflectionBanner );
-        emit.line( "#pragma once" );
+        emit.line( emitdirective::kPragmaOnce );
         emit.blank();
 
         bool bNeedFlags = false;

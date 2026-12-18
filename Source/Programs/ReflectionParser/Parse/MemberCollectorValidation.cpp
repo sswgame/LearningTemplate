@@ -209,7 +209,7 @@ namespace sw
                                         _pType->_fullyQualifiedName, _listField.front()._name );
                 bValid = false;
             }
-            if ( _baseCount != 0 )
+            if ( _pType->_baseCount != 0 )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasBase", _pType->_site,
                                         "REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own REFLECT_INTERFACE line.",

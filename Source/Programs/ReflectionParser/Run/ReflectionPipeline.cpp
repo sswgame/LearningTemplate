@@ -40,6 +40,15 @@ namespace sw
             /** @brief 방출 바이트 로그의 백분율 눈금입니다. */
             static constexpr uint64 kPercentScale = 100;
 
+            /** @brief @p manifestPath 의 스탬프입니다. 없거나 읽을 수 없으면 비었습니다. */
+            static optional<GeneratedManifest> readManifest( const AbsolutePath& manifestPath )
+            {
+                GeneratedManifest manifest;
+                if ( GeneratedManifest::read( manifestPath, manifest ) == false )
+                    return nullopt;
+                return manifest;
+            }
+
             /**
              * @brief 한 모듈의 타입 · 열거형(`FQN\t모듈` 줄)에서 짧은 이름(리프)이 겹치면 둘을 적고 false 입니다.
              * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 짧은 이름이 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
@@ -256,12 +265,12 @@ namespace sw
             if ( setVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
-            listInput.push_back( InputRecord{ &inputFile, GeneratedPaths::make( _pParams->_outputDir, inputFile ), GeneratedManifest{}, SW_FALSE, 0 } );
+            const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, inputFile );
+            listInput.push_back( InputRecord{ &inputFile, newPaths, ReflectionPipelineInternal::readManifest( newPaths._manifestPath ) } );
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
-            record._bHasManifest         = GeneratedManifest::read( paths._manifestPath, record._manifest ) ? SW_TRUE : SW_FALSE;
             // `--dump` 는 무엇을 뽑았는지 보려는 실행이라 최신이어도 다시 파싱한다.
-            if ( _pParams->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._bHasManifest == SW_TRUE ? &record._manifest : nullptr ) )
+            if ( _pParams->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._manifest.has_value() ? &*record._manifest : nullptr ) )
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.UpDateSkippingAST", "Up-to-date, skipping AST parsing: %#", inputFile.str() );
                 ++upToDate;
@@ -567,10 +576,10 @@ namespace sw
         //
         // 헤더를 옮긴 경우(옛 경로가 더는 없다)는 정상이므로 조용히 덮어쓴다. 그러지 않으면 파일을 옮길 때마다 빌드가 막힌다.
         // 앞 주인은 그 산출물의 스탬프가 안다(스탬프가 없으면 자리 표시자 - 주인이 없다).
-        if ( record._bHasManifest == SW_TRUE )
+        if ( record._manifest.has_value() )
         {
             // 대소문자만 바뀐 폴더 이름(`GUI` → `GUI`)은 같은 파일이다 — Windows 에서는 옛 철자로도 exists 가 참이다.
-            const AbsolutePath& recordedSource = record._manifest._sourcePath;
+            const AbsolutePath& recordedSource = record._manifest->_sourcePath;
             const bool          bOtherOwner    = recordedSource.empty() == false && recordedSource.isSamePath( inputFile ) == false &&
                                      FileUtil::exists( recordedSource );
             if ( bOtherOwner )
@@ -643,11 +652,10 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailed", "Code generation failed: %#", inputFile.str() );
             // 스탬프를 쓰기 전에 멈췄을 수 있다. 디스크에 남은 것을 다시 본다(목록은 디스크와 같은 사실을 쓴다).
-            record._bHasManifest = GeneratedManifest::read( paths._manifestPath, record._manifest ) ? SW_TRUE : SW_FALSE;
+            record._manifest = ReflectionPipelineInternal::readManifest( paths._manifestPath );
             return false;
         }
-        record._manifest     = std::move( manifest );
-        record._bHasManifest = SW_TRUE;
+        record._manifest = std::move( manifest );
         return true;
     }
 
@@ -672,9 +680,9 @@ namespace sw
                 listTarget.push_back( paths._headerPath.str() );
                 listTarget.push_back( paths._editorMetadataPath.str() );
             }
-            if ( record._bHasManifest == SW_FALSE )
+            if ( record._manifest.has_value() == false )
                 continue; // 스탬프가 없으면(이번 실행에 실패한 입력) 더할 의존이 없다 - 실패는 이미 오류로 셌다
-            for ( const ManifestDependency& dependency : record._manifest._listDependency )
+            for ( const ManifestDependency& dependency : record._manifest->_listDependency )
             {
                 listDependency.push_back( dependency._path.str() );
             }
@@ -714,12 +722,12 @@ namespace sw
         for ( const InputRecord& record : listInput )
         {
             // 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없으면 목록이 조용히 빠지므로 실패로 알린다.
-            if ( record._bHasManifest == SW_FALSE )
+            if ( record._manifest.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._manifestPath.str() );
                 return false;
             }
-            listLine.insert( listLine.end(), record._manifest._listLayoutSchema.begin(), record._manifest._listLayoutSchema.end() );
+            listLine.insert( listLine.end(), record._manifest->_listLayoutSchema.begin(), record._manifest->_listLayoutSchema.end() );
         }
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
@@ -730,13 +738,13 @@ namespace sw
         bool           bComplete = true;
         for ( const InputRecord& record : listInput )
         {
-            if ( record._bHasManifest == SW_FALSE )
+            if ( record._manifest.has_value() == false )
             {
                 // 목록에서 조용히 빠지면 콘텐츠 검사가 그 타입을 "엔진 것" 으로 본다 - 쓰지 않는다.
                 bComplete = false;
                 continue;
             }
-            for ( const string& typeFqn : record._manifest._listTypeFqn )
+            for ( const string& typeFqn : record._manifest->_listTypeFqn )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#\t%#", typeFqn, _pParams->_moduleName );
@@ -760,12 +768,12 @@ namespace sw
         for ( const InputRecord& record : listInput )
         {
             // 빠진 입력의 칸을 "경로가 아니다" 로 보면 끊어진 경로를 못 잡는다 - 쓰지 않는다.
-            if ( record._bHasManifest == SW_FALSE )
+            if ( record._manifest.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ReflectionPipeline.AssetFieldListNot", "%# is not written - some inputs have no stamp (they failed above)", sw::config::kFileAssetReferenceFieldList );
                 return false;
             }
-            listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
+            listLine.insert( listLine.end(), record._manifest->_listAssetField.begin(), record._manifest->_listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
@@ -820,7 +828,7 @@ namespace sw
         bool bAnyFlags = false;
         for ( const InputRecord& record : listInput )
         {
-            if ( record._bHasManifest == SW_FALSE || record._manifest._bHasBitFlagEnum == false )
+            if ( record._manifest.has_value() == false || record._manifest->_bHasBitFlagEnum == false )
                 continue;
 
             bAnyFlags = true;

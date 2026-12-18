@@ -116,9 +116,8 @@ namespace sw
     private:
         ParsedTypeInfo*               _pType;
         const ParserSession*          _pSession;
-        vector<ParsedMethodSignature> _listMethodSignature; ///< FUNCTION 여부와 무관하게 이 타입이 선언한 메서드(애노테이션이 이름으로 가리킬 때 대조)
-        vector<CollectedField>        _listField;           ///< PROPERTY 여부와 무관하게 이 타입이 선언한 데이터 멤버 — 인터페이스 상태 검사 · 포트 형식 찾기 · 상태 선언 검사
-        uint32                        _baseCount;
+        vector<ParsedMethodSignature> _listMethodSignature;   ///< FUNCTION 여부와 무관하게 이 타입이 선언한 메서드(애노테이션이 이름으로 가리킬 때 대조)
+        vector<CollectedField>        _listField;             ///< PROPERTY 여부와 무관하게 이 타입이 선언한 데이터 멤버 — 인터페이스 상태 검사 · 포트 형식 찾기 · 상태 선언 검사
         uint8                         _bSkipConstructors : 1; ///< Abstract / Static 타입은 생성할 수 없다(Unreal UCLASS(Abstract))
         uint8                         _bBodyFound        : 1;
         uint8                         _bHasError         : 1;

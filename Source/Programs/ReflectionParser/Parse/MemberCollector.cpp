@@ -249,7 +249,6 @@ namespace sw
         , _pSession{ &session }
         , _listMethodSignature{}
         , _listField{}
-        , _baseCount{ 0 }
         , _bSkipConstructors{ SW_FALSE }
         , _bBodyFound{ SW_FALSE }
         , _bHasError{ SW_FALSE }
@@ -268,18 +267,8 @@ namespace sw
             /** @brief 메서드 · 생성자에 붙은 애노테이션 셋을 한 번의 자식 순회로 봅니다. */
             struct MethodAnnotation
             {
-                string                 _functionSpelling; ///< FUNCTION(...) 철자. 없으면 비어 있다
-                string                 _propertySpelling; ///< PROPERTY(...) 철자. 값 참조를 돌려주는 메서드면 접근자 프로퍼티다
-                uint8                  _bBody    : 1;     ///< REFLECT_BODY
-                [[maybe_unused]] uint8 _reserved : 7;
-
-                MethodAnnotation()
-                    : _functionSpelling{}
-                    , _propertySpelling{}
-                    , _bBody{ SW_FALSE }
-                    , _reserved{ 0 }
-                {
-                }
+                string _functionSpelling{}; ///< FUNCTION(...) 철자. 없으면 비어 있다
+                string _propertySpelling{}; ///< PROPERTY(...) 철자. 값 참조를 돌려주는 메서드면 접근자 프로퍼티다
             };
 
             struct ComponentSearch
@@ -440,8 +429,6 @@ namespace sw
                 if ( pText != nullptr )
                 {
                     const string_view spelling( pText );
-                    if ( spelling == annotation::kReflectBodyAnnotation )
-                        pAnnotation->_bBody = SW_TRUE;
                     if ( pAnnotation->_functionSpelling.empty() && StringUtil::startsWith( spelling, annotation::kFunctionPrefix ) )
                         pAnnotation->_functionSpelling = pText;
                     if ( pAnnotation->_propertySpelling.empty() && StringUtil::startsWith( spelling, annotation::kPropertyPrefix ) )
@@ -535,10 +522,9 @@ namespace sw
         const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
         const string   baseFQN  = ( clang_Cursor_isNull( baseDecl ) == 0 ) ? CursorReader::makeFullyQualifiedName( baseDecl ) : string{};
 
-        ++_baseCount;
-        _pType->_baseCount      = _baseCount;
+        ++_pType->_baseCount;
         const bool bVirtualBase = clang_isVirtualBase( cursor ) != 0;
-        if ( _baseCount == 1 && bVirtualBase == false )
+        if ( _pType->_baseCount == 1 && bVirtualBase == false )
         {
             _pType->_parentFQN        = baseFQN;
             _pType->_bParentReflected = CursorReader::isReflectedRecord( baseDecl ) ? SW_TRUE : SW_FALSE;
@@ -887,9 +873,7 @@ namespace sw
         }
 
         MemberCollectorInternal::MethodAnnotation annotation;
-        clang_visitChildren( cursor, MemberCollectorInternal::methodAnnotationVisitor, &annotation );
-        if ( annotation._bBody == SW_TRUE )
-            _bBodyFound = SW_TRUE;
+        clang_visitChildren( cursor, MemberCollectorInternal::methodAnnotationVisitor, &annotation ); // REFLECT_BODY 표식 함수는 위에서 이름으로 돌아갔다
 
         if ( kind == CXCursor_Constructor )
         {
