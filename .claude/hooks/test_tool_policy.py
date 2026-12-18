@@ -583,7 +583,8 @@ class AgentDispatchTest(unittest.TestCase):
                 self.assertLessEqual(set(kind["subagentTypes"]), set(editors["agentTypes"]), name)
         agents = Path(__file__).resolve().parents[1] / "agents"
         for name in {agent for kind in self.rules["kinds"].values() for agent in kind["subagentTypes"]} - {"general-purpose", "web-fetch", "Plan", "Explore"}:
-            self.assertTrue((agents / f"{name}.md").is_file(), name)
+            if ":" not in name:   # `플러그인:에이전트` 는 정의가 저장소 밖에 있다
+                self.assertTrue((agents / f"{name}.md").is_file(), name)
 
     def test_agent_start_adds_worker_rules_by_agent_type(self):
         def start(agent_type):
