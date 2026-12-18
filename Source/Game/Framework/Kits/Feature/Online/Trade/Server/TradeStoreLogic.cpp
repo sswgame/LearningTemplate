@@ -100,15 +100,6 @@ namespace sw
                 return RandomMix::mix64( value + RandomMix::kGoldenRatio64 );
             }
 
-            static TradeServiceResult toClosedResult( const TradeSnapshot& trade )
-            {
-                if ( trade._state == TradeState::Settled )
-                    return TradeResult::Ok;
-                if ( trade._state == TradeState::Failed )
-                    return TradeServiceResult::fail( trade._closeReason == TradeCloseReason::CapExceeded ? OnlineError::kCapExceeded : OnlineError::kInsufficientFunds );
-                return TradeResult::WrongState;
-            }
-
             static string describeForAudit( const TradeSnapshot& trade )
             {
                 string text;
@@ -292,7 +283,7 @@ namespace sw
             }
             outSnapshot = session._snapshot;
             if ( session._snapshot.isClosed() )
-                return command._kind == TradeCommandKind::Confirm ? Internal::toClosedResult( session._snapshot ) : TradeResult::WrongState; // 재시도이거나 다른 서버가 먼저 처리한 경우이다
+                return command._kind == TradeCommandKind::Confirm ? session._snapshot.getConfirmResult() : TradeResult::WrongState; // 재시도이거나 다른 서버가 먼저 처리한 경우이다
 
             if ( isIdleExpired( session._snapshot, _settings, now ) )
             {
@@ -342,7 +333,7 @@ namespace sw
             if ( committed == ServiceStoreResult::Ok )
             {
                 outSnapshot = next;
-                return next._state == TradeState::Failed ? Internal::toClosedResult( next ) : TradeResult::Ok;
+                return next._state == TradeState::Failed ? next.getConfirmResult() : TradeResult::Ok;
             }
             if ( committed == ServiceStoreResult::Conflict || committed == ServiceStoreResult::Unavailable )
             {

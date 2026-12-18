@@ -26,9 +26,10 @@ namespace sw
     {
         struct ServerDirectoryLogicInternal
         {
-            static constexpr int32 kMaxMaintenanceRow     = 64;   ///< 점검 표를 한 번에 읽는 쪽 크기이다
-            static constexpr int32 kMaxMaintenanceRowRead = 1024; ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
-            static constexpr int32 kPercentScale          = 100;
+            static constexpr int32 kMaxMaintenanceRow      = 64;   ///< 점검 표를 한 번에 읽는 쪽 크기이다
+            static constexpr int32 kMaxMaintenanceRowRead  = 1024; ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
+            static constexpr int32 kPercentScale           = 100;
+            static constexpr int32 kMaxAnnouncementRowRead = ServerDirectoryLimit::kMaxAnnouncementCount * 4; ///< 공지 표(지난 공지 포함)를 다 읽는 상한이다. 게시가 이 수에서 새 공지를 거절한다
 
             /** @brief 공지의 끝 시각을 읽습니다. 끝이 없는 공지(0)는 false 라 지우지 않는다. */
             [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
@@ -88,73 +89,57 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 점검과 공지 두 테이블을 읽은 값입니다. */
+    /** @brief 점검과 공지 두 테이블을 읽은 값입니다. 둘은 따로 성공한다 — 공지 표가 넘쳐도 점검(막는 규칙 · 기동 대기)은 적용한다. */
     struct ServerDirectoryTables
     {
         vector<MaintenanceWindow>   _listMaintenance{};
         vector<ServiceAnnouncement> _listAnnouncement{};
+        bool                        _bAnnouncementRead{ false }; ///< 공지를 읽었다. 아니면 있던 공지를 둔다
     };
 
-    /** @brief 점검과 공지 두 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 이 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
+    /** @brief 점검과 공지 두 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 그 표의 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
     struct ServerDirectoryStoreRun
     {
+        /** @brief 표 하나를 다 읽어 @p isValid 를 지난 값만 담습니다. 상한을 넘거나 깨졌거나 규칙에 어긋나면 Invalid 이다(조용히 버리면 그 줄이 빠진다). */
+        template <typename TRecord, typename TValid>
+        static ServiceStoreResult readTable( IServiceStoreConnection& connection, const ServiceRecordTable<TRecord>& table, int32 pageSize, int32 maxRead, TValid isValid, vector<TRecord>& outList )
+        {
+            vector<ServiceRecord>   listRecord;
+            const ServiceRecordRead listed = ServiceRecordReader::readAll( connection, table, "", pageSize, maxRead, SortOrder::Ascending, listRecord );
+            if ( listed._result != ServiceStoreResult::Ok )
+                return listed._result;
+            if ( listed._bTruncated == SW_TRUE )
+            {
+                SW_LOG_ERROR_ID( "ServerDirectoryLogic.TableTooLarge", "Server directory table '%#' has more than %# records - kept the previous state", table.getName().c_str(), maxRead );
+                return ServiceStoreResult::Invalid;
+            }
+            for ( const ServiceRecord& record : listRecord )
+            {
+                TRecord value;
+                if ( table.decode( record, value ) == false )
+                    return ServiceStoreResult::Invalid; // 표가 오류 로그를 남겼다
+                if ( isValid( value ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ServerDirectoryLogic.RecordBreaksWriteRules", "Server directory record '%#' in '%#' breaks the write rules", record._key, table.getName().c_str() );
+                    return ServiceStoreResult::Invalid;
+                }
+                outList.push_back( std::move( value ) );
+            }
+            return ServiceStoreResult::Ok;
+        }
+
         static ServiceStoreRead<ServerDirectoryTables> readTables( IServiceStoreConnection& connection )
         {
             using Internal = ServerDirectoryLogicInternal;
             ServiceStoreRead<ServerDirectoryTables> read;
-            vector<ServiceRecord>                   listRecord;
             // 점검은 막는 규칙이라 다 읽는다 — 첫 쪽만 읽으면 그 뒤 범위의 점검이 조용히 빠져 열렸다(감사 O-18 의 fail-open)
-            const ServiceRecordRead maintenance =
-                ServiceRecordReader::readAll( connection, ServerDirectoryLogic::getMaintenanceTable(), "", Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, SortOrder::Ascending, listRecord );
-            read._result = maintenance._result;
+            read._result = readTable( connection, ServerDirectoryLogic::getMaintenanceTable(), Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, &Internal::isValidWindow,
+                                      read._value._listMaintenance );
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
-            if ( maintenance._bTruncated == SW_TRUE )
-            {
-                SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryMaintenanceTooMany", "Server directory has more than %# maintenance records - kept the previous state", Internal::kMaxMaintenanceRowRead );
-                read._result = ServiceStoreResult::Invalid;
-                return read;
-            }
-            for ( const ServiceRecord& record : listRecord )
-            {
-                MaintenanceWindow window;
-                const bool        bDecoded = ServerDirectoryLogic::getMaintenanceTable().decode( record, window );
-                if ( bDecoded && Internal::isValidWindow( window ) == false )
-                    SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryMaintenanceRecord", "Server directory maintenance record '%#' breaks the write rules", record._key );
-                if ( bDecoded == false || Internal::isValidWindow( window ) == false )
-                {
-                    read._result = ServiceStoreResult::Invalid;
-                    return read;
-                }
-                read._value._listMaintenance.push_back( std::move( window ) );
-            }
-            listRecord.clear();
-            const ServiceRecordRead announcementRead = ServiceRecordReader::readAll( connection, ServerDirectoryLogic::getAnnouncementTable(), "", ServerDirectoryLimit::kMaxAnnouncementCount,
-                                                                                     ServerDirectoryLimit::kMaxAnnouncementCount * 4, SortOrder::Ascending, listRecord );
-            read._result                             = announcementRead._result;
-            if ( read._result != ServiceStoreResult::Ok )
-                return read;
-            if ( announcementRead._bTruncated == SW_TRUE )
-            {
-                // 지난 공지가 쌓여 상한에 닿으면 새 공지가 조용히 빠졌다 — 이전 값을 두고 알린다(만료 정리가 지난 것을 지운다)
-                SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryAnnouncementTooMany", "Server directory has more than %# notice records - kept the previous state",
-                                 ServerDirectoryLimit::kMaxAnnouncementCount * 4 );
-                read._result = ServiceStoreResult::Invalid;
-                return read;
-            }
-            for ( const ServiceRecord& record : listRecord )
-            {
-                ServiceAnnouncement announcement;
-                const bool          bDecoded = ServerDirectoryLogic::getAnnouncementTable().decode( record, announcement );
-                if ( bDecoded && Internal::isValidAnnouncement( announcement ) == false )
-                    SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryAnnouncementRecord", "Server directory notice record '%#' breaks the write rules", record._key );
-                if ( bDecoded == false || Internal::isValidAnnouncement( announcement ) == false )
-                {
-                    read._result = ServiceStoreResult::Invalid;
-                    return read;
-                }
-                read._value._listAnnouncement.push_back( std::move( announcement ) );
-            }
+            const ServiceStoreResult announcementRead = readTable( connection, ServerDirectoryLogic::getAnnouncementTable(), ServerDirectoryLimit::kMaxAnnouncementCount,
+                                                                   Internal::kMaxAnnouncementRowRead, &Internal::isValidAnnouncement, read._value._listAnnouncement );
+            read._value._bAnnouncementRead            = announcementRead == ServiceStoreResult::Ok;
             return read;
         }
     };
@@ -285,19 +270,19 @@ namespace sw
         _store.submit( []( IServiceStoreConnection& connection )
         { return ServerDirectoryStoreRun::readTables( connection ); },
                        [this, now]( ServiceStoreRead<ServerDirectoryTables>& read )
-        { applyReload( std::move( read._value._listMaintenance ), std::move( read._value._listAnnouncement ), read.isOk(), now ); } );
-    }
-
-    void ServerDirectoryLogic::applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds now )
-    {
-        _reloadJob.finish();
-        if ( bReadOk == false )
-            return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
-        _listMaintenance  = std::move( listMaintenance );
-        _listAnnouncement = std::move( listAnnouncement );
-        _connectAdmission.replaceWindows( _listMaintenance );
-        VectorUtil::sort( _listAnnouncement, ServerDirectoryLogicInternal::AnnouncementOrder{} );
-        markStatusIfChanged( now );
+        {
+            _reloadJob.finish();
+            if ( read.isOk() == false )
+                return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
+            _listMaintenance = std::move( read._value._listMaintenance );
+            _connectAdmission.replaceWindows( _listMaintenance );
+            if ( read._value._bAnnouncementRead )
+            {
+                _listAnnouncement = std::move( read._value._listAnnouncement );
+                VectorUtil::sort( _listAnnouncement, ServerDirectoryLogicInternal::AnnouncementOrder{} );
+            }
+            markStatusIfChanged( now );
+        } );
     }
 
     void ServerDirectoryLogic::notifyChanged()
@@ -506,6 +491,13 @@ namespace sw
             _writeQueue.rejectInvalid( requestTag );
             return;
         }
+        // 읽기 상한에 닿은 표에 새 공지를 더하지 않는다. 끝이 없는 공지는 만료가 지우지 않아, 넘치면 공지 읽기가 계속 실패한다(고치기 · 지우기는 받는다)
+        const bool bNew = VectorUtil::containsBy<&ServiceAnnouncement::_announcementID>( _listAnnouncement, announcement._announcementID ) == false;
+        if ( bNew && static_cast<int32>( _listAnnouncement.size() ) >= Internal::kMaxAnnouncementRowRead )
+        {
+            _writeQueue.rejectInvalid( requestTag );
+            return;
+        }
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcement._announcementID );
         ServiceAuditedWrite pendingJob;
         pendingJob._change.put( ServerDirectoryLogic::getAnnouncementTable(), announcementKey, announcement );
@@ -523,7 +515,7 @@ namespace sw
 
     ServiceTTLRule ServerDirectoryLogic::makeAnnouncementTTLRule( Duration expireAfter )
     {
-        // 표가 작아 색인 없이 커서로 훑는다(liveops_push 와 같다). 읽기가 앞 128 줄만 보므로, 끝난 공지가 쌓이면 새 공지가 목록에서 빠졌다
+        // 표가 작아 색인 없이 커서로 훑는다(liveops_push 와 같다). 끝난 공지가 쌓여 읽기 상한을 넘으면 공지 읽기가 실패하므로 끝난 것을 지운다
         ServiceTTLRule rule;
         rule._table       = ServerDirectoryLogic::getAnnouncementTable();
         rule._expireAfter = expireAfter;
@@ -533,7 +525,7 @@ namespace sw
 
     ServiceTTLRule ServerDirectoryLogic::makeMaintenanceTTLRule( Duration expireAfter )
     {
-        ServiceTTLRule rule; // 읽기가 앞 kMaxMaintenanceRow 줄만 본다 - 끝난 점검이 쌓이면 새 점검이 빠진다
+        ServiceTTLRule rule; // 끝난 점검이 쌓여 읽기 상한(kMaxMaintenanceRowRead)을 넘으면 점검 읽기가 실패하므로 끝난 것을 지운다
         rule._table       = ServerDirectoryLogic::getMaintenanceTable();
         rule._expireAfter = expireAfter;
         rule._pfnReadTime = &ServerDirectoryLogicInternal::readMaintenanceEndMs;

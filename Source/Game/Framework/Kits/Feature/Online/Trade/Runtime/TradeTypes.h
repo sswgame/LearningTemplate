@@ -143,5 +143,7 @@ namespace sw
         [[nodiscard]] optional<int32> findSideIndex( AccountID accountID ) const;
         bool                          isClosed() const { return _state == TradeState::Settled || _state == TradeState::Failed || _state == TradeState::Cancelled; }
         bool                          isBothConfirmed() const { return _arrSide[0]._bConfirmed == SW_TRUE && _arrSide[1]._bConfirmed == SW_TRUE; }
+        /** @brief 닫힌 거래에 보내는 확정의 결과입니다. 정산했으면 Ok, 정산 실패는 그 까닭의 공통 범주(잔액 · 상한 · 상대 탈퇴는 `kNotFound`), 그 밖의 닫힘은 WrongState 입니다. */
+        [[nodiscard]] TradeServiceResult getConfirmResult() const;
     };
 } // namespace sw
