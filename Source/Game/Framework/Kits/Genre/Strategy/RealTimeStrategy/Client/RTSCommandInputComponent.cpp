@@ -139,9 +139,10 @@ namespace sw
         // 유닛 id 는 판마다 처음부터 다시 나간다 — 다른 판(세이브 판이 맞지 않아 새로 연 판 포함)의 고르기는 우연히 겹친 유닛을 가리키므로 버린다.
         if ( _selectionMatchID != director.getMatchID() )
             _selection = RTSSelection{};
-        _selectionMatchID = director.getMatchID();
-        _appliedMatchID   = director.getMatchID();
-        _bDragging        = SW_FALSE;
+        _selectionMatchID   = director.getMatchID();
+        _appliedMatchID     = director.getMatchID();
+        _bDragging          = SW_FALSE;
+        _bAttackMovePending = SW_FALSE; // 앞 판에서 A 를 누른 채 끝났어도 새 판의 첫 클릭은 선택이다
         _selection.setPlayer( director.getLocalPlayer() );
         _selection.setMaxCount( _maxSelectionCount );
         _bNamesValid = hasValidNames( director ) ? SW_TRUE : SW_FALSE;
@@ -226,8 +227,13 @@ namespace sw
         const bool           bControl    = inputMap.isActionDown( _groupModifierAction );
         updateDrag( director, inputMap, point, bPointValid );
 
-        if ( bPointValid && inputMap.wasActionTriggered( _orderAction ) )
-            issueOrder( director, point, bShift );
+        // 공격 이동 조준은 다른 명령 · 부대 호출이 취소한다(스타크래프트의 오른쪽 클릭 · 단축키 취소). 남기면 다음 왼쪽 클릭이 선택 대신 공격 이동이 된다.
+        if ( inputMap.wasActionTriggered( _orderAction ) )
+        {
+            _bAttackMovePending = SW_FALSE;
+            if ( bPointValid )
+                issueOrder( director, point, bShift );
+        }
 
         // 명령 단축키는 선택한 것이 모두 내 것일 때만 동작한다.
         if ( _selection.isCommandable( world ) && _selection.getSelected().empty() == false )
@@ -240,6 +246,7 @@ namespace sw
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )
             {
+                _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
                 command._kind     = bHold ? RTSCommandKind::Hold : RTSCommandKind::Stop;
                 command._listUnit = _selection.getSelected();
@@ -263,6 +270,7 @@ namespace sw
         {
             if ( inputMap.wasActionTriggered( _listGroupAction[static_cast<size_t>( group )] ) == false )
                 continue;
+            _bAttackMovePending = SW_FALSE;
             if ( bControl )
                 _selection.assignGroup( group );
             else if ( bShift )

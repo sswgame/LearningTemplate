@@ -113,7 +113,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        /** @brief 고르기 · 끌기는 틱 뒤 게임 스레드에서만 바뀝니다 — 유닛 뷰 · 끌기 상자가 병렬 틱에서 읽어도 됩니다(자기 틱이 쓰는 것은 따로 둔 `_bInputLive` 뿐이다). */
+        /** @brief 고르기 · 끌기는 틱 뒤 게임 스레드에서만 바뀝니다 — 유닛 뷰 · 끌기 상자가 병렬 틱에서 읽어도 됩니다. */
         static constexpr bool kTickReadSafe = true;
         /** @brief 고른 유닛 · 부대를 코덱 상태 바이트로만 싣습니다(`io.reflected`) — 스냅숏 · 핫 리로드가 이 코덱으로 되돌린다. */
         static constexpr bool kStateBytesRoot = true;
@@ -226,8 +226,6 @@ namespace sw
         float3 _dragPoint;
         PROPERTY( Transient )
         uint64 _appliedMatchID; ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
-        PROPERTY( Transient )
-        uint8 _bInputLive{}; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         PROPERTY( Transient )
         uint8 _bNamesValid : 1;
         PROPERTY( Transient )

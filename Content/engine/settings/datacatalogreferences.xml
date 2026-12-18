@@ -86,6 +86,7 @@
 		<Reference owner="Building" attribute="service" target="Service"/>
 		<Reference owner="Building" attribute="terrain" target="Terrain"/>
 		<Reference owner="HouseLevel" attribute="services" target="Service"/>
+		<Reference owner="HouseLevel" attribute="goods" target="Good"/>
 	</Catalog>
 	<Catalog root="ConquestCatalog">
 		<Reference owner="Rules" attribute="waveUnit" target="Unit"/>
