@@ -8,6 +8,13 @@
 
 namespace sw
 {
+    void AudioListenerState::setPose( const float4x4& world )
+    {
+        _position = world.getTranslation();
+        _forward  = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalize();
+        _up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
+    }
+
     optional<float32> AudioCurvePoint::evaluate( const vector<AudioCurvePoint>& listPoint, float32 x )
     {
         if ( listPoint.empty() )

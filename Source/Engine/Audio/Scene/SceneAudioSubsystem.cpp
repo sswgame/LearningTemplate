@@ -242,11 +242,8 @@ namespace sw
         }
         if ( listenerMask == 0 && pCamera != nullptr )
         {
-            const float4x4     world = pCamera->getWorldMatrix();
             AudioListenerState state;
-            state._position = world.getTranslation();
-            state._forward  = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalize();
-            state._up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
+            state.setPose( pCamera->getWorldMatrix() );
             state._velocity = SceneAudioInternal::computeVelocity( state._position, _lastCameraPosition, deltaSeconds );
             if ( pCamera->isOrthographic() )
             {

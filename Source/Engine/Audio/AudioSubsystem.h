@@ -247,20 +247,20 @@ namespace sw
         /** @brief `auto` · `stereo` · `surround51` · `surround71` · `headphones` 를 읽습니다(사용자 설정 `audio.speakerMode` 의 값). */
         [[nodiscard]] static bool tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode );
 
-        /** @brief 전체 마스터 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. */
+        /** @brief 전체 마스터 볼륨을 설정합니다(`setBusVolume` 의 master). 0~1 밖의 값은 잘립니다. */
         void setMasterVolume( float32 volume );
         /** @brief 현재 마스터 볼륨입니다. */
-        float32 getMasterVolume() const { return _masterVolume; }
+        float32 getMasterVolume() const;
 
-        /** @brief 배경음악(BGM) 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. */
+        /** @brief 배경음악(BGM) 볼륨을 설정합니다(`setBusVolume` 의 music). 0~1 밖의 값은 잘립니다. */
         void setMusicVolume( float32 volume );
         /** @brief 현재 배경음악 볼륨입니다. */
-        float32 getMusicVolume() const { return _musicVolume; }
+        float32 getMusicVolume() const;
 
-        /** @brief 효과음(SFX) 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. */
+        /** @brief 효과음(SFX) 볼륨을 설정합니다(`setBusVolume` 의 sfx). 0~1 밖의 값은 잘립니다. */
         void setSFXVolume( float32 volume );
         /** @brief 현재 효과음 볼륨입니다. */
-        float32 getSFXVolume() const { return _sfxVolume; }
+        float32 getSFXVolume() const;
 
         /**
          * @brief 전체 음소거 여부를 설정합니다.
@@ -272,7 +272,7 @@ namespace sw
         bool isMuted() const { return _bMuted; }
 
         /** @brief master 에 실제로 걸리는 볼륨입니다. 음소거면 0 입니다. */
-        float32 getEffectiveMasterVolume() const { return _bMuted ? 0.0f : _masterVolume; }
+        float32 getEffectiveMasterVolume() const { return _bMuted ? 0.0f : getMasterVolume(); }
 
         /** @brief 이름 붙인 버스의 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. 같은 이름의 믹서 버스에 사용자 볼륨으로 겁니다. */
         void setBusVolume( const hashed_string& bus, float32 volume );
@@ -306,8 +306,12 @@ namespace sw
         void closeLostOutput();
         /** @brief 장치가 엔진을 당기지 않는 동안 엔진의 레이아웃을 바꾸고 오프라인 블록을 맞춥니다. 그래프가 거절하면 false 이고 지금 레이아웃 그대로다. */
         [[nodiscard]] bool applyChannelLayout( AudioChannelLayout layout );
-        /** @brief 스트림 · 장치를 닫고 렌더를 게임 스레드로 돌립니다(`closeLostOutput` · `suspendOutput` 의 공통 몸체). */
+        /** @brief 스트림만 멈추고 렌더 스레드 권한을 놓습니다. 장치는 열어 둔다(스피커 모드 바꾸기 · `closeOutput`). */
+        void stopStream();
+        /** @brief 스트림 · 장치를 닫고 렌더를 게임 스레드로 돌립니다(`closeLostOutput` · `suspendOutput` · `shutdown` 의 공통 몸체). */
         void closeOutput();
+        /** @brief 믹서 창이 버스 상태를 바꿨다고 적고 엔진에 바로 건 판으로 둡니다(`setToolBus*`). */
+        void markMixerToolEdited();
         /** @brief 장치 없이 도는 동안 백오프 간격이 지났으면 장치를 다시 열어 엔진의 지금 레이아웃으로 출력을 잇습니다(게임 스레드, `update`). */
         void retryOpenOutput( float32 deltaSeconds );
         /** @brief 소리 그래프 파일이고 클립 캐시가 이미 읽어 둔 것이면 캐시의 경로를 @p outGraphPath 에 돌려줍니다(핫 리로드 대상). */
@@ -338,7 +342,7 @@ namespace sw
         unique_ptr<IAudioOutputDevice> _pOutputDevice;
         AudioSoundPlayer               _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
         EngineAudio                    _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
-        vector<AudioBusVolume>         _listBusVolume;        /**< 세 기본 버스 밖의 버스 볼륨입니다. */
+        vector<AudioBusVolume>         _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
         vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
         string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
@@ -352,9 +356,6 @@ namespace sw
         AudioOutputDevice              _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
         ToolState<bool>                _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
         uint32                         _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
-        float32                        _masterVolume;         /**< 마스터 볼륨 [0,1] 입니다. */
-        float32                        _musicVolume;          /**< 배경음악 볼륨 [0,1] 입니다. */
-        float32                        _sfxVolume;            /**< 효과음 볼륨 [0,1] 입니다. */
         AudioSpeakerMode               _speakerMode;          /**< 사용자가 고른 스피커 모드입니다. */
         uint8                          _bMuted           : 1; /**< 음소거 상태입니다. */
         uint8                          _bGamePaused      : 1; /**< 엔진에 마지막으로 넘긴 게임 일시정지입니다. */

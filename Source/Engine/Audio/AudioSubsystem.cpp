@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
@@ -87,34 +88,34 @@ namespace sw
     }
 
     AudioSubsystem::AudioSubsystem( AudioOutputDeviceCreateFunction pCreateDevice )
-        : _pEngine{ make_unique<AudioEngine>() }
+        : _pEngine{
+              make_unique<AudioEngine>()
+    }
         , _pOutputDevice{ pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
         , _soundPlayer{ *this }
         , _engineAudio{ *this }
-        , _listBusVolume{}
-        , _listOfflineBlock{}
-        , _musicPath{}
-        , _mixerPath{}
-        , _musicPlayingID{ 0 }
-        , _offlineFrameDebt{ 0.0 }
-        , _reopenSecondsLeft{ 0.0 }
-        , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
-        , _reopenMaxDelay{}
-        , _musicCrossfade{}
-        , _bOutputLost{ false }
-        , _device{}
-        , _bMixerToolEdited{ *this, false }
-        , _appliedMixerRevision{ 0 }
-        , _masterVolume{ 1.0f }
-        , _musicVolume{ 1.0f }
-        , _sfxVolume{ 1.0f }
-        , _speakerMode{ AudioSpeakerMode::Auto }
-        , _bMuted{ SW_FALSE }
-        , _bGamePaused{ SW_FALSE }
-        , _bDeviceOpen{ SW_FALSE }
-        , _bOutputOpen{ SW_FALSE }
-        , _bInitialized{ SW_FALSE }
-        , _bOutputSuspended{ SW_FALSE }
+        , _listBusVolume{ AudioBusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, AudioBusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
+        _listOfflineBlock{},
+        _musicPath{},
+        _mixerPath{},
+        _musicPlayingID{ 0 },
+        _offlineFrameDebt{ 0.0 },
+        _reopenSecondsLeft{ 0.0 },
+        _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
+        ,
+        _reopenMaxDelay{},
+        _musicCrossfade{},
+        _bOutputLost{ false },
+        _device{},
+        _bMixerToolEdited{ *this, false },
+        _appliedMixerRevision{ 0 },
+        _speakerMode{ AudioSpeakerMode::Auto },
+        _bMuted{ SW_FALSE },
+        _bGamePaused{ SW_FALSE },
+        _bDeviceOpen{ SW_FALSE },
+        _bOutputOpen{ SW_FALSE },
+        _bInitialized{ SW_FALSE },
+        _bOutputSuspended{ SW_FALSE }
     {
     }
 
@@ -278,10 +279,7 @@ namespace sw
             return true;
         }
         // 레이아웃은 장치가 엔진을 당기지 않을 때만 바꾼다. 스트림을 닫고, 바꾸고, 엔진의 (새 또는 그대로인) 레이아웃으로 다시 연다.
-        if ( _bOutputOpen )
-            stopOutput();
-        _bOutputOpen = SW_FALSE;
-        _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
+        stopStream();
         const bool               bChanged = applyChannelLayout( layout );
         const AudioChannelLayout current  = _pEngine->getChannelLayout();
         if ( bChanged )
@@ -310,14 +308,7 @@ namespace sw
         SW_LOG_INFO_ID( "AudioSubsystem.PlayedEventsDroppedCooldown", "Played %# events (%# dropped by cooldown / limits), peak %# mixed voices, %# voices stolen / %# dropped by a full pool, %# s rendered.",
                         stats._playedEventCount, stats._droppedEventCount, stats._peakRealVoiceCount, stats._stolenVoiceCount, stats._droppedVoiceCount,
                         stats._renderedFrameCount / AudioBlockView::kSampleRate );
-        if ( _bOutputOpen )
-            stopOutput();
-        _bOutputOpen = SW_FALSE;
-        _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
-        if ( _bDeviceOpen )
-            closeDevice();
-        _bDeviceOpen = SW_FALSE;
-        _device      = AudioOutputDevice{};
+        closeOutput();
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         _pEngine->shutdown();
         _musicPath.clear();
@@ -338,12 +329,17 @@ namespace sw
         return bChanged;
     }
 
-    void AudioSubsystem::closeOutput()
+    void AudioSubsystem::stopStream()
     {
         if ( _bOutputOpen )
             stopOutput();
         _bOutputOpen = SW_FALSE;
-        _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 오프라인 렌더(게임 스레드)가 받는다
+        _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
+    }
+
+    void AudioSubsystem::closeOutput()
+    {
+        stopStream();
         if ( _bDeviceOpen )
             closeDevice();
         _bDeviceOpen      = SW_FALSE;
@@ -533,9 +529,6 @@ namespace sw
     {
         if ( bClearToolState )
             _pEngine->resetBusUserState();
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
         _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
         for ( const AudioBusVolume& busVolume : _listBusVolume )
         {
@@ -544,24 +537,27 @@ namespace sw
         _appliedMixerRevision = _bMixerToolEdited.getRevision();
     }
 
-    void AudioSubsystem::setToolBusVolume( const hashed_string& bus, float32 volume )
+    void AudioSubsystem::markMixerToolEdited()
     {
         _bMixerToolEdited.set( true );
-        _appliedMixerRevision = _bMixerToolEdited.getRevision(); // 엔진에 바로 건다
+        _appliedMixerRevision = _bMixerToolEdited.getRevision(); // 부르는 쪽이 엔진에 바로 건다
+    }
+
+    void AudioSubsystem::setToolBusVolume( const hashed_string& bus, float32 volume )
+    {
+        markMixerToolEdited();
         _pEngine->setBusUserVolume( bus, MathUtil::clamp( volume, 0.0f, 1.0f ) );
     }
 
     void AudioSubsystem::setToolBusMuted( const hashed_string& bus, bool bMuted )
     {
-        _bMixerToolEdited.set( true );
-        _appliedMixerRevision = _bMixerToolEdited.getRevision();
+        markMixerToolEdited();
         _pEngine->setBusMuted( bus, bMuted );
     }
 
     void AudioSubsystem::setToolBusSolo( const hashed_string& bus, bool bSolo )
     {
-        _bMixerToolEdited.set( true );
-        _appliedMixerRevision = _bMixerToolEdited.getRevision();
+        markMixerToolEdited();
         _pEngine->setBusSolo( bus, bSolo );
     }
 
@@ -596,67 +592,49 @@ namespace sw
 
     void AudioSubsystem::setMasterVolume( float32 volume )
     {
-        _masterVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
+        setBusVolume( hashed_string( AudioMixerDef::kBusMaster ), volume );
+    }
+
+    float32 AudioSubsystem::getMasterVolume() const
+    {
+        return getBusVolume( hashed_string( AudioMixerDef::kBusMaster ) );
     }
 
     void AudioSubsystem::setMusicVolume( float32 volume )
     {
-        _musicVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
+        setBusVolume( hashed_string( AudioMixerDef::kBusMusic ), volume );
+    }
+
+    float32 AudioSubsystem::getMusicVolume() const
+    {
+        return getBusVolume( hashed_string( AudioMixerDef::kBusMusic ) );
     }
 
     void AudioSubsystem::setSFXVolume( float32 volume )
     {
-        _sfxVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
+        setBusVolume( hashed_string( AudioMixerDef::kBusSFX ), volume );
+    }
+
+    float32 AudioSubsystem::getSFXVolume() const
+    {
+        return getBusVolume( hashed_string( AudioMixerDef::kBusSFX ) );
     }
 
     void AudioSubsystem::setBusVolume( const hashed_string& bus, float32 volume )
     {
-        if ( bus == hashed_string( AudioMixerDef::kBusMaster ) )
-        {
-            setMasterVolume( volume );
-            return;
-        }
-        if ( bus == hashed_string( AudioMixerDef::kBusMusic ) )
-        {
-            setMusicVolume( volume );
-            return;
-        }
-        if ( bus == hashed_string( AudioMixerDef::kBusSFX ) )
-        {
-            setSFXVolume( volume );
-            return;
-        }
-
         const float32 clamped = MathUtil::clamp( volume, 0.0f, 1.0f );
         _pEngine->setBusUserVolume( bus, clamped );
-        for ( AudioBusVolume& busVolume : _listBusVolume )
-        {
-            if ( busVolume._bus == bus )
-            {
-                busVolume._volume = clamped;
-                return;
-            }
-        }
-        _listBusVolume.push_back( AudioBusVolume{ bus, clamped } );
+        AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _listBusVolume, bus );
+        if ( pBusVolume != nullptr )
+            pBusVolume->_volume = clamped;
+        else
+            _listBusVolume.push_back( AudioBusVolume{ bus, clamped } );
     }
 
     float32 AudioSubsystem::getBusVolume( const hashed_string& bus ) const
     {
-        if ( bus == hashed_string( AudioMixerDef::kBusMaster ) )
-            return _masterVolume;
-        if ( bus == hashed_string( AudioMixerDef::kBusMusic ) )
-            return _musicVolume;
-        if ( bus == hashed_string( AudioMixerDef::kBusSFX ) )
-            return _sfxVolume;
-        for ( const AudioBusVolume& busVolume : _listBusVolume )
-        {
-            if ( busVolume._bus == bus )
-                return busVolume._volume;
-        }
-        return 1.0f;
+        const AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _listBusVolume, bus );
+        return pBusVolume != nullptr ? pBusVolume->_volume : 1.0f;
     }
 
     void AudioSubsystem::setMute( bool bMute )

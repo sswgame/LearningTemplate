@@ -162,6 +162,9 @@ namespace sw
         float32          _screenHalfWidth{ 10.0f };    ///< Screen2D 에서 팬이 끝(±1)에 닿는 가로 거리다.
         AudioSpatialMode _mode{ AudioSpatialMode::World3D };
         bool             _bActive{ SW_FALSE };
+
+        /** @brief 월드 행렬 @p world 에서 자리 · 앞(+Z) · 위(+Y)를 뽑아 둡니다. 리스너 컴포넌트와 카메라 리스너가 같이 쓴다. */
+        void setPose( const float4x4& world );
     };
 } // namespace sw
 
