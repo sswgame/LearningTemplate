@@ -508,22 +508,11 @@ namespace sw
         return true;
     }
 
-    template SW_API ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
-    template SW_API ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
-    template SW_API ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
-    template SW_API ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
-    template SW_API ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
-    template SW_API ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
-    template SW_API ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
-    template SW_API ReadResult JSONValue::readNode<string>( string_view, string& ) const;
-    template SW_API ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
-    template SW_API ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+#define SW_JSON_INSTANTIATE_READ( Type )                                              \
+    template SW_API ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
+    template SW_API ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
+    SW_JSON_READABLE_VALUE_LIST( SW_JSON_INSTANTIATE_READ )
+#undef SW_JSON_INSTANTIATE_READ
 
     void JSONValue::reportMissing( string_view key ) const
     {

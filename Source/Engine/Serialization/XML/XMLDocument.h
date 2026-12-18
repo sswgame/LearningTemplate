@@ -63,6 +63,9 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `XMLNode::readAttribute` · `readChild` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_XML_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( string )
+
     /**
      * @class XMLNode
      * @brief XMLDocument 안의 가벼운 핸들입니다. clear 나 destroy 이후에는 무효가 됩니다. 글을 읽은 문서와 이진 쿠킹본(`XMLBinary`)이 같은 핸들이다 — 읽는 쪽은 가르지 않는다.
@@ -182,7 +185,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readAttribute( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
-            static_assert( kIsReadableValue<T>, "XMLNode::readAttribute: int32 / uint32 / float32 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "XMLNode::readAttribute 는 SW_XML_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -192,7 +195,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readChild( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
-            static_assert( kIsReadableValue<T>, "XMLNode::readChild: int32 / uint32 / float32 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "XMLNode::readChild 는 SW_XML_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T                value{};
             const ReadResult read = parseChildValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -298,7 +301,9 @@ namespace sw
         }
         /** @brief `readAttribute` · `readChild` 가 받는 값 형식입니다. 몸통은 XMLDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
         template <typename T>
-        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, float32> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+#define SW_XML_IS_READABLE_VALUE( Type ) std::is_same_v<T, Type> ||
+        static constexpr bool kIsReadableValue = SW_XML_READABLE_VALUE_LIST( SW_XML_IS_READABLE_VALUE ) false;
+#undef SW_XML_IS_READABLE_VALUE
         /** @brief 속성 @p pName 의 글을 @p outValue 형식으로 읽습니다. 깨졌으면 원소 · 이름 · 글과 함께 @p context 에 오류를 적습니다. */
         template <typename T>
         ReadResult parseAttributeValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
@@ -362,16 +367,11 @@ namespace sw
     }
 
     // `XMLNode::kIsReadableValue` 형식마다 XMLDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `readAttribute` · `readChild` 를 거쳐 DLL 너머의 이것을 부른다.
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<string>( const utf8*, string&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<string>( const utf8*, string&, ValidationContext& ) const;
+#define SW_XML_EXTERN_READ( Type )                                                                                                        \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<Type>( const utf8*, Type&, ValidationContext& ) const; \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<Type>( const utf8*, Type&, ValidationContext& ) const;
+    SW_XML_READABLE_VALUE_LIST( SW_XML_EXTERN_READ )
+#undef SW_XML_EXTERN_READ
 } // namespace sw
 
 namespace sw

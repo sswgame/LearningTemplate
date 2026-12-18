@@ -150,16 +150,9 @@ namespace sw
         }
     }
 
-    template SW_API bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, int32& );
-    template SW_API bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, uint32& );
-    template SW_API bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float32& );
-    template SW_API bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, ValidationContext&, bool& );
-    template SW_API bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float2& );
-    template SW_API bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float3& );
-    template SW_API bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float4& );
-    template SW_API bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, ValidationContext&, quaternion& );
-    template SW_API bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, ValidationContext&, hashed_string& );
-    template SW_API bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, ValidationContext&, vector<hashed_string>& );
+#define SW_XML_INSTANTIATE_READ_ATTRIBUTE( Type ) template SW_API bool XMLReadUtil::readAttribute<Type>( const XMLNode&, const utf8*, Requirement, ValidationContext&, Type& );
+    SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_INSTANTIATE_READ_ATTRIBUTE )
+#undef SW_XML_INSTANTIATE_READ_ATTRIBUTE
 
     bool XMLReadUtil::readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag )
     {

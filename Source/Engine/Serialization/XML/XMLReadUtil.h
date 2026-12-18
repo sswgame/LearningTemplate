@@ -229,14 +229,10 @@ namespace sw
     };
 
     // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, uint32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, ValidationContext&, bool& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float2& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float3& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float4& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, ValidationContext&, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, ValidationContext&, hashed_string& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, ValidationContext&, vector<hashed_string>& );
+    /** @brief `XMLReadUtil::readAttribute` 가 받는 값 형식 목록입니다. extern 선언과 XMLReadUtil.cpp 의 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_XML_READ_ATTRIBUTE_TYPE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( float2 ) X( float3 ) X( float4 ) X( quaternion ) X( hashed_string ) X( vector<hashed_string> )
+#define SW_XML_EXTERN_READ_ATTRIBUTE( Type ) \
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<Type>( const XMLNode&, const utf8*, Requirement, ValidationContext&, Type& );
+    SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_EXTERN_READ_ATTRIBUTE )
+#undef SW_XML_EXTERN_READ_ATTRIBUTE
 } // namespace sw

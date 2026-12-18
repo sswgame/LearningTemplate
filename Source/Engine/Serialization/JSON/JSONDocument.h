@@ -37,6 +37,9 @@ namespace sw
         Object,
     };
 
+    /** @brief `JSONValue::read` · `readMember` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_JSON_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( int64 ) X( uint64 ) X( float32 ) X( float64 ) X( bool ) X( string )
+
     /**
      * @class JSONValue
      * @brief JSONDocument 안의 가벼운 핸들입니다. clear 나 destroy 이후에는 무효가 됩니다.
@@ -102,7 +105,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> read() const
         {
-            static_assert( kIsReadableValue<T>, "JSONValue::read: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "JSONValue::read 는 SW_JSON_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T value{};
             return readNode( string_view{}, value ) == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
@@ -145,12 +148,12 @@ namespace sw
          * @brief 객체 멤버 @p key 를 타입 T 로 읽어 @p inoutValue 에 넣습니다. 읽지 못하면 @p inoutValue 는 그대로입니다.
          * @details 없으면(또는 null) @p requirement 가 정한다. `Optional` 은 true(기본값은 부르는 쪽이 넣어 둔 값이고 폴백 인자를 받지 않는다),
          *          `Required` 는 키와 함께 `JSON.MissingRequired` 오류와 false 다. 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 오류와 false 다.
-         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다(길이는 단위를 받는 판).
+         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 `SW_JSON_READABLE_VALUE_LIST` 의 형식입니다(길이는 단위를 받는 판).
          */
         template <typename T>
         [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
         {
-            static_assert( kIsReadableValue<T>, "JSONValue::readMember: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only (a Duration takes its unit)" );
+            static_assert( kIsReadableValue<T>, "JSONValue::readMember 는 SW_JSON_READABLE_VALUE_LIST 의 형식만 읽는다(길이는 단위를 받는 판)" );
             T                value{};
             const ReadResult read = parseMember( key, value );
             if ( read == ReadResult::Read )
@@ -211,8 +214,9 @@ namespace sw
         friend class JSONDocument;
         /** @brief `read` 가 받는 값 형식입니다. 몸통은 JSONDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
         template <typename T>
-        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, int64> || std::is_same_v<T, uint64> ||
-                                                 std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+#define SW_JSON_IS_READABLE_VALUE( Type ) std::is_same_v<T, Type> ||
+        static constexpr bool kIsReadableValue = SW_JSON_READABLE_VALUE_LIST( SW_JSON_IS_READABLE_VALUE ) false;
+#undef SW_JSON_IS_READABLE_VALUE
         /** @brief 멤버 @p key 를 @p outValue 형식으로 읽습니다. */
         template <typename T>
         ReadResult parseMember( string_view key, T& outValue ) const;
@@ -232,22 +236,11 @@ namespace sw
     };
 
     // `JSONValue::kIsReadableValue` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<string>( string_view, string& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+#define SW_JSON_EXTERN_READ( Type )                                                                          \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
+    SW_JSON_READABLE_VALUE_LIST( SW_JSON_EXTERN_READ )
+#undef SW_JSON_EXTERN_READ
 } // namespace sw
 
 namespace sw
