@@ -287,7 +287,7 @@ namespace sw
                 }
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
                 outTypes._pMergedPartsProp        = pInstancedType->findPropertyInHierarchy( hashed_string( "_listPart" ) );
-                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->_containerWrapper != nullptr && outTypes._pMergedPartsProp->_containerWrapper->asSequence() != nullptr;
+                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
                 const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )
                 {
@@ -331,7 +331,7 @@ namespace sw
                         if ( pSource == nullptr || pComponent->isSceneComponent() == false )
                             continue;
                         const PropertyInfo& partsProp = *types._pMergedPartsProp;
-                        if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp._containerWrapper->asSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
+                        if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp.findFlatSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
                             continue;
                         // 움직이는 메시(정적이 아님)와 숨긴 메시는 대리에 넣지 않는다.
                         string arrText[HLODMeshTypes::kKeyCount] = { string{}, string{}, string{}, string{ "true" }, string{ "true" } };
