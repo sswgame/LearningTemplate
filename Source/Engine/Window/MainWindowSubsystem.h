@@ -71,10 +71,10 @@ namespace sw
         void setBaseTitle( string_view title ) { _baseTitle = title; }
         /** @brief 정한 평소 창 제목입니다. 정한 적이 없으면 빈 글입니다. */
         const string& getBaseTitle() const { return _baseTitle; }
-        /** @brief 창이 지금 가진 제목입니다. 창이 있을 때만 부른다. */
+        /** @brief 창이 지금 가진 제목입니다. 창이 없으면 빈 글입니다. */
         [[nodiscard]] const utf8* getCurrentTitle() const;
         /**
-         * @brief 최종 제목을 창에 겁니다. 창이 있을 때만 부른다.
+         * @brief 최종 제목을 창에 겁니다. 창이 없으면 아무것도 하지 않는다.
          * @details `GenericWindow::setTitle` 은 이 서브시스템만 부를 수 있어(friend) 제목을 거는 길은 이 함수 하나다. 부르는 곳은 개발 도구 `AutomationRunTitleTracker` 뿐이다.
          */
         void applyWindowTitle( const utf8* pTitle );

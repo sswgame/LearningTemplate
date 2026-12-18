@@ -4,6 +4,7 @@
  * @details 기동 스레드는 시한까지만 기다린다. 넘기면 실패로 굳혀 스레드가 뒤늦게 보낸 준비 알림을 버리고, 스레드는 `markReady` 의 false 를 보고 창을 부수고 끝난다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreFwd.h"
@@ -13,7 +14,7 @@
 namespace sw
 {
     /** @class SplashStartupHandshake @brief 파일 머리말 참고. 두 스레드가 함께 드는 공유 상태 안에 둔다. */
-    class SplashStartupHandshake
+    class SW_API SplashStartupHandshake
     {
     public:
         /** @brief 창을 세웠다. 기동 스레드가 이미 시한을 넘겨 포기했으면 false 이고 알림을 바꾸지 않는다(부른 쪽이 창을 부수고 끝낸다). */

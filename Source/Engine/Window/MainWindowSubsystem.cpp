@@ -64,12 +64,13 @@ namespace sw
 
     const utf8* MainWindowSubsystem::getCurrentTitle() const
     {
-        return _window->getTitle();
+        return _window != nullptr ? _window->getTitle() : "";
     }
 
     void MainWindowSubsystem::applyWindowTitle( const utf8* pTitle )
     {
-        _window->setTitle( pTitle ); // 창 제목을 거는 유일한 곳(GenericWindow 의 friend)
+        if ( _window != nullptr )
+            _window->setTitle( pTitle ); // 창 제목을 거는 유일한 곳(GenericWindow 의 friend)
     }
 
     bool MainWindowSubsystem::attach( unique_ptr<GenericWindow>& window )
