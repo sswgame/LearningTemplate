@@ -731,11 +731,22 @@ namespace sw
         broadcast( {}, UserSettingEventKind::Confirmed );
     }
 
+    void UserSettingsSubsystem::revertChangesNow()
+    {
+        if ( _confirm.isActive() == false )
+            return;
+        _confirm.clear();
+        rollbackUnconfirmed();
+    }
+
     void UserSettingsSubsystem::update( RealSeconds deltaTime )
     {
-        if ( _confirm.update( deltaTime ) == false )
-            return;
+        if ( _confirm.update( deltaTime ) )
+            rollbackUnconfirmed();
+    }
 
+    void UserSettingsSubsystem::rollbackUnconfirmed()
+    {
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
             SettingState& state = _listState[settingIndex];

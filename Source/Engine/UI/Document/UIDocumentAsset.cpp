@@ -4,12 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Task/TaskArgs.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
@@ -26,6 +24,7 @@
 #include "Engine/UI/Widgets/UserWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -592,17 +591,13 @@ namespace sw
     unique_ptr<Widget> UIDocumentAsset::createWidget( const TypeInfo& type )
     {
         // `Widget` 이 첫 기반(단일 상속 연쇄)이므로 블록 시작이 곧 `Widget*` 이다.
-        static const hashed_string s_ctor( "$ctor" );
-        const bool                 bNotConstructibleWidget = type.canConstruct() == false || type._size == 0 || type.isDerivedFrom( Widget::StaticType() ) == false;
-        if ( bNotConstructibleWidget )
+        if ( type.canConstruct() == false || type.isDerivedFrom( Widget::StaticType() ) == false )
             return {};
-        const FunctionInfo* pCtor = type.findMethod( s_ctor );
-        if ( pCtor == nullptr || pCtor->_invoker.isBound() == false )
+        // 생성(형식 정렬로 잡은 블록에 `$ctor`)은 리플렉션 한 곳이 하고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
+        ReflectedInstance instance = ReflectedInstance::create( type );
+        if ( instance.isValid() == false )
             return {};
-        // 블록은 생성자를 부르는 동안만 `MemoryBlock` 이 쥐고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
-        MemoryBlock block = MemoryBlock::allocate( type._size );
-        (void)pCtor->_invoker( block.get(), TaskArgs{} );
-        return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
+        return unique_ptr<Widget>( static_cast<Widget*>( instance.release() ) );
     }
 
     expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,

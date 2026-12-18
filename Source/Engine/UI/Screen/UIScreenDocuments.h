@@ -67,10 +67,8 @@ namespace sw
          *          스타일 세트는 지금 테마로 다시 짓는다(다른 테마를 쓰는 화면은 부르는 쪽이 되돌린다).
          */
         bool setAssetTagOverride( UIScreen& screen, const AssetTagSet& tagOverride );
-        /** @brief 화면의 스타일 시트를 테마 @p themeName(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
-        void rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName = hashed_string{} );
-        /** @brief 사용자 설정의 테마를 따라갑니다. 바뀌면 바뀜 알림이 스택의 모든 화면을 다시 맞춘다. */
-        void syncThemeSetting();
+        /** @brief `bind` 가 건 테마 서비스입니다(화면 스타일 다시 짓기 · 사용자 설정 테마 따라가기는 여기에 직접 묻는다). */
+        UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
         /** @brief 화면 문서의 애니메이션을 재생기에 등록합니다. 재생 중인 애니메이션과 트윈은 멈춥니다(기존 트리의 위젯 번호를 가리키기 때문입니다). */

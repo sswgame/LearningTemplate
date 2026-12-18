@@ -40,26 +40,8 @@ namespace sw
 
             static bool isSlotDown( const InputSubsystem& input, const InputSlot& slot )
             {
-                switch ( slot._deviceKind )
-                {
-                    case InputDeviceKind::Keyboard:
-                    {
-                        return input.getKeyboard() != nullptr && input.getKeyboard()->isKeyDown( static_cast<Key>( slot._controlIndex ) );
-                    }
-                    case InputDeviceKind::Mouse:
-                    {
-                        return input.getMouse() != nullptr && input.getMouse()->isButtonDown( static_cast<MouseButton>( slot._controlIndex ) );
-                    }
-                    case InputDeviceKind::Gamepad:
-                    {
-                        const GamepadDevice* pPad = input.getGamepad( slot._deviceIndex );
-                        return pPad != nullptr && pPad->isConnected() && pPad->isButtonDown( static_cast<GamepadButton>( slot._controlIndex ) );
-                    }
-                    default:
-                    {
-                        return false;
-                    }
-                }
+                const IInputDevice* pDevice = input.getDevice( slot._deviceKind, slot._deviceIndex );
+                return pDevice != nullptr && pDevice->isConnected() && pDevice->isControlDown( slot._controlIndex );
             }
 
             static uint8 makeStickBit( const ActionBinding& binding )

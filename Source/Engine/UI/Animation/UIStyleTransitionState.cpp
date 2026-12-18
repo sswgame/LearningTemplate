@@ -26,14 +26,14 @@ namespace sw
             static constexpr utf8 kAllName[] = "all";
 
             /** @brief 채널의 지금 값입니다. */
-            static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[4] )
+            static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[WidgetStyle::kComponentCount] )
             {
                 // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
                 const float32 duration = channel._duration.toSecondsFloat32();
                 const float32 delay    = channel._delay.toSecondsFloat32();
                 const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
                 const float32 weight   = evaluateUICurve( channel._curve, progress );
-                for ( uint32 index = 0; index < 4; ++index )
+                for ( uint32 index = 0; index < WidgetStyle::kComponentCount; ++index )
                 {
                     outArr[index] = MathUtil::lerp( channel._arrFrom[index], channel._arrTo[index], weight );
                 }
@@ -145,7 +145,7 @@ namespace sw
             }
 
             /** @brief 필드 @p field 의 진행 중인 채널이 있으면 그 지금 값을 @p outFrom 에 담고 채널을 뺍니다(새 채널이 그 값에서 이어 간다). */
-            [[nodiscard]] static bool takeRunningValue( UIStyleTransitionState* pState, UIStyleField field, float32 ( &outFrom )[4] )
+            [[nodiscard]] static bool takeRunningValue( UIStyleTransitionState* pState, UIStyleField field, float32 ( &outFrom )[WidgetStyle::kComponentCount] )
             {
                 if ( pState == nullptr )
                     return false;
@@ -194,7 +194,7 @@ namespace sw
         return UIStyleFieldTable::getComponentCount( field ) > 0;
     }
 
-    bool UIStyleTransitionState::findParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[4], UIStyleTransitionState::Channel& outChannel )
+    bool UIStyleTransitionState::findParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
@@ -222,7 +222,7 @@ namespace sw
         state._shown = newStyle;
         for ( const UIStyleTransitionState::Channel& channel : state._listChannel )
         {
-            float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32 arrValue[WidgetStyle::kComponentCount]{};
             Internal::evaluateChannel( channel, arrValue );
             state._shown._value.writeComponents( channel._field, arrValue );
             state._shown._setMask |= UIStyleFieldTable::makeBit( channel._field ); // 새 스타일이 정하지 않은 필드도 옮기는 동안은 정한 것으로 보인다
@@ -233,7 +233,7 @@ namespace sw
     }
 
     bool UIStyleTransitionState::makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
-                                              uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[4], UIStyleTransitionState::Channel& outChannel )
+                                              uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const UIStyleTransition::Entry* pEntry         = styleTransition.findEntry( field );
         const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > Duration::zero();
@@ -251,7 +251,7 @@ namespace sw
         if ( bMirror )
         {
             channel = mirrored;
-            for ( uint32 component = 0; component < 4; ++component )
+            for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
             {
                 inoutFrom[component] = channel._arrFrom[component];
             }
@@ -269,7 +269,7 @@ namespace sw
             channel._delay    = pEntry->_delay;
         }
         bool bSame = true;
-        for ( uint32 component = 0; component < 4; ++component )
+        for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
         {
             channel._arrFrom[component] = inoutFrom[component];
             bSame                       = bSame && inoutFrom[component] == channel._arrTo[component];
@@ -303,7 +303,7 @@ namespace sw
             if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
                 continue;
             // 바뀐 필드: 기존 채널은 지금 값을 넘겨주고 빠진다.
-            float32                         arrFrom[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32                         arrFrom[WidgetStyle::kComponentCount]{};
             const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, arrFrom );
             UIStyleTransitionState::Channel channel{};
             if ( makeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, arrFrom, channel ) == false )
@@ -345,7 +345,7 @@ namespace sw
             for ( UIStyleTransitionState::Channel& channel : state._listChannel )
             {
                 channel._elapsed = bReduceMotion ? ( channel._delay + channel._duration ).toSecondsFloat32() : channel._elapsed + step;
-                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+                float32 arrValue[WidgetStyle::kComponentCount]{};
                 if ( Internal::isFinished( channel ) )
                     std::copy( std::begin( channel._arrTo ), std::end( channel._arrTo ), std::begin( arrValue ) );
                 else

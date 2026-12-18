@@ -47,6 +47,15 @@ namespace sw
         [[nodiscard]] bool isValid() const noexcept { return _block.get() != nullptr; }
         /** @brief 인스턴스를 소멸시키고 블록을 풉니다. 비었으면 아무것도 하지 않습니다. */
         void reset() noexcept;
+        /**
+         * @brief 소멸시키지 않고 소유를 넘깁니다. 이 소유자는 빈 것이 됩니다.
+         * @details 받는 쪽은 형식을 알고 그 기반의 가상 소멸자 · `Memory::free` 로 푼다(`unique_ptr<기반>` 에 담는 자리, 예: UI 문서가 만드는 위젯).
+         */
+        [[nodiscard]] void* release() noexcept
+        {
+            _pType = nullptr;
+            return _block.release();
+        }
 
     private:
         ReflectedInstance( const TypeInfo& type, MemoryBlock&& block ) noexcept;

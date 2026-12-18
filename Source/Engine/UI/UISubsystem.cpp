@@ -66,69 +66,6 @@
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScaleSettings.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
 
-// UILayoutDump — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
-namespace sw
-{
-    class WidgetTree;
-
-    /**
-     * @struct UILayoutDump
-     * @brief 트리를 문서 순서로 한 줄씩 씁니다. 한 줄의 형식은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이며, 소수 둘째 자리까지 쓰고 렌더 변환 전의 레이아웃 사각형입니다.
-     * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다.
-     */
-    struct UILayoutDump
-    {
-        /**
-         * @brief 덤프 텍스트를 만듭니다.
-         * @param physicalScale 곱할 배율입니다. 1 이면 UI 단위이고, UI 배율을 넘기면 물리 픽셀 사각형입니다.
-         */
-        static string makeDump( const WidgetTree& tree, float32 physicalScale = 1.0f );
-    };
-} // namespace sw
-
-namespace sw
-{
-    namespace
-    {
-        void appendWidget( const Widget& widget, uint32 depth, float32 physicalScale, string& inoutText )
-        {
-            for ( uint32 level = 0; level < depth; ++level )
-            {
-                inoutText += "  ";
-            }
-            const TypeInfo* pType = widget.getTypeInfo();
-            const utf8*     pName = widget.getName().empty() == false ? widget.getName().c_str() : ( pType != nullptr ? pType->_name.c_str() : "Widget" );
-            inoutText += pName;
-            if ( widget.getVisibility() == WidgetVisibility::Collapsed )
-            {
-                inoutText += " collapsed\n";
-                return;
-            }
-            const WidgetGeometry&                   geometry = widget.getGeometry();
-            fixed_string<constant::buffer::kMax128> line{};
-            line.assignFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale,
-                               geometry._size._x * physicalScale, geometry._size._y * physicalScale );
-            inoutText += line.c_str();
-
-            for ( const unique_ptr<Widget>& child : widget.getChildren() )
-            {
-                appendWidget( *child, depth + 1, physicalScale, inoutText );
-            }
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
-    string UILayoutDump::makeDump( const WidgetTree& tree, float32 physicalScale )
-    {
-        string text;
-        if ( tree.getRoot() != nullptr )
-            appendWidget( *tree.getRoot(), 0, physicalScale, text );
-        return text;
-    }
-} // namespace sw
-
 namespace sw
 {
     /// 한 프레임에 새 글리프를 만드는 데 쓸 시간(마이크로초, 0=제한 없음)입니다. 글리프 하나가 2 ms 안팎이라(한글, FreeType sdf) 4 ms 면 두 개 안팎이 프레임마다 나옵니다.
@@ -139,6 +76,32 @@ namespace sw
     {
         struct UISystemInternal
         {
+            /**
+             * @brief 위젯과 자손을 문서 순서로 한 줄씩 씁니다(`makeLayoutDump`). 한 줄은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이고 소수 둘째 자리까지, 렌더 변환 전의 레이아웃 사각형입니다.
+             * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다. @p physicalScale 이 UI 배율이면 물리 픽셀 사각형이다.
+             */
+            static void appendLayoutDump( const Widget& widget, uint32 depth, float32 physicalScale, StringBuilder<constant::buffer::kMax4096>& inoutText )
+            {
+                for ( uint32 level = 0; level < depth; ++level )
+                {
+                    inoutText.append( "  " );
+                }
+                const TypeInfo* pType = widget.getTypeInfo();
+                inoutText.append( widget.getName().empty() == false ? string_view( widget.getName().c_str() ) : ( pType != nullptr ? string_view( pType->_name.c_str() ) : string_view( "Widget" ) ) );
+                if ( widget.getVisibility() == WidgetVisibility::Collapsed )
+                {
+                    inoutText.append( " collapsed\n" );
+                    return;
+                }
+                const WidgetGeometry& geometry = widget.getGeometry();
+                inoutText.appendFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale, geometry._size._x * physicalScale,
+                                        geometry._size._y * physicalScale );
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    appendLayoutDump( *child, depth + 1, physicalScale, inoutText );
+                }
+            }
+
             /** @brief @p pType 이 @p moduleName 의 타입이면 true 입니다. */
             static bool isTypeOfModule( const TypeInfo* pType, string_view moduleName )
             {
@@ -360,7 +323,7 @@ namespace sw
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI }; // 그리기 캐시, 그리기 목록, 텍스트 배치, 글리프 아틀라스가 프레임 안에서 커진다
         _viewport = viewport;
         syncScreenTags( viewport );
-        _documents->syncThemeSetting(); // 사용자 설정의 테마를 따라간다 — 바뀌면 문서 묶음이 모든 화면을 다시 맞춘다
+        _documents->getThemes().syncSetting(); // 사용자 설정의 테마를 따라간다 — 바뀌면 문서 묶음이 모든 화면을 다시 맞춘다
         syncScreenSwitches();
         reopenClosedScreens();
         _onUpdateBeforeScreens.broadcast( unscaledDeltaTime ); // 자막 · 툴팁(서브시스템 — 기동에서 건 순서)
@@ -420,7 +383,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         SW_ASSERT( screen->_pUISystem == nullptr );
         screen->_pUISystem = this;
-        _documents->rebuildStyleResolver( *screen );
+        _documents->getThemes().rebuildStyleResolver( *screen );
         screen->_handle   = _screens->allocateHandle();
         screen->_bClosing = SW_FALSE;
         // 숨김 요청이 걸린 레이어에 열리는 화면도 숨긴다(포토 모드 중에 뜬 알림이 그려지지 않게).
@@ -511,7 +474,8 @@ namespace sw
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
             text.appendFormat( "## %#\n", screen->_documentPath.empty() ? string_view( "(code)" ) : string_view( screen->_documentPath ) );
-            text.append( UILayoutDump::makeDump( screen->getTree(), _viewport._uiScale ) );
+            if ( screen->getTree().getRoot() != nullptr )
+                UISystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
         }
         return string( text.view() );
     }

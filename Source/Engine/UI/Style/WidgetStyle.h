@@ -66,10 +66,13 @@ namespace sw
         PROPERTY( DisplayName = "Size", Tooltip = "Width, height of the widget (0 = sized by its content; the slot override wins) or of a widget part in the engine widget skin (check box, slider thumb)", Meta = "Units=ui" )
         float2 _size{};
 
+        /** @brief 수치 필드 하나의 성분 수 상한입니다(float4). 성분 배열 · 전환 채널이 이 길이다. */
+        static constexpr uint32 kComponentCount = 4;
+
         /** @brief 수치 필드의 값을 성분으로 읽습니다. 성분 수 뒤의 칸과 수치가 아닌 필드는 건드리지 않습니다(성분 수는 `UIStyleFieldTable::getComponentCount`). */
-        void readComponents( UIStyleField field, float32 ( &outArr )[4] ) const;
+        void readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const;
         /** @brief 성분을 수치 필드에 씁니다. 수치가 아닌 필드는 건드리지 않습니다. */
-        void writeComponents( UIStyleField field, const float32 ( &arr )[4] );
+        void writeComponents( UIStyleField field, const float32 ( &arr )[kComponentCount] );
         /** @brief 필드 하나의 값을 @p source 에서 이 스타일로 옮깁니다(수치 필드는 표의 성분으로, 폰트 · 전환은 값째). 상속(`UIStyleResolver`)이 씁니다. */
         void copyFieldFrom( const WidgetStyle& source, UIStyleField field );
     };

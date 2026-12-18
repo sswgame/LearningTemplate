@@ -218,7 +218,7 @@ namespace sw
         return _computedStyle.get();
     }
 
-    bool Widget::tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const
+    bool Widget::tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[WidgetStyle::kComponentCount] ) const // 선언의 4 와 다르면 여기서 멈춘다
     {
         if ( UIStyleFieldTable::getComponentCount( field ) == 0 )
             return false;

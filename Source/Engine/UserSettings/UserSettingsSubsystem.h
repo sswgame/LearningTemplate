@@ -292,6 +292,8 @@ namespace sw
         float32 getConfirmSecondsLeft() const { return _confirm.getRemaining(); }
         /** @brief 확인 대기 중인 값을 받아들입니다. */
         void confirmChanges();
+        /** @brief 확인 대기 중인 값을 시간이 끝나기를 기다리지 않고 지금 되돌립니다(메뉴 · 에디터의 "되돌리기"). 시간 만료와 같은 알림을 보낸다. */
+        void revertChangesNow();
         /** @brief 확인 대기 카운트다운을 진행합니다. 0 이 되면 바뀐 값을 되돌려 적용하고 저장합니다. 호스트가 프레임마다 부릅니다. */
         void update( RealSeconds deltaTime );
         /** @brief 다음 실행에 닿을 값(`NeedsRestart`)이 확정돼 있으면 true 입니다. */
@@ -392,6 +394,8 @@ namespace sw
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;
         void               broadcast( const hashed_string& settingID, UserSettingEventKind kind );
         [[nodiscard]] bool saveIfPathSet();
+        /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
+        void rollbackUnconfirmed();
 
     private:
         UserSettingsSchema                      _schema;

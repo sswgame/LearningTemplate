@@ -97,8 +97,8 @@ namespace sw
                 const uint32 componentCount = getRow( field )._componentCount;
                 if ( componentCount > 0 )
                 {
-                    float32 arrLeft[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-                    float32 arrRight[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+                    float32 arrLeft[WidgetStyle::kComponentCount]{};
+                    float32 arrRight[WidgetStyle::kComponentCount]{};
                     lhs.readComponents( field, arrLeft );
                     rhs.readComponents( field, arrRight );
                     for ( uint32 component = 0; component < componentCount; ++component )
@@ -132,7 +132,7 @@ namespace sw
         return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._componentCount : 0u;
     }
 
-    void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[4] ) const
+    void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const
     {
         const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
         if ( componentCount == 0 )
@@ -141,7 +141,7 @@ namespace sw
         std::memcpy( outArr, pBase + WidgetStyleInternal::getRow( field )._offset, componentCount * sizeof( float32 ) );
     }
 
-    void WidgetStyle::writeComponents( UIStyleField field, const float32 ( &arr )[4] )
+    void WidgetStyle::writeComponents( UIStyleField field, const float32 ( &arr )[kComponentCount] )
     {
         const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
         if ( componentCount == 0 )
@@ -154,7 +154,7 @@ namespace sw
     {
         if ( UIStyleFieldTable::getComponentCount( field ) > 0 )
         {
-            float32 arrComponent[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32 arrComponent[kComponentCount]{};
             source.readComponents( field, arrComponent );
             writeComponents( field, arrComponent );
         }

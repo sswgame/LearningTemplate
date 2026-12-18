@@ -23,8 +23,7 @@ namespace sw
     {
         struct UIAnimatedPropertyInternal
         {
-            /** @brief 성분 칸 수입니다(`UIAnimatedValue::_arrComponent`). */
-            static constexpr uint8 kMaxComponentCount = 4;
+            static constexpr uint8 kMaxComponentCount = UIAnimatedValue::kMaxComponentCount;
 
             /**
              * @brief 성분으로 섞는 필드의 성분 수입니다. 아니면 0 입니다(글로 바꿔 끝에 갈아 끼운다).
@@ -102,7 +101,7 @@ namespace sw
             /** @brief 성분을 내장 타입 값 @p pValue 에 씁니다. 바뀌었으면 true 입니다(num 은 실수 칸만 온다 — `findComponentCount`). */
             [[nodiscard]] static bool writeComponents( const ReflectBuiltinIndex builtinIndex, void* pValue, const float32 ( &arrComponent )[kMaxComponentCount] )
             {
-                float32 arrCurrent[kMaxComponentCount]{ 0.0f, 0.0f, 0.0f, 0.0f };
+                float32 arrCurrent[kMaxComponentCount]{};
                 readComponents( builtinIndex, pValue, arrCurrent );
                 const uint8 count = findComponentCount( builtinIndex );
                 bool        bSame = true;
@@ -150,7 +149,7 @@ namespace sw
     UIAnimatedValue UIAnimatedValue::blend( const UIAnimatedValue& from, const UIAnimatedValue& to, float32 weight, uint32 componentCount )
     {
         UIAnimatedValue result{};
-        for ( uint32 index = 0; index < componentCount && index < 4; ++index )
+        for ( uint32 index = 0; index < componentCount && index < kMaxComponentCount; ++index )
         {
             result._arrComponent[index] = MathUtil::lerp( from._arrComponent[index], to._arrComponent[index], weight );
         }

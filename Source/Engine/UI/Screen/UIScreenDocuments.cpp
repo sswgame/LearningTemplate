@@ -117,7 +117,7 @@ namespace sw
         unique_ptr<UIScreen> screen = sw::make_unique<UIScreen>( desc, std::move( root ) );
         screen->_handle             = _screens.allocateHandle();
         assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) ); // 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
-        rebuildStyleResolver( *screen );
+        _pThemes->rebuildStyleResolver( *screen );
         return screen;
     }
 
@@ -195,7 +195,7 @@ namespace sw
         screen._bindingManager->markRebind();
         screen.onTreeRebuilt();
         applyAnimations( screen ); // 고친 문서의 애니메이션을 등록한다. 재생 중이던 것(닫기 포함)은 멈춘다
-        rebuildStyleResolver( screen );
+        _pThemes->rebuildStyleResolver( screen );
         // 스크롤 오프셋은 내용 크기 안으로 제한되므로, 새 트리를 지금 한 번 측정해 배치한 뒤에 복원한다.
         if ( screen._styleResolver != nullptr )
             (void)UIStylePass::update( tree, *screen._styleResolver, input.getInputMode() == UIInputMode::Navigation );
@@ -217,16 +217,6 @@ namespace sw
                 input.restoreFocus( screen );
         }
         return true;
-    }
-
-    void UIScreenDocuments::rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName )
-    {
-        _pThemes->rebuildStyleResolver( screen, themeName );
-    }
-
-    void UIScreenDocuments::syncThemeSetting()
-    {
-        _pThemes->syncSetting();
     }
 
     void UIScreenDocuments::onDocumentReloaded( string_view documentPath )
@@ -256,7 +246,7 @@ namespace sw
                 bUses = bUses || ( sheet != nullptr && sheet->_path == sheetPath );
             }
             if ( bUses )
-                rebuildStyleResolver( *screen );
+                _pThemes->rebuildStyleResolver( *screen );
         }
     }
 
@@ -273,7 +263,7 @@ namespace sw
     {
         for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
         {
-            rebuildStyleResolver( *screen );
+            _pThemes->rebuildStyleResolver( *screen );
         }
     }
 } // namespace sw
