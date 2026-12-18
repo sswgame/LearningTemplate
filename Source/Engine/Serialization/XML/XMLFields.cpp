@@ -195,24 +195,20 @@ namespace sw
             }
         }
 
-        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다.
-        const RequiredScope scope = PropertyConstraints::findRequiredScope( listProperty, [&node, &listAttributeName]( const size_t propIndex )
+        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 JSON 키 읽기와 한 함수다.
+        PropertyConstraints::forEachMissingRequired( listProperty, [&node, &listAttributeName]( const size_t propIndex, string& outText, bool& outbText )
         {
-            const utf8* const pText = node.findAttribute( listAttributeName[propIndex].c_str() );
-            return pText != nullptr ? string_view( pText ) : string_view{};
+            const utf8* const pAttribute = node.findAttribute( listAttributeName[propIndex].c_str() );
+            if ( pAttribute == nullptr )
+                return false;
+            outText  = pAttribute;
+            outbText = true;
+            return true;
+        }, [&]( const size_t propIndex )
+        {
+            context.addError( "XMLFields.RequiredFieldMissing", "<%#> needs %#=\"...\" (%#)", pElement, listAttributeName[propIndex].c_str(), typeInfo._name.c_str() );
+            bOk = false;
         } );
-        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
-        {
-            const string&     attributeName = listAttributeName[propIndex];
-            const utf8* const pAttribute    = node.findAttribute( attributeName.c_str() );
-            const string_view writtenText   = pAttribute != nullptr ? string_view( pAttribute ) : string_view{};
-            // 판정은 XML · JSON 직렬화기와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
-            if ( PropertyConstraints::isRequiredValueMissing( listProperty[propIndex], pAttribute != nullptr, pAttribute != nullptr ? &writtenText : nullptr, scope ) )
-            {
-                context.addError( "XMLFields.RequiredFieldMissing", "<%#> needs %#=\"...\" (%#)", pElement, attributeName.c_str(), typeInfo._name.c_str() );
-                bOk = false;
-            }
-        }
 
         // 4) 범위는 자르지 않고 알린다 — 잘라 쓰면 데이터의 실수가 다른 값으로 조용히 돈다. 범위의 원본은 `PROPERTY( Min · Max )` 하나다.
         //    적힌 칸만 본다: 적지 않은 칸은 코드의 초기값이라 파일의 실수가 아니다(필수 칸이 빠지면 그 초기값의 범위 오류가 덧붙어 원인을 가렸다).

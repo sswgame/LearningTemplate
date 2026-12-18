@@ -4,6 +4,10 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/HasStaticType.h"
@@ -150,6 +154,30 @@ SW_TEST_CASE( ReflectionValidationTest, TypeValidatorRunsAndIsInherited )
     sw::ValidatedSubject brokenSubject;
     brokenSubject._name = "";
     SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject ).getIssues().empty() );
+}
+
+/**
+ * @brief [ReflectionValidationTest] 필드 읽기(XML 속성 · JSON 키)는 둘 다 읽기 검사를 돌린다 — 한쪽만 돌면 같은 데이터가 형식에 따라 통과한다
+ */
+SW_TEST_CASE( ReflectionValidationTest, FieldReadersRunReadValidator )
+{
+    const sw::TypeInfo* pType = sw::ValidatedRecordChild::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Record" );
+    root.setAttribute( "count", "9" );
+    sw::ValidatedRecordChild xmlRead;
+    sw::ValidationContext    context( "Record" );
+    SW_EXPECT_FALSE( sw::XMLFields::overlayProperties( root, &xmlRead, *pType, context, nullptr ) );
+    SW_EXPECT_TRUE( context.hasError() );
+
+    SW_EXPECT_LOG( "JSONFields.ReadCheckFailed" );
+    sw::JSONDocument json;
+    SW_REQUIRE_TRUE( json.parse( R"({ "count": 9 })" ) );
+    sw::ValidatedRecordChild jsonRead;
+    SW_EXPECT_FALSE( sw::JSONFields::overlayProperties( json.getRoot(), &jsonRead, *pType, "Record" ) );
+    SW_EXPECT_EQUAL( 9, jsonRead._count );
 }
 
 /**

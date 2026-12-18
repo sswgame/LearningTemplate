@@ -25,22 +25,39 @@ namespace sw
          * @details XML · JSON 의 `collectMissingRequired` 가 함께 쓰는 한 판정이다(한쪽만 바뀌면 두 포맷이 같은 데이터를 다르게 통과시킨다).
          *          빈 이름은 형식만 있고 값이 없는 칸이다 — 에디터가 빈 칸을 속성으로 적어도 데이터가 값을 준 것이 아니다.
          * @param pWrittenText 적힌 글(스칼라 칸). 적히지 않았으면 nullptr, 객체 · 목록으로 적혔으면 빈 값이 아닌 것으로 본다(@p bWritten 만 본다).
-         * @param scope 원소가 부모를 가리키는지(`findRequiredScope`). 부모를 모르는 읽기(객체 · 인스턴스 구조체)는 `Root` 다.
+         * @param scope 원소가 부모를 가리키는지(`forEachMissingRequired` 가 정한다). 부모를 모르는 읽기(객체 · 인스턴스 구조체)는 `Root` 다.
          */
         SW_API static bool isRequiredValueMissing( const PropertyInfo& prop, bool bWritten, const string_view* pWrittenText, RequiredScope scope );
         /**
-         * @brief 원소의 필수 판정 범위를 정합니다 — `InheritParent` 칸이 비어 있지 않게 적혔으면 `Inherited` 입니다.
-         * @param fnWrittenText 칸 색인 → 적힌 글(적히지 않았으면 빈 글). 형식마다 원소를 읽는 법만 다르다.
+         * @brief 원소 하나에서 빠진 필수 칸마다 @p fnMissing( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
+         * @details 판정 범위는 `InheritParent` 칸이 비어 있지 않게 적혔으면 `Inherited`, 아니면 `Root` 다(부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다).
+         * @param fnFindField `( 칸 색인, string& outText, bool& outbText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p outbText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
          */
-        template <typename TList, typename FnWrittenText>
-        static RequiredScope findRequiredScope( const TList& listProperty, FnWrittenText&& fnWrittenText )
+        template <typename TList, typename FnFindField, typename FnMissing>
+        static void forEachMissingRequired( const TList& listProperty, FnFindField&& fnFindField, FnMissing&& fnMissing )
         {
+            RequiredScope scope = RequiredScope::Root;
+            string        text;
+            bool          bText = false;
+            for ( size_t propIndex = 0; propIndex < listProperty.size() && scope == RequiredScope::Root; ++propIndex )
+            {
+                if ( listProperty[propIndex]._metadata->_bInheritParent == SW_FALSE )
+                    continue;
+                bText = false;
+                text.clear();
+                const bool bWritten = fnFindField( propIndex, text, bText );
+                if ( bWritten && text.empty() == false )
+                    scope = RequiredScope::Inherited;
+            }
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
-                if ( listProperty[propIndex]._metadata->_bInheritParent == SW_TRUE && fnWrittenText( propIndex ).empty() == false )
-                    return RequiredScope::Inherited;
+                bText = false;
+                text.clear();
+                const bool        bWritten = fnFindField( propIndex, text, bText );
+                const string_view textView( text );
+                if ( isRequiredValueMissing( listProperty[propIndex], bWritten, bText ? &textView : nullptr, scope ) )
+                    fnMissing( propIndex );
             }
-            return RequiredScope::Root;
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · FlagName · AttributeName · AssetTagName · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
         SW_API static bool isNameValueType( const hashed_string& typeName );

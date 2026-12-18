@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -269,23 +270,26 @@ namespace sw
             }
         }
 
-        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다.
-        const RequiredScope scope = PropertyConstraints::findRequiredScope( listProperty, [&object, &listKeyName]( const size_t propIndex )
+        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 XML 속성 읽기와 한 함수다.
+        PropertyConstraints::forEachMissingRequired( listProperty, [&object, &listKeyName, &listProperty]( const size_t propIndex, string& outText, bool& outbText )
         {
             const JSONValue field = object.get( listKeyName[propIndex].c_str() );
-            return field.isValid() && field.isString() ? field.asString() : string{};
-        } );
-        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
-        {
-            // 판정은 XML · JSON 직렬화기와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
-            const JSONValue   field     = object.get( listKeyName[propIndex].c_str() );
-            const bool        bText     = field.isValid() && field.isString() && SecretShape::isSecretType( listProperty[propIndex]._typeName ) == false;
-            const string      fieldText = bText ? field.asString() : string{};
-            const string_view textView( fieldText );
-            if ( PropertyConstraints::isRequiredValueMissing( listProperty[propIndex], field.isValid(), bText ? &textView : nullptr, scope ) == false )
-                continue;
+            outbText = field.isValid() && field.isString() && SecretShape::isSecretType( listProperty[propIndex]._typeName ) == false;
+            if ( outbText )
+                outText = field.asString();
+            return field.isValid();
+        }, [&]( const size_t propIndex )
+        {
             SW_LOG_ERROR_ID( "JSONFields.RequiredFieldMissing", "%#: needs '%#' (%#)", sourceName, listKeyName[propIndex], typeInfo._name.c_str() );
+            bOk = false;
+        } );
+
+        // 4) 읽기 검사(`REFLECT( ReadValidate )`)는 XML 속성 읽기와 같이 여기서도 돈다. 빠뜨리면 JSON 으로 읽는 형식에 검사를 달았을 때 조용히 건너뛴다.
+        const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
+        for ( const ValidationIssue& issue : readCheck.getIssues() )
+        {
+            SW_LOG_ERROR_ID( "JSONFields.ReadCheckFailed", "%#: %#", sourceName, issue._message.c_str() );
             bOk = false;
         }
         return bOk;
