@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
@@ -75,34 +76,49 @@ namespace sw::editor
     };
 
     /**
-     * @struct TerrainBrushViewModel
-     * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드).
+     * @class TerrainBrushViewModel
+     * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드). 에디터 범위의 상태 저장소가 하나 소유한다(`get`).
+     * @details 상태(붓질 사본 · 되돌리기 자료)는 모델 형식이라 pimpl 로 숨긴다 — ViewModel 헤더는 모델 헤더를 include 하지 않는다.
      */
-    struct SW_EDITOR_API TerrainBrushViewModel
+    class SW_EDITOR_API TerrainBrushViewModel
     {
+    public:
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 
-        /** @brief 커서 레이 @p pRay(캔버스 밖이면 nullptr)로 지형을 맞추고 브러시 원 · 설정 창 값을 모읍니다. 맞은 지형은 크기 바꾸기 대상의 다음 후보로 남긴다. */
-        static void gather( const Ray* pRay, TerrainBrushViewState& outState );
+        /** @brief 지금 에디터 범위의 브러시 도구입니다. */
+        static TerrainBrushViewModel& get();
         /** @brief 붓질 명령 순서를 정합니다 — 쓸 수 없으면 끝, 붓질 중이면 놓았을 때 끝 · 닿았으면 적용, 아니면 누름이 시작 + 적용이다(ImGui · 씬 없이 테스트한다). */
         static void stepStroke( const TerrainBrushStrokeInput& input, vector<TerrainBrushCommand>& outListCommand );
-        /** @brief 명령들을 차례로 적용합니다. */
-        static void apply( const vector<TerrainBrushCommand>& listCommand );
-        /** @brief 브러시 설정입니다(설정 창과 개발 명령 `terrain.brush` 가 고칩니다). */
-        static TerrainBrushParams& getParams();
-        /** @brief 설정 창이 새 해상도를 골랐습니다. */
-        static void setResizeResolution( uint32 resolution );
-        /** @brief 크기 바꾸기 대상이 받는 해상도(청크 칸의 배수 + 1)를 모읍니다. 대상이 없으면 비었다. */
-        static void collectUsableResolutions( vector<uint32>& outListResolution );
         /**
          * @brief 활성 씬의 폴리지 레이어를 모읍니다(비우고 채운다). 폴리지 칠하기는 그 레이어의 밀도 지형 레이어를 칠하는 것이다 — 배치는 지형을 따라 다시 계산된다(`FoliageTerrainFollowerSubsystem`).
          * @details 인스턴스를 따로 찍어 저장하지 않는다 — 배치는 규칙에서 나온다(언리얼 Landscape Grass 가 레이어 가중치를 따르는 것과 같다).
          */
         static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer );
+
+        TerrainBrushViewModel();
+        ~TerrainBrushViewModel();
+        TerrainBrushViewModel( const TerrainBrushViewModel& )            = delete;
+        TerrainBrushViewModel& operator=( const TerrainBrushViewModel& ) = delete;
+
+        /** @brief 커서 레이 @p pRay(캔버스 밖이면 nullptr)로 지형을 맞추고 브러시 원 · 설정 창 값을 모읍니다. 맞은 지형은 크기 바꾸기 대상의 다음 후보로 남긴다. */
+        void gather( const Ray* pRay, TerrainBrushViewState& outState );
+        /** @brief 명령들을 차례로 적용합니다. */
+        void apply( const vector<TerrainBrushCommand>& listCommand );
+        /** @brief 브러시 설정입니다(설정 창과 개발 명령 `terrain.brush` 가 고칩니다). */
+        TerrainBrushParams& getParams();
+        /** @brief 설정 창이 새 해상도를 골랐습니다. */
+        void setResizeResolution( uint32 resolution );
+        /** @brief 크기 바꾸기 대상이 받는 해상도(청크 칸의 배수 + 1)를 모읍니다. 대상이 없으면 비었다. */
+        void collectUsableResolutions( vector<uint32>& outListResolution ) const;
         /** @brief 도구가 UI 프레임 @p uiFrame 에 돌았다고 적습니다(감시 값 `Editor.TerrainBrushToolActive` — 프레임 번호는 View 가 준다). */
-        static void markActive( int32 uiFrame );
+        void markActive( int32 uiFrame );
         /** @brief 도구가 마지막으로 돈 UI 프레임입니다. 돈 적이 없으면 비어 있다. */
-        static optional<int32> getLastActiveFrame();
+        optional<int32> getLastActiveFrame() const;
+
+    private:
+        friend struct TerrainBrushViewModelInternal;
+        struct State;
+        unique_ptr<State> _pState;
     };
 } // namespace sw::editor

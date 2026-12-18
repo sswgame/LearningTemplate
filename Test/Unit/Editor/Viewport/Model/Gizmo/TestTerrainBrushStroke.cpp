@@ -111,7 +111,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
     using sw::editor::TerrainBrushMode;
     const sw::DevCommandRegistration* pCommand = sw::editor::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "terrain.brush" );
     SW_REQUIRE_TRUE( pCommand != nullptr );
-    const sw::editor::TerrainBrushParams saved = TerrainBrushViewModel::getParams();
+    const sw::editor::TerrainBrushParams saved = TerrainBrushViewModel::get().getParams();
     sw::vector<sw::string>               listModeName;
     for ( const TerrainBrushMode mode : sw::EnumRange<TerrainBrushMode>{} )
     {
@@ -134,7 +134,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
         const sw::DevCommandResult result = sw::DevCommandRegistrySubsystem::runTokens( *pCommand, sw::vector<sw::string>{ "terrain.brush", name } );
         SW_EXPECT_TRUE_MSG( result.has_value(), name.c_str() );
     }
-    TerrainBrushViewModel::getParams() = saved;
+    TerrainBrushViewModel::get().getParams() = saved;
 }
 
 SW_TEST_CASE( TerrainBrushStrokeTest, UnusableViewEndsOnlyAStroke )
