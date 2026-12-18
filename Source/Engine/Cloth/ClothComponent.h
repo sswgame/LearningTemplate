@@ -101,6 +101,11 @@ namespace sw
         uint8 readLODGrade() const;
         /** @brief 천을 내린 LOD 에서 쓰는 정점입니다 — 격자의 쉬는 자세(`makeSoftBodyDesc` 의 정점)를 월드 자세 @p position · @p rotation 으로 옮긴 것(`getVertices` 순서)입니다. */
         void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const;
+        /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
+        float3 computeGridVertex( uint32 row, uint32 column ) const;
+        /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
+        template <typename TFunction>
+        void forEachGridCell( TFunction&& function ) const;
         /** @brief LOD 로 천을 내려 쉬는 격자를 그리고 있는지입니다. */
         FUNCTION( Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
         bool isLODSuspended() const { return _bLODSuspended == SW_TRUE; }
