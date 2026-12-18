@@ -170,6 +170,11 @@ namespace sw
          *          프리팹 본문에 남은 다른 오브젝트로의 부착 · 핸들은 적지 않습니다. 읽지 못하면 false 입니다.
          */
         [[nodiscard]] bool makeBaseState( string& outStateXML ) const;
+        /**
+         * @brief 오버라이드를 얹을 XML 원형 글입니다. XML 본문이면 그 글 그대로(임시 매니저를 만들지 않는다), 아니면 `makeBaseState` 로 지어 @p outConverted 에 두고 그 글을 가리킵니다.
+         * @details 오버라이드는 칸 이름으로 얹히므로 원형에 없는 칸은 더해진다. 짓지 못하면 nullopt 입니다.
+         */
+        [[nodiscard]] optional<string_view> viewXMLBaseState( string& outConverted ) const;
         /** @brief 로드에 성공했으면 true 입니다. */
         bool isValid() const { return _bValid == SW_TRUE; }
         /**
@@ -188,6 +193,8 @@ namespace sw
         [[nodiscard]] bool setNestedInstances( vector<PrefabInstanceNode> listNode );
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
+        /** @brief 원본 경로를 둔(저작본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 로드가 원본을 읽어 순환을 본다. */
+        bool hasSourceNestedInstances() const;
 
     private:
         friend class PrefabCache; // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)

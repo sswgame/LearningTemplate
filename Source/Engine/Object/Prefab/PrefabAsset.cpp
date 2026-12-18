@@ -758,10 +758,11 @@ namespace sw
             DataInheritance::reportBaseNotFound( basePath, sourceName );
             return false;
         }
-        string convertedBase;
-        if ( base.getStateFormat() != SerializeFormat::XML && base.makeBaseState( convertedBase ) == false )
+        string                      convertedBase;
+        const optional<string_view> baseStateView = base.viewXMLBaseState( convertedBase );
+        if ( baseStateView.has_value() == false )
             return false;
-        const string_view baseState = base.getStateFormat() == SerializeFormat::XML ? string_view( base.getStateData() ) : string_view( convertedBase );
+        const string_view baseState = *baseStateView;
 
         vector<PrefabPartOverride> listOwnPart;
         if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, listOwnPart ) == false )
@@ -916,6 +917,16 @@ namespace sw
             root.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
         XMLFields::writeProperties( root, PrefabRootParams{ _name } );
 
+        // 저장 입구에 넘기는 빼지 않은 짝(펼친 한 벌)이다. 루트 칸은 같고 본문 · 노드는 갈래가 채운다.
+        const string  fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
+        XMLDocument   completeDoc;
+        const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
+        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        {
+            completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
+        }
+        bool bCompleteNodes = true;
+
         // 변형은 부모와 다른 점만 쓴다. 다른 점을 만들지 못하면 쓰지 않는다 — 모든 칸을 적어 부모를 끊지 않는다.
         if ( _basePath.empty() == false )
         {
@@ -932,83 +943,62 @@ namespace sw
                 return false;
             }
             // 변형은 부모와 같은 칸을 뺐다 — 펼친 한 벌(루트 칸 · 펼친 본문 · 모든 노드)을 빼지 않은 짝으로 함께 넘긴다.
-            XMLDocument   completeDoc;
-            const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
-            for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-            {
-                completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
-            }
-            const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
-            XMLDocument  fullBodyDoc;
-            const bool   bBodyParsed = fullBody.empty() == false && fullBodyDoc.parse( fullBody );
-            if ( bBodyParsed )
+            XMLDocument fullBodyDoc;
+            if ( fullBody.empty() == false && fullBodyDoc.parse( fullBody ) )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
-            const string variantText  = xmlDoc.saveToString();
-            const bool   bCompleteDoc = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabInstanceNode::kRootParent );
-            const bool   bWritten     = bCompleteDoc && variantText.empty() == false &&
-                                  AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( variantText, completeDoc.saveToString() ) );
-            if ( bWritten == false )
+            bCompleteNodes = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabInstanceNode::kRootParent );
+        }
+        else
+        {
+            const string xmlBody = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::XML );
+            if ( xmlBody.empty() == false )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabXML2", "Failed to write prefab XML: %#", absPath.str() );
+                XMLDocument bodyDoc;
+                const bool  bBodyParsed = bodyDoc.parse( xmlBody );
+                XMLNode     bodyRoot    = bBodyParsed ? bodyDoc.getRoot() : XMLNode{};
+                if ( bodyRoot.isValid() == false )
+                {
+                    SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateCannotWritten", "Prefab '%#' has a state that cannot be written as XML - '%#' is left as it was", _name, absPath.str() );
+                    return false;
+                }
+                root.appendClone( bodyRoot );
+            }
+            else if ( _stateData.empty() == false )
+            {
+                // 상태가 있는데 XML 로 옮기지 못했다(타입이 빠진 JSON 본문 등). 빈 `<Prefab>` 을 쓰면 파일의 내용이 사라지므로 실패로 돌려준다.
+                SW_LOG_ERROR_ID( "PrefabAsset.PrefabCouldNotConverted", "Prefab '%#' could not be converted to XML - '%#' is left as it was", _name, absPath.str() );
                 return false;
             }
-            SW_LOG_INFO_ID( "PrefabAsset.SavedVariant", "Saved variant '%#' of '%#' -> %#", _name, _basePath, absPath.str() );
-            return true;
-        }
-
-        const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
-        const string xmlBody  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::XML );
-        if ( xmlBody.empty() == false )
-        {
-            XMLDocument bodyDoc;
-            const bool  bBodyParsed = bodyDoc.parse( xmlBody );
-            XMLNode     bodyRoot    = bBodyParsed ? bodyDoc.getRoot() : XMLNode{};
-            if ( bodyRoot.isValid() == false )
+            if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabInstanceNode::kRootParent ) == false )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateCannotWritten", "Prefab '%#' has a state that cannot be written as XML - '%#' is left as it was", _name, absPath.str() );
+                SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedInstancesCannot", "Prefab '%#' has nested instances that cannot be written - '%#' is left as it was", _name, absPath.str() );
                 return false;
             }
-            root.appendClone( bodyRoot );
-        }
-        else if ( _stateData.empty() == false )
-        {
-            // 상태가 있는데 XML 로 옮기지 못했다(타입이 빠진 JSON 본문 등). 빈 `<Prefab>` 을 쓰면 파일의 내용이 사라지므로 실패로 돌려준다.
-            SW_LOG_ERROR_ID( "PrefabAsset.PrefabCouldNotConverted", "Prefab '%#' could not be converted to XML - '%#' is left as it was", _name, absPath.str() );
-            return false;
-        }
-        if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabInstanceNode::kRootParent ) == false )
-        {
-            SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedInstancesCannot", "Prefab '%#' has nested instances that cannot be written - '%#' is left as it was", _name, absPath.str() );
-            return false;
+
+            // 본문은 형식 기본값과 같은 칸을 뺐다 — 본문만 펼친 글로 바꾼 빼지 않은 짝을 함께 넘긴다(저장 입구가 조건이 정한 칸의 "기본값으로 되돌림" 을 읽는다).
+            XMLDocument fullBodyDoc;
+            const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody );
+            bool        bBodyDone = bFullBody == false;
+            for ( const XMLNode child : root.children() )
+            {
+                const bool bBody = bBodyDone == false && string_view( child.getName() ) == string_view( fullBodyDoc.getRoot().getName() );
+                (void)completeRoot.appendClone( bBody ? fullBodyDoc.getRoot() : child );
+                bBodyDone = bBodyDone || bBody;
+            }
         }
 
-        // 본문은 형식 기본값과 같은 칸을 뺐다 — 본문만 펼친 글로 바꾼 빼지 않은 짝을 함께 넘긴다(저장 입구가 조건이 정한 칸의 "기본값으로 되돌림" 을 읽는다).
-        XMLDocument   completeDoc;
-        const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
-        }
-        XMLDocument fullBodyDoc;
-        const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody );
-        bool        bBodyDone = bFullBody == false;
-        for ( const XMLNode child : root.children() )
-        {
-            const bool bBody = bBodyDone == false && string_view( child.getName() ) == string_view( fullBodyDoc.getRoot().getName() );
-            (void)completeRoot.appendClone( bBody ? fullBodyDoc.getRoot() : child );
-            bBodyDone = bBodyDone || bBody;
-        }
-        const string text         = xmlDoc.saveToString();
-        const string completeText = completeDoc.saveToString();
         // 상위 폴더는 저장 입구가 만든다. 실패는 로그로 남긴다(SceneDocument::saveToFile 과 같은 형태).
-        const bool writeOk = text.empty() == false && AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
-        if ( writeOk == false )
+        const string text     = xmlDoc.saveToString();
+        const bool   bWritten = bCompleteNodes && text.empty() == false && AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeDoc.saveToString() ) );
+        if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabXML", "Failed to write prefab XML: %#", absPath.str() );
             return false;
         }
-
-        SW_LOG_INFO_ID( "PrefabAsset.Saved", "Saved '%#' -> %#", _name, absPath.str() );
+        if ( _basePath.empty() == false )
+            SW_LOG_INFO_ID( "PrefabAsset.SavedVariant", "Saved variant '%#' of '%#' -> %#", _name, _basePath, absPath.str() );
+        else
+            SW_LOG_INFO_ID( "PrefabAsset.Saved", "Saved '%#' -> %#", _name, absPath.str() );
         return true;
     }
 
@@ -1321,5 +1311,20 @@ namespace sw
     {
         return VectorUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
         { return node.isResolved(); } );
+    }
+
+    bool PrefabAsset::hasSourceNestedInstances() const
+    {
+        return VectorUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
+        { return node.isResolved() == false; } );
+    }
+
+    optional<string_view> PrefabAsset::viewXMLBaseState( string& outConverted ) const
+    {
+        if ( _stateFormat == SerializeFormat::XML )
+            return string_view( _stateData );
+        if ( makeBaseState( outConverted ) == false )
+            return nullopt;
+        return string_view( outConverted );
     }
 } // namespace sw
