@@ -22,9 +22,11 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 
@@ -148,6 +150,7 @@ namespace sw::editor
         vector<EditorUICaptureResult> _listResult    SW_GUARDED_BY( _resultMutex );                         ///< `_resultMutex` 로 지킨다
         vector<EditorUICaptureWrite> _listWriteReady SW_GUARDED_BY( _resultMutex );                         ///< 렌더 스레드가 넣고 UI 스레드가 워커에 넘긴다
         shared_ptr<atomic<uint32>>                   _pWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }; ///< 워커가 쓰는 중인 수(잡이 같이 들어 서브시스템보다 오래 살 수 있다)
+        unordered_map<string, TaskHandle>            _mapLastWriteByPath;                                   ///< UI 스레드 전용 — 파일마다 마지막에 낸 쓰기 잡. 같은 파일의 다음 쓰기는 이것 뒤에 돈다
         EditorUICaptureJob                           _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
         RHITextureSlot                               _texture{};                                            ///< 렌더 스레드 전용
         IDAllocator<uint32>                          _ticketAllocator{};
