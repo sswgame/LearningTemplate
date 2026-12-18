@@ -537,7 +537,6 @@
     "Source/Game/Framework/Kits/Genre/Casual/KartRacing/KartGhost.cpp": {"integer": 8},
     "Source/Game/Framework/Kits/Genre/Casual/KartRacing/KartRace.cpp": {"minus-one": 4, "float": 1},
     "Source/Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.cpp": {"minus-one": 1},
-    "Source/Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.cpp": {"float": 5},
     "Source/Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.cpp": {"minus-one": 1, "float": 1},

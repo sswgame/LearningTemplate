@@ -119,12 +119,6 @@ namespace sw
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
     }
 
-    void SpawnDirector::rebindTable( const SpawnTable& table )
-    {
-        if ( _pTable != nullptr )
-            _pTable = &table;
-    }
-
     void SpawnDirector::setAllowedTags( const vector<TagID>& listTag )
     {
         _listAllowedTag = listTag;
@@ -288,7 +282,7 @@ namespace sw
 
     void SpawnDirector::validateRead( ValidationContext& context ) const
     {
-        // 항목 수는 묶인 표(`initialize` · `rebindTable`)가 정한다 — 읽은 항목별 수 목록이 표와 다르면 거절한다
+        // 항목 수는 묶인 표(`initialize`)가 정한다 — 읽은 항목별 수 목록이 표와 다르면 거절한다
         const int32 entryCount = _pTable != nullptr ? static_cast<int32>( _pTable->getEntries().size() ) : 0;
         // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
         if ( static_cast<int32>( _listAliveCount.size() ) != entryCount || _pendingIndex >= entryCount )

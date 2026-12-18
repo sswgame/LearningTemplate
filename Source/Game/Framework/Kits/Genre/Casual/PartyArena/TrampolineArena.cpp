@@ -131,7 +131,8 @@ namespace sw
     {
     }
 
-    bool TrampolineArena::initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
+    bool TrampolineArena::initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
+                                      const PartyItemSpawner* pItems )
     {
         using Internal = TrampolineArenaInternal;
         if ( playerCount < Internal::kMinPlayers || playerCount > Internal::kMaxPlayers )
@@ -153,8 +154,10 @@ namespace sw
             return false;
         }
         // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
-        bool bItemsComplete = true;
-        for ( const SpawnEntryDef& entry : _itemSpawner.getEntries() )
+        bool                         bItemsComplete = true;
+        const vector<SpawnEntryDef>  listNoEntry;
+        const vector<SpawnEntryDef>& listEntry = pItems != nullptr ? pItems->getEntries() : listNoEntry;
+        for ( const SpawnEntryDef& entry : listEntry )
         {
             if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._id ) != nullptr )
                 continue;
@@ -191,11 +194,7 @@ namespace sw
             (void)_match.addParticipant( team, Internal::getTeamName( player ) );
         }
 
-        PartyItemSpawnRules item = _itemSpawner.getSettings();
-        item._center             = float3{};
-        item._spawnRadius        = _settings._arenaRadius * 0.75f;
-        if ( _itemSpawner.initialize( item, seed ) == false )
-            return false;
+        _itemSpawner.start( pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
         _eventBuffer.clear();
         _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
         _stepCount = TrampolineStep{};

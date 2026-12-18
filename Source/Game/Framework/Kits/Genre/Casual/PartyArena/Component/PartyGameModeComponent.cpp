@@ -49,10 +49,9 @@ namespace sw
     bool PartyGameModeComponent::startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const
     {
         const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`initializeSeries`)
-        if ( _pItems != nullptr )
-            outArena.getItemSpawner() = *_pItems;
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
-        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get() );
+        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get(),
+                                    _pItems.get() );
     }
 
     bool PartyGameModeComponent::startGame()
