@@ -21,6 +21,7 @@ namespace sw
     class MemoryProfiler;
     struct MemorySheet;
     struct MemorySnapshot;
+    struct MemorySnapshotPolicy;
     class RHIMemoryTracker;
 
     /**
@@ -62,6 +63,8 @@ namespace sw
          * @details 엔진 서비스가 없으면(헤드리스 도구) 프로파일러 · 캐시 계수만 있는 원천이다. 반환한 포인터는 다음 프레임까지만 유효하다 — 같은 프레임에 `collect` 한다.
          */
         static MemorySnapshotSources makeEngine( uint32 allocationSiteLimit );
+        /** @brief 이 프로세스의 스냅숏을 지금 시각 머리 글(`MemorySnapshot::makeTimeLabel`) · 출처 "local" 로 찍습니다(게임 스레드). 개발 명령 · 실행 인자 · 에디터 창이 같은 길이다. */
+        static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy );
 
         void collectTags( MemorySheet& outSheet ) const;
         void collectAllocationSites( MemorySheet& outSheet ) const;

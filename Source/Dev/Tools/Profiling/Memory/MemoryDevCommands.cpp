@@ -42,19 +42,13 @@ namespace sw
                 return std::move( *policy );
             }
 
-            /** @brief 이 프로세스의 스냅숏을 찍습니다. */
-            static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy )
-            {
-                return MemorySnapshotSources::makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
-            }
-
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
             static DevCommandResult runSnapshot( const vector<string>& /*listArgument*/ )
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error()._reason );
-                return DevCommandReply::ok( captureLocal( *policy ).writeText() );
+                return DevCommandReply::ok( MemorySnapshotSources::captureLocal( *policy ).writeText() );
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
@@ -71,7 +65,7 @@ namespace sw
                         return DevCommandFailure::make( argumentRoot.error()._reason );
                     root = *argumentRoot;
                 }
-                MemorySnapshot     snapshot = captureLocal( *policy );
+                MemorySnapshot     snapshot = MemorySnapshotSources::captureLocal( *policy );
                 const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                 {
@@ -94,10 +88,10 @@ namespace sw
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
             {
-                const string                   sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
-                expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
+                const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( "memory.exportinfo: no policy" );
+                    return DevCommandFailure::make( policy.error()._reason );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 if ( fileName.tryAssignFormat( "%#.csv", sheetName ).isTruncated() )

@@ -12,6 +12,7 @@
 
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
@@ -277,6 +278,11 @@ namespace sw
                     { Internal::text( row._name ), Internal::number( itemCount ), Internal::number( row._hitCount ), Internal::number( row._missCount ), Internal::number( row._clearCount ) }
             } );
         }
+    }
+
+    MemorySnapshot MemorySnapshotSources::captureLocal( const MemorySnapshotPolicy& policy )
+    {
+        return makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
     }
 
     MemorySnapshotSources MemorySnapshotSources::makeEngine( uint32 allocationSiteLimit )

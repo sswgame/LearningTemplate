@@ -108,7 +108,7 @@ namespace sw
         const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
         if ( folder.empty() )
             return; // 이유는 `FileUtil::reserveUniquePath` 가 남겼다
-        const MemorySnapshot               snapshot = MemorySnapshotSources::makeEngine( policy->_allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
+        const MemorySnapshot               snapshot = MemorySnapshotSources::captureLocal( *policy );
         const expected<MemoryExportResult> result   = MemorySnapshotExport::writeSnapshot( snapshot, folder );
         if ( result.has_value() == false )
             SW_LOG_ERROR_ID( "MemoryExport.LoopEndFailed", "-memory-export: %#", result.error() );
