@@ -26,6 +26,22 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+
+    /** @brief 상속 · 자식 구역 테스트가 함께 쓰는 행 찾기입니다. */
+    struct CatalogRowTestUtil
+    {
+        /** @brief 표에서 id 가 @p id 인 행의 번호입니다. 없으면 비어 있습니다. */
+        static optional<int32> findRow( const CatalogDocument& document, string_view id )
+        {
+            for ( const int32 rowIndex : document.getParsed().getRowIndices() )
+            {
+                const string* pID = document.findCellValue( rowIndex, "id" );
+                if ( pID != nullptr && string_view( *pID ) == id )
+                    return rowIndex;
+            }
+            return nullopt;
+        }
+    };
 } // namespace
 
 namespace
@@ -892,7 +908,7 @@ SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSays
 
 namespace
 {
-    struct CatalogInheritanceTestUtil
+    struct CatalogInheritanceTestUtil : CatalogRowTestUtil
     {
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
                                               "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
@@ -904,18 +920,6 @@ namespace
         static void addFarCatalog( test::MapDataInheritanceSource& source )
         {
             source.add( "common/data/items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
-        }
-
-        /** @brief 표에서 id 가 @p id 인 행의 번호입니다. 없으면 비어 있습니다. */
-        static optional<int32> findRow( const CatalogDocument& document, string_view id )
-        {
-            for ( const int32 rowIndex : document.getParsed().getRowIndices() )
-            {
-                const string* pID = document.findCellValue( rowIndex, "id" );
-                if ( pID != nullptr && string_view( *pID ) == id )
-                    return rowIndex;
-            }
-            return nullopt;
         }
     };
 } // namespace
@@ -1006,7 +1010,7 @@ SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
 
 namespace
 {
-    struct CatalogChildTestUtil
+    struct CatalogChildTestUtil : CatalogRowTestUtil
     {
         static constexpr const utf8* kVisuals = "<ItemVisualCatalog>\n"
                                                 "\t<ItemVisual id=\"a\">\n"
@@ -1025,17 +1029,6 @@ namespace
                                                 "\t</Item>\n"
                                                 "\t<Item id=\"b\" _base=\"a\"/>\n"
                                                 "</ItemCatalog>\n";
-
-        static optional<int32> findRow( const CatalogDocument& document, string_view id )
-        {
-            for ( const int32 rowIndex : document.getParsed().getRowIndices() )
-            {
-                const string* pID = document.findCellValue( rowIndex, "id" );
-                if ( pID != nullptr && string_view( *pID ) == id )
-                    return rowIndex;
-            }
-            return nullopt;
-        }
 
         static const CatalogChildSection* findSection( const vector<CatalogChildSection>& listSection, string_view title )
         {

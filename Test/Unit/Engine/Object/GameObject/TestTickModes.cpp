@@ -433,6 +433,19 @@ SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
 
 namespace
 {
+    /** @brief 고리 값이 이번 프레임에 사슬 순서대로 계산된 값과 같은지 봅니다(앞 고리보다 먼저 돈 고리는 지난 프레임 값을 읽어 어긋난다). 서브틱 · 주 틱 사슬이 함께 쓴다. */
+    template <typename TLink>
+    void expectChainOrder( const vector<TLink*>& listLink, float32 deltaTime )
+    {
+        float32 expected = static_cast<float32>( listLink[0]->_frame ) * 0.5f + listLink[0]->_gain + deltaTime;
+        SW_EXPECT_NEAR( expected, listLink[0]->_value, 1e-4f );
+        for ( size_t index = 1; index < listLink.size(); ++index )
+        {
+            expected = expected * 0.5f + listLink[index]->_gain + deltaTime;
+            SW_EXPECT_NEAR( expected, listLink[index]->_value, 1e-4f );
+        }
+    }
+
     /**
      * @brief 사슬 고리를 둔 씬입니다 — 머리(0) ← 1 ← 2 ← 3 ←(쓰기를 봄) 4 ← 5 ← 6 ← 7, 그리고 2 번 오브젝트의 둘째 고리(2b ← 3). 4 번만 `ReadsWrites` 이고 나머지는 순서만이다.
      * @details 레벨 0 은 {1, 2, 3} 한 스테이지(간선 둘)와 같은 오브젝트라 칸이 갈린 {2b}, 레벨 1 은 {4..7} 한 스테이지(간선 셋, 적용 먼저)가 된다.
@@ -479,16 +492,10 @@ namespace
             }
         }
 
-        /** @brief 이번 프레임 값이 사슬 순서대로 계산된 값과 같은지 봅니다(앞 고리보다 먼저 돈 고리는 지난 프레임 값을 읽어 어긋난다). */
+        /** @brief 사슬 값과 둘째 고리(3 번 값을 읽는다)를 봅니다. */
         void expectChainValues() const
         {
-            float32 expected = static_cast<float32>( _listLink[0]->_frame ) * 0.5f + _listLink[0]->_gain + kDeltaTime;
-            SW_EXPECT_NEAR( expected, _listLink[0]->_value, 1e-4f );
-            for ( uint32 index = 1; index < kLinkCount; ++index )
-            {
-                expected = expected * 0.5f + _listLink[index]->_gain + kDeltaTime;
-                SW_EXPECT_NEAR( expected, _listLink[index]->_value, 1e-4f );
-            }
+            expectChainOrder( _listLink, kDeltaTime );
             SW_EXPECT_NEAR( _listLink[3]->_value * 0.5f + _pSecond->_gain + kDeltaTime, _pSecond->_value, 1e-4f );
         }
     };
@@ -613,17 +620,7 @@ namespace
             }
         }
 
-        /** @brief 이번 프레임 값이 사슬 순서대로 계산된 값과 같은지 봅니다. */
-        void expectChainValues() const
-        {
-            float32 expected = static_cast<float32>( _listLink[0]->_frame ) * 0.5f + _listLink[0]->_gain + kMainChainDeltaTime;
-            SW_EXPECT_NEAR( expected, _listLink[0]->_value, 1e-4f );
-            for ( uint32 index = 1; index < kLinkCount; ++index )
-            {
-                expected = expected * 0.5f + _listLink[index]->_gain + kMainChainDeltaTime;
-                SW_EXPECT_NEAR( expected, _listLink[index]->_value, 1e-4f );
-            }
-        }
+        void expectChainValues() const { expectChainOrder( _listLink, kMainChainDeltaTime ); }
     };
 
     /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */

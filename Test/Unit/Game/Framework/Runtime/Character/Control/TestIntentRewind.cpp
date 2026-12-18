@@ -8,8 +8,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
-#include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -31,6 +29,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -43,7 +42,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/RewindCounterKey.h"
 
 SW_TEST_FILE_BEGIN( TestIntentRewind )
 
@@ -53,10 +52,8 @@ namespace
     class CounterRewindWorld final : public sw::IIntentRewindWorld
     {
     public:
-        static constexpr size_t kStateBytes = sizeof( uint64 ) + sizeof( uint32 );
-
         explicit CounterRewindWorld( size_t keyBytes )
-            : _keyBytes{ keyBytes < kStateBytes ? kStateBytes : keyBytes }
+            : _keyBytes{ keyBytes }
         {
         }
 
@@ -64,21 +61,15 @@ namespace
         bool   loadRecording( const sw::ReplayFile& ) override { return true; } // 이 세계는 틀 트랙이 없다
         bool   captureKey( sw::vector<uint8>& outBytes ) override
         {
-            outBytes.assign( _keyBytes, uint8{ 0 } );
-            sw::ByteOrderCodec::writeUint64( outBytes.data(), _state );
-            sw::ByteOrderCodec::writeUint32( outBytes.data() + sizeof( uint64 ), _tick );
+            sw::test::RewindCounterKey::write( outBytes, _state, _tick, _keyBytes );
             ++_captureCount;
             return true;
         }
         bool restoreKey( uint32 keyTick, const sw::vector<uint8>& bytes ) override
         {
-            sw::ByteReader reader( bytes.data(), bytes.size() );
-            const uint64   state = reader.readUint64();
-            const uint32   tick  = reader.readUint32();
-            if ( reader.hasFailed() || tick != keyTick )
+            if ( sw::test::RewindCounterKey::read( bytes, keyTick, _state ) == false )
                 return false;
-            _state = state;
-            _tick  = keyTick;
+            _tick = keyTick;
             ++_restoreCount;
             return true;
         }
