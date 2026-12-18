@@ -1090,7 +1090,7 @@ namespace sw
             return false;
         }
         const float32 playLength = pPlaying->getPlayLength();
-        const bool    bFinite    = MathUtil::isNan( seconds ) == false && MathUtil::isInfinite( seconds ) == false;
+        const bool    bFinite    = MathUtil::isFinite( seconds );
         const bool    bInRange   = 0.0f <= seconds && seconds <= playLength;
         if ( bFinite == false || bInRange == false )
         {

@@ -36,10 +36,6 @@ namespace sw
         None,                    ///< 대상 레퍼런스 위치에 둔다(제자리 동작).
     };
 
-    /**
-     * @brief 사슬 하나의 쌍입니다. 본 수가 달라도 됩니다. 대상 본마다 사슬 길이 비율로 원본 본을 고릅니다.
-     * @details `_bIKGoal` 이면 회전을 옮긴 뒤 끝을 원본 끝 위치(골반 높이 비로 바꾼 값)로 IK 해서, 발이 미끄러지지 않고 디디게 한다.
-     */
     /** @brief `<chains><item name ik_goal>` 의 칸입니다. 본 목록(`source` · `target`)은 이름 목록이라 손으로 푼다. */
     REFLECT()
     struct SW_API RetargetChainParams
@@ -52,6 +48,10 @@ namespace sw
         bool _bIKGoal{ false };
     };
 
+    /**
+     * @brief 사슬 하나의 쌍입니다. 본 수가 달라도 됩니다. 대상 본마다 사슬 길이 비율로 원본 본을 고릅니다.
+     * @details `_bIKGoal` 이면 회전을 옮긴 뒤 끝을 원본 끝 위치(골반 높이 비로 바꾼 값)로 IK 해서, 발이 미끄러지지 않고 디디게 한다.
+     */
     struct RetargetChain
     {
         hashed_string         _name{};

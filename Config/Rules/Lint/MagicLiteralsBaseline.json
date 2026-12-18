@@ -248,7 +248,6 @@
     "Source/Engine/Animation/Codec/IAnimationCodec.cpp": {"integer": 1},
     "Source/Engine/Animation/Codec/IAnimationCodec.h": {"integer": 2},
     "Source/Engine/Animation/Component/MotionWarpingComponent.cpp": {"float": 1},
-    "Source/Engine/Animation/Component/SpriteAnimatorComponent.cpp": {"float": 1},
     "Source/Engine/Animation/Facial/LiveLinkFaceLayout.cpp": {"integer": 1},
     "Source/Engine/Animation/Facial/VisemeTrack.cpp": {"float": 9},
     "Source/Engine/Animation/Retarget/PoseRetargeter.cpp": {"float": 1},

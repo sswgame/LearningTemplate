@@ -180,7 +180,6 @@ namespace sw
         VisibilityBasedAnimationTickOption getVisibilityBasedTickOption() const { return _visibilityBasedTickOption; }
         /** @brief 화면 밖에서도 본을 갱신하는지입니다(`AlwaysTickPoseAndRefreshBones`). */
         bool hasBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
-        /** @brief 포즈를 실제로 만든 횟수입니다(진단과 테스트용). 보간만 한 프레임은 세지 않습니다. */
         /** @brief 이번 프레임에 포즈를 만들면 true 입니다(`beginAnimationFrame` 뒤에 의미가 있습니다). */
         bool isPoseNeededThisFrame() const { return _frameContext._bPoseNeeded == SW_TRUE; }
 
@@ -249,8 +248,8 @@ namespace sw
 
         // --- 군중 공유 (AnimationCrowd.h) ---
         /**
-         * @brief 군중 공유를 켭니다. 켜면 컴포넌트마다 스킨 사본을 두지 않고, 같은 상태와 같은 위상의 캐릭터와 포즈 하나와 결과 구간 하나를 나눕니다.
-         * @details 나눌 수 없는 프레임(블렌드 중, 레이어, 반복하지 않는 클립, 후처리 작업)은 사본 풀의 메시로 혼자 평가하고, LOD 가 VAT 거리로 판정하면
+         * @brief 군중 공유를 켭니다. 켜면 같은 상태와 같은 위상의 캐릭터와 포즈 하나와 결과 구간 하나를 나눕니다.
+         * @details 나눌 수 없는 프레임(블렌드 중, 레이어, 반복하지 않는 클립, 후처리 작업)은 자기 스킨 칸으로 혼자 평가하고, LOD 가 VAT 거리로 판정하면
          *          VAT 메시로 넘어간다(따르는 유닛이 없을 때만). 리더를 따르는 유닛은 리더가 묶음을 나눌 때 리더와 같은 클립 · 위상의 자기 묶음을 나눈다
          *          (따르는 유닛도 공유를 켜야 한다).
          */
@@ -269,7 +268,7 @@ namespace sw
         uint32 getOwnSkinSlot() const { return _skinSlot.get(); }
         /** @brief 자기 칸의 정체성(번호 + 세대)입니다. 팔레트가 싣는다 — 같은 프레임에 놓고 다시 받은 번호를 스킨 결과의 지난 벌이 옛 주인과 가른다. */
         AnimationSkinSlotKey getOwnSkinSlotKey() const { return _skinSlot.getKey(); }
-        /** @brief 묶음, 사본, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다). */
+        /** @brief 묶음, 혼자 평가, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다). */
         void updateCrowdMembership( AnimationCrowd& crowd );
         /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
         void setHasAnimationDependents( bool bHasDependents ) { _bHasDependents = bHasDependents ? SW_TRUE : SW_FALSE; }
@@ -346,8 +345,8 @@ namespace sw
         bool joinLeaderCrowdBucket( AnimationCrowd& crowd, bool bVisible );
         /** @brief 묶음에 들어 묶음의 메시를 그리고 이번 프레임 포즈 단계를 건너뜁니다. */
         void enterCrowdBucket( AnimationCrowd& crowd, AnimationCrowdBucket& bucket, bool bVisible );
-        /** @brief 묶음 참조와 사본을 해제합니다(@p pCrowd 가 있으면 사본을 풀에 반환합니다). */
-        void leaveCrowd( AnimationCrowd* pCrowd );
+        /** @brief 묶음 참조를 놓고 혼자 도는 상태로 돌아갑니다. */
+        void leaveCrowd();
         /**
          * @brief 그리는 칸(`getSkinSlot`)이 지난번과 다르면 이 컴포넌트와 같은 오브젝트의 구간 컴포넌트를 렌더 더티로 표시합니다.
          * @details 묶음 · 혼자 · 자기 사이를 오가도 메시는 원본 그대로라(사본이 없다) 메시 교체가 더티를 내지 않는다 — 칸만 바뀐다.

@@ -21,7 +21,7 @@ namespace sw
         struct RigSecondaryNodesInternal
         {
             /** @brief 가우스 RBF 핵입니다. */
-            static float32 computeKernel( float32 angle, float32 radius ) { return std::exp( -( angle * angle ) / ( radius * radius ) ); }
+            static float32 computeKernel( float32 angle, float32 radius ) { return MathUtil::exp( -( angle * angle ) / ( radius * radius ) ); }
 
             /**
              * @brief n × n 행렬(행 우선)의 역행렬을 가우스-요르단 소거로 구합니다. 특이하면 false 를 반환합니다.

@@ -50,7 +50,7 @@ namespace sw
     {
         Own = 0,         ///< 공유를 켜지 않았다. 자기 사본 메시와 자기 포즈를 쓴다
         Shared,          ///< 묶음의 포즈와 메시를 나눈다(포즈 단계를 처리하지 않는다)
-        Solo,            ///< 공유를 켰지만 이번 상태는 나눌 수 없다. 사본 풀의 메시로 혼자 평가한다
+        Solo,            ///< 공유를 켰지만 이번 상태는 나눌 수 없다. 자기 스킨 칸으로 혼자 평가한다
         VertexAnimation, ///< 아주 멀다. VAT 메시를 그린다(CPU 포즈와 GPU 스키닝이 없다)
     };
 
@@ -136,9 +136,11 @@ namespace sw
 
         bool operator==( const AnimationCrowdBucketKey& other ) const { return isSameState( other ) && _variation == other._variation; }
         /** @brief 변형 번호만 다르면 true 입니다(같은 상태). */
-        bool isSameState( const AnimationCrowdBucketKey& other ) const
+        bool isSameState( const AnimationCrowdBucketKey& other ) const { return isSameTransition( other ) && _blendStartFrame == other._blendStartFrame; }
+        /** @brief 변형 번호와 섞기 시작 프레임만 다르면 true 입니다(같은 전이). */
+        bool isSameTransition( const AnimationCrowdBucketKey& other ) const
         {
-            const bool bSameBlend = _pNextClip == other._pNextClip && _fade == other._fade && _blendStartFrame == other._blendStartFrame;
+            const bool bSameBlend = _pNextClip == other._pNextClip && _fade == other._fade;
             return _pSkeleton == other._pSkeleton && _skinDataID == other._skinDataID && _pClip == other._pClip && _playRate == other._playRate &&
                    _bAnchorRootMotion == other._bAnchorRootMotion && _skinningMethod == other._skinningMethod && bSameBlend;
         }
@@ -239,7 +241,7 @@ namespace sw
 {
     /**
      * @class AnimationCrowd
-     * @brief 묶음, 사본 풀, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
+     * @brief 묶음, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
      */
     class SW_API AnimationCrowd
     {

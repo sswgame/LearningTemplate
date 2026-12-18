@@ -38,7 +38,7 @@ namespace sw
         /**
          * @brief 지금 포즈의 다리 길이 ÷ 레퍼런스 다리 길이(두 발의 평균)입니다. 다리는 발 본 → 부모(무릎) → 조부모(엉덩 관절)의 두 마디 길이 합이다(발 디딤 `leg_lift` 와 같은 측정).
          * @param listModel 지금 포즈의 모델 공간 변환(본 순서, 본 비율이 걸린 것)입니다.
-         * @details 발 본이나 두 조상이 없거나 레퍼런스 길이가 0 이면 그 발은 빼고, 둘 다 빠지면 1 이다. 레퍼런스 포즈를 매번 모델 공간으로 풀므로 이동 상태인 프레임에만 부른다.
+         * @details 발 본이나 두 조상이 없거나 레퍼런스 길이가 0 이면 그 발은 빼고, 둘 다 빠지면 1 이다. 레퍼런스 쪽은 스켈레톤이 들고 있는 모델 공간(`Skeleton::getReferenceModel`)을 읽는다.
          */
         static float32 computeLegLengthRatio( const Skeleton& skeleton, const vector<float4x4>& listModel, const hashed_string& leftFoot, const hashed_string& rightFoot );
         /**

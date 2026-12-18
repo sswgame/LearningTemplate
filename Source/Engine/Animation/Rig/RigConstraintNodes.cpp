@@ -363,12 +363,7 @@ namespace sw
                 {
                     if ( context.findBone( entry._name, entry._bone ) == false )
                         return false;
-                    int32 current = context._pSkeleton->getBone( _source )._parentIndex;
-                    while ( current >= 0 && static_cast<uint32>( current ) != entry._bone )
-                    {
-                        current = context._pSkeleton->getBone( static_cast<uint32>( current ) )._parentIndex;
-                    }
-                    entry._bAncestor = current >= 0 ? SW_TRUE : SW_FALSE;
+                    entry._bAncestor = context._pSkeleton->hasAncestor( _source, entry._bone ) ? SW_TRUE : SW_FALSE;
                     if ( entry._bAncestor == SW_TRUE )
                         _ancestorWeight += entry._weight;
                 }

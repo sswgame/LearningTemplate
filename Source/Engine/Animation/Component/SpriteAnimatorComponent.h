@@ -90,7 +90,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
+        static constexpr TickGroup kTickGroup        = TickGroup::PostPhysics;
+        static constexpr float32   kDefaultFrameRate = 12.0f;
         SpriteAnimatorComponent();
         ~SpriteAnimatorComponent() override = default;
 
@@ -216,7 +217,7 @@ namespace sw
         uint32 _updatePhase; ///< LOD 주기 위상이다. 등록한 순서로 받으며, 같은 주기의 애니메이터가 한 프레임에 몰리지 않게 한다
         PROPERTY( Category = "Playback", DisplayName = "Frame Rate", Tooltip = "Playback speed in FPS for frames without their own duration", Min = 1.0, Max = 120.0,
                   Units = fps )
-        float32 _frameRate{ 12.0f }; ///< 4 바이트 칸끼리 둔다 - 8 바이트 정렬 칸 앞이면 구멍이 생긴다
+        float32 _frameRate{ kDefaultFrameRate }; ///< 4 바이트 칸끼리 둔다 - 8 바이트 정렬 칸 앞이면 구멍이 생긴다
         PROPERTY( Transient )
         AnimationLODState _lodState; ///< 마지막 LOD 판정
         PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "What playback does when reaching the end (Once or Loop; PingPong is rejected at begin play)" )

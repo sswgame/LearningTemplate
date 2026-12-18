@@ -210,7 +210,7 @@ namespace sw
 
     SkeletalMeshComponent::~SkeletalMeshComponent()
     {
-        leaveCrowd( nullptr );
+        leaveCrowd();
         // 등록된 일에 알린다 — 일이 이 유닛 포인터를 들고 있으면 놓게 한다.
         for ( const AnimationPhaseTask& task : _listTask )
         {
@@ -241,7 +241,7 @@ namespace sw
 
     void SkeletalMeshComponent::onUnregister( GameObjectManager& manager )
     {
-        leaveCrowd( &manager.getSubsystem<AnimationSubsystem>().getCrowd() );
+        leaveCrowd();
         _lodRegistration.reset();
         manager.getSubsystem<AnimationSubsystem>().unregisterMesh( this );
         _pAnimationSystem = nullptr;
@@ -319,7 +319,7 @@ namespace sw
 
     void SkeletalMeshComponent::setSkinSourceMesh( shared_ptr<Mesh> source )
     {
-        leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
+        leaveCrowd();
         _skinSourceMesh = nullptr;
         _skinSourceContentID.reset();
         setMesh( std::move( source ) ); // `onMeshAssigned` 가 새 원본으로 삼고 알린다
@@ -517,7 +517,7 @@ namespace sw
             // 원본을 놓는다. 남겨 두면 다음 군중 평가가 옛 원본을 setMesh 로 다시 걸어 읽던 로드를 지운다.
             if ( _skinSourceMesh != nullptr )
             {
-                leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
+                leaveCrowd();
                 _skinSourceMesh = nullptr;
                 _skinSourceContentID.reset();
                 refreshDrawnSkinSlot();
@@ -536,7 +536,7 @@ namespace sw
         if ( bSourceFresh && bSourceInUse )
             return;
         shared_ptr<Mesh> source = bCrowdMesh ? _skinSourceMesh : current;
-        leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
+        leaveCrowd();
         _skinSourceMesh      = source;
         _skinSourceContentID = source->getContentID();
         setBoundsRadius( source->getBoundingRadius() * MeshLODSettings::getDefault()._skinnedBoundsScale ); // 포즈가 바인드 포즈 밖으로 정점을 옮겨도 컬링에 잘리지 않게
@@ -709,7 +709,7 @@ namespace sw
 
     void SkeletalMeshComponent::returnToOwnSkinSlot()
     {
-        leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
+        leaveCrowd();
         if ( _skinSourceMesh != nullptr && getMesh() != _skinSourceMesh )
             setMesh( _skinSourceMesh );
         refreshDrawnSkinSlot();
@@ -802,7 +802,7 @@ namespace sw
             setMesh( bucket.getMesh() );
         if ( &bucket != _pCrowdBucket )
         {
-            leaveCrowd( &crowd );
+            leaveCrowd();
             AnimationCrowd::addReference( &bucket );
             _pCrowdBucket = &bucket;
         }
@@ -813,14 +813,14 @@ namespace sw
         _bInterpolateFrame         = SW_FALSE;
     }
 
-    void SkeletalMeshComponent::leaveCrowd( AnimationCrowd* pCrowd )
+    void SkeletalMeshComponent::leaveCrowd()
     {
+        // 묶음의 참조만 놓는다. 군중이 빌려준 메시는 없다(묶음 · 혼자 모두 원본을 그린다).
         if ( _pCrowdBucket != nullptr )
         {
             AnimationCrowd::releaseReference( _pCrowdBucket );
             _pCrowdBucket = nullptr;
         }
-        (void)pCrowd; // 묶음의 참조만 놓는다 — 군중이 빌려준 메시는 없다(묶음 · 혼자 모두 원본을 그린다)
         _pVertexAnimationClip = nullptr;
         _crowdMode            = AnimationCrowdMode::Own;
     }
@@ -880,7 +880,7 @@ namespace sw
                 if ( vertexMesh != nullptr )
                 {
                     const bool bEntering = _crowdMode != AnimationCrowdMode::VertexAnimation || _pVertexAnimationClip != clip.get();
-                    leaveCrowd( &crowd );
+                    leaveCrowd();
                     _crowdMode            = AnimationCrowdMode::VertexAnimation;
                     _pVertexAnimationClip = clip.get();
                     if ( getMesh() != vertexMesh )

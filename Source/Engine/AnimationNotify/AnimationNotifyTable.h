@@ -296,7 +296,7 @@ namespace sw
         AnimationNotifyHandlerRegistrySubsystem( const AnimationNotifyHandlerRegistrySubsystem& )            = delete;
         AnimationNotifyHandlerRegistrySubsystem& operator=( const AnimationNotifyHandlerRegistrySubsystem& ) = delete;
 
-        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다(정의는 `AnimationNotifyHandlers.cpp`). 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
+        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다(정의는 `AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp`). 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
         [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }

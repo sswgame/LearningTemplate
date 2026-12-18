@@ -31,12 +31,17 @@ namespace sw
         struct FacialAnimationInternal
         {
             /** @brief 이름들을 그리는 메시의 타깃 번호로 바꿉니다(없으면 없음 — 검증 `FacialRig::validate` 가 이미 알렸고 적용이 건너뛴다). */
-            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const FacialPose& pose, vector<optional<uint32>>& outListIndex )
+            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const vector<FacialPose>& listPose, vector<vector<optional<uint32>>>& outListPoseIndex )
             {
-                outListIndex.clear();
-                for ( const FacialTargetWeight& target : pose._listTarget )
+                outListPoseIndex.resize( listPose.size() );
+                for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
                 {
-                    outListIndex.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
+                    vector<optional<uint32>>& listIndex = outListPoseIndex[poseIndex];
+                    listIndex.clear();
+                    for ( const FacialTargetWeight& target : listPose[poseIndex]._listTarget )
+                    {
+                        listIndex.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
+                    }
                 }
             }
 
@@ -492,16 +497,8 @@ namespace sw
         }
         (void)getFacialRig().validate( listMorphTargetName, *pSkeleton, _facialRigPath.empty() ? string_view( "(runtime rig)" ) : string_view( _facialRigPath ) );
 
-        _listExpressionTarget.resize( getFacialRig().getExpressions().size() );
-        for ( size_t poseIndex = 0; poseIndex < getFacialRig().getExpressions().size(); ++poseIndex )
-        {
-            FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions()[poseIndex], _listExpressionTarget[poseIndex] );
-        }
-        _listVisemeTarget.resize( getFacialRig().getVisemes().size() );
-        for ( size_t poseIndex = 0; poseIndex < getFacialRig().getVisemes().size(); ++poseIndex )
-        {
-            FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes()[poseIndex], _listVisemeTarget[poseIndex] );
-        }
+        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _listExpressionTarget );
+        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _listVisemeTarget );
         _listBlinkTarget.clear();
         for ( const hashed_string& target : getFacialRig().getBlink()._listTarget )
         {

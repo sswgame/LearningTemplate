@@ -405,7 +405,5 @@ namespace sw
         static void writeNode( const XMLNode& nodesXML, const AnimationGraphNode& node );
         /** @brief 링크 하나(조건 포함)를 씁니다. */
         static void writeLink( const XMLNode& linksXML, const AnimationGraphLink& link );
-        /** @brief 목록을 모두 비웁니다. */
-        void clear();
     };
 } // namespace sw

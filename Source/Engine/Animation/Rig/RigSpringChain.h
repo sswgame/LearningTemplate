@@ -3,6 +3,7 @@
  * @brief 스프링 본(꼬리, 머리 가닥, 망토 끝 같은 2 차 움직임)입니다. 베를레 입자 체인, 고정 스텝, 구와 캡슐 충돌체를 담습니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -31,7 +32,7 @@ namespace sw
     struct RigSpringCollider
     {
         /** @brief 점이 이미 모델 공간인 충돌체입니다 — 리그 목표(다른 유닛의 본)에 붙은 충돌체를 노드가 이번 프레임에 모델 공간으로 옮겨 넘긴다. */
-        static constexpr uint32 kModelSpaceBone = 0xFFFFFFFFu;
+        static constexpr uint32 kModelSpaceBone = constant::invalid_index::kUint32;
 
         float3                 _pointA{};
         float3                 _pointB{};

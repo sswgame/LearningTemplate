@@ -965,12 +965,7 @@ namespace sw
                     if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.findTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
-                    int32 ancestor = static_cast<int32>( chain._listBone[0] );
-                    while ( ancestor >= 0 && ancestor != static_cast<int32>( _pelvis ) )
-                    {
-                        ancestor = context._pSkeleton->getBone( static_cast<uint32>( ancestor ) )._parentIndex;
-                    }
-                    if ( ancestor < 0 || chain._listBone[0] == _pelvis )
+                    if ( context._pSkeleton->hasAncestor( chain._listBone[0], _pelvis ) == false )
                     {
                         SW_LOG_ERROR_ID( "RigIKNodes.RigFullBodyIKChainMust", "Rig '%#': FullBodyIK chain '%#' must start below pelvis '%#'", context._label, chain._listBoneName[0].c_str(), _params._pelvis.c_str() );
                         return false;

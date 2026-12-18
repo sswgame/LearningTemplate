@@ -167,8 +167,6 @@ namespace sw
         void assignCodecBytes( const uint8* pData, size_t byteCount );
         /** @brief 루트 모션 트랙 하나를 @p time 에서 샘플합니다. */
         BoneTransform sampleRootMotionTrack( float32 time ) const;
-        /** @brief 내용을 비웁니다. */
-        void clear();
 
     private:
         hashed_string               _name;

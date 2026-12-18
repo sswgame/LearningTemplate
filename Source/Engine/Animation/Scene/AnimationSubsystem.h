@@ -673,7 +673,7 @@ namespace sw
         uint32 getPoseEvaluatedBoneCount() const { return _poseEvaluatedBoneCount; }
 
         // --- 군중 공유 (AnimationCrowd.h) ---
-        /** @brief 군중(묶음, 사본 풀, VAT 캐시, 시계)을 반환합니다. */
+        /** @brief 군중(묶음, VAT 캐시, 시계)을 반환합니다. */
         AnimationCrowd&       getCrowd() { return _crowd; }
         const AnimationCrowd& getCrowd() const { return _crowd; }
         /** @brief 군중 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 쓸 때 `EngineDefaultAssets::_animationCrowdSettings` 를 읽습니다. */

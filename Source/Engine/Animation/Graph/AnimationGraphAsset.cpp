@@ -549,18 +549,6 @@ namespace sw
         return bValid;
     }
 
-    void AnimationGraphAsset::clear()
-    {
-        _listParameter.clear();
-        _listNode.clear();
-        _listLink.clear();
-        _listBoneMask.clear();
-        _listLayer.clear();
-        _listComment.clear();
-        _entryNode.clear();
-        _baseID.clear();
-    }
-
     bool AnimationGraphAsset::parseComments( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;

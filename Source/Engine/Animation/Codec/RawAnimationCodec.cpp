@@ -118,12 +118,12 @@ namespace sw
         outPose.resize( trackCount ); // 본문 크기가 샘플 수 × 트랙 수와 맞는다(`readHeader`)
         if ( pTrackMask != nullptr )
             outPose.setToIdentity();
-        const float32 frame        = MathUtil::clamp( time * sampleRate, 0.0f, static_cast<float32>( sampleCount - 1 ) );
-        const uint32  firstSample  = static_cast<uint32>( frame );
-        const uint32  secondSample = MathUtil::min( firstSample + 1, sampleCount - 1 );
-        const float32 alpha        = frame - static_cast<float32>( firstSample );
-        const uint8*  pFirst       = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( firstSample ) * trackCount * transformSize;
-        const uint8*  pSecond      = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( secondSample ) * trackCount * transformSize;
+        uint32  firstSample  = 0;
+        uint32  secondSample = 0;
+        float32 alpha        = 0.0f;
+        AnimationRawClip::findSamplePair( time, sampleRate, sampleCount, firstSample, secondSample, alpha );
+        const uint8* pFirst  = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( firstSample ) * trackCount * transformSize;
+        const uint8* pSecond = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( secondSample ) * trackCount * transformSize;
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             if ( pTrackMask != nullptr && pTrackMask[trackIndex] == 0 )
