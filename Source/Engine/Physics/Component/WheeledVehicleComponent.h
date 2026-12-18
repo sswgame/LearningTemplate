@@ -62,7 +62,7 @@ namespace sw
          * @details 바퀴 메시를 바퀴 자세로 옮기는 쪽(차 모델의 바퀴 자식 오브젝트)이 읽는다. 차가 없거나 번호가 범위 밖이면 false 이고 @p outPose 는 그대로다.
          *          언리얼 Chaos Vehicle 의 `GetWheelState` · 유니티 `WheelCollider.GetWorldPose` 가 같은 자리다.
          */
-        [[nodiscard]] bool getVehicleWheelPose( uint32 wheelIndex, PhysicsWheelPose& outPose ) const;
+        [[nodiscard]] bool getVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const;
         /** @brief 차가 만들어졌는지입니다. */
         bool isVehicleCreated() const { return _vehicle.isValid(); }
         /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */

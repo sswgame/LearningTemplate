@@ -1,9 +1,10 @@
 #include "pch.h"
 
+#include "Core/Math/Ray.h"
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Math/Ray.h"
 
 SW_TEST_FILE_BEGIN( TestLagCompensation )
 
@@ -162,16 +163,16 @@ SW_TEST_CASE( LagCompensationTest, AbsentAndTeleportedBodiesFollowTheDisplayRule
 /** @brief [LagCompensationTest] 히트박스 바디는 자세까지 되감는다 — 과거 자세의 바디를 쏜 광선이 지금 자세의 바디를 같은 자리로 쏜다. */
 SW_TEST_CASE( LagCompensationTest, BodyPoseMovesTheRayToTheCurrentBody )
 {
-    LagBodyPose past;
+    RigidTransform past;
     past._position = float3{ 2.0f, 1.0f, 10.0f };
     past._rotation = quaternion::Identity;
-    LagBodyPose now;
+    RigidTransform now;
     now._position = float3{ -3.0f, 1.5f, 8.0f };
     now._rotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kHalfPi );
     Ray ray;
     ray._origin     = float3{ 2.2f, 1.1f, 0.0f };
     ray._direction  = float3{ 0.0f, 0.0f, 1.0f };
-    const Ray moved = past.moveRayTo( now, ray );
+    const Ray moved = ray.moveWithBody( past, now );
     // 바디 로컬에서 본 광선이 같다.
     const float3 pastLocal = float3::transform( ray.getPoint( 10.0f ) - past._position, std::as_const( past )._rotation.inverse() );
     const float3 nowLocal  = float3::transform( moved.getPoint( 10.0f ) - now._position, std::as_const( now )._rotation.inverse() );

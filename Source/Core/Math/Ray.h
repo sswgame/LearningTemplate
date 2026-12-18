@@ -33,6 +33,20 @@ namespace sw
         [[nodiscard]] float3 getPoint( const float32 distance ) const noexcept { return _origin + _direction * distance; }
 
         /**
+         * @brief 과거 자세 @p past 의 바디를 쏜 이 광선을 지금 자세 @p now 의 바디를 쏘는 광선으로 옮깁니다. 바디에 대한 상대 자세가 같고 거리는 그대로다.
+         * @details 랙 보정이 뼈마다 부른다(Valve 랙 보정이 애니메이션 층까지 되감는 자리).
+         */
+        [[nodiscard]] Ray moveWithBody( const RigidTransform& past, const RigidTransform& now ) const
+        {
+            // 행 벡터 규약 — 과거 바디의 로컬로 옮긴 뒤 지금 바디의 월드로.
+            const quaternion turn = quaternion::concatenate( past._rotation.inverse(), now._rotation );
+            Ray              moved;
+            moved._origin    = now._position + float3::transform( _origin - past._position, turn );
+            moved._direction = float3::transform( _direction, turn );
+            return moved;
+        }
+
+        /**
          * @brief 광선이 구와 만나는 가장 가까운 앞쪽 거리를 구합니다. 시작점이 구 안이면 0 이고, 안 만나면 false 입니다.
          * @param maxDistance 이 거리보다 먼 만남은 놓친 것으로 봅니다.
          */

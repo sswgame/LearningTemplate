@@ -8111,6 +8111,10 @@
     "EconomyBalanceChange": "LedgerBalanceChange — 원장 이동으로 바뀐 계정 잔액은 LedgerTypes.h 의 LedgerBalanceChange 하나다",
     "MailboxBalanceChange": "LedgerBalanceChange — 원장 이동으로 바뀐 계정 잔액은 LedgerTypes.h 의 LedgerBalanceChange 하나다",
     "PushDeviceCompletion": "LiveOpsCompletion — 요청 번호 + 결과만 내는 완료는 OnlineServiceCompletion<TResult>(라이브 운영은 LiveOpsCompletion) 하나다",
+    "LagBodyPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "ChunkPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "PhysicsWheelPose": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
+    "Frame3D": "RigidTransform — 자리 + 회전 자세는 Core/Math/RigidTransform 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -798,18 +798,18 @@ namespace sw
 
     bool DestructionReplicationClient::handlePose( BitReader& reader, bool bRest )
     {
-        using Internal                        = DestructionReplicationInternal;
-        const NetObjectID               netID = reader.readVarUint();
-        const uint32                    tick  = reader.readVarUint<uint32>();
-        vector<pair<uint32, ChunkPose>> listPose;
+        using Internal                             = DestructionReplicationInternal;
+        const NetObjectID                    netID = reader.readVarUint();
+        const uint32                         tick  = reader.readVarUint<uint32>();
+        vector<pair<uint32, RigidTransform>> listPose;
         while ( reader.hasFailed() == false && reader.readBool() )
         {
             // 보내는 쪽은 예산(`kPoseMessageBudget` 바이트)에서 끊고 자세 하나가 1 바이트를 넘는다 — 그보다 많으면 깨진 것이다.
             if ( listPose.size() >= static_cast<size_t>( Internal::kPoseMessageBudget ) )
                 return false;
-            ChunkPose    pose;
-            const uint32 groupID = reader.readVarUint<uint32>();
-            const bool   bRead   = bRest ? Internal::readExactPose( reader, pose._position, pose._rotation ) : Internal::readMovingPose( reader, pose._position, pose._rotation );
+            RigidTransform pose;
+            const uint32   groupID = reader.readVarUint<uint32>();
+            const bool     bRead   = bRest ? Internal::readExactPose( reader, pose._position, pose._rotation ) : Internal::readMovingPose( reader, pose._position, pose._rotation );
             if ( bRead == false || reader.hasFailed() )
                 return false; // 유한하지 않은 자세 · 범위 밖 칸 — 뒤 자세의 위치도 믿을 수 없다
             listPose.emplace_back( groupID, pose );
@@ -820,7 +820,7 @@ namespace sw
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
             return true; // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
-        for ( const pair<uint32, ChunkPose>& received : listPose )
+        for ( const pair<uint32, RigidTransform>& received : listPose )
         {
             const uint32 groupID = received.first;
             ChunkTrack*  pTrack  = nullptr;
@@ -979,10 +979,10 @@ namespace sw
             if ( bHasGroup == false )
                 continue;
             // 렌더 틱을 사이에 둔 두 자세를 고른다. 뒤 자세가 없으면 마지막 것을 쓰고 미래를 예측하지 않는다.
-            const InterpolationBuffer<ChunkPose>::Sample* pFrom = nullptr;
-            const InterpolationBuffer<ChunkPose>::Sample* pTo   = nullptr;
-            NetSampleRatio                                ratio = NetSampleRatio::makeHeld();
-            const InterpolationBracketKind                kind  = track._poseBuffer.findBracket( renderTick, pFrom, pTo, ratio );
+            const InterpolationBuffer<RigidTransform>::Sample* pFrom = nullptr;
+            const InterpolationBuffer<RigidTransform>::Sample* pTo   = nullptr;
+            NetSampleRatio                                     ratio = NetSampleRatio::makeHeld();
+            const InterpolationBracketKind                     kind  = track._poseBuffer.findBracket( renderTick, pFrom, pTo, ratio );
             // 첫 자세보다 이전 시점을 그리는 동안은 바디를 움직이지 않는다. 그 덩어리는 같은 이벤트와 같은 시드로 서버와 같은 속도로 생성되어 혼자 날아간다.
             const bool bBeforeFirst = kind == InterpolationBracketKind::Empty || kind == InterpolationBracketKind::BeforeFirst;
             if ( bBeforeFirst )

@@ -32,6 +32,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/RigidTransform.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -367,17 +368,10 @@ namespace sw
         const DestructionReplicationStats& getStats() const { return _stats; }
 
     private:
-        /** @brief 덩어리 자세 표본 하나입니다. 틱은 `InterpolationBuffer` 가 보관합니다. */
-        struct ChunkPose
-        {
-            float3     _position{};
-            quaternion _rotation{};
-        };
-
         struct ChunkTrack
         {
-            InterpolationBuffer<ChunkPose> _poseBuffer{}; ///< 틱 오름차순이다. 같은 틱이면 멈춤 확정 자세가 이긴다
-            uint32                         _groupID{ 0 };
+            InterpolationBuffer<RigidTransform> _poseBuffer{}; ///< 덩어리 자세 표본(틱은 버퍼가 든다). 틱 오름차순이다. 같은 틱이면 멈춤 확정 자세가 이긴다
+            uint32                              _groupID{ 0 };
         };
 
         struct HashCheck
