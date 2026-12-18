@@ -187,9 +187,7 @@ namespace sw
         {
             state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner()->getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
         return true;
     }
 

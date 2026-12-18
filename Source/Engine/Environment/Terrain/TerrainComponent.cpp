@@ -357,11 +357,7 @@ namespace sw
         vector<uint8> listCarriedEdit;
         const bool    bCarryEdits = hasWrittenEdits() && _heightfieldPath == _loadedHeightfieldPath;
         if ( bCarryEdits )
-        {
-            Archive archive;
-            writeState( archive );
-            listCarriedEdit.assign( archive.getData(), archive.getData() + archive.getSize() );
-        }
+            StateIO::writeBytes( *this, listCarriedEdit );
         const bool bLoaded = reloadTerrain();
         if ( bLoaded && listCarriedEdit.empty() == false )
             ComponentStateCodec::restoreComponent( *this, std::move( listCarriedEdit ) );

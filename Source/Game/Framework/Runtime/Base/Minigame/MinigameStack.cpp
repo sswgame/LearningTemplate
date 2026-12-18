@@ -147,9 +147,7 @@ namespace sw
             state._listFrame.push_back( MinigameSavedFrame{ frame._definition._name, MinigameStackInternal::makeSavedReturnPoint( frame._returnPoint ) } );
         }
         state._listResult = _listResult;
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
     }
 
     bool MinigameStack::readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState )

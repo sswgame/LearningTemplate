@@ -246,9 +246,7 @@ namespace sw
                 { return lhs._objectID < rhs._objectID; } );
                 part._worldOrigin = pScene->getWorldOrigin();
 
-                Archive arch;
-                part.writeState( arch );
-                outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+                StateIO::writeBytes( part, outBytes );
             }
 
             /** @brief `write` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸거나 셀 상태를 풀지 못하면 false 입니다. */

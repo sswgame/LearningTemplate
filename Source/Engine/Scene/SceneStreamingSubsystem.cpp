@@ -1096,9 +1096,7 @@ namespace sw
     {
         SaveState state;
         captureSaveState( state );
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
@@ -1127,12 +1125,10 @@ namespace sw
 
     bool SceneStreamingSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
     {
-        outState = SaveState{};
+        if ( StateIO::readBytes( pData, size, outState ) )
+            return true;
         if ( pData == nullptr )
             return false;
-        Archive arch( pData, size );
-        if ( outState.readState( arch ) )
-            return true;
         SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cells could not be read - the save is not used" );
         return false;
     }
