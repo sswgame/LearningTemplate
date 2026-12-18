@@ -401,6 +401,8 @@ namespace sw
         bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind );
         /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncLoadSlot shared_ptr 와 경로 문자열입니다. */
         static void loadSceneAsyncJob( const TaskArgs& args );
+        /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
+        void dropQueuedRequest();
 
         /**
          * @brief 청크를 기다리는 씬(`_chunkWaitPath`)을 한 프레임 진행합니다 — 준비되면 로드를 띄우고, 실패하면 약속을 비우고, 다른 씬이 대기열에 들면 그것으로 바꾼다.
