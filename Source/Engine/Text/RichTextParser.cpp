@@ -110,6 +110,9 @@ namespace sw
                         {
                             ++nameIndex;
                         }
+                        // 토큰은 uint16 이고 0 이 "이름 없음" 이다. 이름이 그보다 많으면 토큰이 돌아 앞 이름의 색으로 칠해지므로 태그를 거절한다.
+                        if ( nameIndex >= std::numeric_limits<uint16>::max() )
+                            return false;
                         if ( nameIndex == inoutListColorName.size() )
                             inoutListColorName.emplace_back( token._value );
                         outTag._colorToken = static_cast<uint16>( nameIndex + 1 );
