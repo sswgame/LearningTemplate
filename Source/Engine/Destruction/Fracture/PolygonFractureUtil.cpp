@@ -3,6 +3,7 @@
 #include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/pair.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/PolygonTriangulationUtil.h"
@@ -212,7 +213,7 @@ namespace sw
             {
                 const uint32   siteCount = static_cast<uint32>( listCell.size() );
                 vector<float2> listPoint;
-                outPieces._listPieceOfSite.assign( siteCount, 0xFFFFFFFFu );
+                outPieces._listPieceOfSite.assign( siteCount, constant::invalid_index::kUint32 );
                 for ( uint32 site = 0; site < siteCount; ++site )
                 {
                     collectPoints( listCell[site], listPoint );
@@ -241,7 +242,7 @@ namespace sw
                     for ( size_t index = 0; index < listCorner.size(); ++index )
                     {
                         const Corner& corner = listCorner[index];
-                        if ( corner._tag < 0 || inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )] == 0xFFFFFFFFu )
+                        if ( corner._tag < 0 || inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )] == constant::invalid_index::kUint32 )
                             continue;
                         const uint32 other = inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )];
                         listLength[static_cast<size_t>( piece ) * pieceCount + other] += float2::getDistance( corner._point, listCorner[( index + 1 ) % listCorner.size()]._point );

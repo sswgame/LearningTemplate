@@ -3,6 +3,7 @@
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -968,14 +969,11 @@ namespace sw
             return; // 배율 0 — 조각 자리를 정할 수 없다(`readWorldPose` 가 알렸다)
 
         // 오브젝트의 온전한 메시와 강체를 넘겨받는다. 메시는 숨기고, 바디는 새 조각 바디와 겹치지 않게 지금 끄며, 컴포넌트도 끈다.
-        for ( Component* pComp : pOwner->getComponents() )
+        MeshComponent* pMesh = pOwner->getComponent<MeshComponent>();
+        if ( pMesh != nullptr && _intactMesh.isValid() == false )
         {
-            MeshComponent* pMesh = pComp != nullptr ? castTo<MeshComponent>( pComp ) : nullptr;
-            if ( pMesh != nullptr && _intactMesh.isValid() == false )
-            {
-                _intactMesh = TComponentHandle<MeshComponent>{ pMesh };
-                pMesh->setVisible( false );
-            }
+            _intactMesh = TComponentHandle<MeshComponent>{ pMesh };
+            pMesh->setVisible( false );
         }
         if ( uses2DPhysics() )
         {
@@ -1215,7 +1213,7 @@ namespace sw
 
     void FractureBaseComponent::rebuildLeafRuntimeMap()
     {
-        _listRuntimeOfLeaf.assign( _asset->getPieceCount(), 0xFFFFFFFFu );
+        _listRuntimeOfLeaf.assign( _asset->getPieceCount(), constant::invalid_index::kUint32 );
         for ( uint32 index = 0; index < static_cast<uint32>( _listRuntime.size() ); ++index )
         {
             const DestructionGroup* pGroup = _state.findGroup( _listRuntime[index]._groupID );
@@ -1370,7 +1368,7 @@ namespace sw
         float32          maxOffset     = 0.0f;
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( _listPiecePose.size() ); ++leaf )
         {
-            const uint32 runtimeIndex = leaf < _listRuntimeOfLeaf.size() ? _listRuntimeOfLeaf[leaf] : 0xFFFFFFFFu;
+            const uint32 runtimeIndex = leaf < _listRuntimeOfLeaf.size() ? _listRuntimeOfLeaf[leaf] : constant::invalid_index::kUint32;
             if ( runtimeIndex >= _listRuntime.size() )
                 continue;
             const FractureGroupState& runtime  = _listRuntime[runtimeIndex];

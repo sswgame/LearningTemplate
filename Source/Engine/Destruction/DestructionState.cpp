@@ -381,13 +381,13 @@ namespace sw
                     if ( otherAt.has_value() == false || *otherAt == index )
                         continue;
                     const uint32 other = *otherAt;
-                    uint32       pair  = 0xFFFFFFFFu;
+                    uint32       pair  = constant::invalid_index::kUint32;
                     for ( const OverloadNeighbor& neighbor : outGraph._listNeighbor[index] )
                     {
                         if ( neighbor._other == other )
                             pair = neighbor._pairIndex;
                     }
-                    if ( pair == 0xFFFFFFFFu )
+                    if ( pair == constant::invalid_index::kUint32 )
                     {
                         pair = static_cast<uint32>( outGraph._listPairLink.size() );
                         outGraph._listPairLink.push_back( vector<uint32>{} );
@@ -414,7 +414,7 @@ namespace sw
     void DestructionState::measureAnchorDepth( const vector<uint32>& listNode, const OverloadGraph& graph, vector<uint32>& outListDepth, vector<uint32>& outListQueue ) const
     {
         const uint32 nodeCount = static_cast<uint32>( listNode.size() );
-        outListDepth.assign( nodeCount, 0xFFFFFFFFu );
+        outListDepth.assign( nodeCount, constant::invalid_index::kUint32 );
         outListQueue.clear();
         for ( uint32 index = 0; index < nodeCount; ++index )
         {
@@ -429,7 +429,7 @@ namespace sw
             const uint32 current = outListQueue[cursor];
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
-                if ( outListDepth[neighbor._other] != 0xFFFFFFFFu )
+                if ( outListDepth[neighbor._other] != constant::invalid_index::kUint32 )
                     continue;
                 outListDepth[neighbor._other] = outListDepth[current] + 1;
                 outListQueue.push_back( neighbor._other );

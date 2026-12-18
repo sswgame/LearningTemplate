@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
@@ -11,10 +12,6 @@
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-} // namespace sw
 
 namespace sw
 {
@@ -105,7 +102,7 @@ namespace sw
 
     optional<uint8> PhysicsSettings::findLayerIndex( const hashed_string& name ) const
     {
-        const size_t count = _listProfile.size() < kMaxLayerCount ? _listProfile.size() : kMaxLayerCount;
+        const size_t count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerIndex = 0; layerIndex < count; ++layerIndex )
         {
             if ( _listProfile[layerIndex]._name == name )
@@ -136,7 +133,7 @@ namespace sw
             return nullopt;
         }
         uint32       mask  = 0;
-        const size_t count = _listProfile.size() < kMaxLayerCount ? _listProfile.size() : kMaxLayerCount;
+        const size_t count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerIndex = 0; layerIndex < count; ++layerIndex )
         {
             const CollisionProfileDef& profile = _listProfile[layerIndex];
@@ -172,7 +169,7 @@ namespace sw
             }
         }
         // 두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽이다(언리얼과 같다 — 한쪽이 무시하면 둘 다 보지 않는다).
-        const size_t count = _listProfile.size() < kMaxLayerCount ? _listProfile.size() : kMaxLayerCount;
+        const size_t count = MathUtil::min<size_t>( _listProfile.size(), kMaxLayerCount );
         for ( size_t layerA = 0; layerA < count; ++layerA )
         {
             const CollisionProfileDef& profileA = _listProfile[layerA];

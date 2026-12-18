@@ -73,10 +73,8 @@ namespace sw
             /** @brief 상자 반 크기에 맞는 볼록 반지름입니다. 기본값(0.05)이 반 크기보다 크면 Jolt 가 상자를 거부합니다. */
             static float32 computeBoxConvexRadius( const float3& halfExtents )
             {
-                float32 smallest    = halfExtents._x < halfExtents._y ? halfExtents._x : halfExtents._y;
-                smallest            = smallest < halfExtents._z ? smallest : halfExtents._z;
-                const float32 limit = smallest * 0.5f;
-                return limit < JPH::cDefaultConvexRadius ? limit : JPH::cDefaultConvexRadius;
+                const float32 smallest = MathUtil::min( MathUtil::min( halfExtents._x, halfExtents._y ), halfExtents._z );
+                return MathUtil::min( smallest * 0.5f, static_cast<float32>( JPH::cDefaultConvexRadius ) );
             }
 
             /**
@@ -113,7 +111,7 @@ namespace sw
             }
 
             static float32 combineFriction( float32 frictionA, float32 frictionB ) { return ::sqrtf( frictionA * frictionB ); }
-            static float32 combineRestitution( float32 restitutionA, float32 restitutionB ) { return restitutionA > restitutionB ? restitutionA : restitutionB; }
+            static float32 combineRestitution( float32 restitutionA, float32 restitutionB ) { return MathUtil::max( restitutionA, restitutionB ); }
 
             static const JoltPhysicsMaterial* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
             {
@@ -2604,10 +2602,6 @@ namespace sw
         _softBodies.applyWind( softBody, windVelocity, dragDensity, seconds );
     }
 
-} // namespace sw
-
-namespace sw
-{
     // --- 관절 -------------------------------------------------------------------------------------------------------------
 
     PhysicsJointHandle JoltPhysicsScene::createValidJoint( const PhysicsJointDesc3D& desc )

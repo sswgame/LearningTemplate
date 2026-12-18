@@ -82,6 +82,10 @@ namespace sw
         static uint32 getGroundQueryLayerMask();
 
     private:
+        /** @brief 씬을 만들 수 있는지 봅니다(초기화 · 설정 검사). 아니면 @p pCaller 이름으로 알리고 false 입니다. */
+        [[nodiscard]] bool canCreateScene( const PhysicsSettings& settings, const utf8* pCaller ) const;
+
+    private:
         PhysicsSettings _settings;
         uint8           _bInitialized : 1;
 

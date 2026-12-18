@@ -248,8 +248,8 @@ namespace sw
     PhysicsShapeDesc3D PhysicsComponent::makeScaledShape( const PhysicsShapeDesc3D& shape, const float3& scale )
     {
         const float3       absScale{ MathUtil::abs( scale._x ), MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) };
-        const float32      radiusScale  = absScale._x > absScale._z ? absScale._x : absScale._z;
-        const float32      uniformScale = radiusScale > absScale._y ? radiusScale : absScale._y;
+        const float32      radiusScale  = MathUtil::max( absScale._x, absScale._z );
+        const float32      uniformScale = MathUtil::max( radiusScale, absScale._y );
         PhysicsShapeDesc3D scaled       = shape;
         scaled._halfExtents             = float3::multiply( shape._halfExtents, absScale );
         scaled._radius                  = shape._type == PhysicsShapeType3D::Sphere ? shape._radius * uniformScale : shape._radius * radiusScale;
@@ -266,7 +266,7 @@ namespace sw
     {
         const float32      absX        = MathUtil::abs( scale._x );
         const float32      absY        = MathUtil::abs( scale._y );
-        const float32      radiusScale = absX > absY ? absX : absY;
+        const float32      radiusScale = MathUtil::max( absX, absY );
         PhysicsShapeDesc2D scaled      = shape;
         scaled._halfExtents            = float2{ shape._halfExtents._x * absX, shape._halfExtents._y * absY };
         scaled._radius                 = shape._type == PhysicsShapeType2D::Capsule ? shape._radius * absX : shape._radius * radiusScale;
