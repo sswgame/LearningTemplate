@@ -164,12 +164,7 @@ namespace sw
 
     const DialogueCompiledNode* DialogueRunnerComponent::findCompiled( uint32 nodeID ) const
     {
-        for ( const DialogueCompiledNode& compiled : _listCompiled )
-        {
-            if ( compiled._nodeID == nodeID )
-                return &compiled;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
     }
 
     GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const

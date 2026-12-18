@@ -59,12 +59,7 @@ namespace sw::editor
 
             static AppearanceSlotRequest* findSlot( AppearanceSelection& selection, const hashed_string& slot )
             {
-                for ( AppearanceSlotRequest& request : selection._listSlot )
-                {
-                    if ( request._slot == slot )
-                        return &request;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, slot );
             }
         };
     } // namespace
@@ -330,12 +325,8 @@ namespace sw::editor
 
     hashed_string AppearanceEditModel::findSlotItem( const hashed_string& slot ) const
     {
-        for ( const AppearanceSlotRequest& request : _selection._listSlot )
-        {
-            if ( request._slot == slot )
-                return request._itemID;
-        }
-        return hashed_string{};
+        const AppearanceSlotRequest* pRequest = VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
+        return pRequest != nullptr ? pRequest->_itemID : hashed_string{};
     }
 
     expected<void> AppearanceEditModel::loadFromPreset( const UserAppearancePresetStore& store, string_view name, const AppearanceDatabase& database )

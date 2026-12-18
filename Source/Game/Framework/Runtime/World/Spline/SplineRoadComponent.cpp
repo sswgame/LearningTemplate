@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringBuilder.h"
@@ -35,12 +36,7 @@ namespace sw
 
     const SplineRoadSection* SplineRoadShape::findSection( hashed_string id ) const
     {
-        for ( const SplineRoadSection& section : _listSection )
-        {
-            if ( section._id == id )
-                return &section;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SplineRoadSection::_id>( _listSection, id );
     }
 
     SplineRoadComponent::SplineRoadComponent()

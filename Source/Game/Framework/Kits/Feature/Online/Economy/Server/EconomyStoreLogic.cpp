@@ -93,12 +93,7 @@ namespace sw
 
             [[nodiscard]] static bool hasRefundMark( const EconomyReceiptRecord& record, string_view refundID )
             {
-                for ( const EconomyReceiptRefundMark& mark : record._listRefund )
-                {
-                    if ( mark._refundID == refundID )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsBy<&EconomyReceiptRefundMark::_refundID>( record._listRefund, refundID );
             }
 
             /** @brief @p productID 의 줄을 찾습니다. 비어 있으면 줄이 하나일 때만 그 줄입니다(구글 취소 목록은 상품을 말하지 않는다). */
@@ -106,12 +101,7 @@ namespace sw
             {
                 if ( productID.empty() )
                     return record._listLine.size() == 1 ? &record._listLine.front() : nullptr;
-                for ( EconomyReceiptLine& line : record._listLine )
-                {
-                    if ( line._productID == productID )
-                        return &line;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&EconomyReceiptLine::_productID>( record._listLine, productID );
             }
 
             /**
@@ -892,11 +882,10 @@ namespace sw
             request._instigatorID   = input._accountID;
             request._instigatorKind = LedgerInstigatorKind::Player;
             outReply._listWithdrawn.clear();
-            for ( const LedgerPosting& posting : redeem._listPosting )
-            {
-                if ( posting._to != account )
-                    return Internal::finish( outReply, EconomyResult::NotPurchaser );
-            }
+            const bool bOtherPurchaser = VectorUtil::containsIf( redeem._listPosting, [&account]( const LedgerPosting& posting )
+            { return posting._to != account; } );
+            if ( bOtherPurchaser )
+                return Internal::finish( outReply, EconomyResult::NotPurchaser );
             // 부분 환불로 이미 거둔 줄은 빼고 남은 수의 몫만 돌려받는다.
             EconomyReceiptRecord next = mark._value;
             vector<int64>        listRemaining( next._listLine.size(), 0 );

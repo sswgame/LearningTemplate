@@ -662,12 +662,7 @@ namespace sw
 
     const UserSettingsSchemaOwner* UserSettingsSchema::findOwner( const hashed_string& owner ) const
     {
-        for ( const UserSettingsSchemaOwner& candidate : _listOwner )
-        {
-            if ( candidate._owner == owner )
-                return &candidate;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&UserSettingsSchemaOwner::_owner>( _listOwner, owner );
     }
 
     const UserSettingDef* UserSettingsSchema::findSetting( const hashed_string& id ) const
@@ -697,11 +692,8 @@ namespace sw
                 return &group;
             for ( const ScalabilityPresetDef& preset : group._listPreset )
             {
-                for ( const ScalabilityPresetValue& value : preset._listValue )
-                {
-                    if ( value._settingID == settingID )
-                        return &group;
-                }
+                if ( VectorUtil::containsBy<&ScalabilityPresetValue::_settingID>( preset._listValue, settingID ) )
+                    return &group;
             }
         }
         return nullptr;

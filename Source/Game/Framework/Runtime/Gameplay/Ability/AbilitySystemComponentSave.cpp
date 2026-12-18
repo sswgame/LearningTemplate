@@ -42,12 +42,7 @@ namespace sw
 
             static TagCount* findTagCount( vector<TagCount>& listCount, TagID tag )
             {
-                for ( TagCount& entry : listCount )
-                {
-                    if ( entry._tag == tag )
-                        return &entry;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&TagCount::_tag>( listCount, tag );
             }
 
             static void subtractTags( vector<TagCount>& listCount, const TagContainer& tags )

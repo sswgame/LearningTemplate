@@ -220,23 +220,14 @@ namespace sw
 
         WaylandOutput* findOutput( const wl_output* pOutput )
         {
-            for ( WaylandOutput& output : _listOutput )
-            {
-                if ( output._pOutput == pOutput )
-                    return &output;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&WaylandOutput::_pOutput>( _listOutput, pOutput );
         }
 
         /** @brief 표면이 어느 출력 위에 올라 있는지입니다(`wl_surface.enter`) — 첫 버퍼를 붙이기 전의 표면은 화면에 없다. */
         bool isOnAnyOutput() const
         {
-            for ( const WaylandOutput& output : _listOutput )
-            {
-                if ( output._bEntered )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( _listOutput, []( const WaylandOutput& output )
+            { return output._bEntered; } );
         }
 
         /** @brief 소개됐지만 선택이 되지 않은 제안(끌어다 놓기 따위)을 버립니다. */

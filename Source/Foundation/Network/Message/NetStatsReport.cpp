@@ -199,12 +199,7 @@ namespace sw
 
         const NetStatsReportInternal::Field* NetStatsReportInternal::findField( string_view key )
         {
-            for ( const Field& field : kArrStatsField )
-            {
-                if ( field._key == key )
-                    return &field;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&Field::_key>( kArrStatsField, key );
         }
     } // namespace
 } // namespace sw

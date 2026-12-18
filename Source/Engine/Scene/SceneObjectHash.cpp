@@ -460,12 +460,7 @@ namespace sw
 
     const StateHashHistorySubsystem::Channel* StateHashHistorySubsystem::findChannel( string_view name ) const
     {
-        for ( const Channel& channel : _listChannel )
-        {
-            if ( channel._name == name )
-                return &channel;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Channel::_name>( _listChannel, name );
     }
 
     Subscription StateHashHistorySubsystem::registerChannel( string_view name, const IStateHashProvider* pProvider )

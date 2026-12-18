@@ -185,12 +185,7 @@ namespace sw
             /** @brief 항목 @p itemIndex 의 구간 상태입니다. 없으면 nullptr 입니다. */
             static SequenceSpanState* findSpan( vector<SequenceSpanState>& listSpan, uint32 itemIndex )
             {
-                for ( SequenceSpanState& span : listSpan )
-                {
-                    if ( span._itemIndex == itemIndex )
-                        return &span;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&SequenceSpanState::_itemIndex>( listSpan, itemIndex );
             }
         };
     } // namespace
@@ -243,35 +238,26 @@ namespace sw
         // 스폰 바인딩은 시퀀스가 채운다 — 씬의 칸을 보지 않는다(스폰 전이면 아직 없다).
         if ( _pAsset != nullptr && _pListSpawned != nullptr )
         {
-            for ( const SequenceSpawnedObject& spawned : *_pListSpawned )
+            const SequenceSpawnedObject* pSpawned = VectorUtil::findIf( *_pListSpawned, [this, bindingID]( const SequenceSpawnedObject& spawned )
             {
-                const bool bSameBinding = spawned._itemIndex < _pAsset->_listItem.size() && _pAsset->_listItem[spawned._itemIndex]._binding == bindingID;
-                if ( bSameBinding )
-                    return spawned._object;
-            }
+                return spawned._itemIndex < _pAsset->_listItem.size() && _pAsset->_listItem[spawned._itemIndex]._binding == bindingID;
+            } );
+            if ( pSpawned != nullptr )
+                return pSpawned->_object;
             if ( _pAsset->findSpawnItem( bindingID ) != nullptr )
                 return GameObjectHandle{};
         }
         if ( _pListSlot == nullptr )
             return GameObjectHandle{};
-        for ( const SequenceBindingSlot& slot : *_pListSlot )
-        {
-            if ( slot._binding == bindingID )
-                return slot._object;
-        }
-        return GameObjectHandle{};
+        const SequenceBindingSlot* pSlot = VectorUtil::findBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
+        return pSlot != nullptr ? pSlot->_object : GameObjectHandle{};
     }
 
     bool SequenceBindingView::hasSlot( uint32 bindingID ) const
     {
         if ( _pListSlot == nullptr )
             return false;
-        for ( const SequenceBindingSlot& slot : *_pListSlot )
-        {
-            if ( slot._binding == bindingID )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
     }
 } // namespace sw
 

@@ -437,12 +437,7 @@ namespace sw
     {
         if ( bindingID == kSequenceNoBinding )
             return nullptr;
-        for ( const SequenceBinding& binding : _listBinding )
-        {
-            if ( binding._id == bindingID )
-                return &binding;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SequenceBinding::_id>( _listBinding, bindingID );
     }
 
     uint32 SequenceAsset::addBinding( string_view name )

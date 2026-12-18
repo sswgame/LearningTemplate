@@ -262,12 +262,7 @@ namespace sw
 
     const CameraContextDef* CameraPresetCatalog::findContext( const hashed_string& name ) const
     {
-        for ( const CameraContextDef& context : _listContext )
-        {
-            if ( context._name == name )
-                return &context;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&CameraContextDef::_name>( _listContext, name );
     }
 
     hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const
@@ -294,15 +289,8 @@ namespace sw
 
     bool CameraPresetCatalog::isContextPreset( const hashed_string& id ) const
     {
-        for ( const CameraContextDef& context : _listContext )
-        {
-            for ( const CameraContextMap& map : context._listMap )
-            {
-                if ( map._to == id )
-                    return true;
-            }
-        }
-        return false;
+        return VectorUtil::containsIf( _listContext, [&id]( const CameraContextDef& context )
+        { return VectorUtil::containsBy<&CameraContextMap::_to>( context._listMap, id ); } );
     }
 
     const BlendCurveDef& CameraPresetCatalog::getBlend( const hashed_string& from, const hashed_string& to ) const

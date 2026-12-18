@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -63,12 +64,7 @@ namespace sw
 
     const AchievementDef* StatCatalog::findAchievement( const hashed_string& id ) const
     {
-        for ( const AchievementDef& def : _listAchievement )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AchievementDef::_id>( _listAchievement, id );
     }
 
     XMLElementReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

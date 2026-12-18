@@ -95,11 +95,9 @@ namespace sw
 
     ReputationState::Entry& ReputationState::acquireEntry( const hashed_string& factionID )
     {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._factionID == factionID )
-                return entry;
-        }
+        Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
+        if ( pEntry != nullptr )
+            return *pEntry;
         const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
         _listEntry.push_back( Entry{ factionID, pFaction != nullptr ? pFaction->_startValue : 0 } );
         return _listEntry.back();
@@ -178,11 +176,9 @@ namespace sw
 
     int32 ReputationState::getValue( const hashed_string& factionID ) const
     {
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._factionID == factionID )
-                return entry._value;
-        }
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
+        if ( pEntry != nullptr )
+            return pEntry->_value;
         const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
         return pFaction != nullptr ? pFaction->_startValue : 0;
     }
