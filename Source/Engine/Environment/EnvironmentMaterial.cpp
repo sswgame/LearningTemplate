@@ -11,9 +11,8 @@
 namespace sw
 {
     EnvironmentMaterial::EnvironmentMaterial()
-        : _instance{}
-        , _pMaterial{ nullptr }
-        , _acquiredPath{}
+        : _materialLease{}
+        , _instance{}
     {
     }
 
@@ -27,17 +26,10 @@ namespace sw
         release();
         if ( path.empty() || engine::isEveryEngineSubsystemBound() == false )
             return false;
-        const hashed_string hashedPath( string{ path }.c_str() );
-        MaterialCache&      cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-        _pMaterial                = cache.acquire( hashedPath.view() );
-        if ( _pMaterial == nullptr )
-        {
-            SW_LOG_WARNING_ID( "EnvironmentMaterial.MaterialCouldNotAcquired", "Material '%#' could not be acquired - the scene default material is used", hashedPath.c_str() );
+        _materialLease = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
+        if ( _materialLease.get() == nullptr )
             return false;
-        }
-        cache.requestInitialize( hashedPath.view() );
-        _acquiredPath = hashedPath;
-        _instance     = MaterialInstance::create( _pMaterial );
+        _instance = MaterialInstance::create( _materialLease.get() );
         return true;
     }
 
@@ -45,12 +37,7 @@ namespace sw
     {
         // 인스턴스를 먼저 해제한다. 머티리얼을 해제하는 순간 캐시가 지울 수 있다.
         _instance.reset();
-        _pMaterial = nullptr;
-        if ( _acquiredPath.empty() )
-            return;
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( _acquiredPath.view() );
-        _acquiredPath = hashed_string{};
+        _materialLease.reset();
     }
 
     void EnvironmentMaterial::setVector( const hashed_string& name, const float4& value )

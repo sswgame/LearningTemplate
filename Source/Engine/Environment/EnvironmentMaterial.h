@@ -9,9 +9,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/Material/MaterialCache.h"
+
 namespace sw
 {
-    class Material;
     class MaterialInstance;
 
     /**
@@ -34,7 +35,7 @@ namespace sw
         /** @brief 인스턴스와 머티리얼을 놓습니다. 멱등입니다. */
         void release();
 
-        Material*                           getMaterial() const { return _pMaterial; }
+        Material*                           getMaterial() const { return _materialLease.get(); }
         const shared_ptr<MaterialInstance>& getInstance() const { return _instance; }
 
         /** @brief 인스턴스의 float4 값을 씁니다. 인스턴스가 없으면 아무것도 하지 않습니다. */
@@ -43,8 +44,7 @@ namespace sw
         void setTexture( const hashed_string& name, string_view texturePath );
 
     private:
+        MaterialCache::Lease         _materialLease; ///< 인스턴스보다 먼저 선언해 인스턴스가 먼저 사라진다
         shared_ptr<MaterialInstance> _instance;
-        Material*                    _pMaterial;
-        hashed_string                _acquiredPath;
     };
 } // namespace sw

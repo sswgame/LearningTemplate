@@ -10,7 +10,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -24,11 +23,10 @@
 namespace sw
 {
     InstancedMeshComponent::InstancedMeshComponent()
-        : _pBatch{}
+        : _materialLease{}
+        , _pBatch{}
         , _meshLoad{}
         , _listPartLoad{}
-        , _pMaterial{ nullptr }
-        , _acquiredMaterialPath{}
         , _pPrimitiveRegistry{ nullptr }
     {
     }
@@ -151,10 +149,7 @@ namespace sw
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( arrBatch, 1 ) );
         }
         _pBatch.reset();
-        if ( _acquiredMaterialPath.empty() == false && engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( _acquiredMaterialPath.view() );
-        _acquiredMaterialPath = hashed_string{};
-        _pMaterial            = nullptr;
+        _materialLease.reset();
     }
 
     void InstancedMeshComponent::rebuildBatch()
@@ -174,24 +169,8 @@ namespace sw
         if ( arrival == AsyncLoadState::Failed )
             return;
 
-        // 머티리얼은 메시 컴포넌트와 같은 규칙이다 — 빈 경로는 씬 기본, 없는 파일은 경고 뒤 씬 기본.
-        const string& materialPath = _materialPath.path();
-        if ( materialPath.empty() == false )
-        {
-            MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-            _pMaterial           = AssetIO::hasAsset( AssetID{ materialPath } ) ? cache.acquire( materialPath ) : nullptr;
-            if ( _pMaterial != nullptr )
-            {
-                _acquiredMaterialPath = hashed_string( materialPath.c_str() );
-                cache.requestInitialize( materialPath );
-            }
-            else
-            {
-                SW_LOG_WARNING_ID( "InstancedMeshComponent.MaterialNotAcquired", "Instanced mesh material '%#' could not be acquired - the scene default material is used", materialPath );
-            }
-        }
-
-        _pBatch = make_unique<MeshInstanceBatch>( mesh, _pMaterial, shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
+        _materialLease = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
+        _pBatch        = make_unique<MeshInstanceBatch>( mesh, _materialLease.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
         _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();

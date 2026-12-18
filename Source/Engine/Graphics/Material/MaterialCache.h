@@ -58,6 +58,56 @@ namespace sw
     class SW_API MaterialCache final : public AssetCacheBase
     {
     public:
+        /**
+         * @class Lease
+         * @brief 그릴 머티리얼 하나를 빌린 값입니다(`acquireForDraw`). 놓을 때 · 다른 값을 옮겨 받을 때 반납합니다.
+         * @details 옮겨 받는 자리는 새 값을 이미 쥔 뒤라, 머티리얼을 바꾸는 쪽이 새 포인터를 넘긴 다음 옛 머티리얼이 캐시에서 지워진다.
+         *          머티리얼 포인터를 쥔 것(배치 · 인스턴스)은 이 값보다 먼저 놓는다.
+         */
+        class SW_API Lease
+        {
+        public:
+            Lease() = default;
+            ~Lease() { reset(); }
+            Lease( const Lease& )            = delete;
+            Lease& operator=( const Lease& ) = delete;
+            Lease( Lease&& other ) noexcept
+                : _pCache{ other._pCache }
+                , _pMaterial{ other._pMaterial }
+                , _path{ std::move( other._path ) }
+            {
+                other._pCache    = nullptr;
+                other._pMaterial = nullptr;
+            }
+            Lease& operator=( Lease&& other ) noexcept
+            {
+                if ( this != &other )
+                {
+                    Lease previous{ std::move( *this ) }; // 옛 값은 새 값을 쥔 뒤(이 함수를 나갈 때) 놓인다
+                    _pCache          = other._pCache;
+                    _pMaterial       = other._pMaterial;
+                    _path            = std::move( other._path );
+                    other._pCache    = nullptr;
+                    other._pMaterial = nullptr;
+                }
+                return *this;
+            }
+
+            /** @brief 빌린 머티리얼입니다(없으면 nullptr 이고 씬 기본 머티리얼로 그린다). */
+            Material* get() const { return _pMaterial; }
+            /** @brief 빌린 경로입니다. 없는 파일 대신 체커를 빌렸으면 체커 경로입니다. */
+            const string& getPath() const { return _path; }
+            /** @brief 반납합니다. 엔진 서비스를 이미 뗀 종료 중이면 캐시가 먼저 사라졌을 수 있어 반납하지 않고 비우기만 한다. */
+            void reset();
+
+        private:
+            friend class MaterialCache;
+
+            MaterialCache* _pCache{ nullptr };
+            Material*      _pMaterial{ nullptr };
+            string         _path{};
+        };
+
         /** @brief 캐시 진입점(얻기 · 올리기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Material;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Material::kAssetType`)의 이름과 같다(MaterialCache.cpp 가 단언한다 — 이 헤더는 Material.h 를 끌지 않는다). */
@@ -81,6 +131,13 @@ namespace sw
          *          줄에 넣지 않고 편집 중인 내용을 넣는다(초기화하면 파일 내용으로 덮인다).
          */
         Material* acquire( string_view relativePath );
+        /**
+         * @brief 씬이 그릴 머티리얼을 빌리고 초기화 줄에 넣습니다. 컴포넌트 · 배치가 머티리얼을 빌리는 길은 이것 하나다.
+         * @details 빈 경로면 빈 값(씬 기본 머티리얼)이다. 파일이 없으면 오류를 남기고 엔진 기본 에셋의 빠진 머티리얼 체커를 빌린다. 씬 기본(흰색)으로 그리면
+         *          화면에서 빠진 것을 알 수 없다(유니티의 마젠타 오류 셰이더 자리). 디바이스 없는 `acquire` 는 파일을 읽지 않아 늘 성공하므로 없는 파일은 여기서 가린다.
+         *          파일은 있는데 내용이 틀린 머티리얼은 GPU 에 올릴 때(`Material::initialize`) 실패해 그려지지 않고 오류가 남는다.
+         */
+        [[nodiscard]] Lease acquireForDraw( string_view relativePath );
         /**
          * @brief 경로의 Material 을 다시 로드합니다(붙은 디바이스가 없으면 올리지 않는다 — NotTracked).
          * @details 파일을 먼저 빈 머티리얼에 읽어 본다 — 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
