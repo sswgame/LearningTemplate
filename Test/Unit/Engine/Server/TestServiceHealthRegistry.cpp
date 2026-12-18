@@ -23,8 +23,7 @@ namespace
 
 SW_TEST_CASE( ServiceHealthRegistryTest, LivenessFollowsTheTick )
 {
-    ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
-    health.setLivenessTimeout( Duration::fromSeconds( 1 ) );
+    ServiceHealthRegistry health{ Duration::fromSeconds( 1 ) };
     SW_EXPECT_FALSE( health.isLive( atMs( 0 ) ) ); // 아직 한 번도 돌지 않았다
     health.markTick( atMs( 5000 ) );
     SW_EXPECT_TRUE( health.isLive( atMs( 6000 ) ) );
@@ -48,7 +47,9 @@ SW_TEST_CASE( ServiceHealthRegistryTest, ReadinessNeedsRequiredChecksAndNotDrain
     health.setCheck( cache, HealthState::Failing, "unreachable" );
     SW_EXPECT_TRUE( health.isReady( atMs( 100 ) ) );
     health.setDraining( true );
-    SW_EXPECT_TRUE( health.isDraining() );
+    string report;
+    health.writeReport( report, atMs( 100 ) );
+    SW_EXPECT_TRUE_MSG( report.find( "draining 1\n" ) != string::npos, report.c_str() );
     SW_EXPECT_FALSE( health.isReady( atMs( 100 ) ) );
     SW_EXPECT_TRUE( health.isLive( atMs( 100 ) ) ); // 비우는 중에도 살아 있다 — 감시자가 재시작하지 않게
     health.setCheck( 99, HealthState::Ok, "" );     // 범위 밖은 무시

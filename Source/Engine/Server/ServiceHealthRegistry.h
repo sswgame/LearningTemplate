@@ -44,11 +44,9 @@ namespace sw
         /** @brief 서버 루프가 돌았습니다(틱마다). */
         void markTick( MonotonicNanoseconds now );
         void setDraining( bool bDraining );
-        void setLivenessTimeout( Duration timeout );
 
         bool isLive( MonotonicNanoseconds now ) const;
         bool isReady( MonotonicNanoseconds now ) const;
-        bool isDraining() const;
         /** @brief 사람이 읽는 보고(`live 1` · `ready 0` · `draining 0` · `check <이름> <상태> [설명]` 줄)를 @p outText 뒤에 붙입니다. */
         void writeReport( string& outText, MonotonicNanoseconds now ) const;
 

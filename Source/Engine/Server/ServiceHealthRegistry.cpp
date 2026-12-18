@@ -71,12 +71,6 @@ namespace sw
         _bDraining = bDraining ? SW_TRUE : SW_FALSE;
     }
 
-    void ServiceHealthRegistry::setLivenessTimeout( Duration timeout )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _livenessTimeout = timeout;
-    }
-
     bool ServiceHealthRegistry::isLive( MonotonicNanoseconds now ) const
     {
         ScopedLock<mutex> lock{ _mutex };
@@ -87,12 +81,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return isReadyLocked( now );
-    }
-
-    bool ServiceHealthRegistry::isDraining() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _bDraining == SW_TRUE;
     }
 
     void ServiceHealthRegistry::writeReport( string& outText, MonotonicNanoseconds now ) const

@@ -46,17 +46,17 @@ namespace sw
         [[nodiscard]] bool tryGetLatest( ServerFrameSample& outSample ) const;
 
         /**
-         * @brief 덤프 본문을 @p outText 뒤에 붙입니다. 머리(까닭 · 세션 · 칸 수 · 평균 · 최대 · 최대 틱)와 칸마다 한 줄(`tick=N body_us=N connections=N dropped=N`)입니다.
-         * @param reason 덤프한 까닭(`slow_tick` · `shutdown_signal` …). 줄바꿈이 없어야 한다.
-         * @param extraText 끝에 그대로 붙일 글(메시지 종류별 셈 줄 등). 비어도 된다.
-         */
-        /**
          * @brief 가장 새 칸부터 최대 @p maxTicks 칸을 오래된 순서로 @p pOutText 에 씁니다(`tick=N body_us=N connections=N dropped=N` 한 줄씩, 앞에 머리 한 줄).
          * @details 할당 · 잠금이 없습니다 — 크래시 경로가 부릅니다. 게임 스레드가 쓰는 도중에 읽으면 한 칸이 어긋나 보일 수 있으나 진단용이라 받아들입니다.
          *          용량이 모자라면 새 칸을 우선해 앞쪽을 줄입니다. 쓴 길이를 돌려줍니다(널 종료).
          */
         uint32 writeCrashTail( utf8* pOutText, uint32 capacity, uint32 maxTicks ) const;
 
+        /**
+         * @brief 덤프 본문을 @p outText 뒤에 붙입니다. 머리(까닭 · 세션 · 칸 수 · 평균 · 최대 · 최대 틱)와 칸마다 한 줄(`writeCrashTail` 과 같은 꼴)입니다.
+         * @param reason 덤프한 까닭(`slow_tick` · `shutdown_signal` …). 줄바꿈이 없어야 한다.
+         * @param extraText 끝에 그대로 붙일 글(메시지 종류별 셈 줄 등). 비어도 된다.
+         */
         void writeReport( string& outText, string_view reason, string_view sessionID, string_view extraText ) const;
 
     private:

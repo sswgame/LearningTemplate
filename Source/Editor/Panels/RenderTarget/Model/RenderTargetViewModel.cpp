@@ -234,7 +234,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::refreshTargetsIfStale()
     {
-        // 엔진 서비스는 에디터 로케이터로 받는다. `EngineServices.h` 는 Engine/App/Test 전용이다.
+        // 엔진 서비스는 에디터 로케이터로 받는다. `EngineSubsystems.h` 는 Engine/App/Test 전용이다.
         RenderTargetRegistrySubsystem& registry = editor::getSubsystem<RenderTargetRegistrySubsystem>();
 
         const uint64 generation = registry.getGeneration();

@@ -7,6 +7,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ServerFrameHistoryInternal
+        {
+            /** @brief 칸 하나의 줄(`tick=N body_us=N connections=N dropped=N`)을 @p pOutText 에 씁니다. 할당하지 않는다(크래시 경로도 쓴다). 쓴 길이입니다. */
+            static uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameSample& sample )
+            {
+                return formatTruncated( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
+                                        sample._droppedTickTotal );
+            }
+        };
+    } // namespace
+
     ServerFrameHistory::ServerFrameHistory()
         : _listSample{}
         , _nextIndex{ 0 }
@@ -65,14 +78,9 @@ namespace sw
             if ( room < 2 )
                 return false;
             if ( pSample == nullptr )
-            {
                 length += formatTruncated( pOutText + length, room, "ticks    : last %# of %# kept (oldest first)\n", take, count );
-            }
             else
-            {
-                length += formatTruncated( pOutText + length, room, "tick     : %# body_us=%# connections=%# dropped=%#\n", pSample->_tick, pSample->_bodyMicroseconds,
-                                           pSample->_connectionCount, pSample->_droppedTickTotal );
-            }
+                length += ServerFrameHistoryInternal::formatSample( pOutText + length, room, *pSample );
             return true;
         };
         if ( append( nullptr ) == false )
@@ -114,10 +122,9 @@ namespace sw
             ServerFrameSample sample;
             if ( tryGetSample( index, sample ) == false )
                 continue;
-            outText.append( "tick=" ).append( to_string( sample._tick ) );
-            outText.append( " body_us=" ).append( to_string( sample._bodyMicroseconds ) );
-            outText.append( " connections=" ).append( to_string( sample._connectionCount ) );
-            outText.append( " dropped=" ).append( to_string( sample._droppedTickTotal ) ).append( "\n" );
+            utf8         line[constant::buffer::kMax256];
+            const uint32 length = ServerFrameHistoryInternal::formatSample( line, static_cast<uint32>( sizeof( line ) ), sample );
+            outText.append( string_view( line, length ) );
         }
         if ( extraText.empty() == false )
             outText.append( extraText ).append( "\n" );
