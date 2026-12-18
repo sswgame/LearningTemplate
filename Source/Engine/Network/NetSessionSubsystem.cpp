@@ -1037,7 +1037,7 @@ namespace sw
 
     NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const GameAssetDigestBody& body )
     {
-        static_assert( NetSessionLimit::kMaxDigestPerPoll == AssetDigestComparer::kMaxLinesPerPeer, "a client may send every line it has right after it connects" );
+        static_assert( NetSessionMessage::kMaxDigestPerPoll == AssetDigestComparer::kMaxLinesPerPeer, "a client may send every line it has right after it connects" );
         const optional<AssetGUID> guid = AssetGUID::tryFromGUID( GUID{ body._guidHigh, body._guidLow } );
         if ( guid.has_value() == false )
             return NetHandleResult::Malformed;
