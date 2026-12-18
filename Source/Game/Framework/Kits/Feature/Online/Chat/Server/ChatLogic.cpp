@@ -494,9 +494,9 @@ namespace sw
             return false;
         if ( dependencies._pBus != nullptr )
         {
-            _busTopicBuffer.push( ChatBusTopicChange{ _serverTopic, SW_TRUE } );                                          // 다른 서버가 보낸 귓속말을 받는다
-            _busTopicBuffer.push( ChatBusTopicChange{ string( ServiceSanctionBus::kChangedTopic.getName() ), SW_TRUE } ); // GM 이 제재를 바꿨을 때 받는다. 자기 서버가 낸 것도 포함한다
-            _busTopicBuffer.push( ChatBusTopicChange{ string( ChatBus::kMemberRemovalTopic.getName() ), SW_TRUE } );      // 다른 서버가 그룹 채널에서 뺀 계정을 이 서버의 멤버에서도 뺀다
+            _busTopicBuffer.push( ServerBusTopicChange{ _serverTopic, SW_TRUE } );                                          // 다른 서버가 보낸 귓속말을 받는다
+            _busTopicBuffer.push( ServerBusTopicChange{ string( ServiceSanctionBus::kChangedTopic.getName() ), SW_TRUE } ); // GM 이 제재를 바꿨을 때 받는다. 자기 서버가 낸 것도 포함한다
+            _busTopicBuffer.push( ServerBusTopicChange{ string( ChatBus::kMemberRemovalTopic.getName() ), SW_TRUE } );      // 다른 서버가 그룹 채널에서 뺀 계정을 이 서버의 멤버에서도 뺀다
         }
         return true;
     }
@@ -618,7 +618,7 @@ namespace sw
         vector<AccountID>& listMember = _mapChannelToMember[channelID];
         listMember.push_back( accountID );
         if ( listMember.size() == 1 && _dependencies._pBus != nullptr )
-            _busTopicBuffer.push( ChatBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_TRUE } );
+            _busTopicBuffer.push( ServerBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_TRUE } );
     }
 
     void ChatLogic::removeLocalMember( AccountID accountID, Member& member, const string& channelID )
@@ -633,7 +633,7 @@ namespace sw
             return;
         _mapChannelToMember.erase( channelIt );
         if ( _dependencies._pBus != nullptr )
-            _busTopicBuffer.push( ChatBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_FALSE } );
+            _busTopicBuffer.push( ServerBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_FALSE } );
     }
 
     ChatServiceResult ChatLogic::addMember( AccountID accountID, string_view channelID, UnixMilliseconds now )

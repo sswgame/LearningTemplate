@@ -102,7 +102,7 @@ namespace sw
         vector<uint64>                             _listBrokenTicketScratch;
         vector<MatchQueueCompletion>               _listQueueCompletionScratch;
         vector<MatchQueueNotification>             _listQueueNotificationScratch;
-        vector<MatchQueueTopicChange>              _listTopicChangeScratch;
+        vector<ServerBusTopicChange>               _listTopicChangeScratch;
         unordered_map<string, Subscription>        _mapTopicSubscription; ///< 버스 주제 → 그 구독(배정 주제와 큐가 고른 주제). 서버가 한 대면 비어 있다
         PartyLobbyLogic*                           _pPartyLobby;
         MatchQueueLogic*                           _pQueue;

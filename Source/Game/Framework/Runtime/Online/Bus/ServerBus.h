@@ -60,6 +60,13 @@ namespace sw
         uint64        _originServerID;
         uint64        _sequence;
     };
+
+    /** @brief 서비스 로직이 바인딩에 넘기는 버스 주제 구독 · 해지 한 건입니다. 바인딩은 `OnlineServiceHost::applyServerBusTopicChanges` 로 입힌다. */
+    struct ServerBusTopicChange
+    {
+        string _topic{};
+        uint8  _bSubscribe{ SW_TRUE };
+    };
 } // namespace sw
 
 namespace sw

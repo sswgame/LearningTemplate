@@ -117,16 +117,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 바인딩이 호스트에 구독하거나 해지할 버스 주제입니다. 권한을 얻거나 잃을 때 바뀝니다. */
-    struct MatchQueueTopicChange
-    {
-        string _topic{};
-        uint8  _bSubscribe{ SW_TRUE };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class MatchQueueLogic
      * @brief 매칭 대기열 서비스입니다.
@@ -167,7 +157,7 @@ namespace sw
         [[nodiscard]] MatchmakingServiceResult submitBackfill( const MatchBackfillRequest& request );
         void                                   takeCompletions( vector<MatchQueueCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void                                   pollNotifications( vector<MatchQueueNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
-        void                                   pollTopicChanges( vector<MatchQueueTopicChange>& outListChange ) { _topicBuffer.moveAllTo( outListChange ); }
+        void                                   pollTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _topicBuffer.moveAllTo( outListChange ); }
 
         bool  isAuthority( string_view modeID ) const;
         int32 getQueuedTicketCount( string_view modeID ) const; ///< 권한 서버의 매처 안에 있는 티켓 수이다
@@ -359,7 +349,7 @@ namespace sw
         unordered_map<uint64, PartyReservation>  _mapTicketToReservation; ///< 파티 기록에 잡히기를 기다리는 티켓이다
         EventBuffer<MatchQueueCompletion>        _completionBuffer;
         EventBuffer<MatchQueueNotification>      _notificationBuffer;
-        EventBuffer<MatchQueueTopicChange>       _topicBuffer;
+        EventBuffer<ServerBusTopicChange>        _topicBuffer;
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                      _lookupTagAllocator;

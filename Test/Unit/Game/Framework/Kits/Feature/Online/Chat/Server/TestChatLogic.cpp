@@ -219,9 +219,9 @@ namespace
                 job += _cache._router.poll(); // 말하기 · 신고의 한도 셈이 끝나면 처리가 이어진다
                 if ( _transport != nullptr )
                 {
-                    vector<ChatBusTopicChange> listChange;
+                    vector<ServerBusTopicChange> listChange;
                     _service.pollBusTopicChanges( listChange );
-                    for ( const ChatBusTopicChange& change : listChange )
+                    for ( const ServerBusTopicChange& change : listChange )
                     {
                         if ( change._bSubscribe == SW_TRUE )
                             _transport->subscribe( change._topic );
