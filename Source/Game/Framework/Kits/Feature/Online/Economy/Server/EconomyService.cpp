@@ -50,9 +50,9 @@ namespace sw
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult
         {
-            ReceiptRefundNotification    _notification{};
-            vector<EconomyBalanceChange> _listChange{};
-            EconomyServiceResult         _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
+            ReceiptRefundNotification   _notification{};
+            vector<LedgerBalanceChange> _listChange{};
+            EconomyServiceResult        _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
 
         struct EconomyDevOnlineInternal
@@ -636,9 +636,9 @@ namespace sw
         }
     }
 
-    void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<EconomyBalanceChange>& listChange, ServiceStoreCompletion completion )
+    void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& listChange, ServiceStoreCompletion completion )
     {
-        for ( const EconomyBalanceChange& change : listChange )
+        for ( const LedgerBalanceChange& change : listChange )
         {
             notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } );
         }

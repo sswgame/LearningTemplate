@@ -700,7 +700,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                          EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<EconomyBalanceChange>& outListChange )
+                                                          EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange )
     {
         using Internal = EconomyStoreLogicInternal;
         outListChange.clear();
@@ -848,11 +848,7 @@ namespace sw
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Ok )
             {
-                for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
-                {
-                    if ( holderBalance._holder._kind == LedgerHolderKind::Account )
-                        outListChange.push_back( EconomyBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
-                }
+                serviceResult.appendAccountChanges( outListChange );
                 return EconomyResult::Ok;
             }
             if ( committed != ServiceStoreResult::Conflict )

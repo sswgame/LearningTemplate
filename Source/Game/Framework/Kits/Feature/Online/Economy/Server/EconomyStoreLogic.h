@@ -36,13 +36,6 @@ namespace sw
     class ServiceRecordTable;
     template <typename TItem>
     struct ServiceScanPage;
-
-    /** @brief 회수로 잔액이 바뀐 계정 하나와 그 자산의 잔액입니다. */
-    struct EconomyBalanceChange
-    {
-        AccountID     _accountID{ kInvalidAccountID };
-        LedgerBalance _balance{};
-    };
 } // namespace sw
 
 namespace sw
@@ -144,7 +137,7 @@ namespace sw
          *          받은 계정이 탈퇴로 지워졌으면(`LedgerResult::AccountDeleted` — 잔액은 탈퇴 때 소각됐다) 회수하지 않고 상태만 바꾼다.
          */
         static EconomyServiceResult revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                  EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<EconomyBalanceChange>& outListChange );
+                                                  EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );
         /**
          * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 회수한 양은 `_listWithdrawn` 입니다.
          * @details 사유는 "iap.withdraw" 이고 분개 키는 `withdraw.<스토어>` 범위의 거래 id 토큰이라 다시 와도 한 번만 적용된다. 실제 결제 환불은 스토어나 결제 대행이 회수한 양으로 한다.

@@ -165,19 +165,9 @@ namespace sw
                 } );
             }
 
-            /** @brief 이동으로 바뀐 계정 보유자의 잔액을 모읍니다. */
-            static void collectAccountChanges( const LedgerTransferResult& serviceResult, vector<MailboxBalanceChange>& outListChange )
-            {
-                for ( const LedgerTransferResult::HolderBalance& holderBalance : serviceResult._listHolderBalance )
-                {
-                    if ( holderBalance._holder._kind == LedgerHolderKind::Account )
-                        outListChange.push_back( MailboxBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
-                }
-            }
-
             /** @brief 만료 인덱스 하나를 처리할 트랜잭션을 붙입니다. 실패하면 false 를 반환하며 그 인덱스는 다음 정리가 다시 봅니다. */
             static bool stageExpiry( IServiceStoreConnection& connection, const ServiceRecord& index, string_view mailKey, UnixMilliseconds now, ServiceTransaction& inoutTransaction,
-                                     bool& outbReturned, bool& outbDiscarded, vector<MailboxBalanceChange>& outListChange )
+                                     bool& outbReturned, bool& outbDiscarded, vector<LedgerBalanceChange>& outListChange )
             {
                 outbReturned  = false;
                 outbDiscarded = false;
@@ -230,7 +220,7 @@ namespace sw
                 if ( staged != LedgerResult::Ok || serviceResult._bReplayed == SW_TRUE )
                     return false;
                 if ( outbReturned )
-                    collectAccountChanges( serviceResult, outListChange );
+                    serviceResult.appendAccountChanges( outListChange );
                 return true;
             }
 
@@ -564,17 +554,17 @@ namespace sw
                 outStats._bMore = SW_TRUE; // 상한을 채운 뒤에도 정리할 줄이 남아 있을 때만 켠다
                 return false;
             }
-            ServiceTransaction           transaction;
-            bool                         bReturned  = false;
-            bool                         bDiscarded = false;
-            vector<MailboxBalanceChange> listChange;
+            ServiceTransaction          transaction;
+            bool                        bReturned  = false;
+            bool                        bDiscarded = false;
+            vector<LedgerBalanceChange> listChange;
             if ( MailboxStoreLogicInternal::stageExpiry( connection, index, mailKey, now, transaction, bReturned, bDiscarded, listChange ) == false ||
                  ServiceCommitRunner::commitOnce( connection, transaction ) != ServiceStoreResult::Ok )
             {
                 ++outStats._failedCount;
                 return true;
             }
-            for ( MailboxBalanceChange& change : listChange )
+            for ( LedgerBalanceChange& change : listChange )
             {
                 outStats._listChange.push_back( std::move( change ) );
             }

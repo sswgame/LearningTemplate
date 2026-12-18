@@ -320,6 +320,13 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 이동으로 잔액이 바뀐 계정 하나와 그 자산의 이동 뒤 잔액입니다. 키트 서비스가 이 계정에 잔액 바뀜을 알린다. */
+    struct LedgerBalanceChange
+    {
+        uint64        _accountID{ 0 }; ///< `LedgerHolder::_accountID` 와 같은 계정 id(`AccountID`)
+        LedgerBalance _balance{};
+    };
+
     /** @brief 이동 결과입니다. 성공이면 관여한 계정과 맡김 보유자의 이동 뒤 잔액을 담습니다. */
     struct LedgerTransferResult
     {
@@ -337,6 +344,15 @@ namespace sw
         uint8                 _bReplayed{ SW_FALSE };
 
         bool isApplied() const { return _result == LedgerResult::Ok; }
+        /** @brief 계정 보유자의 이동 뒤 잔액을 @p outListChange 뒤에 붙입니다. 맡김 · 시스템 보유자는 알릴 계정이 없어 뺀다. */
+        void appendAccountChanges( vector<LedgerBalanceChange>& outListChange ) const
+        {
+            for ( const HolderBalance& holderBalance : _listHolderBalance )
+            {
+                if ( holderBalance._holder._kind == LedgerHolderKind::Account )
+                    outListChange.push_back( LedgerBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
+            }
+        }
     };
 } // namespace sw
 
