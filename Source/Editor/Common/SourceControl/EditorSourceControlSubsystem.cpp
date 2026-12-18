@@ -73,18 +73,12 @@ namespace sw::editor
 
     bool EditorSourceControlSubsystem::requestDiff( string_view repositoryPath )
     {
-        if ( _pProvider->canTrackChanges() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Diff, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canTrackChanges(), SourceControlOperation::Diff, repositoryPath );
     }
 
     bool EditorSourceControlSubsystem::requestHistory( string_view repositoryPath )
     {
-        if ( _pProvider->canTrackChanges() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::History, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canTrackChanges(), SourceControlOperation::History, repositoryPath );
     }
 
     bool EditorSourceControlSubsystem::requestRevert( const SourceControlChange& change )
@@ -148,6 +142,14 @@ namespace sw::editor
         _listPending.push_back( std::move( pending ) );
     }
 
+    bool EditorSourceControlSubsystem::enqueuePath( bool bSupported, SourceControlOperation operation, string_view repositoryPath )
+    {
+        if ( bSupported == false || repositoryPath.empty() )
+            return false;
+        enqueue( operation, repositoryPath );
+        return true;
+    }
+
     void EditorSourceControlSubsystem::requestRefresh()
     {
         if ( _pProvider->makeRefreshCommand()._executable.empty() == false )
@@ -156,20 +158,12 @@ namespace sw::editor
 
     bool EditorSourceControlSubsystem::requestLock( const AbsolutePath& absolutePath )
     {
-        const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
-        if ( _pProvider->canLock() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Lock, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canLock(), SourceControlOperation::Lock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     bool EditorSourceControlSubsystem::requestUnlock( const AbsolutePath& absolutePath )
     {
-        const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
-        if ( _pProvider->canLock() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Unlock, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canLock(), SourceControlOperation::Unlock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     void EditorSourceControlSubsystem::update()
