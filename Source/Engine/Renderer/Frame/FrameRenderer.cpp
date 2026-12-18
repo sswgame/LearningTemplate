@@ -498,7 +498,7 @@ namespace sw
             if ( pRenderDebug != nullptr )
             {
                 pRenderDebug->beginFrame( _state._graph.getExecutionOrder() );
-                if ( pRenderDebug->takeGraphCaptureRequest() )
+                if ( pRenderDebug->getGraphCaptureRequest().take() )
                     pRenderDebug->publishGraphs( { RenderGraphSnapshot::build( _state._graph, "view" ), RenderGraphSnapshot::build( _state._frameGraph, "frame" ) } );
             }
 #endif

@@ -220,7 +220,7 @@ namespace sw
             report( device, listByte );
             release( &device );
         }
-        if ( registry.takeMeshVertexCheckRequest() == false )
+        if ( registry.getMeshVertexCheckRequest().take() == false )
             return;
         collectMeshes( scene );
         recordCopies( cmd, device, scene );

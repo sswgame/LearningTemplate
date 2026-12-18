@@ -47,7 +47,7 @@ namespace sw
         using Internal = RenderBufferInspectorInternal;
         if ( pDevice == nullptr )
             return;
-        const bool bRequested = registry.takeBufferListRequest();
+        const bool bRequested = registry.getBufferListRequest().take();
         if ( bRequested )
             registry.setComputeBindingLogFrames( Internal::kLoggingFrames );
         // 장치 기록은 레지스트리의 도구 상태를 따른다 — 자동화 단계 사이에 되돌려진 창도 여기서 끈다.

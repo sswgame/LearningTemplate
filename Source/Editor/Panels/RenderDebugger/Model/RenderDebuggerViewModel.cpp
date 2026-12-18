@@ -197,7 +197,7 @@ namespace sw::editor
     {
         if ( _sources._pRegistry == nullptr )
             return;
-        _sources._pRegistry->requestGraphCapture();
+        _sources._pRegistry->getGraphCaptureRequest().request();
         _bGraphRequested = SW_TRUE;
     }
 
@@ -213,7 +213,7 @@ namespace sw::editor
     {
         if ( _sources._pRegistry == nullptr )
             return;
-        _sources._pRegistry->requestBufferList();
+        _sources._pRegistry->getBufferListRequest().request();
         _bBufferListRequested = SW_TRUE;
     }
 

@@ -109,7 +109,7 @@ namespace sw
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::invalidArguments();
-                pRegistry->requestRHIContractCheck();
+                pRegistry->getRHIContractCheckRequest().request();
                 return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
             }
 

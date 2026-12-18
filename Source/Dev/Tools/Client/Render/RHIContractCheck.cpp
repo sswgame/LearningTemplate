@@ -255,7 +255,7 @@ namespace sw
             SW_LOG_INFO_ID( "RHIContractCheck.Done", "RHI contract on %#: %# of %# expectations failed", device.getBackendName(), _failureCount, _expectCount );
             release( &device );
         }
-        if ( _step != Step::Idle || registry.takeRHIContractCheckRequest() == false )
+        if ( _step != Step::Idle || registry.getRHIContractCheckRequest().take() == false )
             return;
         _expectCount  = 0;
         _failureCount = 0;
