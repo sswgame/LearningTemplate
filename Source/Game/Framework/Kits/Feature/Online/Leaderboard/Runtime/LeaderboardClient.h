@@ -26,20 +26,14 @@ namespace sw
         LeaderboardClient();
 
         /** @brief 업적 달성 알림 버퍼를 꺼낼 권한을 @p outLease 에 받습니다. 클라이언트마다 한 곳만 받을 수 있어 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
-        [[nodiscard]] bool claimAchievementUnlocks( ConsumerLease& outLease ) { return _unlockConsumerLock.claim( outLease ); }
+        [[nodiscard]] bool claimAchievementUnlocks( ConsumerLease& outLease ) { return _unlockBuffer.claim( outLease ); }
         /** @brief 쌓인 업적 달성 알림을 꺼냅니다. @p lease 는 `claimAchievementUnlocks` 로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        void pollAchievementUnlocks( const ConsumerLease& lease, vector<AchievementState>& outListAchievement )
-        {
-            SW_ASSERT( _unlockConsumerLock.isHeldBy( lease ) );
-            if ( _unlockConsumerLock.isHeldBy( lease ) )
-                _unlockBuffer.moveAllTo( outListAchievement );
-        }
+        void pollAchievementUnlocks( const ConsumerLease& lease, vector<AchievementState>& outListAchievement ) { _unlockBuffer.moveAllTo( lease, outListAchievement ); }
 
         // OnlineProtocolClient 의 훅
-        void onPush( LeaderboardMethod::Achievement, const AchievementState& body );
+        void onPush( LeaderboardMethod::Achievement, const AchievementState& body ) { _unlockBuffer.push( body ); }
 
     private:
-        ConsumerLock                         _unlockConsumerLock;
         NotificationBuffer<AchievementState> _unlockBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

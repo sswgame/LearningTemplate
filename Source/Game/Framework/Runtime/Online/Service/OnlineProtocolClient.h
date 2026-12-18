@@ -94,6 +94,8 @@ namespace sw
     protected:
         /** @brief 보내지 않고 바로 끝내는 응답(파생이 쌓는 답)의 번호입니다. `call` 이 돌려주는 번호와 같은 순서에서 나와 겹치지 않습니다. */
         uint64 allocateRequestID() { return _requestIDAllocator.allocate(); }
+        /** @brief `initialize` 로 받은 서비스 클라이언트입니다. 전에는 nullptr 입니다. */
+        OnlineServiceClient* getServiceClient() const { return _pClient; }
 
         /** @brief 성공 응답(`OnlineResult::isOk`)마다 콜백 전에 불립니다. 캐시를 고치는 메서드만 파생이 오버로드합니다. */
         template <typename TMethod>

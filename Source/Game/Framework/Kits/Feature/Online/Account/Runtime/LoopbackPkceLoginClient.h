@@ -102,7 +102,6 @@ namespace sw
         NotificationBuffer<PlatformLoginClientResult>   _resultBuffer;
         INetSecurityProvider*                           _pProvider;
         IExternalBrowser*                               _pBrowser;
-        MonotonicMilliseconds                           _now;
         IDAllocator<uint64>                             _requestIDAllocator;
     };
 } // namespace sw

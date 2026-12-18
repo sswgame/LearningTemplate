@@ -47,7 +47,6 @@ namespace sw
         , _resultBuffer{}
         , _pProvider{ nullptr }
         , _pBrowser{ nullptr }
-        , _now{ 0 }
         , _requestIDAllocator{}
     {
     }
@@ -131,7 +130,6 @@ namespace sw
 
     void LoopbackPkceLoginClient::update( MonotonicMilliseconds now )
     {
-        _now = now;
         _redirectServer.update();
         _httpClient.update();
         vector<HTTPClientResponse> listResponse;

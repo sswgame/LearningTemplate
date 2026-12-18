@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -142,16 +143,11 @@ namespace sw
     TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<TradeLeg>& outListLeg )
     {
         outListLeg.clear();
-        if ( pAssetIDFromItem == nullptr )
+        const bool bDuplicateSlot = VectorUtil::findDuplicate( listSlot ) != nullptr;
+        if ( pAssetIDFromItem == nullptr || bDuplicateSlot )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-        for ( size_t slotIndex = 0; slotIndex < listSlot.size(); ++slotIndex )
+        for ( const int32 slot : listSlot )
         {
-            const int32 slot = listSlot[slotIndex];
-            for ( size_t previousIndex = 0; previousIndex < slotIndex; ++previousIndex )
-            {
-                if ( listSlot[previousIndex] == slot )
-                    return TradeServiceResult::fail( OnlineError::kInvalidRequest ); // 같은 슬롯을 두 번 지정했다
-            }
             if ( slot < 0 || slot >= inventory.getSlotCount() )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             const InventorySlot& stack = inventory.getSlot( slot );
@@ -165,12 +161,7 @@ namespace sw
             const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
-            TradeLeg* pLeg = nullptr;
-            for ( TradeLeg& leg : outListLeg )
-            {
-                if ( leg._assetID == *assetID )
-                    pLeg = &leg;
-            }
+            TradeLeg* pLeg = VectorUtil::findBy<&TradeLeg::_assetID>( outListLeg, *assetID );
             if ( pLeg == nullptr )
             {
                 pLeg           = &outListLeg.emplace_back();

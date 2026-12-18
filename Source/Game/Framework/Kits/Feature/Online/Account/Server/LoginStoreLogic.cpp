@@ -649,7 +649,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
-        if ( AccountUtil::isValidLowerToken( provider, LoginConstant::kMaxProviderNameSize ) == false || subject.empty() )
+        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
             return LoginServiceResult::fail( OnlineError::kInvalidRequest );
         string digestHex;
         if ( Internal::computeSubjectDigestHex( _crypto, provider, subject, digestHex ) == false )
@@ -943,7 +943,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outbLinked     = false;
-        if ( AccountUtil::isValidLowerToken( provider, LoginConstant::kMaxProviderNameSize ) == false || subject.empty() )
+        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
             return ServiceStoreResult::Ok; // 이런 제공자 · 주체로는 연동할 수 없다
         string digestHex;
         if ( Internal::computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
@@ -965,7 +965,7 @@ namespace sw
                                                       AccountIdentity& outIdentity )
     {
         using Internal = LoginStoreLogicInternal;
-        if ( AccountUtil::isValidLowerToken( provider, LoginConstant::kMaxProviderNameSize ) == false || subject.empty() )
+        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
             return LoginServiceResult::fail( OnlineError::kInvalidRequest );
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );

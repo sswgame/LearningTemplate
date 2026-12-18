@@ -4,6 +4,7 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
@@ -22,13 +23,6 @@ namespace sw
                        operation == AccountMethodName::PlatformLogin || operation == AccountMethodName::Resume;
             }
 
-            /** @brief 서술자 번호(와이어 메서드 번호)를 요청 종류로 바꿉니다. 번호는 표의 열거자 순서다(`OnlineMethodTable::toMethod` 의 역). */
-            static AccountMethodName toOperation( uint16 method )
-            {
-                SW_ASSERT( AccountMethod::kFirstMethod <= method && method < AccountMethod::kFirstMethod + AccountMethod::kCount );
-                return static_cast<AccountMethodName>( method - AccountMethod::kFirstMethod );
-            }
-
             /** @brief 계정 클라이언트는 로그인에 빌드 글 · 플랫폼을 싣는다. */
             static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionInfo& info )
             {
@@ -45,13 +39,19 @@ namespace sw
 
 namespace sw
 {
+    string AccountClientReply::describeFailure() const
+    {
+        StringBuilder<constant::buffer::kMax256> builder;
+        builder.appendFormat( "error %#, result %#", static_cast<int32>( _errorCode ), static_cast<int32>( _result._result ) );
+        return string( builder.view() );
+    }
+
     AccountClient::AccountClient()
         : _replyBuffer{}
         , _eventBuffer{}
         , _clientInfo{}
         , _identity{}
         , _token{}
-        , _pServiceClient{ nullptr }
         , _bLoggedIn{ SW_FALSE }
         , _bResuming{ SW_FALSE }
         , _bAutomaticResume{ SW_FALSE }
@@ -61,8 +61,7 @@ namespace sw
     void AccountClient::initialize( OnlineServiceClient* pClient, const AccountClientInfo& clientInfo )
     {
         OnlineProtocolClient::initialize( pClient );
-        _pServiceClient = pClient;
-        _clientInfo     = clientInfo;
+        _clientInfo = clientInfo;
     }
 
     uint64 AccountClient::registerAccount( string_view loginName, const SecretText& password )
@@ -196,21 +195,28 @@ namespace sw
 
     uint64 AccountClient::sendResume( bool bAutomatic )
     {
-        if ( _pServiceClient != nullptr )
-            _pServiceClient->holdSessionRequests(); // 모든 키트의 세션 요청(이 키트 포함)은 재접속 응답 뒤에 간다. 재접속 자신은 익명이라 바로 간다
+        OnlineServiceClient* pServiceClient = getServiceClient();
+        if ( pServiceClient != nullptr )
+            pServiceClient->holdSessionRequests(); // 모든 키트의 세션 요청(이 키트 포함)은 재접속 응답 뒤에 간다. 재접속 자신은 익명이라 바로 간다
         _bResuming        = SW_TRUE;
         _bAutomaticResume = bAutomatic ? SW_TRUE : SW_FALSE;
         return call<AccountMethod::Resume>( AccountResumeRequest{ _token, _clientInfo }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::Resume>, &AccountClient::onGrantReply, this ) );
     }
 
-    AccountClientReply AccountClient::makeReply( uint64 requestID, uint16 method, uint16 errorCode, const vector<uint8>& errorDetail )
+    template <typename TReply>
+    AccountClientReply AccountClient::makeReply( const OnlineResult<TReply>& result )
     {
-        AccountClientReply reply;
-        reply._requestID = requestID;
-        reply._operation = AccountClientInternal::toOperation( method );
+        const uint16         errorCode   = result._errorCode;
+        const vector<uint8>& errorDetail = result._errorDetail;
+        AccountClientReply   reply;
+        reply._requestID = result._requestID;
+        reply._operation = AccountMethod::toMethodName( result._method );
         reply._errorCode = errorCode;
         if ( errorCode == OnlineError::kOk )
+        {
+            reply._result = result._reply._result;
             return reply;
+        }
         reply._result = LoginServiceResult::fail( errorCode );
         BitReader detail( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
         if ( errorCode == OnlineError::kUpdateRequired )
@@ -228,12 +234,9 @@ namespace sw
 
     void AccountClient::onGrantReply( const OnlineResult<AccountGrantReply>& result )
     {
-        AccountClientReply reply = makeReply( result._requestID, result._method, result._errorCode, result._errorDetail );
+        AccountClientReply reply = makeReply( result );
         if ( result._errorCode == OnlineError::kOk )
-        {
-            reply._result = result._reply._result;
-            reply._grant  = result._reply._grant;
-        }
+            reply._grant = result._reply._grant;
         const bool bOk = reply._result == LoginResult::Ok;
         if ( bOk && AccountClientInternal::isGrantOperation( reply._operation ) )
         {
@@ -260,37 +263,28 @@ namespace sw
         finishResume( reply );
     }
 
+    template <auto ReplyMember, auto ClientMember, typename TReply>
+    void AccountClient::pushFieldReply( const OnlineResult<TReply>& result )
+    {
+        AccountClientReply reply = makeReply( result );
+        if ( result._errorCode == OnlineError::kOk )
+            reply.*ClientMember = result._reply.*ReplyMember;
+        _replyBuffer.push( std::move( reply ) );
+    }
+
     void AccountClient::onTicketReply( const OnlineResult<AccountTicketReply>& result )
     {
-        AccountClientReply reply = makeReply( result._requestID, result._method, result._errorCode, result._errorDetail );
-        if ( result._errorCode == OnlineError::kOk )
-        {
-            reply._result = result._reply._result;
-            reply._ticket = result._reply._ticket;
-        }
-        _replyBuffer.push( std::move( reply ) );
+        pushFieldReply<&AccountTicketReply::_ticket, &AccountClientReply::_ticket>( result );
     }
 
     void AccountClient::onNonceReply( const OnlineResult<AccountNonceReply>& result )
     {
-        AccountClientReply reply = makeReply( result._requestID, result._method, result._errorCode, result._errorDetail );
-        if ( result._errorCode == OnlineError::kOk )
-        {
-            reply._result     = result._reply._result;
-            reply._loginNonce = result._reply._nonce;
-        }
-        _replyBuffer.push( std::move( reply ) );
+        pushFieldReply<&AccountNonceReply::_nonce, &AccountClientReply::_loginNonce>( result );
     }
 
     void AccountClient::onLinkReply( const OnlineResult<AccountLinkReply>& result )
     {
-        AccountClientReply reply = makeReply( result._requestID, result._method, result._errorCode, result._errorDetail );
-        if ( result._errorCode == OnlineError::kOk )
-        {
-            reply._result      = result._reply._result;
-            reply._linkSummary = result._reply._summary;
-        }
-        _replyBuffer.push( std::move( reply ) );
+        pushFieldReply<&AccountLinkReply::_summary, &AccountClientReply::_linkSummary>( result );
     }
 
     void AccountClient::finishResume( const AccountClientReply& reply )
@@ -298,9 +292,10 @@ namespace sw
         const bool bTokenDead = reply._result == LoginResult::InvalidToken || reply._result == LoginResult::Expired || reply._result == LoginResult::Revoked;
         if ( bTokenDead )
             _token = LoginSessionToken{};
-        _bResuming        = SW_FALSE;
-        _bAutomaticResume = SW_FALSE;
-        if ( _pServiceClient == nullptr || _pServiceClient->isHoldingSessionRequests() == false )
+        _bResuming                          = SW_FALSE;
+        _bAutomaticResume                   = SW_FALSE;
+        OnlineServiceClient* pServiceClient = getServiceClient();
+        if ( pServiceClient == nullptr || pServiceClient->isHoldingSessionRequests() == false )
             return;
         // 모은 세션 요청은 재접속의 결과로 끝난다 — 저장소 장애(공통 범주)를 "로그인 안 됨" 으로 바꾸면 산 세션을 죽었다고 알린다
         uint16 failureCode = OnlineError::kOk;
@@ -308,7 +303,7 @@ namespace sw
             failureCode = reply._result._errorCode;
         else if ( reply._result != LoginResult::Ok )
             failureCode = OnlineError::kUnauthenticated;
-        _pServiceClient->releaseSessionRequests( failureCode );
+        pServiceClient->releaseSessionRequests( failureCode );
     }
 
     SW_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );

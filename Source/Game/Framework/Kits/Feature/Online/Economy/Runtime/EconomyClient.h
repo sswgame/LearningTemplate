@@ -55,6 +55,10 @@ namespace sw
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
 
     private:
+        /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */
+        void applyChangedBalances( const vector<LedgerBalance>& listBalance );
+
+    private:
         vector<LedgerBalance> _listBalance;
         uint32                _revision;
     };

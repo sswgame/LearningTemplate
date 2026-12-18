@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountGMLogin.h"
 
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -67,16 +66,15 @@ namespace sw
             if ( bLoginReply == false )
                 continue;
             _password.secureZero(); // 응답이 왔으면 비밀번호는 더 쓰지 않는다
-            if ( reply._errorCode == 0 && reply._result == LoginResult::Ok )
+            if ( reply.isOk() )
             {
                 _state = AccountGMLoginState::LoggedIn;
                 _failureText.clear();
                 continue;
             }
-            _state = AccountGMLoginState::Failed;
-            StringBuilder<constant::buffer::kMax256> failureTextBuilder;
-            failureTextBuilder.appendFormat( "login refused: error %#, result %#", static_cast<int32>( reply._errorCode ), static_cast<int32>( reply._result._result ) );
-            _failureText = string( failureTextBuilder.view() );
+            _state       = AccountGMLoginState::Failed;
+            _failureText = "login refused: ";
+            _failureText += reply.describeFailure();
         }
     }
 } // namespace sw

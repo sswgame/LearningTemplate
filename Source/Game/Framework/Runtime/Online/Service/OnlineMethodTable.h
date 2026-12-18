@@ -150,6 +150,13 @@ namespace sw
             const int32 index = static_cast<int32>( method ) - static_cast<int32>( kFirstMethod );
             return 0 <= index && index < kCount ? index : constant::invalid_index::kInt32;
         }
+        /** @brief `toMethod` 의 역입니다. 이 표의 메서드 번호만 받습니다(아니면 어서션). */
+        static TMethodName toMethodName( uint16 method )
+        {
+            const int32 index = toIndex( method );
+            SW_ASSERT( index >= 0 && "not a method of this table" );
+            return static_cast<TMethodName>( index );
+        }
 
         static_assert( OnlineMethodRange::isInRange( static_cast<uint16>( kFirstMethod + kCount - 1 ), RangeBase ) &&
                            OnlineMethodRange::isMethod( static_cast<uint16>( kFirstMethod + kCount - 1 ) ),

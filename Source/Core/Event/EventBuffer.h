@@ -62,10 +62,14 @@ namespace sw
          */
         [[nodiscard]] bool claim( ConsumerLease& outLease ) { return _consumerLock.claim( outLease ); }
 
-        /** @brief 표를 쥔 쪽이 꺼냅니다. @p lease 가 이 큐의 표가 아니면 어서션입니다. 나머지는 표 없는 `moveAllTo` 와 같습니다. */
-        size_t moveAllTo( [[maybe_unused]] const ConsumerLease& lease, vector<T>& outList )
+        /** @brief 표를 쥔 쪽이 꺼냅니다. @p lease 가 이 큐의 표가 아니면 어서션이고 꺼내지 않습니다(0). 나머지는 표 없는 `moveAllTo` 와 같습니다. */
+        size_t moveAllTo( const ConsumerLease& lease, vector<T>& outList )
         {
-            SW_ASSERT( _consumerLock.isHeldBy( lease ) && "Claim the drain queue before draining it" );
+            if ( _consumerLock.isHeldBy( lease ) == false )
+            {
+                SW_ASSERT( false && "Claim the drain queue before draining it" );
+                return 0; // 릴리스에서도 다른 쪽의 알림을 가져가지 않는다
+            }
             return moveTo( outList );
         }
 

@@ -34,14 +34,9 @@ namespace sw
         int32                   countUnread() const;
         uint32                  getRevision() const { return _revision; }
         /** @brief 새 우편 알림 버퍼를 꺼낼 권한을 @p outLease 에 받습니다. 클라이언트마다 한 곳만 받을 수 있어 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
-        [[nodiscard]] bool claimNewMail( ConsumerLease& outLease ) { return _newMailConsumerLock.claim( outLease ); }
+        [[nodiscard]] bool claimNewMail( ConsumerLease& outLease ) { return _newMailBuffer.claim( outLease ); }
         /** @brief 받은 새 우편 알림을 @p outListNewMail 끝에 넘깁니다. @p lease 는 `claimNewMail` 로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        void pollNewMail( const ConsumerLease& lease, vector<MailboxNewMail>& outListNewMail )
-        {
-            SW_ASSERT( _newMailConsumerLock.isHeldBy( lease ) );
-            if ( _newMailConsumerLock.isHeldBy( lease ) )
-                _newMailBuffer.moveAllTo( outListNewMail );
-        }
+        void pollNewMail( const ConsumerLease& lease, vector<MailboxNewMail>& outListNewMail ) { _newMailBuffer.moveAllTo( lease, outListNewMail ); }
 
         // OnlineProtocolClient 의 훅 - 캐시를 고치는 메서드만 오버로드한다(모두 받기는 다음 목록으로 맞춘다)
         using OnlineProtocolClient::onCallSucceeded;
@@ -49,7 +44,7 @@ namespace sw
         void onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& reply );
         void onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& reply );
         void onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply );
-        void onPush( MailboxMethod::NewMail, const MailboxNewMail& body );
+        void onPush( MailboxMethod::NewMail, const MailboxNewMail& body ) { _newMailBuffer.push( body ); }
 
     private:
         /** @brief 캐시에서 그 키의 우편 번호입니다. 없으면 음수입니다. */
@@ -57,7 +52,6 @@ namespace sw
 
     private:
         vector<MailView>                   _listMail;
-        ConsumerLock                       _newMailConsumerLock;
         NotificationBuffer<MailboxNewMail> _newMailBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
         uint32                             _revision;
     };

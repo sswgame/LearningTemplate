@@ -20,9 +20,8 @@ namespace sw
 
     void MatchmakingClient::onPush( MatchmakingMethod::Party, const PartySnapshot& body )
     {
-        _party              = body;
-        PartySnapshot party = body;
-        _partyBuffer.push( std::move( party ) );
+        _party = body;
+        _partyBuffer.push( body );
     }
 
     void MatchmakingClient::onPush( MatchmakingMethod::PartyInvited, const PartyInvite& body )
@@ -32,14 +31,12 @@ namespace sw
 
     void MatchmakingClient::onPush( MatchmakingMethod::Lobby, const LobbySnapshot& body )
     {
-        LobbySnapshot lobby = body;
-        _lobbyBuffer.push( std::move( lobby ) );
+        _lobbyBuffer.push( body );
     }
 
     void MatchmakingClient::onPush( MatchmakingMethod::Match, const MatchAssignment& body )
     {
-        MatchAssignment assignment = body;
-        _matchBuffer.push( std::move( assignment ) );
+        _matchBuffer.push( body );
     }
 } // namespace sw
 

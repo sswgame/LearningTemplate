@@ -306,7 +306,7 @@ namespace sw
 
     bool PlatformLoginProviderConfig::isValidSettings( const PlatformLoginProviderConfig& settings )
     {
-        if ( AccountUtil::isValidLowerToken( settings._name, LoginConstant::kMaxProviderNameSize ) == false || settings._subjectPath.empty() )
+        if ( StringUtil::isTokenText( settings._name, LoginConstant::kMaxProviderNameSize, "_" ) == false || settings._subjectPath.empty() )
             return false;
         if ( settings._kind == PlatformLoginProviderKind::Oidc )
             return settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;

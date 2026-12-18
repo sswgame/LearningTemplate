@@ -296,7 +296,7 @@ namespace sw
         static constexpr int32           kMaxReportListCount = 10; ///< 신고 하나가 문맥 줄 20 개를 담아 커서 한 번에 열 개까지만 싣는다
         static constexpr int32           kMaxEventJSONSize   = 8192;
         static constexpr int32           kMaxLiveEventCount  = 64;
-        static constexpr int32           kMaxTextSize        = 256; ///< 문구 상한이다(표시 이름 조회). 감사 줄과 제재 사유의 상한과 같다(아래 static_assert)
+        static constexpr int32           kMaxTextSize        = ServiceAuditEntry::kMaxTextSize; ///< 문구 상한이다(표시 이름 조회). 감사 줄의 상한이고 제재 사유의 상한과 같다(아래 static_assert)
         static constexpr int32           kMaxMessageKeySize  = 64;
         static constexpr int32           kMaxEventIDSize     = 48;
 
@@ -304,6 +304,5 @@ namespace sw
         static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind );
     };
 
-    static_assert( AdminProtocol::kMaxTextSize == ServiceAuditEntry::kMaxTextSize && AdminProtocol::kMaxTextSize == ServiceSanctionState::kMaxReasonCodeSize,
-                   "the admin text limit, the audit entry text limit and the sanction reason limit are one wire value" );
+    static_assert( AdminProtocol::kMaxTextSize == ServiceSanctionState::kMaxReasonCodeSize, "the admin text limit and the sanction reason limit are one wire value" );
 } // namespace sw

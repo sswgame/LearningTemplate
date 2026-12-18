@@ -12,16 +12,9 @@ namespace sw
 {
     MailboxClient::MailboxClient()
         : _listMail{}
-        , _newMailConsumerLock{}
         , _newMailBuffer{}
         , _revision{ 0 }
     {
-    }
-
-    void MailboxClient::onPush( MailboxMethod::NewMail, const MailboxNewMail& body )
-    {
-        MailboxNewMail newMail = body;
-        _newMailBuffer.push( std::move( newMail ) );
     }
 
     int32 MailboxClient::countUnread() const

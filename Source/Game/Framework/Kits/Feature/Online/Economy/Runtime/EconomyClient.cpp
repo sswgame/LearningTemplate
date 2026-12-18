@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
@@ -30,12 +31,7 @@ namespace sw
         {
             for ( const LedgerBalance& balance : listBalance )
             {
-                LedgerBalance* pCached = nullptr;
-                for ( LedgerBalance& cached : _listBalance )
-                {
-                    if ( cached._assetID == balance._assetID )
-                        pCached = &cached;
-                }
+                LedgerBalance* pCached = VectorUtil::findBy<&LedgerBalance::_assetID>( _listBalance, balance._assetID );
                 if ( pCached != nullptr )
                     pCached->_amount = balance._amount;
                 else
@@ -52,39 +48,35 @@ namespace sw
 
     int64 EconomyClient::getBalance( string_view assetID ) const
     {
-        for ( const LedgerBalance& balance : _listBalance )
-        {
-            if ( balance._assetID.getText() == assetID )
-                return balance._amount;
-        }
-        return 0;
+        const LedgerBalance* pBalance = VectorUtil::findIf( _listBalance, [assetID]( const LedgerBalance& balance )
+        { return balance._assetID.getText() == assetID; } );
+        return pBalance != nullptr ? pBalance->_amount : 0;
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody& request, const EconomyWalletReply& reply )
+    void EconomyClient::applyChangedBalances( const vector<LedgerBalance>& listBalance )
     {
-        (void)request;
+        if ( listBalance.empty() == false )
+            applyBalances( listBalance, EconomyBalanceUpdate::Changed );
+    }
+
+    void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody&, const EconomyWalletReply& reply )
+    {
         applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply )
+    void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )
     {
-        (void)request;
-        if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
+        applyChangedBalances( reply._listBalance );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply )
+    void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest&, const EconomyRedeemReply& reply )
     {
-        (void)request;
-        if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
+        applyChangedBalances( reply._listBalance );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply )
+    void EconomyClient::onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest&, const EconomyWithdrawReply& reply )
     {
-        (void)request;
-        if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
+        applyChangedBalances( reply._listBalance );
     }
 } // namespace sw
 
