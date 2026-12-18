@@ -13,7 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 namespace sw
 {
@@ -29,12 +29,10 @@ namespace sw::editor
     /** @brief 역할 하나의 미리보기 오브젝트입니다(역할 인덱스와 같은 순서). */
     struct PairedAnimationRoleSlot
     {
-        string           _prefabPath{};     ///< 미리보기에 놓을 프리팹(에셋 id). 비면 놓지 않는다
-        string           _spawnedPath{};    ///< 지금 놓은 오브젝트의 프리팹. 다르면 다시 놓는다
-        GameObjectHandle _object{};         ///< 놓은 오브젝트
-        float3           _placedPosition{}; ///< 지난 그리기에 창이 놓은 자리 — 다르면 기즈모가 옮긴 것이다
-        float32          _placedYaw{ 0.0f };
-        Duration         _clipLength{}; ///< 역할 클립 길이(못 읽었으면 0)
+        EditorPreviewPrefabSlot _body{};           ///< 미리보기에 놓을 프리팹(입력란 경로가 바뀌면 확정하고 다시 놓는다. 비면 놓지 않는다)
+        float3                  _placedPosition{}; ///< 지난 그리기에 창이 놓은 자리 — 다르면 기즈모가 옮긴 것이다
+        float32                 _placedYaw{ 0.0f };
+        Duration                _clipLength{}; ///< 역할 클립 길이(못 읽었으면 0)
     };
 
     /**

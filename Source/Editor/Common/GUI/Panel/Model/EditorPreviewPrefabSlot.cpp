@@ -1,0 +1,44 @@
+#include "pch.h"
+
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
+
+namespace sw::editor
+{
+    EditorPreviewPrefabSlot::EditorPreviewPrefabSlot()
+        : _inputPath{}
+        , _activePath{}
+        , _object{}
+        , _bRespawnPending{ SW_FALSE }
+    {
+    }
+
+    void EditorPreviewPrefabSlot::commitInputPath()
+    {
+        _activePath      = _inputPath;
+        _bRespawnPending = SW_TRUE;
+    }
+
+    void EditorPreviewPrefabSlot::resetForNewScene()
+    {
+        _object          = GameObjectHandle{};
+        _bRespawnPending = _activePath.empty() ? SW_FALSE : SW_TRUE;
+    }
+
+    expected<GameObject*> EditorPreviewPrefabSlot::respawn( GameObjectManager& manager )
+    {
+        _bRespawnPending = SW_FALSE;
+        manager.destroyGameObject( _object );
+        _object = GameObjectHandle{};
+        if ( _activePath.empty() )
+            return static_cast<GameObject*>( nullptr );
+        GameObject* pSpawned = PrefabCache::spawnInScene( manager, _activePath, SpawnLifetime::Persistent );
+        if ( pSpawned == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "The prefab could not be spawned - see the log", _activePath } );
+        _object = pSpawned->getHandle();
+        return pSpawned;
+    }
+} // namespace sw::editor

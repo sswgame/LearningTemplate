@@ -10,7 +10,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
@@ -66,16 +65,13 @@ namespace sw::editor
         , _listEmitterRow{}
         , _previewEffectPath{}
         , _loadedDiskPath{}
-        , _targetPrefabPath{}
-        , _activeTargetPath{}
+        , _target{}
         , _loadedContentHash{ 0 }
         , _seenContentSerial{ 0 }
         , _subject{}
-        , _target{}
         , _orbitAngle{ 0.0f }
         , _soloEmitter{ kNoSolo }
         , _bTargetAttached{ SW_FALSE }
-        , _bTargetPending{ SW_FALSE }
         , _bPreviewStale{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -207,14 +203,13 @@ namespace sw::editor
 
     void VFXPreviewViewModel::commitTargetPrefabPath()
     {
-        _activeTargetPath = _targetPrefabPath;
-        _bTargetPending   = SW_TRUE; // 다음 `syncPlayback` 이 몸을 다시 놓는다(같은 경로를 다시 눌러도 새로 놓는다, 빈 경로면 치운다)
-        _orbitAngle       = 0.0f;
+        _target.commitInputPath(); // 다음 `syncPlayback` 이 몸을 다시 놓는다(빈 경로면 치운다)
+        _orbitAngle = 0.0f;
     }
 
     bool VFXPreviewViewModel::hasTarget( Scene* pScene ) const
     {
-        return findObjectInScene( pScene, _target ) != nullptr;
+        return findObjectInScene( pScene, _target.getObject() ) != nullptr;
     }
 
     void VFXPreviewViewModel::syncPlayback( Scene* pScene, float32 frameDeltaSeconds )
@@ -234,7 +229,7 @@ namespace sw::editor
         const SceneSubsystem*     pSceneManager = editor::findSubsystem<SceneSubsystem>();
         const ScenePreviewPolicy* pPolicy       = pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
         _orbitAngle += frameDeltaSeconds * ( pPolicy != nullptr ? pPolicy->_timeScale : 1.0f ) * kTargetOrbitSpeed;
-        GameObject*     pTarget = findObjectInScene( pScene, _target );
+        GameObject*     pTarget = findObjectInScene( pScene, _target.getObject() );
         SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot != nullptr )
             pRoot->setLocalPosition( computeOrbitPosition( _orbitAngle ) );
@@ -246,7 +241,7 @@ namespace sw::editor
         GameObject*        pEffect  = subject.getOwner();
         if ( pManager == nullptr || pEffect == nullptr )
             return;
-        if ( _bTargetPending == SW_TRUE )
+        if ( _target.isRespawnPending() )
         {
             // 효과를 먼저 떼어 원점에 둔다 — 몸을 지우면 붙은 효과도 함께 사라진다.
             pEffect->detachFromParent( AttachRule::KeepRelative );
@@ -254,8 +249,7 @@ namespace sw::editor
             if ( pEffectRoot != nullptr )
                 pEffectRoot->setLocalPosition( float3{} );
             _bTargetAttached                    = SW_FALSE;
-            _bTargetPending                     = SW_FALSE; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
-            const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _target, _activeTargetPath );
+            const expected<GameObject*> spawned = _target.respawn( *pManager );
             if ( spawned.has_value() == false )
             {
                 _status = toString( spawned.error() );
@@ -268,7 +262,7 @@ namespace sw::editor
             }
             _status = "Target spawned";
         }
-        GameObject* pTarget = pManager->resolveGameObject( _target );
+        GameObject* pTarget = pManager->resolveGameObject( _target.getObject() );
         if ( pTarget == nullptr || _bTargetAttached == SW_TRUE )
             return;
         // 몸을 따라 움직이는 효과(트레일 · 리본)가 보이게 몸의 자식으로 가슴께에 붙인다.
@@ -281,7 +275,7 @@ namespace sw::editor
         if ( pEffectRoot != nullptr )
             pEffectRoot->setLocalPosition( float3{ 0.0f, kTargetAttachHeight, 0.0f } );
         _bTargetAttached = SW_TRUE;
-        SW_LOG_INFO_ID( "VFXPreview.TargetAttached", "VFX Preview attached the effect to target '%#'", _activeTargetPath );
+        SW_LOG_INFO_ID( "VFXPreview.TargetAttached", "VFX Preview attached the effect to target '%#'", _target.getActivePath() );
     }
 
     ToolAssetLoadResult VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const
@@ -366,9 +360,8 @@ namespace sw::editor
         if ( pSubject != nullptr )
             (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
         _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
-        _previewEffectPath.clear();                                        // 새 씬의 효과에는 아직 효과 파일이 없다
-        _bTargetPending  = _activeTargetPath.empty() ? SW_FALSE : SW_TRUE; // 새 씬에는 타깃 몸이 없다 — 확정한 타깃이 있으면 다음 `syncPlayback` 이 다시 놓는다
-        _target          = GameObjectHandle{};
+        _previewEffectPath.clear(); // 새 씬의 효과에는 아직 효과 파일이 없다
+        _target.resetForNewScene(); // 새 씬에는 타깃 몸이 없다 — 확정한 타깃이 있으면 다음 `syncPlayback` 이 다시 놓는다
         _bTargetAttached = SW_FALSE;
     }
 

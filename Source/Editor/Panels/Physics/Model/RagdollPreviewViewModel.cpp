@@ -11,7 +11,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
@@ -78,11 +77,8 @@ namespace sw::editor
         : _pDocument{ make_unique<ReflectedXMLDocument>() }
         , _loadedDiskPath{}
         , _listBodyRow{}
-        , _bodyPrefabPath{}
-        , _activePrefabPath{}
-        , _spawnedPrefabPath{}
-        , _spawnedAssetPath{}
         , _body{}
+        , _spawnedAssetPath{}
         , _impulse{ kDefaultImpulse }
         , _selectedBody{}
         , _bDrawSkeleton{ true }
@@ -290,19 +286,17 @@ namespace sw::editor
             pBody->setLayer( hashed_string( "Static" ) );
             pBody->setMaterial( hashed_string( "Stone" ) );
         }
-        _spawnedPrefabPath.clear(); // 새 씬에는 몸이 없다
-        _body = GameObjectHandle{};
+        _body.resetForNewScene(); // 새 씬에는 몸이 없다
     }
 
     void RagdollPreviewViewModel::commitBodyPrefabPath()
     {
-        _activePrefabPath = _bodyPrefabPath;
-        _spawnedPrefabPath.clear(); // 다음 그리기가 몸을 다시 놓는다
+        _body.commitInputPath(); // 다음 그리기가 몸을 다시 놓는다
     }
 
     RagdollComponent* RagdollPreviewViewModel::findRagdoll( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body );
+        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
     }
 
@@ -314,17 +308,16 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::syncBody( Scene* pScene, string_view assetPath )
     {
-        if ( pScene == nullptr || _activePrefabPath.empty() )
+        if ( pScene == nullptr || _body.getActivePath().empty() )
             return;
         GameObjectManager* pManager = pScene->getObjectManager();
         if ( pManager == nullptr )
             return;
-        if ( _spawnedPrefabPath == _activePrefabPath && string_view{ _spawnedAssetPath } == assetPath )
+        if ( _body.isRespawnPending() == false && string_view{ _spawnedAssetPath } == assetPath )
             return;
 
-        _spawnedPrefabPath                  = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
         _spawnedAssetPath                   = assetPath;
-        const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _body, _activePrefabPath );
+        const expected<GameObject*> spawned = _body.respawn( *pManager );
         if ( spawned.has_value() == false )
         {
             _status = toString( spawned.error() );
@@ -335,7 +328,7 @@ namespace sw::editor
         if ( pBodyMesh == nullptr )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Prefab '%#' has no skeletal mesh on its root - the ragdoll cannot stand", _activePrefabPath );
+            statusBuilder.appendFormat( "Prefab '%#' has no skeletal mesh on its root - the ragdoll cannot stand", _body.getActivePath() );
             _status = string( statusBuilder.view() );
             return;
         }
@@ -351,7 +344,7 @@ namespace sw::editor
         }
         pRagdoll->setPhysicsAssetPath( assetPath ); // 미리보는 것은 열린 에셋이다(프리팹이 건 경로가 아니라)
         _status = "Body placed - bodies stand once the scene ticks (a mismatch between the asset's bones and the skeleton is logged)";
-        SW_LOG_INFO_ID( "RagdollPreviewPanel.RagdollPreviewHangs", "Ragdoll Preview hangs '%#' on '%#'", assetPath, _activePrefabPath );
+        SW_LOG_INFO_ID( "RagdollPreviewPanel.RagdollPreviewHangs", "Ragdoll Preview hangs '%#' on '%#'", assetPath, _body.getActivePath() );
     }
 
     void RagdollPreviewViewModel::gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const

@@ -12,7 +12,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
@@ -36,8 +35,7 @@ namespace sw::editor
     {
         for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
-            slot._object = GameObjectHandle{};
-            slot._spawnedPath.clear();
+            slot._body.resetForNewScene();
         }
     }
 
@@ -47,7 +45,7 @@ namespace sw::editor
         for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
             if ( pManager != nullptr )
-                pManager->destroyGameObject( slot._object );
+                pManager->destroyGameObject( slot._body.getObject() );
         }
         clearSpawned();
     }
@@ -66,7 +64,7 @@ namespace sw::editor
         {
             ensureRoleObject( *pManager, model, roleIndex, inoutStatus );
             PairedAnimationRoleSlot& slot    = _listSlot[roleIndex];
-            GameObject*              pObject = pManager->resolveGameObject( slot._object );
+            GameObject*              pObject = pManager->resolveGameObject( slot._body.getObject() );
             SceneComponent*          pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue;
@@ -99,29 +97,29 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::ensureRoleObject( GameObjectManager& manager, const PairedAnimationEditModel& model, uint32 roleIndex, string& inoutStatus )
     {
-        PairedAnimationRoleSlot& slot       = _listSlot[roleIndex];
-        const string             prefabPath = string( slot._prefabPath.c_str() );
-        GameObject*              pExisting  = manager.resolveGameObject( slot._object );
-        if ( pExisting != nullptr && slot._spawnedPath == prefabPath )
+        PairedAnimationRoleSlot& slot = _listSlot[roleIndex];
+        EditorPreviewPrefabSlot& body = slot._body;
+        if ( body.editInputPath() != body.getActivePath() )
+            body.commitInputPath(); // 입력란이 곧 경로다(Spawn 단추가 없다)
+        // 놓은 몸이 씬에서 사라졌으면 한 번 다시 놓는다. 스폰에 실패한 칸은 핸들이 비어 있어 프레임마다 다시 하지 않는다.
+        const bool bVanished = body.getObject().isValid() && manager.resolveGameObject( body.getObject() ) == nullptr;
+        if ( bVanished )
+            body.requestRespawn();
+        if ( body.isRespawnPending() == false )
             return;
-        if ( pExisting != nullptr )
-            manager.destroyGameObject( pExisting );
-        slot._object = GameObjectHandle{};
-        slot._spawnedPath.clear();
-        slot._clipLength = Duration::zero();
-        if ( prefabPath.empty() )
-            return;
-
-        GameObject* pSpawned = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent );
-        slot._spawnedPath    = prefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치면 다시 한다)
-        if ( pSpawned == nullptr )
+        slot._clipLength                    = Duration::zero();
+        const expected<GameObject*> spawned = body.respawn( manager );
+        if ( spawned.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Prefab '%#' could not be spawned - see the log", prefabPath );
+            status.appendFormat( "Prefab '%#' could not be spawned - see the log", body.getActivePath() );
             inoutStatus = string( status.view() );
             return;
         }
-        slot._object                            = pSpawned->getHandle();
+        GameObject* pSpawned = *spawned;
+        if ( pSpawned == nullptr )
+            return; // 빈 경로 — 지우기만 했다
+        const string& prefabPath                = body.getActivePath();
         slot._placedPosition                    = float3{};
         slot._placedYaw                         = 0.0f;
         SkeletalAnimatorComponent*    pAnimator = pSpawned->getComponent<SkeletalAnimatorComponent>();

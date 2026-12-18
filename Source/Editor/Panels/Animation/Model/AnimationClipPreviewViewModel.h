@@ -10,11 +10,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Base/EngineConstants.h"
-
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
@@ -76,7 +75,7 @@ namespace sw::editor
         /** @brief 몸이 재생하는 클립의 길이입니다. 재생을 걸지 못했으면 0 입니다. */
         Duration getClipLength() const { return _clipLength; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
-        string& editBodyPrefabPath() { return _bodyPrefabPath; }
+        string& editBodyPrefabPath() { return _body.editInputPath(); }
         /** @brief 미리보기 재생의 반복 방식입니다(반복 체크 상자). */
         LoopMode getLoopMode() const { return _loopMode; }
         /** @brief 반복 방식을 바꾸고, 바뀌었으면 다음 `syncBody` 가 처음부터 다시 재생하게 합니다(재생할 때 건다). */
@@ -90,12 +89,9 @@ namespace sw::editor
         void playClip( SkeletalAnimatorComponent& animator, string_view clipPath );
 
     private:
-        string           _bodyPrefabPath;    ///< 입력란의 몸 프리팹 경로(Spawn 을 눌러야 적용한다)
-        string           _activePrefabPath;  ///< Spawn 으로 확정한 몸 프리팹 경로
-        string           _spawnedPrefabPath; ///< 미리보기 씬에 놓은 몸의 프리팹 경로(비면 아직 놓지 않았다)
-        string           _playedClipPath;    ///< 몸이 재생하게 한 클립 경로(비면 다음 `syncBody` 가 다시 건다)
-        GameObjectHandle _body;
-        Duration         _clipLength;
-        LoopMode         _loopMode;
+        EditorPreviewPrefabSlot _body;           ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸)
+        string                  _playedClipPath; ///< 몸이 재생하게 한 클립 경로(비면 다음 `syncBody` 가 다시 건다)
+        Duration                _clipLength;
+        LoopMode                _loopMode;
     };
 } // namespace sw::editor
