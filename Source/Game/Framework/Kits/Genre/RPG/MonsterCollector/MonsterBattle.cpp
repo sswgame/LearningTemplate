@@ -356,6 +356,7 @@ namespace sw
             return;
         }
 
+        const bool bSelfStat = pMove->_statStages != 0 && pMove->_statTarget == MonsterEffectTarget::Self;
         if ( pMove->isDamaging() )
         {
             const MonsterInstance& defender       = getActive( foeTeam );
@@ -383,6 +384,9 @@ namespace sw
             _eventBuffer.getLast()._multiplier = typeMultiplier;
             if ( getActive( foeTeam ).isFainted() )
             {
+                // 쓰는 쪽 능력 변화(인파이트의 방어 하락)는 상대가 쓰러져도 건다(3 세대 이후). 상대 대상 효과만 건너뛴다.
+                if ( bSelfStat && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
+                    applyStatChange( team, pMove->_changedStat, pMove->_statStages );
                 handleFaint( foeTeam );
                 return;
             }
@@ -392,7 +396,7 @@ namespace sw
         if ( bStatusProcs )
             applyStatus( foeTeam, pMove->_status );
         if ( pMove->_statStages != 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
-            applyStatChange( pMove->_statTarget == MonsterEffectTarget::Self ? team : foeTeam, pMove->_changedStat, pMove->_statStages );
+            applyStatChange( bSelfStat ? team : foeTeam, pMove->_changedStat, pMove->_statStages );
     }
 
     void MonsterBattle::executeBall( float32 ballMultiplier )

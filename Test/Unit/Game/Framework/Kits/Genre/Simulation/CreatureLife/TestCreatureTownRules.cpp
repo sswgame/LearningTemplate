@@ -118,6 +118,41 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
     SW_EXPECT_TRUE( _town.useAbility( kSprout, kPlant, 3, 3, _yieldBag ) == sw::CreatureAbilityResult::Ok );
 }
 
+/** @brief [CreatureTownRulesTest] 산출물이 가방에 다 들어가지 않으면 능력을 쓰지 않는다. 예전에는 산출물이 사라지고 횟수 · 셀만 썼다(CL-05). */
+SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
+{
+    constexpr const utf8* kYieldCatalogXML = R"(<CreatureLifeCatalog>
+  <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Habitat id="grove" name="Grove" capacity="1"><Key symbol="T" object="tree"/><Row cells="T"/></Habitat>
+  <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant" requests="berries,more_berries"/>
+  <Ability id="plant" uses="2"><Rule from="empty" to="tree" yield="berry"/></Ability>
+  <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
+</CreatureLifeCatalog>)";
+    sw::CreatureLifeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kYieldCatalogXML, "CreatureTownRulesTest" ) );
+    sw::ReputationState reputation;
+    sw::QuestLog        questLog;
+    sw::WorldClock      clock;
+    sw::CreatureTown    town;
+    SW_REQUIRE_TRUE( town.initialize( catalog, reputation, questLog, clock, kRulesTownSize, kRulesTownSize ) );
+    SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
+
+    sw::Inventory fullBag; // 슬롯이 없다
+    SW_EXPECT_TRUE( town.useAbility( kSprout, kPlant, 1, 1, fullBag ) == sw::CreatureAbilityResult::BagFull );
+    SW_EXPECT_EQUAL( 2, town.countAbilityUsesLeft( kSprout, kPlant ) );
+    const sw::hashed_string* pUntouched = town.findObject( 1, 1 );
+    SW_REQUIRE_NOT_NULL( pUntouched );
+    SW_EXPECT_TRUE( pUntouched->empty() );
+
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
+    sw::Inventory bag;
+    SW_REQUIRE_TRUE( bag.initialize( items, 1 ) );
+    SW_EXPECT_TRUE( town.useAbility( kSprout, kPlant, 1, 1, bag ) == sw::CreatureAbilityResult::Ok );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( "berry" ) );
+}
+
 /** @brief [CreatureTownRulesTest] 선물은 가방에서 하나를 빼고 하루 한 번이다. 없는 생물 · 없는 아이템은 거절하고 가방을 건드리지 않는다. */
 SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
 {

@@ -948,7 +948,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyItemSpawner spawner;
-    SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minInterval="2" maxInterval="3" lifetime="4" radius="5" height="6" maxActive="7">
+    SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minInterval="2" maxInterval="3" lifetime="4" height="6" maxActive="7">
   <Spawn item="anvil" weight="2"/>
   <Spawn item="spring" weight="1"/>
 </PartyItems>)",

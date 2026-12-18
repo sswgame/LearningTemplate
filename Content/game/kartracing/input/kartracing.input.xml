@@ -20,4 +20,8 @@
 		<bind source="Key" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<action name="Kart.Jump" layer="KartRacing" trigger="Pressed">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
 </InputMap>

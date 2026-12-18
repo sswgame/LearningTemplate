@@ -377,6 +377,18 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDeduction )
 }
 
 /**
+ * @brief [SurvivalHorrorTest] 결함: 자물쇠 · 순서 퍼즐 · 추리는 풀린 퍼즐을 id 하나로 함께 기록하는데 세 목록 사이의 같은 id 를 받았다. 하나를 풀면 다른 것도 풀린 것이 됐다(SH-06)
+ */
+SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesPuzzleIDSharedAcrossKinds )
+{
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.PuzzleIDShared" );
+    sw::test::declareTestFlags( { "f" } );
+    SurvivalHorrorCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x"/><Lock id="a" code="1" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr );
+}
+
+/**
  * @brief [SurvivalHorrorTest] 결함: 조합도 같다
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )

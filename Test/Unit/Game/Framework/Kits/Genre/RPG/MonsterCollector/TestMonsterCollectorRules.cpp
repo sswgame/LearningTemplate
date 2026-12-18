@@ -34,6 +34,7 @@ namespace
   <Move id="haunt" name="Haunt" type="Ghost" power="40" accuracy="0"/>
   <Move id="growl" name="Growl" type="Normal" category="Status" stat="Attack" stages="-1" target="Foe" accuracy="0" pp="30"/>
   <Move id="swords" name="Swords" type="Normal" category="Status" stat="Attack" stages="2" target="Self" pp="30"/>
+  <Move id="brawl" name="Brawl" type="Normal" power="40" accuracy="0" stat="Defense" stages="-1" target="Self" pp="30"/>
   <Move id="toxin" name="Toxin" type="Normal" category="Status" status="Toxic" statusChance="100" accuracy="0"/>
   <Move id="burnup" name="Burnup" type="Fire" category="Status" status="Burn" statusChance="100" accuracy="0"/>
   <Move id="rainfall" name="Rainfall" type="Water" category="Status" weather="Rain"/>
@@ -1056,6 +1057,28 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Immune ) );
     SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );
     SW_EXPECT_EQUAL( 9, _battle.getActive( player )._arrMove[0]._pp );
+}
+
+/**
+ * @brief [MonsterCollectorRulesTest] 쓰는 쪽 능력 변화는 상대가 쓰러져도 걸린다(인파이트). 예전에는 쓰러뜨리면 바로 돌아가 건너뛰었다(MC-05)
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, SelfStatChangeAppliesOnKnockOut )
+{
+    const int32                     player = sw::MonsterBattle::kPlayerTeam;
+    const int32                     foe    = sw::MonsterBattle::kFoeTeam;
+    sw::vector<sw::MonsterInstance> listPlayer;
+    listPlayer.push_back( make( "swift", 50, "brawl" ) );
+    sw::vector<sw::MonsterInstance> listFoe;
+    listFoe.push_back( make( "normie", 50, "strike" ) );
+    listFoe.push_back( make( "rocky", 50, "strike" ) );
+    listFoe[0]._hp = 1;
+    _battle.start( listPlayer, listFoe, false );
+
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
+    SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Fainted ) );
+    SW_EXPECT_EQUAL( -1, _battle.getStage( player, sw::MonsterStat::Defense ) );
 }
 
 /**

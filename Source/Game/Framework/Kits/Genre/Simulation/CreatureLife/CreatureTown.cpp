@@ -302,21 +302,13 @@ namespace sw
         const CreatureAbilityDef* pAbility      = _pCatalog->findAbility( abilityID );
         if ( pSpecies == nullptr || pAbility == nullptr )
             return CreatureAbilityResult::NotKnown;
-        int32 abilitySlot = constant::invalid_index::kInt32;
-        for ( int32 slot = 0; slot < static_cast<int32>( pSpecies->_listAbility.size() ); ++slot )
-        {
-            if ( pSpecies->_listAbility[static_cast<size_t>( slot )] == abilityID )
-            {
-                abilitySlot = slot;
-                break;
-            }
-        }
-        if ( abilitySlot < 0 )
+        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        if ( abilitySlot.has_value() == false )
             return CreatureAbilityResult::NotKnown;
         TownCreature& creature = _listCreature[static_cast<size_t>( creatureIndex )];
         if ( creature._listAbilityUse.size() < pSpecies->_listAbility.size() )
             creature._listAbilityUse.resize( pSpecies->_listAbility.size(), 0 );
-        int32& usedCount = creature._listAbilityUse[static_cast<size_t>( abilitySlot )];
+        int32& usedCount = creature._listAbilityUse[*abilitySlot];
         if ( usedCount >= pAbility->_usesPerDay )
             return CreatureAbilityResult::NoUsesLeft;
         const optional<int32> tileIndex = _topology.findIndex( x, y );
@@ -327,9 +319,13 @@ namespace sw
             return CreatureAbilityResult::NoRule;
         if ( _land.isUsable( x, y ) == false )
             return CreatureAbilityResult::LandTaken;
+        // 넣기 전에 자리를 본다. 넣은 뒤에 보면 넘친 산출물은 사라지고 횟수 · 셀만 쓴다.
+        const bool bYields = pRule->_yieldItem.empty() == false;
+        if ( bYields && yieldInventory.hasRoomFor( pRule->_yieldItem, pRule->_yieldCount ) == false )
+            return CreatureAbilityResult::BagFull;
         ++usedCount;
-        if ( pRule->_yieldItem.empty() == false )
-            (void)yieldInventory.addItem( pRule->_yieldItem, pRule->_yieldCount );
+        if ( bYields )
+            (void)yieldInventory.addItem( pRule->_yieldItem, pRule->_yieldCount ); // 위에서 자리를 보았다
         _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem, *tileIndex, CreatureTownEvent::Kind::AbilityUsed } );
         (void)setObject( x, y, pRule->_to );
         return CreatureAbilityResult::Ok;

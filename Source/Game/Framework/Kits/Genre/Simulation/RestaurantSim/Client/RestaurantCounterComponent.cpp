@@ -157,11 +157,14 @@ namespace sw
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )
     {
-        const int32 step     = ControlIntent::toStep( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
-        const int32 fresh    = step != _lastStep ? step : 0;
-        _lastStep            = step;
-        const int32 rowCount = static_cast<int32>( director.getIngredients().size() ); // 열린 판은 재료가 하나 이상이다
-        _row                 = ( ( _row + fresh ) % rowCount + rowCount ) % rowCount;
+        const int32 step  = ControlIntent::toStep( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
+        const int32 fresh = step != _lastStep ? step : 0;
+        _lastStep         = step;
+        // 한 줄이 재료 번호이자 요리 번호다. 줄 수를 둘 중 긴 쪽으로 해야 요리가 재료보다 많은 식당도 뒤 요리를 고른다(짧은 쪽 번호 밖은 디렉터가 거절한다).
+        const RestaurantCatalog* const pCatalog  = director.findCatalog();
+        const size_t                   dishCount = pCatalog != nullptr ? pCatalog->getDishes().size() : 0;
+        const int32                    rowCount  = static_cast<int32>( MathUtil::max( director.getIngredients().size(), dishCount ) ); // 열린 판은 재료가 하나 이상이다
+        _row                                     = ( ( _row + fresh ) % rowCount + rowCount ) % rowCount;
         // 지금 단계에 맞지 않거나 돈이 모자란 명령은 디렉터가 거절하고 판은 그대로다.
         if ( input.wasActionTriggered( _buyAction ) )
             (void)director.submitBuy( _row );
