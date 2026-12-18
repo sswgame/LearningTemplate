@@ -79,12 +79,13 @@ namespace sw
         void reportMarker( const PendingMarker& marker, string_view reason );
         /** @brief `REFLECT_CONTAINER( 종류[, 래퍼] )` 의 인자가 맞는지 봅니다. 틀리면 알리고 그 헤더를 실패로 둡니다. */
         void validateContainerMarker( const PendingMarker& marker, CXCursor declaration );
-        /** @brief struct · class 하나 — REFLECT 표식이 있으면 수집하고, 없는데 REFLECT_BODY 만 있으면 오류입니다. */
-        void onRecordDeclaration( CXCursor cursor, const string* pReflectSpelling, ParsedHeader& outHeader );
-        void onStructDeclaration( CXCursor cursor, const string& spelling, ParsedHeader& outHeader );
+        /** @brief struct · class 하나입니다. REFLECT 표식(@p pReflectSpelling)이 있으면 수집하고, 없는데 REFLECT_BODY 만 있으면 오류입니다. */
+        void onStructDeclaration( CXCursor cursor, const string* pReflectSpelling, ParsedHeader& outHeader );
         void onEnumDeclaration( CXCursor cursor, const string& spelling, ParsedHeader& outHeader );
-        /** @brief 열거자마다 이름 뒤의 `ENUMERATOR( … )` 를 읽어 @p inoutEnum 의 열거자에 넣습니다. 모르는 키가 있으면 false 입니다(알림은 이미 했다). */
-        /** @p listCursor 는 `CursorReader::collectEnumerators` 가 돌려준 열거자 커서다(열거자와 같은 순서). */
+        /**
+         * @brief 열거자마다 이름 뒤의 `ENUMERATOR( … )` 를 읽어 @p inoutEnum 의 열거자에 넣습니다. 모르는 키가 있으면 false 입니다(알림은 이미 했다).
+         * @param listCursor `CursorReader::collectEnumerators` 가 돌려준 열거자 커서(열거자와 같은 순서).
+         */
         [[nodiscard]] static bool applyEnumeratorAnnotation( const vector<CXCursor>& listCursor, ParsedEnumInfo& inoutEnum );
 
     private:

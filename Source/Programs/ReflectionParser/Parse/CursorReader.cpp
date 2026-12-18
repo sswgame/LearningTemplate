@@ -220,14 +220,12 @@ namespace sw
                 if ( kind != CXCursor_AnnotateAttr && kind != CXCursor_UnexposedAttr )
                     return CXChildVisit_Continue;
 
-                AttributeSearch* pSearch    = static_cast<AttributeSearch*>( data );
-                const CXString   cxSpelling = clang_getCursorSpelling( cursor );
-                const utf8*      pText      = clang_getCString( cxSpelling );
-                const bool       bMatch     = pText != nullptr && StringUtil::startsWith( pText, pSearch->_prefix );
-                if ( bMatch )
-                    pSearch->_spelling = pText;
-                clang_disposeString( cxSpelling );
-                return bMatch ? CXChildVisit_Break : CXChildVisit_Continue;
+                AttributeSearch* pSearch  = static_cast<AttributeSearch*>( data );
+                string           spelling = CursorReader::getCursorSpelling( cursor );
+                if ( StringUtil::startsWith( spelling, pSearch->_prefix ) == false )
+                    return CXChildVisit_Continue;
+                pSearch->_spelling = std::move( spelling );
+                return CXChildVisit_Break;
             }
 
             static CXChildVisitResult stringLiteralVisitor( CXCursor cursor, CXCursor, CXClientData data )
@@ -430,13 +428,11 @@ namespace sw
                 }
             }
 
-            /** @brief 식의 정규 형식 철자입니다(const 를 뗀다 — 인자의 `_canonicalTypeName` 과 같은 꼴). */
-            static string makeCanonicalSpelling( const CXCursor expression )
+            /** @brief 템플릿 형식 @p canonical 의 첫 인자가 `char` 면 true 입니다(넓은 문자 글은 아니다). */
+            static bool hasCharArgument( const CXType canonical )
             {
-                string spelling = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getCursorType( expression ) ) ) );
-                if ( StringUtil::startsWith( spelling, "const " ) )
-                    spelling.erase( 0, 6 );
-                return spelling;
+                const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
+                return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
             }
 
             /** @brief @p expression 이 @p canonicalTypeName 형식의 인자 없는 생성(`{}` · `T{}` · `T()`)인지 봅니다. 함수 호출(`makeDefault()`)은 아니다. */
@@ -444,7 +440,7 @@ namespace sw
             {
                 const CXCursor     inner = skipImplicitWrapper( expression );
                 const CXCursorKind kind  = clang_getCursorKind( inner );
-                if ( makeCanonicalSpelling( inner ) != canonicalTypeName )
+                if ( CursorReader::makeCanonicalTypeName( clang_getCursorType( inner ) ) != canonicalTypeName )
                     return false;
                 if ( kind == CXCursor_InitListExpr )
                     return findExpressionChildren( inner )._count == 0;
@@ -467,6 +463,16 @@ namespace sw
                         }
                     }
                 }
+                return CXChildVisit_Continue;
+            }
+
+            static CXChildVisitResult baseDeclarationVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_getCursorKind( cursor ) != CXCursor_CXXBaseSpecifier )
+                    return CXChildVisit_Continue;
+                const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
+                if ( clang_Cursor_isNull( baseDecl ) == 0 )
+                    static_cast<vector<CXCursor>*>( data )->push_back( baseDecl );
                 return CXChildVisit_Continue;
             }
 
@@ -670,10 +676,21 @@ namespace sw
     bool CursorReader::isTextStringType( const CXType type )
     {
         const CXType canonical = clang_getCanonicalType( type );
-        if ( isAnyIdentity( getTypeIdentity( canonical ), typeidentity::kArrStringTemplate ) == false )
-            return false;
-        const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
-        return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
+        return isAnyIdentity( getTypeIdentity( canonical ), typeidentity::kArrStringTemplate ) && CursorReaderInternal::hasCharArgument( canonical );
+    }
+
+    bool CursorReader::isTextViewType( const CXType type )
+    {
+        const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
+        return getTypeIdentity( canonical ) == typeidentity::kStringView && CursorReaderInternal::hasCharArgument( canonical );
+    }
+
+    string CursorReader::makeCanonicalTypeName( const CXType type )
+    {
+        string spelling = takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( type ) ) ) );
+        if ( StringUtil::startsWith( spelling, "const " ) )
+            spelling.erase( 0, 6 );
+        return spelling;
     }
 
     bool CursorReader::isNameFieldType( const CXType type )
@@ -706,6 +723,13 @@ namespace sw
     CXCursor CursorReader::getBaseClassDeclaration( const CXCursor baseSpecifier )
     {
         return getTypeDefinition( clang_getCursorType( baseSpecifier ) );
+    }
+
+    vector<CXCursor> CursorReader::collectBaseDeclarations( const CXCursor record )
+    {
+        vector<CXCursor> listBase;
+        clang_visitChildren( record, CursorReaderInternal::baseDeclarationVisitor, &listBase );
+        return listBase;
     }
 
     CXCursor CursorReader::getTypeDefinition( const CXType type )

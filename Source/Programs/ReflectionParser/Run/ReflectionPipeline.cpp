@@ -200,12 +200,12 @@ namespace sw
             }
 
             /**
-             * @brief 소스 텍스트에 리플렉션 매크로 키워드(`kSourceKeywordScan`)가 있는지 봅니다.
-             * @details 없으면 무거운 libclang 파싱을 통째로 건너뛰고 빈 산출물을 씁니다. 키워드는 표(`kSourceKeywordScan`) 하나에서 옵니다.
+             * @brief 소스 텍스트에 리플렉션 매크로 철자(`annotation::kArrLeadingMacroName`)가 있는지 봅니다.
+             * @details 없으면 무거운 libclang 파싱을 통째로 건너뛰고 빈 산출물을 씁니다.
              */
             static bool hasReflectionKeywords( const string_view source )
             {
-                for ( const utf8* pKeyword : kSourceKeywordScan )
+                for ( const utf8* pKeyword : annotation::kArrLeadingMacroName )
                 {
                     if ( source.find( pKeyword ) != string_view::npos )
                         return true;

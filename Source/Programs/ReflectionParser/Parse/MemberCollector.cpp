@@ -264,27 +264,16 @@ namespace sw
     {
         struct MemberCollectorInternal
         {
-            /** @brief 메서드 · 생성자에 붙은 애노테이션 셋을 한 번의 자식 순회로 봅니다. */
-            struct MethodAnnotation
+            /** @brief 생성자 항목의 공통 칸(조회 이름 · void 반환 · 분류)을 채운 함수 정보입니다. */
+            static ParsedFunctionInfo makeConstructorInfo()
             {
-                string _functionSpelling{}; ///< FUNCTION(...) 철자. 없으면 비어 있다
-                string _propertySpelling{}; ///< PROPERTY(...) 철자. 값 참조를 돌려주는 메서드면 접근자 프로퍼티다
-            };
-
-            struct ComponentSearch
-            {
-                const vector<string>* _pListBaseType;
-                bool                  _bDerives;
-            };
-
-            /** @brief `char` 글 뷰(`string_view`)인지 봅니다. const · 참조는 벗겨 본다. */
-            static bool isTextViewType( const CXType type )
-            {
-                const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
-                if ( CursorReader::getTypeIdentity( canonical ) != typeidentity::kStringView )
-                    return false;
-                const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
-                return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
+                ParsedFunctionInfo method;
+                method._name           = annotation::kCtorLookupName;
+                method._returnTypeName = annotation::kVoidTypeName;
+                method._bReturnsVoid   = SW_TRUE;
+                method._bConstructor   = SW_TRUE;
+                method._category       = annotation::kConstructorCategory;
+                return method;
             }
 
             /**
@@ -330,7 +319,7 @@ namespace sw
                     parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
                     parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
                     parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
-                    parameter._bTextView    = isTextViewType( clang_getCursorType( argumentCursor ) );
+                    parameter._bTextView    = CursorReader::isTextViewType( clang_getCursorType( argumentCursor ) );
                     const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
                     if ( CursorReader::isAnyIdentity( CursorReader::getTypeIdentity( valueType ), typeidentity::kArrNonArgumentType ) )
                     {
@@ -352,10 +341,7 @@ namespace sw
                         return false;
                     }
                     // 타입 핸들 인자는 썽크가 지역 변수로 만들 정규 철자를 함께 적는다(`resolveComponentHandleParameters`). const · 참조는 뗀다.
-                    string canonical = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( clang_getCursorType( argumentCursor ) ) ) ) );
-                    if ( StringUtil::startsWith( canonical, "const " ) )
-                        canonical.erase( 0, 6 );
-                    parameter._canonicalTypeName = std::move( canonical );
+                    parameter._canonicalTypeName = CursorReader::makeCanonicalTypeName( clang_getCursorType( argumentCursor ) );
                     // 기본 인자는 여기서 값으로 평가한다 — 런타임이 C++ 식 글을 짐작해 읽으면 `makeDefault()` 가 기본 생성이 된다.
                     if ( parameter._defaultValue.empty() == false )
                     {
@@ -416,42 +402,6 @@ namespace sw
                 }
                 return canonical;
             }
-
-            static CXChildVisitResult methodAnnotationVisitor( CXCursor cursor, CXCursor, CXClientData data )
-            {
-                const CXCursorKind kind = clang_getCursorKind( cursor );
-                if ( kind != CXCursor_AnnotateAttr && kind != CXCursor_UnexposedAttr )
-                    return CXChildVisit_Continue;
-
-                MethodAnnotation* pAnnotation = static_cast<MethodAnnotation*>( data );
-                const CXString    cxSpelling  = clang_getCursorSpelling( cursor );
-                const utf8*       pText       = clang_getCString( cxSpelling );
-                if ( pText != nullptr )
-                {
-                    const string_view spelling( pText );
-                    if ( pAnnotation->_functionSpelling.empty() && StringUtil::startsWith( spelling, annotation::kFunctionPrefix ) )
-                        pAnnotation->_functionSpelling = pText;
-                    if ( pAnnotation->_propertySpelling.empty() && StringUtil::startsWith( spelling, annotation::kPropertyPrefix ) )
-                        pAnnotation->_propertySpelling = pText;
-                }
-                clang_disposeString( cxSpelling );
-                return CXChildVisit_Continue;
-            }
-
-            /** @brief 기반 목록(`ComponentSearch::_pListBaseType`)의 파생인지 베이스 체인을 검사합니다. */
-            static CXChildVisitResult componentBaseVisitor( CXCursor cursor, CXCursor, CXClientData clientData )
-            {
-                if ( clang_getCursorKind( cursor ) != CXCursor_CXXBaseSpecifier )
-                    return CXChildVisit_Continue;
-
-                ComponentSearch* pSearch  = static_cast<ComponentSearch*>( clientData );
-                const CXCursor   baseDecl = CursorReader::getBaseClassDeclaration( cursor );
-                if ( clang_Cursor_isNull( baseDecl ) != 0 || MemberCollector::isDerivedFromAny( baseDecl, *pSearch->_pListBaseType ) == false )
-                    return CXChildVisit_Continue;
-
-                pSearch->_bDerives = true;
-                return CXChildVisit_Break;
-            }
         };
     } // namespace
 
@@ -469,11 +419,11 @@ namespace sw
         field._name           = CursorReader::getCursorSpelling( cursor );
         field._type           = clang_getCursorType( cursor );
         field._bUnusedBits    = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
-        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
+        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
         if ( spelling.empty() == false )
         {
             // 인자가 `Transient` · `CustomState` 하나뿐이면 칸 없는 상태 선언이다(`annotation::kTransientKey`).
-            const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) );
+            const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) );
             field._declaration          = StateDeclaration::Property;
             if ( arguments == annotation::kTransientKey )
                 field._declaration = StateDeclaration::Transient;
@@ -553,7 +503,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) ) )
+        for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) ) )
         {
             // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
             const size_t      equalsPosition = token.find( '=' );
@@ -594,7 +544,7 @@ namespace sw
     void MemberCollector::collectField( const CXCursor cursor )
     {
         // 멤버 앞의 속성은 선언에 붙어 AST 에 남는다(형식 앞 매크로만 표식 선언이다) — 자식 속성만 본다.
-        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
+        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
         if ( spelling.empty() )
             return;
 
@@ -737,13 +687,8 @@ namespace sw
             return;
 #endif
 
-        ParsedFunctionInfo method;
-        method._name           = annotation::kCtorLookupName;
-        method._returnTypeName = annotation::kVoidTypeName;
-        method._bReturnsVoid   = SW_TRUE;
-        method._bConstructor   = SW_TRUE;
-        method._category       = annotation::kConstructorCategory;
-        const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
+        ParsedFunctionInfo method = MemberCollectorInternal::makeConstructorInfo();
+        const string       owner  = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
         if ( MemberCollectorInternal::fillParameters( cursor, method, *_pSession, owner ) == false )
         {
             _bHasError = SW_TRUE;
@@ -772,13 +717,8 @@ namespace sw
                 return;
         }
 
-        ParsedFunctionInfo method;
-        method._name           = annotation::kCtorLookupName;
-        method._returnTypeName = annotation::kVoidTypeName;
-        method._bReturnsVoid   = SW_TRUE;
-        method._bConstructor   = SW_TRUE;
-        method._bSynthesized   = SW_TRUE;
-        method._category       = annotation::kConstructorCategory;
+        ParsedFunctionInfo method = MemberCollectorInternal::makeConstructorInfo();
+        method._bSynthesized      = SW_TRUE;
         _pType->_listMethod.push_back( std::move( method ) );
     }
 
@@ -796,7 +736,7 @@ namespace sw
         method._bStatic        = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst         = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, method._name );
-        if ( MemberCollectorInternal::isTextViewType( clang_getCursorResultType( cursor ) ) )
+        if ( CursorReader::isTextViewType( clang_getCursorResultType( cursor ) ) )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONReturnsTextView", CursorReader::makeSourceSite( cursor ),
                                     "FUNCTION '%#' returns string_view - the text it points to can end with the call. Return string.", owner );
@@ -866,26 +806,26 @@ namespace sw
             _bBodyFound = SW_TRUE;
             return;
         }
-        if ( string_view( spelling ).substr( 0, string_view( annotation::kReflectInterfaceMarkerFn ).size() ) == annotation::kReflectInterfaceMarkerFn )
+        if ( StringUtil::startsWith( spelling, annotation::kReflectInterfaceMarkerFn ) )
         {
             collectInterfaceExport( cursor );
             return;
         }
 
-        MemberCollectorInternal::MethodAnnotation annotation;
-        clang_visitChildren( cursor, MemberCollectorInternal::methodAnnotationVisitor, &annotation ); // REFLECT_BODY 표식 함수는 위에서 이름으로 돌아갔다
-
+        const string functionSpelling = CursorReader::findAnnotateAttribute( cursor, annotation::kFunction._pPrefix );
         if ( kind == CXCursor_Constructor )
         {
-            collectConstructor( cursor, annotation._functionSpelling );
+            collectConstructor( cursor, functionSpelling );
             return;
         }
         if ( kind == CXCursor_CXXMethod )
         {
             recordMethodSignature( cursor, spelling );
-            if ( annotation._propertySpelling.empty() == false )
+            // 값 참조를 돌려주는 메서드의 PROPERTY 는 접근자 프로퍼티다.
+            const string propertySpelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
+            if ( propertySpelling.empty() == false )
             {
-                if ( annotation._functionSpelling.empty() == false )
+                if ( functionSpelling.empty() == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORBothPROPERTYFUNCTION", CursorReader::makeSourceSite( cursor ),
                                             "'%#' has both PROPERTY() and FUNCTION(). A method is either a value accessor (PROPERTY) or a callable (FUNCTION).",
@@ -893,15 +833,15 @@ namespace sw
                     _bHasError = SW_TRUE;
                     return;
                 }
-                collectAccessorProperty( cursor, annotation._propertySpelling );
+                collectAccessorProperty( cursor, propertySpelling );
                 return;
             }
-            collectMethod( cursor, annotation._functionSpelling );
+            collectMethod( cursor, functionSpelling );
             return;
         }
 
         // 멤버 함수 템플릿은 인자 타입이 정해지지 않아 등록할 수 없다. 클래스 템플릿과 같이 생성 오류다(건너뛰면 적은 FUNCTION 이 조용히 사라진다).
-        if ( kind == CXCursor_FunctionTemplate && annotation._functionSpelling.empty() == false )
+        if ( kind == CXCursor_FunctionTemplate && functionSpelling.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.FUNCTIONMemberFunctionTemplate", CursorReader::makeSourceSite( cursor ), "FUNCTION on a member function template is not supported: %#",
                                     CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
@@ -936,9 +876,16 @@ namespace sw
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
         s_mapFqnToDerives[cacheKey] = false;
 
-        MemberCollectorInternal::ComponentSearch search{ &listBaseType, false };
-        clang_visitChildren( cursor, MemberCollectorInternal::componentBaseVisitor, &search );
-        s_mapFqnToDerives[cacheKey] = search._bDerives;
-        return search._bDerives;
+        bool bDerives = false;
+        for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
+        {
+            if ( isDerivedFromAny( baseDecl, listBaseType ) )
+            {
+                bDerives = true;
+                break;
+            }
+        }
+        s_mapFqnToDerives[cacheKey] = bDerives;
+        return bDerives;
     }
 } // namespace sw

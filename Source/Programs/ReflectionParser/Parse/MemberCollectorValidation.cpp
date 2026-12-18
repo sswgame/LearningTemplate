@@ -23,35 +23,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief `findPortInterface` 의 기반 순회 상태입니다. */
-        struct PortBaseSearch
-        {
-            const string* _pSpelling;
-            string        _found;
-        };
-
-        CXChildVisitResult portBaseVisitor( CXCursor cursor, CXCursor, CXClientData data )
-        {
-            if ( clang_getCursorKind( cursor ) != CXCursor_CXXBaseSpecifier )
-                return CXChildVisit_Continue;
-            PortBaseSearch& search   = *static_cast<PortBaseSearch*>( data );
-            const CXCursor  baseDecl = CursorReader::getBaseClassDeclaration( cursor );
-            if ( clang_Cursor_isNull( baseDecl ) != 0 )
-                return CXChildVisit_Continue;
-            const string      fqn      = CursorReader::makeFullyQualifiedName( baseDecl );
-            const string_view spelling = *search._pSpelling;
-            const string_view full     = fqn;
-            // 짧은 이름(`IHealthSource`)이나 한정 이름(`sw::IHealthSource`) 둘 다 받는다 — 한정은 `::` 경계에서만 맞춘다.
-            const bool bQualifiedTail = full.size() > spelling.size() + 2 && full.substr( full.size() - spelling.size() ) == spelling &&
-                                        full.substr( full.size() - spelling.size() - 2, 2 ) == "::";
-            if ( full == spelling || bQualifiedTail )
-            {
-                search._found = fqn;
-                return CXChildVisit_Break;
-            }
-            return CXChildVisit_Continue;
-        }
-
         struct MemberCollectorValidationInternal
         {
             /** @brief @p type 이 싣고 되살릴 값을 드는 형식인지 봅니다. 포인터 · 참조 · const 값 · `typeidentity::kArrNonStateType` 은 아니다. 배열은 원소로 본다. */
@@ -84,23 +55,23 @@ namespace sw
                     return false;
                 StateSerializerSearch search{ false };
                 clang_visitChildren( definition, stateSerializerVisitor, &search );
-                return search._bFound;
+                if ( search._bFound )
+                    return true;
+                for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( definition ) )
+                {
+                    if ( hasStateSerializer( baseDecl ) )
+                        return true;
+                }
+                return false;
             }
 
             static CXChildVisitResult stateSerializerVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
+                if ( clang_getCursorKind( cursor ) != CXCursor_CXXMethod )
+                    return CXChildVisit_Continue;
                 StateSerializerSearch& search = *static_cast<StateSerializerSearch*>( data );
-                const CXCursorKind     kind   = clang_getCursorKind( cursor );
-                if ( kind == CXCursor_CXXMethod )
-                {
-                    const string name = CursorReader::getCursorSpelling( cursor );
-                    search._bFound    = name == annotation::kSerializeStateMethod || name == annotation::kSerializeGameStateMethod;
-                }
-                else if ( kind == CXCursor_CXXBaseSpecifier )
-                {
-                    const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
-                    search._bFound          = clang_Cursor_isNull( baseDecl ) == 0 && hasStateSerializer( baseDecl );
-                }
+                const string           name   = CursorReader::getCursorSpelling( cursor );
+                search._bFound                = name == annotation::kSerializeStateMethod || name == annotation::kSerializeGameStateMethod;
                 return search._bFound ? CXChildVisit_Break : CXChildVisit_Continue;
             }
 
@@ -111,9 +82,18 @@ namespace sw
                 const CXCursor portDecl = CursorReader::getTypeDefinition( portType );
                 if ( clang_Cursor_isNull( portDecl ) != 0 )
                     return {};
-                PortBaseSearch search{ &interfaceSpelling, {} };
-                clang_visitChildren( portDecl, portBaseVisitor, &search );
-                return search._found;
+                const string_view spelling = interfaceSpelling;
+                for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( portDecl ) )
+                {
+                    string            fqn  = CursorReader::makeFullyQualifiedName( baseDecl );
+                    const string_view full = fqn;
+                    // 짧은 이름(`IHealthSource`)이나 한정 이름(`sw::IHealthSource`) 둘 다 받는다. 한정은 `::` 경계에서만 맞춘다.
+                    const bool bQualifiedTail = full.size() > spelling.size() + 2 && StringUtil::endsWith( full, spelling ) &&
+                                                full.substr( full.size() - spelling.size() - 2, 2 ) == "::";
+                    if ( full == spelling || bQualifiedTail )
+                        return fqn;
+                }
+                return {};
             }
         };
     } // namespace
