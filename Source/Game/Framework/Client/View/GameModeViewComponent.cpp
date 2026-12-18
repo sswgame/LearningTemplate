@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -108,6 +109,14 @@ namespace sw
             if ( pControl != nullptr )
                 pControl->recordGameModeInput( makeInputTrackName( user ), answered );
         }
+    }
+
+    void GameModeViewComponent::bindHUDViewModel( UIViewModel& viewModel )
+    {
+        GameObject* const          pOwner  = getOwner();
+        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
+        if ( pOwner != nullptr && pBinder != nullptr )
+            (void)pBinder->bindHUDViewModel( *pOwner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
     }
 
     hashed_string GameModeViewComponent::makeInputTrackName( uint32 localUser ) const

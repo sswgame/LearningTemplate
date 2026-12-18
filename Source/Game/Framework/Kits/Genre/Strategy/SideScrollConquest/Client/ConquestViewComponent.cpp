@@ -17,7 +17,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Client/ConquestHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Component/ConquestGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -206,11 +205,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<ConquestHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        presentHUDViewModel( _hudViewModel );
         const ConquestSimulation& world     = director.getWorld();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
         _hudViewModel->setTerritory( director.getTerritory() );
