@@ -219,17 +219,7 @@ namespace sw
 
     bool ContainerTreeBuilder::fillContainerDetails( ParsedPropertyInfo& prop, const CXType fieldType, const ParserSession& session )
     {
-        prop._containerTree = ContainerTreeBuilderInternal::makeContainerFromType( fieldType, session );
-        if ( ContainerTreeBuilderInternal::isTreeValid( *prop._containerTree ) == false )
-            return false;
-        if ( prop._containerTree->_bIsContainer == SW_FALSE )
-            return true;
-
-        prop._bIsContainer    = SW_TRUE;
-        prop._containerKind   = prop._containerTree->_containerKind;
-        prop._containerType   = prop._containerTree->_containerType;
-        prop._elementTypeName = prop._containerTree->_elementTypeName;
-        prop._keyTypeName     = prop._containerTree->_keyTypeName;
-        return true;
+        prop._container = *ContainerTreeBuilderInternal::makeContainerFromType( fieldType, session );
+        return ContainerTreeBuilderInternal::isTreeValid( prop._container );
     }
 } // namespace sw

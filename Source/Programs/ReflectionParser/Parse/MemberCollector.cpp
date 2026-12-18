@@ -648,7 +648,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( ContainerTreeBuilder::fillContainerDetails( prop, valueType, session ) == false || prop._bIsContainer == SW_TRUE )
+        if ( ContainerTreeBuilder::fillContainerDetails( prop, valueType, session ) == false || prop._container._bIsContainer == SW_TRUE )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodReturns", CursorReader::makeSourceSite( cursor ),
                                     "PROPERTY() on method '%#' returns a container. Accessor properties support single values only.", owner );

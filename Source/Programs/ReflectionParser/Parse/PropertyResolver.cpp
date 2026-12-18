@@ -51,15 +51,15 @@ namespace sw
             {
                 // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
                 // 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
-                const ParsedContainerNode* pTree = prop._containerTree.get();
-                const bool                 bFlat = pTree != nullptr && pTree->_elementNested == nullptr;
-                return prop._bIsContainer == SW_TRUE && prop._containerKind == ContainerKind::Sequence && prop._keyTypeName.empty() && bFlat && pTree->_bInPlaceElementWrite == SW_TRUE;
+                const ParsedContainerNode& tree = prop._container;
+                return tree._bIsContainer == SW_TRUE && tree._containerKind == ContainerKind::Sequence && tree._keyTypeName.empty() && tree._elementNested == nullptr &&
+                       tree._bInPlaceElementWrite == SW_TRUE;
             }
 
             /** @brief 값 하나면 그 형식, 한 겹 시퀀스면 원소 형식, 그 밖의 모양이면 무효 형식입니다(핸들 · 참조 · 키를 받을 수 있는 자리). */
             static CXType getValueOrElementType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
-                if ( prop._bIsContainer == SW_FALSE )
+                if ( prop._container._bIsContainer == SW_FALSE )
                     return valueType;
                 return isFlatOrderedSequence( prop ) ? getSequenceElementType( valueType ) : CXType{};
             }
@@ -70,9 +70,9 @@ namespace sw
              */
             static CXType getFlatKeyedValueType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
-                const ParsedContainerNode* pTree = prop._containerTree.get();
-                const bool                 bMap  = prop._bIsContainer != SW_FALSE && prop._containerKind == ContainerKind::Map;
-                const bool                 bFlat = pTree != nullptr && pTree->_elementNested == nullptr;
+                const ParsedContainerNode& tree  = prop._container;
+                const bool                 bMap  = tree._bIsContainer != SW_FALSE && tree._containerKind == ContainerKind::Map;
+                const bool                 bFlat = tree._elementNested == nullptr;
                 if ( bMap == false || bFlat == false )
                     return CXType{};
                 return clang_Type_getTemplateArgumentAsType( valueType, 1 );
@@ -86,10 +86,8 @@ namespace sw
                     prop._typeName = canonical;
                     return;
                 }
-                prop._typeName        = StringUtil::replace( prop._typeName, prop._elementTypeName, canonical );
-                prop._elementTypeName = canonical;
-                if ( prop._containerTree != nullptr )
-                    prop._containerTree->_elementTypeName = canonical;
+                prop._typeName                   = StringUtil::replace( prop._typeName, prop._container._elementTypeName, canonical );
+                prop._container._elementTypeName = canonical;
             }
 
             static CXChildVisitResult constantSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
@@ -281,7 +279,7 @@ namespace sw
         if ( bHolds == false )
             return true;
 
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
         const string target       = PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getValueOrElementType( prop, valueType ), typeidentity::kTypedComponentHandle, session );
         if ( target.empty() )
         {
@@ -310,7 +308,7 @@ namespace sw
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kDataPath ) )
         {
             const CXType pathType = PropertyResolverInternal::getValueOrElementType( prop, valueType );
-            const bool   bShape   = prop._bIsContainer == SW_FALSE || ( pathType.kind != CXType_Invalid && CursorReader::getTypeIdentity( pathType ) == typeidentity::kDataPath );
+            const bool   bShape   = prop._container._bIsContainer == SW_FALSE || ( pathType.kind != CXType_Invalid && CursorReader::getTypeIdentity( pathType ) == typeidentity::kDataPath );
             if ( bShape == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsDataPath", site, "PROPERTY() '%#' holds a data path (%#) in a shape tools cannot rewrite. Use one DataPath, or a vector of DataPath.", owner,
@@ -322,7 +320,7 @@ namespace sw
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kAssetRef ) == false )
             return true;
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
         const string target       = PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getValueOrElementType( prop, valueType ), typeidentity::kAssetRef, session );
         if ( target.empty() )
         {
@@ -340,7 +338,7 @@ namespace sw
     {
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kCatalogKey ) == false )
             return true;
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
         const CXType elementType  = PropertyResolverInternal::getValueOrElementType( prop, valueType );
         const CXType keyType      = elementType.kind != CXType_Invalid ? elementType : PropertyResolverInternal::getFlatKeyedValueType( prop, valueType );
         const string target       = PropertyResolverInternal::readTypedTarget( keyType, typeidentity::kCatalogKey, session );

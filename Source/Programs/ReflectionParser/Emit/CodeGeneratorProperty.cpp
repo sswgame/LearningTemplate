@@ -212,7 +212,7 @@ namespace sw
 
     string CodeGenerator::emitPropertyContainer( CodeEmit& emit, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
     {
-        if ( prop._bIsContainer == SW_FALSE )
+        if ( prop._container._bIsContainer == SW_FALSE )
             return string( "nullptr" );
 
         // 단계마다 상수 줄 하나다 — 안쪽이 먼저 있어야 바깥이 그 주소를 든다(아래에서 거꾸로 낸다).
@@ -231,26 +231,24 @@ namespace sw
             return b.toString();
         };
         emit.linef( "using NestC%#_0 = %#;", propIndex, CodeGeneratorPropertyInternal::makePropertyDeclType( prop ) );
-        const string  wrapperType = makeWrapperType( prop._containerType, 0 );
-        vector<Level> listLevel;
-        if ( prop._containerTree != nullptr && prop._containerTree->_bIsContainer != SW_FALSE )
+        const ParsedContainerNode& root        = prop._container;
+        const string               wrapperType = makeWrapperType( root._containerType, 0 );
+        vector<Level>              listLevel;
+        listLevel.push_back( Level{ toCppExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
+                                    _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
+        const ParsedContainerNode* node         = root._elementNested.get();
+        ContainerKind              previousKind = root._containerKind;
+        int32                      depth        = 1;
+        // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
+        while ( node != nullptr && node->_bIsContainer )
         {
-            listLevel.push_back( Level{ toCppExpr( prop._containerKind ), prop._containerTree->_typeName, _session._typeNameMap.normalize( prop._elementTypeName ),
-                                        _session._typeNameMap.normalize( prop._keyTypeName ), wrapperType } );
-            const ParsedContainerNode* node         = prop._containerTree->_elementNested.get();
-            ContainerKind              previousKind = prop._containerKind;
-            int32                      depth        = 1;
-            // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
-            while ( node != nullptr && node->_bIsContainer )
-            {
-                emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1, containerElementTypeMember( previousKind ) );
-                // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
-                listLevel.push_back( Level{ toCppExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
-                                            makeWrapperType( node->_containerType, depth ) } );
-                previousKind = node->_containerKind;
-                node         = node->_elementNested.get();
-                ++depth;
-            }
+            emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1, containerElementTypeMember( previousKind ) );
+            // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
+            listLevel.push_back( Level{ toCppExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
+                                        makeWrapperType( node->_containerType, depth ) } );
+            previousKind = node->_containerKind;
+            node         = node->_elementNested.get();
+            ++depth;
         }
         for ( size_t level = listLevel.size(); level-- > 0; )
         {
@@ -268,7 +266,7 @@ namespace sw
         // 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · 역할이 래퍼 형식과 같은지 컴파일이 본다 — 어긋나면 이 칸의 생성 코드가 멈춘다.
         // 표 밖 컨테이너(`REFLECT_CONTAINER( Kind, Stem )`)는 역할 칸이 없어 종류만 본다.
         StringBuilder<constant::buffer::kMax512> wrapper;
-        const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( prop._containerType );
+        const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
         if ( pRule != nullptr )
         {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, toCppExpr( pRule->_kind ), pRule->_bState == SW_TRUE ? "true" : "false",
@@ -276,16 +274,11 @@ namespace sw
         }
         else
         {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, toCppExpr( prop._containerKind ) );
+            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, toCppExpr( root._containerKind ) );
         }
-        StringBuilder<constant::buffer::kMax64> nested;
-        if ( listLevel.empty() )
-            nested.append( "nullptr" );
-        else
-            nested.appendFormat( "&kNested%#_0", propIndex );
-        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, %# };", propIndex, toCppExpr( prop._containerKind ),
-                    CodeEmit::quotedOrNull( _session._typeNameMap.normalize( prop._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( prop._keyTypeName ) ), wrapper.view(),
-                    nested.view() );
+        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, toCppExpr( root._containerKind ),
+                    CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._keyTypeName ) ),
+                    wrapper.view(), propIndex );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kContainer%#", propIndex );
         return address.toString();

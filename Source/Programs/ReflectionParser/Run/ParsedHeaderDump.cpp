@@ -55,13 +55,14 @@ namespace sw
                     out.append( "  [bit field - located at runtime]" );
                 else if ( prop._bIsAccessor == SW_TRUE )
                     out.appendFormat( "  [accessor %#()]", prop._memberName );
-                if ( prop._bIsContainer == SW_TRUE )
+                const ParsedContainerNode& container = prop._container;
+                if ( container._bIsContainer == SW_TRUE )
                 {
-                    out.appendFormat( "  [container %#", prop._containerType );
-                    if ( prop._keyTypeName.empty() == false )
-                        out.appendFormat( " key=%#", prop._keyTypeName );
-                    if ( prop._elementTypeName.empty() == false )
-                        out.appendFormat( " element=%#", prop._elementTypeName );
+                    out.appendFormat( "  [container %#", container._containerType );
+                    if ( container._keyTypeName.empty() == false )
+                        out.appendFormat( " key=%#", container._keyTypeName );
+                    if ( container._elementTypeName.empty() == false )
+                        out.appendFormat( " element=%#", container._elementTypeName );
                     out.append( "]" );
                 }
                 if ( prop._bHasMinRange == SW_TRUE )

@@ -454,7 +454,7 @@ namespace sw
             if ( prop._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, prop._memberName );
             // 감시 값은 수 하나다(bool 은 0/1). 열거 · 글 · 컨테이너는 아직 읽지 않는다 — 그런 값은 FUNCTION( Watch ) 로 둔다.
-            if ( prop._bIsAccessor == SW_TRUE || prop._bIsContainer == SW_TRUE )
+            if ( prop._bIsAccessor == SW_TRUE || prop._container._bIsContainer == SW_TRUE )
             {
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) goes on a number or bool field\" );", typeInfo._name, prop._memberName );
             }
