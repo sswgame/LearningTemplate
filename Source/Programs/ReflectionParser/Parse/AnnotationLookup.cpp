@@ -358,7 +358,7 @@ namespace sw
                 uint64            parsed  = 0;
                 if ( StringUtil::parseUint64( trimmed, parsed ) )
                     return 1 <= parsed && parsed <= static_cast<uint64>( std::numeric_limits<uint32>::max() );
-                return TypeSpelling::isQualifiedName( trimmed );
+                return TypeSpelling::isScopedIdentifier( trimmed );
             }
 
             /**

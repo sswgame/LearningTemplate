@@ -30,7 +30,7 @@ namespace sw
             // 필드 이름은 `_` 로 시작한다(필드 이름 규칙). 그 밖의 이름은 상수다.
             if ( term._name.empty() == false && term._name.front() == '_' )
                 term._kind = StringUtil::isIdentifier( term._name ) ? RangeTermKind::Field : RangeTermKind::Invalid;
-            else if ( TypeSpelling::isQualifiedName( term._name ) )
+            else if ( TypeSpelling::isScopedIdentifier( term._name ) )
                 term._kind = RangeTermKind::Constant;
         }
         return listTerm;
