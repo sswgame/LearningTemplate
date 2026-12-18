@@ -41,22 +41,16 @@ namespace sw
             const CollisionChannelDef& channel = _listChannel[channelIndex];
             if ( channel._name.empty() )
                 context.addError( "PhysicsSettings.CollisionChannelNoName", "Collision channel %# has no name", channelIndex );
-            for ( size_t otherIndex = channelIndex + 1; otherIndex < _listChannel.size(); ++otherIndex )
-            {
-                if ( _listChannel[otherIndex]._name == channel._name )
-                    context.addError( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&CollisionChannelDef::_name>( _listChannel, channelIndex ) )
+                context.addError( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
         }
         for ( size_t profileIndex = 0; profileIndex < _listProfile.size(); ++profileIndex )
         {
             const CollisionProfileDef& profile = _listProfile[profileIndex];
             if ( profile._name.empty() )
                 context.addError( "PhysicsSettings.PhysicsLayerNoName", "Collision profile %# has no name", profileIndex );
-            for ( size_t otherIndex = profileIndex + 1; otherIndex < _listProfile.size(); ++otherIndex )
-            {
-                if ( _listProfile[otherIndex]._name == profile._name )
-                    context.addError( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&CollisionProfileDef::_name>( _listProfile, profileIndex ) )
+                context.addError( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
             const CollisionChannelDef* pObjectChannel = findChannel( profile._objectChannel );
             if ( pObjectChannel == nullptr || pObjectChannel->_kind != CollisionChannelKind::Object )
                 context.addError( "PhysicsSettings.ProfileObjectChannel", "Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", profile._name.c_str(), profile._objectChannel.c_str() );
@@ -78,11 +72,8 @@ namespace sw
             const PhysicsMaterialDef& material = _listMaterial[materialIndex];
             if ( material._name.empty() )
                 context.addError( "PhysicsSettings.PhysicsMaterialNoName", "Physics material %# has no name", materialIndex );
-            for ( size_t otherIndex = materialIndex + 1; otherIndex < _listMaterial.size(); ++otherIndex )
-            {
-                if ( _listMaterial[otherIndex]._name == material._name )
-                    context.addError( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&PhysicsMaterialDef::_name>( _listMaterial, materialIndex ) )
+                context.addError( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
         }
         // 기본 재질은 이름으로 적는다. 목록 첫 줄을 기본으로 삼지 않는다.
         if ( findMaterial( _defaultMaterial ) == nullptr )

@@ -22,14 +22,8 @@ namespace sw
             bool bValid = true;
             for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
             {
-                const FacialPose& pose       = listPose[poseIndex];
-                bool              bDuplicate = false;
-                for ( size_t previousIndex = 0; previousIndex < poseIndex; ++previousIndex )
-                {
-                    if ( listPose[previousIndex]._name == pose._name )
-                        bDuplicate = true;
-                }
-                if ( pose._name.empty() == false && bDuplicate == false )
+                const hashed_string& name = listPose[poseIndex]._name;
+                if ( name.empty() == false && VectorUtil::findIndexBy<&FacialPose::_name>( listPose, name ) == poseIndex )
                     continue;
                 SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pListName, poseIndex );
                 bValid = false;

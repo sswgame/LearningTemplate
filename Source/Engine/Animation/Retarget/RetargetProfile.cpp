@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -264,13 +265,10 @@ namespace sw
             const RetargetPoseBone poseBone{ poseParams._bone, poseParams._rotation };
             if ( ( entryReader.finish() && bPoseRead ) == false )
                 return false;
-            for ( const RetargetPoseBone& existing : _listTargetPose )
+            if ( VectorUtil::containsBy<&RetargetPoseBone::_bone>( _listTargetPose, poseBone._bone ) )
             {
-                if ( existing._bone == poseBone._bone )
-                {
-                    issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
-                    return false;
-                }
+                issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
+                return false;
             }
             _listTargetPose.push_back( poseBone );
         }
@@ -300,13 +298,10 @@ namespace sw
             chain._bIKGoal                       = chainParams._bIKGoal ? SW_TRUE : SW_FALSE;
             if ( ( chainReader.finish() && bOk ) == false )
                 return false;
-            for ( const RetargetChain& existing : _listChain )
+            if ( VectorUtil::containsBy<&RetargetChain::_name>( _listChain, chain._name ) )
             {
-                if ( existing._name == chain._name )
-                {
-                    issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
-                    return false;
-                }
+                issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
+                return false;
             }
             _listChain.push_back( chain );
         }

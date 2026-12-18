@@ -45,11 +45,8 @@ namespace sw
                 context.addError( "PhysicsAsset.BodyNoBoneName", "body %# has no bone name", bodyIndex );
             if ( body._listShape.empty() )
                 context.addError( "PhysicsAsset.BodyNoShape", "body '%#' has no shape", body._bone.c_str() );
-            for ( size_t otherIndex = bodyIndex + 1; otherIndex < _listBody.size(); ++otherIndex )
-            {
-                if ( _listBody[otherIndex]._bone == body._bone )
-                    context.addError( "PhysicsAsset.BoneTwoBodies", "bone '%#' has two bodies", body._bone.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&PhysicsAssetBodyDef::_bone>( _listBody, bodyIndex ) )
+                context.addError( "PhysicsAsset.BoneTwoBodies", "bone '%#' has two bodies", body._bone.c_str() );
         }
         for ( const PhysicsAssetPairDef& pair : _listDisabledPair )
         {
