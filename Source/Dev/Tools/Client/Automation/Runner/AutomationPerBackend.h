@@ -16,12 +16,18 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {
+    class AutomationScenario;
     class Duration;
+
+    /** @brief 체인 목록의 시나리오를 경로마다 한 번 읽은 표입니다(`AutomationPerBackend::loadScenarios`). 읽지 못한 경로는 nullptr 이다 — 그 시나리오는 자식이 읽기 오류로 끝낸다. */
+    using AutomationScenarioTable = unordered_map<string, shared_ptr<const AutomationScenario>>;
 
     /**
      * @enum AutomationBackendSplit @brief 체인의 시나리오를 백엔드에 어떻게 나눠 줄지입니다(`-scenario-backend-split=independent|all`).
@@ -85,20 +91,23 @@ namespace sw
          *          나머지는 순서대로 돌아가며 하나에게 준다. All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
          *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
          */
-        static vector<string> assignScenarios( const AutomationPerBackendParams& params );
+        static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
+
+        /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. */
+        static AutomationScenarioTable loadScenarios( string_view scenarioList );
 
         /**
          * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
          * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
          *          @p listGivenArgument 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
          */
-        static vector<string> makeLaunchArguments( string_view scenarioList, const vector<string>& listGivenArgument );
+        static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& listGivenArgument );
 
         /**
          * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
          * @details 자식마다 제 목록으로 잰다. 나눌 때(`assignScenarios`) 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
          */
-        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList );
+        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
 
         /** @brief 원본 인자에서 부모가 자식마다 다시 정하는 인자(백엔드 목록 · 로그 파일 · 보고 · 백엔드 선택)를 뺀 목록입니다. */
         static vector<string> filterPassThroughArguments( const vector<string>& listOriginalArgument );

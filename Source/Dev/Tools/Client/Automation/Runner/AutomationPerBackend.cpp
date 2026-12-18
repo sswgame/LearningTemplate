@@ -89,6 +89,13 @@ namespace sw
              */
             static constexpr string_view kArrBackendWatchGroup[] = { "RHI", "GPU", "Render", "RenderView", "VFX", "Texture", "Display", "Shader", "Window" };
 
+            /** @brief 표에서 @p path 의 시나리오입니다. 읽지 못했거나 표에 없으면 nullptr 입니다. */
+            static const AutomationScenario* findScenario( const AutomationScenarioTable& table, const string& path )
+            {
+                const auto itScenario = table.find( path );
+                return itScenario != table.end() ? itScenario->second.get() : nullptr;
+            }
+
             static bool isEvaluatedPerBackend( const AutomationStep& step )
             {
                 if ( std::any_of( std::begin( kArrBackendEvaluationStep ), std::end( kArrBackendEvaluationStep ), [&step]( const BackendEvaluationStep& evaluation )
@@ -457,14 +464,28 @@ namespace sw
         return listArgument;
     }
 
-    vector<string> AutomationPerBackend::makeLaunchArguments( string_view scenarioList, const vector<string>& listGivenArgument )
+    AutomationScenarioTable AutomationPerBackend::loadScenarios( string_view scenarioList )
     {
-        vector<string>       listArgument;
-        const vector<string> listPath = AutomationScenarioChain::splitList( scenarioList );
-        AutomationScenario   scenario;
-        if ( listPath.empty() || scenario.loadFromPath( AssetID{ listPath.front() } ).has_value() == false )
+        AutomationScenarioTable table;
+        for ( const string& path : AutomationScenarioChain::splitList( scenarioList ) )
+        {
+            if ( table.find( path ) != table.end() )
+                continue;
+            shared_ptr<AutomationScenario> pScenario = make_shared<AutomationScenario>();
+            const bool                     bLoaded   = pScenario->loadFromPath( AssetID{ path } ).has_value();
+            table.emplace( path, bLoaded ? shared_ptr<const AutomationScenario>{ std::move( pScenario ) } : nullptr );
+        }
+        return table;
+    }
+
+    vector<string> AutomationPerBackend::makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& listGivenArgument )
+    {
+        vector<string>                  listArgument;
+        const vector<string>            listPath  = AutomationScenarioChain::splitList( scenarioList );
+        const AutomationScenario* const pScenario = listPath.empty() ? nullptr : AutomationPerBackendInternal::findScenario( table, listPath.front() );
+        if ( pScenario == nullptr )
             return listArgument; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다
-        for ( const AutomationAttribute& variable : scenario.getTestParams()._listLaunchVariable )
+        for ( const AutomationAttribute& variable : pScenario->getTestParams()._listLaunchVariable )
         {
             if ( std::any_of( listGivenArgument.begin(), listGivenArgument.end(), [&variable]( const string& given )
             { return CommandLine::getArgumentName( given ) == string_view{ variable._name }; } ) )
@@ -476,31 +497,32 @@ namespace sw
         return listArgument;
     }
 
-    Duration AutomationPerBackend::computeProcessKillTimeout( string_view scenarioList )
+    Duration AutomationPerBackend::computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table )
     {
         // 단계의 몫은 자식의 실행기와 같은 벽시계 상한(`AutomationRunner::computeWallLimit` — 백엔드 교체 · 사진 정착이 늘린다)에서 잰다: 상한이 기본보다 긴 만큼 이 시한도 길어 자식의 감시가 늘 먼저 닿는다.
         Duration killTimeout{};
         for ( const string& path : AutomationScenarioChain::splitList( scenarioList ) )
         {
-            AutomationScenario scenario; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
-            const Duration     limit = scenario.loadFromPath( AssetID{ path } ).has_value() ? AutomationRunner::computeWallLimit( scenario ) : Duration::zero();
-            const Duration     extra = limit > AutomationTimeLimits::kDefaultWallTimeout ? limit - AutomationTimeLimits::kDefaultWallTimeout : Duration::zero();
+            // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
+            const AutomationScenario* const pScenario = AutomationPerBackendInternal::findScenario( table, path );
+            const Duration                  limit     = pScenario != nullptr ? AutomationRunner::computeWallLimit( *pScenario ) : Duration::zero();
+            const Duration                  extra     = limit > AutomationTimeLimits::kDefaultWallTimeout ? limit - AutomationTimeLimits::kDefaultWallTimeout : Duration::zero();
             killTimeout += Duration::fromSeconds( AutomationTimeLimits::kProcessKillSeconds ) + extra;
         }
         return killTimeout;
     }
 
-    vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& params )
+    vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table )
     {
         using Internal = AutomationPerBackendInternal;
         vector<string> listScenarioList( params._listBackend.size() );
         size_t         nextBackend = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
         for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
         {
-            AutomationScenario scenario;
-            const bool         bLoaded     = scenario.loadFromPath( AssetID{ path } ).has_value();
-            const bool         bPerBackend = params._split == AutomationBackendSplit::Independent &&
-                                     std::any_of( scenario.getSteps().begin(), scenario.getSteps().end(), &Internal::isEvaluatedPerBackend );
+            const AutomationScenario* const pScenario   = Internal::findScenario( table, path );
+            const bool                      bLoaded     = pScenario != nullptr;
+            const bool                      bPerBackend = params._split == AutomationBackendSplit::Independent && bLoaded &&
+                                     std::any_of( pScenario->getSteps().begin(), pScenario->getSteps().end(), &Internal::isEvaluatedPerBackend );
             const bool bSplit = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
             for ( size_t i = 0; i < listScenarioList.size(); ++i )
             {
@@ -654,7 +676,8 @@ namespace sw
             assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
-        const vector<string>                listScenarioList = assignScenarios( assignParams );
+        const AutomationScenarioTable       scenarioTable    = loadScenarios( params._scenarioPath );
+        const vector<string>                listScenarioList = assignScenarios( assignParams, scenarioTable );
         vector<unique_ptr<Internal::Child>> listChild;
         for ( const string& backend : params._listBackend )
         {
@@ -712,13 +735,13 @@ namespace sw
                 listArgument.push_back( string( requestLogArgument.view() ) );
             }
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
-            for ( string& launchArgument : makeLaunchArguments( scenarioList, params._listPassThroughArgument ) )
+            for ( string& launchArgument : makeLaunchArguments( scenarioList, scenarioTable, params._listPassThroughArgument ) )
             {
                 listArgument.push_back( std::move( launchArgument ) );
             }
 
             pChild->_command     = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
-            pChild->_killTimeout = computeProcessKillTimeout( scenarioList );
+            pChild->_killTimeout = computeProcessKillTimeout( scenarioList, scenarioTable );
             // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
             // (한 폴더를 나눠 쓰면 한 자식이 다른 자식의 쓰는 중인 세이브 임시 파일을 잔재로 지운다). 그 폴더의 주인은 이 부모라 띄우기 전에 비운다.
             const AbsolutePath childRunRoot = ProcessRoots::get()._run.join( backend );
@@ -738,9 +761,9 @@ namespace sw
         vector<std::pair<string, string>> listStageName; // 경로 · 시나리오 이름(부모 보고의 `stages[]`)
         for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
         {
-            AutomationScenario scenario; // 읽지 못한 시나리오는 이름이 비고 자식이 읽기 오류로 끝낸다
-            const bool         bLoaded = scenario.loadFromPath( AssetID{ path } ).has_value();
-            listStageName.emplace_back( path, bLoaded ? scenario.getName() : string{} );
+            // 읽지 못한 시나리오는 이름이 비고 자식이 읽기 오류로 끝낸다
+            const AutomationScenario* const pScenario = Internal::findScenario( scenarioTable, path );
+            listStageName.emplace_back( path, pScenario != nullptr ? pScenario->getName() : string{} );
         }
         const size_t slotCount   = params._slotCount > 0 ? static_cast<size_t>( params._slotCount ) : listChild.size();
         const auto   launchChild = [&]( Internal::Child& child )
