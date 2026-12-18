@@ -230,46 +230,34 @@ namespace sw
             }
 
             /**
-             * @brief 문자열 · 컨테이너 최대 길이입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `apply` 가 이미 봤습니다.
-             * @details 상수 이름이면 이름만 남깁니다. 값은 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 채웁니다(`_maxCountName`).
+             * @brief `Count` 줄의 값을 읽습니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `apply` 가 이미 봤습니다.
+             * @details 상수 이름이면 @p outName 에 이름만 남깁니다. 값은 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 채웁니다.
              */
+            static void readCountValue( const string_view value, uint32& outCount, string& outName )
+            {
+                const string_view trimmed = StringUtil::trim( value );
+                uint64            parsed  = 0;
+                if ( StringUtil::parseUint64( trimmed, parsed ) )
+                    outCount = static_cast<uint32>( parsed );
+                else
+                    outName = string( trimmed );
+            }
+
+            /** @brief 문자열 · 컨테이너 최대 길이입니다. */
             static void applyMaxCount( ParsedPropertyInfo& target, const string_view value )
             {
-                const string_view trimmed = StringUtil::trim( value );
-                uint64            parsed  = 0;
-                if ( StringUtil::parseUint64( trimmed, parsed ) == false )
-                {
-                    target._maxCountName = string( trimmed );
-                    return;
-                }
-                target._maxCount     = static_cast<uint32>( parsed );
-                target._bHasMaxCount = SW_TRUE;
+                readCountValue( value, target._maxCount, target._maxCountName );
+                if ( target._maxCountName.empty() )
+                    target._bHasMaxCount = SW_TRUE;
             }
 
-            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `apply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
-            static void applyTypeVersion( ParsedTypeInfo& target, const string_view value )
-            {
-                const string_view trimmed = StringUtil::trim( value );
-                uint64            parsed  = 0;
-                if ( StringUtil::parseUint64( trimmed, parsed ) == false )
-                {
-                    target._versionName = string( trimmed );
-                    return;
-                }
-                target._version = static_cast<uint32>( parsed );
-            }
+            /** @brief 타입의 저장 판입니다(`REFLECT( Version = 3 )`). */
+            static void applyTypeVersion( ParsedTypeInfo& target, const string_view value ) { readCountValue( value, target._version, target._versionName ); }
 
-            /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `apply` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
+            /** @brief 원격 호출의 함수별 초당 상한입니다. */
             static void applyMaxCallsPerSecond( ParsedFunctionInfo& target, const string_view value )
             {
-                const string_view trimmed = StringUtil::trim( value );
-                uint64            parsed  = 0;
-                if ( StringUtil::parseUint64( trimmed, parsed ) == false )
-                {
-                    target._maxCallsPerSecondName = string( trimmed );
-                    return;
-                }
-                target._maxCallsPerSecond = static_cast<uint32>( parsed );
+                readCountValue( value, target._maxCallsPerSecond, target._maxCallsPerSecondName );
             }
 
             /** @brief 넷 역할은 토큰 자체가 값입니다(`FUNCTION( Server )` → "Server"). */
@@ -684,34 +672,21 @@ namespace sw
                 outListUnknownToken.push_back( token );
                 continue;
             }
-            if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
-            {
-                StringBuilder<constant::buffer::kMax256> entry;
-                entry.appendFormat( "%#  (value has spaces - quote it)", token );
-                outListUnknownToken.emplace_back( entry.view() );
-                continue;
-            }
-
             // 숫자를 받는 줄에 숫자가 아닌 값(`Min = 0.5f` · `Max = ten`)은 거절한다(조용히 0 이 되지 않게).
-            float32 number{ 0.0f };
-            if ( pField->_value == AnnotationValue::Float && StringUtil::parseFloat( value, number ) == false )
+            const utf8* pRejectReason = nullptr;
+            float32     number{ 0.0f };
+            if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
+                pRejectReason = "value has spaces - quote it";
+            else if ( pField->_value == AnnotationValue::Float && StringUtil::parseFloat( value, number ) == false )
+                pRejectReason = "value is not a number";
+            else if ( pField->_value == AnnotationValue::Range && AnnotationLookupInternal::isRangeExpression( value ) == false )
+                pRejectReason = "value is not a number or a list of numbers and field names";
+            else if ( pField->_value == AnnotationValue::Count && AnnotationLookupInternal::isCountValue( value ) == false )
+                pRejectReason = "value is not a whole number of at least 1 or an integer constant name";
+            if ( pRejectReason != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> entry;
-                entry.appendFormat( "%#  (value is not a number)", token );
-                outListUnknownToken.emplace_back( entry.view() );
-                continue;
-            }
-            if ( pField->_value == AnnotationValue::Range && AnnotationLookupInternal::isRangeExpression( value ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> entry;
-                entry.appendFormat( "%#  (value is not a number or a list of numbers and field names)", token );
-                outListUnknownToken.emplace_back( entry.view() );
-                continue;
-            }
-            if ( pField->_value == AnnotationValue::Count && AnnotationLookupInternal::isCountValue( value ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> entry;
-                entry.appendFormat( "%#  (value is not a whole number of at least 1 or an integer constant name)", token );
+                entry.appendFormat( "%#  (%#)", token, pRejectReason );
                 outListUnknownToken.emplace_back( entry.view() );
                 continue;
             }

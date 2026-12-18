@@ -675,7 +675,6 @@
     "Source/Host/App/App.cpp": {"minus-one": 1, "float": 4},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Emit/EmitTemplateLibrary.cpp": {"integer": 1},
-    "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1},
-    "Source/Programs/ReflectionParser/Parse/PropertyResolver.cpp": {"integer": 1}
+    "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1}
   }
 }

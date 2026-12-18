@@ -108,6 +108,11 @@ namespace sw
          * @return 값으로 평가할 수 없는 식(함수 호출 · 다른 형식의 생성 · 글이 아닌 객체)이면 없음
          */
         [[nodiscard]] static optional<string> evaluateDefaultArgument( CXCursor parameterCursor, string_view canonicalTypeName );
+        /**
+         * @brief clang 이 상수로 평가한 수입니다(정수는 열거자 · 불리언 포함). 수가 아니거나 @p bIntegerOnly 인데 실수면 없음입니다.
+         * @details float64 라 2^53 을 넘는 정수는 반올림된다. 경계 · 상한을 견주는 쪽(`MaxCount` · `Min` · `Max` 상수)만 쓴다.
+         */
+        [[nodiscard]] static optional<float64> evaluateNumber( CXCursor expression, bool bIntegerOnly );
 
         /**
          * @brief `MulticastDelegate<void( int32 amount, TagID tag )>` 의 인자 이름들을 소스 토큰에서 읽습니다.

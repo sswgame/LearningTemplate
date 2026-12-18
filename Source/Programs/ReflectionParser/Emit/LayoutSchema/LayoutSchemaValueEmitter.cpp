@@ -640,38 +640,29 @@ namespace sw
                         return;
                     }
                     // 각의 숫자 경계는 도로 적혀 있고 메모리는 라디안이다 — 데이터 글 `180` 이 담기는 것과 같은 식으로 바꿔야 경계 값이 경계 안에 든다.
-                    // 필드 이름 경계는 같은 라디안 칸을 읽으므로 그대로다.
-                    if ( leaf._bAngle == SW_TRUE )
+                    // 시간 길이의 숫자 경계는 단위로 센 수라 정수 나노초로 바꾼다. 필드 이름 경계는 같은 칸(라디안 · 나노초 틱)을 읽으므로 그대로다.
+                    const bool bAngle = leaf._bAngle == SW_TRUE;
+                    for ( vector<LayoutSchemaBound>* pListBound : { &site._listMin, &site._listMax } )
                     {
-                        for ( vector<LayoutSchemaBound>* pListBound : { &site._listMin, &site._listMax } )
+                        for ( LayoutSchemaBound& bound : *pListBound )
                         {
-                            for ( LayoutSchemaBound& bound : *pListBound )
+                            if ( bound._bPresent == SW_FALSE || bound._bLiteral == SW_FALSE )
+                                continue;
+                            if ( bAngle )
                             {
-                                if ( bound._bPresent == SW_FALSE || bound._bLiteral == SW_FALSE )
-                                    continue;
                                 StringBuilder<constant::buffer::kMax256> radians;
                                 radians.appendFormat( "::sw::Radians::fromDegrees( static_cast<float32>( %# ) ).radians()", bound._text );
                                 bound._text = radians.toString();
                             }
-                        }
-                    }
-                    if ( bDuration )
-                    {
-                        for ( vector<LayoutSchemaBound>* pListBound : { &site._listMin, &site._listMax } )
-                        {
-                            for ( LayoutSchemaBound& bound : *pListBound )
+                            if ( bDuration == false )
+                                continue;
+                            Duration nanoseconds;
+                            if ( Duration::fromKeyUnit( bound._value, prop.getDurationUnitNanoseconds(), nanoseconds ) == false )
                             {
-                                // 필드 경계는 `findRangeName` 이 시간 길이 칸만 받았다. 같은 나노초 틱을 읽으니 그대로다.
-                                if ( bound._bPresent == SW_FALSE || bound._bLiteral == SW_FALSE )
-                                    continue;
-                                Duration nanoseconds;
-                                if ( Duration::fromKeyUnit( bound._value, prop.getDurationUnitNanoseconds(), nanoseconds ) == false )
-                                {
-                                    state.reportError( prop, "시간 길이 칸의 Min/Max 수가 PROPERTY( Units = … ) 의 시간 단위로 int64 나노초에 들지 않는다" );
-                                    return;
-                                }
-                                bound._value = static_cast<float64>( nanoseconds.toNanoseconds() ); // makeIntegerBound 가 int64 로 낸다
+                                state.reportError( prop, "시간 길이 칸의 Min/Max 수가 PROPERTY( Units = … ) 의 시간 단위로 int64 나노초에 들지 않는다" );
+                                return;
                             }
+                            bound._value = static_cast<float64>( nanoseconds.toNanoseconds() ); // makeIntegerBound 가 int64 로 낸다
                         }
                     }
                 }

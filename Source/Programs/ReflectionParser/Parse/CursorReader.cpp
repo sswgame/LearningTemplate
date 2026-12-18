@@ -375,31 +375,65 @@ namespace sw
                 return {};
             }
 
+            /** @brief `clang_Cursor_Evaluate` 결과를 해제 전에 옮긴 값입니다. `_kind` 가 정한 칸만 뜻이 있다(상수가 아니면 `CXEval_UnExposed`). */
+            struct EvaluatedConstant
+            {
+                string           _text;
+                uint64           _unsigned{ 0 };
+                int64            _signed{ 0 };
+                float64          _float{ 0.0 };
+                CXEvalResultKind _kind{ CXEval_UnExposed };
+                bool             _bUnsigned{ false };
+            };
+
+            /** @brief clang 평가 결과를 읽고 해제하는 곳은 여기 하나다. 정수 · 실수 · 글 리터럴이 아니면 `CXEval_UnExposed` 입니다. */
+            static EvaluatedConstant evaluate( const CXCursor expression )
+            {
+                EvaluatedConstant  evaluated;
+                const CXEvalResult result = clang_Cursor_Evaluate( expression );
+                if ( result == nullptr )
+                    return evaluated;
+                evaluated._kind = clang_EvalResult_getKind( result );
+                if ( evaluated._kind == CXEval_Int )
+                {
+                    evaluated._bUnsigned = clang_EvalResult_isUnsignedInt( result ) != 0;
+                    evaluated._unsigned  = static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) );
+                    evaluated._signed    = static_cast<int64>( clang_EvalResult_getAsLongLong( result ) );
+                }
+                else if ( evaluated._kind == CXEval_Float )
+                {
+                    evaluated._float = clang_EvalResult_getAsDouble( result );
+                }
+                else if ( evaluated._kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
+                {
+                    evaluated._text = string( clang_EvalResult_getAsStr( result ) );
+                }
+                else
+                {
+                    evaluated._kind = CXEval_UnExposed;
+                }
+                clang_EvalResult_dispose( result );
+                return evaluated;
+            }
+
             /**
              * @brief clang 이 상수로 평가한 값을 런타임이 읽는 글로 돌려줍니다 — 정수(열거자 · 불리언 포함)는 십진 정수, 실수는 17 자리, 글은 그 바이트. 상수가 아니면 없음입니다.
              * @details 실수 17 자리는 float64 를 되읽으면 같은 값이다(`float32` 기본값도 넓힌 값이라 줄여도 같다). @p bTextOnly 면 글로 평가될 때만 돌려준다.
              */
             static optional<string> evaluateConstant( const CXCursor expression, const bool bTextOnly )
             {
-                const CXEvalResult result = clang_Cursor_Evaluate( expression );
-                if ( result == nullptr )
-                    return {};
-                optional<string>                        text;
+                const EvaluatedConstant evaluated = evaluate( expression );
+                const bool              bNumber   = bTextOnly == false && ( evaluated._kind == CXEval_Int || evaluated._kind == CXEval_Float );
+                if ( bNumber == false )
+                    return evaluated._kind == CXEval_StrLiteral ? evaluated._text : optional<string>{};
                 StringBuilder<constant::buffer::kMax64> number;
-                const CXEvalResultKind                  kind    = clang_EvalResult_getKind( result );
-                const bool                              bNumber = bTextOnly == false && ( kind == CXEval_Int || kind == CXEval_Float );
-                if ( bNumber && kind == CXEval_Float )
-                    number.appendFormat( "%.17g", clang_EvalResult_getAsDouble( result ) );
-                else if ( bNumber && clang_EvalResult_isUnsignedInt( result ) != 0 )
-                    number.appendFormat( "%#", static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) ) );
-                else if ( bNumber )
-                    number.appendFormat( "%#", static_cast<int64>( clang_EvalResult_getAsLongLong( result ) ) );
-                if ( bNumber )
-                    text = number.toString();
-                else if ( kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
-                    text = string( clang_EvalResult_getAsStr( result ) );
-                clang_EvalResult_dispose( result );
-                return text;
+                if ( evaluated._kind == CXEval_Float )
+                    number.appendFormat( "%.17g", evaluated._float );
+                else if ( evaluated._bUnsigned )
+                    number.appendFormat( "%#", evaluated._unsigned );
+                else
+                    number.appendFormat( "%#", evaluated._signed );
+                return number.toString();
             }
 
             /** @brief 식 아래에서 clang 이 글로 평가하는 첫 식의 글입니다. 글 리터럴을 받는 형식 변환(`string` 생성)은 바깥 식이 상수가 아니라 안쪽 리터럴을 읽는다. */
@@ -524,6 +558,16 @@ namespace sw
         }
         if ( CursorReaderInternal::isDefaultConstruction( expression, canonicalTypeName ) )
             return string();
+        return {};
+    }
+
+    optional<float64> CursorReader::evaluateNumber( const CXCursor expression, const bool bIntegerOnly )
+    {
+        const CursorReaderInternal::EvaluatedConstant evaluated = CursorReaderInternal::evaluate( expression );
+        if ( evaluated._kind == CXEval_Int )
+            return evaluated._bUnsigned ? static_cast<float64>( evaluated._unsigned ) : static_cast<float64>( evaluated._signed );
+        if ( evaluated._kind == CXEval_Float && bIntegerOnly == false )
+            return evaluated._float;
         return {};
     }
 
