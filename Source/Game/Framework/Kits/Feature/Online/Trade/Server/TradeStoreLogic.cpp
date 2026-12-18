@@ -173,8 +173,7 @@ namespace sw
     {
         if ( trade.isClosed() )
             return false;
-        const Duration timeout = trade._state == TradeState::Invited ? settings._inviteTimeout : settings._idleTimeout;
-        return now >= trade._updated + timeout;
+        return now >= settings.computeIdleDeadline( trade );
     }
 
     TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, const IAccountBlockList* pBlockList, TradeSnapshot& outSnapshot )
@@ -196,7 +195,7 @@ namespace sw
             {
                 const TradeActiveKey     linkKey{ arrParty[sideIndex] };
                 ServiceRecord            linkRaw;
-                const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), linkKey.view(), linkRaw );
+                const ServiceStoreResult linkRead = attempt.readRecord( getActiveTable(), linkKey.view(), linkRaw );
                 if ( linkRead == ServiceStoreResult::NotFound )
                     continue;
                 if ( linkRead != ServiceStoreResult::Ok )
@@ -206,7 +205,7 @@ namespace sw
                 if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 SessionRead              stale;
-                const TradeServiceResult staleRead = readSession( linkedTradeID, stale );
+                const TradeServiceResult staleRead = readSession( attempt, linkedTradeID, stale );
                 const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
                 const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || isIdleExpired( stale._snapshot, _settings, now ) );
                 if ( bOrphan == false && bExpired == false )
@@ -272,7 +271,7 @@ namespace sw
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
             SessionRead              session;
-            const TradeServiceResult read = readSession( tradeID, session );
+            const TradeServiceResult read = readSession( attempt, tradeID, session );
             if ( read != TradeResult::Ok )
                 return read;
             // 당사자가 아니면 스냅숏을 싣지 않는다 — 권한 실패 응답에 남의 거래 내용(물건 · 상대 · 상태)이 나갔다(감사 O-4, Steam 교환 · Nakama 자리).
@@ -287,11 +286,9 @@ namespace sw
 
             if ( isIdleExpired( session._snapshot, _settings, now ) )
             {
-                TradeSnapshot                      closed;
-                const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, closed );
+                const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
                 if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                     return serviceResult;
-                outSnapshot = closed;
                 return TradeResult::WrongState;
             }
 
@@ -305,7 +302,7 @@ namespace sw
                 const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
-                const TradeServiceResult funds = evaluateFunds( next._arrSide[*sideIndex] );
+                const TradeServiceResult funds = evaluateFunds( attempt, next._arrSide[*sideIndex] );
                 if ( funds != TradeResult::Ok )
                     return funds;
             }
@@ -314,7 +311,7 @@ namespace sw
             SettlementStage    settlement{ LedgerTransferRequest{ _ledgerPolicy } };
             if ( next._state == TradeState::Open && next.isBothConfirmed() )
             {
-                const TradeServiceResult settled = stageSettlement( tradeID, command, now, next, transaction, settlement, outLedger );
+                const TradeServiceResult settled = stageSettlement( attempt, tradeID, command, now, next, transaction, settlement, outLedger );
                 if ( settled != TradeResult::Ok )
                     return settled;
             }
@@ -353,18 +350,13 @@ namespace sw
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.CloseIfIdle", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
             SessionRead              session;
-            const TradeServiceResult read = readSession( tradeID, session );
+            const TradeServiceResult read = readSession( attempt, tradeID, session );
             if ( read != TradeResult::Ok )
                 return read;
             outSnapshot = session._snapshot;
             if ( isIdleExpired( session._snapshot, _settings, now ) == false )
                 return TradeResult::WrongState;
-            TradeSnapshot                      closed;
-            const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, closed );
-            if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
-                return serviceResult;
-            outSnapshot = closed;
-            return TradeResult::Ok;
+            return closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
         } );
     }
 
@@ -374,7 +366,7 @@ namespace sw
         {
             const TradeActiveKey     linkKey{ accountID };
             ServiceRecord            linkRaw;
-            const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), linkKey.view(), linkRaw );
+            const ServiceStoreResult linkRead = attempt.readRecord( getActiveTable(), linkKey.view(), linkRaw );
             if ( linkRead == ServiceStoreResult::NotFound )
                 return TradeServiceResult::fail( OnlineError::kNotFound );
             if ( linkRead != ServiceStoreResult::Ok )
@@ -383,54 +375,42 @@ namespace sw
             if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             SessionRead              session;
-            const TradeServiceResult read = readSession( linkedTradeID, session );
+            const TradeServiceResult read = readSession( attempt, linkedTradeID, session );
             if ( read != TradeResult::Ok )
                 return read;
             outSnapshot = session._snapshot;
             if ( session._snapshot.isClosed() )
                 return TradeResult::WrongState;
-            TradeSnapshot                      closed;
-            const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, reason, now, closed );
-            if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
-                return serviceResult;
-            outSnapshot = closed;
-            return TradeResult::Ok;
+            return closeSession( attempt, session, reason, now, outSnapshot );
         } );
     }
 
     TradeServiceResult TradeStoreLogic::recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
     {
-        using Internal      = TradeStoreLogicInternal;
-        const string prefix = TradeOwnerKey::makePrefix( _serverID );
+        using Internal = TradeStoreLogicInternal;
         // 이 서버가 연 거래를 끝까지 닫는다 — 한 쪽만 닫으면 뒤의 거래는 주인 서버가 없는 채 열려 남는다(기동 때 한 번만 돈다)
-        string cursorKey;
-        while ( true )
-        {
-            vector<ServiceRecord>   listOwned;
-            const ServiceRecordPage page = ServiceRecordReader::readPage( _connection, getOwnerTable(), prefix, cursorKey, Internal::kRecoverPageSize, SortOrder::Ascending, listOwned );
-            if ( page.isOk() == false )
-                return TradeServiceResult::fail( OnlineError::kUnavailable );
-            for ( const ServiceRecord& owned : listOwned )
-            {
-                const TradeServiceResult recovered = recoverOne( owned, prefix, now, outListClosed );
-                if ( recovered != TradeResult::Ok )
-                    return recovered;
-            }
-            if ( page.hasMore() == false )
-                return TradeResult::Ok;
-            cursorKey = page._nextCursor;
-        }
+        TradeServiceResult       recovered = TradeResult::Ok;
+        const ServiceStoreResult listed    = ServiceRecordReader::visitAll( _connection, getOwnerTable(), TradeOwnerKey::makePrefix( _serverID ), Internal::kRecoverPageSize,
+                                                                            [&]( const ServiceRecord& owned )
+           {
+            recovered = recoverOne( owned, now, outListClosed );
+            return recovered == TradeResult::Ok;
+        } );
+        if ( recovered != TradeResult::Ok )
+            return recovered;
+        return listed == ServiceStoreResult::Ok ? TradeServiceResult{ TradeResult::Ok } : TradeServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    TradeServiceResult TradeStoreLogic::recoverOne( const ServiceRecord& owned, const string& prefix, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
+    TradeServiceResult TradeStoreLogic::recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
     {
-        uint64 tradeID = 0;
-        if ( ServiceKeyUtil::parseHex64( string_view( owned._key ).substr( prefix.size() ), tradeID ) == false )
+        uint64 ownerServerID = 0;
+        uint64 tradeID       = 0;
+        if ( TradeOwnerKey::tryParse( owned._key, ownerServerID, tradeID ) == false )
             return TradeResult::Ok;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Recover", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
             SessionRead              session;
-            const TradeServiceResult read    = readSession( tradeID, session );
+            const TradeServiceResult read    = readSession( attempt, tradeID, session );
             const bool               bClosed = read == TradeResult::Ok && session._snapshot.isClosed();
             if ( read.hasError( OnlineError::kNotFound ) || bClosed )
             {
@@ -442,17 +422,16 @@ namespace sw
                 return read;
             TradeSnapshot                      closed;
             const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::ServerRestart, now, closed );
-            if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
-                return serviceResult;
-            outListClosed.push_back( closed );
-            return TradeResult::Ok;
+            if ( serviceResult.has_value() && *serviceResult == TradeResult::Ok )
+                outListClosed.push_back( std::move( closed ) );
+            return serviceResult;
         } );
     }
 
-    TradeServiceResult TradeStoreLogic::readSession( uint64 tradeID, SessionRead& outSession )
+    TradeServiceResult TradeStoreLogic::readSession( IServiceStoreConnection& connection, uint64 tradeID, SessionRead& outSession )
     {
         ServiceRecord            raw;
-        const ServiceStoreResult read = _connection.readRecord( getSessionTable(), TradeSessionKey{ tradeID }.view(), raw );
+        const ServiceStoreResult read = connection.readRecord( getSessionTable(), TradeSessionKey{ tradeID }.view(), raw );
         if ( read == ServiceStoreResult::NotFound )
             return TradeServiceResult::fail( OnlineError::kNotFound );
         if ( read != ServiceStoreResult::Ok )
@@ -465,15 +444,18 @@ namespace sw
 
     optional<TradeServiceResult> TradeStoreLogic::closeSession( ServiceCommitAttempt& attempt, const SessionRead& session, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outClosed )
     {
-        outClosed = session._snapshot;
-        TradeStateMachine::close( outClosed, TradeState::Cancelled, reason, now );
+        TradeSnapshot closed = session._snapshot;
+        TradeStateMachine::close( closed, TradeState::Cancelled, reason, now );
         ServiceTransaction transaction;
-        if ( stageClose( session, outClosed, transaction ) == false )
+        if ( stageClose( session, closed, transaction ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-        return attempt.commitAnswer( transaction, TradeServiceResult{ TradeResult::Ok } );
+        const optional<TradeServiceResult> answer = attempt.commitAnswer( transaction, TradeServiceResult{ TradeResult::Ok } );
+        if ( answer.has_value() && *answer == TradeResult::Ok )
+            outClosed = std::move( closed );
+        return answer;
     }
 
-    TradeServiceResult TradeStoreLogic::stageSettlement( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,
+    TradeServiceResult TradeStoreLogic::stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,
                                                          SettlementStage& outStage, LedgerTransferResult& outLedger )
     {
         // 제시 때 본 규칙을 정산 직전에 다시 본다. 레코드는 앞 실행(카탈로그가 바뀌기 전)이 썼을 수 있고, 이전 불가 자산이 하나라도 있으면 아무것도 옮기지 않는다
@@ -505,7 +487,7 @@ namespace sw
             TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 빈 거래도 닫는다. 원장은 건드리지 않는다
             return TradeResult::Ok;
         }
-        const LedgerResult staged = Ledger::stageTransfer( _connection, request, inoutTransaction, outLedger );
+        const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
         if ( staged == LedgerResult::InsufficientFunds || staged == LedgerResult::CapExceeded )
         {
             inoutTransaction.clear(); // 원장 부분은 붙지 않았으므로 거래만 실패로 닫는다
@@ -520,7 +502,7 @@ namespace sw
             return TradeResult::Ok;
         }
         if ( staged != LedgerResult::Ok )
-            return staged == LedgerResult::Unavailable ? TradeServiceResult::fail( OnlineError::kUnavailable ) : TradeServiceResult::fail( OnlineError::kInvalidRequest );
+            return Ledger::toRequestResult<TradeResult>( staged );
         outStage._bStaged = outLedger._bReplayed == SW_FALSE;
         TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 분개가 이미 있으면 정산은 끝난 것이다
         return TradeResult::Ok;
@@ -556,13 +538,12 @@ namespace sw
         return true;
     }
 
-    TradeServiceResult TradeStoreLogic::evaluateFunds( const TradeSide& side )
+    TradeServiceResult TradeStoreLogic::evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side )
     {
         for ( const TradeLeg& leg : side._listLeg )
         {
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( leg._assetID.getText() ); // 제안 때 거른 다리다(`TradeStateMachine::validateOffer`)
-            LedgerBalance                 balance;
-            if ( assetID.has_value() == false || Ledger::readBalance( _connection, LedgerHolder::makeAccount( side._accountID ), *assetID, balance ) != ServiceStoreResult::Ok )
+            LedgerBalance balance;
+            if ( Ledger::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
