@@ -102,6 +102,12 @@ namespace sw
         static constexpr const utf8* kFileExtension = ".trace.json";
 
         /**
+         * @brief 트레이스 머리말에 적는 이 프로세스의 이름입니다(전용 서버 `Server`, 그 밖 `App`).
+         * @details 합치기(`mergeTraceJSON`)가 이 이름을 줄 묶음 이름으로 쓴다. 저장 길마다 이름을 따로 적으면 서버 · 클라이언트 파일이 같은 이름으로 보여, 모든 저장 길이 이 함수를 쓰고 에디터 패널만 `Editor` 로 덮는다.
+         */
+        [[nodiscard]] static const utf8* getProcessName();
+
+        /**
          * @brief 모은 스레드 사건을 Trace Event JSON 문자열로 바꿉니다(순수 함수).
          * @param listThread 스레드마다 사건(`ProfilerTimeline::collectRecentFrames` 결과)
          * @param listFrameBegin 프레임 시작 시각(나노초) 목록

@@ -289,7 +289,7 @@ namespace sw
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), "Game", 0 );
+                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceExport::getProcessName(), 0 );
                 _bTraceRecordingStarted        = started.has_value() ? SW_TRUE : SW_FALSE;
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );

@@ -38,10 +38,6 @@ namespace sw
         void onFrameEnd() const;
 
     private:
-        /** @brief 트레이스 머리말의 프로세스 이름입니다(전용 서버 `Server`, 그 밖 `App`). */
-        static const utf8* getProcessName();
-
-    private:
         uint64 _frameBeginNanos; ///< 이번 프레임 앞 훅의 단조 시각(나노초). 첫 프레임 앞 훅 전에는 0 이다
     };
 } // namespace sw

@@ -3,6 +3,7 @@
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -745,16 +746,21 @@ namespace sw
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
                 if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget );
+                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, ProfilerTraceExport::getProcessName(), budget );
             }
             AbsolutePath                            path;
             uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
             const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
             if ( savedRead.has_value() == false )
                 return unexpected<DevCommandFailure>( savedRead.error() );
-            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game" );
+            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, ProfilerTraceExport::getProcessName() );
         }
     } // namespace
+
+    const utf8* ProfilerTraceExport::getProcessName()
+    {
+        return build::kWithClientCode ? "App" : "Server";
+    }
 
     string ProfilerTraceExport::makeTraceJSON( const vector<ProfilerTimelineThread>& listThread, const vector<uint64>& listFrameBegin,
                                                const vector<string>& listSlotName, const ProfilerTraceMeta& meta )
