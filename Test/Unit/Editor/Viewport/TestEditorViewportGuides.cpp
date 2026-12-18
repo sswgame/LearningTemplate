@@ -30,4 +30,20 @@ SW_TEST_CASE( EditorViewportGuidesTest, OrientationCubeHandleIsFoundBeforeDrawin
     SW_EXPECT_FALSE( layout.findHandleAt( float2{ 10.0f, 10.0f } ).has_value() );
 }
 
+/**
+ * @brief [EditorViewportGuidesTest] 방향 큐브는 카메라 축으로 투영된다 — +Z 를 보는 카메라에서 +Y 손잡이는 중심 위, 카메라를 향한 -Z 손잡이가 맨 앞이다.
+ * @details 결함: 큐브가 위쪽을 오른쪽 × 시선으로 따로 계산해 부호가 뒤집혀 +Y 가 아래에 그려졌고, 깊이도 시선 쪽이라 멀어지는 축이 앞에 그려졌다.
+ */
+SW_TEST_CASE( EditorViewportGuidesTest, OrientationCubeFollowsCameraAxes )
+{
+    const EditorViewportGuides::OrientationCubeLayout layout = EditorViewportGuides::computeOrientationCube( float2{ 0.0f, 0.0f }, float2{ 400.0f, 300.0f }, 0.0f, float3{ 0.0f, 0.0f, 0.0f } );
+    for ( const EditorViewportGuides::OrientationCubeHandle& handle : layout._arrHandle )
+    {
+        if ( handle._axisIndex == 2 ) // +Y
+            SW_EXPECT_TRUE( handle._position._y < layout._center._y );
+    }
+    // 손잡이는 깊이 오름차순이라 마지막이 맨 앞이다.
+    SW_EXPECT_EQUAL( 5u, layout._arrHandle[EditorViewportGuides::kOrientationAxisCount - 1]._axisIndex ); // -Z
+}
+
 SW_TEST_FILE_END()

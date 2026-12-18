@@ -46,6 +46,19 @@ namespace sw::editor
         return float3{ MathUtil::sin( yawRad ) * MathUtil::cos( pitchRad ), -MathUtil::sin( pitchRad ), MathUtil::cos( yawRad ) * MathUtil::cos( pitchRad ) };
     }
 
+    float3 EditorViewportCamera::computeRight( const float3& rotation )
+    {
+        const float32 yawRad = MathUtil::toRadian( rotation._y );
+        return float3{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
+    }
+
+    float3 EditorViewportCamera::computeUp( const float3& rotation )
+    {
+        const float32 pitchRad = MathUtil::toRadian( rotation._x );
+        const float32 yawRad   = MathUtil::toRadian( rotation._y );
+        return float3{ MathUtil::sin( yawRad ) * MathUtil::sin( pitchRad ), MathUtil::cos( pitchRad ), MathUtil::cos( yawRad ) * MathUtil::sin( pitchRad ) };
+    }
+
     EditorViewportCamera::EditorViewportCamera()
         : _position{ 0.0f, 3.0f, -6.0f }
         , _rotation{ 20.0f, 0.0f, 0.0f }
@@ -77,17 +90,10 @@ namespace sw::editor
     {
         if ( viewportHeightPixels <= 0.0f )
             return; // 뷰포트 높이를 모르면 픽셀을 월드 길이로 바꿀 수 없다
-        const float32 yawRad   = MathUtil::toRadian( _rotation._y );
-        const float32 pitchRad = MathUtil::toRadian( _rotation._x );
-        const float32 sinYaw   = MathUtil::sin( yawRad );
-        const float32 cosYaw   = MathUtil::cos( yawRad );
-        const float3  right{ cosYaw, 0.0f, -sinYaw };
-        // 시선과 오른쪽에 직교하는 카메라 위쪽(왼손 좌표계)
-        const float3 up{ sinYaw * MathUtil::sin( pitchRad ), MathUtil::cos( pitchRad ), cosYaw * MathUtil::sin( pitchRad ) };
         // 픽셀 하나의 월드 길이: 직교는 화면 높이 / 픽셀 높이, 원근은 궤도 중심 깊이에서의 화면 높이 / 픽셀 높이
         const float32 scale = _bOrthographicView == SW_TRUE ? _orthoHeight / viewportHeightPixels : EditorOrbitMath::panWorldPerPixel( _orbitDistance, MathUtil::toRadian( _fovY ), viewportHeightPixels );
         // 끈 방향으로 장면이 따라오므로 카메라는 반대로 움직인다. 궤도 중심도 같이 옮겨 이어지는 Alt 궤도가 같은 점을 돈다.
-        const float3 delta = right * ( -pixelX * scale ) + up * ( pixelY * scale );
+        const float3 delta = computeRight( _rotation ) * ( -pixelX * scale ) + computeUp( _rotation ) * ( pixelY * scale );
         _position += delta;
         _orbitTarget += delta;
     }

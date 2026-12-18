@@ -90,9 +90,6 @@ namespace sw::editor
      */
     struct SW_EDITOR_API PropertyGridLayout
     {
-        /** @brief 타입 상속 사슬을 기반에서 파생 순서로 모읍니다. @p type 이 마지막입니다. 사슬이 순환하면 멈춥니다. */
-        static void collectTypeChain( const TypeInfo& type, vector<const TypeInfo*>& outListType );
-
         /**
          * @brief 상속한 프로퍼티까지 리플렉션 프로퍼티를 카테고리로 묶습니다.
          * @details 카테고리는 기반 클래스부터 처음 나온 순서이고(트랜스폼처럼 기반의 그룹이 먼저 온다), 그룹 안의 프로퍼티도 같은 순서다.

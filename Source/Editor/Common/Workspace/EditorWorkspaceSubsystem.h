@@ -207,6 +207,17 @@ namespace sw::editor
         void   setObservedSceneGeneration( uint64 generation ) { _observedSceneGeneration = generation; }
 
         /**
+         * @brief @p generation 이 본 세대와 다르면(씬이 바뀌었으면) 옛 씬을 가리키던 선택 · Undo 스택을 버리고 true 입니다. 같으면 아무것도 하지 않습니다.
+         * @details Undo 스택: 명령의 XML 스냅숏은 사라진 씬의 것이다. 남기면 Edit 메뉴가 Undo 를 켜 둔 채로 두고, 눌러도 아무 일도 없거나
+         *          이름이 같은 새 씬의 오브젝트를 덮어쓴다.
+         *          프리팹 격리 스택은 프리팹 창(`PrefabEditorPanel`)이 자기 미리보기 씬과 함께 들어 메인 씬이 바뀌어도 영향이 없다.
+         *          미저장은 씬 문서의 스택이 정한다. 비운 스택의 시작이 저장 지점이라 새 씬은 깨끗하다. 플레이 중에 바뀐 씬은 편집 씬이 아니고(게임의 레벨 이동),
+         *          그때 스택은 편집 씬의 내역을 맡겨 둔 채라(`CommandStack::suspendHistory`) 비워도 편집 씬의 미저장이 남는다. 지우면 Stop 뒤 종료 · 씬 열기가
+         *          묻지 않고 편집을 버린다. Stop 은 되돌린 씬을 본 세대로 직접 적는다(`EditorPlaySessionSubsystem::setState`).
+         */
+        [[nodiscard]] bool applySceneGeneration( uint64 generation );
+
+        /**
          * @brief 활성 씬이 바뀌었다고 알립니다. 씬을 바꾼 모든 편집이 지나는 한 곳이다(기록 · 되돌리기 · 개발 명령). 미저장은 씬 문서의 판 번호가 정한다.
          * @details 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`) 중에 오면 편집 허용 답을 묻지 않은 경로가 씬을 바꾼 것이다. 오류를 남기고 그 작업이
          *          알게 한다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`, 베이크는 결과를 버리고 멈춘다). 막는 작업 자신은 잠금을 푼 뒤에 알린다.

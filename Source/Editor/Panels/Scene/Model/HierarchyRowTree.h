@@ -34,8 +34,8 @@ namespace sw::editor
          * @details 고를 종류를 표로 두지 않고 씬에서 모은다 — 유니티 계층 창의 형식 검색처럼 지금 씬에 있는 것만 보이고, 게임이 더한 컴포넌트도 바로 든다.
          */
         static void collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName );
-        /** @brief 검색어가 형식 필터(`t:<종류>`)이면 종류 이름을, 아니면 빈 글을 돌려줍니다. */
-        static string_view findTypeFilter( string_view filter );
+        /** @brief 검색어가 형식 필터(`t:<종류>`)이면 종류 이름(빈 글일 수 있다)을, 아니면 없음을 돌려줍니다. */
+        [[nodiscard]] static optional<string_view> findTypeFilter( string_view filter );
     };
 
     /** @brief 계층 창 행의 종류입니다. 높이가 다르다 — 오브젝트 행은 토글 단추가 있어 프레임 높이, 컴포넌트 행은 글 높이다. */

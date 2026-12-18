@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -187,11 +188,10 @@ namespace sw::editor
         OrientationCubeLayout layout{};
         layout._center = float2{ canvasPosition._x + canvasSize._x - 45.0f, canvasPosition._y + topInset + 45.0f }; // HUD 박스 아래
 
-        const float32 pitchRad = MathUtil::toRadian( cameraRotation._x );
-        const float32 yawRad   = MathUtil::toRadian( cameraRotation._y );
-        const float3  forward{ MathUtil::sin( yawRad ) * MathUtil::cos( pitchRad ), -MathUtil::sin( pitchRad ), MathUtil::cos( yawRad ) * MathUtil::cos( pitchRad ) };
-        const float3  right{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
-        const float3  up{ right._y * forward._z - right._z * forward._y, right._z * forward._x - right._x * forward._z, right._x * forward._y - right._y * forward._x };
+        // 깊이는 보는 사람 쪽 성분이다 — 카메라를 향한 축이 앞에 크게 그려진다.
+        const float3 toViewer = -EditorViewportCamera::computeForward( cameraRotation );
+        const float3 right    = EditorViewportCamera::computeRight( cameraRotation );
+        const float3 up       = EditorViewportCamera::computeUp( cameraRotation );
 
         // 축 번호는 X · -X · Y · -Y · Z · -Z 차례다(`OrientationCubeHandle::_axisIndex`). 누르면 그 축에서 바라보는 회전이다.
         const float3 arrDirection[kOrientationAxisCount] = {
@@ -216,7 +216,7 @@ namespace sw::editor
             OrientationCubeHandle& handle    = layout._arrHandle[axisIndex];
             handle._axisIndex                = axisIndex;
             handle._targetRotation           = arrTarget[axisIndex];
-            handle._depth                    = direction.dot( forward );
+            handle._depth                    = direction.dot( toViewer );
             handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * 0.78f, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * 0.78f };
             handle._radius                   = handle._depth > 0.0f ? 6.5f : 4.5f;
         }

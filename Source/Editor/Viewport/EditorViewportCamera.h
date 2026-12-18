@@ -80,15 +80,20 @@ namespace sw::editor
          */
         bool hasFlownThisRightHold() const { return _bFlownThisRightHold == SW_TRUE; }
 
+        /** @brief 회전(도, 피치 · 요)에서 시선 방향을 계산합니다. */
+        static float3 computeForward( const float3& rotation );
+        /** @brief 회전(도)의 화면 오른쪽 방향입니다. 롤이 없어 바닥과 나란하다. */
+        static float3 computeRight( const float3& rotation );
+        /** @brief 회전(도)의 화면 위쪽 방향입니다. 시선과 오른쪽에 직교한다(왼손 좌표계). */
+        static float3 computeUp( const float3& rotation );
+
     private:
         /** @brief 숫자 북마크 키의 수(1 ~ 9)입니다. */
         static constexpr uint32 kBookmarkKeyCount = 9;
         /** @brief 궤도 거리(m)의 최솟값입니다. 이보다 가까이 당기면 궤도 중심을 지나친다. */
         static constexpr float32 kOrbitDistanceMin = 0.5f;
 
-        /** @brief 회전(도, 피치 · 요)에서 시선 방향을 계산합니다. */
-        static float3 computeForward( const float3& rotation );
-        void          applyBookmark( const CameraBookmark& bookmark );
+        void applyBookmark( const CameraBookmark& bookmark );
         /**
          * @brief 궤도 중심을 시선 앞 궤도 거리로 다시 정합니다. 위치 · 회전 · 궤도 거리를 직접 놓는 모든 곳(생성 · 비행 · 외부 이동 · 북마크 · setPose)이 이 하나를 거친다.
          * @details 불변식: `_orbitTarget == _position + 시선 * _orbitDistance`. 깨지면 Alt 궤도가 옛 중심으로 튄다.

@@ -20,7 +20,6 @@
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorSceneGenerationReset.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -226,9 +225,9 @@ namespace sw::editor
 
     void EditorSceneFileCommands::syncAfterSceneGenerationChange()
     {
-        // 이전 씬을 가리키던 상태(선택, dirty, Undo, 프리팹 격리)를 버린다. 이유는 `EditorSceneGenerationReset::apply` 에 있다.
+        // 이전 씬을 가리키던 상태(선택, Undo)를 버린다. 이유는 `EditorWorkspaceSubsystem::applySceneGeneration` 에 있다.
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        const bool                bChanged  = workspace.applySceneGeneration( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
         if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
             workspace.captureSceneDiskBaseline();
     }

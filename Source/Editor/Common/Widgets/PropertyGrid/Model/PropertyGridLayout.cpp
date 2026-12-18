@@ -19,16 +19,6 @@
 // 인스펙터는 에디터 기능이라 배포 구성은 이 파일을 짓지 않는다(Editor 빌드 단위 — `Source/Editor/CMakeLists.txt`).
 namespace sw::editor
 {
-    void PropertyGridLayout::collectTypeChain( const TypeInfo& type, vector<const TypeInfo*>& outListType )
-    {
-        outListType.clear();
-        for ( const TypeInfo* pType : type.getTypeChain() )
-        {
-            outListType.push_back( pType );
-        }
-        VectorUtil::reverse( outListType );
-    }
-
     void PropertyGridLayout::collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
                                                     vector<PropertyGridGroup>& outListGroup )
     {

@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -45,14 +44,13 @@ namespace sw::editor
             return iter->second;
 
         vector<IComponentInspector*> listInspector;
-        vector<const TypeInfo*>      listType;
-        PropertyGridLayout::collectTypeChain( type, listType );
-        for ( const TypeInfo* pType : listType )
+        for ( const TypeInfo* pType : type.getTypeChain() )
         {
             IComponentInspector* pInspector = find( pType->_name.c_str() );
             if ( pInspector != nullptr )
                 listInspector.push_back( pInspector );
         }
+        VectorUtil::reverse( listInspector ); // 사슬은 파생 → 기반이다. 확장은 기반 → 파생으로 그린다
         return _mapTypeInspector.emplace( &type, std::move( listInspector ) ).first->second;
     }
 

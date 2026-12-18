@@ -9,7 +9,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorSceneGenerationReset.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -216,11 +215,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDir
     CommandStack&            stack = workspace.getSceneDocument().getStack();
     workspace.markSceneUnsaved();
     stack.suspendHistory(); // Play 시작
-    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
+    SW_EXPECT_TRUE( workspace.applySceneGeneration( workspace.getObservedSceneGeneration() + 1 ) );
     SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
     stack.resumeHistory(); // Stop
     SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
-    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
+    SW_EXPECT_TRUE( workspace.applySceneGeneration( workspace.getObservedSceneGeneration() + 1 ) );
     SW_EXPECT_FALSE( workspace.isSceneUnsaved() );
 }
 

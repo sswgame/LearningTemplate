@@ -39,10 +39,9 @@ namespace sw::editor
         _rotation._x = MathUtil::clamp( _rotation._x, -89.0f, 89.0f );
 
         // 이동 (WASD + QE) — 비행 레이어(`Editor.Viewport.Fly`, 오른쪽 단추를 누른 동안 켜진다)의 액션이다.
-        const float32 yawRad  = MathUtil::toRadian( _rotation._y );
-        const float3  forward = computeForward( _rotation );
-        const float3  right   = float3{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
-        const float3  up      = float3{ 0.0f, 1.0f, 0.0f };
+        const float3 forward = computeForward( _rotation );
+        const float3 right   = computeRight( _rotation );
+        const float3 up      = float3{ 0.0f, 1.0f, 0.0f }; // QE 는 월드 위아래다
 
         float3 moveDir{ 0.0f, 0.0f, 0.0f };
         if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyForward ) )

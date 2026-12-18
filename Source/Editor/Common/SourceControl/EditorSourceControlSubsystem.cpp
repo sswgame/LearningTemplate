@@ -59,7 +59,7 @@ namespace sw::editor
 
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
         : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
-        , _pProvider{ make_unique<NullSourceControlProvider>() }
+        , _pProvider{ BasicSourceControlProvider::makeNone() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
         , _listPending{}
@@ -137,7 +137,7 @@ namespace sw::editor
 
     void EditorSourceControlSubsystem::setProvider( unique_ptr<ISourceControlProvider> pProvider )
     {
-        _pProvider = pProvider != nullptr ? std::move( pProvider ) : make_unique<NullSourceControlProvider>();
+        _pProvider = pProvider != nullptr ? std::move( pProvider ) : BasicSourceControlProvider::makeNone();
         _listLock.clear();
     }
 
@@ -222,7 +222,7 @@ namespace sw::editor
             }
             case SourceControlOperation::ProbeGit:
             {
-                command = GitSourceControlProvider::makeProbeCommand();
+                command = GitChangeCommands::makeProbeCommand();
                 break;
             }
             case SourceControlOperation::Status:
@@ -289,7 +289,7 @@ namespace sw::editor
             {
                 if ( bLaunched && exitCode == 0 )
                 {
-                    setProvider( make_unique<GitSourceControlProvider>() );
+                    setProvider( BasicSourceControlProvider::makeGit() );
                     SW_LOG_INFO_ID( "SourceControl.GitOnly", "Source control: %# (%#) - changes, diff and revert without locking", _pProvider->getName().data(), lastLine.c_str() );
                     (void)requestStatus();
                 }

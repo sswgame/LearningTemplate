@@ -256,7 +256,7 @@ namespace sw::editor
             // 형식 필터 — 검색 문법 `t:<종류>` 를 몰라도 고를 수 있게 씬에 있는 컴포넌트 종류를 늘어놓는다(언리얼 아웃라이너의 필터 단추 · 유니티 계층 창의 형식 검색).
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.
             ImGui::SameLine();
-            const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() );
+            const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
             EditorAutomationMarks::record( "hierarchy.typeFilter" );

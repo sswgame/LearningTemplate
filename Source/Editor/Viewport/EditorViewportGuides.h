@@ -33,7 +33,7 @@ namespace sw::editor
         {
             float2  _position{};       ///< 화면 자리
             float3  _targetRotation{}; ///< 누르면 카메라가 돌 회전(도, 피치 · 요 · 롤)
-            float32 _depth{ 0.0f };    ///< 시선 쪽 성분(클수록 앞)
+            float32 _depth{ 0.0f };    ///< 보는 사람 쪽 성분(클수록 앞)
             float32 _radius{ 0.0f };   ///< 손잡이 반지름(화면 px)
             uint32  _axisIndex{ 0 };   ///< X · -X · Y · -Y · Z · -Z 차례의 번호
         };
