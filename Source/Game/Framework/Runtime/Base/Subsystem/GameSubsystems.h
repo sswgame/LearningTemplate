@@ -11,6 +11,9 @@
 
 namespace sw
 {
+    class GameObjectManager;
+    class Scene;
+
     namespace game
     {
         namespace internal
@@ -61,6 +64,11 @@ namespace sw
         {
             return GameSubsystemLookup::get<T>();
         }
+
+        /** @brief 게임 창구로 찾은 씬 매니저(`SceneSubsystem`)의 활성 씬입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. 짝인 `engine::findActiveScene()` 와 같은 계약이다. */
+        SW_GAME_API Scene* findActiveScene();
+        /** @brief 게임 창구로 찾은 활성 씬의 오브젝트 매니저입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. */
+        SW_GAME_API GameObjectManager* findActiveObjectManager();
 
         /** @brief 범위를 이 객체가 사는 동안 "지금 게임 범위" 로 겁니다. 게임 인스턴스 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
         using ScopedGameScope = ScopedSubsystemCollection<GameSubsystemLookup>;

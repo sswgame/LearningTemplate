@@ -1320,6 +1320,12 @@ namespace sw
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
+        Scene* findActiveScene()
+        {
+            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        }
+
         GameObject* findActiveObject( const hashed_string& name )
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();

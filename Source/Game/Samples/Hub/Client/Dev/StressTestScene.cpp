@@ -491,9 +491,8 @@ namespace sw
 
     void StressTestScene::despawn()
     {
-        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
-        GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+        Scene* const       pScene   = game::findActiveScene();
+        GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         // `[[maybe_unused]]` 인 이유: 이 수는 아래 `SW_LOG_INFO` 에만 쓰이는데 그 매크로는
         // Shipping 빌드에서 통째로 사라지므로, 붙이지 않으면 "set but not used" 경고가 납니다.
         [[maybe_unused]] uint32 removedCount = 0;
@@ -940,15 +939,9 @@ namespace sw
 
     void StressTestScene::spawnCombat()
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        if ( pSceneManager == nullptr )
-            return;
-        Scene* pScene = pSceneManager->getActiveScene();
-        if ( pScene == nullptr )
-            pScene = pSceneManager->createEmptyActiveScene( "StressTestScene" );
+        Scene* const pScene = ensureBenchScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        pScene->pickActiveGameCamera();
         vector<GameObjectHandle> listObject;
         StressTestCombatComponent::spawnScene( *pScene, _settings, listObject );
         for ( const GameObjectHandle& handle : listObject )
@@ -965,15 +958,9 @@ namespace sw
 
     void StressTestScene::spawnRagdolls( uint32 ragdollCount )
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        if ( pSceneManager == nullptr )
-            return;
-        Scene* pScene = pSceneManager->getActiveScene();
-        if ( pScene == nullptr )
-            pScene = pSceneManager->createEmptyActiveScene( "StressTestScene" );
+        Scene* const pScene = ensureBenchScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        pScene->pickActiveGameCamera();
         GameObjectManager* pObjects = pScene->getObjectManager();
 
         const uint32  columns    = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( ragdollCount ) ) ) );
@@ -1053,18 +1040,9 @@ namespace sw
 
     void StressTestScene::spawnFaces( uint32 faceCount )
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        if ( pSceneManager == nullptr )
-            return;
-        Scene* pScene = pSceneManager->getActiveScene();
-        if ( pScene == nullptr )
-            pScene = pSceneManager->createEmptyActiveScene( "StressTestScene" );
+        Scene* const pScene = ensureBenchScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-        {
-            SW_LOG_ERROR_ID( "StressTestScene.FailedCreateScene", "[Bench] Failed to create the scene." );
             return;
-        }
-        pScene->pickActiveGameCamera();
         GameObjectManager* pObjects = pScene->getObjectManager();
         // 머리는 원점에 서서 +Z 방향을 봅니다. 카메라(-Z 쪽)를 보도록 돌리고, 눈은 카메라 높이의 앞쪽 지점을 바라봅니다.
         const float32 origin = -0.5f * static_cast<float32>( faceCount - 1 ) * _settings._faceSpacing;
@@ -1510,8 +1488,7 @@ namespace sw
 
     void StressTestScene::refreshFraming()
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene*          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        Scene* const pScene = game::findActiveScene();
         if ( pScene == nullptr )
             return;
         applyFraming( pScene, _framingMode );
@@ -1619,9 +1596,8 @@ namespace sw
 
         // 큐브는 씬이 소유합니다. 여기에는 핸들만 있으므로 씬이 통째로 바뀌어도(상태 복원) 해제된 주소를
         // 건드릴 수 없습니다. 핸들로 찾은 결과가 nullptr 이면 그 큐브는 이미 없는 것입니다.
-        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
-        GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+        Scene* const       pScene   = game::findActiveScene();
+        GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
             return;
 
@@ -2000,13 +1976,9 @@ namespace sw
 
     void StressTestScene::spawnRigCharacters( uint32 characterCount )
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene*          pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
-        if ( pScene == nullptr && pSceneManager != nullptr )
-            pScene = pSceneManager->createEmptyActiveScene( "StressTestScene" );
+        Scene* const pScene = ensureBenchScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        pScene->pickActiveGameCamera();
         GameObjectManager& objects = *pScene->getObjectManager();
         const bool         bRig    = gv_stressTestRigEnabled != 0;
 
@@ -2064,9 +2036,8 @@ namespace sw
         (void)deltaTime;
         if ( _listRigBody.empty() )
             return;
-        SceneSubsystem*    pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene*             pScene        = ( pSceneManager != nullptr ) ? pSceneManager->getActiveScene() : nullptr;
-        GameObjectManager* pObjects      = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+        Scene* const       pScene   = game::findActiveScene();
+        GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
             return;
 

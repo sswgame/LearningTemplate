@@ -49,9 +49,7 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                return pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                return game::findActiveObjectManager();
             }
 
             static void requestQuit( ProcessExitCode exitCode )

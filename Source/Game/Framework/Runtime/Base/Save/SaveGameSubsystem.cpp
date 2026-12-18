@@ -33,8 +33,7 @@ namespace sw
             /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다. 씬 매니저나 활성 씬이 없으면 빈 글입니다 — 세이브 머리의 씬 정체와 같은 뜻이다. */
             static string findActiveSceneID()
             {
-                const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                const Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+                const Scene* const pScene = game::findActiveScene();
                 return pScene != nullptr ? pScene->getSourcePath() : string{};
             }
 
