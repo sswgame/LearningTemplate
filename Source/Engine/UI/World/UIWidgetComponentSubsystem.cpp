@@ -2,10 +2,12 @@
 
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/Ray.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -106,25 +108,14 @@ namespace sw
 
     void UIWidgetComponentSubsystem::registerComponent( WidgetComponent& component )
     {
-        for ( const WidgetComponent* pExisting : _listComponent )
-        {
-            if ( pExisting == &component )
-                return;
-        }
-        _listComponent.push_back( &component );
+        VectorUtil::addUnique( _listComponent, &component );
     }
 
     void UIWidgetComponentSubsystem::unregisterComponent( WidgetComponent& component )
     {
-        for ( size_t index = 0; index < _listComponent.size(); ++index )
-        {
-            if ( _listComponent[index] == &component )
-            {
-                _worldPointer.untrackComponent( component );
-                _listComponent.erase( _listComponent.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        // 등록하지 않은 컴포넌트도 잊게 해도 된다(호버 · 잡기가 그것일 수 없다).
+        _worldPointer.untrackComponent( component );
+        VectorUtil::removeSingle( _listComponent, &component );
     }
 
     WidgetID UIWidgetComponentSubsystem::addScreenMarker( unique_ptr<Widget> widget )
@@ -223,7 +214,7 @@ namespace sw
                 continue;
             }
             Ray ray{};
-            if ( WorldWidgetHit::makeRay( inverseViewProjection, routed._event._position, viewport._size, ray ) == false )
+            if ( SceneViewQuery::unprojectScreenToRay( inverseViewProjection, routed._event._position, viewport._size, ray ) == false )
                 continue;
             const bool bHandled = _worldPointer.route( _listComponent, ray, routed._event );
             // 위젯이 처리한 누름 · 뗌은 게임이 받지 않게 소비한다(화면 위젯과 같은 규칙).

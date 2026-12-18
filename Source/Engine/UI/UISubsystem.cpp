@@ -522,19 +522,9 @@ namespace sw
         return findScreen( _activeScreen );
     }
 
-    bool UISubsystem::isGameInputCaptured() const
+    bool UISubsystem::InputCaptureQuery::isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const
     {
-        return isInitialized() && isGameInputBlocked();
-    }
-
-    bool UISubsystem::isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const
-    {
-        return isInitialized() && getInputRouter().isActionConsumed( inputMap, action );
-    }
-
-    bool UISubsystem::shouldShowCursor() const
-    {
-        return isInitialized() && needsCursor();
+        return _owner.isInitialized() && _owner.getInputRouter().isActionConsumed( inputMap, action );
     }
 
     bool UISubsystem::isGameInputBlocked() const
@@ -839,12 +829,6 @@ namespace sw
     UserSettingsSubsystem* UISubsystem::findUserSettings() const
     {
         return _pUserSettings;
-    }
-
-    void UISubsystem::processFrameInput( const RealSeconds unscaledDeltaTime )
-    {
-        if ( isInitialized() )
-            processInput( unscaledDeltaTime ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
     void UISubsystem::updateFrame( const EngineUIFrame& frame )

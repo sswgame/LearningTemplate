@@ -221,7 +221,7 @@ namespace sw
                 return UIBindingValueInternal::NumberOps{ nullptr, nullptr, false };
         }
 
-        // 줄 순서는 ReflectBuiltinIndex 와 같다(같은 파일을 같은 순서로 include). 분류(`classifyType`)가 쓰는 갈래와 이 표가 같은 `getReflectBuiltinClass` 를 본다.
+        // 줄 순서는 ReflectBuiltinIndex 와 같다(같은 파일을 같은 순서로 include). 분류(`ReflectBuiltinInfo::getBuiltinClass`)와 이 표가 같은 `getReflectBuiltinClass` 를 보므로 Number 인데 줄이 없는 타입은 없다.
         constexpr UIBindingValueInternal::NumberOps UIBindingValueInternal::kArrNumberOps[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) makeRowNumberOps<CppType>(),
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
@@ -402,12 +402,6 @@ namespace sw
 
 namespace sw
 {
-    ReflectBuiltinClass UIBindingValue::classifyType( const ReflectBuiltinIndex builtinIndex )
-    {
-        // 갈래는 내장 타입 표가 정한다 — 숫자 읽기 · 쓰기 표(`kArrNumberOps`)도 같은 갈래로 채워지므로 Number 인데 줄이 없는 타입은 없다.
-        return ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-    }
-
     bool UIBindingValue::canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to )
     {
         if ( from == ReflectBuiltinClass::None || to == ReflectBuiltinClass::None )
@@ -458,7 +452,7 @@ namespace sw
         if ( leaf._bIsContainer == SW_TRUE )
             outPath._kind = ReflectBuiltinClass::Other;
         else
-            outPath._kind = leaf.isNumber( builtinIndex ) ? ReflectBuiltinClass::Number : classifyType( builtinIndex ); // 시간 길이는 칸 단위로 센 수다
+            outPath._kind = leaf.isNumber( builtinIndex ) ? ReflectBuiltinClass::Number : ReflectBuiltinInfo::getBuiltinClass( builtinIndex ); // 시간 길이는 칸 단위로 센 수다
         return {};
     }
 

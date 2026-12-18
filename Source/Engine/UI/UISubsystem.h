@@ -162,7 +162,6 @@ namespace sw
         /** @brief 입력을 UI 이벤트로 처리합니다(게임 틱 앞). 순서는 뗀 입력 해제, UI 맵 갱신, 입력 방식 결정, 포인터, 액션, 텍스트 포커스, 닫기 요청 적용입니다. */
         void processInput( RealSeconds unscaledDeltaTime );
         // 엔진 루프가 UI 헤더 없이 부르는 프레임 단계다(`IEngineUI` — `getEngineUI`). 서지 않았으면 아무 일도 하지 않는다.
-        void processFrameInput( RealSeconds unscaledDeltaTime );
         void updateFrame( const EngineUIFrame& frame );
         /**
          * @brief 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리합니다(게임 틱 뒤). @p viewport 는 이번 프레임에 UI 를 그릴 화면입니다.
@@ -278,10 +277,6 @@ namespace sw
         // --- 게임 쪽이 묻는 것 -----------------------------------------------------------
         /** @brief 모달이나 로딩 화면이 떠 있어 게임 입력을 막아야 하면 true 입니다(플레이어 컨트롤러가 의도를 0 으로 둡니다). */
         bool isGameInputBlocked() const;
-        // 게임 코드가 UI 를 모르고 묻는 창구다(`IInputCaptureQuery` — `getInputCaptureQuery`). 서지 않았으면 모두 false 다(전용 서버).
-        [[nodiscard]] bool isGameInputCaptured() const;
-        [[nodiscard]] bool isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const;
-        [[nodiscard]] bool shouldShowCursor() const;
         /** @brief Loading 레이어 화면(로딩 화면)이 떠 있으면 true 입니다(닫는 중인 화면은 제외). 자동화의 "씬 플레이 중" 판정은 이 값이 false 가 된 뒤에 합니다. */
         bool isLoadingScreenShown() const;
         /**
@@ -431,9 +426,10 @@ namespace sw
             {
             }
 
-            [[nodiscard]] bool isGameInputCaptured() const override { return _owner.isGameInputCaptured(); }
-            [[nodiscard]] bool isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const override { return _owner.isActionCaptured( inputMap, action ); }
-            [[nodiscard]] bool shouldShowCursor() const override { return _owner.shouldShowCursor(); }
+            // 서지 않은 시스템(전용 서버)은 모두 false 다.
+            [[nodiscard]] bool isGameInputCaptured() const override { return _owner.isInitialized() && _owner.isGameInputBlocked(); }
+            [[nodiscard]] bool isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const override;
+            [[nodiscard]] bool shouldShowCursor() const override { return _owner.isInitialized() && _owner.needsCursor(); }
 
         private:
             const UISubsystem& _owner;
@@ -463,7 +459,11 @@ namespace sw
             {
             }
 
-            void processFrameInput( RealSeconds unscaledDeltaTime ) override { _owner.processFrameInput( unscaledDeltaTime ); }
+            void processFrameInput( RealSeconds unscaledDeltaTime ) override
+            {
+                if ( _owner.isInitialized() )
+                    _owner.processInput( unscaledDeltaTime );
+            }
             void updateFrame( const EngineUIFrame& frame ) override { _owner.updateFrame( frame ); }
             void setOnScreenSuppressed( bool bSuppressed ) override { _owner.setOnScreenSuppressed( bSuppressed ); }
 

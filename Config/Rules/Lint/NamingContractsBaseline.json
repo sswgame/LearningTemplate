@@ -297,7 +297,6 @@
     "Source/Engine/UI/Style/UIStyleSheetAsset.cpp": {"try-out": 1},
     "Source/Engine/UI/WidgetTree/UIWidgetPath.h": {"try-out": 1},
     "Source/Engine/UI/World/WidgetComponent.h": {"try-out": 1},
-    "Source/Engine/UI/World/WorldWidgetHit.h": {"try-out": 1},
     "Source/Engine/UserSettings/UserSettingsSubsystem.h": {"try-out": 2},
     "Source/Engine/Visual/2D/Sprite/SpriteClipAsset.h": {"try-out": 3},
     "Source/Engine/Visual/Component/MeshComponent.h": {"try-out": 1},

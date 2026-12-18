@@ -56,16 +56,16 @@ SW_TEST_CASE( UIBindingValueKindTest, IntegerWriteRejectsNonFiniteAndSaturates )
  */
 SW_TEST_CASE( UIBindingValueKindTest, KindFollowsTheBuiltinClass )
 {
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kunorm8 ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::khalf2 ) == ReflectBuiltinClass::Other );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kfloat32 ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kbool ) == ReflectBuiltinClass::Bool );
-    SW_EXPECT_TRUE( UIBindingValue::classifyType( ReflectBuiltinIndex::kstring ) == ReflectBuiltinClass::Text );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kunorm8 ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::khalf ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::khalf2 ) == ReflectBuiltinClass::Other );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kfloat32 ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kbool ) == ReflectBuiltinClass::Bool );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kstring ) == ReflectBuiltinClass::Text );
 }
 
 /**
- * @brief [UIBindingValueKindTest] 종류는 줄 차례가 아니라 줄마다의 갈래에서 나온다 — 표의 모든 줄에서 바인딩 종류가 그 줄의 갈래와 같고, Layout 이 num 인 줄은 숫자다
+ * @brief [UIBindingValueKindTest] 종류는 줄 차례가 아니라 줄마다의 갈래에서 나온다 — 표에서 Layout 이 num 인 줄은 모두 숫자 바인딩이다
  * @details 숫자 줄(int8 .. float64)이 이어져 있다고 가정하던 때는 그 사이에 줄을 끼우면 숫자 바인딩이 엉뚱한 줄을 읽었다.
  */
 SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
@@ -74,12 +74,7 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
         const hashed_string&      typeName     = ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
-        const ReflectBuiltinClass kind         = UIBindingValue::classifyType( builtinIndex );
-        const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-        const bool                bSameKind    = ( builtinClass == ReflectBuiltinClass::Number ) == ( kind == ReflectBuiltinClass::Number ) &&
-                               ( builtinClass == ReflectBuiltinClass::Bool ) == ( kind == ReflectBuiltinClass::Bool ) &&
-                               ( builtinClass == ReflectBuiltinClass::Text ) == ( kind == ReflectBuiltinClass::Text );
-        SW_EXPECT_TRUE_MSG( bSameKind, typeName.c_str() );
+        const ReflectBuiltinClass kind         = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
         if ( ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Number )
             SW_EXPECT_TRUE_MSG( kind == ReflectBuiltinClass::Number, typeName.c_str() );
     }

@@ -53,27 +53,20 @@ namespace sw
 
     void UIAnimationPlayer::reverse( const hashed_string& name )
     {
-        for ( ActiveAnimation& active : _listActive )
+        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        if ( pActive == nullptr )
         {
-            if ( active._name == name )
-            {
-                active._direction = active._direction == PlayDirection::Forward ? PlayDirection::Reverse : PlayDirection::Forward;
-                return;
-            }
+            (void)play( name, 1.0f, 1, PlayDirection::Reverse );
+            return;
         }
-        (void)play( name, 1.0f, 1, PlayDirection::Reverse );
+        pActive->_direction = pActive->_direction == PlayDirection::Forward ? PlayDirection::Reverse : PlayDirection::Forward;
     }
 
     void UIAnimationPlayer::stop( const hashed_string& name )
     {
-        for ( size_t index = 0; index < _listActive.size(); ++index )
-        {
-            if ( _listActive[index]._name == name )
-            {
-                _listActive.erase( _listActive.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        const optional<size_t> index = VectorUtil::findIndexBy<&ActiveAnimation::_name>( _listActive, name );
+        if ( index.has_value() )
+            VectorUtil::removeAt( _listActive, *index );
     }
 
     void UIAnimationPlayer::stopAll()
@@ -134,12 +127,7 @@ namespace sw
 
     bool UIAnimationPlayer::seek( const hashed_string& name, float32 time )
     {
-        ActiveAnimation* pActive = nullptr;
-        for ( ActiveAnimation& active : _listActive )
-        {
-            if ( active._name == name )
-                pActive = &active;
-        }
+        ActiveAnimation* pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
         if ( pActive == nullptr )
         {
             const UIAnimation* pAnimation = findAnimation( name );
@@ -159,24 +147,19 @@ namespace sw
 
     void UIAnimationPlayer::setPaused( const hashed_string& name, bool bPaused )
     {
-        for ( ActiveAnimation& active : _listActive )
-        {
-            if ( active._name == name )
-                active._bPaused = bPaused;
-        }
+        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        if ( pActive != nullptr )
+            pActive->_bPaused = bPaused;
     }
 
     bool UIAnimationPlayer::getPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const
     {
-        for ( const ActiveAnimation& active : _listActive )
-        {
-            if ( active._name != name )
-                continue;
-            outTime     = active._time;
-            outDuration = active._endTime;
-            return true;
-        }
-        return false;
+        const ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        if ( pActive == nullptr )
+            return false;
+        outTime     = pActive->_time;
+        outDuration = pActive->_endTime;
+        return true;
     }
 
     bool UIAnimationPlayer::resolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const
@@ -248,14 +231,8 @@ namespace sw
             return false;
         }
         // 같은 위젯과 경로의 기존 트윈은 지금 값에서 새 끝값으로 대체한다.
-        for ( size_t index = 0; index < _listTween.size(); ++index )
-        {
-            if ( _listTween[index]._widget == widget && _listTween[index]._path == propertyPath )
-            {
-                _listTween.erase( _listTween.begin() + static_cast<ptrdiff_t>( index ) );
-                break;
-            }
-        }
+        VectorUtil::removeIf( _listTween, [&widget, propertyPath]( const ActiveTween& active )
+        { return active._widget == widget && active._path == propertyPath; } );
         if ( gv_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
         {
             (void)tween._property.writeValue( *pWidget, tween._to ); // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다

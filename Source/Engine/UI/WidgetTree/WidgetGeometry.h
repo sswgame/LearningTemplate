@@ -67,7 +67,11 @@ namespace sw
         static constexpr uint32 kDisabled     = BitUtil::bit( 4 ); ///< 자기나 조상이 꺼져 있습니다.
         static constexpr uint32 kChecked      = BitUtil::bit( 5 ); ///< 체크 상자가 켜져 있습니다.
         static constexpr uint32 kSelected     = BitUtil::bit( 6 ); ///< 선택한 항목입니다(목록, 콤보 선택지).
+
+        /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
+        static constexpr const utf8* kArrName[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
     };
+    static_assert( UIStyleState::kSelected == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( UIStyleState::kArrName ) ) - 1 ), "상태 이름은 비트마다 하나다" );
 } // namespace sw
 
 namespace sw

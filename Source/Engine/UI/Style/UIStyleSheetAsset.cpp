@@ -43,21 +43,6 @@ namespace sw
             static constexpr uint32 kNameShift  = 16;
             static constexpr uint32 kClassShift = 8;
 
-            struct StateName
-            {
-                const utf8* _pName;
-                uint32      _bit;
-            };
-            static constexpr StateName kArrStateName[] = {
-                {        "hover",        UIStyleState::kHover},
-                {      "pressed",      UIStyleState::kPressed},
-                {        "focus",        UIStyleState::kFocus},
-                {"focus-visible", UIStyleState::kFocusVisible},
-                {     "disabled",     UIStyleState::kDisabled},
-                {      "checked",      UIStyleState::kChecked},
-                {     "selected",     UIStyleState::kSelected},
-            };
-
             struct Variable
             {
                 string _name;
@@ -300,10 +285,10 @@ namespace sw
                     else
                     {
                         uint32 bit{ 0 };
-                        for ( const StateName& state : kArrStateName )
+                        for ( uint32 index = 0; index < SW_COUNT_OF( UIStyleState::kArrName ); ++index )
                         {
-                            if ( StringUtil::equals( identifier, string_view( state._pName ) ) )
-                                bit = state._bit;
+                            if ( StringUtil::equals( identifier, string_view( UIStyleState::kArrName[index] ) ) )
+                                bit = BitUtil::bit( index );
                         }
                         if ( bit == 0 )
                             return unexpected( Error{ ErrorKind::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );

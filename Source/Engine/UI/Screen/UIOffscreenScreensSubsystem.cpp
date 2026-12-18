@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -26,6 +27,20 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct UIOffscreenScreensInternal
+        {
+            /** @brief 핸들 @p handle 의 화면 항목입니다(없으면 nullptr). 상수 목록이면 상수 포인터다. */
+            template <typename TList>
+            static auto findEntry( TList& list, UIScreenHandle handle )
+            {
+                return VectorUtil::findIf( list, [handle]( const UIOffscreenScreen& offscreen )
+                { return offscreen._screen->getHandle() == handle; } );
+            }
+        };
+    } // namespace
+
     UIOffscreenScreensSubsystem::UIOffscreenScreensSubsystem()
         : _listOffscreen{}
         , _pUI{ nullptr }
@@ -85,93 +100,71 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::remove( UIScreenHandle handle )
     {
-        for ( size_t index = 0; index < _listOffscreen.size(); ++index )
-        {
-            if ( _listOffscreen[index]._screen->getHandle() != handle )
-                continue;
-            _listOffscreen.erase( _listOffscreen.begin() + static_cast<ptrdiff_t>( index ) );
-            return;
-        }
+        VectorUtil::removeIf( _listOffscreen, [handle]( const UIOffscreenScreen& offscreen )
+        { return offscreen._screen->getHandle() == handle; } );
     }
 
     UIScreen* UIOffscreenScreensSubsystem::findScreen( UIScreenHandle handle ) const
     {
-        for ( const UIOffscreenScreen& offscreen : _listOffscreen )
-        {
-            if ( offscreen._screen->getHandle() == handle )
-                return offscreen._screen.get();
-        }
-        return nullptr;
+        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        return pOffscreen != nullptr ? pOffscreen->_screen.get() : nullptr;
     }
 
     void UIOffscreenScreensSubsystem::setView( UIScreenHandle handle, const UIViewport& viewport, float32 textScale, const hashed_string& theme )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
-        {
-            if ( offscreen._screen->getHandle() != handle )
-                continue;
-            offscreen._viewport      = viewport;
-            offscreen._textScale     = textScale > 0.0f ? textScale : 1.0f;
-            const bool bThemeChanged = offscreen._theme != theme;
-            offscreen._theme         = theme;
-            // 화면 태그(`screen` · `orientation`)는 이 화면의 뷰포트로 정해 이 화면의 문서 변형에만 건다 — 게임 UI 와 같은 규칙(`UIScaleSettings::makeScreenTags`)이고 엔진 태그는 그대로다.
-            const optional<AssetTagSet> screenTags = _pUI->getScaleSettings().makeScreenTags( viewport );
-            const bool                  bRebuilt   = screenTags.has_value() && _pUI->getScreenDocuments().setAssetTagOverride( *offscreen._screen, *screenTags );
-            // 다시 지었으면(지금 테마로 맞췄다) 또는 테마가 바뀌었으면 그 화면의 스타일 시트만 이 화면의 테마로 다시 적용한다(게임 UI 의 테마는 그대로다).
-            if ( bRebuilt || bThemeChanged )
-                _pThemes->rebuildStyleResolver( *offscreen._screen, theme );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        if ( pOffscreen == nullptr )
             return;
-        }
+        UIOffscreenScreen& offscreen = *pOffscreen;
+        offscreen._viewport          = viewport;
+        offscreen._textScale         = textScale > 0.0f ? textScale : 1.0f;
+        const bool bThemeChanged     = offscreen._theme != theme;
+        offscreen._theme             = theme;
+        // 화면 태그(`screen` · `orientation`)는 이 화면의 뷰포트로 정해 이 화면의 문서 변형에만 건다 — 게임 UI 와 같은 규칙(`UIScaleSettings::makeScreenTags`)이고 엔진 태그는 그대로다.
+        const optional<AssetTagSet> screenTags = _pUI->getScaleSettings().makeScreenTags( viewport );
+        const bool                  bRebuilt   = screenTags.has_value() && _pUI->getScreenDocuments().setAssetTagOverride( *offscreen._screen, *screenTags );
+        // 다시 지었으면(지금 테마로 맞췄다) 또는 테마가 바뀌었으면 그 화면의 스타일 시트만 이 화면의 테마로 다시 적용한다(게임 UI 의 테마는 그대로다).
+        if ( bRebuilt || bThemeChanged )
+            _pThemes->rebuildStyleResolver( *offscreen._screen, theme );
     }
 
     void UIOffscreenScreensSubsystem::setLocalization( UIScreenHandle handle, const LocalizationSubsystem* pLocalization )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
-        {
-            if ( offscreen._screen->getHandle() != handle )
-                continue;
-            offscreen._pLocalization = pLocalization;
-            // 문화권이나 그 텍스트가 바뀌었다 — 텍스트 위젯이 글을 다시 해석하고, 흐름 방향(RTL)이 바뀔 수 있으므로 루트부터 다시 맞춘다.
-            WidgetTree&     tree = offscreen._screen->getTree();
-            vector<Widget*> listWidget;
-            tree.collectWidgetsInDocumentOrder( listWidget );
-            for ( Widget* pWidget : listWidget )
-            {
-                pWidget->onTextRevisionChanged();
-            }
-            UILayoutPass::invalidateAllLayout( tree );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        if ( pOffscreen == nullptr )
             return;
+        pOffscreen->_pLocalization = pLocalization;
+        // 문화권이나 그 텍스트가 바뀌었다 — 텍스트 위젯이 글을 다시 해석하고, 흐름 방향(RTL)이 바뀔 수 있으므로 루트부터 다시 맞춘다.
+        WidgetTree&     tree = pOffscreen->_screen->getTree();
+        vector<Widget*> listWidget;
+        tree.collectWidgetsInDocumentOrder( listWidget );
+        for ( Widget* pWidget : listWidget )
+        {
+            pWidget->onTextRevisionChanged();
         }
+        UILayoutPass::invalidateAllLayout( tree );
     }
 
     void UIOffscreenScreensSubsystem::setTargetPath( UIScreenHandle handle, const hashed_string& targetPath )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
-        {
-            if ( offscreen._screen->getHandle() != handle )
-                continue;
-            offscreen._targetPath = targetPath;
-            ++offscreen._revision; // 새 대상은 내용을 처음부터 받아야 한다
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        if ( pOffscreen == nullptr )
             return;
-        }
+        pOffscreen->_targetPath = targetPath;
+        ++pOffscreen->_revision; // 새 대상은 내용을 처음부터 받아야 한다
     }
 
     void UIOffscreenScreensSubsystem::setNavigationMode( UIScreenHandle handle, bool bNavigationMode )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
-        {
-            if ( offscreen._screen->getHandle() != handle )
-                continue;
-            if ( offscreen._bNavigationMode == bNavigationMode )
-                return;
-            offscreen._bNavigationMode = bNavigationMode;
-            // `:focus-visible` 은 입력 방식을 따르므로 포커스 위젯의 스타일을 다시 맞춘다(게임 UI 의 `UIInputRouter::setInputMode` 와 같다).
-            WidgetTree& tree     = offscreen._screen->getTree();
-            Widget*     pFocused = tree.findWidgetByID( tree.getFocusedWidget() );
-            if ( pFocused != nullptr )
-                pFocused->invalidate( WidgetDirty::kStyle );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        if ( pOffscreen == nullptr || pOffscreen->_bNavigationMode == bNavigationMode )
             return;
-        }
+        pOffscreen->_bNavigationMode = bNavigationMode;
+        // `:focus-visible` 은 입력 방식을 따르므로 포커스 위젯의 스타일을 다시 맞춘다(게임 UI 의 `UIInputRouter::setInputMode` 와 같다).
+        WidgetTree& tree     = pOffscreen->_screen->getTree();
+        Widget*     pFocused = tree.findWidgetByID( tree.getFocusedWidget() );
+        if ( pFocused != nullptr )
+            pFocused->invalidate( WidgetDirty::kStyle );
     }
 
     void UIOffscreenScreensSubsystem::updateAnimations( float32 deltaSeconds )

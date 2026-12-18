@@ -5,8 +5,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
-
 namespace sw
 {
     namespace
@@ -25,11 +23,6 @@ namespace sw
 
 namespace sw
 {
-    bool WorldWidgetHit::makeRay( const float4x4& inverseViewProjection, const float2& uiPoint, const float2& viewportSize, Ray& outRay )
-    {
-        return SceneViewQuery::unprojectScreenToRay( inverseViewProjection, uiPoint, viewportSize, outRay );
-    }
-
     bool WorldWidgetHit::intersectQuad( const float4x4& quadWorld, const Ray& ray, const float2& textureSize, bool bRequireInside, WorldWidgetHit& outHit )
     {
         using Internal = WorldWidgetPickInternal;
