@@ -56,8 +56,7 @@ namespace sw
         std::memcpy( arrInput, address._arrByte, NetAddress::kByteCount );
         arrInput[NetAddress::kByteCount]     = static_cast<uint8>( address._family );
         arrInput[NetAddress::kByteCount + 1] = 0;
-        arrInput[NetAddress::kByteCount + 2] = static_cast<uint8>( address._port & 0xFFu );
-        arrInput[NetAddress::kByteCount + 3] = static_cast<uint8>( address._port >> 8 );
+        ByteOrderCodec::writeUint16( arrInput + NetAddress::kByteCount + 2, address._port ); // 리틀 엔디언 — 손 바이트(낮은 바이트 먼저)와 같아 토큰 값이 그대로다
         ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 4, clientSalt );
         ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 12, static_cast<uint64>( window ) );
         return SecureUtil::sipHash24( _key, arrInput, sizeof( arrInput ) ) | 1u; // 0은 "아직 챌린지를 받지 못했다"는 뜻이라 쓰지 않는다.
