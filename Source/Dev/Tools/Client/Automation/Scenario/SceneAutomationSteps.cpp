@@ -17,6 +17,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
@@ -105,13 +106,7 @@ namespace sw
             /** @brief `object`(`AutomationTarget` 규칙)의 시퀀스 재생기입니다. 못 고르거나 재생기가 없으면 그 까닭입니다. */
             [[nodiscard]] static expected<SequencePlayerComponent*> findSequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const expected<GameObject*> found = AutomationTarget::find( context.findActiveObjectManager(), step.readValidatedProperties<AutomationSequenceStepParams>()._object );
-                if ( found.has_value() == false )
-                    return unexpected( found.error() );
-                SequencePlayerComponent* pSequence = ( *found )->getComponent<SequencePlayerComponent>();
-                if ( pSequence == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the object has no SequencePlayerComponent", ( *found )->getName().c_str() } );
-                return pSequence;
+                return AutomationTarget::findComponent<SequencePlayerComponent>( context.findActiveObjectManager(), step.readValidatedProperties<AutomationSequenceStepParams>()._object );
             }
 
             static bool runPlaySequence( IAutomationStepContext& context, const AutomationStep& step )

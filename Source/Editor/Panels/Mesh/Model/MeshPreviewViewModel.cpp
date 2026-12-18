@@ -6,6 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -64,8 +66,7 @@ namespace sw::editor
 
     MeshComponent* MeshPreviewViewModel::findSubject( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _subject ) : nullptr;
+        GameObject* pSubject = findObjectInScene( pScene, _subject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 

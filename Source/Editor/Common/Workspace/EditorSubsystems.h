@@ -142,6 +142,11 @@ namespace sw::editor
      * @details 이름으로 대신 찾지 않는다. 같은 이름의 다른 오브젝트를 고치거나 지운 적이 있다(감사 E-12). 지우는 중인 오브젝트는 레지스트리가 거른다(`GameObjectRegistry::findGameObjectByID`).
      */
     SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, uint64 objectID );
+    /**
+     * @brief 씬 @p pScene 에서 핸들이 가리키는 오브젝트입니다. 씬이 nullptr 이거나 핸들이 비었거나 대상이 사라졌으면(다른 생) nullptr 입니다.
+     * @details 미리보기 씬을 가진 ViewModel 이 자기가 놓은 오브젝트(몸 · 바닥 · 미리보기 대상)를 프레임마다 이것으로 찾는다.
+     */
+    SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle );
     /** @brief 지금 편집 중인 씬의 오브젝트 @p objectID 입니다(`findObjectInScene( getActiveScene(), … )`). */
     SW_EDITOR_API GameObject* findActiveObject( uint64 objectID );
     /**

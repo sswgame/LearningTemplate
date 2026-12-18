@@ -35,28 +35,12 @@ namespace sw
             /** @brief 명령 입구(`ControlSystem::acceptCommand`)가 거절했을 때의 답입니다. 개발 명령도 화면과 같은 길로 가방을 바꾼다. */
             static constexpr const utf8* kReadOnlyReply = "a replay is playing - the bag is read-only";
 
-            /** @brief 활성 씬에서 이름 @p objectName 의 시작한 장비 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
-            static expected<CharacterEquipmentComponent*, DevCommandFailure> findEquipment( const string& objectName )
-            {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                CharacterEquipmentComponent* pEquipment = ( *found )->getComponent<CharacterEquipmentComponent>();
-                if ( pEquipment == nullptr || pEquipment->isStarted() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' has no started CharacterEquipmentComponent", objectName );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                return pEquipment;
-            }
-
             /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
             static DevCommandResult runGive( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return unexpected<DevCommandFailure>( equipment.error() );
+                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::Give;
                 command._itemID                               = hashed_string( listArgument[1] );
@@ -81,9 +65,9 @@ namespace sw
                 int32 bagSlot = 0;
                 if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return unexpected<DevCommandFailure>( equipment.error() );
+                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::Equip;
                 command._fromSlot                             = bagSlot;
@@ -105,9 +89,9 @@ namespace sw
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
             static DevCommandResult runPickUp( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return unexpected<DevCommandFailure>( equipment.error() );
+                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
                 command._kind                                 = InventoryCommandKind::PickUp;
                 command._pickupName                           = hashed_string( listArgument[1] );
@@ -138,9 +122,9 @@ namespace sw
              */
             static DevCommandResult runDye( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return unexpected<DevCommandFailure>( equipment.error() );
+                    return DevCommandFailure::make( toString( equipment.error() ) );
                 CharacterEquipmentComponent* const pEquipment = *equipment;
                 const hashed_string                slot       = hashed_string( listArgument[1] );
                 const InventorySlot*               pWorn      = pEquipment->getEquipment().findEquipped( slot );
@@ -194,9 +178,9 @@ namespace sw
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
             static DevCommandResult runSort( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return unexpected<DevCommandFailure>( equipment.error() );
+                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Sort;
                 if ( ( *equipment )->applyCommand( command ).has_value() == false )

@@ -256,6 +256,23 @@ namespace sw::editor
          *          글 되돌리기가 없는 패널(`captureDocumentText` 가 빈 글)은 기본대로 false 다.
          */
         [[nodiscard]] virtual bool applyDocumentText( string_view /*text*/ ) { return false; }
+        /**
+         * @brief 문서를 든 모델 @p model 에 @p path 를 읽힙니다(`loadDocument` 를 모델에 넘기는 패널의 몸통). 빈 경로는 고른 문서가 없다는 뜻이라 모델을 건드리지 않고 `Missing` 입니다.
+         * @details 빈 경로를 모델에 넘기면 모델마다 다르게 진다. 읽기 없이 `Loaded` 로 받는 모델(메시 · 클립)은 빈 문서를 넘겨받아 미리보기를 비우고,
+         *          캐시로 읽는 모델(머티리얼 · VFX · 래그돌)은 `Malformed` 를 돌려 기반이 저장을 막는다.
+         */
+        template <typename TModel>
+        static ToolAssetLoadResult loadModelDocument( TModel& model, string_view path )
+        {
+            return path.empty() ? ToolAssetLoadResult::Missing : model.loadDocument( path );
+        }
+        /** @brief 열린 문서의 디스크 자리(`getDocumentDiskPath`)에 @p model 이 씁니다. 자리를 풀지 못하면 쓰지 않고 false 입니다(까닭은 해석 · 모델이 남긴다). */
+        template <typename TModel>
+        [[nodiscard]] bool saveModelDocument( TModel& model, AssetWriter& writer ) const
+        {
+            const optional<DiskPath> diskPath = getDocumentDiskPath();
+            return diskPath.has_value() && model.saveDocument( writer, *diskPath );
+        }
 
         template <typename TItem>
         static uint32 nextItemID( const vector<TItem>& list )

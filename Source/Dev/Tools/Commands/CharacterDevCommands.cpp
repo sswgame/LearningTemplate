@@ -4,6 +4,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -34,12 +35,12 @@ namespace sw
              */
             static DevCommandResult deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                GameObject* const   pObject  = *found;
-                RagdollComponent*   pRagdoll = pObject->getComponent<RagdollComponent>();
-                const PhysicsAsset* pAsset   = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
+                const expected<RagdollComponent*> ragdoll = AutomationTarget::findComponentInActiveScene<RagdollComponent>( objectName );
+                if ( ragdoll.has_value() == false )
+                    return DevCommandFailure::make( toString( ragdoll.error() ) );
+                RagdollComponent* const pRagdoll = *ragdoll;
+                GameObject* const       pObject  = pRagdoll->getOwner();
+                const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
                 if ( pAsset == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
@@ -93,17 +94,11 @@ namespace sw
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
             static DevCommandResult runMoveTo( const vector<string>& listArgument )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                NavMeshAgentComponent* pAgent = ( *found )->getComponent<NavMeshAgentComponent>();
-                if ( pAgent == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "'%#' has no navmesh agent", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                float3 destination{};
+                const expected<NavMeshAgentComponent*> agent = AutomationTarget::findComponentInActiveScene<NavMeshAgentComponent>( listArgument[0] );
+                if ( agent.has_value() == false )
+                    return DevCommandFailure::make( toString( agent.error() ) );
+                NavMeshAgentComponent* const pAgent = *agent;
+                float3                       destination{};
                 if ( listArgument.size() == 4 )
                 {
                     const bool bParsed = StringUtil::parseFloat( listArgument[1], destination._x ) && StringUtil::parseFloat( listArgument[2], destination._y ) &&

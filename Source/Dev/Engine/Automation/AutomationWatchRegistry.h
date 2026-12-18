@@ -14,10 +14,14 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    class IAutomationStepContext;
+    struct AutomationStep;
 
     /** @brief 질의의 `target` 을 오브젝트로 찾은 결과입니다. */
     enum class AutomationTargetLookup : uint8
@@ -113,10 +117,32 @@ namespace sw
         /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
         [[nodiscard]] static AutomationTargetLookup classifyLookupError( const Error& error );
 
+        /**
+         * @brief @p target 으로 고른 오브젝트의 첫 @p TComponent(파생 포함)입니다. 못 고르면 `find` 의 까닭이고, 그 컴포넌트가 없으면 `NotFound`(대상 · 형식 이름)입니다.
+         * @details 개발 명령 · 시나리오 단계 · 감시 값은 "찾기 → getComponent → 'X' has no T" 를 손으로 적지 않고 이것을 부른다.
+         *          매니저의 상수성을 따른다(const 매니저면 `const T` 로 부른다). 정의는 `AutomationWatchComponent.h` 다(이 헤더는 GameObject 를 끌어오지 않는다).
+         */
+        template <typename TComponent, typename TManager>
+        [[nodiscard]] static expected<TComponent*> findComponent( TManager* pManager, string_view target );
+        /** @brief 활성 씬(`findInActiveScene`)에서 `findComponent` 합니다. */
+        template <typename TComponent>
+        [[nodiscard]] static expected<TComponent*> findComponentInActiveScene( string_view target );
+        /** @brief `findComponentInActiveScene` 과 같되 그 컴포넌트가 시작했어야 합니다(`TComponent::isStarted`). 아직이면 `NotFound` 입니다. */
+        template <typename TComponent>
+        [[nodiscard]] static expected<TComponent*> findStartedComponentInActiveScene( string_view target );
+        /** @brief 시나리오 단계 몫입니다. 문맥의 활성 씬에서 `findComponent` 하고, 못 찾으면 그 까닭을 단계 실패로 적고 nullptr 입니다. */
+        template <typename TComponent>
+        [[nodiscard]] static TComponent* findComponentForStep( IAutomationStepContext& context, const AutomationStep& step, string_view target );
+
     private:
         /** @brief `find` 두 상수성의 몸체입니다(.cpp). */
         template <typename TObject, typename TManager>
         static expected<TObject*> findIn( TManager* pManager, string_view target );
+        /** @brief `findComponent*` 의 몸체입니다. 고른 결과 @p found 에서 컴포넌트를 꺼냅니다. */
+        template <typename TComponent, typename TObject>
+        static expected<TComponent*> pickComponent( const expected<TObject*>& found, string_view target );
+        /** @brief 컴포넌트를 못 꺼낸 까닭입니다. 대상(`'X' T`)에 @p target 과 형식 이름을 적는다. */
+        [[nodiscard]] static unexpected<Error> failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType );
     };
 } // namespace sw
 

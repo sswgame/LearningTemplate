@@ -30,28 +30,12 @@ namespace sw
     {
         struct GrabberDevCommandsInternal
         {
-            /** @brief 활성 씬에서 이름 붙은 오브젝트의 집기 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
-            static expected<GrabberComponent*, DevCommandFailure> findGrabber( const string& name )
-            {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( name );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                GrabberComponent* pGrabber = ( *found )->getComponent<GrabberComponent>();
-                if ( pGrabber == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' has no GrabberComponent", name );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                return pGrabber;
-            }
-
             /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
             static DevCommandResult runPick( const vector<string>& listArgument )
             {
-                const expected<GrabberComponent*, DevCommandFailure> grabber = findGrabber( listArgument[0] );
+                const expected<GrabberComponent*> grabber = AutomationTarget::findComponentInActiveScene<GrabberComponent>( listArgument[0] );
                 if ( grabber.has_value() == false )
-                    return unexpected<DevCommandFailure>( grabber.error() );
+                    return DevCommandFailure::make( toString( grabber.error() ) );
                 const expected<GameObject*> target = AutomationTarget::findInActiveScene( listArgument[1] );
                 if ( target.has_value() == false )
                     return DevCommandFailure::make( toString( target.error() ) );

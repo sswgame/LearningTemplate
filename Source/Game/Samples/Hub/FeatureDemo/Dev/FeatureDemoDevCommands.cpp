@@ -8,11 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
@@ -31,13 +28,10 @@ namespace sw
             template <typename TDemo>
             [[nodiscard]] static expected<TDemo*, DevCommandFailure> findStarted( const string& objectName )
             {
-                const expected<GameObject*> found = AutomationTarget::find( engine::findActiveObjectManager(), objectName );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                TDemo* pDemo = ( *found )->getComponent<TDemo>();
-                if ( pDemo != nullptr && pDemo->isStarted() )
-                    return pDemo;
-                return DevCommandFailure::make( format( "'%#' has no started demo component", objectName ) );
+                const expected<TDemo*> demo = AutomationTarget::findStartedComponentInActiveScene<TDemo>( objectName );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( toString( demo.error() ) );
+                return *demo;
             }
 
             /** @brief 형식 글로 답 글을 만듭니다. */
@@ -153,13 +147,10 @@ namespace sw
                 float32 radius = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<GameObject*> found = AutomationTarget::find( engine::findActiveObjectManager(), listArgument[0] );
-                if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
-                AIStimulusSourceComponent* pSource = ( *found )->getComponent<AIStimulusSourceComponent>();
-                if ( pSource == nullptr )
-                    return DevCommandFailure::make( FeatureDemoCommandInternal::format( "'%#' has no AIStimulusSourceComponent", listArgument[0] ) );
-                pSource->reportNoise( radius );
+                const expected<AIStimulusSourceComponent*> source = AutomationTarget::findComponentInActiveScene<AIStimulusSourceComponent>( listArgument[0] );
+                if ( source.has_value() == false )
+                    return DevCommandFailure::make( toString( source.error() ) );
+                ( *source )->reportNoise( radius );
                 return DevCommandReply::ok( FeatureDemoCommandInternal::format( "%# makes noise of radius %#", listArgument[0], radius ) );
             }
         };

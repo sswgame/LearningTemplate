@@ -216,8 +216,7 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::hasTarget( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        return pManager != nullptr && pManager->resolveGameObject( _target ) != nullptr;
+        return findObjectInScene( pScene, _target ) != nullptr;
     }
 
     void VFXPreviewViewModel::syncPlayback( Scene* pScene, float32 frameDeltaSeconds )
@@ -237,9 +236,8 @@ namespace sw::editor
         const SceneSubsystem*     pSceneManager = editor::findSubsystem<SceneSubsystem>();
         const ScenePreviewPolicy* pPolicy       = pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
         _orbitAngle += frameDeltaSeconds * ( pPolicy != nullptr ? pPolicy->_timeScale : 1.0f ) * kTargetOrbitSpeed;
-        GameObjectManager* pManager = pScene->getObjectManager();
-        GameObject*        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
-        SceneComponent*    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        GameObject*     pTarget = findObjectInScene( pScene, _target );
+        SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot != nullptr )
             pRoot->setLocalPosition( computeOrbitPosition( _orbitAngle ) );
     }
@@ -384,8 +382,7 @@ namespace sw::editor
 
     VFXComponent* VFXPreviewViewModel::findSubject( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _subject ) : nullptr;
+        GameObject* pSubject = findObjectInScene( pScene, _subject );
         return pSubject != nullptr ? pSubject->getComponent<VFXComponent>() : nullptr;
     }
 

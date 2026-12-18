@@ -15,6 +15,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     namespace
@@ -176,6 +178,11 @@ namespace sw
     AutomationTargetLookup AutomationTarget::classifyLookupError( const Error& error )
     {
         return error.kind() == ErrorKind::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
+    }
+
+    unexpected<Error> AutomationTarget::failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType )
+    {
+        return AutomationWatchInternal::fail( ErrorKind::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
     }
 
     string AutomationWatchQuery::describeMissing( const utf8* pWhat ) const

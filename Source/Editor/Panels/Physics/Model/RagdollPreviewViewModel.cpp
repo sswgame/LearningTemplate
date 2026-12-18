@@ -303,8 +303,7 @@ namespace sw::editor
 
     RagdollComponent* RagdollPreviewViewModel::findRagdoll( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pBody    = pManager != nullptr ? pManager->resolveGameObject( _body ) : nullptr;
+        GameObject* pBody = findObjectInScene( pScene, _body );
         return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
     }
 

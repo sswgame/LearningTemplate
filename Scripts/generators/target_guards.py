@@ -390,10 +390,23 @@ def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, list[str]], d
     map_unit, map_guard_unit, map_guard = collect_guard_units(source_dir, map_rule, map_allow, map_folder)
     map_file = {unit: (list_denied, f"#error \"{message}\"\n") for unit, (list_denied, message) in map_unit.items()}
     map_dev_header = collect_dev_allow_headers(map_rule, map_dev_allow, map_guard)
-    for guard_name, list_header in map_dev_header.items():
-        map_file[f"{DEV_ALLOW_FOLDER_NAME}/{guard_name}"] = (list_header, f"#include \"{source_dir.as_posix()}/{HEADER_TOKEN}\"\n")
+    map_file.update(make_dev_allow_files(source_dir, map_dev_header))
     write_guard_set(guard_dir, map_file, prune_root=True)   # guards/ 는 이 생성기 혼자 쓴다
     return map_guard_unit, map_dev_header, map_allow, sum(len(list_header) for list_header, _ in map_file.values())
+
+
+def make_dev_allow_files(source_dir: Path, map_dev_header: dict[str, list[str]]) -> dict[str, tuple[list[str], str]]:
+    """`devallow/<가드>` → (여는 헤더, @p source_dir 의 그 헤더를 include 하는 잇는 파일 내용)."""
+    return {f"{DEV_ALLOW_FOLDER_NAME}/{guard_name}": (list_header, f"#include \"{source_dir.as_posix()}/{HEADER_TOKEN}\"\n") for guard_name, list_header in map_dev_header.items()}
+
+
+def write_dev_allow_folders(guard_dir: Path) -> None:
+    """`Dev/` 소스의 잇는 파일만 @p guard_dir 에 쓴다(이 트리의 Source 를 가리킨다). 단위 가드는 쓰지 않는다.
+    타깃 표가 main 과 같은 워크트리의 `cpp-syntax-check` 가 쓴다. 본 트리 잇는 파일은 본 트리 Source 절대 경로라 워크트리가 고친 헤더 대신 main 의 것을 읽혔다."""
+    map_rule, map_allow, map_folder, map_dev_allow = read_target_rules()
+    source_dir = get_project_root() / "Source"
+    map_guard = collect_guard_units(source_dir, map_rule, map_allow, map_folder)[2]
+    write_guard_set(guard_dir, make_dev_allow_files(source_dir, collect_dev_allow_headers(map_rule, map_dev_allow, map_guard)))
 
 
 def generate_target_guards(output_path: Path) -> None:

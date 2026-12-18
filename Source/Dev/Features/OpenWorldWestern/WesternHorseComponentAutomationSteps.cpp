@@ -9,10 +9,9 @@
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -30,21 +29,10 @@ namespace sw
 
             static bool runFeedHorse( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const string&               horseName = *step.findAttribute( "horse" );
-                const string&               foodID    = *step.findAttribute( "food" );
-                const expected<GameObject*> found     = AutomationTarget::find( context.findActiveObjectManager(), horseName );
-                WesternHorseComponent*      pHorse    = found.has_value() ? ( *found )->getComponent<WesternHorseComponent>() : nullptr;
-                if ( found.has_value() == false )
-                {
-                    context.recordFailure( step, toString( found.error() ) );
-                }
-                else if ( pHorse == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "object '%#' has no Western Horse", horseName );
-                    context.recordFailure( step, message.view() );
-                }
-                else if ( pHorse->feed( hashed_string{ foodID.c_str() } ) == false )
+                const string&          horseName = *step.findAttribute( "horse" );
+                const string&          foodID    = *step.findAttribute( "food" );
+                WesternHorseComponent* pHorse    = AutomationTarget::findComponentForStep<WesternHorseComponent>( context, step, horseName );
+                if ( pHorse != nullptr && pHorse->feed( hashed_string{ foodID.c_str() } ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     message.assignFormatTruncated( "'%#' did not take '%#' (horse not opened or food not in the western catalog)", horseName, foodID );

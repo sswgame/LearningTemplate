@@ -149,8 +149,7 @@ namespace sw::editor
 
     bool AudioGraphPanel::saveDocument( AssetWriter& writer )
     {
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
-        return diskPath.has_value() && _model.saveDocument( writer, *diskPath );
+        return saveModelDocument( _model, writer );
     }
 
     void AudioGraphPanel::onGraphEdited( const PropertyInfo& /*prop*/ )
