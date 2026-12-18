@@ -17,10 +17,14 @@ namespace sw::editor
     ProfilerCaptureViewModel::ProfilerCaptureViewModel()
         : _scopeHistory{}
         , _rowQuery{}
+        , _builtQuery{}
+        , _listRow{}
+        , _builtFrameCount{ 0 }
         , _spikeThresholdMs{ 33.3f }
         , _bCollect{ SW_TRUE }
         , _bPauseOnSpike{ SW_FALSE }
         , _bCapturePaused{ SW_FALSE }
+        , _bRowsStale{ SW_TRUE }
     {
     }
 
@@ -48,6 +52,7 @@ namespace sw::editor
     {
         _scopeHistory.reset();
         _rowQuery._frameOffset = 0;
+        _bRowsStale            = SW_TRUE;
     }
 
     void ProfilerCaptureViewModel::resume()
@@ -78,6 +83,7 @@ namespace sw::editor
         }
         _bCapturePaused        = SW_TRUE; // 연 캡처를 보는 동안 새 프레임이 덮어쓰지 않게 한다
         _rowQuery._frameOffset = 0;
+        _bRowsStale            = SW_TRUE;
         SW_LOG_INFO_ID( "Profiler.CaptureLoaded", "Profiler capture loaded: %#", path.c_str() );
         return true;
     }
@@ -93,19 +99,30 @@ namespace sw::editor
         _rowQuery._sortOrder  = order;
     }
 
-    void ProfilerCaptureViewModel::makeRows( ProfilerScopeKind kind, string_view filterText, vector<ProfilerScopeRow>& outListRow )
+    const vector<ProfilerScopeRow>& ProfilerCaptureViewModel::syncRows( ProfilerScopeKind kind, string_view filterText )
     {
-        _rowQuery._kind       = kind;
-        _rowQuery._filterText = string{ filterText };
-        _scopeHistory.makeRows( _rowQuery, outListRow );
+        _rowQuery._kind = kind;
+        if ( string_view{ _rowQuery._filterText } != filterText )
+            _rowQuery._filterText = string{ filterText };
+        const uint64 frameCount = _scopeHistory.getCapturedFrameCount();
+        const bool   bUpToDate  = _bRowsStale == SW_FALSE && _builtFrameCount == frameCount && _builtQuery == _rowQuery;
+        if ( bUpToDate )
+            return _listRow;
+        _scopeHistory.makeRows( _rowQuery, _listRow );
+        _builtQuery      = _rowQuery;
+        _builtFrameCount = frameCount;
+        _bRowsStale      = SW_FALSE;
+        return _listRow;
     }
 
     void ProfilerCaptureViewModel::pauseOnSpike()
     {
+        if ( _bPauseOnSpike == SW_FALSE )
+            return; // 꺼져 있으면 프레임마다 구간 이름을 찾지 않는다
         float32    frameMicro{ 0.0f };
         const bool bHasFrame = _scopeHistory.readValue( ProfileKey::kGameFrame.c_str(), 0, frameMicro );
         const bool bSpike    = bHasFrame && frameMicro >= _spikeThresholdMs * constant::time::kMicrosecondsPerMillisecond;
-        if ( _bPauseOnSpike == SW_FALSE || bSpike == false )
+        if ( bSpike == false )
             return;
         _bCapturePaused        = SW_TRUE;
         _rowQuery._frameOffset = 0;

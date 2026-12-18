@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -32,6 +33,7 @@ namespace sw::editor
         string                                _selectedName{};  ///< 값을 읽은 오브젝트. 비어 있으면 고른 것이 없다
         string                                _dumpText{};
         string                                _lastError{};
+        optional<uint64>                      _revision{}; ///< 위 값을 베낀 때의 검사기 번호(`EditorRemoteInspector::getRevision`) — 같으면 `gather` 가 다시 베끼지 않는다
         uint8                                 _bConnected{ SW_FALSE };
     };
 

@@ -66,8 +66,11 @@ namespace sw::editor
         void selectFrameOffset( uint32 frameOffset ) { _rowQuery._frameOffset = frameOffset; }
         /** @brief 테이블 정렬을 정합니다(헤더를 누른 결과). */
         void setSort( ProfilerSortColumn column, SortOrder order );
-        /** @brief 종류 @p kind 와 검색어 @p filterText 로 테이블 행을 만듭니다. */
-        void makeRows( ProfilerScopeKind kind, string_view filterText, vector<ProfilerScopeRow>& outListRow );
+        /**
+         * @brief 종류 @p kind 와 검색어 @p filterText 의 테이블 행입니다. 질의(종류 · 검색어 · 정렬 · 고른 프레임)와 담은 프레임이 지난번과 같으면 지은 행을 그대로 돌려준다.
+         * @details 행마다 창 전체 값을 정렬해 백분위를 구하므로, 멈춘 캡처 · 같은 프레임을 그리는 동안 프레임마다 다시 짓지 않는다.
+         */
+        const vector<ProfilerScopeRow>& syncRows( ProfilerScopeKind kind, string_view filterText );
 
         /** @brief 구간 기록입니다(그래프 값 · 창 크기 · 프레임 수를 읽는다). */
         const ProfilerScopeHistory& getHistory() const { return _scopeHistory; }
@@ -79,10 +82,14 @@ namespace sw::editor
     private:
         ProfilerScopeHistory       _scopeHistory;              ///< 최근 N 프레임을 담는 링 버퍼
         ProfilerRowQuery           _rowQuery;                  ///< 검색어 · 정렬 · 고른 프레임(종류는 탭이 정한다)
+        ProfilerRowQuery           _builtQuery;                ///< `_listRow` 를 지은 질의
+        vector<ProfilerScopeRow>   _listRow;                   ///< 지은 테이블 행(`syncRows`)
+        uint64                     _builtFrameCount{ 0 };      ///< `_listRow` 를 지을 때 담겨 있던 프레임 수
         FrameProfilerEnableRequest _enableRequest;             ///< 엔진 프로파일러에 건 켜 둘 요청
         float32                    _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
         uint8                      _bCollect       : 1;        ///< 엔진 프로파일러를 켜 두고 수집한다
         uint8                      _bPauseOnSpike  : 1;        ///< GT.Frame 이 임계값을 넘으면 멈춘다
         uint8                      _bCapturePaused : 1;        ///< 수집을 멈췄다
+        uint8                      _bRowsStale     : 1;        ///< 기록을 비우거나 캡처를 읽어 `_listRow` 를 다시 지어야 한다
     };
 } // namespace sw::editor

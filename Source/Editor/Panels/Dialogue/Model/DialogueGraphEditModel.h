@@ -29,7 +29,10 @@ namespace sw::editor
         static void commitNodeAdded( const DocumentEditRecorder& recorder );
         /** @brief 그래프를 기본으로 되돌렸습니다 — "Reset Dialogue Graph". */
         static void commitGraphReset( const DocumentEditRecorder& recorder );
-        /** @brief 핀 @p fromPin → @p toPin 링크(번호 @p linkID)를 더하고 "Link Dialogue Nodes" 로 알립니다. */
+        /**
+         * @brief 핀 @p fromPin → @p toPin 링크(번호 @p linkID)를 더하고 "Link Dialogue Nodes" 로 알립니다.
+         * @details 출력 핀은 링크 하나만 가진다. @p fromPin 에서 이미 나간 링크가 있으면 더하지 않고 그 링크를 @p toPin 으로 옮긴다(같은 대상이면 알리지 않는다).
+         */
         static void linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin );
         /** @brief 화자 @p speakerID 의 이름을 @p name 으로 정하고 "Rename Dialogue Speaker" 로 알립니다. 없는 id 면 고치지 않고 false 입니다. */
         static bool renameSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID, string_view name );
@@ -66,5 +69,14 @@ namespace sw::editor
         static void removeSpeaker( DialogueGraphAsset& inoutGraph, uint32 speakerID );
         /** @brief 선택지를 지웁니다. 그 선택지에서 나가던 링크도 지우고, 뒤 선택지의 링크는 한 칸 당겨 같은 선택지를 가리키게 합니다. */
         static void removeChoice( DialogueGraphAsset& inoutGraph, DialogueAssetNode& inoutNode, size_t choiceIndex );
+
+        /** @brief 노드 본문 미리보기에 그대로 보이는 최대 바이트 수입니다. 넘으면 `kBodyPreviewCutBytes` 앞에서 자르고 "..." 를 붙인다. */
+        static constexpr size_t kBodyPreviewMaxBytes = 40;
+        static constexpr size_t kBodyPreviewCutBytes = 37;
+        /**
+         * @brief 노드 본문 @p text 의 미리보기에 보일 앞부분 길이(바이트)입니다. @p text 길이보다 짧으면 잘린 것이다.
+         * @details 자르는 자리는 UTF-8 글자 경계로 물린다(`StringUtil::floorToUTF8Boundary`). 바이트 자리에서 자르면 한글 대사가 글자 한가운데서 끊겨 깨진 글이 그려졌다.
+         */
+        [[nodiscard]] static size_t computeBodyPreviewLength( string_view text );
     };
 } // namespace sw::editor

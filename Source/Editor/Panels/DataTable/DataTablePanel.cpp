@@ -84,6 +84,7 @@ namespace sw::editor
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
         , _gameDataTable{}
+        , _gameDataEditError{}
         , _seenGameDataLoadCount{ 0 }
         , _bGameDataRaw{ false }
         , _bNeedsWorkOnly{ false }
@@ -528,6 +529,7 @@ namespace sw::editor
             if ( _seenGameDataLoadCount != _model.getGameDataLoadCount() )
             {
                 _gameDataTable.reset(); // 새로 읽은(되돌린) 문서다 — 앞 문서의 고른 칸을 들지 않는다
+                _gameDataEditError.clear();
                 _seenGameDataLoadCount = _model.getGameDataLoadCount();
             }
             if ( _model.getGameDataPath().empty() == false )
@@ -560,9 +562,21 @@ namespace sw::editor
                     if ( EditorWidgets::drawTextFieldMultiline( "##rawXMLEdit", _model.editGameDataRawText(), lineCount, nullptr, ImGuiInputTextFlags_AllowTabInput ) )
                         _model.commitGameDataRawEdit();
                 }
-                else if ( _gameDataTable.draw( _model.editGameDataDocument() ) )
+                else
                 {
-                    _model.commitGameDataTableEdit();
+                    // 거절된 편집은 이유를 표 아래에 남긴다(카탈로그 창의 상태 줄과 같다). 다음 편집이 되면 지운다.
+                    const CatalogTableEditResult result = _gameDataTable.draw( _model.editGameDataDocument() );
+                    if ( result == CatalogTableEditResult::Changed )
+                    {
+                        _model.commitGameDataTableEdit();
+                        _gameDataEditError.clear();
+                    }
+                    else if ( result == CatalogTableEditResult::Refused )
+                    {
+                        _gameDataEditError = _gameDataTable.getLastActionText();
+                    }
+                    if ( _gameDataEditError.empty() == false )
+                        EditorThemeUtil::textError( _gameDataEditError.c_str() );
                 }
             }
             else

@@ -254,6 +254,39 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 }
 
+// 칸 A 를 고치고 바로 칸 B 를 누르면 그 프레임에 B 가 활성이다(Continuous). A 의 편집은 B 를 쥐기 전에 한 단계로 올라가 사라지지 않는다.
+SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
+{
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    EditInteraction            interaction = EditInteraction::Commit;
+    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( interaction ) };
+    (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
+    (void)SheetUtil::addRecord( model, "b", "비", TranslationState::Current );
+    LocalizationSheet& sheet     = model.editSheet();
+    const size_t       stepCount = stack.getCommandCount();
+
+    interaction = EditInteraction::Continuous;
+    model.beginRecordEdit( sheet._listRecord[0] );
+    sheet._listRecord[0]._listTranslation[0] = "새 에이";
+    model.markTranslationEdited( sheet._listRecord[0], 0 );
+    model.beginRecordEdit( sheet._listRecord[1] ); // 칸 B 가 활성이 됐다 — 위젯은 여전히 Continuous 다
+    model.flushRecordEdit();
+    SW_EXPECT_EQUAL( stepCount + 1, stack.getCommandCount() );
+
+    sheet._listRecord[1]._listTranslation[0] = "새 비";
+    model.markTranslationEdited( sheet._listRecord[1], 0 );
+    interaction = EditInteraction::Commit;
+    model.flushRecordEdit();
+    SW_EXPECT_EQUAL( stepCount + 2, stack.getCommandCount() );
+
+    SW_EXPECT_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( sheet._listRecord[1]._listTranslation[0] == "비" );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "새 에이" );
+    SW_EXPECT_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._listTranslation[0] == "에이" );
+}
+
 SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };

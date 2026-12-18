@@ -114,7 +114,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 현지화 되돌리기 — 레코드 하나의 전 · 후가 문서 스택의 한 단계다. 프로젝트를 바꾸거나 다시 읽으면 이 기록의 단계를 뺀다.
         // ------------------------------------------------------------------------------
-        /** @brief 칸이 활성이 됐습니다 — 이 레코드의 지금 값을 편집 전 값으로 쥔다(칸을 고치기 전에 부른다). */
+        /** @brief 칸이 활성이 됐습니다. 앞 칸에서 쥔 편집이 있으면 먼저 한 단계로 올리고, 이 레코드의 지금 값을 편집 전 값으로 쥔다(칸을 고치기 전에 부른다). */
         void beginRecordEdit( const LocalizationRecord& record );
         /** @brief 위젯이 풀렸으면 쥔 레코드 편집을 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
         void flushRecordEdit();
@@ -223,6 +223,8 @@ namespace sw::editor
     private:
         /** @brief 레코드 @p key 의 전(@p before, 없으면 더한 키) · 후(@p after, 없으면 지운 키)를 한 단계로 올립니다. */
         void pushRecordStep( string_view label, const optional<LocalizationRecord>& before, const optional<LocalizationRecord>& after, size_t recordIndex );
+        /** @brief 쥔 레코드 편집을 위젯 상태와 무관하게 끝냅니다. 고친 것이 있으면 한 단계로 올리고 쥔 값을 비운다. */
+        void commitPendingRecordEdit();
         /** @brief 레코드 @p key 를 @p pRecord 로 둡니다(없으면 지운다). @p recordIndex 는 다시 넣을 자리다. */
         void applyRecord( const string& key, const shared_ptr<const LocalizationRecord>& pRecord, size_t recordIndex );
         /** @brief 키 @p key 의 자리입니다. 없으면 비어 있습니다. */

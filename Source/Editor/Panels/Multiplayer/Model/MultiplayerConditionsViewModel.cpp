@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Multiplayer/Model/MultiplayerConditionsViewModel.h"
 
+#include "Core/Container/span.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -88,14 +89,8 @@ namespace sw::editor
                     replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                string command;
-                for ( size_t index = 1; index < listArgument.size(); ++index )
-                {
-                    if ( command.empty() == false )
-                        command += ' ';
-                    command += listArgument[index];
-                }
-                int32 sentCount = 0;
+                const string command   = StringUtil::join( span<const string>( listArgument.data() + 1, listArgument.size() - 1 ), " " ); // 첫 낱말은 대상이다
+                int32        sentCount = 0;
                 for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
                 {
                     sentCount += pSession->sendProcessCommand( processIndex, command ) ? 1 : 0;
@@ -292,7 +287,22 @@ namespace sw::editor
         const ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
             return;
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up ) );
+        const EditorNetEmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
+        if ( bApplyToAll )
+            spreadLink( direction, params );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, params ) );
+    }
+
+    void MultiplayerConditionsViewModel::spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params )
+    {
+        // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
+        for ( ProcessLink& link : _listLink )
+        {
+            if ( direction == NetEmulationDirection::Down )
+                link._down = params;
+            else
+                link._up = params;
+        }
     }
 
     void MultiplayerConditionsViewModel::applyPreset( size_t presetIndex, int32 targetIndex, bool bApplyToAll )

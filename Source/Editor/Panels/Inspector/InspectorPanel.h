@@ -102,12 +102,13 @@ namespace sw::editor
         InspectorViewModel _viewModel;
         InspectorViewState _state; ///< 프레임마다 `gather` 가 채운다 — 벡터의 저장 공간을 다시 쓴다
         /** @brief 이름 입력란에서 편집 중인 텍스트입니다. 편집 중이 아니면 프레임마다 오브젝트 이름으로 채우며, 입력란을 떠날 때 적용할 텍스트를 보관합니다. Enter 만 눌러도 확정하므로 이름 전체를 담는다. */
-        string                                  _nameEditBuffer;
-        vector<InspectorPresetRow>              _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄
-        uint64                                  _nameEditObjectID;   ///< `_nameEditBuffer` 가 가리키는 오브젝트다. 선택이 바뀌면 버린다
-        fixed_string<constant::buffer::kMax64>  _addComponentSearch; ///< Add Component 팝업의 검색어
-        string                                  _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글
-        fixed_string<constant::buffer::kMax256> _importEditBuffer;   ///< Import Settings 에서 치는 중인 값 글(치는 칸은 하나다)
-        string                                  _importEditKey;      ///< `_importEditBuffer` 가 가리키는 칸. 치는 중이 아니면 비어 있다
+        string                                 _nameEditBuffer;
+        vector<InspectorPresetRow>             _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄
+        uint64                                 _nameEditObjectID;   ///< `_nameEditBuffer` 가 가리키는 오브젝트다. 선택이 바뀌면 버린다
+        fixed_string<constant::buffer::kMax64> _addComponentSearch; ///< Add Component 팝업의 검색어
+        string                                 _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글
+        string                                 _importEditBuffer;   ///< Import Settings 에서 치는 중인 값 글(치는 칸은 하나다). 값은 데이터라 길이 상한이 없다
+        string                                 _importShownBuffer;  ///< 치지 않는 칸이 프레임마다 값을 떠 보이는 글(행마다 다시 채운다)
+        string                                 _importEditKey;      ///< `_importEditBuffer` 가 가리키는 칸. 치는 중이 아니면 비어 있다
     };
 } // namespace sw::editor

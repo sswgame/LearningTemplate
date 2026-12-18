@@ -37,8 +37,14 @@ namespace sw::editor
     } // namespace
 
     PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction )
+        : PreferencesViewModel{ std::move( readInteraction ), SW_DELEGATE_FUNCTION( SaveDelegate, EditorPreferencesStore::saveOpened ) }
+    {
+    }
+
+    PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save )
         : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
+        , _save{ std::move( save ) }
         , _listVisibleSection{}
         , _sectionFilterText{}
         , _sectionListGeneration{ 0 }
@@ -169,8 +175,13 @@ namespace sw::editor
             return;
         if ( bForce == false && MonotonicClock::now() - *_pendingSaveTime < kSaveDelay )
             return;
-        _pendingSaveTime.reset();
-        (void)EditorPreferencesStore::saveOpened(); // 실패는 saveAll 이 경고로 알린다
+        if ( _save() )
+        {
+            _pendingSaveTime.reset();
+            return;
+        }
+        // 쓰지 못했다(이유는 saveAll 이 경고로 남겼다). 기다림을 지우면 고친 값이 다음 편집까지 파일에 가지 않는다 — 기다린 시간을 다시 재고 그 뒤에 다시 쓴다.
+        _pendingSaveTime = MonotonicClock::now();
     }
 
     void PreferencesViewModel::closeView()

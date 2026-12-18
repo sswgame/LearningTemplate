@@ -52,4 +52,14 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     SW_EXPECT_FALSE( model.getStatus() == "Loaded" );
 }
 
+/** @brief [MeshPreviewViewModelTest] 다른 문서를 열면 고른 LOD 가 Auto 로 돌아간다 — 앞 메시에서 고른 단계가 새 메시에 남아 없는 단계를 고정했다 */
+SW_TEST_CASE( MeshPreviewViewModelTest, OpeningADocumentResetsTheLODChoice )
+{
+    MeshPreviewViewModel model;
+    model.editLODChoice() = 2;
+    SW_EXPECT_TRUE( model.loadDocument( "common/models/b.mesh" ) == ToolAssetLoadResult::Loaded );
+    const int32 autoChoice = MeshPreviewViewModel::kAutoLOD;
+    SW_EXPECT_EQUAL( autoChoice, model.editLODChoice() );
+}
+
 SW_TEST_FILE_END()

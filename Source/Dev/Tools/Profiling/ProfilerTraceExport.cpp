@@ -570,7 +570,7 @@ namespace sw
                     writeTraceNameEvent( writer, "thread_name", pid, tid, thread._name );
                     for ( const ProfilerTimelineEvent& event : thread._listEvent )
                     {
-                        const uint64 duration   = event._endNanos > event._beginNanos ? event._endNanos - event._beginNanos : 0;
+                        const uint64 duration   = event.getDurationNanos();
                         const bool   bSlotNamed = event._slot < listSlotName.size() && listSlotName[event._slot].empty() == false;
                         writer.beginObject();
                         writer.key( "name" );

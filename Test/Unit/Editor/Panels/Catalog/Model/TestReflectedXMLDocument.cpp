@@ -1,8 +1,11 @@
 // ReflectedXMLDocumentTest — 리플렉션 인스턴스로 고친 칸만 원문에 쓴다: 주석 · 다른 칸의 글은 그대로이고, 고친 글을 엔진 직렬화기가 같은 값으로 읽는다.
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -109,6 +112,27 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
     SW_EXPECT_FALSE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef", "broken" ).has_value() );
     SW_EXPECT_TRUE( document.isEditable() );
     SW_EXPECT_TRUE( document.getText() == before );
+}
+
+/** @brief [ReflectedXMLDocumentTest] 열지 못해 비운 문서는 에셋 경로에 쓰지 않는다 — 빈 글이 열린 에셋을 덮지 않는다. 연 문서는 원문을 쓴다 */
+SW_TEST_CASE( ReflectedXMLDocumentTest, EmptyDocumentDoesNotOverwriteTheAsset )
+{
+    using Internal = ReflectedXMLDocumentTestInternal;
+    const AbsolutePath path = test::makeScratchPath( "fire.vfx.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, Internal::kEffect ).has_value() );
+    AssetWriter          writer;
+    ReflectedXMLDocument document;
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
+    document.clear(); // 뷰모델이 다음 에셋의 원문을 열지 못했을 때와 같다
+
+    SW_EXPECT_LOG( "ReflectedXMLDocument.SaveRefused" );
+    SW_EXPECT_FALSE( document.saveToFile( writer, path ) );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+    SW_EXPECT_TRUE( string_view{ text } == string_view{ Internal::kEffect } );
+
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
+    SW_EXPECT_TRUE( document.saveToFile( writer, path ) );
 }
 
 /** @brief [ReflectedXMLDocumentTest] 복사한 원소는 겹치지 않는 이름을 받고, 빼면 사라지며, 앞 원문을 적용하면(되돌리기) 인스턴스까지 돌아온다 */

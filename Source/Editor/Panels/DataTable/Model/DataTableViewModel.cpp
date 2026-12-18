@@ -62,6 +62,8 @@ namespace sw::editor
 
     void DataTableViewModel::beginRecordEdit( const LocalizationRecord& record )
     {
+        // 칸 A 를 고치다 바로 칸 B 를 누르면 같은 프레임에 B 가 활성이라 `flushRecordEdit` 가 A 를 올리지 못한다. 새 칸을 쥐기 전에 A 를 올린다.
+        commitPendingRecordEdit();
         _pendingRecord = record;
         _pendingRecordLabel.clear();
     }
@@ -69,6 +71,13 @@ namespace sw::editor
     void DataTableViewModel::flushRecordEdit()
     {
         if ( _pendingRecord.has_value() == false || _readInteraction() == EditInteraction::Continuous )
+            return;
+        commitPendingRecordEdit();
+    }
+
+    void DataTableViewModel::commitPendingRecordEdit()
+    {
+        if ( _pendingRecord.has_value() == false )
             return;
         const optional<size_t> recordIndex = findRecordIndex( _pendingRecord->_key );
         if ( _pendingRecordLabel.empty() == false && recordIndex.has_value() )

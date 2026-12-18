@@ -75,6 +75,12 @@ namespace sw::editor
         ProfilerSortColumn _sortColumn{ ProfilerSortColumn::P99 }; ///< 정렬 열
         SortOrder          _sortOrder{ SortOrder::Descending };    ///< 내림차순이면 큰 값이 위에 온다
         uint32             _frameOffset{ 0 };                      ///< "Last" 열이 보여 줄 프레임이다. 0 이 가장 최근이고 1 이 그 앞 프레임이며, 그래프에서 고른 프레임이다
+
+        bool operator==( const ProfilerRowQuery& other ) const
+        {
+            return _filterText == other._filterText && _kind == other._kind && _sortColumn == other._sortColumn && _sortOrder == other._sortOrder && _frameOffset == other._frameOffset;
+        }
+        bool operator!=( const ProfilerRowQuery& other ) const { return ( *this == other ) == false; }
     };
 } // namespace sw::editor
 

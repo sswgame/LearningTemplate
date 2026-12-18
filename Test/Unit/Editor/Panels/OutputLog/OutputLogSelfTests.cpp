@@ -64,6 +64,38 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
+            // console.rowsFollowSnapshot: 새 줄이 그리기용 복사본을 바꾼 프레임에도 툴바는 새 복사본으로 지은 보이는 목록을 읽는다.
+            // 복사본(deque)이 커지거나 앞줄을 빼면 옛 주소가 풀린다. 툴바가 그 프레임에 옛 목록을 읽으면 `drawConsoleToolbar` 의 단언이 진다.
+            // ------------------------------------------------------------------------------
+            static test::TestStep runConsoleRowsFollowSnapshot( test::TestStepContext& context )
+            {
+                constexpr const utf8* kLastMessage = "console rows follow snapshot probe last";
+                constexpr uint32      kBurstCount  = 64; // 복사본이 한 번은 저장소를 키우도록 여러 줄을 한 프레임에 보낸다
+                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
+                if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
+                    return test::TestStep::Done;
+
+                const uint32 stepIndex = context.getStepIndex();
+                if ( stepIndex == 0 )
+                {
+                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() ); // 스냅숏은 패널을 그릴 때 채운다
+                    for ( uint32 index = 0; index < kBurstCount; ++index )
+                    {
+                        SW_LOG_INFO_ID( "SelfTestDevTools.Burst", "console rows follow snapshot probe %#", index );
+                    }
+                    SW_LOG_INFO_ID( "SelfTestDevTools.Burst", "%#", kLastMessage );
+                    return test::TestStep::Continue;
+                }
+                // 로거는 비동기다. 마지막 줄이 보이는 목록에 들 때까지 그린다.
+                const bool bVisible = pConsole->isMessageVisible( kLastMessage );
+                if ( bVisible == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                    return test::TestStep::Continue;
+                (void)context.expect( bVisible, "the burst's last line never reached the console's visible rows" );
+                return test::TestStep::Done;
+            }
+
+            // ------------------------------------------------------------------------------
             // console.devCommands: Output Log 의 입력란 콘솔이 개발 명령을 실행하고, 에디터가 등록한 명령이 레지스트리에 있으며, 응답이 로그에 보인다
             // ------------------------------------------------------------------------------
             static test::TestStep runConsoleDevCommands( test::TestStepContext& context )
@@ -96,6 +128,7 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( console, tagFilter, &OutputLogSelfTestsInternal::runConsoleTagFilter )
     SW_EDITOR_SELF_TEST( console, devCommands, &OutputLogSelfTestsInternal::runConsoleDevCommands )
+    SW_EDITOR_SELF_TEST( console, rowsFollowSnapshot, &OutputLogSelfTestsInternal::runConsoleRowsFollowSnapshot )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

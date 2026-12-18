@@ -24,16 +24,20 @@ namespace sw::editor
 
     ProfilerFrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
     {
-        const MonotonicNanoseconds now = _pClock->now();
-        const float32              dt  = ( now - _lastSampleTime ).toSecondsFloat32();
-        _lastSampleTime                = now;
+        const MonotonicNanoseconds now     = _pClock->now();
+        const Duration             elapsed = now - _lastSampleTime;
+        _lastSampleTime                    = now;
 
         ProfilerFrameTimeStats stats;
-        stats._currentMs  = dt * constant::time::kMillisecondsPerSecond;
-        stats._currentFPS = ( dt > 0.0f ) ? ( 1.0f / dt ) : 0.0f;
-
-        _arrFrameTimeHistory[_historyOffset] = stats._currentMs;
-        _historyOffset                       = ( _historyOffset + 1 ) % kHistoryCount;
+        // 탭을 그리지 않은 동안의 경과(다른 탭을 보다 돌아옴 · 창을 접음)는 프레임 하나가 아니다. 표본으로 넣으면 몇 분이 최대 · 평균 · 그래프를 덮었다.
+        if ( elapsed <= kMaxSampleGap )
+        {
+            const float32 dt                     = elapsed.toSecondsFloat32();
+            stats._currentMs                     = dt * constant::time::kMillisecondsPerSecond;
+            stats._currentFPS                    = ( dt > 0.0f ) ? ( 1.0f / dt ) : 0.0f;
+            _arrFrameTimeHistory[_historyOffset] = stats._currentMs;
+            _historyOffset                       = ( _historyOffset + 1 ) % kHistoryCount;
+        }
 
         // 창이 차기 전의 빈 칸은 표본이 아니다 — 창 크기로 나누면 처음 2 초 동안 평균이 작게, FPS 가 몇십 배로 보인다.
         stats._minMs = MathUtil::kMaxFloat;

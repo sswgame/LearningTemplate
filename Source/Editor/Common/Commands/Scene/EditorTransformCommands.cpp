@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -181,7 +182,7 @@ namespace sw::editor
 
     string EditorTransformCommands::makeComponentPresetFileName( const Component* pComp, string_view presetName )
     {
-        if ( pComp == nullptr || presetName.empty() )
+        if ( pComp == nullptr || PathText::isPlainFileName( presetName ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, EditorTransformCommandsInternal::kPresetSuffix );
@@ -204,6 +205,11 @@ namespace sw::editor
 
     AssetWriteResult EditorTransformCommands::saveComponentPreset( const Component* pComp, string_view presetName )
     {
+        if ( PathText::isPlainFileName( presetName ) == false )
+        {
+            SW_LOG_WARNING_ID( "EditorTransformCommands.PresetNameNotFileName", "Component preset name '%#' must be a file name without a path character", presetName );
+            return AssetWriteResult::Refused;
+        }
         const DiskPath folder   = EditorGlobalVariableCommands::getComponentPresetFolderPath();
         const string   fileName = makeComponentPresetFileName( pComp, presetName );
         if ( folder.empty() || fileName.empty() )

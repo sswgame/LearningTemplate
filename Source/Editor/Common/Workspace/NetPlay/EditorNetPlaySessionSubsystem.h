@@ -232,6 +232,8 @@ namespace sw::editor
         IEditorNetPlayProcesses& getNetPlayProcesses() { return _processes; }
         /** @brief 패널 필터용 최근 줄입니다. `update` 가 채웁니다. */
         const vector<EditorNetPlayLogLine>& getLogLines() const { return _listLogLine; }
+        /** @brief `getLogLines` 가 바뀔 때마다(줄을 더하거나 새 세션이 비울 때) 오르는 번호입니다. 같으면 패널이 줄을 다시 모으지 않는다. */
+        uint64 getLogSerial() const { return _logSerial; }
         /** @brief 지난 `stop` 이 합친 트레이스 경로입니다. 없으면 빈 문자열입니다. */
         const string& getMergedTracePath() const { return _mergedTracePath.str(); }
         /**
@@ -323,6 +325,7 @@ namespace sw::editor
         vector<unique_ptr<ChildProcess>> _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
         unique_ptr<EditorNetPlayStopJob> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
         vector<EditorNetPlayLogLine>     _listLogLine;
+        uint64                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
         AbsolutePath                     _traceFolder;
         AbsolutePath                     _mergedTracePath;
         SecretText                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다

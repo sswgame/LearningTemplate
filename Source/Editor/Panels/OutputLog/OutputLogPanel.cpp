@@ -194,6 +194,7 @@ namespace sw::editor
         , _seenErrorSerial{ 0 }
         , _snapshotGeneration{ 1 }
         , _tagCacheGeneration{ 0 }
+        , _visibleGeneration{ 1 }
         , _filterBuffer{}
         , _devConsole{}
         , _commandBuffer{}
@@ -244,7 +245,8 @@ namespace sw::editor
         }
 
         OutputLogRows::populate( _listVisible, _bCollapse == SW_TRUE, _listRow );
-        _bRowsChanged = SW_TRUE;
+        _bRowsChanged      = SW_TRUE;
+        _visibleGeneration = _snapshotGeneration;
 
         _cachedFilter      = filterString;
         _cachedTagRevision = _tagFilter.getRevision();
@@ -284,6 +286,10 @@ namespace sw::editor
                 _bHasNewLogs = SW_FALSE;
             }
         }
+        // 복사본을 바꾼 그 자리에서 보이는 목록과 행을 다시 짓는다. 둘은 복사본 원소를 가리키는데, deque 를 키우거나 앞줄을 빼면
+        // 옛 주소가 풀린다. 툴바(보이는 줄 복사)가 그 사이에 옛 포인터를 읽었다. 툴바가 바꾼 필터 · 레벨 · 접기는 아래에서 한 번 더 반영한다.
+        if ( bNewLogs )
+            updateFilteredEntries( _cachedFilter );
 
         const bool bCollapseBefore = _bCollapse == SW_TRUE;
         drawConsoleToolbar( bNewLogs );
@@ -306,7 +312,7 @@ namespace sw::editor
 
         const bool bFilterChanged = ( filterString != _cachedFilter ) || _cachedTagRevision != _tagFilter.getRevision();
 
-        const bool bRefreshFilteredEntries = bNewLogs || bFilterChanged || bLevelChanged || bCollapseChanged;
+        const bool bRefreshFilteredEntries = bFilterChanged || bLevelChanged || bCollapseChanged;
         if ( bRefreshFilteredEntries )
             updateFilteredEntries( filterString );
 
@@ -315,7 +321,8 @@ namespace sw::editor
 
     void OutputLogPanel::drawConsoleToolbar( bool& bNewLogs )
     {
-        _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
+        _uiThread.assumeHeld();                                 // 패널을 그리는 UI 스레드에서 불린다
+        SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
         const LevelCounts counts = OutputLogPanelInternal::countLevels( _listDrawSnapshot );
 
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##ConsoleToolbar" ) )
@@ -635,7 +642,8 @@ namespace sw::editor
         _bSelectDragging = SW_FALSE;
         _snapshotSerial  = _entrySerial;
         ++_snapshotGeneration;
-        _bHasNewLogs = SW_FALSE;
+        _visibleGeneration = _snapshotGeneration; // 빈 목록은 빈 복사본과 맞다
+        _bHasNewLogs       = SW_FALSE;
     }
 
     void OutputLogPanel::copySelectedRows() const

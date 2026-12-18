@@ -667,6 +667,51 @@ SW_TEST_CASE( CatalogCurveModelTest, EveryInterpolationRoundTrips )
     SW_EXPECT_TRUE( readBack._listKey[2]._interpolation == CurveInterpolation::Constant );
 }
 
+// 앞 곡선에 키를 더하면 뒤 곡선의 원소 번호가 밀린다. 창이 고른 곡선은 경로로 다시 찾아야 같은 곡선이다(번호로 들면 그래프가 다른 원소를 고쳤다).
+SW_TEST_CASE( CatalogCurveModelTest, PickedCurveIsFoundByLabelAfterKeysShift )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
+    vector<CatalogCurve> listCurve;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
+    SW_REQUIRE_TRUE( listCurve.size() >= 2 );
+    const string label        = listCurve[1]._label;
+    const string channel      = listCurve[1]._channel;
+    const int32  elementIndex = listCurve[1]._elementIndex;
+    const size_t keyCount     = listCurve[1]._listKey.size();
+
+    SW_REQUIRE_TRUE( CatalogCurve::addKey( document, listCurve[0]._elementIndex ) ); // 앞 곡선에 키 하나
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
+    const CatalogCurve* pPicked = CatalogCurve::findByLabel( listCurve, label );
+    SW_REQUIRE_NOT_NULL( pPicked );
+    SW_EXPECT_TRUE( pPicked->_channel == channel );
+    SW_EXPECT_EQUAL( keyCount, pPicked->_listKey.size() );
+    SW_EXPECT_TRUE( pPicked->_elementIndex != elementIndex ); // 번호는 밀렸다
+    SW_EXPECT_NULL( CatalogCurve::findByLabel( listCurve, "no/such/curve" ) );
+}
+
+// `_name` 없는 같은 이름 형제는 경로에 차례가 붙는다. 경로가 같으면 둘째 곡선을 고르고도 첫째를 다시 찾아 고쳤다.
+SW_TEST_CASE( CatalogCurveModelTest, UnnamedSiblingsGetDistinctLabels )
+{
+    CatalogXMLText parsed;
+    SW_REQUIRE_TRUE( parsed.parse( "<Unreflected><_listPart>"
+                                   "<Part><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_scale></Part>"
+                                   "<Part><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"2\"/></_listKey></_scale></Part>"
+                                   "<Part _name=\"Tip\"><_scale><_listKey><FloatCurveKey _time=\"0\" _value=\"3\"/></_listKey></_scale></Part>"
+                                   "</_listPart></Unreflected>" )
+                         .has_value() );
+    vector<CatalogCurve> listCurve;
+    CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), listCurve );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve.size() );
+    SW_EXPECT_TRUE( listCurve[0]._label == "_listPart/Part[0]/_scale" );
+    SW_EXPECT_TRUE( listCurve[1]._label == "_listPart/Part[1]/_scale" );
+    SW_EXPECT_TRUE( listCurve[2]._label == "_listPart/Part(Tip)/_scale" ); // 이름이 있으면 겹치지 않아 차례가 없다
+    const CatalogCurve* pSecond = CatalogCurve::findByLabel( listCurve, listCurve[1]._label );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_EQUAL( listCurve[1]._elementIndex, pSecond->_elementIndex );
+}
+
 // 빈 채널에 키를 더하면 `_listKey` 와 키 두 원소가 생기지만 되돌리기는 한 번이다 — 빈 목록이 남지 않는다.
 SW_TEST_CASE( CatalogCurveModelTest, AddKeyIsOneUndoStep )
 {

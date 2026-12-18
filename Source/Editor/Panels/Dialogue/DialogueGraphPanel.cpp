@@ -249,6 +249,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetDefault" ) } ) )
             {
                 ensureDefaults();
+                onGraphApplied( getLoadedAssetPath() ); // 그래프를 통째로 바꿨다 — 미리보기 커서 · 고른 노드 id 는 옛 그래프의 것이다
                 _nodeGraph.requestContentFit();
                 DialogueGraphEditModel::commitGraphReset( getDocumentEditRecorder() );
             }
@@ -618,10 +619,11 @@ namespace sw::editor
             {
                 if ( node._text.empty() )
                     break;
-                if ( node._text.size() > 40 )
+                const size_t previewLength = DialogueGraphEditModel::computeBodyPreviewLength( node._text );
+                if ( previewLength < node._text.size() )
                 {
                     StringBuilder<constant::buffer::kMax64> previewBuilder;
-                    previewBuilder.append( string_view{ node._text.data(), 37 } );
+                    previewBuilder.append( string_view{ node._text.data(), previewLength } );
                     previewBuilder.append( "..." );
                     ImGui::TextDisabled( "\"%s\"", previewBuilder.c_str() );
                 }

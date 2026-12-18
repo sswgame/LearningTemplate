@@ -63,10 +63,9 @@ namespace sw::editor
         , _listChildSection{}
         , _curveOwner{}
         , _childOwner{}
-        , _graphCurve{}
+        , _graphCurveLabel{}
         , _bOpenCurvePopup{ SW_FALSE }
         , _bOpenChildPopup{ SW_FALSE }
-        , _bEditFailed{ SW_FALSE }
         , _editText{}
         , _lastActionText{}
         , _editID{ 0 }
@@ -83,25 +82,17 @@ namespace sw::editor
         _pending = CatalogTableEditModel{};
         _curveOwner.reset();
         _childOwner.reset();
-        _graphCurve.reset();
+        _graphCurveLabel.clear();
         _bOpenCurvePopup = SW_FALSE;
         _bOpenChildPopup = SW_FALSE;
-        _bEditFailed     = SW_FALSE;
     }
 
-    bool CatalogTableEditor::takeEditFailed()
-    {
-        const bool bFailed = _bEditFailed == SW_TRUE;
-        _bEditFailed       = SW_FALSE;
-        return bFailed;
-    }
-
-    bool CatalogTableEditor::draw( CatalogDocument& inoutDocument )
+    CatalogTableEditResult CatalogTableEditor::draw( CatalogDocument& inoutDocument )
     {
         if ( inoutDocument.isParsed() == false )
         {
             EditorWidgets::drawEmptyHint( inoutDocument.getError().empty() ? "Nothing to show" : inoutDocument.getError().c_str() );
-            return false;
+            return CatalogTableEditResult::None;
         }
 
         if ( inoutDocument.getInheritanceError().empty() == false )
@@ -231,6 +222,7 @@ namespace sw::editor
                 {
                     _curveOwner      = elementIndex;
                     _bOpenCurvePopup = SW_TRUE;
+                    _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
                 }
                 if ( inoutbFirstCurveButton )
                     EditorAutomationMarks::record( "catalog.curves.open" );
@@ -521,21 +513,22 @@ namespace sw::editor
         }
     }
 
-    bool CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
+    CatalogTableEditResult CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
     {
         if ( _pending._kind == CatalogTableEditModel::Kind::None )
-            return false;
+            return CatalogTableEditResult::None;
         const CatalogTableEditModel edit  = std::move( _pending );
         _pending                          = CatalogTableEditModel{};
         expected<string, string> applied  = edit.apply( inoutDocument );
         const bool               bChanged = applied.has_value();
         _lastActionText                   = bChanged ? std::move( *applied ) : std::move( applied.error() );
-        _bEditFailed                      = bChanged ? SW_FALSE : SW_TRUE;
-        if ( bChanged )
-            SW_LOG_INFO_ID( "Catalog.TableEdited", "Catalog %#", _lastActionText.c_str() );
-        else
+        if ( bChanged == false )
+        {
             SW_LOG_WARNING_ID( "Catalog.TableEditRefused", "Catalog edit refused: %#", _lastActionText.c_str() );
-        return bChanged;
+            return CatalogTableEditResult::Refused;
+        }
+        SW_LOG_INFO_ID( "Catalog.TableEdited", "Catalog %#", _lastActionText.c_str() );
+        return CatalogTableEditResult::Changed;
     }
 
     void CatalogTableEditor::drawGradientBar( const CatalogGradient& gradient )
@@ -578,7 +571,7 @@ namespace sw::editor
         {
             if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( 3.0f ) ) )
             {
-                _graphCurve              = curve._elementIndex; // 보기 상태 — 문서는 그래프를 놓을 때 바뀐다
+                _graphCurveLabel         = curve._label; // 보기 상태 — 문서는 그래프를 놓을 때 바뀐다
                 _graphState              = EditorCurveEditorState{};
                 _graphState._working     = preview;
                 _graphState._bFitPending = true;
@@ -618,12 +611,7 @@ namespace sw::editor
     void CatalogTableEditor::drawCurveGraph()
     {
         // 그래프는 곡선 하나를 크게 연다(언리얼 Curve Editor · 유니티 Curve 창처럼 키를 끌어 고친다). 놓을 때 한 번 문서에 적는다 — 끌기 하나가 되돌리기 한 단계다.
-        const CatalogCurve* pCurve = nullptr;
-        for ( const CatalogCurve& curve : _listCurve )
-        {
-            if ( _graphCurve == curve._elementIndex )
-                pCurve = &curve;
-        }
+        const CatalogCurve* pCurve = _graphCurveLabel.empty() ? nullptr : CatalogCurve::findByLabel( _listCurve, _graphCurveLabel );
         if ( pCurve == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "PickACurvePreviewToEditItInTheGraph" ) );

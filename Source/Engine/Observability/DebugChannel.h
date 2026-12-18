@@ -112,6 +112,8 @@ namespace sw
         DebugChannelClient( const DebugChannelClient& )            = delete;
         DebugChannelClient& operator=( const DebugChannelClient& ) = delete;
 
+        /** @brief 사람이 친 주소 @p address(`127.0.0.1:<포트>`)를 읽습니다. 채널은 루프백에만 묶이므로 루프백이 아니거나 읽지 못하면 비어 있습니다. 붙기 전에 거절하는 입구다. */
+        [[nodiscard]] static optional<NetAddress> parseLoopbackAddress( string_view address );
         /** @brief 서버에 붙습니다(@p timeout 안에 열려야 true). */
         [[nodiscard]] bool connect( const NetAddress& remote, string_view token, Duration timeout );
         void               disconnect();

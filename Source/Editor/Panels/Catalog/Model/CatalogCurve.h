@@ -57,6 +57,11 @@ namespace sw::editor
 
         /** @brief @p ownerElement 아래(자기 포함 안 함)의 곡선을 문서 순서로 모읍니다. 먼저 출력 목록을 비웁니다. */
         static void collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outListCurve );
+        /**
+         * @brief 곡선 목록에서 경로 @p label 의 곡선입니다. 없으면 nullptr 입니다.
+         * @details 창이 고른 곡선은 원소 번호가 아니라 이 경로로 다시 찾는다. 번호는 문서 순서라 앞 곡선에 키를 더하거나 빼면 밀려 다른 원소를 가리킨다.
+         */
+        [[nodiscard]] static const CatalogCurve* findByLabel( const vector<CatalogCurve>& listCurve, string_view label );
         /** @brief 곡선 목록에서 네 채널이 다 있는 묶음을 모읍니다. 먼저 출력 목록을 비웁니다. */
         static void collectGradients( const vector<CatalogCurve>& listCurve, vector<CatalogGradient>& outListGradient );
         /** @brief 읽은 키로 엔진 곡선을 짓습니다. 읽지 못한 키는 건너뜁니다. 정렬과 자동 접선을 마친 곡선입니다. */

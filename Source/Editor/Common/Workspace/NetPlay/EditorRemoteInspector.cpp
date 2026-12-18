@@ -39,6 +39,7 @@ namespace sw::editor
         , _dumpText{}
         , _lastError{}
         , _remoteAddress{}
+        , _revision{ 0 }
     {
     }
 
@@ -50,6 +51,7 @@ namespace sw::editor
     bool EditorRemoteInspector::connect( const NetAddress& remote, string_view token )
     {
         disconnect();
+        ++_revision;
         _listObjectRow.clear();
         _listCommandName.clear();
         _listConsoleLine.clear();
@@ -62,6 +64,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", remote.toString() );
             _lastError = string( errorBuilder.view() );
+            ++_revision;
             return false;
         }
         // 틀린 토큰은 연결이 열린 뒤 첫 요청에서 `ERR` 과 닫기로 드러난다 — 자동완성 원천을 묻는 첫 요청이 그 확인을 겸한다.
@@ -71,10 +74,12 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "the debug channel at %# did not answer help: %#", remote.toString(), _lastError );
             _lastError = string( errorBuilder.view() );
+            ++_revision;
             disconnect();
             return false;
         }
         parseCommandNames( helpBody, _listCommandName );
+        ++_revision;
         return true;
     }
 
@@ -94,6 +99,7 @@ namespace sw::editor
         if ( reply.has_value() == false )
         {
             _lastError = std::move( reply.error() );
+            ++_revision;
             return false;
         }
         outBody = std::move( *reply );
@@ -106,6 +112,7 @@ namespace sw::editor
         if ( request( "scene.tree", body ) == false )
             return false;
         optional<vector<SceneTreeRow>> listRow = SceneTreeRow::tryParseReply( body );
+        ++_revision;
         if ( listRow.has_value() == false )
         {
             _lastError = "scene.tree answered in an unknown format";
@@ -123,6 +130,7 @@ namespace sw::editor
         commandLine.appendFormat( "object.dump %#", _selectedName );
         const bool bOk = request( commandLine.view(), body );
         _dumpText      = bOk ? std::move( body ) : _lastError;
+        ++_revision;
         return bOk;
     }
 
@@ -152,6 +160,7 @@ namespace sw::editor
     void EditorRemoteInspector::appendConsoleLine( string line )
     {
         _listConsoleLine.push_back( std::move( line ) );
+        ++_revision;
         if ( _listConsoleLine.size() > kMaxConsoleLine )
             _listConsoleLine.erase( _listConsoleLine.begin(), _listConsoleLine.begin() + static_cast<ptrdiff_t>( _listConsoleLine.size() - kMaxConsoleLine ) );
     }

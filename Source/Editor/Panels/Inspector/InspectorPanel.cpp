@@ -68,6 +68,7 @@ namespace sw::editor
         , _addComponentSearch{}
         , _presetNameBuffer{}
         , _importEditBuffer{}
+        , _importShownBuffer{}
         , _importEditKey{}
     {
     }
@@ -251,17 +252,17 @@ namespace sw::editor
                     ImGui::TextDisabled( "%s", row._key.c_str() );
                 ImGui::TableNextColumn();
                 // 치는 칸만 패널의 버퍼를 쓰고, 나머지 칸은 프레임마다 값에서 뜬다(되돌리기 · 바깥 편집이 바로 보인다).
-                const bool                              bEditing = _importEditKey == row._key;
-                fixed_string<constant::buffer::kMax256> shown;
+                // 버퍼는 `string` 이다. 고정 버퍼는 긴 값을 잘라 보였고, 그 칸을 고치면 잘린 글이 서술에 써졌다.
+                const bool bEditing = _importEditKey == row._key;
                 if ( bEditing == false )
-                    shown.assignTruncated( row._valueText );
-                fixed_string<constant::buffer::kMax256>& buffer = bEditing ? _importEditBuffer : shown;
+                    _importShownBuffer = row._valueText;
+                string& buffer = bEditing ? _importEditBuffer : _importShownBuffer;
                 EditorWidth::fill().applyToNextItem();
-                EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer.data(), buffer.capacity() );
-                if ( ImGui::IsItemDeactivatedAfterEdit() && string_view{ buffer.c_str() } != string_view{ row._valueText } )
+                EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer );
+                if ( ImGui::IsItemDeactivatedAfterEdit() && buffer != row._valueText )
                 {
                     pendingKey   = row._key;
-                    pendingValue = buffer.c_str();
+                    pendingValue = buffer;
                 }
                 if ( ImGui::IsItemActive() )
                 {

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 
@@ -61,6 +63,47 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RemovingAChoiceKeepsTheOtherChoicesLin
         }
     }
     SW_EXPECT_EQUAL( 1u, count );
+}
+
+// 이미 링크가 나간 출력 핀에서 다시 이으면 링크를 더하지 않고 옮긴다 — 출력 핀 하나에 링크 둘이면 다음 읽기가 그래프를 거절했다(`Dialogue.LinkDangling`).
+SW_TEST_CASE( DialogueGraphEditModelTest, RelinkingAnOutputPinMovesItsLink )
+{
+    uint32                     count{ 0 };
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&count]( string_view /*label*/ )
+    { ++count; } ) };
+    DialogueGraphAsset         graph;
+    DialogueGraphEditModel::makeDefaultGraph( graph );
+    const size_t linkCount = graph._listLink.size();
+    const uint32 fromPin   = graph._listLink[0]._fromPin;
+    const uint32 nodeFour  = DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetIn );
+    const uint32 newTarget = graph._listLink[0]._toPin == nodeFour ? DialogueGraphAsset::encodePin( 5, DialogueGraphAsset::kPinOffsetIn ) : nodeFour;
+
+    DialogueGraphEditModel::linkPins( graph, recorder, 99, fromPin, newTarget );
+    SW_EXPECT_EQUAL( linkCount, graph._listLink.size() );
+    SW_EXPECT_EQUAL( newTarget, graph._listLink[0]._toPin );
+    SW_EXPECT_EQUAL( 1u, count );
+    DialogueGraphEditModel::linkPins( graph, recorder, 100, fromPin, newTarget ); // 같은 링크다
+    SW_EXPECT_EQUAL( 1u, count );
+    uint32 fromCount = 0;
+    for ( const DialogueAssetLink& link : graph._listLink )
+    {
+        fromCount += link._fromPin == fromPin ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 1u, fromCount );
+}
+
+// 긴 본문 미리보기는 글자 경계에서 자른다 — 바이트 37 에서 자르면 세 바이트 한글이 한가운데서 끊겼다.
+SW_TEST_CASE( DialogueGraphEditModelTest, BodyPreviewCutsOnACharacterBoundary )
+{
+    const string_view shortText = "short line";
+    SW_EXPECT_EQUAL( shortText.size(), DialogueGraphEditModel::computeBodyPreviewLength( shortText ) );
+
+    const string_view korean = "가나다라마바사아자차카타파하가나다라마바"; // 20 글자 · 60 바이트
+    const size_t      length = DialogueGraphEditModel::computeBodyPreviewLength( korean );
+    SW_EXPECT_TRUE( length < korean.size() );
+    SW_EXPECT_TRUE( length <= DialogueGraphEditModel::kBodyPreviewCutBytes );
+    SW_EXPECT_EQUAL( size_t{ 0 }, length % 3 );
+    SW_EXPECT_TRUE( StringUtil::isValidUTF8( korean.substr( 0, length ) ) );
 }
 
 SW_TEST_CASE( DialogueGraphEditModelTest, RemovingOutOfRangeChangesNothing )

@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/OutputLog/Model/OutputLogViewModel.h"
 
+#include "Core/Container/span.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -58,12 +59,7 @@ namespace sw::editor
                 const bool bWarning = listArgument[1] == "warning";
                 if ( bWarning == false && listArgument[1] != "info" )
                     return DevCommandFailure::invalidArguments();
-                string text = listArgument[2];
-                for ( size_t argumentIndex = 3; argumentIndex < listArgument.size(); ++argumentIndex )
-                {
-                    text += " ";
-                    text += listArgument[argumentIndex];
-                }
+                const string text = StringUtil::join( span<const string>( listArgument.data() + 2, listArgument.size() - 2 ), " " ); // 앞 두 낱말은 횟수 · 수준이다
                 for ( int32 lineIndex = 0; lineIndex < count; ++lineIndex )
                 {
                     if ( bWarning )

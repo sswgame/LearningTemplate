@@ -60,8 +60,12 @@ namespace sw::editor
             EditorNetEmulationParams _down{};
         };
 
+        friend struct MultiplayerConditionsViewModelTestAccess; ///< 테스트만 패널 값 칸을 세운다 — 세션 없이 모두 적용의 칸 규칙을 본다
+
         /** @brief 대상(또는 모두)에 명령 한 줄을 보냅니다. 끝난 프로세스는 경고로 알립니다. */
         void sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command );
+        /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). */
+        void spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params );
         /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). */
         ProcessLink* findLink( int32 targetIndex );
 

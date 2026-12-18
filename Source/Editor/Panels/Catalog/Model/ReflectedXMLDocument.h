@@ -19,12 +19,14 @@
 
 namespace sw
 {
+    class DiskPath;
     struct PropertyInfo;
     struct TypeInfo;
 } // namespace sw
 
 namespace sw::editor
 {
+    class AssetWriter;
     class DocumentEditRecorder;
 
     /** @class ReflectedXMLDocument @brief 파일 머리말 참고. */
@@ -40,6 +42,11 @@ namespace sw::editor
         [[nodiscard]] expected<void> load( const TypeInfo& type, string_view text, string_view sourceID );
         /** @brief 비웁니다. */
         void clear();
+        /**
+         * @brief 원문을 @p writer 로 @p path 에 씁니다. 문서가 비었거나(`isEditable` 거짓 — 원문을 못 읽었거나 열지 못했다) 경로가 비면 쓰지 않고 경고와 함께 false 입니다.
+         * @details 빈 문서를 열린 에셋 경로에 쓰면 에셋이 빈 글로 덮인다. 저장하는 뷰모델이 이 확인을 각자 하지 않게 문서가 쥔다.
+         */
+        [[nodiscard]] bool saveToFile( AssetWriter& writer, const DiskPath& path ) const;
 
         /** @brief 고칠 수 있으면(인스턴스가 있으면) true 입니다. */
         [[nodiscard]] bool isEditable() const { return _instance.isValid(); }

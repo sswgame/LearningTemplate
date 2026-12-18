@@ -3,6 +3,7 @@
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -19,6 +20,13 @@ namespace sw::editor
     bool DialogueGraphEditModel::saveGraph( AssetWriter& writer, const DialogueGraphAsset& graph, const string_view path )
     {
         return EditorToolAssetCommands::saveToolDocument( writer, graph, path );
+    }
+
+    size_t DialogueGraphEditModel::computeBodyPreviewLength( string_view text )
+    {
+        if ( text.size() <= kBodyPreviewMaxBytes )
+            return text.size();
+        return StringUtil::floorToUTF8Boundary( text, kBodyPreviewCutBytes );
     }
 
     void DialogueGraphEditModel::makeDefaultGraph( DialogueGraphAsset& outGraph )
@@ -142,6 +150,17 @@ namespace sw::editor
 
     void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin )
     {
+        // 출력 핀 하나는 링크 하나다(읽기 검증 `Dialogue.LinkDangling`). 이미 나간 링크가 있으면 새 대상으로 옮긴다 — 머티리얼 그래프의 입력 핀 교체와 같은 꼴이다.
+        for ( DialogueAssetLink& link : inoutGraph._listLink )
+        {
+            if ( link._fromPin != fromPin )
+                continue;
+            if ( link._toPin == toPin )
+                return;
+            link._toPin = toPin;
+            recorder.notifyEdited( "Link Dialogue Nodes" );
+            return;
+        }
         decltype( inoutGraph._listLink )::value_type newLink{};
         newLink._id      = linkID;
         newLink._fromPin = fromPin;

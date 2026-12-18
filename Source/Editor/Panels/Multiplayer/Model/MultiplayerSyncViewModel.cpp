@@ -18,6 +18,7 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
+#include "Engine/Observability/DebugChannel.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 namespace sw::editor
@@ -289,13 +290,12 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::loadFromChannel( int32 sourceIndex, string_view address, string_view token )
     {
-        EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
-        NetAddress              remote;
-        const bool              bLoopback = NetAddress::parse( address, 0, remote ) && remote.isValid() && remote.isLoopback();
-        if ( bLoopback == false )
+        EditorStateHashCompare&    compare = MultiplayerSyncViewModelInternal::getCompare();
+        const optional<NetAddress> remote  = DebugChannelClient::parseLoopbackAddress( address );
+        if ( remote.has_value() == false )
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncReadsOnlyPort", "Sync reads only 127.0.0.1:<port> - '%#' is not one", string( address ) );
-        else if ( compare.loadFromChannel( sourceIndex, remote, token ) == false )
-            SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotRead2", "Sync could not read %#: %#", remote.toString(), compare.getLastError() );
+        else if ( compare.loadFromChannel( sourceIndex, *remote, token ) == false )
+            SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotRead2", "Sync could not read %#: %#", remote->toString(), compare.getLastError() );
     }
 
     void MultiplayerSyncViewModel::loadFile( int32 sourceIndex, string_view typedPath )

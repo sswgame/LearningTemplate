@@ -89,7 +89,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief Logger 콜백입니다. 어느 스레드에서 호출해도 뮤텍스로 보호해 항목을 추가합니다. */
         void onLogWritten( const LogEntry& entry );
-        /** @brief 필터를 통과한 로그 포인터 목록을 다시 만듭니다. */
+        /** @brief 필터를 통과한 로그 포인터 목록과 행을 다시 만들고 `_visibleGeneration` 을 지금 복사본 세대로 맞춥니다. */
         void updateFilteredEntries( const string& filterString );
         /** @brief 태그 팝업의 태그 목록(그리기용 복사본에 나온 카테고리, 이름 순)을 복사본이 바뀌었을 때만 다시 짓습니다. */
         const vector<string>& getSnapshotTags() SW_REQUIRES_LOCK( _uiThread );
@@ -138,6 +138,7 @@ namespace sw::editor
         uint64                                     _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
         uint64                                     _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
         uint64                                     _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
+        uint64                                     _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
         fixed_string<constant::buffer::kMax128>    _filterBuffer;
         DevConsole                                 _devConsole;
         fixed_string<constant::buffer::kMax512>    _commandBuffer;

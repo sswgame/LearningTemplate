@@ -3,9 +3,11 @@
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Path/DiskPath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -242,6 +244,16 @@ namespace sw::editor
         _parentParsed = CatalogXMLText{};
         _flatParsed   = CatalogXMLText{};
         _flatText.clear();
+    }
+
+    bool ReflectedXMLDocument::saveToFile( AssetWriter& writer, const DiskPath& path ) const
+    {
+        if ( isEditable() == false || path.empty() )
+        {
+            SW_LOG_WARNING_ID( "ReflectedXMLDocument.SaveRefused", "Not saved - '%#' has no open edit copy (it could not be read or opened)", path.str() );
+            return false;
+        }
+        return writer.writeText( path, _text ) == AssetWriteResult::Written;
     }
 
     ReflectedInstance ReflectedXMLDocument::readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat )

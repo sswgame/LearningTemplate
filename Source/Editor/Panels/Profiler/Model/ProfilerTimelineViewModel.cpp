@@ -40,9 +40,11 @@ namespace sw::editor
         , _listLoadedFrameDraw{}
         , _traceStatus{}
         , _arrTraceSearch{}
+        , _drawShift{ 0 }
         , _traceSearchMatched{ 0 }
         , _bLoadedTrace{ SW_FALSE }
         , _bSelectTimelineTab{ SW_FALSE }
+        , _bDrawStale{ SW_TRUE }
 #endif
     {
     }
@@ -95,11 +97,12 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::collect( const ProfilerTimeline& timeline )
     {
+        const bool bHadLive = _listThread.empty() == false;
         if ( _bTimelineFrozen == SW_FALSE && timeline.collectRecentFrames( _frameCount, _listThread, _windowBegin, _windowEnd ) == false )
             _listThread.clear();
         followWindow();
 #if !defined( SW_SHIPPING )
-        composeDraw();
+        composeDraw( _bTimelineFrozen == SW_FALSE && ( bHadLive || _listThread.empty() == false ) );
 #endif
         _listFrameBegin.clear();
         if ( getDrawThreads().empty() )
@@ -176,6 +179,7 @@ namespace sw::editor
         _loadedTrace     = std::move( *loaded );
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
+        _bDrawStale      = SW_TRUE;
         StringBuilder<constant::buffer::kMax256> traceStatusBuilder;
         traceStatusBuilder.appendFormat( "Loaded %# (%# threads, %# scopes)", PathText::getFileNamePart( path.str() ), _loadedTrace._listThread.size(), _loadedTrace._listSlotName.size() );
         _traceStatus = string( traceStatusBuilder.view() );
@@ -199,6 +203,7 @@ namespace sw::editor
         _bLoadedTrace    = SW_FALSE;
         _loadedTrace     = ProfilerLoadedTrace{};
         _bTimelineZoomed = SW_FALSE;
+        _bDrawStale      = SW_TRUE;
     }
 
     bool ProfilerTimelineViewModel::matchesTraceSearch( const utf8* pName ) const
@@ -213,18 +218,42 @@ namespace sw::editor
         return bRequested;
     }
 
-    void ProfilerTimelineViewModel::composeDraw()
+    void ProfilerTimelineViewModel::composeDraw( bool bLiveChanged )
     {
-        _listDraw.clear();
-        _listLoadedFrameDraw.clear();
         if ( _bLoadedTrace == SW_FALSE )
+        {
+            _listDraw.clear();
+            _listLoadedFrameDraw.clear();
             return;
+        }
         // 살아 있는 기록이 있으면 불러온 트레이스의 첫 시각을 그 구간 시작에 맞춘다. 둘은 다른 프로세스의 단조 시계라 절대 시각으로는 겹칠 수 없다.
         const bool   bLive    = _listThread.empty() == false;
         const uint64 anchor   = bLive ? _windowBegin : _loadedTrace._beginNanos;
         const int64  shift    = static_cast<int64>( anchor ) - static_cast<int64>( _loadedTrace._beginNanos );
         const uint64 shiftEnd = static_cast<uint64>( static_cast<int64>( _loadedTrace._endNanos ) + shift );
-        _listDraw             = _listThread;
+        // 그릴 목록은 살아 있는 기록이 바뀌었거나 맞춘 시각이 달라졌을 때만 다시 짓는다. 불러온 트레이스만 보는 동안 프레임마다 사건 전체를 베꼈다.
+        const bool bRebuild = bLiveChanged || _bDrawStale == SW_TRUE || shift != _drawShift;
+        if ( bRebuild )
+            rebuildDraw( shift );
+        if ( bLive == false )
+        {
+            _windowBegin = anchor;
+            _windowEnd   = shiftEnd;
+            followWindow();
+        }
+        else if ( _windowEnd < shiftEnd && _bTimelineZoomed == SW_FALSE )
+        {
+            // 불러온 쪽이 더 길면 보이는 범위를 넓혀 둘 다 보이게 한다.
+            _viewEnd = shiftEnd;
+        }
+    }
+
+    void ProfilerTimelineViewModel::rebuildDraw( int64 shift )
+    {
+        _drawShift  = shift;
+        _bDrawStale = SW_FALSE;
+        _listLoadedFrameDraw.clear();
+        _listDraw = _listThread;
         for ( const ProfilerTimelineThread& source : _loadedTrace._listThread )
         {
             ProfilerTimelineThread                   copy;
@@ -244,17 +273,6 @@ namespace sw::editor
         for ( const uint64 frameBegin : _loadedTrace._listFrameBegin )
         {
             _listLoadedFrameDraw.push_back( static_cast<uint64>( static_cast<int64>( frameBegin ) + shift ) );
-        }
-        if ( bLive == false )
-        {
-            _windowBegin = anchor;
-            _windowEnd   = shiftEnd;
-            followWindow();
-        }
-        else if ( _windowEnd < shiftEnd && _bTimelineZoomed == SW_FALSE )
-        {
-            // 불러온 쪽이 더 길면 보이는 범위를 넓혀 둘 다 보이게 한다.
-            _viewEnd = shiftEnd;
         }
     }
 #endif

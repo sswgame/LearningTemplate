@@ -27,7 +27,7 @@ namespace sw
          * @details 공백 · 따옴표가 없으면 그대로 붙인다. 있으면 큰따옴표로 감싸고, 따옴표 앞의 역슬래시 n 개는 2n+1 개(따옴표를 글자로),
          *          닫는 따옴표 앞의 역슬래시 n 개는 2n 개로 늘린다. 다른 글자 앞의 역슬래시는 그대로다(`C:\a b\` 같은 경로가 깨지지 않는다).
          *          `& | < > ^` 가 든 인자도 감싼다 — 표준 규칙으로는 필요 없지만 자식이 `cmd.exe /c` 이면 따옴표 밖의 그 글자가 명령을 나눈다(`code.cmd` 를 띄우는 IDE 열기).
-         *          `%` 는 따옴표 안에서도 cmd 가 펼치므로 막지 못한다 — cmd 를 실행 파일로 고르는 쪽이 지는 틈이다.
+         *          `%` 는 따옴표 안에서도 cmd 가 펼치므로 막지 못한다 — cmd 를 실행 파일로 고르는 쪽이 바깥 글의 `%` 를 거절한다(IDE 열기 `EditorSourceLocation::makeOpenCommand`).
          */
         void appendQuotedProcessArgument( string_view argument, string& inoutLine )
         {

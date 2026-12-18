@@ -89,6 +89,7 @@ namespace sw::editor
         /** @brief 이번 프레임에 보일 행의 인덱스입니다. 프레임마다 지우고 다시 채우는 재사용 버퍼입니다. */
         vector<size_t>     _listVisibleLocalizationIndex;
         CatalogTableEditor _gameDataTable;
+        string             _gameDataEditError; ///< 마지막으로 거절된 표 편집의 이유. 다음 편집이 되거나 문서를 다시 읽으면 지운다
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
         uint32 _seenGameDataLoadCount;
         bool   _bGameDataRaw;     ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다

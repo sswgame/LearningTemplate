@@ -140,6 +140,7 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejecte
     SW_EXPECT_FALSE( model.savePreset( "../outside" ) );
     SW_EXPECT_FALSE( model.savePreset( "sub\\inside" ) );
     SW_EXPECT_FALSE( model.savePreset( "C:rooted" ) );
+    SW_EXPECT_FALSE( model.savePreset( ".." ) ); // 파일 이름 판정(`PathText::isPlainFileName`)은 컴포넌트 프리셋과 같다
 }
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ScanListsOnlyPresetFiles )
