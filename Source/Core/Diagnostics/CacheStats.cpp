@@ -5,7 +5,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Log/Logger.h"
-#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
@@ -80,25 +79,6 @@ namespace sw
 
 namespace sw
 {
-    CacheStatsHandle CacheStats::registerCache( string_view name )
-    {
-        CacheStatsInternal::Registry&  registry = CacheStatsInternal::getRegistry();
-        bool                           bDuplicate{ false };
-        CacheStatsInternal::AddFailure failure{ CacheStatsInternal::AddFailure::None };
-        CacheStatsHandle               handle{};
-        {
-            ScopedLock<mutex> lock{ registry._mutex };
-            bDuplicate = CacheStatsInternal::findIndex( registry, name ).has_value();
-            if ( bDuplicate == false )
-                handle = CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
-        }
-        // 잠금은 잎이라 로그는 놓은 뒤에 쓴다. Reject: 감시 값이라 겹쳐도 먼저 칸을 두고 계속 돈다(언리얼 · Godot 의 통계 · 모니터 등록도 멈추지 않는다).
-        if ( bDuplicate )
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Cache stats", name, nullptr, DuplicateNamePolicy::Reject );
-        CacheStatsInternal::reportAddFailure( failure, name );
-        return handle;
-    }
-
     CacheStatsHandle CacheStats::getOrCreate( string_view name )
     {
         CacheStatsInternal::Registry&  registry = CacheStatsInternal::getRegistry();

@@ -34,6 +34,10 @@ namespace sw
         [[nodiscard]] Duration findDuration( const utf8* pPhaseName ) const;
 
     private:
+        /** @brief @p pPhaseName 단계의 칸 번호입니다. 없으면 `_phaseCount` 입니다. */
+        [[nodiscard]] uint32 findIndex( const utf8* pPhaseName ) const;
+
+    private:
         const utf8*          _arrPhaseName[kMaxPhaseCount]{};
         Duration             _arrPhaseDuration[kMaxPhaseCount]{};
         uint32               _phaseCount{ 0 };

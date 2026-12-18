@@ -83,9 +83,6 @@ namespace sw
         , _reportDeadlineSeconds{ kDefaultReportDeadlineSeconds }
         , _reportProgress{ 0 }
         , _extraText{}
-        , _extraTextWriterLock{}
-        , _extraTextWriterIDs{}
-        , _extraTextSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CrashHandler::releaseExtraTextWriter, this ) }
         , _pOuter{ nullptr }
         , _bInstalled{ SW_FALSE }
     {
@@ -180,27 +177,10 @@ namespace sw
         return _breadcrumbRing.addWithoutWaiting( text );
     }
 
-    Subscription CrashHandler::registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )
+    CrashHandler::ExtraTextSubscription CrashHandler::registerExtraTextWriter( const CrashExtraTextSource* pSource )
     {
-        const uint64 id = _extraTextWriterIDs.allocate();
-        {
-            ScopedLock<SpinLock> lock{ _extraTextWriterLock };
-            // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
-            const bool bWritten = _extraText.tryWriteWithoutWaiting( ExtraTextBinding{ pWriter, pUser, id } );
-            SW_ASSERT( bWritten );
-        }
-        return _extraTextSubscriptions.issue( id );
-    }
-
-    void CrashHandler::releaseExtraTextWriter( uint64 id )
-    {
-        ScopedLock<SpinLock> lock{ _extraTextWriterLock };
-        ExtraTextBinding     binding;
-        // 잠금 안이라 겹치는 쓰기가 없어 읽기가 진다면 쓴 적이 없을 때뿐이다.
-        if ( _extraText.tryRead( binding ) == false || binding._id != id )
-            return;
-        const bool bWritten = _extraText.tryWriteWithoutWaiting( ExtraTextBinding{} );
-        SW_ASSERT( bWritten );
+        // 뒤에 건 쪽이 주인이다(옛 구독은 비교 교환이라 새 묶음을 지우지 않는다).
+        return _extraText.rebind( pSource );
     }
 
     void CrashHandler::reportHang( const utf8* pReason )
@@ -282,12 +262,12 @@ namespace sw
         } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
-        // 함수와 인자를 한 번에 읽는다. 걸기 · 풀기가 쓰는 도중에 멈춘 채라 끝내 못 읽으면 덧붙이지 않는다.
-        ExtraTextBinding extraText;
-        const bool       bHasExtraWriter = _extraText.readRetrying( extraText ) && extraText._pWriter != nullptr;
+        // 함수와 인자는 묶음 포인터 하나로 함께 읽는다.
+        const CrashExtraTextSource* const pExtraText      = _extraText.get();
+        const bool                        bHasExtraWriter = pExtraText != nullptr && pExtraText->_pWriter != nullptr;
         if ( bHasExtraWriter && length + 1 < constant::buffer::kMax8192 )
         {
-            const uint32 extraLength = extraText._pWriter( extraText._pUser, arrReport + length, constant::buffer::kMax8192 - length );
+            const uint32 extraLength = pExtraText->_pWriter( pExtraText->_pUser, arrReport + length, constant::buffer::kMax8192 - length );
             length += extraLength < constant::buffer::kMax8192 - length ? extraLength : 0;
         }
 

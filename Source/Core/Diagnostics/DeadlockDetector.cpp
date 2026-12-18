@@ -3,6 +3,7 @@
 #include "Core/Diagnostics/DeadlockDetector.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/String/StringBuilder.h"
 
@@ -14,12 +15,10 @@ namespace sw
         /** @brief 잠금 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 검출기다. */
         struct DeadlockDetectorInternal
         {
-            static void recordAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock ); }
-            static void recordAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock ); }
-            static void recordReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
-            static void recordSharedAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAttempt( pLock ); }
-            static void recordSharedAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAcquired( pLock ); }
-            static void recordSharedReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockReleased( pLock ); }
+            static void recordAttempt( void* pUser, void* pLock, LockAccess access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock, access ); }
+            static void recordAcquired( void* pUser, void* pLock, LockAccess access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock, access ); }
+            // 푸는 쪽은 방식과 상관없이 이 스레드를 주인 목록에서 뺀다.
+            static void recordReleased( void* pUser, void* pLock, LockAccess /*access*/ ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
 
             /** @brief 대기 사슬을 따라 내려갈 스레드 수 상한입니다. 탐색은 잠금을 잡으려는 스레드의 스택에서 재귀하므로 스레드 수만큼 깊어지면 스택이 넘친다. */
             static constexpr size_t kMaxWaitChainDepth = 256;
@@ -29,13 +28,7 @@ namespace sw
     DeadlockDetector::DeadlockDetector()
         : _bInitialized{ SW_FALSE }
         , _mutex{}
-        , _lockObserver{ this,
-                         &DeadlockDetectorInternal::recordAttempt,
-                         &DeadlockDetectorInternal::recordAcquired,
-                         &DeadlockDetectorInternal::recordReleased,
-                         &DeadlockDetectorInternal::recordSharedAttempt,
-                         &DeadlockDetectorInternal::recordSharedAcquired,
-                         &DeadlockDetectorInternal::recordSharedReleased }
+        , _lockObserver{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
         , _mapThreadState{}
         , _mapLockOwner{}
     {
@@ -78,40 +71,7 @@ namespace sw
         CallStackCapture::shutdown();
     }
 
-    void DeadlockDetector::recordLockAttempt( void* pLock )
-    {
-        recordAttempt( pLock, LockAccess::Exclusive );
-    }
-
-    void DeadlockDetector::recordLockAcquired( void* pLock )
-    {
-        recordAcquired( pLock, LockAccess::Exclusive );
-    }
-
-    void DeadlockDetector::recordLockReleased( void* pLock )
-    {
-        recordReleased( pLock );
-    }
-
-    void DeadlockDetector::recordSharedLockAttempt( void* pLock )
-    {
-        recordAttempt( pLock, LockAccess::Shared );
-    }
-
-    void DeadlockDetector::recordSharedLockAcquired( void* pLock )
-    {
-        recordAcquired( pLock, LockAccess::Shared );
-    }
-
-    void DeadlockDetector::recordSharedLockReleased( void* pLock )
-    {
-        recordReleased( pLock );
-    }
-
-    /**
-     * @brief 락을 얻기 직전에 불려 대기 상태를 기록하고 사이클을 검사합니다.
-     */
-    void DeadlockDetector::recordAttempt( void* pLock, LockAccess access )
+    void DeadlockDetector::recordLockAttempt( void* pLock, LockAccess access )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -136,10 +96,7 @@ namespace sw
         }
     }
 
-    /**
-     * @brief 락을 얻었을 때 불려 소유권을 기록합니다.
-     */
-    void DeadlockDetector::recordAcquired( void* pLock, LockAccess access )
+    void DeadlockDetector::recordLockAcquired( void* pLock, LockAccess access )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -176,10 +133,7 @@ namespace sw
         owners._listThreadID.push_back( tid );
     }
 
-    /**
-     * @brief 락을 풀었을 때 불려 소유권을 반납합니다.
-     */
-    void DeadlockDetector::recordReleased( void* pLock )
+    void DeadlockDetector::recordLockReleased( void* pLock )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -270,7 +224,7 @@ namespace sw
             std::thread::id tid   = listCycle[cycleIndex];
             ThreadState&    state = _mapThreadState[tid];
 
-            uint32 tidHash = static_cast<uint32>( std::hash<std::thread::id>{}( tid ) );
+            const uint64 tidHash = ThreadUtil::getThreadNumber( tid ); // 레이스 보고 · GL 로그와 같은 값(예전 uint32 잘림은 다른 보고와 맞춰 볼 수 없었다)
             builder.appendFormat( "Thread [%#] is waiting for lock at address: %#\n", tidHash,
                                   reinterpret_cast<uintptr_t>( state._pWaitingLock ) );
             builder.append( "  Waiting Call Stack:\n" );

@@ -47,6 +47,16 @@ namespace sw
             shutdownPlatform();
     }
 
+    string CallStackCapture::symbolize( const CallStack& stack )
+    {
+        return symbolizeFrames( stack._arrFrame, stack._frameCount, nullptr );
+    }
+
+    string CallStackCapture::symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress )
+    {
+        return symbolizeFrames( stack._arrFrame, stack._frameCount, pFrameProgress );
+    }
+
     string formatRawCallStackFrames( void* const* ppFrame, uint32 frameCount )
     {
         if ( ppFrame == nullptr || frameCount == 0 )

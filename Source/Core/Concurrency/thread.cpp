@@ -102,9 +102,9 @@ namespace sw
 
             // 합류 사건 셋을 잠금 관찰자에 알린다. 배포에는 관찰자가 없어 빈 함수다.
 #if defined( SW_DO_CHECKS )
-            static void notifyAttempt( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAttempt, pKey ); }
-            static void notifyAcquired( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAcquired, pKey ); }
-            static void notifyReleased( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordReleased, pKey ); }
+            static void notifyAttempt( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAttempt, pKey, LockAccess::Exclusive ); }
+            static void notifyAcquired( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordAcquired, pKey, LockAccess::Exclusive ); }
+            static void notifyReleased( void* pKey ) { mutex::notifyLockObserver( &LockObserver::_pRecordReleased, pKey, LockAccess::Exclusive ); }
 #else
             static void notifyAttempt( void* /*pKey*/ ) {}
             static void notifyAcquired( void* /*pKey*/ ) {}

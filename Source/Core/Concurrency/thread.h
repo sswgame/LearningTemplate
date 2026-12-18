@@ -195,6 +195,12 @@ namespace sw
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
         /**
+         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<std::thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         */
+        static uint64 getThreadNumber( std::thread::id threadID ) { return static_cast<uint64>( std::hash<std::thread::id>{}( threadID ) ); }
+        /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
+        static uint64 getCurrentThreadNumber() { return getThreadNumber( std::this_thread::get_id() ); }
+        /**
          * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
          * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.
          */

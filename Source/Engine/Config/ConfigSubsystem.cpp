@@ -3,6 +3,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -70,7 +71,7 @@ namespace sw
         struct ConfigSubsystemInternal
         {
             /** @brief 지금 스레드를 가리키는 값입니다(헤더가 `<thread>` 를 들이지 않게 해시로 둔다). */
-            static uint64 getCurrentThreadHash() { return static_cast<uint64>( std::hash<std::thread::id>{}( std::this_thread::get_id() ) ); }
+            static uint64 getCurrentThreadHash() { return ThreadUtil::getCurrentThreadNumber(); }
         };
     } // namespace
 } // namespace sw

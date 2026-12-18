@@ -41,17 +41,13 @@ namespace sw
      */
     struct LockObserver
     {
-        /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser` 입니다. */
-        using RecordFunc = void ( * )( void* pUser, void* pLock );
+        /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser`, @p access 는 쥐는 방식입니다(합류 키는 `Exclusive`). */
+        using RecordFunc = void ( * )( void* pUser, void* pLock, LockAccess access );
 
         void*      _pUser{ nullptr };           ///< 함수들의 첫 인자로 그대로 넘긴다
         RecordFunc _pRecordAttempt{ nullptr };  ///< 락 획득을 시도하기 직전
         RecordFunc _pRecordAcquired{ nullptr }; ///< 락을 얻은 뒤
         RecordFunc _pRecordReleased{ nullptr }; ///< 락을 풀기 직전
-        // 공유 잠금은 주인이 여럿이라 따로 받는다. 비워 두면(합류만 듣는 관찰자) 알리지 않는다.
-        RecordFunc _pRecordSharedAttempt{ nullptr };  ///< 공유 락 획득을 시도하기 직전
-        RecordFunc _pRecordSharedAcquired{ nullptr }; ///< 공유 락을 얻은 뒤
-        RecordFunc _pRecordSharedReleased{ nullptr }; ///< 공유 락을 풀기 직전
     };
 #endif
 } // namespace sw
@@ -107,7 +103,7 @@ namespace sw
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */
         static const LockObserver* getLockObserver();
         /** @brief 걸린 잠금 관찰자의 @p pRecord 에 사건 하나를 재진입 가드 안에서 알립니다. 추적 깃발은 보지 않는다(`thread` 의 시작 · 끝 · 합류는 늘 알린다). 그 칸이 비었으면 알리지 않습니다. */
-        static void notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock );
+        static void notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock, LockAccess access );
 #endif
 
         /**
@@ -259,32 +255,32 @@ namespace sw
         uint8 _bEntered : 1;
     };
 
-    inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock )
+    inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock, LockAccess access )
     {
         MutexReentryGuard guard;
         if ( static_cast<bool>( guard ) == false )
             return;
         const LockObserver* const pObserver = getLockObserver();
         if ( pObserver != nullptr && pObserver->*pRecord != nullptr )
-            ( pObserver->*pRecord )( pObserver->_pUser, pLock );
+            ( pObserver->*pRecord )( pObserver->_pUser, pLock, access );
     }
 
     inline void mutex::notifyLockAttempt( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedAttempt : &LockObserver::_pRecordAttempt, pLock );
+            notifyLockObserver( &LockObserver::_pRecordAttempt, pLock, access );
     }
 
     inline void mutex::notifyAcquired( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedAcquired : &LockObserver::_pRecordAcquired, pLock );
+            notifyLockObserver( &LockObserver::_pRecordAcquired, pLock, access );
     }
 
     inline void mutex::notifyReleased( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedReleased : &LockObserver::_pRecordReleased, pLock );
+            notifyLockObserver( &LockObserver::_pRecordReleased, pLock, access );
     }
 #else
     inline void mutex::notifyLockAttempt( void* /*pLock*/, LockAccess /*access*/ )
