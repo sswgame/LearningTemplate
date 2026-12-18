@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -320,13 +321,9 @@ namespace sw
 
     bool SRPGBattlefield::isPhaseFinished() const
     {
-        for ( const SRPGUnit& unit : _listUnit )
-        {
-            const bool bUnitStillPending = unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE;
-            if ( bUnitStillPending )
-                return false;
-        }
-        return true;
+        const bool bAnyPending = VectorUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
+        { return unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE; } );
+        return bAnyPending == false;
     }
 
     int32 SRPGBattlefield::computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const
@@ -634,12 +631,7 @@ namespace sw
     {
         vector<hashed_string> listOption;
         collectDevelopChoices( unitIndex, listOption );
-        bool bAllowed = false;
-        for ( const hashed_string& option : listOption )
-        {
-            bAllowed = bAllowed || option == targetUnitID;
-        }
-        if ( bAllowed == false )
+        if ( VectorUtil::contains( listOption, targetUnitID ) == false )
             return false;
         SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
         unit._pDef     = _pCatalog->findUnit( targetUnitID );
