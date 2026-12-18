@@ -62,6 +62,7 @@
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/CookContract.gen.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
@@ -1559,23 +1560,10 @@ namespace sw
                 listChunkName.push_back( chunk );
             }
         }
-        // 청크 이름은 파일 이름의 한 마디다 — 비었거나 다른 글자가 들었거나 겹치면 이름이 어긋난다.
-        for ( size_t ruleIndex = 0; ruleIndex < split._listChunkRule.size(); ++ruleIndex )
-        {
-            const string& name       = split._listChunkRule[ruleIndex]._name;
-            bool          bNameValid = name.empty() == false;
-            for ( const utf8 letter : name )
-            {
-                const bool bLetterOrDigit = ( 'a' <= letter && letter <= 'z' ) || ( 'A' <= letter && letter <= 'Z' ) || ( '0' <= letter && letter <= '9' );
-                bNameValid                = bNameValid && ( bLetterOrDigit || letter == '_' || letter == '-' );
-            }
-            for ( size_t otherIndex = 0; otherIndex < ruleIndex; ++otherIndex )
-            {
-                bNameValid = bNameValid && StringUtil::equals( split._listChunkRule[otherIndex]._name, name, TextCase::IgnoreCase ) == false;
-            }
-            if ( bNameValid == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "pack chunk name must be unique and use letters, digits, '_' and '-'", name } );
-        }
+        // 청크 이름은 파일 이름의 한 마디다. 설정 읽기와 같은 검사(`PackSplitSettings::validate`)로, 설정 파일을 거치지 않은 나누기 설정도 거절한다.
+        const expected<void> namesValid = ValidationContext::validateToExpected( split, "PackConfig _split" );
+        if ( namesValid.has_value() == false )
+            return unexpected( namesValid.error() );
 
         // 청크마다(기본이 먼저, 그다음 규칙 순서) 항목을 경로 해시 순으로 놓는다.
         struct Placed

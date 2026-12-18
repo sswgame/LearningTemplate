@@ -9,6 +9,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 종료 명령(`quit` · `stop`, 앞뒤 공백 무시)인 줄인지 봅니다. */
+        bool isQuitLine( string_view line )
+        {
+            const string_view command = StringUtil::trim( line );
+            return command == "quit" || command == "stop";
+        }
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
     StandardInputCommands::StandardInputCommands()
         : _reader{ nullptr }
         , _listLine{}
@@ -43,8 +56,15 @@ namespace sw
     {
         if ( inoutListLine.size() > kMaxPendingLines )
         {
-            SW_LOG_WARNING_ID( "StandardInput.LinesDropped", "Standard input: %# lines are waiting - dropped the newest %#", inoutListLine.size(), inoutListLine.size() - kMaxPendingLines );
-            inoutListLine.erase( inoutListLine.begin() + static_cast<ptrdiff_t>( kMaxPendingLines ), inoutListLine.end() );
+            // 넘친 뒤쪽에 든 종료 명령은 버리지 않고 남는 마지막 자리에 둔다. 버리면 출력이 넘친 뒤 운영 도구가 보낸 quit 이 사라져 호스트가 멈추지 않는다.
+            const auto   quitIter  = std::find_if( inoutListLine.begin() + static_cast<ptrdiff_t>( kMaxPendingLines ), inoutListLine.end(), &isQuitLine );
+            const bool   bKeepQuit = quitIter != inoutListLine.end();
+            string       quitLine  = bKeepQuit ? std::move( *quitIter ) : string();
+            const size_t keptCount = bKeepQuit ? kMaxPendingLines - 1 : kMaxPendingLines;
+            SW_LOG_WARNING_ID( "StandardInput.LinesDropped", "Standard input: %# lines are waiting - dropped %# of them", inoutListLine.size(), inoutListLine.size() - kMaxPendingLines );
+            inoutListLine.erase( inoutListLine.begin() + static_cast<ptrdiff_t>( keptCount ), inoutListLine.end() );
+            if ( bKeepQuit )
+                inoutListLine.push_back( std::move( quitLine ) );
         }
         const size_t lineCount      = MathUtil::min( inoutListLine.size(), kMaxLinesPerPoll );
         size_t       handledCount   = 0;
@@ -59,7 +79,7 @@ namespace sw
                 continue;
             }
             const string_view command = StringUtil::trim( line );
-            bQuitRequested            = command == "quit" || command == "stop";
+            bQuitRequested            = isQuitLine( command );
             if ( bQuitRequested )
                 SW_LOG_INFO_ID( "App.QuitRequested", "Quit requested on standard input" );
             else if ( command.empty() == false && onCommand.isBound() )

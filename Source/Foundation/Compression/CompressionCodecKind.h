@@ -33,7 +33,37 @@ namespace sw
      */
     struct CompressionCodecKindInfo
     {
+        static constexpr int32 kMaxLZ4Level  = 12; ///< LZ4 HC 의 가장 높은 레벨(`LZ4HC_CLEVEL_MAX`, 코덱 TU 가 `static_assert` 로 맞춘다)
+        static constexpr int32 kMaxZstdLevel = 22; ///< `ZSTD_maxCLevel()`(함수라 `CompressionCodecInfo::registerAll` 이 Debug 단언으로 맞춘다)
+        static constexpr int32 kMaxZlibLevel = 9;  ///< `Z_BEST_COMPRESSION`. 10 이상은 `deflateInit` 이 `Z_STREAM_ERROR` 로 거절한다
+
         static constexpr uint8 toByte( CompressionCodecKind kind ) { return static_cast<uint8>( kind ); }
+
+        /**
+         * @brief @p level 이 @p kind 코덱에 넘길 수 있는 압축 레벨인지 봅니다. 0 은 모든 코덱의 "기본" 이고 음수는 받지 않습니다.
+         * @details 레벨을 쓰지 않는 코덱(None · RLE)은 0 만 받고, 사용자 코덱(Custom)은 코덱이 스스로 거절하므로 막지 않는다. 설정 검사(`PackCompressionSettings::validate`)와
+         *          팩 쓰기 입구(`PackStreamWriter::open`)가 이 판정 하나를 쓴다. 쿠킹이 한참 돈 뒤 블록 압축에서 지지 않게 하려는 것이다.
+         */
+        [[nodiscard]] static constexpr bool isLevelSupported( CompressionCodecKind kind, int32 level )
+        {
+            if ( level < 0 )
+                return false;
+            switch ( kind )
+            {
+                case CompressionCodecKind::None:
+                case CompressionCodecKind::RLE:
+                    return level == 0;
+                case CompressionCodecKind::LZ4:
+                    return level <= kMaxLZ4Level;
+                case CompressionCodecKind::Zstd:
+                    return level <= kMaxZstdLevel;
+                case CompressionCodecKind::Zlib:
+                    return level <= kMaxZlibLevel;
+                case CompressionCodecKind::Custom:
+                    return true;
+            }
+            return false;
+        }
 
         /** @brief @p value 가 열거자 하나면 @p outKind 에 담고 true, 아니면 false 입니다(코덱이 등록됐는지는 보지 않는다). */
         [[nodiscard]] static constexpr bool tryFromByte( uint8 value, CompressionCodecKind& outKind )

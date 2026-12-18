@@ -143,8 +143,6 @@ namespace sw
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityBeforeLoad", "Render quality '%#' was chosen before the engine config was loaded", tierName.c_str() );
             return false;
         }
-        // 울타리는 렌더 스레드만 기다린다. 다른 스레드가 덮으면 게임 스레드의 읽기와도 겹친다.
-        SW_ASSERT( _engineLoadThread == ConfigSubsystemInternal::getCurrentThreadHash() );
         if ( _pEngineSource->getQualityTier() == tierName )
             return true;
         const ConfigSource source = _pEngineSource->withRenderQuality( _pEngineSource->getQualityTiers(), tierName );
@@ -159,19 +157,45 @@ namespace sw
         unique_ptr<EngineConfig> pReloaded = make_unique<EngineConfig>();
         if ( read != ReadResult::Read || readConfigJSON( *pReloaded, jsonString, label.c_str() ) == false )
             return false; // 까닭은 읽기가 남겼다 — 표는 이전 값 그대로다
-        // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다). 나머지 칸(맵 · 목록 · 문자열)은 워커 · 에셋 로더가 울타리 없이 읽으므로 덮지 않는다.
+        // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다). 디스크에서 바뀐 다른 칸은 파일 다시 읽기가 맡는다.
         EngineConfig* const pExisting = getConfig<EngineConfig>();
         SW_ASSERT( pExisting != nullptr );
-        waitWriteFence();
-        pExisting->_render = std::move( pReloaded->_render );
-        *_pEngineSource    = source;
-        auto iter          = _mapSource.find( getConfigKey<EngineConfig>() );
+        if ( overwriteEngineRender( *pExisting, std::move( pReloaded->_render ) ) == false )
+            return false;
+        *_pEngineSource = source;
+        auto iter       = _mapSource.find( getConfigKey<EngineConfig>() );
         if ( iter != _mapSource.end() ) // 디스크 출처면 파일 다시 읽기도 새 단계로 합친다
         {
             iter->second._resolvedQualityPath = resolveQualityPath( source.getQualityTiers(), tierName );
             iter->second._qualityTier         = tierName;
         }
         _onConfigReloaded.broadcast( EngineConfig::StaticType()->_fullyQualifiedName );
+        return true;
+    }
+
+    bool ConfigSubsystem::overwriteEngineConfig( EngineConfig& existing, EngineConfig& reloaded )
+    {
+        RenderSettings render                = std::move( reloaded._render );
+        reloaded._render                     = existing._render; // 남은 칸끼리만 견준다
+        const TypeInfo&        type          = *EngineConfig::StaticType();
+        const expected<string> existingText  = JSONSerializer::serialize( &existing, type );
+        const expected<string> reloadedText  = JSONSerializer::serialize( &reloaded, type );
+        const bool             bOtherChanged = existingText.has_value() == false || reloadedText.has_value() == false || *existingText != *reloadedText;
+        if ( bOtherChanged )
+            SW_LOG_WARNING_ID( "Config.ReloadNeedsRestart", "엔진 설정은 _render 만 실행 중에 바뀐다 - 다른 칸의 변경은 다시 시작해야 반영된다" );
+        return overwriteEngineRender( existing, std::move( render ) );
+    }
+
+    bool ConfigSubsystem::overwriteEngineRender( EngineConfig& existing, RenderSettings&& render )
+    {
+        const bool bWrongThread = _engineLoadThread.has_value() && *_engineLoadThread != ConfigSubsystemInternal::getCurrentThreadHash();
+        if ( bWrongThread )
+        {
+            SW_LOG_ERROR_ID( "Config.EngineConfigWrongThread", "엔진 설정은 처음 읽은 스레드에서만 덮는다 - 이번 변경은 버린다" );
+            return false;
+        }
+        waitWriteFence();
+        existing._render = std::move( render );
         return true;
     }
 

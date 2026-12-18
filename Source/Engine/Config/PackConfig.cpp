@@ -3,9 +3,11 @@
 #include "Engine/Config/PackConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -93,11 +95,39 @@ namespace sw
     {
         if ( ( _blockSize & ( _blockSize - 1 ) ) != 0 )
             context.addError( "PackConfig.BlockSizeNotPowerOfTwo", "_compression._blockSize %# is not a power of two", _blockSize );
+        if ( CompressionCodecKindInfo::isLevelSupported( _codec, _level ) == false )
+            context.addError( "PackConfig.LevelOutOfCodecRange", "_compression._level %# is outside what codec %# accepts", _level, getEnumName( _codec ) );
+    }
+
+    bool PackChunkRule::isValidName( string_view name )
+    {
+        bool bValid = name.empty() == false;
+        for ( const utf8 letter : name )
+        {
+            bValid = bValid && ( CharUtil::isAlphaNumeric( letter ) || CharUtil::isAnyOf( letter, "_-" ) );
+        }
+        return bValid;
+    }
+
+    void PackSplitSettings::validate( ValidationContext& context ) const
+    {
+        for ( size_t ruleIndex = 0; ruleIndex < _listChunkRule.size(); ++ruleIndex )
+        {
+            const string& name       = _listChunkRule[ruleIndex]._name;
+            bool          bDuplicate = false;
+            for ( size_t otherIndex = 0; otherIndex < ruleIndex; ++otherIndex )
+            {
+                bDuplicate = bDuplicate || StringUtil::equals( _listChunkRule[otherIndex]._name, name, TextCase::IgnoreCase );
+            }
+            if ( PackChunkRule::isValidName( name ) == false || bDuplicate )
+                context.addError( "PackConfig.ChunkNameInvalid", "_split chunk name '%#' must be unique and use letters, digits, '_' and '-'", name );
+        }
     }
 
     void PackConfig::validate( ValidationContext& context ) const
     {
         _compression.validate( context );
+        _split.validate( context );
     }
 } // namespace sw
 

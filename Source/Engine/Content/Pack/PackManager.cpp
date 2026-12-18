@@ -333,8 +333,9 @@ namespace sw
         vector<uint64> listPathHash;
         if ( mountDomain.empty() == false )
             pReader->collectPathHashes( listPathHash );
-        DiskPath overlapSiblingPath;
-        uint64   overlapPathHash = 0;
+        DiskPath               overlapSiblingPath;
+        uint64                 overlapPathHash = 0;
+        shared_ptr<PackReader> pReplaced; // 바꿔 끼운 앞 리더. 모든 파일 찾기가 지나는 잠금 안에서 마지막 참조를 놓지 않는다(`unmountPack` 과 같은 까닭)
         {
             UniqueLock<mutex> lock{ _vfsMutex };
             if ( findSiblingOverlapLocked( packFilePath, mountDomain, listPathHash, overlapSiblingPath, overlapPathHash ) )
@@ -352,6 +353,7 @@ namespace sw
             {
                 if ( it->_pReader != nullptr && it->_pReader->isPackPath( packFilePath ) )
                 {
+                    pReplaced = std::move( it->_pReader );
                     _listMountedPack.erase( it );
                     break;
                 }
@@ -369,6 +371,7 @@ namespace sw
             VectorUtil::sort<SortStability::Stable>( _listMountedPack, Descending<&MountedPack::_priority>{} );
             refreshPatchPackCount();
         }
+        pReplaced.reset(); // 다른 읽기가 쥐고 있지 않으면 여기서(잠금 밖) 닫히고 찾기 표가 풀린다. 쥔 읽기는 끝까지 앞 리더로 읽는다
 
         SW_LOG_INFO_ID( "PackManager.MountedPackPriority", "Mounted pack: %# (Priority: %#)", packFilePath.str(), effectivePriority );
         return true;

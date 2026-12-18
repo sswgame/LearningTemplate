@@ -3,6 +3,7 @@
 // 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigSubsystem::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
 #include "pch.h"
 
+#include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationSlot.h"
@@ -23,6 +24,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConfigSubsystem )
 
@@ -50,6 +52,16 @@ namespace
         window.set( "_height" ).setUint( height );
         return document.dump().value_or( string() ); // 못 쓰면 빈 글 - 부르는 쪽의 읽기가 실패한다
     }
+
+    /** @brief 바탕 층 사본(창 800x600)에서 `_render._shadowLocalCullSlotLimit` 만 바꾼 JSON 입니다. 다시 읽기가 덮는 칸(`_render`)을 바꾼다. */
+    string makeEngineConfigJSONWithCullLimit( uint32 limit )
+    {
+        JSONDocument document;
+        if ( document.parse( makeEngineConfigJSON( 800, 600 ), "cull limit" ) == false )
+            return string();
+        document.getRoot().get( "_render" ).set( "_shadowLocalCullSlotLimit" ).setUint( limit );
+        return document.dump().value_or( string() ); // 못 쓰면 빈 글 - 부르는 쪽의 읽기가 실패한다
+    }
 } // namespace
 
 /**
@@ -73,10 +85,11 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
     // 다른 설정 타입은 아직 없다 — 같은 표에 섞이지 않는다.
     SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
 
-    // 다시 읽으면 덮어쓴다(같은 객체에).
+    // 다시 읽어도 같은 객체다. 엔진 설정은 `_render` 만 덮고 다른 칸(창 크기)은 다시 시작할 때까지 그대로 둔다(워커가 울타리 없이 읽는다).
+    SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
     SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( makeEngineConfigJSON( 800, 600 ), "test" ) );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pEngineConfig );
-    SW_EXPECT_EQUAL( 800u, pEngineConfig->_window._width );
+    SW_EXPECT_EQUAL( 1600u, pEngineConfig->_window._width );
 }
 
 /**
@@ -170,12 +183,19 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
         notifiedType = typeName;
     } ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSON( 1024, 768 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSONWithCullLimit( 7 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_TRUE_MSG( manager.getConfig<EngineConfig>() == pBefore, "the reload replaced the config object (a kept pointer dangles)" );
-    SW_EXPECT_EQUAL( 1024u, pBefore->_window._width );
+    SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 1u, notifyCount );
     SW_EXPECT_TRUE( notifiedType == EngineConfig::StaticType()->_fullyQualifiedName );
+
+    // `_render` 밖 칸(창 크기)은 덮지 않고 다시 시작하라고 경고한다 — 워커가 울타리 없이 읽는 목록 · 문자열이 함께 풀리지 않게.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSON( 1024, 768 ) ).has_value() );
+    SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
+    SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Reloaded );
+    SW_EXPECT_EQUAL( 800u, pBefore->_window._width );
+    SW_EXPECT_EQUAL( 2u, notifyCount );
 
     // 모르는 경로는 아무것도 하지 않는다.
     SW_EXPECT_TRUE( manager.reloadConfigFile( test::makeScratchPath( "Other.json" ).str() ) == ReloadResult::NotTracked );
@@ -185,8 +205,8 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_LOG( "Config.BaseLayerNotObject" ); // 바탕 합치기(`readConfigText`)가 엄격 읽기보다 먼저 거절한다
     SW_EXPECT_LOG( "Config.ReloadInvalid" );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Failed );
-    SW_EXPECT_EQUAL( 1024u, pBefore->_window._width );
-    SW_EXPECT_EQUAL( 1u, notifyCount );
+    SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
+    SW_EXPECT_EQUAL( 2u, notifyCount );
 }
 
 namespace
@@ -468,10 +488,12 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
         SW_EXPECT_EQUAL( 1280u, pConfig->_window._width );
         SW_EXPECT_EQUAL( 600u, pConfig->_window._height );
 
-        SW_REQUIRE_TRUE( FileUtil::writeFile( overridePath, R"({ "_window": { "_width": 1920 } })" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( overridePath, R"({ "_window": { "_width": 1920 }, "_render": { "_shadowLocalCullSlotLimit": 9 } })" ).has_value() );
+        SW_EXPECT_LOG( "Config.ReloadNeedsRestart" ); // 창 크기는 `_render` 밖이라 다시 시작해야 반영된다
         SW_EXPECT_TRUE( manager.reloadConfigFile( overridePath.str() ) == ReloadResult::Reloaded );
         SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pConfig );
-        SW_EXPECT_EQUAL( 1920u, pConfig->_window._width );
+        SW_EXPECT_EQUAL( 9u, pConfig->_render._shadowLocalCullSlotLimit );
+        SW_EXPECT_EQUAL( 1280u, pConfig->_window._width );
     }
 
     // 3) 구운 바탕에는 구운 덮어쓰기 글이 같은 규칙으로 선다(정적 구성의 길).
@@ -718,10 +740,11 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 1u, notifyCount );
 
-    // 3) 바탕 파일을 다시 읽어도 고른 단계(low)가 위에 선다.
+    // 3) 바탕 파일을 다시 읽어도 고른 단계(low)가 위에 선다. 창 크기는 `_render` 밖이라 그대로다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
+    SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
     SW_EXPECT_TRUE( manager.reloadConfigFile( basePath.str() ) == ReloadResult::Reloaded );
-    SW_EXPECT_EQUAL( 1024u, pConfig->_window._width );
+    SW_EXPECT_EQUAL( 800u, pConfig->_window._width );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
 
     // 4) 기본 단계로 돌아가면 바탕 값이다.
@@ -769,12 +792,12 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     SW_EXPECT_FALSE( manager.applyRenderQuality( "nope" ) );
     SW_EXPECT_EQUAL( 1u, fenceCount );
 
-    // 4) 파일 다시 읽기도 같은 울타리를 지난다.
-    SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
+    // 4) 파일 다시 읽기도 같은 울타리를 지난다. 단계 low 가 위에 서므로 값은 그대로고, 울타리 안에서 보이는 것도 같은 값이다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( basePath.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( 2u, fenceCount );
     SW_EXPECT_EQUAL( 800u, widthAtFence );
-    SW_EXPECT_EQUAL( 1024u, pConfig->_window._width );
+    SW_EXPECT_EQUAL( 4u, limitAtFence );
     manager.setWriteFence( {} );
 }
 
@@ -797,6 +820,37 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
     SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 800u, pConfig->_window._width );
+}
+
+/**
+ * @brief [ConfigManagerTest] 엔진 설정을 처음 읽은 스레드 밖에서 덮으려 하면 Release 에서도 거절하고 값은 그대로다
+ * @details 울타리는 렌더 스레드만 기다린다. 다른 스레드(콘솔 입력 · 워커)가 `gv_renderQuality` 를 바꿔 덮으면 게임 스레드의 읽기와 겹친다. 변이: 검사를 단언으로 되돌리면 Release 에서 값이 바뀐다.
+ */
+SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
+{
+    const AbsolutePath basePath    = test::makeScratchPath( "WrongThreadEngineConfig.json" );
+    const AbsolutePath qualityPath = test::makeScratchPath( "WrongThreadRenderQuality.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
+
+    ConfigSubsystem     manager;
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    SW_REQUIRE_NOT_NULL( pConfig );
+    const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
+
+    SW_EXPECT_LOG( "Config.EngineConfigWrongThread" );
+    bool       bApplied = true;
+    sw::thread worker( sw::ThreadTestAccess::getKey(), [&manager, &bApplied]()
+    {
+        bApplied = manager.applyRenderQuality( "low" );
+    } );
+    worker.join();
+    SW_EXPECT_FALSE( bApplied );
+    SW_EXPECT_EQUAL( baseLimit, pConfig->_render._shadowLocalCullSlotLimit );
+
+    // 같은 스레드는 그대로 덮는다(단계가 바뀌지 않았으므로 다시 고를 수 있다).
+    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
 }
 
 /** @brief [ConfigManagerTest] `readConfig` 길도 `_base` 사슬을 합친다 — 같은 파일이 `readConfigFile` 과 같은 값이 된다 */
