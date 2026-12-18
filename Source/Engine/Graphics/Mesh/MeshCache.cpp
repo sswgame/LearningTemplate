@@ -63,21 +63,13 @@ namespace sw
         {
             /** @brief 엔진의 메시 캐시입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
             static MeshCache& getCache() { return engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>(); }
-            /** @brief 엔진의 메시 캐시 상태입니다. */
-            static MeshCache::State& getState() { return getCache().getState(); }
-
-            /** @brief 그 경로를 지금 보관 중인 메시입니다. 없으면 nullptr 입니다. */
-            static shared_ptr<Mesh> findLive( string_view path ) { return getState()._table.findLive( path ); }
 
             /** @brief 읽지 못한 경로를 처음 한 번만 경고합니다. */
             static void warnLoadFailureOnce( string_view path )
             {
-                if ( getState()._warned.tryClaim( Hash::compute( MeshLoadPolicy::makeKey( path ), TextCase::Exact ) ) )
+                if ( getCache().getState()._warned.tryClaim( Hash::compute( MeshLoadPolicy::makeKey( path ), TextCase::Exact ) ) )
                     SW_LOG_WARNING_ID( "MeshCache.MeshAssetCouldNot", "Mesh asset '%#' could not be loaded - nothing is drawn for it", path );
             }
-
-            /** @brief 캐시 키(획득 · 리로드가 넘긴 경로)를 로더에 넘길 에셋 id 로 바꾸는 한 곳입니다. 메시 캐시의 키는 에셋 id 만 담는다. */
-            [[nodiscard]] static AssetID toAssetID( string_view path ) { return AssetID{ path }; }
         };
     } // namespace
 } // namespace sw
@@ -94,7 +86,7 @@ namespace sw
     shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const
     {
         loadScope.setBytes( data._listVertex.size() * sizeof( MeshVertex ) + data._listIndex.size() * sizeof( uint32 ) + data._listSkinVertex.size() * sizeof( MeshSkinVertex ) );
-        shared_ptr<Mesh> loaded = Mesh::createFromAssetData( MeshCacheInternal::toAssetID( getPath() ), std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
+        shared_ptr<Mesh> loaded = Mesh::createFromAssetData( AssetID{ getPath() }, std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
         if ( loaded == nullptr )
             return nullptr;
         loadScope.setSucceeded();
@@ -104,7 +96,7 @@ namespace sw
     expected<void> MeshLoadOperation::runLoad()
     {
         const string_view               path       = getPath();
-        AssetLoadTable<MeshLoadPolicy>& table      = MeshCacheInternal::getState()._table;
+        AssetLoadTable<MeshLoadPolicy>& table      = MeshCacheInternal::getCache().getState()._table;
         const uint32                    generation = table.getGeneration(); // 읽는 사이 캐시를 비우면 결과를 표에 넣지 않는다
 
         // 이미 누가 쥔 메시면(CPU 정점을 놓은 메시에 온 `Keep` 요청, 다른 길이 먼저 넣음) 새로 만들지 않는다 — 놓은 정점은 아래에서 되돌린다.
@@ -114,7 +106,7 @@ namespace sw
             // 읽기는 잠금 밖에서 한다(파일 IO).
             MeshAssetData  data{};
             AssetLoadScope loadScope( MeshCache::kAssetKindName, path );
-            if ( MeshAssetFormat::loadFromAsset( MeshCacheInternal::toAssetID( path ), data ) )
+            if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
         }
 
@@ -179,7 +171,7 @@ namespace sw
 
     shared_ptr<Mesh> MeshCache::findLiveMesh( string_view path )
     {
-        return MeshCacheInternal::findLive( path );
+        return MeshCacheInternal::getCache().getState()._table.findLive( path );
     }
 
     bool MeshCache::isCached( string_view relativePath ) const
@@ -264,7 +256,7 @@ namespace sw
         // 그래서 바꾸기 전에 이 메시를 읽을 수 있는 다른 스레드를 모두 멈춘다: 에셋 워커(로드 · 파생 짓기)를 끝내고(A-7 — 워커가 읽는 중에 덮지 않는다), 렌더 스레드를 비운다.
         engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
         // 렌더 스레드가 받은 패킷이 이 메시를 읽는 동안 정점을 바꾸지 않는다. 옛 버퍼는 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 는 기다리지 않는다(TextureCache::reload 와 같다).
-        IRHIDevice* const pDevice = MeshCacheInternal::getState()._pBoundDevice.load( std::memory_order_acquire );
+        IRHIDevice* const pDevice = MeshCacheInternal::getCache().getState()._pBoundDevice.load( std::memory_order_acquire );
         if ( pDevice != nullptr )
             pDevice->flushRenderThread();
         return live->replaceContent( std::move( data ) );
@@ -289,14 +281,15 @@ namespace sw
 {
     shared_ptr<Mesh> AssetRefCache<MeshAssetFormat>::acquire( string_view path, MeshCPUAccess cpuAccess )
     {
-        return MeshAssetFormat::kAssetType.isBuiltinName( path ) ? PrimitiveMeshBuilder::acquirePrimitive( path ) : MeshCache::acquire( path, cpuAccess );
+        return MeshCache::acquireAssetOrPrimitive( path, cpuAccess );
     }
 
     MeshHandle AssetRefCache<MeshAssetFormat>::request( string_view path, MeshCPUAccess cpuAccess )
     {
-        if ( MeshAssetFormat::kAssetType.isBuiltinName( path ) )
+        // 파일이냐 내장 도형이냐는 `.mesh` 접미사 하나로 가른다(acquireAssetOrPrimitive · requestAssetPath 와 같은 술어).
+        if ( MeshAssetFormat::isMeshAssetPath( path ) == false )
         {
-            SW_LOG_ERROR_ID( "MeshCache.BuiltinRequested", "Built-in mesh '%#' has no file to request - acquire it instead", path );
+            SW_LOG_ERROR_ID( "MeshCache.BuiltinRequested", "메시 '%#' 는 .mesh 파일이 아니라 요청할 파일이 없다 - 내장 도형은 acquire 로 얻는다", path );
             return {};
         }
         return MeshCache::request( path, cpuAccess );

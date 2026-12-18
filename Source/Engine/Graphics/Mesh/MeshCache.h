@@ -157,9 +157,9 @@ namespace sw
     template <>
     struct SW_API AssetRefCache<MeshAssetFormat>
     {
-        /** @brief `.mesh` 경로는 메시 캐시, 내장 도형 이름(`MeshAssetFormat::kArrBuiltinName`)은 공유 내장 도형(`PrimitiveMeshBuilder::acquirePrimitive`)입니다. */
+        /** @brief `MeshCache::acquireAssetOrPrimitive` 와 같다: `.mesh` 경로는 메시 캐시, 그 밖(내장 도형 이름 · 빈 id 는 큐브)은 공유 내장 도형입니다. */
         static shared_ptr<Mesh> acquire( string_view path, MeshCPUAccess cpuAccess );
-        /** @brief `.mesh` 경로를 비동기로 요청합니다. 내장 도형은 읽을 파일이 없어 요청하지 않는다 — 오류를 남기고 빈 핸들이다(`acquire` 로 받는다). */
+        /** @brief `.mesh` 경로를 비동기로 요청합니다. 그 밖은 읽을 파일이 없어 요청하지 않는다 — 오류를 남기고 빈 핸들이다(`acquire` 로 받는다). */
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
     };
 } // namespace sw
