@@ -20,6 +20,7 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
@@ -59,7 +60,6 @@
 
 #if defined( SW_PLATFORM_WEB )
     #include <emscripten/emscripten.h>
-    #include <stdlib.h>
 
 namespace
 {
@@ -763,7 +763,9 @@ namespace sw
 #if defined( SW_PLATFORM_WEB )
         // 세이브 · 설정 자리 — 브라우저에는 사용자 폴더가 없어 부팅이 영속 마운트를 정한다(UserDataPath).
         swMountWebPersistentRoot( kWebPersistentRoot );
-        (void)::setenv( kUserDataRootVariable, kWebPersistentRoot, 1 );
+        // 로거가 서기 전이라 실패는 치명 보고로 멈춘다. 이 값이 없으면 세이브 자리를 정할 수 없다.
+        if ( Process::trySetEnvironment( kUserDataRootVariable, kWebPersistentRoot ) == false )
+            reportFatalError( "AppEntry: 사용자 데이터 루트 변수를 정하지 못했다 - 세이브 자리를 정할 수 없다" );
         unique_ptr<App> app = make_unique<App>(); // 웹의 C 스택은 작다 — 힙에 둔다
         if ( app->initialize( argc, pArgv ) == false )
         {

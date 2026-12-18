@@ -159,13 +159,13 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
-| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
+| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · OS 시계(`QueryPerformanceCounter` · `QueryPerformanceFrequency` · `clock_gettime` · `gettimeofday` · `GetTickCount` · `timeGetTime`) · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
-| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
-| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |
+| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt` · `DynamicLibraryView::findSymbol`(Scripts 는 `common/run_process.py`) | `getenv` · `_dupenv_s` · `GetEnvironmentVariableW` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `popen` · `CreateProcessW` · `posix_spawn` · `fork` · `exec*` · `dlopen` · `dlsym` · `dlclose` · `LoadLibraryW` · `GetProcAddress` · `FreeLibrary` · Python `subprocess`(`code-patterns`) |
+| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `strtol` 류 · `sscanf` · 손으로 쪼개는 루프 |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
 | 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
-| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · 맨 `new` |
+| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · `calloc` · `realloc` · `_aligned_malloc` · `aligned_alloc` · `posix_memalign` · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.

@@ -137,7 +137,7 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
         state                    = sw::DeterministicRandom32::step( state );
         const float32    azimuth = sw::DeterministicRandom32::toUnit24( state ) * sw::MathUtil::kTwoPi;
         const float32    radius  = std::sqrt( 1.0f - height * height );
-        const sw::float3 direction{ radius * std::cos( azimuth ), radius * std::sin( azimuth ), height };
+        const sw::float3 direction{ radius * sw::MathUtil::cos( azimuth ), radius * sw::MathUtil::sin( azimuth ), height };
         worstError  = sw::MathUtil::max( worstError, OctahedralNormalTestInternal::measureError( direction ) );
         worstLength = sw::MathUtil::max( worstLength, sw::MathUtil::abs( sw::OctahedralNormal::fromNormal( direction ).toNormal().getLength() - 1.0f ) );
     }

@@ -100,8 +100,8 @@ namespace sw
         const float64 frequency = MathUtil::clamp( static_cast<float64>( frequencyHz ), 1.0, nyquist * 0.999 );
         const float64 safeQ     = MathUtil::max( static_cast<float64>( q ), 0.01 );
         const float64 omega     = 2.0 * MathUtil::kPi64 * frequency / static_cast<float64>( sampleRate );
-        const float64 sinOmega  = std::sin( omega );
-        const float64 cosOmega  = std::cos( omega );
+        const float64 sinOmega  = MathUtil::sin( omega );
+        const float64 cosOmega  = MathUtil::cos( omega );
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
         const float64 amplitude = std::pow( 10.0, static_cast<float64>( gainDb ) / 40.0 );
 
@@ -120,10 +120,10 @@ namespace sw
     {
         // H(z) = (b0 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²), z = e^{jω}.
         const float64 omega         = 2.0 * MathUtil::kPi64 * static_cast<float64>( frequencyHz ) / static_cast<float64>( sampleRate );
-        const float64 cos1          = std::cos( omega );
-        const float64 sin1          = std::sin( omega );
-        const float64 cos2          = std::cos( 2.0 * omega );
-        const float64 sin2          = std::sin( 2.0 * omega );
+        const float64 cos1          = MathUtil::cos( omega );
+        const float64 sin1          = MathUtil::sin( omega );
+        const float64 cos2          = MathUtil::cos( 2.0 * omega );
+        const float64 sin2          = MathUtil::sin( 2.0 * omega );
         const float64 numeratorReal = static_cast<float64>( _b0 ) + static_cast<float64>( _b1 ) * cos1 + static_cast<float64>( _b2 ) * cos2;
         const float64 numeratorImag = -( static_cast<float64>( _b1 ) * sin1 + static_cast<float64>( _b2 ) * sin2 );
         const float64 denomReal     = 1.0 + static_cast<float64>( _a1 ) * cos1 + static_cast<float64>( _a2 ) * cos2;

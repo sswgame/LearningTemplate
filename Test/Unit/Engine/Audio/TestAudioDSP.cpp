@@ -74,8 +74,8 @@ namespace
             {
                 const float64 phase = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / static_cast<float64>( sw::AudioBlockView::kSampleRate );
                 const float64 value = static_cast<float64>( listSample[static_cast<size_t>( firstFrame + frameIndex ) * 2 + channel] );
-                real += value * std::cos( phase );
-                imaginary += value * std::sin( phase );
+                real += value * sw::MathUtil::cos( phase );
+                imaginary += value * sw::MathUtil::sin( phase );
             }
             return static_cast<float32>( 2.0 * std::sqrt( real * real + imaginary * imaginary ) / static_cast<float64>( frameCount ) );
         }
@@ -108,7 +108,7 @@ namespace
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
                 const float64 phase                                   = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / 48000.0;
-                const float32 value                                   = amplitude * static_cast<float32>( std::sin( phase ) );
+                const float32 value                                   = amplitude * static_cast<float32>( sw::MathUtil::sin( phase ) );
                 listSample[static_cast<size_t>( frameIndex ) * 2]     = value;
                 listSample[static_cast<size_t>( frameIndex ) * 2 + 1] = value;
             }
