@@ -3,10 +3,11 @@
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/pair.h"
 
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Serializer/ContainerVisitor.h"
+#include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 #include <algorithm>
 
@@ -18,35 +19,35 @@ namespace sw::editor
         if ( document.parse( manifestJSON ) == false || document.getRoot().isObject() == false )
             return false;
         const JSONValue root = document.getRoot();
-        // 남길 줄을 모은다 — 그 모듈의 옛 줄은 빼고, 기본과 다르면 새 줄 하나.
-        vector<pair<string, bool>> listEntry;
-        const JSONValue            listOld = root.get( "_listModuleOverride" );
+        // 원소는 매니페스트 읽기(`ModuleCatalog::parseManifest`)와 같은 리플렉션 형식으로 읽고 쓴다. 칸 이름을 손으로 적지 않는다.
+        const TypeInfo&        overrideType = *ModuleOverride::StaticType();
+        vector<ModuleOverride> listOverride;
+        const JSONValue        listOld = root.get( "_listModuleOverride" );
         if ( listOld.isValid() && listOld.isArray() )
         {
             for ( size_t index = 0; index < listOld.size(); ++index )
             {
-                const JSONValue entry = listOld.at( index );
-                const string    name  = entry.get( "_name" ).asString();
-                if ( name == moduleName )
-                    continue;
-                // 다른 모듈의 줄은 그대로 옮긴다. 켬 · 끔이 불리언이 아닌 줄은 고쳐 쓰지 않고 실패한다(읽기가 알린다).
-                bool bOtherEnabled = false;
-                if ( entry.readMember( "_bEnabled", Requirement::Required, bOtherEnabled ) == false )
+                // 읽지 못한 줄(모르는 키 · 불리언이 아닌 켬 · 끔)이 있으면 고쳐 쓰지 않고 실패한다.
+                ModuleOverride entry;
+                if ( JSONSerializer::readObject( listOld.at( index ), &entry, overrideType ) != FieldReadResult::Read )
                     return false;
-                listEntry.emplace_back( name, bOtherEnabled );
+                if ( entry._name != moduleName )
+                    listOverride.push_back( std::move( entry ) );
             }
         }
         if ( bEnabled != bEnabledByDefault )
-            listEntry.emplace_back( string( moduleName ), bEnabled );
+        {
+            ModuleOverride added;
+            added._name     = string( moduleName );
+            added._bEnabled = bEnabled;
+            listOverride.push_back( std::move( added ) );
+        }
 
         const JSONValue listNew = root.set( "_listModuleOverride" );
         listNew.setArray();
-        for ( const pair<string, bool>& entry : listEntry )
+        for ( const ModuleOverride& entry : listOverride )
         {
-            const JSONValue item = listNew.pushBack();
-            item.setObject();
-            item.set( "_name" ).setString( entry.first );
-            item.set( "_bEnabled" ).setBool( entry.second );
+            JSONSerializer::writeObject( listNew.pushBack(), &entry, overrideType );
         }
         const expected<string> manifestText = document.dump( 4 );
         if ( manifestText.has_value() == false )
