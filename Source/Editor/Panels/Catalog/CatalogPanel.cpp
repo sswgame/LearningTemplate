@@ -197,9 +197,8 @@ namespace sw::editor
             return;
         }
 
-        const bool bChanged = _tableEditor.draw( document );
-        if ( bChanged || _tableEditor.takeEditFailed() )
-            _session.setStatus( _tableEditor.getLastActionText() );
+        if ( _tableEditor.draw( document ) != CatalogTableEditResult::None )
+            _session.setStatus( _tableEditor.getLastActionText() ); // 바꾼 설명 · 거절 이유
     }
 
     void CatalogPanel::drawValidationDetail()

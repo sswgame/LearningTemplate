@@ -23,6 +23,14 @@ namespace sw::editor
 {
     class EditorWidth; // Common/Widgets/EditorWidgets.h
 
+    /** @brief 표 그리기 한 번이 반영한 편집의 결과입니다. 거절은 바뀐 것이 없음과 다르다 — 부르는 쪽이 `getLastActionText` 의 이유를 보인다. */
+    enum class CatalogTableEditResult : uint8
+    {
+        None,    ///< 반영할 편집이 없었다
+        Changed, ///< 문서가 바뀌었다
+        Refused, ///< 편집이 거절되었다(문서는 그대로)
+    };
+
     /**
      * @class CatalogTableEditor
      * @brief 테이블 그리기와 보류 중인 편집을 가진 위젯입니다. 문서는 가지지 않습니다.
@@ -32,14 +40,12 @@ namespace sw::editor
     public:
         CatalogTableEditor();
 
-        /** @brief 문서의 테이블을 그리고 보류된 편집을 반영합니다. 문서가 바뀌었으면 true 입니다. */
-        [[nodiscard]] bool draw( CatalogDocument& inoutDocument );
+        /** @brief 문서의 테이블을 그리고 보류된 편집을 반영합니다. 결과가 `Changed` · `Refused` 면 `getLastActionText` 가 그 설명 · 이유입니다. */
+        [[nodiscard]] CatalogTableEditResult draw( CatalogDocument& inoutDocument );
         /** @brief 입력 중인 칸과 보류 편집을 버립니다. 다른 파일을 열 때 부릅니다. */
         void reset();
         /** @brief 마지막으로 반영한 편집의 한 줄 설명입니다. 실패했으면 그 이유입니다(상태 줄이 씁니다). */
         const string& getLastActionText() const { return _lastActionText; }
-        /** @brief 지난 `draw` 의 편집이 거절되었으면 true 이고 표시를 지웁니다. 거절은 `draw` 가 false 를 돌려주므로 따로 묻지 않으면 이유가 사라진다. */
-        [[nodiscard]] bool takeEditFailed();
 
     private:
         /** @brief 그룹 하나의 제목 · 표 · "Add row" 단추를 그립니다. 자체 시험 표식(`bFirstCell` · `bFirstCurveButton`)은 문서 전체에서 처음 한 번만 남기도록 호출 사이로 이어 받습니다. */
@@ -62,10 +68,10 @@ namespace sw::editor
         /** @brief "곡선 편집" 창입니다 - @p _curveOwner 원소 아래의 모든 곡선을 그래프 · 그래디언트 띠 · 키 표로 고칩니다(키 칸은 `drawCell` 과 같은 길이라 되돌리기 한 단계 = 칸 편집 한 번). */
         void drawCurvePopup( const CatalogDocument& document );
         void drawGradientBar( const CatalogGradient& gradient );
-        /** @brief 곡선 창 위쪽 그래프입니다 — 미리보기로 고른 곡선(`_graphCurve`)의 키를 끌어 고치고, 놓으면 `SetCurveKeys` 편집 하나를 남깁니다. */
-        void               drawCurveGraph();
-        void               drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
-        [[nodiscard]] bool applyPending( CatalogDocument& inoutDocument );
+        /** @brief 곡선 창 위쪽 그래프입니다 — 미리보기로 고른 곡선(`_graphCurveLabel`)의 키를 끌어 고치고, 놓으면 `SetCurveKeys` 편집 하나를 남깁니다. */
+        void                                 drawCurveGraph();
+        void                                 drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
+        [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:
         vector<CatalogCurve>                    _listCurve;           ///< 곡선 창이 이번 프레임에 그리는 곡선
@@ -77,10 +83,9 @@ namespace sw::editor
         vector<CatalogChildSection>             _listChildSection;    ///< 자식 창이 이번 프레임에 그리는 표들
         optional<int32>                         _curveOwner;          ///< 곡선 창이 보는 원소(비면 닫힘)
         optional<int32>                         _childOwner;          ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
-        optional<int32>                         _graphCurve;          ///< 곡선 창의 그래프가 고치는 곡선 원소(비면 그래프를 닫았다)
+        string                                  _graphCurveLabel;     ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
         uint8                                   _bOpenCurvePopup : 1; ///< 다음 그리기에서 창을 연다
         uint8                                   _bOpenChildPopup : 1; ///< 다음 그리기에서 자식 창을 연다
-        uint8                                   _bEditFailed     : 1; ///< 지난 편집이 거절되었다(`takeEditFailed`)
         string                                  _editText;
         string                                  _lastActionText;
         uint32                                  _editID;

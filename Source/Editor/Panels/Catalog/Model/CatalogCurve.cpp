@@ -117,6 +117,31 @@ namespace sw::editor
                 return segment;
             }
 
+            /**
+             * @brief 형제 가운데 구간 @p segment 가 겹치면 @p childPosition 앞에 같은 구간이 몇 개인지 돌려줍니다. 겹치지 않으면 비어 있습니다.
+             * @details 곡선 창은 고른 곡선을 경로로 다시 찾으므로 `_name` 없는 같은 이름 형제의 경로가 같으면 둘째를 고르고 첫째를 고친다. 언리얼 property path 처럼 차례 `[n]` 을 붙인다.
+             *          키 더하기 · 빼기는 `_listKey` 아래만 바꾸고 `_listKey` 는 경로에 들지 않아 이 차례는 밀리지 않는다.
+             */
+            [[nodiscard]] static optional<uint32> findRepeatOrdinal( const CatalogXMLText& parsed, const CatalogXMLElement& parent, size_t childPosition, string_view segment )
+            {
+                const string_view childName = parsed.getElement( parent._listChild[childPosition] )._name;
+                uint32            ordinal   = 0;
+                bool              bRepeated = false;
+                for ( size_t position = 0; position < parent._listChild.size(); ++position )
+                {
+                    const CatalogXMLElement& sibling = parsed.getElement( parent._listChild[position] );
+                    const bool               bSame   = position != childPosition && string_view{ sibling._name } == childName && string_view{ makeSegment( sibling ) } == segment;
+                    if ( bSame == false )
+                        continue;
+                    bRepeated = true;
+                    if ( position < childPosition )
+                        ++ordinal;
+                }
+                if ( bRepeated == false )
+                    return nullopt;
+                return ordinal;
+            }
+
             static void readKeys( const CatalogXMLText& parsed, const CatalogXMLElement& listKey, vector<CatalogCurveKey>& outListKey )
             {
                 for ( const int32 keyIndex : listKey._listChild )
@@ -141,15 +166,20 @@ namespace sw::editor
             static void visit( const CatalogXMLText& parsed, int32 elementIndex, const TypeInfo* pElementType, const string& prefix, vector<CatalogCurve>& outListCurve )
             {
                 const CatalogXMLElement& element = parsed.getElement( elementIndex );
-                for ( const int32 childIndex : element._listChild )
+                for ( size_t childPosition = 0; childPosition < element._listChild.size(); ++childPosition )
                 {
-                    const CatalogXMLElement& child = parsed.getElement( childIndex );
+                    const int32              childIndex = element._listChild[childPosition];
+                    const CatalogXMLElement& child      = parsed.getElement( childIndex );
                     if ( string_view{ child._name } == CatalogCurve::kKeyListName )
                         continue;
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     if ( prefix.empty() == false )
                         labelBuilder.appendFormat( "%#/", prefix );
-                    labelBuilder.append( makeSegment( child ) );
+                    const string segment = makeSegment( child );
+                    labelBuilder.append( segment );
+                    const optional<uint32> repeatOrdinal = findRepeatOrdinal( parsed, element, childPosition, segment );
+                    if ( repeatOrdinal.has_value() )
+                        labelBuilder.appendFormat( "[%#]", *repeatOrdinal );
                     const string          label( labelBuilder.view() );
                     const optional<int32> listKeyIndex = findChildNamed( parsed, child, CatalogCurve::kKeyListName );
                     // 키가 없는 채널(`<_red/>`)은 모양만으로는 곡선인지 알 수 없다 - 그래디언트 형식이 선언한 칸이면 빈 곡선이다.
@@ -183,6 +213,16 @@ namespace sw::editor
         if ( bInvalid )
             return;
         CatalogCurveModelInternal::visit( parsed, ownerElement, CatalogCurveModelInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
+    }
+
+    const CatalogCurve* CatalogCurve::findByLabel( const vector<CatalogCurve>& listCurve, string_view label )
+    {
+        for ( const CatalogCurve& curve : listCurve )
+        {
+            if ( string_view{ curve._label } == label )
+                return &curve;
+        }
+        return nullptr;
     }
 
     void CatalogCurve::collectGradients( const vector<CatalogCurve>& listCurve, vector<CatalogGradient>& outListGradient )
