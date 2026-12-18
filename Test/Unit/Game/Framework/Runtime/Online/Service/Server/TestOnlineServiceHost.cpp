@@ -6,11 +6,13 @@
 
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
@@ -22,7 +24,7 @@
 SW_TEST_FILE_BEGIN( TestOnlineServiceHost )
 
 // OnlineServiceHostTest — 서비스 틀: 루프백 스트림 위 호스트 + 클라이언트(한 스레드, 결정적). Hello 전 요청 거절 · 스키마 해시 불일치 · 로그인 확인(익명 메서드는 통과) ·
-// 몸 상한 · 주소 도배 제한 · 캐시가 없거나 세지 못하면 거절 · 두 호스트가 계정 창 하나를 나눔 · 늦은 답(토큰) · 닫힌 뒤 답은 버림 · 계정 떼기 → 모든 서비스에 떠남 · 알림은 그 계정에만 · 모두에게 알림 · 멱등 재시도 ·
+// 몸 상한 · 주소 도배 제한 · 캐시가 없거나 세지 못하면 거절 · 두 호스트가 계정 창 하나를 나눔 · 늦은 답(토큰) · 닫힌 뒤 답은 버림 · 계정 떼기 → 모든 서비스에 떠남 · 알림은 그 계정에만 · 모두에게 알림 · 보낸 계정을 막은 계정에게는 초대 알림이 가지 않음 · 멱등 재시도 ·
 // 캐시 답과 버스 메시지는 맡긴 · 구독한 서비스로만 · 공유 엔드포인트 클라이언트 둘 · 요청 추적 id 가 서비스의 로그 문맥까지 · GM 리슨이 서비스의 노출대로 리슨을 가른다 ·
 // 영역 등록 거절(겹침 · 영역 기준이 아님 · 호스트 영역)(nogpu).
 
@@ -914,6 +916,54 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
     SW_EXPECT_EQUAL( size_t( 1 ), first._serviceB._listPushKind.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), second._serviceB._listPushKind.size() );
     SW_EXPECT_TRUE( anonymous._serviceB._listPushKind.empty() );
+}
+
+SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockList )
+{
+    // 받는 계정 1 은 2 를 막았고, 계정 3 의 관계는 아직 읽지 않았다(Unknown). 막은 사람의 초대 알림(파티 초대)이 가지 않아야 한다.
+    class FakeBlockList final : public IAccountBlockList
+    {
+    public:
+        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        {
+            if ( ownerID == 3 )
+                return AccountBlockState::Unknown;
+            return ownerID == 1 && otherID == 2 ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
+        }
+        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID /*ownerID*/, AccountID /*otherID*/, AccountBlockState& outState ) const override
+        {
+            outState = AccountBlockState::Unknown;
+            return ServiceStoreResult::Unavailable;
+        }
+    };
+
+    HostFixture rig;
+    ClientSide  first( rig._network, rig.getPort() );
+    ClientSide  third( rig._network, rig.getPort() );
+    rig._listClient = { &first, &third };
+    rig.step( 10 );
+    (void)rig.call( first, Internal::kRangeA + Internal::kLogin, 1 );
+    (void)rig.call( third, Internal::kRangeA + Internal::kLogin, 3 );
+    FakeBlockList blockList;
+    rig._host.setPushBlockList( &blockList );
+
+    BitWriter body;
+    body.writeVarUint( 3u );
+    SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 1, Internal::kRangeA + 0x80, body ) );  // 막혔다 — 이 서버에 있으니 중계하지 않게 true
+    SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 3, Internal::kRangeA + 0x80, body ) );  // 관계를 모른다 — 막힌 것처럼
+    SW_EXPECT_FALSE( rig._host.sendPushFrom( 2, 4, Internal::kRangeA + 0x80, body ) ); // 이 서버에 없다 — 부르는 쪽이 중계한다
+    rig.step( 6 );
+    SW_EXPECT_TRUE( first._serviceA._listPushKind.empty() );
+    SW_EXPECT_TRUE( third._serviceA._listPushKind.empty() );
+
+    // 음성 대조: 막지 않은 사람 · 시스템 알림(보낸 계정 없음)은 간다. 목록을 떼면 막음을 보지 않는다.
+    SW_EXPECT_TRUE( rig._host.sendPushFrom( 5, 1, Internal::kRangeA + 0x80, body ) );
+    SW_EXPECT_TRUE( rig._host.sendPushFrom( kInvalidAccountID, 3, Internal::kRangeA + 0x80, body ) );
+    rig._host.setPushBlockList( nullptr );
+    SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 1, Internal::kRangeA + 0x80, body ) );
+    rig.step( 6 );
+    SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._listPushKind.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), third._serviceA._listPushKind.size() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandlerOnce )

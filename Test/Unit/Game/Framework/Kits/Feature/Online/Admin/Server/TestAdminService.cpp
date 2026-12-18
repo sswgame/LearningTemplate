@@ -697,6 +697,47 @@ SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
 }
 
 /**
+ * @brief [AdminServiceTest] 관리자 위계: 대상의 GM 등급이 같거나 높으면 회수를 거절한다(Forbidden, 거절 감사 줄, 잔액 그대로). 지급과 낮은 등급 · 플레이어의 회수는 된다
+ * @details 변이: 회수가 대상 등급을 보지 않던 때는 Operator 가 Super 와 다른 Operator 의 재화를 비웠다.
+ */
+SW_TEST_CASE( AdminServiceTest, RevokeNeedsAHigherRoleThanTheTarget )
+{
+    AdminFixture rig;
+    AdminRequest adjust = makeRequest();
+    adjust._assetID     = LedgerAssetID::parseOrEmpty( "cur.gold" );
+    for ( const AccountID target : { kSuper, kOtherSuper, kOtherOperator, kSupport, kPlayer } )
+    {
+        adjust._accountID = target;
+        adjust._amount    = 10;
+        SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok ); // 지급은 대상 등급을 보지 않는다
+    }
+
+    adjust._amount = -10;
+    for ( const AccountID target : { kSuper, kOtherOperator } )
+    {
+        adjust._accountID = target;
+        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
+        SW_EXPECT_EQUAL( int64( 10 ), readGoldOf( rig._database, target ) );
+    }
+    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+    adjust._accountID = kOtherSuper;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 10 ), readGoldOf( rig._database, kOtherSuper ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kSuper ) );
+
+    for ( const AccountID target : { kSupport, kPlayer } )
+    {
+        adjust._accountID = target;
+        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
+        SW_EXPECT_EQUAL( int64( 0 ), readGoldOf( rig._database, target ) );
+    }
+    adjust._accountID = kOtherOperator;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), readGoldOf( rig._database, kOtherOperator ) );
+    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+}
+
+/**
  * @brief [AdminServiceTest] GM 우편 첨부 상한: 같은 자산의 첨부를 더해 본다(둘로 나눠도 Forbidden), 다른 자산은 따로이고, 일괄 우편도 받는 사람마다 같은 상한이다
  * @details 변이: 첨부마다 따로 보면 상한 바로 아래 첨부 8 개로 상한의 8 배를 보낸다.
  */

@@ -216,8 +216,8 @@ namespace sw
     {
         uint16    kind = 0;
         BitWriter body;
-        if ( relay.convert( kind, body, *_pRelayLog ) )             // 중계는 붙은 뒤(`attach`)에만 온다
-            (void)_pHost->sendPush( relay._accountID, kind, body ); // 그사이 떠났으면 버린다. 배달은 최대 한 번이다
+        if ( relay.convert( kind, body, *_pRelayLog ) )                                  // 중계는 붙은 뒤(`attach`)에만 온다
+            (void)_pHost->sendPushFrom( relay._senderID, relay._accountID, kind, body ); // 그사이 떠났으면 버린다. 배달은 최대 한 번이다. 보낸 계정을 막았으면 이 서버가 거른다
     }
 
     void CacheAccountPresence::writeAccountEntries( const AccountIdentity& identity, bool bRefresh )
