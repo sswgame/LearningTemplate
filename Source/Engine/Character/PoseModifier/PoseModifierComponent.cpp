@@ -28,6 +28,21 @@ namespace sw
     {
         struct PoseModifierComponentInternal
         {
+            /**
+             * @brief 외형 소켓 표에서 이름 @p socketName 의 켜진 소켓을 찾습니다(대체 소켓으로 풀어서). 찾으면 그 정의를 돌려주고 @p outSocketID 와 체형 보정을 더한 로컬 @p outLocal 을 채운다.
+             * @details 리그의 소켓 해석기와 바깥 대상 해석이 같은 길을 쓴다. 없으면 nullptr 이고 @p outSocketID 는 무효다.
+             */
+            static const SocketDef* findTableSocket( const ResolvedSocketTable& table, const hashed_string& socketName, SocketID& outSocketID, float4x4& outLocal )
+            {
+                outSocketID           = table.resolveTarget( table.findSocket( socketName ) );
+                const SocketDef* pDef = ( outSocketID != kInvalidSocketID ) ? table.findSocketDef( outSocketID ) : nullptr;
+                if ( pDef == nullptr )
+                    return nullptr;
+                outLocal = pDef->makeLocalTransform();
+                (void)table.computeLocalTransform( outSocketID, outLocal ); // 켜진 소켓이라 실패하지 않는다. 실패해도 보정 없는 로컬이 남는다
+                return pDef;
+            }
+
             /** @brief 행렬의 회전과 이동을 구합니다(스케일은 버립니다). */
             static RigidTransform decomposeRigid( const float4x4& matrix )
             {
@@ -135,8 +150,9 @@ namespace sw
         const ResolvedSocketTable* pTable = _owner._pSocketTable;
         if ( pTable != nullptr )
         {
-            const SocketID   socketID = pTable->resolveTarget( pTable->findSocket( socketName ) );
-            const SocketDef* pDef     = ( socketID != kInvalidSocketID ) ? pTable->findSocketDef( socketID ) : nullptr;
+            SocketID         socketID = kInvalidSocketID;
+            float4x4         local{};
+            const SocketDef* pDef = PoseModifierComponentInternal::findTableSocket( *pTable, socketName, socketID, local );
             if ( pDef != nullptr )
             {
                 const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
@@ -145,8 +161,6 @@ namespace sw
                 if ( bOwnUnit == false )
                     return RigSocketLookup::OtherUnit;
                 // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).
-                float4x4 local = pDef->makeLocalTransform();
-                (void)pTable->computeLocalTransform( socketID, local ); // 켜진 소켓이라 실패하지 않는다. 실패해도 보정 없는 로컬이 남는다
                 outParentBone = pDef->_parent;
                 outLocal      = BoneTransform::makeFromMatrix( local );
                 return RigSocketLookup::OwnUnit;
@@ -564,15 +578,14 @@ namespace sw
         }
         else if ( _pSocketTable != nullptr )
         {
-            const SocketID   socketID          = _pSocketTable->resolveTarget( _pSocketTable->findSocket( def._socket ) );
-            const SocketDef* pDef              = ( socketID != kInvalidSocketID ) ? _pSocketTable->findSocketDef( socketID ) : nullptr;
+            SocketID         socketID = kInvalidSocketID;
+            float4x4         local{};
+            const SocketDef* pDef              = PoseModifierComponentInternal::findTableSocket( *_pSocketTable, def._socket, socketID, local );
             const uint32     skeletalMeshIndex = ( pDef != nullptr ) ? _pSocketTable->getSocketUnit( socketID ) : MathUtil::kMaxUInt32;
             if ( skeletalMeshIndex < _listTableUnit.size() && getOwner()->getManager() != nullptr )
                 pTargetUnit = getOwner()->getMutableManager()->resolveComponent( _listTableUnit[skeletalMeshIndex] );
             if ( pDef != nullptr )
             {
-                float4x4 local = pDef->makeLocalTransform();
-                (void)_pSocketTable->computeLocalTransform( socketID, local ); // 체형 보정을 더한다. 켜진 소켓이라 실패하지 않는다
                 boneName    = pDef->_parent;
                 socketLocal = BoneTransform::makeFromMatrix( local );
                 bSocketRoot = boneName.empty();
@@ -766,11 +779,7 @@ namespace sw
                 external._skeletalMeshToModel = pTargetUnit->getWorldMatrix() * modelFromWorld;
                 if ( external._bLive == SW_TRUE )
                     continue; // 평가 중에 그 유닛의 이번 프레임 포즈를 읽는다
-                const vector<float4x4>& listModel = pTargetUnit->getModelSpaceTransforms();
-                const float4x4          boneModel = ( external._skeletalMeshBone.has_value() && *external._skeletalMeshBone < listModel.size() )
-                                                      ? listModel[*external._skeletalMeshBone]
-                                                      : float4x4::Identity;
-                targetInModel                     = external._socketLocal.toMatrix() * boneModel * external._skeletalMeshToModel;
+                targetInModel = external.computeUnitTargetInModel( *pTargetUnit );
             }
 
             RigTargetValue value{};
@@ -795,6 +804,14 @@ namespace sw
         _instance.prepare( prepare );
     }
 
+    float4x4 PoseModifierComponent::ExternalTarget::computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const
+    {
+        const vector<float4x4>& listModel = unit.getModelSpaceTransforms();
+        const bool              bHasBone  = _skeletalMeshBone.has_value() && *_skeletalMeshBone < listModel.size();
+        const float4x4          boneModel = bHasBone ? listModel[*_skeletalMeshBone] : float4x4::Identity;
+        return _socketLocal.toMatrix() * boneModel * _skeletalMeshToModel;
+    }
+
     void PoseModifierComponent::evaluateFrame( SkeletalMeshComponent& skeletalMesh )
     {
         // 꺼졌어도 유닛은 다른 일(애니메이터)로 돌 수 있다. 그때 리그는 아무것도 하지 않는다.
@@ -807,12 +824,9 @@ namespace sw
             const SkeletalMeshComponent* pTargetUnit = external._pFrameUnit;
             if ( external._bLive == SW_FALSE || pTargetUnit == nullptr )
                 continue;
-            const vector<float4x4>& listModel = pTargetUnit->getModelSpaceTransforms();
-            const float4x4          boneModel = ( external._skeletalMeshBone.has_value() && *external._skeletalMeshBone < listModel.size() ) ? listModel[*external._skeletalMeshBone]
-                                                                                                                                             : float4x4::Identity;
-            RigTargetValue          value{};
+            RigTargetValue value{};
             value._bValid = SW_TRUE;
-            value._pose   = PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * boneModel * external._skeletalMeshToModel );
+            value._pose   = PoseModifierComponentInternal::decomposeRigid( external.computeUnitTargetInModel( *pTargetUnit ) );
             _instance.setExternalTarget( targetIndex, value );
         }
         _instance.evaluate( skeletalMesh.getLocalPose(), skeletalMesh.getSkeleton().getParentIndices(), _worldFromModel );

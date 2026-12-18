@@ -176,6 +176,9 @@ namespace sw
             optional<uint32>                        _spaceBone{};           ///< `space` 에 지정한 내 유닛의 본이다.
             uint8                                   _bBound{ SW_FALSE };
             uint8                                   _bLive{ SW_FALSE }; ///< 평가 중(워커)에 대상 유닛의 이번 프레임 포즈를 읽는다(의존을 건 대상)
+
+            /** @brief 대상 유닛 @p unit 의 지금 포즈로 본 대상 변환(내 유닛 모델 공간)입니다. 본이 없거나 범위 밖이면 유닛 원점 기준이다. */
+            float4x4 computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const;
         };
 
         struct SkeletalMeshBinding
