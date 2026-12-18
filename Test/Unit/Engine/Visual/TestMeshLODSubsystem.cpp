@@ -18,6 +18,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
 
 SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
 
@@ -29,39 +30,17 @@ namespace
 {
     struct TestMeshLODSystemInternal
     {
-        /** @brief 정점 넷의 사각형(반지름 약 0.7)입니다. */
-        static vector<MeshVertex> makeQuadVertices()
-        {
-            vector<MeshVertex> listVertex( 4 );
-            const float32      arrPosition[4][2] = {
-                {0.0f, 0.0f},
-                {1.0f, 0.0f},
-                {1.0f, 1.0f},
-                {0.0f, 1.0f}
-            };
-            for ( size_t index = 0; index < listVertex.size(); ++index )
-            {
-                listVertex[index]._arrPosition[0] = arrPosition[index][0];
-                listVertex[index]._arrPosition[1] = arrPosition[index][1];
-                listVertex[index]._arrNormal[2]   = 1.0f;
-                listVertex[index]._arrUV[0]       = arrPosition[index][0];
-                listVertex[index]._arrUV[1]       = 1.0f - arrPosition[index][1];
-                listVertex[index]._arrColor[3]    = 1.0f;
-            }
-            return listVertex;
-        }
-
         /** @brief 단계 셋(원본 + 오차 @p firstError · @p secondError 의 거친 단계 둘)을 가진 메시입니다. */
         static shared_ptr<Mesh> makeLODMesh( float32 firstError, float32 secondError )
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            if ( mesh->setGeometry( makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
+            if ( mesh->setGeometry( test::MeshTestShapes::makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
                 return nullptr;
             vector<MeshLODLevel> listLevel;
             for ( const float32 error : { firstError, secondError } )
             {
                 MeshLODLevel level{};
-                level._listVertex = makeQuadVertices();
+                level._listVertex = test::MeshTestShapes::makeQuadVertices();
                 level._listVertex.resize( 3 );
                 Mesh::computeTangents( level._listVertex );
                 level._listIndex = vector<uint32>{ 0, 1, 2 };
@@ -74,7 +53,7 @@ namespace
         /** @brief 사각형 꼭짓점을 돌려 이은 삼각형 목록 정점 @p vertexCount 개(3 의 배수)입니다. 어느 세 연속 정점도 다른 꼭짓점이다. */
         static vector<MeshVertex> makeTriangleListVertices( uint32 vertexCount )
         {
-            const vector<MeshVertex> listQuad = makeQuadVertices();
+            const vector<MeshVertex> listQuad = test::MeshTestShapes::makeQuadVertices();
             vector<MeshVertex>       listVertex;
             for ( uint32 index = 0; index < vertexCount; ++index )
             {

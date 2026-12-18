@@ -7,33 +7,12 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
 
 SW_TEST_FILE_BEGIN( TestMeshIndices )
 
 namespace
 {
-    /** @brief 정점 넷을 나눠 쓰는 사각형(삼각형 둘)입니다. */
-    sw::vector<sw::MeshVertex> makeQuadVertices()
-    {
-        sw::vector<sw::MeshVertex> listVertex( 4 );
-        const float                arrPosition[4][2] = {
-            {0.0f, 0.0f},
-            {1.0f, 0.0f},
-            {1.0f, 1.0f},
-            {0.0f, 1.0f}
-        };
-        for ( size_t index = 0; index < listVertex.size(); ++index )
-        {
-            listVertex[index]._arrPosition[0] = arrPosition[index][0];
-            listVertex[index]._arrPosition[1] = arrPosition[index][1];
-            listVertex[index]._arrNormal[2]   = 1.0f;
-            listVertex[index]._arrUV[0]       = arrPosition[index][0];
-            listVertex[index]._arrUV[1]       = 1.0f - arrPosition[index][1];
-            listVertex[index]._arrColor[3]    = 1.0f;
-        }
-        return listVertex;
-    }
-
     sw::vector<uint32> makeQuadIndices()
     {
         return sw::vector<uint32>{ 0, 1, 2, 0, 2, 3 };
@@ -46,7 +25,7 @@ namespace
 SW_TEST_CASE( MeshIndicesTest, SetGeometryKeepsSharedVerticesAndRejectsBadIndices )
 {
     sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometry( makeQuadVertices(), makeQuadIndices() ) );
+    SW_REQUIRE_TRUE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), makeQuadIndices() ) );
     SW_EXPECT_EQUAL( 4u, mesh->getVertexCount() );
     SW_EXPECT_EQUAL( 6u, mesh->getIndexCount() );
     // 두 삼각형이 나눠 쓰는 정점(0 · 2)도 탄젠트가 +X 다(UV u 가 x 를 따른다).
@@ -54,9 +33,9 @@ SW_TEST_CASE( MeshIndicesTest, SetGeometryKeepsSharedVerticesAndRejectsBadIndice
     SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[2]._arrTangent[0], 1e-5f );
 
     SW_EXPECT_LOG( "Mesh.MeshIndicesOutOfRange" );
-    SW_EXPECT_FALSE( mesh->setGeometry( makeQuadVertices(), sw::vector<uint32>{ 0, 1, 4 } ) );
+    SW_EXPECT_FALSE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), sw::vector<uint32>{ 0, 1, 4 } ) );
     SW_EXPECT_EQUAL( 0u, mesh->getVertexCount() );
-    SW_EXPECT_FALSE( mesh->setGeometry( makeQuadVertices(), sw::vector<uint32>{ 0, 1 } ) );
+    SW_EXPECT_FALSE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), sw::vector<uint32>{ 0, 1 } ) );
     SW_EXPECT_EQUAL( 0u, mesh->getIndexCount() );
 
     // 삼각형 목록은 인덱스 0..n-1 이다.
@@ -70,9 +49,9 @@ SW_TEST_CASE( MeshIndicesTest, SetGeometryKeepsSharedVerticesAndRejectsBadIndice
 SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
 {
     sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometry( makeQuadVertices(), makeQuadIndices() ) );
+    SW_REQUIRE_TRUE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), makeQuadIndices() ) );
     sw::MeshLODLevel level{};
-    level._listVertex = makeQuadVertices();
+    level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     level._listVertex.resize( 3 );
     sw::Mesh::computeTangents( level._listVertex );
     level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
@@ -97,7 +76,7 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
 SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
 {
     sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometry( makeQuadVertices(), makeQuadIndices() ) );
+    SW_REQUIRE_TRUE( mesh->setGeometry( sw::test::MeshTestShapes::makeQuadVertices(), makeQuadIndices() ) );
     sw::MeshSection section{};
     section._name       = sw::hashed_string( "Body" );
     section._indexCount = 6;
@@ -106,7 +85,7 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
     SW_REQUIRE_TRUE( mesh->setSections( std::move( listSection ) ) );
 
     sw::MeshLODLevel level{};
-    level._listVertex = makeQuadVertices();
+    level._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     level._listVertex.resize( 3 );
     sw::Mesh::computeTangents( level._listVertex );
     level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
@@ -141,7 +120,7 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
 SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
 {
     sw::MeshAssetData data{};
-    data._listVertex = makeQuadVertices();
+    data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     data._listIndex  = makeQuadIndices();
     data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshPersonVisibility::Both } );
     data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshPersonVisibility::ThirdPersonOnly } );
@@ -174,7 +153,7 @@ SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
     SW_EXPECT_EQUAL( 4u, sw::MeshAssetFormat::getIndexBytes( 65537u ) );
 
     sw::MeshAssetData data{};
-    data._listVertex = makeQuadVertices();
+    data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     data._listIndex  = makeQuadIndices();
     sw::vector<uint8> bytes;
     sw::MeshAssetFormat::makeBytes( data, bytes );
@@ -187,7 +166,7 @@ SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
 SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
 {
     // 사각형 두 삼각형 (0, 1, 2) · (0, 2, 3) 을 풀어 쓴 것 — 마지막 모서리만 UV 를 조금 바꿔 다른 정점으로 둔다.
-    const sw::vector<sw::MeshVertex> listQuad = makeQuadVertices();
+    const sw::vector<sw::MeshVertex> listQuad = sw::test::MeshTestShapes::makeQuadVertices();
     sw::vector<sw::MeshVertex>       listTriangle{ listQuad[0], listQuad[1], listQuad[2], listQuad[0], listQuad[2], listQuad[3] };
     listTriangle[4]._arrUV[0] += 0.25f;
     sw::vector<sw::MeshVertex> listVertex;
