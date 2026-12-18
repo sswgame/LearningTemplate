@@ -159,6 +159,8 @@ namespace sw::editor
         [[nodiscard]] bool commitChildEdit( string_view text );
         /** @brief 항목 표의 행이고 훑은 문서면 true 이고, 아니면 `_error` 를 적고 false 입니다. */
         [[nodiscard]] bool validateChildRow( int32 rowIndex );
+        /** @brief 원소를 찾지 못한 편집의 실패입니다 — `_error` 를 적고 false 입니다. */
+        [[nodiscard]] bool failNotParsed();
 
     private:
         using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;

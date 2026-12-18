@@ -69,6 +69,8 @@ namespace sw::editor
         [[nodiscard]] expected<void> parse( string_view text );
 
         bool isParsed() const { return _rootIndex.has_value(); }
+        /** @brief 읽힌 문서에 원소 번호 @p index 가 있으면 true 입니다(읽기 실패 · 음수 · 범위 밖은 false). */
+        bool hasElement( int32 index ) const { return isParsed() && index >= 0 && static_cast<size_t>( index ) < _listElement.size(); }
         /** @brief 루트 원소 번호입니다. `isParsed()` 일 때만 부릅니다(아니면 멈춘다). */
         int32                            getRootIndex() const { return _rootIndex.value(); }
         const vector<CatalogXMLElement>& getElements() const { return _listElement; }

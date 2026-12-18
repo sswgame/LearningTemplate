@@ -209,7 +209,7 @@ namespace sw::editor
     void CatalogCurve::collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outListCurve )
     {
         outListCurve.clear();
-        const bool bInvalid = parsed.isParsed() == false || ownerElement < 0 || static_cast<size_t>( ownerElement ) >= parsed.getElements().size();
+        const bool bInvalid = parsed.hasElement( ownerElement ) == false;
         if ( bInvalid )
             return;
         CatalogCurveModelInternal::visit( parsed, ownerElement, CatalogCurveModelInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
@@ -328,7 +328,7 @@ namespace sw::editor
     {
         using Internal                             = CatalogCurveModelInternal;
         const CatalogXMLText& parsed               = inoutDocument.getParsed();
-        const bool            bInvalidElementIndex = parsed.isParsed() == false || curveElementIndex < 0 || static_cast<size_t>( curveElementIndex ) >= parsed.getElements().size();
+        const bool            bInvalidElementIndex = parsed.hasElement( curveElementIndex ) == false;
         if ( bInvalidElementIndex )
         {
             inoutDocument.setError( "the curve element does not exist" );
@@ -385,7 +385,7 @@ namespace sw::editor
     {
         using Internal                      = CatalogCurveModelInternal;
         const CatalogXMLText& parsed        = inoutDocument.getParsed();
-        const bool            bInvalidCurve = parsed.isParsed() == false || curveElementIndex < 0 || static_cast<size_t>( curveElementIndex ) >= parsed.getElements().size();
+        const bool            bInvalidCurve = parsed.hasElement( curveElementIndex ) == false;
         if ( bInvalidCurve )
         {
             inoutDocument.setError( "the curve element does not exist" );
