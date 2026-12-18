@@ -187,11 +187,7 @@ namespace sw
     {
         if ( io.isWriting() )
         {
-            bool bResting = _state == RagdollState::Animated && _flinchLayer.has_value() == false && _bGettingUp == false;
-            for ( const float32 reactionTime : _listReactionTime )
-            {
-                bResting = bResting && reactionTime <= 0.0f;
-            }
+            const bool bResting = isAnimationActive() == false && _bGettingUp == false;
             if ( bResting )
                 return; // 서 있고 맞은 적도 없는 몸은 실을 것이 없다
         }
@@ -338,9 +334,13 @@ namespace sw
 
     PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit ) const
     {
-        const vector<int32>&    listParent = unit.getSkeleton().getParentIndices();
-        const vector<float4x4>& listModel  = unit.getModelSpaceTransforms();
-        PhysicsSkeletonView     view;
+        return makeSkeletonView( unit, unit.getModelSpaceTransforms() );
+    }
+
+    PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const
+    {
+        const vector<int32>& listParent = unit.getSkeleton().getParentIndices();
+        PhysicsSkeletonView  view;
         view._listBoneName       = span<const hashed_string>{ _listBoneName.data(), _listBoneName.size() };
         view._listParentIndex    = span<const int32>{ listParent.data(), listParent.size() };
         view._listModelSpaceBone = span<const float4x4>{ listModel.data(), listModel.size() };
@@ -680,15 +680,7 @@ namespace sw
         Pose& pose = unit.getLocalPose();
         // 파워드 래그돌의 목표는 섞기 전의 애니메이션 포즈다. 섞은 뒤의 모델 공간 행렬은 물리 자세라, 그것을 쫓는 모터는 아무 일도 하지 않는다.
         if ( _poweredMaxTorque > 0.0f && _state == RagdollState::Ragdoll )
-        {
-            _listAnimationModel.resize( boneCount );
-            for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
-            {
-                const int32    parent          = listParent[boneIndex];
-                const float4x4 local           = pose.getBoneTransform( boneIndex ).toMatrix();
-                _listAnimationModel[boneIndex] = parent < 0 ? local : local * _listAnimationModel[static_cast<size_t>( parent )];
-            }
-        }
+            pose.computeModelSpace( listParent, _listAnimationModel );
         Pose::blendMasked( pose, _physicsPose, 1.0f, _listBoneWeight.data(), pose );
     }
 
@@ -853,12 +845,7 @@ namespace sw
         const bool   bWantMotors    = _state == RagdollState::Ragdoll && _poweredMaxTorque > 0.0f && bHasTargetPose;
         if ( bWantMotors )
         {
-            const vector<int32>& listParent = _pUnit->getSkeleton().getParentIndices();
-            PhysicsSkeletonView  view;
-            view._listBoneName       = span<const hashed_string>{ _listBoneName.data(), _listBoneName.size() };
-            view._listParentIndex    = span<const int32>{ listParent.data(), listParent.size() };
-            view._listModelSpaceBone = span<const float4x4>{ _listAnimationModel.data(), _listAnimationModel.size() };
-            PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, view, _pUnit->getWorldMatrix(), _poweredMaxTorque );
+            PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, makeSkeletonView( *_pUnit, _listAnimationModel ), _pUnit->getWorldMatrix(), _poweredMaxTorque );
             _bMotorsDriven = true;
             return;
         }

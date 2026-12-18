@@ -178,6 +178,8 @@ namespace sw
         void refreshBoneNames( const Skeleton& skeleton );
         /** @brief 유닛의 현재 포즈 뷰입니다(이름, 부모, 모델 공간). */
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit ) const;
+        /** @brief 유닛의 뼈 이름 · 부모와 모델 공간 @p listModel(애니메이션 목표 등)의 뷰입니다. */
+        PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const;
         /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutListMask). */
         void markSubtree( uint32 bodyIndex, vector<uint8>& inoutListMask ) const;
         /** @brief 게임 스레드에서 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. */
