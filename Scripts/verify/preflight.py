@@ -29,7 +29,7 @@
 - ctest 는 격리 표(Config/Rules/TestSelection/Quarantine.json)를 -E 로 빼고 돈다(만료가 지났으면 처음에 진다). 슬롯 수는 Config/Dev/Verify.json 의 _ctestJobs 를 상한으로, 남은 커밋 메모리에 들어가는 만큼이다(_jobMegabytes).
 - 시한: 단계마다 Config/Dev/TimeLimits.json `_scripts` 의 `_preflight<단계>Seconds` 가 그 단계와 갈래가 띄우는 자식 전체의 시한이다. 넘기면 그 단계가 띄운 자식 트리만 pid 로 끝내고
   실패 요약에 Timeout 으로 적는다. 시한 칸이 없는 단계는 자식을 띄우지 못한다(tree 뿐).
-- Debug 는 짓지 않는다 — 단언 · 검사는 SW_DO_CHECKS 로 Release 에 있고, CPU 단위는 ASan(Release + clang-cl ASan)이 돈다(사용자 결정 2026-11-18).
+- Debug 는 build 단계 끝에서 짓기만 한다(컴파일 · 링크 오류와 경고용, 사용자 결정 2026-12-18). 테스트는 돌리지 않는다 — 단언 · 검사는 SW_DO_CHECKS 로 Release 에 있고, CPU 단위는 ASan(Release + clang-cl ASan)이 돈다.
 - 체인(부하 측정 제외)은 그래픽 API 검증 층(-rhi-validation) · 교착 탐지(-deadlock-detection) · bindless 죽은 번호 검사를 켠다 — 검증 층 오류 · 경고는 로그 게이트에서 진다.
 """
 
