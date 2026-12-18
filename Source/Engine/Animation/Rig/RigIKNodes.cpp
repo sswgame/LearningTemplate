@@ -385,7 +385,7 @@ namespace sw
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
-                const quaternion turn     = RigAimNode::limitTurn( quaternion::fromToRotation( animated, toTarget ), _maxAngle );
+                const quaternion turn     = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( animated, toTarget ), _maxAngle );
                 const float3     aimPoint = bonePosition + float3::transform( animated, turn ) * distance;
 
                 for ( const ChainEntry& entry : _listChain )
@@ -395,7 +395,8 @@ namespace sw
                     if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
                         continue;
                     const quaternion delta = quaternion::fromToRotation( currentAim, desired );
-                    pose.rotateModel( entry._bone, RigAimNode::limitTurn( quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
+                    pose.rotateModel( entry._bone,
+                                      quaternion::rotateTowards( quaternion::Identity, quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
                 }
                 (void)RigIKSolver::aimBone( pose, _bone, _aimAxis, aimPoint, MathUtil::kPi, 1.0f, space );
             }
@@ -407,16 +408,6 @@ namespace sw
                     inoutListBone.push_back( entry._bone );
                 }
                 inoutListBone.push_back( _bone );
-            }
-
-        private:
-            /** @brief 회전 @p turn 을 @p maxAngle(라디안) 이하로 줄입니다(축은 그대로). */
-            static quaternion limitTurn( const quaternion& turn, float32 maxAngle )
-            {
-                const float32 angle = 2.0f * MathUtil::acos( MathUtil::clamp( MathUtil::abs( turn._w ), 0.0f, 1.0f ) );
-                if ( angle > maxAngle && angle > MathUtil::kEpsilon )
-                    return quaternion::slerp( quaternion::Identity, turn, maxAngle / angle );
-                return turn;
             }
 
         private:
@@ -572,11 +563,8 @@ namespace sw
                     quaternion aligned = footRotation;
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
                     {
-                        quaternion    tilt  = quaternion::fromToRotation( float3::UnitY, foot._normalModel );
-                        const float32 angle = 2.0f * MathUtil::acos( MathUtil::clamp( MathUtil::abs( tilt._w ), 0.0f, 1.0f ) );
-                        if ( angle > _maxAlignAngle && angle > MathUtil::kEpsilon )
-                            tilt = quaternion::slerp( quaternion::Identity, tilt, _maxAlignAngle / angle );
-                        aligned = ( tilt * footRotation ).normalize();
+                        const quaternion tilt = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( float3::UnitY, foot._normalModel ), _maxAlignAngle );
+                        aligned               = ( tilt * footRotation ).normalize();
                     }
                     pose.setModelRotation( foot._end, aligned );
                 }

@@ -702,11 +702,8 @@ namespace sw
             desired                         = float3::transform( desired.normalize(), saccade );
             const quaternion localRotation  = pRotation[boneIndex];
             const float3     currentForward = float3::transform( gaze._forwardAxis, localRotation ).normalize();
-            quaternion       delta          = quaternion::fromToRotation( currentForward, desired );
-            const float32    angle          = MathUtil::acos( MathUtil::clamp( currentForward.dot( desired ), -1.0f, 1.0f ) );
-            if ( angle > maxAngle && angle > 0.0f )
-                delta = quaternion::slerp( quaternion::Identity, delta, maxAngle / angle );
-            pRotation[boneIndex] = quaternion::concatenate( localRotation, delta ).normalize();
+            const quaternion delta          = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( currentForward, desired ), maxAngle );
+            pRotation[boneIndex]            = quaternion::concatenate( localRotation, delta ).normalize();
         }
     }
 } // namespace sw

@@ -33,13 +33,6 @@ namespace sw
                 return quaternion::slerp( quaternion::Identity, rotation, fraction );
             }
 
-            /** @brief 단위 회전과의 각(라디안, 0..π)입니다. */
-            static float32 computeRotationAngle( const quaternion& rotation )
-            {
-                const float32 w = MathUtil::clamp( MathUtil::abs( rotation._w ), 0.0f, 1.0f );
-                return 2.0f * MathUtil::acos( w );
-            }
-
             /** @brief 사슬의 위치와 길이를 읽습니다. */
             static void readChain( RigPoseBuffer& pose, span<const uint32> listChainBone, float3* pOutPosition, float32* pOutLength )
             {
@@ -211,11 +204,7 @@ namespace sw
                 const float3 toGoal        = space.projectVector( goal - jointPosition );
                 if ( toEnd.getLengthSquared() < 1e-10f || toGoal.getLengthSquared() < 1e-10f )
                     continue;
-                quaternion    delta = quaternion::fromToRotation( toEnd, toGoal );
-                const float32 angle = RigIKSolverInternal::computeRotationAngle( delta );
-                if ( angle > settings._maxStepAngle )
-                    delta = RigIKSolverInternal::scaleRotation( delta, settings._maxStepAngle / angle );
-                pose.rotateModel( joint, delta );
+                pose.rotateModel( joint, quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( toEnd, toGoal ), settings._maxStepAngle ) );
                 if ( index - 1 < listLimit.size() && listLimit[index - 1]._type != RigJointLimitKind::None )
                     applyJointLimit( pose, joint, listLimit[index - 1] );
             }
@@ -234,13 +223,10 @@ namespace sw
         const float3     desired  = space.projectVector( target - position );
         if ( current.getLengthSquared() < 1e-10f || desired.getLengthSquared() < 1e-10f )
             return 0.0f;
-        quaternion    delta = quaternion::fromToRotation( current, desired );
-        const float32 angle = RigIKSolverInternal::computeRotationAngle( delta );
-        if ( angle > maxAngle && angle > MathUtil::kEpsilon )
-            delta = RigIKSolverInternal::scaleRotation( delta, maxAngle / angle );
-        delta = RigIKSolverInternal::scaleRotation( delta, weight );
+        const quaternion limited = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( current, desired ), maxAngle );
+        const quaternion delta   = RigIKSolverInternal::scaleRotation( limited, weight );
         pose.rotateModel( bone, delta );
-        return RigIKSolverInternal::computeRotationAngle( delta );
+        return quaternion::getAngleBetween( quaternion::Identity, delta );
     }
 
     void RigIKSolver::applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
@@ -256,9 +242,7 @@ namespace sw
             delta.toSwingTwist( limit._boneAxis, swing, twist );
             if ( swing._w < 0.0f )
                 swing = -swing;
-            const float32 swingAngle = RigIKSolverInternal::computeRotationAngle( swing );
-            if ( swingAngle > limit._swingLimit && swingAngle > MathUtil::kEpsilon )
-                swing = RigIKSolverInternal::scaleRotation( swing, limit._swingLimit / swingAngle );
+            swing                    = quaternion::rotateTowards( quaternion::Identity, swing, limit._swingLimit );
             const float32 twistAngle = MathUtil::clamp( twist.getTwistAngle( limit._boneAxis ), -limit._twistLimit, limit._twistLimit );
             limited                  = swing * quaternion::makeFromAxisAngle( limit._boneAxis, twistAngle );
         }

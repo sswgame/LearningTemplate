@@ -26,7 +26,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include <algorithm>
-#include <cmath>
 
 namespace sw
 {
@@ -64,13 +63,6 @@ namespace sw
                     return false;
                 rest = job.substr( 0, keywordSpace );
                 return true;
-            }
-
-            static float32 computeAngleDegrees( const float4& left, const float4& right )
-            {
-                const float32 dot     = std::fabs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
-                const float32 cosHalf = dot > 1.0f ? 1.0f : dot;
-                return 2.0f * MathUtil::acos( cosHalf ) * MathUtil::kRadianToDegree;
             }
 
             static void appendFloat3( StringBuilder<constant::buffer::kMax4096>& outText, const float3& value )
@@ -260,7 +252,7 @@ namespace sw
                 delta._serverBoxCenter      = server._boxCenter;
                 delta._serverBoxHalfExtent  = server._boxHalfExtent;
                 if ( local._bHasRotation && server._bHasRotation )
-                    delta._angleDegrees = ServerPoseOverlaySubsystemInternal::computeAngleDegrees( local._rotation, server._rotation );
+                    delta._angleDegrees = quaternion::getAngleBetween( quaternion{ local._rotation }, quaternion{ server._rotation } ) * MathUtil::kRadianToDegree;
                 delta._bHasBoxPair = local._bHasBox && server._bHasBox;
                 if ( delta._bHasBoxPair )
                     delta._boxCenterDistance = float3::getDistance( local._boxCenter._value, server._boxCenter._value );
