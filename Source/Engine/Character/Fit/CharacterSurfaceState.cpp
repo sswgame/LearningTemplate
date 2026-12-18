@@ -54,15 +54,11 @@ namespace sw
 
     void SurfaceChannelTable::addChannel( const SurfaceChannelDef& channel )
     {
-        for ( SurfaceChannelDef& existing : _listChannel )
-        {
-            if ( existing._name == channel._name )
-            {
-                existing = channel;
-                return;
-            }
-        }
-        _listChannel.push_back( channel );
+        SurfaceChannelDef* pExisting = VectorUtil::findBy<&SurfaceChannelDef::_name>( _listChannel, channel._name );
+        if ( pExisting != nullptr )
+            *pExisting = channel;
+        else
+            _listChannel.push_back( channel );
     }
 
     optional<uint32> SurfaceChannelTable::findChannelIndex( const hashed_string& name ) const
@@ -170,20 +166,22 @@ namespace sw
         }
     }
 
+    optional<size_t> CharacterSurfaceState::findChannelIndex( const hashed_string& channel ) const
+    {
+        return VectorUtil::findIndexBy<&SurfaceChannelDef::_name>( _listChannel, channel );
+    }
+
     bool CharacterSurfaceState::setRegionValue( uint32 region, const hashed_string& channel, float32 value )
     {
-        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
-        {
-            if ( _listChannel[channelIndex]._name != channel || region >= _regionCount )
-                continue;
-            float32&      slot    = _listRegionValue[region * _listChannel.size() + channelIndex];
-            const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[channelIndex]._maxValue );
-            if ( slot != clamped )
-                ++_revision;
-            slot = clamped;
-            return true;
-        }
-        return false;
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false || region >= _regionCount )
+            return false;
+        float32&      slot    = _listRegionValue[region * _listChannel.size() + *channelIndex];
+        const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[*channelIndex]._maxValue );
+        if ( slot != clamped )
+            ++_revision;
+        slot = clamped;
+        return true;
     }
 
     bool CharacterSurfaceState::addRegionValue( uint32 region, const hashed_string& channel, float32 amount )
@@ -193,12 +191,10 @@ namespace sw
 
     float32 CharacterSurfaceState::getRegionValue( uint32 region, const hashed_string& channel ) const
     {
-        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
-        {
-            if ( _listChannel[channelIndex]._name == channel && region < _regionCount )
-                return _listRegionValue[region * _listChannel.size() + channelIndex];
-        }
-        return 0.0f;
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false || region >= _regionCount )
+            return 0.0f;
+        return _listRegionValue[region * _listChannel.size() + *channelIndex];
     }
 
     void CharacterSurfaceState::getRegionParameters( uint32 region, vector<float32>& outListValue ) const
@@ -214,42 +210,38 @@ namespace sw
 
     bool CharacterSurfaceState::paintHit( uint32 part, uint16 region, const hashed_string& channel, const float2& uvCenter, float32 uvRadius, float32 value )
     {
-        if ( part >= _partCount )
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( part >= _partCount || channelIndex.has_value() == false )
             return false;
-        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
-        {
-            if ( _listChannel[channelIndex]._name != channel )
-                continue;
-            const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[channelIndex]._maxValue );
-            if ( _listMask[part * _listChannel.size() + channelIndex].paintCircle( uvCenter, uvRadius, clamped ) > 0 )
-                ++_revision;
-            if ( region != CharacterGeometryConstant::kNoGroup )
-                (void)addRegionValue( region, channel, clamped );
-            return true;
-        }
-        return false;
+        const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[*channelIndex]._maxValue );
+        if ( _listMask[part * _listChannel.size() + *channelIndex].paintCircle( uvCenter, uvRadius, clamped ) > 0 )
+            ++_revision;
+        if ( region != CharacterGeometryConstant::kNoGroup )
+            (void)addRegionValue( region, channel, clamped );
+        return true;
     }
 
     const SurfaceMask* CharacterSurfaceState::findMask( uint32 part, const hashed_string& channel ) const
     {
-        if ( part >= _partCount )
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        const bool             bNoMask      = channelIndex.has_value() == false || _listChannel[*channelIndex]._maskResolution == 0;
+        if ( part >= _partCount || bNoMask )
             return nullptr;
-        for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
-        {
-            if ( _listChannel[channelIndex]._name == channel && _listChannel[channelIndex]._maskResolution > 0 )
-                return &_listMask[part * _listChannel.size() + channelIndex];
-        }
-        return nullptr;
+        return &_listMask[part * _listChannel.size() + *channelIndex];
     }
 
     void CharacterSurfaceState::update( float32 deltaSeconds )
     {
-        if ( deltaSeconds <= 0.0f )
-            return;
+        if ( deltaSeconds > 0.0f )
+            lowerChannels( deltaSeconds, &SurfaceChannelDef::_decayPerSecond );
+    }
+
+    void CharacterSurfaceState::lowerChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond )
+    {
         const size_t channelCount = _listChannel.size();
         for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            const float32 amount = _listChannel[channelIndex]._decayPerSecond * deltaSeconds;
+            const float32 amount = _listChannel[channelIndex].*pRatePerSecond * seconds;
             if ( amount <= 0.0f )
                 continue;
             for ( uint32 region = 0; region < _regionCount; ++region )
@@ -290,30 +282,8 @@ namespace sw
     void CharacterSurfaceState::applyWater( float32 deltaSeconds, float32 submersion )
     {
         const float32 exposure = deltaSeconds * MathUtil::saturate( submersion );
-        if ( exposure <= 0.0f )
-            return;
-        const size_t channelCount = _listChannel.size();
-        for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
-        {
-            const float32 amount = _listChannel[channelIndex]._washPerSecond * exposure;
-            if ( amount <= 0.0f )
-                continue;
-            for ( uint32 region = 0; region < _regionCount; ++region )
-            {
-                float32& value = _listRegionValue[region * channelCount + channelIndex];
-                if ( value > 0.0f )
-                    ++_revision;
-                value = MathUtil::max( 0.0f, value - amount );
-            }
-            for ( uint32 part = 0; part < _partCount; ++part )
-            {
-                SurfaceMask& mask           = _listMask[part * channelCount + channelIndex];
-                const uint32 revisionBefore = mask.getRevision();
-                mask.decay( amount );
-                if ( mask.getRevision() != revisionBefore )
-                    ++_revision;
-            }
-        }
+        if ( exposure > 0.0f )
+            lowerChannels( exposure, &SurfaceChannelDef::_washPerSecond );
     }
 
     float32 CharacterSurfaceState::computeMaxValue( const hashed_string& channel ) const
@@ -337,9 +307,9 @@ namespace sw
         uint32 tornCount = 0;
         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
         {
-            const float2& uvA = geometry._listUV[geometry._listIndex[static_cast<size_t>( triangle ) * 3]];
-            const float2& uvB = geometry._listUV[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
-            const float2& uvC = geometry._listUV[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
+            const float2& uvA = geometry._listUV[geometry.getCornerVertex( triangle, 0 )];
+            const float2& uvB = geometry._listUV[geometry.getCornerVertex( triangle, 1 )];
+            const float2& uvC = geometry._listUV[geometry.getCornerVertex( triangle, 2 )];
             const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / 3.0f, ( uvA._y + uvB._y + uvC._y ) / 3.0f );
             const bool    bTorn = sample( uvA ) >= threshold && sample( uvB ) >= threshold && sample( uvC ) >= threshold && sample( centroid ) >= threshold;
             if ( bTorn == false )

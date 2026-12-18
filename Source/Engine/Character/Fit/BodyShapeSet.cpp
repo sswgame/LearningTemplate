@@ -32,6 +32,14 @@ namespace sw
                 return linear > 0.0f ? MathUtil::pow( linear, axis._response ) : 0.0f;
             }
 
+            /** @brief 본 로컬 변환 @p inoutLocal 에 보정 @p entry 를 겹칩니다. 스케일은 곱하고 오프셋은 더하고, 회전은 본 자기 축에서 돌린다(로컬 뒤에 적용). */
+            static void applyEntry( const BoneProportionEntry& entry, BoneTransform& inoutLocal )
+            {
+                inoutLocal._scale       = float3::multiply( inoutLocal._scale, entry._scale );
+                inoutLocal._translation = inoutLocal._translation + entry._offset;
+                inoutLocal._rotation    = inoutLocal._rotation * BoneProportion::makeRotation( entry );
+            }
+
             /** @brief @p listValue 가 준 축 값(같은 축이 여럿이면 마지막)을 범위로 자른 값입니다. 없으면 축 기본값입니다. */
             static float32 resolveAxisValue( const BodyShapeAxis& axis, vector_reference<const BodyShapeValue> listValue )
             {
@@ -126,13 +134,11 @@ namespace sw
             const optional<uint32> boneIndex = inoutBones.findBone( entry._bone );
             if ( boneIndex.has_value() == false )
                 continue;
-            float4x4&  local = inoutBones._listLocal[*boneIndex];
-            float3     scale;
-            quaternion rotation;
-            float3     translation;
-            (void)local.decomposeLossy( scale, rotation, translation );
-            scale = float3::multiply( scale, entry._scale );
-            local = float4x4::makeTrs( translation + entry._offset, rotation * makeRotation( entry ), scale );
+            float4x4&     local = inoutBones._listLocal[*boneIndex];
+            BoneTransform transform;
+            (void)local.decomposeLossy( transform._scale, transform._rotation, transform._translation );
+            BodyShapeInternal::applyEntry( entry, transform );
+            local = transform.toMatrix();
         }
         inoutBones.computeModelTransforms();
     }
@@ -159,9 +165,7 @@ namespace sw
             if ( boneIndex.has_value() == false || *boneIndex >= inoutPose.getBoneCount() )
                 continue;
             BoneTransform local = inoutPose.getBoneTransform( *boneIndex );
-            local._scale        = float3::multiply( local._scale, entry._scale );
-            local._translation  = local._translation + entry._offset;
-            local._rotation     = local._rotation * makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
+            BodyShapeInternal::applyEntry( entry, local );
             inoutPose.setBoneTransform( *boneIndex, local );
         }
     }

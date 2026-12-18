@@ -69,7 +69,7 @@ namespace sw
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                listRemap[source._listIndex[triangle * 3 + corner]] = 0;
+                listRemap[source.getCornerVertex( triangle, corner )] = 0;
             }
         }
         vector<uint32> listKeptVertex;
@@ -86,7 +86,7 @@ namespace sw
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                outGeometry._listIndex.push_back( listRemap[source._listIndex[triangle * 3 + corner]] );
+                outGeometry._listIndex.push_back( listRemap[source.getCornerVertex( triangle, corner )] );
             }
             if ( source._listTrianglePart.size() == source.getTriangleCount() )
                 outGeometry._listTrianglePart.push_back( source._listTrianglePart[triangle] );
@@ -243,8 +243,8 @@ namespace sw
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
+                const uint32 from = listWelded[geometry.getCornerVertex( triangle, corner )];
+                const uint32 to   = listWelded[geometry.getCornerVertex( triangle, ( corner + 1 ) % 3 )];
                 ++mapEdgeCount[GeometryCutInternal::makeEdgeKey( from, to )];
             }
         }
@@ -255,8 +255,8 @@ namespace sw
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
+                const uint32 from = listWelded[geometry.getCornerVertex( triangle, corner )];
+                const uint32 to   = listWelded[geometry.getCornerVertex( triangle, ( corner + 1 ) % 3 )];
                 if ( mapEdgeCount.find( GeometryCutInternal::makeEdgeKey( to, from ) ) != mapEdgeCount.end() )
                     continue;
                 if ( mapNext.find( from ) != mapNext.end() )
@@ -366,8 +366,8 @@ namespace sw
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
+                const uint32 from = listWelded[geometry.getCornerVertex( triangle, corner )];
+                const uint32 to   = listWelded[geometry.getCornerVertex( triangle, ( corner + 1 ) % 3 )];
                 if ( from == to )
                     return false;
                 ++mapEdgeCount[GeometryCutInternal::makeEdgeKey( from, to )];

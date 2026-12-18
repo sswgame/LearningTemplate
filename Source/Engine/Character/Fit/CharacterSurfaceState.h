@@ -182,6 +182,12 @@ namespace sw
         uint32 getPartCount() const { return _partCount; }
 
     private:
+        /** @brief 채널 @p channel 의 번호입니다. 없으면 빈 값입니다. */
+        optional<size_t> findChannelIndex( const hashed_string& channel ) const;
+        /** @brief 채널마다 빠르기 칸 @p pRatePerSecond × @p seconds 만큼 영역 값과 마스크를 내립니다(감쇠 · 씻김). */
+        void lowerChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond );
+
+    private:
         vector<SurfaceChannelDef> _listChannel;
         vector<float32>           _listRegionValue; /**< 영역 × 채널(행 = 영역) */
         vector<SurfaceMask>       _listMask;        /**< 부품 × 채널 마스크다(행은 부품). 마스크가 없는 채널은 해상도가 0 이다. */

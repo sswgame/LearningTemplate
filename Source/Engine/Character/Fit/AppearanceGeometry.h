@@ -75,6 +75,8 @@ namespace sw
         uint32 getVertexCount() const { return static_cast<uint32>( _listPosition.size() ); }
         /** @brief 삼각형 수입니다. */
         uint32 getTriangleCount() const { return static_cast<uint32>( _listIndex.size() / 3 ); }
+        /** @brief 삼각형 @p triangle 의 @p corner 번째(0..2) 꼭짓점 정점 번호입니다. */
+        uint32 getCornerVertex( uint32 triangle, uint32 corner ) const { return _listIndex[static_cast<size_t>( triangle ) * 3 + corner]; }
         /** @brief 스킨 가중치가 있으면 true 입니다. */
         bool isSkinned() const { return _listSkin.empty() == false && _listSkin.size() == _listPosition.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */

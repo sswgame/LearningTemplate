@@ -86,19 +86,19 @@ namespace sw
         const float3 padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
-            const Surface& surface       = _listSurface[surfaceIndex];
-            const uint32   triangleCount = static_cast<uint32>( surface._listIndex.size() / 3 );
+            const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );
             for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
             {
-                const float3& a = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3]];
-                const float3& b = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
-                const float3& c = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
-                AABB          bounds;
-                bounds._min                 = float3::min( float3::min( a, b ), c ) - padding;
-                bounds._max                 = float3::max( float3::max( a, b ), c ) + padding;
                 const uint32 globalTriangle = static_cast<uint32>( _listTriangleSurface.size() );
                 _listTriangleSurface.push_back( surfaceIndex );
                 _listTriangleLocal.push_back( triangle );
+                float3 a;
+                float3 b;
+                float3 c;
+                getTriangle( globalTriangle, a, b, c );
+                AABB bounds;
+                bounds._min = float3::min( float3::min( a, b ), c ) - padding;
+                bounds._max = float3::max( float3::max( a, b ), c ) + padding;
                 _tree.insert( SlotHandle::make( globalTriangle, 1 ), bounds );
             }
         }
