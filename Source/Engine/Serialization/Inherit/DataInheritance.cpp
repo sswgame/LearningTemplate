@@ -408,10 +408,8 @@ namespace sw
 
             /**
              * @brief @p text 를 합쳐 @p outText 에 씁니다. @p inoutChain 은 지나온 부모 id 입니다.
-             * @details 출처는 사슬의 위부터 얹는다 — 재귀에서 돌아오는 순서가 곧 그 순서다.
              */
-            [[nodiscard]] static bool flattenChain( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, vector<string>& inoutChain, string& outText,
-                                                    DataInheritanceProvenance* pOutProvenance )
+            [[nodiscard]] static bool flattenChain( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, vector<string>& inoutChain, string& outText )
             {
                 XMLDocument childDoc;
                 if ( childDoc.parse( text, sourceName ) == false )
@@ -429,8 +427,6 @@ namespace sw
                 if ( baseID.empty() )
                 {
                     outText = string{ text };
-                    if ( pOutProvenance != nullptr )
-                        pOutProvenance->applyLayer( childRoot, schema, sourceName );
                     return true;
                 }
                 if ( VectorUtil::contains( inoutChain, baseID ) )
@@ -458,7 +454,7 @@ namespace sw
                     return false;
                 }
                 string flatBaseText;
-                if ( flattenChain( baseText, baseID, schema, source, inoutChain, flatBaseText, pOutProvenance ) == false )
+                if ( flattenChain( baseText, baseID, schema, source, inoutChain, flatBaseText ) == false )
                     return false;
                 XMLDocument baseDoc;
                 if ( baseDoc.parse( flatBaseText, baseID ) == false )
@@ -475,8 +471,6 @@ namespace sw
                 if ( mergeElement( baseRoot, childRoot, schema, mergedRoot, sourceName ) == false )
                     return false;
                 outText = mergedDoc.saveToString();
-                if ( pOutProvenance != nullptr )
-                    pOutProvenance->applyLayer( childRoot, schema, sourceName );
                 return true;
             }
 
@@ -790,92 +784,6 @@ namespace sw
         return schema;
     }
 
-    const string* DataInheritanceProvenance::findOrigin( string_view fieldPath ) const
-    {
-        for ( const FieldOrigin& origin : _listOrigin )
-        {
-            if ( origin._fieldPath == fieldPath )
-                return &origin._assetID;
-        }
-        return nullptr;
-    }
-
-    void DataInheritanceProvenance::setOrigin( const string& fieldPath, string_view assetID )
-    {
-        for ( FieldOrigin& origin : _listOrigin )
-        {
-            if ( origin._fieldPath == fieldPath )
-            {
-                origin._assetID = string{ assetID };
-                return;
-            }
-        }
-        _listOrigin.push_back( FieldOrigin{ fieldPath, string{ assetID } } );
-    }
-
-    void DataInheritanceProvenance::eraseUnder( const string& fieldPath )
-    {
-        StringBuilder<constant::buffer::kMax256> nestedPrefixBuilder;
-        nestedPrefixBuilder.appendFormat( "%#.", fieldPath );
-        const string_view nestedPrefix = nestedPrefixBuilder.view();
-        (void)VectorUtil::removeIf( _listOrigin, [&]( const FieldOrigin& origin )
-        { return origin._fieldPath == fieldPath || StringUtil::startsWith( origin._fieldPath, nestedPrefix ); } );
-    }
-
-    void DataInheritanceProvenance::applyElement( const XMLNode& element, const DataInheritanceSchema& schema, const string& prefix, string_view assetID )
-    {
-        for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> attributePath;
-                attributePath.appendFormat( "%#%#", prefix, attribute.getName() );
-                setOrigin( string( attributePath.view() ), assetID );
-            }
-        }
-        for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
-                continue; // 조건 원소는 칸이 아니다 — 어느 층이 그 칸을 적었는지는 펼친 뒤 조건 단계 앞의 값이다
-            const DataInheritanceSchema*             pField = schema.findField( child.getName() );
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            pathBuilder.appendFormat( "%#%#", prefix, child.getName() );
-            const string path( pathBuilder.view() );
-            if ( pField == nullptr )
-            {
-                setOrigin( path, assetID );
-                continue;
-            }
-            if ( pField->_keyAttribute.empty() )
-            {
-                pathBuilder.append( '.' );
-                applyElement( child, *pField, string( pathBuilder.view() ), assetID );
-                continue;
-            }
-            for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling() )
-            {
-                if ( item.isElement() == false || DataInheritance::isWhenElement( item ) )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> itemPathBuilder;
-                itemPathBuilder.appendFormat( "%#[%#]", path, pField->findElementKey( item ).value_or( string{} ) ); // 열쇠 없는 원소는 펼치기가 이미 거절했다
-                const string_view op = item.getAttributeText( DataInheritance::kOpAttribute );
-                if ( op == DataInheritance::kOpRemove || op == DataInheritance::kOpReplace )
-                    eraseUnder( string( itemPathBuilder.view() ) );
-                if ( op != DataInheritance::kOpRemove )
-                {
-                    itemPathBuilder.append( '.' );
-                    applyElement( item, *pField, string( itemPathBuilder.view() ), assetID );
-                }
-            }
-        }
-    }
-
-    void DataInheritanceProvenance::applyLayer( const XMLNode& layerRoot, const DataInheritanceSchema& schema, string_view assetID )
-    {
-        if ( layerRoot.isValid() )
-            applyElement( layerRoot, schema, string{}, assetID );
-    }
-
     bool DataInheritance::isWhenElement( const XMLNode& node )
     {
         return node.isElement() && node.isNamed( kWhenElement );
@@ -937,10 +845,10 @@ namespace sw
         return baseText;
     }
 
-    bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText, DataInheritanceProvenance* pOutProvenance )
+    bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
         vector<string> listChain;
-        return DataInheritanceInternal::flattenChain( text, sourceName, schema, source, listChain, outText, pOutProvenance );
+        return DataInheritanceInternal::flattenChain( text, sourceName, schema, source, listChain, outText );
     }
 
     bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer )
@@ -1010,32 +918,6 @@ namespace sw
         if ( bWritten == false )
             return false;
         outText = deltaDoc.saveToString();
-        return true;
-    }
-
-    bool DataInheritance::collectChildren( const AbsolutePath& contentRoot, string_view baseID, const vector<string>& listExtension, vector<string>& outListChildID )
-    {
-        outListChildID.clear();
-        const string normalizedBase = PathText::normalizePath( baseID ).str();
-        for ( const string& extension : listExtension )
-        {
-            vector<AbsolutePath> listFile;
-            if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
-                return false;
-            for ( const AbsolutePath& filePath : listFile )
-            {
-                string text;
-                if ( AssetIO::readTextFile( filePath, text ) == false )
-                    return false;
-                const string basePath = findBasePath( text );
-                if ( basePath.empty() || PathText::normalizePath( basePath ).str() != normalizedBase )
-                    continue;
-                string childID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) );
-                if ( childID.empty() == false )
-                    outListChildID.push_back( std::move( childID ) );
-            }
-        }
-        VectorUtil::sort( outListChildID );
         return true;
     }
 

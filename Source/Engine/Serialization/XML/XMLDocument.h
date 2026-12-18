@@ -118,9 +118,6 @@ namespace sw
         /** @brief 이름이 일치하는 자식의 텍스트를 반환합니다. */
         const utf8* findChildText( const utf8* pName ) const;
 
-        /** @brief 비어 있지 않은 자식 텍스트를 destination 에 복사합니다. 복사했으면 true 입니다. */
-        bool tryCopyChildText( const utf8* pName, string& destination ) const;
-
         // ------------------------------------------------------------------------------
         // 1-0) 모르는 이름 검사 — 원소가 받는 속성 · 자식 원소 표에 없는 이름을 찾고 알립니다.
         //      데이터 로더마다 적던 "표에 없는 속성이면 알림" 을 한 곳에 둬서, 모르는 이름이 조용히 기본값이 되지 않게 합니다.
@@ -266,8 +263,6 @@ namespace sw
 
         /** @brief 노드 이름을 설정합니다. */
         void setName( const utf8* pName ) const;
-        /** @brief 속성 @p pOldName 의 이름을 @p pNewName 으로 바꿉니다(값 · 자리는 그대로). 없으면 false 입니다. 판 올림 단계가 칸 이름을 바꿀 때 쓴다. */
-        bool renameAttribute( const utf8* pOldName, const utf8* pNewName ) const;
         /** @brief 노드 값을 설정합니다. */
         void setValue( const utf8* pValue ) const;
         /** @brief 노드 값을 설정합니다. */

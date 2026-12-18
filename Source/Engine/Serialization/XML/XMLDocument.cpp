@@ -794,15 +794,6 @@ namespace sw
         return childNode.getText();
     }
 
-    bool XMLNode::tryCopyChildText( const utf8* pName, string& destination ) const
-    {
-        const utf8* pValue = findChildText( pName );
-        if ( StringUtil::isNullOrEmpty( pValue ) )
-            return false;
-        destination = pValue;
-        return true;
-    }
-
     XMLAttribute XMLNode::getFirstAttribute() const
     {
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
@@ -886,18 +877,6 @@ namespace sw
         if ( pNode.empty() || pName == nullptr )
             return;
         pNode.set_name( pName );
-    }
-
-    bool XMLNode::renameAttribute( const utf8* pOldName, const utf8* pNewName ) const
-    {
-        pugi::xml_node pNode    = XMLDocumentInternal::asNode( _pNode );
-        const bool     bNoNames = pOldName == nullptr || pNewName == nullptr;
-        if ( pNode.empty() || bNoNames )
-            return false;
-        pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pOldName );
-        if ( pAttr.empty() )
-            return false;
-        return pAttr.set_name( pNewName );
     }
 
     void XMLNode::setValue( const utf8* pValue ) const

@@ -139,13 +139,6 @@ namespace sw
         [[nodiscard]] bool validateSignatureText( string_view sourceName ) const;
 
         /**
-         * @brief 설치된 빌드 @p installedBuild 에서 @p targetBuild 까지 얹을 패치의 순서(@p listManifest 의 인덱스)를 정합니다.
-         * @details 빌드마다 그 빌드에서 시작하는 패치가 정확히 하나여야 한다. 없으면(사슬이 끊김) · 둘 이상이면(갈림) · 같은 빌드로 돌아오면(고리) 오류를 남기고 false 다.
-         *          설치된 빌드가 이미 목표면 빈 순서로 true 다.
-         */
-        [[nodiscard]] static bool orderChain( string_view installedBuild, string_view targetBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder );
-
-        /**
          * @brief 서명이 거는 글입니다 — 빌드 · 팩 이름 · 팩 해시 · 지운 경로의 수와 목록(줄 단위, 목록 순서 그대로). 서명하는 쪽과 확인하는 쪽이 같은 함수를 쓴다.
          * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 `signManifest` · `verifyManifest` 가 먼저 거절한다.
          */
