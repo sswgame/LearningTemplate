@@ -76,16 +76,6 @@ namespace sw::editor
             static constexpr float32 kFrameCenterHeight = 1.0f;
             /// @brief 화면에 담을 반지름(미터)입니다.
             static constexpr float32 kFrameRadius = 2.0f;
-
-            [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
-                float32                          seconds{ 0.0f };
-                if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
-                    return false;
-                outValue = static_cast<float64>( seconds );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -93,8 +83,8 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
-    SW_AUTOMATION_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
-                         &AnimationClipPreviewPanelInternal::readClipDuration, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
+                               AnimationClipPreviewPanel, &AnimationClipPreviewPanel::findPreviewClipDuration, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
                                AnimationClipPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 

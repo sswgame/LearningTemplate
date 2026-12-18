@@ -7,14 +7,18 @@
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -40,6 +44,12 @@ namespace sw::editor
         return isWatchEditorActive( pWatch ) ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
     }
 
+    const EditorPanel* findWatchedPanel( const utf8* pWatch )
+    {
+        const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( pWatch );
+        return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
+    }
+
     const GameObject* findWatchedObject()
     {
         const GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -60,6 +70,24 @@ namespace sw::editor
     {
         const GameObject* pObject = findWatchedObject();
         return pObject != nullptr ? pObject->getObjectID() : 0;
+    }
+
+    bool tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty )
+    {
+        const string watchedProperty = gv_editorWatchProperty.get();
+        string_view  typeName;
+        string_view  propertyName;
+        if ( pObject == nullptr || StringUtil::trySplitOnce( watchedProperty, '.', typeName, propertyName ) == false )
+            return false;
+        Component* pComponent = pObject->findComponentByTypeName( hashed_string( typeName ) );
+        if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
+            return false;
+        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( propertyName ) );
+        if ( pProperty == nullptr )
+            return false;
+        outComponent = pComponent;
+        outProperty  = pProperty;
+        return true;
     }
 
     bool readSelectedObjectLocalRotation( float3& outRotation )

@@ -113,4 +113,12 @@ namespace sw::editor
     {
         return getSubsystem<EditorStateSubsystem>().template get<TState>();
     }
+
+    /** @brief `getEditorState` 와 같되 저장소가 없는 실행(편집기를 켜지 않은 실행 · 감시 값 · 개발 명령)에서는 nullptr 입니다. */
+    template <typename TState>
+    TState* findEditorState()
+    {
+        EditorStateSubsystem* pStore = findSubsystem<EditorStateSubsystem>();
+        return pStore != nullptr ? &pStore->template get<TState>() : nullptr;
+    }
 } // namespace sw::editor

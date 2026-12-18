@@ -27,36 +27,18 @@ namespace sw::editor
             /** @brief `netplay.wait` 의 기본 시한(초)입니다. */
             static constexpr int32 kDefaultWaitSeconds = 60;
 
-            /** @brief 감시 값 `Editor.NetPlayProcessCount` — 돌고 있는 멀티 프로세스 재생의 프로세스 수입니다. */
-            [[nodiscard]] static bool readProcessCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr ? static_cast<float64>( pSession->getProcessCount() ) : 0.0;
-                return true;
-            }
-
             /**
              * @brief 감시 값 `Editor.NetPlayObjectHashReports` — 세션의 프로세스들에게서 받은 `state.objectline` 답의 합입니다.
-             * @details 답은 다른 프로세스에서 비동기로 온다 — 시나리오는 보내기 전 값을 `Store` 하고 바뀔 때까지 기다린다(예전에는 답이 올 틈을 프레임 수로 두었다).
+             * @details 답은 다른 프로세스에서 비동기로 온다 — 시나리오는 보내기 전 값을 `Store` 하고 바뀔 때까지 기다린다.
              */
-            [[nodiscard]] static bool readObjectHashReports( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static uint32 countObjectHashReports( const EditorNetPlaySessionSubsystem& session )
             {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                uint32                               reports  = 0;
-                for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
+                uint32 reports = 0;
+                for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
                 {
-                    reports += pSession->getProcessStatus( processIndex )._objectHashReportCount;
+                    reports += session.getProcessStatus( processIndex )._objectHashReportCount;
                 }
-                outValue = static_cast<float64>( reports );
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.NetPlayConnectedClients` — 지금 서버에 붙어 있다고 알린 클라이언트 수입니다(서버를 잃은 클라이언트는 빠진다). */
-            [[nodiscard]] static bool readConnectedClients( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr ? static_cast<float64>( pSession->getConnectedClientCount() ) : 0.0;
-                return true;
+                return reports;
             }
 
             /** @brief `netplay.start [dedicated|listen] [<플레이어 수>] [scene=<에셋 경로>]` — 구성을 고치고 세션을 시작합니다. 씬을 주면 모든 프로세스가 그 씬으로 시작합니다(구성에 남지 않는다). */
@@ -73,14 +55,6 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
-            }
-
-            /** @brief 감시 값 `Editor.NetPlayStopping` — `netplay.stop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직이면 1 입니다(시나리오가 `<WaitUntil>` 로 끝을 기다린다). */
-            [[nodiscard]] static bool readStopping( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr && pSession->isStopping() ? 1.0 : 0.0;
-                return true;
             }
 
             /** @brief `Editor.NetPlayStopping` 의 활동 수 — 끝나 거둔 세션 프로세스 수입니다(하나씩 끝날 때마다 오른다). */
@@ -102,8 +76,8 @@ namespace sw::editor
             static DevCommandResult runStop( const vector<string>& listArgument )
             {
                 (void)listArgument;
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandReply::ok( "no multiplayer session is running" );
                 pSession->requestStop();
                 return DevCommandReply::ok( "multiplayer session stopping (done when Editor.NetPlayStopping is 0)" );
@@ -118,8 +92,8 @@ namespace sw::editor
                 const bool bInvalidClientArguments = bValidClientCount == false || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds ) == false );
                 if ( bInvalidClientArguments )
                     return DevCommandFailure::invalidArguments();
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 { return pSession->getConnectedClientCount() >= clientCount; } );
@@ -146,15 +120,18 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetPlayProcessCount, "Editor.NetPlayProcessCount", "Processes of the running multiplayer session (server and clients, 0 when stopped)",
-                         &MultiplayerSessionViewModelInternal::readProcessCount, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::getProcessCount>, Simulation );
+    // `netplay.stop` 뒤 거두기 · 트레이스 합치기가 아직이면 1 이다(시나리오가 `<WaitUntil>` 로 끝을 기다린다).
     SW_AUTOMATION_WALL_WATCH( editorNetPlayStopping, "Editor.NetPlayStopping", "1 while a stopped multiplayer session is still reaping its processes and merging traces",
-                              &MultiplayerSessionViewModelInternal::readStopping, &MultiplayerSessionViewModelInternal::readStoppingActivity, Simulation );
+                              &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::isStopping>, &MultiplayerSessionViewModelInternal::readStoppingActivity,
+                              Simulation );
     // 활동 수 없음: 답 하나(`state.objectline`)가 오는 사건을 기다린다 — 묻고 답이 올 때까지 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorNetPlayObjectHashReports, "Editor.NetPlayObjectHashReports",
                               "state.objectline replies received from the session's processes so far (remember it, send the command, wait until it differs)",
-                              &MultiplayerSessionViewModelInternal::readObjectHashReports, nullptr, Simulation );
+                              &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSessionViewModelInternal::countObjectHashReports>, nullptr, Simulation );
+    // 서버를 잃은 클라이언트는 빠진다.
     SW_AUTOMATION_WATCH( editorNetPlayConnectedClients, "Editor.NetPlayConnectedClients", "Clients of the multiplayer session that logged a connection to the server and have not lost it since",
-                         &MultiplayerSessionViewModelInternal::readConnectedClients, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::getConnectedClientCount>, Simulation );
     SW_DEV_COMMAND( NetPlayStart, "netplay.start", "netplay.start [dedicated|listen] [<players>] [scene=<asset path>]", "Start the editor's multi-process play session",
                     &MultiplayerSessionViewModelInternal::runStart );
     SW_DEV_COMMAND( NetPlayStop, "netplay.stop", "netplay.stop", "Stop every process of the multi-process play session and merge their traces",
@@ -171,6 +148,12 @@ namespace sw::editor
     {
         const bool bEditorActive = editor::isEditorShellActive();
         return bEditorActive ? &editor::getSubsystem<EditorNetPlaySessionSubsystem>() : nullptr;
+    }
+
+    EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findRunningSession()
+    {
+        EditorNetPlaySessionSubsystem* pSession = findSession();
+        return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
     }
 
     EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()

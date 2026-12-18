@@ -55,14 +55,15 @@ namespace sw::editor
         string getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
         /** @brief 아틀라스 이미지를 해제합니다. */
         void shutdown() override;
-        /** @brief 문서를 읽었습니다(감시 값이 읽지 않은 창을 거른다). */
-        bool isClipDocumentLoaded() const { return isDocumentLoaded(); }
+        // 감시 값 읽기: 문서를 읽지 않았거나 고른 프레임이 없으면 false 입니다.
         /** @brief 문서의 프레임 수입니다(감시 값 `Editor.SpriteClipFrameCount`). */
-        uint32 getFrameCount() const { return static_cast<uint32>( _model.getFrames().size() ); }
+        [[nodiscard]] bool tryGetFrameCount( uint32& outCount ) const;
         /** @brief 문서의 이름 붙은 애니메이션 구간 수입니다(감시 값 `Editor.SpriteClipAnimationCount`). */
-        uint32 getAnimationCount() const { return static_cast<uint32>( _model.getAnimations().size() ); }
-        /** @brief 창의 모델입니다(감시 값이 고른 프레임의 크기를 읽는다). */
-        const SpriteClipViewModel& getModel() const { return _model; }
+        [[nodiscard]] bool tryGetAnimationCount( uint32& outCount ) const;
+        /** @brief 고른 프레임의 폭(아틀라스 픽셀)입니다. 아틀라스 크기를 모르면 uv 폭입니다(감시 값 `Editor.SpriteClipSelectedFrameWidthPx`). */
+        [[nodiscard]] bool tryGetSelectedFrameWidthPixels( float32& outWidth ) const;
+        /** @brief 고른 프레임의 네 가장자리가 모두 아틀라스 픽셀 경계 위인지입니다(불규칙 프레임 끌기가 픽셀에 맞췄는지, 감시 값 `Editor.SpriteClipSelectedFrameOnPixels`). */
+        [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& outOnPixels ) const;
 
     private:
         /** @brief 아틀라스 경로 입력, 불러오기 · 저장 단추입니다. */
@@ -106,79 +107,51 @@ namespace sw::editor
         uint8                     _bEdgeMoved  : 1; ///< 이번 끌기에서 가장자리가 옮겨졌다(뗄 때 되돌리기 하나)
     };
 
-    namespace
-    {
-        struct SpriteClipPanelInternal
-        {
-            /** @brief 문서를 읽은 열린 스프라이트 클립 창입니다. 닫혔거나 문서가 없으면 nullptr 입니다. */
-            [[nodiscard]] static const SpriteClipPanel* findLoadedPanel()
-            {
-                const SpriteClipPanel* pPanel = EditorPanelWatch::findPanel<SpriteClipPanel>();
-                return pPanel != nullptr && pPanel->isClipDocumentLoaded() ? pPanel : nullptr;
-            }
-
-            [[nodiscard]] static bool readFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const SpriteClipPanel* pPanel = findLoadedPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getFrameCount() );
-                return true;
-            }
-
-            /** @brief 고른 프레임의 그림 영역입니다(뒤집힘을 푼 uv). 창 · 프레임이 없으면 false 입니다. */
-            [[nodiscard]] static bool findSelectedBounds( const SpriteClipPanel*& outPanel, float4& outBounds )
-            {
-                outPanel = findLoadedPanel();
-                return outPanel != nullptr && outPanel->getModel().findSelectedFrameBounds( outBounds );
-            }
-
-            /** @brief 고른 프레임의 폭(아틀라스 픽셀)입니다. 아틀라스 크기를 모르면 uv 폭입니다. */
-            [[nodiscard]] static bool readSelectedFrameWidthPixels( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const SpriteClipPanel* pPanel = nullptr;
-                float4                 bounds{};
-                if ( findSelectedBounds( pPanel, bounds ) == false )
-                    return false;
-                const float32 atlasWidth = pPanel->getModel().getAtlasPixelSize()._x;
-                outValue                 = static_cast<float64>( ( bounds._z - bounds._x ) * ( atlasWidth > 0.0f ? atlasWidth : 1.0f ) );
-                return true;
-            }
-
-            /** @brief 고른 프레임의 네 가장자리가 모두 아틀라스 픽셀 경계 위면 1 입니다(불규칙 프레임 끌기가 픽셀에 맞췄는지). */
-            [[nodiscard]] static bool readSelectedFrameOnPixels( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const SpriteClipPanel* pPanel = nullptr;
-                float4                 bounds{};
-                if ( findSelectedBounds( pPanel, bounds ) == false )
-                    return false;
-                const SpriteClipViewModel& model   = pPanel->getModel();
-                const bool                 bOnGrid = model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
-                                     model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
-                outValue = bOnGrid ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readAnimationCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const SpriteClipPanel* pPanel = findLoadedPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getAnimationCount() );
-                return true;
-            }
-        };
-    } // namespace
-
     SW_EDITOR_PANEL( SpriteClipPanel, SpriteClipPanel::kPanelID, EditorPanelCategory::Tool, 1600 );
-    SW_AUTOMATION_WATCH( editorSpriteClipFrameCount, "Editor.SpriteClipFrameCount", "Frames of the document the Sprite Clip window holds (fails while it is closed or has no document)",
-                         &SpriteClipPanelInternal::readFrameCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSpriteClipSelectedFrameWidth, "Editor.SpriteClipSelectedFrameWidthPx", "Width in atlas pixels of the frame selected in the Sprite Clip window",
-                         &SpriteClipPanelInternal::readSelectedFrameWidthPixels, Simulation );
-    SW_AUTOMATION_WATCH( editorSpriteClipSelectedFrameOnPixels, "Editor.SpriteClipSelectedFrameOnPixels", "1 when every edge of the selected sprite frame sits on an atlas pixel boundary",
-                         &SpriteClipPanelInternal::readSelectedFrameOnPixels, Render );
-    SW_AUTOMATION_WATCH( editorSpriteClipAnimationCount, "Editor.SpriteClipAnimationCount", "Named animations of the document the Sprite Clip window holds",
-                         &SpriteClipPanelInternal::readAnimationCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSpriteClipFrameCount, "Editor.SpriteClipFrameCount", "Frames of the document the Sprite Clip window holds (fails while it is closed or has no document)",
+                               SpriteClipPanel, &SpriteClipPanel::tryGetFrameCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSpriteClipSelectedFrameWidth, "Editor.SpriteClipSelectedFrameWidthPx", "Width in atlas pixels of the frame selected in the Sprite Clip window",
+                               SpriteClipPanel, &SpriteClipPanel::tryGetSelectedFrameWidthPixels, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSpriteClipSelectedFrameOnPixels, "Editor.SpriteClipSelectedFrameOnPixels", "1 when every edge of the selected sprite frame sits on an atlas pixel boundary",
+                               SpriteClipPanel, &SpriteClipPanel::tryGetSelectedFrameOnPixels, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorSpriteClipAnimationCount, "Editor.SpriteClipAnimationCount", "Named animations of the document the Sprite Clip window holds", SpriteClipPanel,
+                               &SpriteClipPanel::tryGetAnimationCount, Simulation );
+
+    bool SpriteClipPanel::tryGetFrameCount( uint32& outCount ) const
+    {
+        if ( isDocumentLoaded() == false )
+            return false;
+        outCount = static_cast<uint32>( _model.getFrames().size() );
+        return true;
+    }
+
+    bool SpriteClipPanel::tryGetAnimationCount( uint32& outCount ) const
+    {
+        if ( isDocumentLoaded() == false )
+            return false;
+        outCount = static_cast<uint32>( _model.getAnimations().size() );
+        return true;
+    }
+
+    bool SpriteClipPanel::tryGetSelectedFrameWidthPixels( float32& outWidth ) const
+    {
+        float4 bounds{};
+        if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
+            return false;
+        const float32 atlasWidth = _model.getAtlasPixelSize()._x;
+        outWidth                 = ( bounds._z - bounds._x ) * ( atlasWidth > 0.0f ? atlasWidth : 1.0f );
+        return true;
+    }
+
+    bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& outOnPixels ) const
+    {
+        float4 bounds{};
+        if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
+            return false;
+        outOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
+                      _model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && _model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
+        return true;
+    }
 
     SpriteClipPanel::SpriteClipPanel()
         : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }

@@ -99,8 +99,7 @@ namespace sw::editor
             /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
             static Session* findSession()
             {
-                EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();
-                return pStore != nullptr ? &pStore->get<Session>() : nullptr;
+                return findEditorState<Session>();
             }
 
             static PendingCapture* findPending( const IAutomationStepContext& runner, const AutomationStep& step )

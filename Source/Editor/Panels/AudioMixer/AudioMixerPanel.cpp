@@ -46,15 +46,6 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Audio Mixer"; }
         void        drawContent() override;
 
-        /** @brief 지난 프레임에 게시된 버스 수입니다(감시 값 `Editor.AudioMixerBusCount`). */
-        static uint32 getBusCount();
-        /** @brief 음소거인 버스 수입니다(감시 값 `Editor.AudioMixerMutedCount`). */
-        static uint32 getMutedCount();
-        /** @brief 솔로인 버스 수입니다(감시 값 `Editor.AudioMixerSoloCount`). */
-        static uint32 getSoloCount();
-        /** @brief 이름이 `gv_editorWatchBus` 인 버스의 사용자 볼륨입니다. 없으면 -1 입니다(감시 값 `Editor.AudioMixerBusVolume`). */
-        static float32 getWatchedBusVolume();
-
     private:
         void drawPreviewBar();
         void drawBusStrip( uint32 busIndex );
@@ -85,27 +76,11 @@ namespace sw::editor
                 return SW_THEME_COLOR( "Signal", "Success" );
             }
 
-            [[nodiscard]] static bool readBusCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 지난 프레임에 게시된 감시 값 묶음(`AudioMixerViewModel::getWatchValues`)의 칸 @p TField 입니다. 창이 닫혀도 값이 있다. */
+            template <auto TField>
+            [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( AudioMixerPanel::getBusCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readMutedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getMutedCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSoloCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getSoloCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readBusVolume( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getWatchedBusVolume() );
+                outValue = static_cast<float64>( AudioMixerViewModel::getWatchValues().*TField );
                 return true;
             }
         };
@@ -119,26 +94,6 @@ namespace sw::editor
         , _model{}
         , _clipPath{}
     {
-    }
-
-    uint32 AudioMixerPanel::getBusCount()
-    {
-        return AudioMixerViewModel::getWatchValues()._busCount;
-    }
-
-    uint32 AudioMixerPanel::getMutedCount()
-    {
-        return AudioMixerViewModel::getWatchValues()._mutedCount;
-    }
-
-    uint32 AudioMixerPanel::getSoloCount()
-    {
-        return AudioMixerViewModel::getWatchValues()._soloCount;
-    }
-
-    float32 AudioMixerPanel::getWatchedBusVolume()
-    {
-        return AudioMixerViewModel::getWatchValues()._watchedBusVolume;
     }
 
     void AudioMixerPanel::drawPreviewBar()
@@ -271,9 +226,12 @@ namespace sw::editor
     SW_EDITOR_PANEL( AudioMixerPanel, AudioMixerPanel::kPanelID, EditorPanelCategory::Tool, 2100 );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel );
 
-    SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists", &AudioMixerPanelInternal::readBusCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioMixerMutedCount, "Editor.AudioMixerMutedCount", "Mixer buses that are muted", &AudioMixerPanelInternal::readMutedCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo", &AudioMixerPanelInternal::readSoloCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists",
+                         &AudioMixerPanelInternal::tryGetWatchValue<&AudioMixerWatchValues::_busCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerMutedCount, "Editor.AudioMixerMutedCount", "Mixer buses that are muted",
+                         &AudioMixerPanelInternal::tryGetWatchValue<&AudioMixerWatchValues::_mutedCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo",
+                         &AudioMixerPanelInternal::tryGetWatchValue<&AudioMixerWatchValues::_soloCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerBusVolume, "Editor.AudioMixerBusVolume", "User volume of the bus named by gv_editorWatchBus (-1 when there is none)",
-                         &AudioMixerPanelInternal::readBusVolume, Simulation );
+                         &AudioMixerPanelInternal::tryGetWatchValue<&AudioMixerWatchValues::_watchedBusVolume>, Simulation );
 } // namespace sw::editor

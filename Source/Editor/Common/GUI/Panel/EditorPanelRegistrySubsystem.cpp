@@ -49,8 +49,6 @@ namespace sw::editor
              *          쓰기 잡이 끝난 프레임만 예외다. 쓴 사본을 낸 패널에 확정해야 다음 꺼내기가 같은 글을 다시 내지 않는다(`confirmAutosaveCopy`).
              */
             static void update( const vector<EditorPanelEntry>& listPanel );
-            /** @brief 이번 세션에 워커가 쓴 문서 사본 수입니다(감시 값 `Editor.AutosaveDocumentCopyCount`). */
-            static uint32 getWrittenCopyCount();
         };
     } // namespace
 } // namespace sw::editor
@@ -531,9 +529,10 @@ namespace sw::editor
 
             [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                const State* pState = findEditorState<State>();
+                if ( pState == nullptr )
                     return false;
-                outValue = static_cast<float64>( EditorDocumentAutosaveScheduler::getWrittenCopyCount() );
+                outValue = static_cast<float64>( pState->_writtenCount );
                 return true;
             }
 
@@ -611,10 +610,5 @@ namespace sw::editor
         if ( batch._listEntry.empty() )
             return;
         state._writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
-    }
-
-    uint32 EditorDocumentAutosaveScheduler::getWrittenCopyCount()
-    {
-        return EditorDocumentAutosaveSchedulerInternal::getState()._writtenCount;
     }
 } // namespace sw::editor

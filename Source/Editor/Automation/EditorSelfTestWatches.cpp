@@ -36,23 +36,11 @@ namespace sw::editor
              */
             [[nodiscard]] static bool tryGetSelectedEnumValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const bool    bEditorActive      = editor::isEditorShellActive();
-                TypeRegistry& registry           = editor::getSubsystem<TypeRegistry>();
-                const string  watchedProperty    = gv_editorWatchProperty.get();
-                const size_t  dot                = watchedProperty.find( '.' );
-                const bool    bInvalidWatchSetup = bEditorActive == false || dot == string::npos;
-                if ( bInvalidWatchSetup )
+                Component*          pComponent = nullptr;
+                const PropertyInfo* pProperty  = nullptr;
+                if ( isWatchEditorActive( __func__ ) == false || tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
                     return false;
-                GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
-                if ( pObject == nullptr )
-                    return false;
-                Component* pComponent = pObject->findComponentByTypeName( hashed_string( watchedProperty.substr( 0, dot ).c_str() ) );
-                if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
-                    return false;
-                const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
-                if ( pProperty == nullptr )
-                    return false;
-                const EnumInfo* pEnum = registry.findEnum( pProperty->_typeName );
+                const EnumInfo* pEnum = editor::getSubsystem<TypeRegistry>().findEnum( pProperty->_typeName );
                 if ( pEnum == nullptr )
                     return false;
                 const void* pMemory = pProperty->getValuePointer<void>( pComponent );
@@ -65,8 +53,7 @@ namespace sw::editor
             /** @brief `gv_editorWatchObject` 오브젝트가 부모 몇 겹 아래 있는지입니다(루트 0). 그 이름의 오브젝트가 없으면 값을 내지 않습니다 — Hierarchy 끌어 놓기가 다시 부모를 정했는지 본다. */
             [[nodiscard]] static bool tryGetObjectDepth( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const GameObjectManager* pManager = editor::getActiveObjectManager();
-                const GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( gv_editorWatchObject.get().c_str() ) ) : nullptr;
+                const GameObject* pObject = findWatchedObject();
                 if ( pObject == nullptr )
                     return false;
                 uint32 depth = 0;
@@ -81,10 +68,7 @@ namespace sw::editor
             /** @brief `gv_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
             [[nodiscard]] static bool tryGetPanelContentColumns( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
-                    return false;
-                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = findWatchedPanel( __func__ );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentColumnCount() );
@@ -97,10 +81,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool tryGetPanelContentLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
-                    return false;
-                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = findWatchedPanel( __func__ );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentLineCount() );

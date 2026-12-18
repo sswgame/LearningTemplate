@@ -12,12 +12,15 @@
 namespace sw
 {
     struct float3;
+    struct PropertyInfo;
 
+    class Component;
     class GameObject;
 } // namespace sw
 
 namespace sw::editor
 {
+    class EditorPanel;
     class EditorPanelRegistrySubsystem;
 
     /** @brief 감시 값 `Editor.VisualizerOn` 이 볼 뷰포트 시각화 id 입니다. */
@@ -41,6 +44,8 @@ namespace sw::editor
      * @details 패널 감시 매크로(`EditorPanelWatch.h`)도 이 길로 찾는다. 게임 플러그인의 에디터 패널도 그 매크로를 쓰므로 내보낸다.
      */
     [[nodiscard]] SW_EDITOR_API EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch );
+    /** @brief `gv_editorWatchPanel` id 의 패널입니다. 셸이 없으면(`getWatchPanelManager` 가 이유를 남긴다) 또는 그 id 의 패널이 없으면 nullptr 입니다. */
+    [[nodiscard]] const EditorPanel* findWatchedPanel( const utf8* pWatch );
 
     /** @brief 활성 씬에서 `gv_editorWatchObject` 이름의 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
     [[nodiscard]] const GameObject* findWatchedObject();
@@ -48,6 +53,11 @@ namespace sw::editor
     [[nodiscard]] bool readWatchedObjectLocalPosition( float3& outPosition );
     /** @brief `findWatchedObject` 의 오브젝트 id 입니다. 없으면 0 입니다. */
     [[nodiscard]] uint64 findWatchedObjectID();
+    /**
+     * @brief @p pObject 에서 `gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)의 컴포넌트와 프로퍼티를 찾습니다.
+     * @return 오브젝트가 없거나 이름에 점이 없거나 컴포넌트 · 반사 형식 · 프로퍼티가 없으면 false 이고, 그때 출력은 쓰지 않습니다.
+     */
+    [[nodiscard]] bool tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty );
     /** @brief 메인 씬에서 고른 첫 오브젝트의 주 씬 컴포넌트 로컬 회전(오일러, 라디안)을 @p outRotation 에 담습니다. 고른 것이 없으면 false 입니다. */
     [[nodiscard]] bool readSelectedObjectLocalRotation( float3& outRotation );
     /**

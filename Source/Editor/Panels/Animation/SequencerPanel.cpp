@@ -374,6 +374,13 @@ namespace sw::editor
         return _viewModel.countUnboundBindings( _document._asset, getLoadedAssetPath() );
     }
 
+    size_t SequencerPanel::countCuts() const
+    {
+        vector<int32> listCut;
+        _document.collectCutLane( listCut );
+        return listCut.size();
+    }
+
     void SequencerPanel::bindSelectionTo( uint32 bindingID )
     {
         if ( _viewModel.bindSelection( getLoadedAssetPath(), bindingID ) )

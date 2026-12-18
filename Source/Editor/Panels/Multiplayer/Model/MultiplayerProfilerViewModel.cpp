@@ -50,8 +50,8 @@ namespace sw::editor
                 const bool bInvalidProfileArguments = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false;
                 if ( bInvalidProfileArguments )
                     return DevCommandFailure::invalidArguments();
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 EditorNetProfilerHistory& history = getHistory();
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()

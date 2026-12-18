@@ -36,7 +36,7 @@ namespace sw::editor
         CommandStack* findPanelCommandStack() override { return &_model.getCommandStack(); }
 
         /** @brief 지난 프레임 목록에 보인 섹션 수입니다(감시 값 `Editor.PreferencesVisibleSections`). */
-        static uint32 getVisibleSectionCount();
+        uint32 getVisibleSectionCount() const { return _model.getVisibleSectionCount(); }
 
     private:
         void onPanelCollapsed() override;

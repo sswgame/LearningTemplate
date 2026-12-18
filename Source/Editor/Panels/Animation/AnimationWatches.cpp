@@ -27,78 +27,6 @@ namespace sw::editor
             outValue = static_cast<float64>( position._x );
             return true;
         }
-
-        /** @brief Sequencer 문서의 바인딩 수입니다. */
-        [[nodiscard]] bool tryGetSequencerBindingCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument()._asset._listBinding.size() );
-            return true;
-        }
-
-        /** @brief Sequencer 문서의 카메라 컷 수입니다(컷 차선). */
-        [[nodiscard]] bool tryGetSequencerCutCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            vector<int32> listCut;
-            pPanel->getDocument().collectCutLane( listCut );
-            outValue = static_cast<float64>( listCut.size() );
-            return true;
-        }
-
-        /** @brief Sequencer 에서 고른 키 수입니다. */
-        [[nodiscard]] bool tryGetSequencerSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument().getSelectedKeys().size() );
-            return true;
-        }
-
-        /** @brief Sequencer 의 오류 배지가 붙은 트랙 수입니다. */
-        [[nodiscard]] bool tryGetSequencerTrackIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument().countTrackIssues() );
-            return true;
-        }
-
-        /** @brief Sequencer 에서 고른 키 트랙 번호입니다(없으면 -1). */
-        [[nodiscard]] bool tryGetSequencerSelectedTrack( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument().getSelectedTrack() );
-            return true;
-        }
-
-        /** @brief Sequencer 의 키 띠 · 컷 차선이 보이는 프레임 폭입니다(확대하면 준다). */
-        [[nodiscard]] bool tryGetSequencerViewFrameSpan( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument().getViewFrameSpan() );
-            return true;
-        }
-
-        /** @brief Sequencer 문서의 구간 항목 수입니다(컷 포함). */
-        [[nodiscard]] bool tryGetSequencerItemCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const SequencerPanel* pPanel = EditorPanelWatch::findPanel<SequencerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getDocument()._asset._listItem.size() );
-            return true;
-        }
     } // namespace
 
     SW_AUTOMATION_PANEL_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)",
@@ -107,17 +35,17 @@ namespace sw::editor
     SW_AUTOMATION_PANEL_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", SequencerPanel, &SequencerPanel::isPreviewReversed, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorSequencerRulerVisible, "Editor.SequencerRulerVisible", "1 when the Sequencer panel's time ruler was inside the panel on its last draw (it stays in the fixed header while the tracks scroll)",
                                SequencerPanel, &SequencerPanel::isRulerVisible, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &tryGetSequencerBindingCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", SequencerPanel, &SequencerPanel::countBindings, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorSequencerUnboundCount, "Editor.SequencerUnboundCount", "Bindings of the open sequence that the scene's Sequence Player does not bind to a live object",
                                SequencerPanel, &SequencerPanel::countUnboundBindings, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", &tryGetSequencerCutCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", &tryGetSequencerSelectedKeyCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerTrackIssueCount, "Editor.SequencerTrackIssueCount", "Key tracks with an error badge in the Sequencer panel (unknown binding, channel count, empty target path, keys outside the timeline)",
-                         &tryGetSequencerTrackIssueCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", &tryGetSequencerSelectedTrack, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerViewFrameSpan, "Editor.SequencerViewFrameSpan", "Frames the Sequencer panel's key strips and cut lane show (the timeline length when fitted)",
-                         &tryGetSequencerViewFrameSpan, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", &tryGetSequencerItemCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", SequencerPanel, &SequencerPanel::countCuts, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", SequencerPanel, &SequencerPanel::countSelectedKeys, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerTrackIssueCount, "Editor.SequencerTrackIssueCount", "Key tracks with an error badge in the Sequencer panel (unknown binding, channel count, empty target path, keys outside the timeline)",
+                               SequencerPanel, &SequencerPanel::countTrackIssues, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", SequencerPanel, &SequencerPanel::getSelectedTrack, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerViewFrameSpan, "Editor.SequencerViewFrameSpan", "Frames the Sequencer panel's key strips and cut lane show (the timeline length when fitted)",
+                               SequencerPanel, &SequencerPanel::getViewFrameSpan, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", SequencerPanel, &SequencerPanel::countItems, Simulation );
     // 애니메이션 그래프 값은 연 문서의 값이라 닫힌 패널도 읽는다.
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAnimationGraphLinkCount, "Editor.AnimationGraphLinkCount", "Transitions in the open animation graph document",
                                    AnimationGraphPanel, &AnimationGraphPanel::getLinkCount, Simulation );

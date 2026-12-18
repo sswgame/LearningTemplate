@@ -18,6 +18,7 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -62,12 +63,12 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Project Settings"; }
         void        drawContent() override;
 
-        /** @brief 지난 프레임 목록에 오른 설정 파일 수입니다(감시 값 `Editor.ProjectSettingsPageCount`). */
-        static uint32 getPageCount();
+        /** @brief 목록에 오른 설정 파일 수입니다(감시 값 `Editor.ProjectSettingsPageCount`). */
+        uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
         /** @brief 고른 파일의 현재 값에서 기본값과 다른 키 수입니다(감시 값 `Editor.ProjectSettingsKeyCount`). 고른 파일이 없으면 0 입니다. */
-        static uint32 getSelectedKeyCount();
+        uint32 getSelectedKeyCount() const { return _pSelected != nullptr ? _pSelected->countKeys() : 0u; }
         /** @brief 저장하지 않은 편집이 있는 파일 수입니다(감시 값 `Editor.ProjectSettingsDirtyPageCount`). */
-        static uint32 getDirtyPageCount();
+        uint32 countDirtyPages() const;
 
     protected:
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -111,23 +112,6 @@ namespace sw::editor
         struct ProjectSettingsPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            [[nodiscard]] static bool        readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getPageCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getSelectedKeyCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDirtyPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( ProjectSettingsPanel::getDirtyPageCount() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -147,19 +131,14 @@ namespace sw::editor
 
     ProjectSettingsPanel::~ProjectSettingsPanel() = default;
 
-    uint32 ProjectSettingsPanel::getPageCount()
+    uint32 ProjectSettingsPanel::countDirtyPages() const
     {
-        return ProjectSettingsPage::getWatchValues()._pageCount;
-    }
-
-    uint32 ProjectSettingsPanel::getSelectedKeyCount()
-    {
-        return ProjectSettingsPage::getWatchValues()._selectedKeyCount;
-    }
-
-    uint32 ProjectSettingsPanel::getDirtyPageCount()
-    {
-        return ProjectSettingsPage::getWatchValues()._dirtyPageCount;
+        uint32 dirtyCount{ 0 };
+        for ( const unique_ptr<Page>& pPage : _listPage )
+        {
+            dirtyCount += pPage->isUnsaved() ? 1u : 0u;
+        }
+        return dirtyCount;
     }
 
     void ProjectSettingsPanel::reloadCatalog()
@@ -424,17 +403,11 @@ namespace sw::editor
     {
         if ( _bCatalogLoaded == false )
             reloadCatalog();
-        ProjectSettingsWatchValues& probe = ProjectSettingsPage::getWatchValues();
-        probe._pageCount                  = static_cast<uint32>( _listPage.size() );
-        uint32 dirtyCount{ 0 };
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
             pPage->_document.flushEdit();      // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
             pPage->_tableDocument.flushEdit(); // 표 글 칸도 같다 — 칸을 떠난 페이지가 그려지지 않아도 닫힌다
-            dirtyCount += pPage->isUnsaved() ? 1u : 0u;
         }
-        probe._dirtyPageCount   = dirtyCount;
-        probe._selectedKeyCount = _pSelected != nullptr ? _pSelected->countKeys() : 0u;
 
         if ( _listPage.empty() )
         {
@@ -469,10 +442,11 @@ namespace sw::editor
     SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );
     SW_EDITOR_PANEL_OPEN_COMMAND( ProjectSettingsOpen, "editor.projectSettings", ProjectSettingsPanel );
 
-    SW_AUTOMATION_WATCH( editorProjectSettingsPageCount, "Editor.ProjectSettingsPageCount", "Settings files the Project Settings window lists",
-                         &ProjectSettingsPanelInternal::readPageCount, Simulation );
-    SW_AUTOMATION_WATCH( editorProjectSettingsKeyCount, "Editor.ProjectSettingsKeyCount", "Keys of the picked settings file that differ from the defaults (in memory)",
-                         &ProjectSettingsPanelInternal::readSelectedKeyCount, Simulation );
-    SW_AUTOMATION_WATCH( editorProjectSettingsDirtyPageCount, "Editor.ProjectSettingsDirtyPageCount", "Settings files with edits that are not saved yet",
-                         &ProjectSettingsPanelInternal::readDirtyPageCount, Simulation );
+    // 닫힌 창도 읽는다: 목록 · 고른 페이지 · 편집은 창을 닫아도 남는다.
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorProjectSettingsPageCount, "Editor.ProjectSettingsPageCount", "Settings files the Project Settings window lists", ProjectSettingsPanel,
+                                   &ProjectSettingsPanel::getPageCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorProjectSettingsKeyCount, "Editor.ProjectSettingsKeyCount", "Keys of the picked settings file that differ from the defaults (in memory)",
+                                   ProjectSettingsPanel, &ProjectSettingsPanel::getSelectedKeyCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorProjectSettingsDirtyPageCount, "Editor.ProjectSettingsDirtyPageCount", "Settings files with edits that are not saved yet", ProjectSettingsPanel,
+                                   &ProjectSettingsPanel::countDirtyPages, Simulation );
 } // namespace sw::editor

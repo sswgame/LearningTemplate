@@ -16,6 +16,13 @@
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 
+#include <type_traits>
+
+namespace sw
+{
+    class GameObjectManager;
+} // namespace sw
+
 namespace sw::editor
 {
     class EditorNetPlaySessionSubsystem;
@@ -68,8 +75,27 @@ namespace sw::editor
 
         /** @brief 에디터 문맥의 세션입니다. 문맥이 없으면 nullptr 입니다(감시 값 · 개발 명령 — 에디터 밖에서도 불린다). */
         static EditorNetPlaySessionSubsystem* findSession();
+        /** @brief 돌고 있는 세션입니다. 문맥이 없거나 세션이 돌고 있지 않으면 nullptr 입니다(개발 명령이 "no multiplayer session is running" 으로 거절한다). */
+        static EditorNetPlaySessionSubsystem* findRunningSession();
         /** @brief 그리기 경로의 세션입니다. 탭은 에디터 안에서만 그려지므로 문맥이 없으면 버그다. */
         static EditorNetPlaySessionSubsystem& getSession();
+
+        /**
+         * @brief 세션 감시 값(`Editor.NetPlay*`)의 읽기 함수입니다. 세션의 const 게터 @p TRead(멤버 함수, 또는 `( const EditorNetPlaySessionSubsystem& )` 를 받는 함수)를 수로 씁니다.
+         * @details 문맥이 없으면 0 입니다(세션이 없는 것과 같다). 몸통은 세션 헤더를 include 한 .cpp 에서 만들어진다.
+         */
+        template <auto TRead>
+        [[nodiscard]] static bool tryGetSessionWatch( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const EditorNetPlaySessionSubsystem* pSession = findSession();
+            if ( pSession == nullptr )
+                outValue = 0.0;
+            else if constexpr ( std::is_member_function_pointer_v<decltype( TRead )> )
+                outValue = static_cast<float64>( ( pSession->*TRead )() );
+            else
+                outValue = static_cast<float64>( TRead( *pSession ) );
+            return true;
+        }
 
         /**
          * @brief `netplay.start` 인자(`dedicated` · `listen` · 플레이어 수 · `scene=<경로>`)를 @p inOutParams 에 넣고 씬을 @p outScenePath 에 씁니다.

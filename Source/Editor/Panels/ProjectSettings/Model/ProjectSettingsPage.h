@@ -17,14 +17,6 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 감시 값이 읽는 지난 프레임의 값입니다. 패널 인스턴스는 감시 값에서 보이지 않으므로 에디터 범위의 상태 저장소가 소유한다(`ProjectSettingsPage::getWatchValues`). */
-    struct ProjectSettingsWatchValues
-    {
-        uint32 _pageCount{ 0 };
-        uint32 _selectedKeyCount{ 0 };
-        uint32 _dirtyPageCount{ 0 };
-    };
-
     /**
      * @struct ProjectSettingsPage
      * @brief 목록의 파일 하나입니다. 처음 고를 때 엽니다. 저장 · 되돌리기 · 기본값이 저장하지 않은 표시를 함께 맞춥니다.
@@ -78,7 +70,5 @@ namespace sw::editor
          * @details 팩 폴더를 찾지 못했거나 설정 관리자가 없으면 그 페이지를 만들지 않고 오류를 남긴다(빈 루트에 이어 붙이면 작업 폴더의 파일을 열고 쓴다).
          */
         static void collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outListPage );
-        /** @brief 에디터 범위의 감시 값 칸입니다. 창이 그리기마다 채운다. */
-        static ProjectSettingsWatchValues& getWatchValues();
     };
 } // namespace sw::editor

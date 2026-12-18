@@ -11,7 +11,6 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
@@ -165,10 +164,5 @@ namespace sw::editor
             pPage->_bTypeFound                    = pPage->_entry.isTable() || registry.findType( hashed_string( pPage->_entry._typeName.c_str() ) ) != nullptr;
             outListPage.push_back( std::move( pPage ) );
         }
-    }
-
-    ProjectSettingsWatchValues& ProjectSettingsPage::getWatchValues()
-    {
-        return getEditorState<ProjectSettingsWatchValues>();
     }
 } // namespace sw::editor

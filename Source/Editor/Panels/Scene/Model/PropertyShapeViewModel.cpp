@@ -400,61 +400,53 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 감시 값 `Editor.PropertyShapeNumber` — 메인 선택(하나)의 첫 float32 모양 값(반지름 · 반각)입니다. 없으면 0 입니다. */
+            /** @brief float32 하나를 든 모양 종류(반지름 · 반각)이면 true 입니다. */
+            static constexpr bool isNumberShapeKind( PropertyShapeKind kind ) { return isVectorShapeKind( kind ) == false && kind != PropertyShapeKind::Points; }
+            /** @brief 점 목록 모양이면 true 입니다. */
+            static constexpr bool isPointsShapeKind( PropertyShapeKind kind ) { return kind == PropertyShapeKind::Points; }
+
+            /** @brief 메인 선택(하나)의 모양 값 가운데 @p pAccept 가 받는 종류의 첫 값입니다. 셸 · 선택 · 맞는 값이 없으면 비어 있습니다(감시 값 `Editor.PropertyShape*`). */
+            static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeKind ) )
+            {
+                optional<PropertyShapeValue> found;
+                const GameObject*            pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+                if ( pObject == nullptr )
+                    return found;
+                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                {
+                    if ( found.has_value() == false && pAccept( value._kind ) )
+                        found = value;
+                } );
+                return found;
+            }
+
+            /** @brief 감시 값 `Editor.PropertyShapeNumber` — 첫 float32 모양 값입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool readFirstNumber( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue                  = 0.0;
-                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
-                if ( pObject == nullptr )
-                    return true;
-                bool bFound = false;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
-                {
-                    const bool bNumber = isVectorShapeKind( value._kind ) == false && value._kind != PropertyShapeKind::Points;
-                    if ( bFound || bNumber == false )
-                        return;
-                    outValue = static_cast<float64>( value._number );
-                    bFound   = true;
-                } );
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isNumberShapeKind );
+                outValue                                 = value.has_value() ? static_cast<float64>( value->_number ) : 0.0;
                 return true;
             }
 
-            /** @brief 감시 값 `Editor.PropertyShapeVectorX` — 메인 선택(하나)의 첫 float3 모양 값(상자 반 크기 · 원기둥 · 화살표)의 저장 x 입니다. 없으면 0 입니다. */
+            /** @brief 감시 값 `Editor.PropertyShapeVectorX` — 첫 float3 모양 값(상자 반 크기 · 원기둥 · 화살표)의 저장 x 입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool readFirstVectorX( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue                  = 0.0;
-                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
-                if ( pObject == nullptr )
-                    return true;
-                bool bFound = false;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
-                {
-                    if ( bFound || isVectorShapeKind( value._kind ) == false )
-                        return;
-                    outValue = static_cast<float64>( value._vector._x );
-                    bFound   = true;
-                } );
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isVectorShapeKind );
+                outValue                                 = value.has_value() ? static_cast<float64>( value->_vector._x ) : 0.0;
                 return true;
             }
 
-            /** @brief 감시 값 `Editor.PropertyShapePointSum` — 메인 선택(하나)의 첫 점 목록의 저장 값 성분 합입니다. 없으면 0 입니다. */
+            /** @brief 감시 값 `Editor.PropertyShapePointSum` — 첫 점 목록의 저장 값 성분 합입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool readFirstPointSum( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue                  = 0.0;
-                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
-                if ( pObject == nullptr )
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isPointsShapeKind );
+                outValue                                 = 0.0;
+                if ( value.has_value() == false )
                     return true;
-                bool bFound = false;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                for ( const float3& point : value->_listPoint )
                 {
-                    if ( bFound || value._kind != PropertyShapeKind::Points )
-                        return;
-                    for ( const float3& point : value._listPoint )
-                    {
-                        outValue += static_cast<float64>( point._x + point._y + point._z );
-                    }
-                    bFound = true;
-                } );
+                    outValue += static_cast<float64>( point._x + point._y + point._z );
+                }
                 return true;
             }
 

@@ -396,43 +396,18 @@ namespace sw::editor
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            [[nodiscard]] static bool readSnapshotCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
+            template <auto TField>
+            [[nodiscard]] static bool readStateField( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                const State* pState = findEditorState<State>();
+                if ( pState == nullptr )
                     return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getWrittenSnapshotCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRecoverableCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRecoverable().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRecoverableDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRecoverableDocuments().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRestoredDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRestoredDocumentCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRestoredCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRestoredCount() );
+                const auto& value = pState->*TField;
+                if constexpr ( std::is_arithmetic_v<std::decay_t<decltype( value )>> )
+                    outValue = static_cast<float64>( value );
+                else
+                    outValue = static_cast<float64>( value.size() );
                 return true;
             }
         };
@@ -444,14 +419,16 @@ namespace sw::editor
     SW_DEV_COMMAND( AutosaveNow, "autosave.now", "autosave.now", "Write an autosave copy of the open scene now (ignores the interval)", &EditorAutosaveCommandsInternal::runNow );
     SW_DEV_COMMAND( AutosaveRescan, "autosave.rescan", "autosave.rescan",
                     "Treat the autosave copies on disk as left by a crashed session and offer them for recovery (Window > Recovered Work)", &EditorAutosaveCommandsInternal::runRescan );
-    SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session", &EditorAutosaveCommandsInternal::readSnapshotCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session",
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_writtenCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRecoverableCount, "Editor.AutosaveRecoverableCount", "Scene copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readRecoverableCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverable>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRecoverableCount, "Editor.AutosaveDocumentRecoverableCount", "Document copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readRecoverableDocumentCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverableDocument>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRestoredCount, "Editor.AutosaveDocumentRestoredCount", "Document copies restored this session",
-                         &EditorAutosaveCommandsInternal::readRestoredDocumentCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session", &EditorAutosaveCommandsInternal::readRestoredCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredDocumentCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session",
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredCount>, Simulation );
 
     void EditorAutosaveCommands::update()
     {
@@ -544,9 +521,8 @@ namespace sw::editor
 
     AbsolutePath EditorAutosaveCommands::getSessionFolder()
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-            return {};
-        return EditorAutosaveCommandsInternal::getState()._sessionFolder;
+        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        return pState != nullptr ? pState->_sessionFolder : AbsolutePath{};
     }
 
     const vector<EditorDocumentAutosaveEntry>& EditorAutosaveCommands::getRecoverableDocuments()
@@ -619,12 +595,12 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText )
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        if ( pState == nullptr )
             return false;
-        const EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
-        outDocumentPath                                    = state._pendingDocumentPath;
-        outText                                            = state._pendingDocumentText;
-        return state._pendingDocumentPath.empty() == false;
+        outDocumentPath = pState->_pendingDocumentPath;
+        outText         = pState->_pendingDocumentText;
+        return pState->_pendingDocumentPath.empty() == false;
     }
 
     void EditorAutosaveCommands::cancelPendingDocumentRestore()
@@ -636,9 +612,10 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::takePendingDocumentRestore( string_view documentPath, string& outText )
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+        EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        if ( pState == nullptr )
             return false;
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveCommandsInternal::State& state = *pState;
         if ( state._pendingDocumentPath.empty() || state._pendingDocumentPath != documentPath )
             return false;
         outText                                        = std::move( state._pendingDocumentText );
@@ -656,11 +633,6 @@ namespace sw::editor
         ++state._restoredDocumentCount;
         SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentRestored", "Autosave: restored document '%#' from its copy - save to keep it", documentPath );
         return true;
-    }
-
-    uint32 EditorAutosaveCommands::getRestoredDocumentCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._restoredDocumentCount;
     }
 
     bool EditorAutosaveCommands::requestRestore( uint32 index )
@@ -709,16 +681,6 @@ namespace sw::editor
     {
         // 세션 폴더 아래 한 층 더(사본 자리)여야 한다. 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다. 가두기는 연 폴더의 실제 자리로도 본다.
         return target.isUnder( autosaveRoot, RootInclusion::ExcludeRoot ) && FileUtil::isPathUnderFolder( autosaveRoot, target.getPath().getParent() );
-    }
-
-    uint32 EditorAutosaveCommands::getWrittenSnapshotCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._writtenCount;
-    }
-
-    uint32 EditorAutosaveCommands::getRestoredCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._restoredCount;
     }
 
     AbsolutePath EditorAutosaveSession::makeFolder( const AbsolutePath& root ) const

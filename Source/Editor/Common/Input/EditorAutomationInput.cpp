@@ -118,8 +118,7 @@ namespace sw::editor
              */
             static State* findState()
             {
-                EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();
-                return pStore != nullptr ? &pStore->get<State>() : nullptr;
+                return findEditorState<State>();
             }
 
             static void push( PendingEvent&& event )

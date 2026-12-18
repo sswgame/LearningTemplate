@@ -34,33 +34,6 @@ namespace sw::editor
         {
             /** @brief 문화권 진행 막대의 폭(글자 수)입니다. */
             static constexpr float32 kProgressColumns = 28.0f;
-
-            /** @brief 열린 데이터 테이블 창의 현지화 표 레코드 수 · 보이는 행 수를 읽습니다. 창이 닫혔거나 표를 읽지 않았으면 false 입니다. */
-            [[nodiscard]] static bool readRecordCounts( uint32& outRecordCount, uint32& outVisibleCount )
-            {
-                const DataTablePanel* pPanel = EditorPanelWatch::findPanel<DataTablePanel>();
-                return pPanel != nullptr && pPanel->findLocalizationRecordCounts( outRecordCount, outVisibleCount );
-            }
-
-            [[nodiscard]] static bool readRecordCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                uint32 recordCount{ 0 };
-                uint32 visibleCount{ 0 };
-                if ( readRecordCounts( recordCount, visibleCount ) == false )
-                    return false;
-                outValue = static_cast<float64>( recordCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool readVisibleRecordCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                uint32 recordCount{ 0 };
-                uint32 visibleCount{ 0 };
-                if ( readRecordCounts( recordCount, visibleCount ) == false )
-                    return false;
-                outValue = static_cast<float64>( visibleCount );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -70,9 +43,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( DataTablePanel, DataTablePanel::kPanelID, EditorPanelCategory::Tool, 1700 );
     // 활동 수 없음(셋 다): 표는 워커의 문서 읽기 잡 하나가 다 읽은 뒤 한 번에 넘긴다 — 그 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorDataTableRecordCount, "Editor.DataTableRecordCount", "Records of the localization table the Data Table window holds (fails while it is closed or not loaded)",
-                              &DataTablePanelInternal::readRecordCount, nullptr, Simulation );
+                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetLocalizationRecordCount>), nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableVisibleRecordCount, "Editor.DataTableVisibleRecordCount", "Localization rows the Data Table window drew after its search in the last frame",
-                              &DataTablePanelInternal::readVisibleRecordCount, nullptr, Simulation );
+                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetVisibleLocalizationCount>), nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableGameDataRowCount, "Editor.DataTableGameDataRowCount",
                               "Rows (elements under the root) of the game data table open in the Data Table window (fails while it is closed or no table is open)",
                               (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::findGameDataRowCount>), nullptr, Simulation );
@@ -122,11 +95,18 @@ namespace sw::editor
         syncDocumentDirty();
     }
 
-    bool DataTablePanel::findLocalizationRecordCounts( uint32& outRecordCount, uint32& outVisibleCount ) const
+    bool DataTablePanel::tryGetLocalizationRecordCount( uint32& outRecordCount ) const
     {
         if ( _model.isLocalizationLoaded() == false )
             return false;
-        outRecordCount  = static_cast<uint32>( _model.getSheet()._listRecord.size() );
+        outRecordCount = static_cast<uint32>( _model.getSheet()._listRecord.size() );
+        return true;
+    }
+
+    bool DataTablePanel::tryGetVisibleLocalizationCount( uint32& outVisibleCount ) const
+    {
+        if ( _model.isLocalizationLoaded() == false )
+            return false;
         outVisibleCount = static_cast<uint32>( _listVisibleLocalizationIndex.size() );
         return true;
     }

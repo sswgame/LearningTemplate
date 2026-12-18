@@ -46,11 +46,10 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 문서가 아니라 모델이 쓸 파일들이다(현지화 표 · 게임 데이터 파일 — `DataTableViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /**
-         * @brief 현지화 표의 레코드 수와 지난 그리기에서 검색을 지난 행 수입니다. 표를 아직 읽지 않았으면 false 입니다
-         *        (감시 값 `Editor.DataTableRecordCount` · `Editor.DataTableVisibleRecordCount`).
-         */
-        [[nodiscard]] bool findLocalizationRecordCounts( uint32& outRecordCount, uint32& outVisibleCount ) const;
+        /** @brief 현지화 표의 레코드 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableRecordCount`). */
+        [[nodiscard]] bool tryGetLocalizationRecordCount( uint32& outRecordCount ) const;
+        /** @brief 지난 그리기에서 검색을 지난 현지화 행 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableVisibleRecordCount`). */
+        [[nodiscard]] bool tryGetVisibleLocalizationCount( uint32& outVisibleCount ) const;
         /** @brief 열린 게임 데이터 표의 행(루트 아래 원소) 수입니다. 열린 표가 없거나 XML 로 읽히지 않으면 false 입니다(감시 값 `Editor.DataTableGameDataRowCount`). */
         [[nodiscard]] bool findGameDataRowCount( uint32& outRowCount ) const;
 

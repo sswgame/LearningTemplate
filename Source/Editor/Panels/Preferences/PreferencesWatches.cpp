@@ -11,6 +11,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Panels/Preferences/PreferencesPanel.h"
 #include "Editor/Panels/Preferences/ShortcutsPanel.h"
@@ -21,24 +22,10 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 환경설정 창의 섹션 목록에서 지난 프레임에 보인 섹션 수입니다. 검색이 거른 뒤의 수입니다. */
-        [[nodiscard]] bool tryGetPreferencesVisibleSections( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( PreferencesPanel::getVisibleSectionCount() );
-            return true;
-        }
-
         /** @brief 환경설정 파일에 저장된 키 수입니다. 모든 섹션의 합이며, 기본과 다른 값만 저장됩니다. */
         [[nodiscard]] bool tryGetPreferencesSavedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( EditorPreferencesStore::countSavedKeys( EditorPreferencesStore::getDefaultFilePath() ) );
-            return true;
-        }
-
-        /** @brief 단축키 편집기가 현재 보고하는 충돌 수입니다. */
-        [[nodiscard]] bool tryGetShortcutConflictCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( ShortcutsPanel::getPendingConflictCount() );
             return true;
         }
 
@@ -50,12 +37,13 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorPreferencesVisibleSections, "Editor.PreferencesVisibleSections", "Sections the Preferences window listed in the last frame (after its search)",
-                         &tryGetPreferencesVisibleSections, Simulation );
+    // 닫힌 창도 읽는다(두 창 모두 닫힌 채 시작한다): 지난 그리기의 목록 · 묻는 충돌은 창을 닫아도 남는다.
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorPreferencesVisibleSections, "Editor.PreferencesVisibleSections", "Sections the Preferences window listed in the last frame (after its search)",
+                                   PreferencesPanel, &PreferencesPanel::getVisibleSectionCount, Simulation );
     SW_AUTOMATION_WATCH( editorPreferencesSavedKeyCount, "Editor.PreferencesSavedKeyCount", "Keys saved in EditorPreferences.json (only values that differ from the defaults)",
                          &tryGetPreferencesSavedKeyCount, Simulation );
-    SW_AUTOMATION_WATCH( editorShortcutConflictCount, "Editor.ShortcutConflictCount", "Conflicts the Keyboard Shortcuts window is asking about",
-                         &tryGetShortcutConflictCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorShortcutConflictCount, "Editor.ShortcutConflictCount", "Conflicts the Keyboard Shortcuts window is asking about", ShortcutsPanel,
+                                   &ShortcutsPanel::getPendingConflictCount, Simulation );
     SW_AUTOMATION_WATCH( editorShortcutOverrideCount, "Editor.ShortcutOverrideCount", "Commands whose shortcut the user changed",
                          &tryGetShortcutOverrideCount, Simulation );
 } // namespace sw::editor

@@ -263,16 +263,6 @@ namespace sw::editor
                     }
                 }
             }
-
-            [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
-                float32              value{ 0.0f };
-                if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
-                    return false;
-                outValue = static_cast<float64>( value );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -280,9 +270,9 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, 1300 );
-    SW_AUTOMATION_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
-                         "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
-                         &MaterialPanelInternal::readPreviewRedMinusBlue, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
+                               "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
+                               MaterialPanel, &MaterialPanel::findPreviewRedMinusBlue, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
                                "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
                                MaterialPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
