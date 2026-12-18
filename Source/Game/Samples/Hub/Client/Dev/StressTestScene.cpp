@@ -1687,10 +1687,9 @@ namespace sw
             _listTransformWrite.emplace_back();
             SceneTransformWrite& write = _listTransformWrite.back();
             write._handle              = _listBenchMesh[index].untyped();
-            write._localPosition       = float3{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
-                                           wave * _settings._waveHeight,
-                                           origin + static_cast<float32>( index / side ) * _settings._cubeSpacing };
-            write._bSetPosition        = SW_TRUE;
+            write.setValue( SceneTransformPage::kLocalPosition, float3{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
+                                                                        wave * _settings._waveHeight,
+                                                                        origin + static_cast<float32>( index / side ) * _settings._cubeSpacing } );
             // 회전은 컴퓨트가 만듭니다(instance_animation.hlsl). 시드 해시가 인스턴스마다 속도와 방향을 다르게 정해 줍니다
             // (속도가 하나면 큐브가 몇천 개여도 한 덩어리처럼 보입니다). CPU 가 여기서 회전을 다시 쓰면 GPU 가 쓴 값을
             // 다음 업로드가 덮어써서 다시 균일해집니다. 그래서 회전은 CPU 가 건드리지 않습니다.
@@ -1698,8 +1697,7 @@ namespace sw
             // 스케일도 흔듭니다. 위치와 회전만 바꾸면 월드 행렬의 회전과 이동 성분만 갱신되므로
             // 스케일 경로(와 바운드 반지름을 쓰는 컬링)가 검증되지 않습니다.
             const float32 scale = _settings._waveScaleMin + _settings._waveScaleRange * MathUtil::abs( wave );
-            write._localScale   = float3{ scale, scale, scale };
-            write._bSetScale    = SW_TRUE;
+            write.setValue( SceneTransformPage::kLocalScale, float3{ scale, scale, scale } );
         }
         pObjects->applyTransformBatch( _listTransformWrite.data(), static_cast<uint32>( _listTransformWrite.size() ) );
     }

@@ -83,17 +83,6 @@ namespace sw
                     return nullptr;
                 return static_cast<SceneComponent*>( pComp );
             }
-
-            /** @brief 비트 하나의 로컬 값을 세터로 씁니다(틱 중 배치 — 세터가 틱 중 쓰기 길을 탄다). */
-            static void setLocalValue( SceneComponent& target, uint8 bit, const float3& value )
-            {
-                if ( bit == SceneTransformPage::kLocalPosition )
-                    target.setLocalPosition( value );
-                else if ( bit == SceneTransformPage::kLocalRotation )
-                    target.setLocalRotation( value );
-                else
-                    target.setLocalScale( value );
-            }
         };
     } // namespace
 } // namespace sw
@@ -249,13 +238,9 @@ namespace sw
                                      listKey.back()._dispatchOrdinal == dispatchOrdinal;
         if ( bMergeableWrite )
         {
-            SceneTransformWrite& last      = listSlot.back();
-            const uint8          valueMask = write.getValueMask();
-            for ( uint8 bit = SceneTransformPage::kLocalPosition; bit <= SceneTransformPage::kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
-            {
-                if ( ( valueMask & bit ) != 0 )
-                    last.setValue( bit, write.getValue( bit ) );
-            }
+            SceneTransformWrite& last = listSlot.back();
+            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
+            { last.setValue( bit, write.getValue( bit ) ); } );
             return true;
         }
         listSlot.push_back( write );
@@ -316,11 +301,11 @@ namespace sw
         page._arrPendingMask[pageIndex] = 0;
 
         bool bChanged = false;
-        for ( uint8 bit = SceneTransformPage::kLocalPosition; bit <= SceneTransformPage::kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
+        SceneTransformPage::forEachLocalBit( pendingMask, [&]( uint8 bit )
         {
-            if ( ( pendingMask & bit ) != 0 && page.writeLocalValue( pageIndex, bit, page.getPendingValueRef( pageIndex, bit ) ) )
+            if ( page.writeLocalValue( pageIndex, bit, page.getPendingValueRef( pageIndex, bit ) ) )
                 bChanged = true;
-        }
+        } );
         if ( bChanged == false )
             return false;
 
@@ -334,13 +319,12 @@ namespace sw
     {
         SceneTransformPage& page      = *target._pTransformPage;
         const uint32        pageIndex = target.getPageIndex();
-        const uint8         valueMask = write.getValueMask();
         bool                bChanged  = false;
-        for ( uint8 bit = SceneTransformPage::kLocalPosition; bit <= SceneTransformPage::kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
+        SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
         {
-            if ( ( valueMask & bit ) != 0 && page.writeLocalValue( pageIndex, bit, write.getValue( bit ) ) )
+            if ( page.writeLocalValue( pageIndex, bit, write.getValue( bit ) ) )
                 bChanged = true;
-        }
+        } );
         if ( bChanged == false )
             return false;
 
@@ -533,12 +517,9 @@ namespace sw
             SceneComponent* pScene = SceneTransformHierarchyInternal::resolveSceneComponent( manager, pWrite[index]._handle );
             if ( pScene == nullptr || pScene->isPendingDestroy() )
                 continue;
-            const uint8 valueMask = pWrite[index].getValueMask();
-            for ( uint8 bit = SceneTransformPage::kLocalPosition; bit <= SceneTransformPage::kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
-            {
-                if ( ( valueMask & bit ) != 0 )
-                    SceneTransformHierarchyInternal::setLocalValue( *pScene, bit, pWrite[index].getValue( bit ) );
-            }
+            const SceneTransformWrite& write = pWrite[index];
+            SceneTransformPage::forEachLocalBit( write.getValueMask(), [&]( uint8 bit )
+            { pScene->setLocalValue( bit, write.getValue( bit ) ); } ); // 세터 길 — 틱 중 배치는 세터가 틱 중 쓰기 길을 탄다
             ++deferredCount;
         }
         return deferredCount;

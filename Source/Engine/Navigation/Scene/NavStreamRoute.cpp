@@ -356,9 +356,8 @@ namespace sw
             return;
         }
         SceneTransformWrite write{};
-        write._handle        = pScene->getHandle();
-        write._localPosition = position;
-        write._bSetPosition  = SW_TRUE;
+        write._handle = pScene->getHandle();
+        write.setValue( SceneTransformPage::kLocalPosition, position );
         inoutListWrite.push_back( write );
     }
 } // namespace sw

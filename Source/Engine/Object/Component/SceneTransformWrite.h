@@ -34,43 +34,20 @@ namespace sw
          *          삭제 대기 여부는 적용하는 쪽이 확인한다.
          */
         SceneComponent* _pTarget{ nullptr };
-        float3          _localPosition{};
-        float3          _localRotation{};
-        float3          _localScale{ 1.0f, 1.0f, 1.0f };
-        uint8           _bSetPosition{ SW_FALSE };
-        uint8           _bSetRotation{ SW_FALSE };
-        uint8           _bSetScale{ SW_FALSE };
+
         /** @brief 쓸 값의 비트 조합을 반환합니다(`SceneTransformPage::LocalValueBit`). */
-        uint8 getValueMask() const
-        {
-            return static_cast<uint8>( ( _bSetPosition != SW_FALSE ? SceneTransformPage::kLocalPosition : 0u ) |
-                                       ( _bSetRotation != SW_FALSE ? SceneTransformPage::kLocalRotation : 0u ) |
-                                       ( _bSetScale != SW_FALSE ? SceneTransformPage::kLocalScale : 0u ) );
-        }
+        uint8 getValueMask() const { return _valueMask; }
         /** @brief 비트 하나가 가리키는 값을 반환합니다. */
-        const float3& getValue( uint8 bit ) const
-        {
-            return ( bit == SceneTransformPage::kLocalPosition ) ? _localPosition : ( bit == SceneTransformPage::kLocalRotation ) ? _localRotation
-                                                                                                                                  : _localScale;
-        }
+        const float3& getValue( uint8 bit ) const { return _arrValue[SceneTransformPage::getLocalValueIndex( bit )]; }
         /** @brief 비트 하나의 값을 넣고 쓸 값으로 표시합니다. */
         void setValue( uint8 bit, const float3& value )
         {
-            if ( bit == SceneTransformPage::kLocalPosition )
-            {
-                _localPosition = value;
-                _bSetPosition  = SW_TRUE;
-            }
-            else if ( bit == SceneTransformPage::kLocalRotation )
-            {
-                _localRotation = value;
-                _bSetRotation  = SW_TRUE;
-            }
-            else
-            {
-                _localScale = value;
-                _bSetScale  = SW_TRUE;
-            }
+            _arrValue[SceneTransformPage::getLocalValueIndex( bit )] = value;
+            _valueMask                                               = static_cast<uint8>( _valueMask | bit );
         }
+
+    private:
+        float3 _arrValue[SceneTransformPage::kLocalValueCount]{}; ///< 비트 차례(`getLocalValueIndex`)의 로컬 값입니다
+        uint8  _valueMask{ 0 };                                   ///< 쓸 값의 비트 조합입니다
     };
 } // namespace sw

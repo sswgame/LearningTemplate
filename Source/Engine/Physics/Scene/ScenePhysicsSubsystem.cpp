@@ -800,13 +800,10 @@ namespace sw
             if ( poseWrite._pWriter->getParent() != nullptr )
                 continue;
             SceneTransformWrite write{};
-            write._handle        = poseWrite._pWriter->getHandle();
-            write._localPosition = poseWrite._position;
-            write._localRotation = poseWrite._rotation.getEulerAngles();
-            write._localScale    = poseWrite._scale;
-            write._bSetPosition  = SW_TRUE;
-            write._bSetRotation  = SW_TRUE;
-            write._bSetScale     = SW_TRUE;
+            write._handle = poseWrite._pWriter->getHandle();
+            write.setValue( SceneTransformPage::kLocalPosition, poseWrite._position );
+            write.setValue( SceneTransformPage::kLocalRotation, poseWrite._rotation.getEulerAngles() );
+            write.setValue( SceneTransformPage::kLocalScale, poseWrite._scale );
             _listTransformWrite.push_back( write );
         }
         if ( _listTransformWrite.empty() == false )

@@ -59,6 +59,20 @@ namespace sw
             kLocalRotation = 1u << 1,
             kLocalScale    = 1u << 2,
         };
+        /** @brief 로컬 값의 수(위치 · 회전 · 배율)입니다. */
+        static constexpr uint32 kLocalValueCount = 3;
+        /** @brief 비트 하나의 차례(위치 0 · 회전 1 · 배율 2)입니다. */
+        static constexpr uint32 getLocalValueIndex( uint8 bit ) { return static_cast<uint32>( bit >> 1u ); }
+        /** @brief @p mask 에 선 로컬 값 비트마다 차례대로(위치 → 회전 → 배율) @p function( bit ) 을 부릅니다. */
+        template <typename TFunction>
+        static void forEachLocalBit( uint8 mask, TFunction&& function )
+        {
+            for ( uint8 bit = kLocalPosition; bit <= kLocalScale; bit = static_cast<uint8>( bit << 1u ) )
+            {
+                if ( ( mask & bit ) != 0 )
+                    function( bit );
+            }
+        }
 
         float4x4        _arrWorldMatrix[kSlotCount];      ///< 계층을 합성한 월드 행렬
         double3         _arrWorldPositionLwc[kSlotCount]; ///< float64 로 누적한 월드 위치(LWC)
