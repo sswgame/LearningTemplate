@@ -377,11 +377,7 @@ namespace sw
             {
                 bValid = false;
                 if ( pOutIssues != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
-                    pOutIssues->addError( "Character.SocketKindUnknown", "%#", builder.view() );
-                }
+                    pOutIssues->addError( "Character.SocketKindUnknown", "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
             }
             for ( const hashed_string& fallback : socket._listFallback )
             {
@@ -389,11 +385,7 @@ namespace sw
                     continue;
                 bValid = false;
                 if ( pOutIssues != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "socket '%#' has unknown fallback '%#'", socket._name.c_str(), fallback.c_str() );
-                    pOutIssues->addError( "Character.SocketFallbackUnknown", "%#", builder.view() );
-                }
+                    pOutIssues->addError( "Character.SocketFallbackUnknown", "socket '%#' has unknown fallback '%#'", socket._name.c_str(), fallback.c_str() );
             }
         }
         return bValid;
@@ -410,12 +402,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(),
-                                      bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
-                pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "%#", builder.view() );
-            }
+                pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(), bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
         }
         for ( const SocketDef& socket : _listSocket )
         {
@@ -424,11 +411,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "socket '%#' has unknown parent bone '%#'", socket._name.c_str(), socket._parent.c_str() );
-                pOutIssues->addError( "Character.SocketParentBoneUnknown", "%#", builder.view() );
-            }
+                pOutIssues->addError( "Character.SocketParentBoneUnknown", "socket '%#' has unknown parent bone '%#'", socket._name.c_str(), socket._parent.c_str() );
         }
         return bValid;
     }

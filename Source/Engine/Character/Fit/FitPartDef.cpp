@@ -19,9 +19,7 @@ namespace sw
             /** @brief "names unknown <종류> '<이름>'" 문제를 더합니다(피팅 표에 없는 이름). */
             static void addNameIssue( ValidationContext& outIssues, const utf8* pKind, const hashed_string& name )
             {
-                utf8 arrMessage[constant::buffer::kMax256]{};
-                formatTruncated( arrMessage, constant::buffer::kMax256, "names unknown %# '%#'", pKind, name.c_str() );
-                outIssues.addError( "FitPart.NameUnknown", "%#", arrMessage );
+                outIssues.addError( "FitPart.NameUnknown", "names unknown %# '%#'", pKind, name.c_str() );
             }
         };
     } // namespace
@@ -119,9 +117,7 @@ namespace sw
                 if ( ring._bone.empty() || pBones->findBone( ring._bone ).has_value() )
                     continue;
                 bValid = false;
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "ring names unknown bone '%#'", ring._bone.c_str() );
-                outIssues.addError( "FitPart.RingBoneUnknown", "%#", builder.view() );
+                outIssues.addError( "FitPart.RingBoneUnknown", "ring names unknown bone '%#'", ring._bone.c_str() );
             }
         }
         if ( pGeometry != nullptr )
@@ -133,9 +129,7 @@ namespace sw
                     if ( delta._vertex < pGeometry->getVertexCount() )
                         continue;
                     bValid = false;
-                    StringBuilder<constant::buffer::kMax64> message;
-                    message.appendFormat( "corrective delta names vertex %# beyond the mesh", delta._vertex );
-                    outIssues.addError( "FitPart.CorrectiveVertexOutOfRange", "%#", message.view() );
+                    outIssues.addError( "FitPart.CorrectiveVertexOutOfRange", "corrective delta names vertex %# beyond the mesh", delta._vertex );
                 }
             }
         }

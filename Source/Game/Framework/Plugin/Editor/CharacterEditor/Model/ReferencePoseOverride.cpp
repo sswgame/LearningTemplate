@@ -65,9 +65,7 @@ namespace sw
                     continue;
                 if ( findOverride( boneOverride._bone ) != nullptr )
                 {
-                    StringBuilder<constant::buffer::kMax128> message;
-                    message.appendFormat( "repeats bone '%#'", boneOverride._bone.c_str() );
-                    reader.addError( "Character.BoneRepeated", child, message.view() );
+                    reader.addError( "Character.BoneRepeated", child, "repeats bone '%#'", boneOverride._bone.c_str() );
                     continue;
                 }
                 _listOverride.push_back( boneOverride );
@@ -198,11 +196,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax128> message;
-                message.appendFormat( "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
-                pOutIssues->addError( "Character.OverrideBoneUnknown", "%#", message.view() );
-            }
+                pOutIssues->addError( "Character.OverrideBoneUnknown", "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
         }
         for ( const BoneMirrorPair& pair : _listMirrorPair )
         {
@@ -212,11 +206,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax128> message;
-                message.appendFormat( "mirror pair names unknown bone '%#'", bLeftKnown ? pair._right.c_str() : pair._left.c_str() );
-                pOutIssues->addError( "Character.MirrorPairBoneUnknown", "%#", message.view() );
-            }
+                pOutIssues->addError( "Character.MirrorPairBoneUnknown", "mirror pair names unknown bone '%#'", bLeftKnown ? pair._right.c_str() : pair._left.c_str() );
         }
         return bValid;
     }

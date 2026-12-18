@@ -55,9 +55,7 @@ namespace sw
                 if ( bUnknownMorphName )
                 {
                     bValid = false;
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "body shape axis '%#' names unknown morph '%#'", axis._name.c_str(), side._morph.c_str() );
-                    outIssues.addError( "BodyShape.AxisMorphUnknown", "%#", builder.view() );
+                    outIssues.addError( "BodyShape.AxisMorphUnknown", "body shape axis '%#' names unknown morph '%#'", axis._name.c_str(), side._morph.c_str() );
                 }
                 if ( pBones == nullptr )
                     return bValid;
@@ -66,9 +64,7 @@ namespace sw
                     if ( pBones->findBone( entry._bone ).has_value() )
                         continue;
                     bValid = false;
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "body shape axis '%#' names unknown bone '%#'", axis._name.c_str(), entry._bone.c_str() );
-                    outIssues.addError( "BodyShape.AxisBoneUnknown", "%#", builder.view() );
+                    outIssues.addError( "BodyShape.AxisBoneUnknown", "body shape axis '%#' names unknown bone '%#'", axis._name.c_str(), entry._bone.c_str() );
                 }
                 return bValid;
             }
@@ -273,9 +269,7 @@ namespace sw
             if ( findAxis( value._axis ) != nullptr || isUnsupported( value._axis ) )
                 continue;
             bValid = false;
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "unknown body shape axis '%#'", value._axis.c_str() );
-            outIssues.addError( "BodyShape.AxisUnknown", "%#", builder.view() );
+            outIssues.addError( "BodyShape.AxisUnknown", "unknown body shape axis '%#'", value._axis.c_str() );
         }
         for ( const BodyShapeAxis& axis : _listAxis )
         {
