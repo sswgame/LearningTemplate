@@ -339,9 +339,9 @@ namespace sw
             const float3 radiance = _hdriAmbient.evaluateRadiance( computeHdriLookupDirection( unit ) );
             return float3{ MathUtil::max( radiance._x, 0.0f ), MathUtil::max( radiance._y, 0.0f ), MathUtil::max( radiance._z, 0.0f ) } * _intensity;
         }
-        // sky.hlsl 의 evaluateSky 와 같은 식이다. 길이가 0 인 방향은 y 가 0(지평선)이다.
+        // 지평선 몫은 sky.hlsl 의 evaluateSky 와 같은 함수다. 길이가 0 인 방향은 y 가 0(지평선)이다.
         const float32 y             = length > 0.0f ? MathUtil::clamp( direction._y / length, -1.0f, 1.0f ) : 0.0f;
-        const float32 horizonWeight = MathUtil::pow( 1.0f - MathUtil::abs( y ), _horizonExponent );
+        const float32 horizonWeight = SkyGradientInternal::AtmosphereMath::computeGradientHorizonWeight( y, _horizonExponent );
         const float3& poleColor     = y >= 0.0f ? _zenithColor : _groundColor;
         const float3  gradientColor = float3::lerp( poleColor, _horizonColor, horizonWeight );
         return gradientColor * _intensity;

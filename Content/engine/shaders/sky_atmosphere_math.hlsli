@@ -64,6 +64,8 @@ struct SkyAtmosphereMath
     static float computeRayleighPhase( float cosine );
     /// 미 위상(Cornette-Shanks, 비대칭 @p anisotropy).
     static float computeMiePhase( float cosine, float anisotropy );
+    /// 그러데이션 하늘(대기가 아닌 모드)에서 지평선 색의 몫. @p elevation 은 단위 방향의 y, 극 색(천정 · 땅)은 나머지 몫이다.
+    static float computeGradientHorizonWeight( float elevation, float exponent );
 };
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeDiscriminant( float radius, float cosZenith, float sphereRadius )
@@ -73,17 +75,17 @@ SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeDiscriminant( float 
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeDistanceToTop( float radius, float cosZenith, float topRadius )
 {
-    return max( 0.0f, -radius * cosZenith + sqrt( max( computeDiscriminant( radius, cosZenith, topRadius ), 0.0f ) ) );
+    return max( 0.0f, -radius * cosZenith + sqrt( max( SkyAtmosphereMath::computeDiscriminant( radius, cosZenith, topRadius ), 0.0f ) ) );
 }
 
 SW_SHADER_SHARED_DEFINITION bool SkyAtmosphereMath::hitsGround( float radius, float cosZenith, float planetRadius )
 {
-    return cosZenith < 0.0f && computeDiscriminant( radius, cosZenith, planetRadius ) >= 0.0f;
+    return cosZenith < 0.0f && SkyAtmosphereMath::computeDiscriminant( radius, cosZenith, planetRadius ) >= 0.0f;
 }
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeDistanceToGround( float radius, float cosZenith, float planetRadius )
 {
-    return max( 0.0f, -radius * cosZenith - sqrt( max( computeDiscriminant( radius, cosZenith, planetRadius ), 0.0f ) ) );
+    return max( 0.0f, -radius * cosZenith - sqrt( max( SkyAtmosphereMath::computeDiscriminant( radius, cosZenith, planetRadius ), 0.0f ) ) );
 }
 
 SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeHeightAt( float radius, float cosZenith, float distance, float planetRadius )
@@ -107,20 +109,20 @@ SW_SHADER_SHARED_DEFINITION SkyTransmittanceCoord SkyAtmosphereMath::computeTran
 {
     const float           topHorizonDistance = sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
     const float           horizonDistance    = sqrt( max( ( radius - planetRadius ) * ( radius + planetRadius ), 0.0f ) );
-    const float           distance           = computeDistanceToTop( radius, cosZenith, topRadius );
+    const float           distance           = SkyAtmosphereMath::computeDistanceToTop( radius, cosZenith, topRadius );
     const float           minimum            = topRadius - radius;
     const float           maximum            = horizonDistance + topHorizonDistance;
     const float           distanceRatio      = maximum > minimum ? ( distance - minimum ) / ( maximum - minimum ) : 0.0f;
     SkyTransmittanceCoord coord;
-    coord._u = toSubUV( saturate( distanceRatio ), (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH );
-    coord._v = toSubUV( saturate( horizonDistance / topHorizonDistance ), (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT );
+    coord._u = SkyAtmosphereMath::toSubUV( saturate( distanceRatio ), (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH );
+    coord._v = SkyAtmosphereMath::toSubUV( saturate( horizonDistance / topHorizonDistance ), (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT );
     return coord;
 }
 
 SW_SHADER_SHARED_DEFINITION SkyRay SkyAtmosphereMath::computeTransmittanceRay( float planetRadius, float topRadius, float u, float v )
 {
-    const float distanceRatio      = saturate( fromSubUV( u, (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH ) );
-    const float radiusRatio        = saturate( fromSubUV( v, (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT ) );
+    const float distanceRatio      = saturate( SkyAtmosphereMath::fromSubUV( u, (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH ) );
+    const float radiusRatio        = saturate( SkyAtmosphereMath::fromSubUV( v, (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT ) );
     const float topHorizonDistance = sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
     const float horizonDistance    = topHorizonDistance * radiusRatio;
     const float radius             = sqrt( horizonDistance * horizonDistance + planetRadius * planetRadius );
@@ -148,6 +150,11 @@ SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeMiePhase( float cosi
     const float squaredG = anisotropy * anisotropy;
     return 3.0f / ( 8.0f * kSkyAtmospherePi ) * ( ( 1.0f - squaredG ) * ( 1.0f + cosine * cosine ) ) /
            ( ( 2.0f + squaredG ) * pow( max( 1.0f + squaredG - 2.0f * anisotropy * cosine, kSkyMiePhaseMinBase ), 1.5f ) );
+}
+
+SW_SHADER_SHARED_DEFINITION float SkyAtmosphereMath::computeGradientHorizonWeight( float elevation, float exponent )
+{
+    return pow( max( 1.0f - abs( clamp( elevation, -1.0f, 1.0f ) ), 0.0f ), exponent );
 }
 
 SW_SHADER_SHARED_END

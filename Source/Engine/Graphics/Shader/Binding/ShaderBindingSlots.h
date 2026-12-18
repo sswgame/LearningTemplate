@@ -640,8 +640,6 @@ namespace sw
         inline constexpr uint32 kVertexAnimationHeaderWords = SW_VERTEX_ANIMATION_HEADER_WORDS;
         /// @brief VAT 표에서 정점 하나의 한 프레임이 차지하는 단어(uint32) 수입니다(8 B).
         inline constexpr uint32 kVertexAnimationWordsPerElement = SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT;
-        /// @brief 거스트너 파도의 항 수입니다(진폭이 0인 항은 비어 있는 항입니다).
-        inline constexpr uint32 kGerstnerWaveCount = SW_GERSTNER_WAVE_COUNT;
         /// @brief 방향광 캐스케이드의 상한입니다(PassCB `g_ShadowCascade0..3`). 그림자 아틀라스의 네 사분면에 하나씩 듭니다.
         inline constexpr uint32 kShadowCascadeMax = SW_SHADOW_CASCADE_MAX;
         /// @brief 점광 · 스폿 그림자 타일 하나의 라이트 버퍼 원소 수입니다([0] 뷰-투영 행 넷, [1] 칸 사각형 · 바이어스).

@@ -18,7 +18,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -55,8 +54,8 @@ namespace sw
 
             static const hashed_string& getWaveName( uint32 waveIndex )
             {
-                static const hashed_string s_arrName[shaderslot::kGerstnerWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
-                                                                                         hashed_string( "_wave3" ) };
+                static const hashed_string s_arrName[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
+                                                                                       hashed_string( "_wave3" ) };
                 return s_arrName[waveIndex];
             }
 
@@ -244,9 +243,9 @@ namespace sw
         _bRiverPathDriven = false;
     }
 
-    void WaterBodyComponent::getWaveVectors( float4 ( &outArrWave )[shaderslot::kGerstnerWaveCount] ) const
+    void WaterBodyComponent::getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const
     {
-        for ( uint32 waveIndex = 0; waveIndex < shaderslot::kGerstnerWaveCount; ++waveIndex )
+        for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
             outArrWave[waveIndex] = waveIndex < _listWave.size() ? _listWave[waveIndex].toVector() : float4{ 0.0f, 1.0f, 0.0f, 0.0f };
             outArrWave[waveIndex]._z *= _waveAmplitudeScale; // 진폭 칸 — 화면과 질의가 같은 배율을 본다
@@ -287,9 +286,9 @@ namespace sw
         using Internal = WaterBodyComponentInternal;
         if ( _material.getInstance() == nullptr )
             return;
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
-        for ( uint32 waveIndex = 0; waveIndex < shaderslot::kGerstnerWaveCount; ++waveIndex )
+        for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
             _material.setVector( Internal::getWaveName( waveIndex ), arrWave[waveIndex] );
         }
@@ -447,7 +446,7 @@ namespace sw
 
     float32 WaterBodyComponent::computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const
     {
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
         return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
     }
@@ -466,7 +465,7 @@ namespace sw
         float32 baseHeight{ 0.0f };
         if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
             return false;
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
         const float32 waveTime = time < 0.0f ? _waveTime : time;
         float2        origin{};

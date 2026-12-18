@@ -1,6 +1,6 @@
 /**
  * @file WaterWaveMath.h
- * @brief 거스트너 파도의 CPU 버전입니다. 셰이더(`Content/engine/shaders/gerstner.hlsli`)와 같은 식이며, 부력과 수면 질의가 이것을 씁니다.
+ * @brief 거스트너 파도의 CPU 버전입니다. 파도 한 항은 셰이더(`gerstner.hlsli`)와 같은 파일 gerstner_math.hlsli 를 컴파일하며, 부력과 수면 질의가 이것을 씁니다.
  * @details 파도 하나는 방향(라디안, +x 에서 +z 쪽으로), 파장, 진폭, 가파름(0..1)으로 정한다. 파수 k = 2π / 파장이고, 위상 속도는 깊은 물 분산
  *          ω = √(g k) 이며, 가파름 Q = 가파름 / (k × 진폭 × 파도 수)라 가파름 1 에서도 고리가 생기지 않는다(GPU Gems 1 장 1 의 식이다).
  *          변위는 수평 원점 (x, z) 의 점이 시간 t 에 옮겨 가는 양이다. 월드 (x, z) 의 수면 높이는 그 위치로 옮겨 오는 원점을
@@ -10,6 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+
+#include "binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,8 +47,8 @@ namespace sw
      */
     struct SW_API WaterWaveMath
     {
-        /** @brief 파도 칸 수입니다. 셰이더 칸(shaderslot::kGerstnerWaveCount)과 같아야 한다 — WaterWaveMath.cpp 의 static_assert 가 지킨다(게임이 보는 헤더는 셰이더 칸 헤더를 모른다). */
-        static constexpr uint32 kMaxWaveCount = 4;
+        /** @brief 파도 칸 수입니다. 정본은 binding_slots.hlsli 의 SW_GERSTNER_WAVE_COUNT(셰이더 머티리얼 칸 `_wave0..3` 과 gerstner.hlsli 가 같은 값을 본다). */
+        static constexpr uint32 kMaxWaveCount = SW_GERSTNER_WAVE_COUNT;
 
         /** @brief 수평 원점 (x, z) 의 점이 시간 @p time 에 옮겨 가는 변위(x, y, z)입니다. */
         static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );

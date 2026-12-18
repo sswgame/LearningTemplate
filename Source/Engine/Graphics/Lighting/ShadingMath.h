@@ -38,6 +38,7 @@ namespace sw::shadermath
     using std::abs;
     using std::acos;
     using std::cos;
+    using std::exp;
     using std::exp2;
     using std::floor;
     using std::log2;

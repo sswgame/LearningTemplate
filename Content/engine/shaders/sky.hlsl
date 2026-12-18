@@ -339,7 +339,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 float3 evaluateSky( float3 direction )
 {
     const float  elevation     = clamp( direction.y, -1.0f, 1.0f );
-    const float  horizonWeight = pow( max( 1.0f - abs( elevation ), 0.0f ), g_SkyZenith.w );
+    const float  horizonWeight = SkyAtmosphereMath::computeGradientHorizonWeight( elevation, g_SkyZenith.w );
     const float3 poleColor     = ( elevation >= 0.0f ) ? g_SkyZenith.rgb : g_SkyGround.rgb;
     return lerp( poleColor, g_SkyHorizon.rgb, horizonWeight ) * g_SkyGround.w;
 }

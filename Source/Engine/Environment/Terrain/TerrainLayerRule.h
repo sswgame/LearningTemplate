@@ -4,7 +4,7 @@
  * @details 언리얼 랜드스케이프 오토 머티리얼(Slope · Height 마스크로 레이어를 고르는 머티리얼 그래프)과 같은 자리지만, 규칙을 머티리얼 그래프가 아니라
  *          레이어 데이터(씬의 `TerrainLayer::_rule`)에 둔다 — CPU 질의(`TerrainHeightfield::computeLayerWeightsAt` → 발소리 · 배치 필터)가 같은 규칙을 읽어
  *          그린 땅과 게임플레이가 보는 땅이 같다(언리얼은 오토 머티리얼이 셰이더 안이라 물리 재질이 칠한 가중치만 본다).
- *          셰이더(`terrain.hlsl` 의 `applyLayerRule`)와 같은 식이다 — 바꾸면 둘을 함께 바꾼다(단위 테스트 `TerrainLayerRuleTest` 가 값을 박는다).
+ *          띠 · 경사 · 덮는 정도는 셰이더(`terrain.hlsl` 의 `applyLayerRule`)와 같은 파일 terrain_layer_math.hlsli 를 컴파일한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -29,7 +29,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// @brief 페이드 폭의 아래 한계입니다 — 0 으로 나누지 않게 하고, 이 폭은 계단과 구별되지 않는다(셰이더와 같은 정의).
+        /// @brief 페이드 폭의 아래 한계입니다 — 0 으로 나누지 않게 하고, 이 폭은 계단과 구별되지 않는다(terrain_layer_math.hlsli 의 kTerrainRuleMinFade 와 같은 정의).
         static constexpr float32 kMinFade = SW_TERRAIN_RULE_MIN_FADE;
 
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How strongly the rule overrides the painted weights (0 = off)" )
