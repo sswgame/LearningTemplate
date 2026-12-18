@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -18,10 +19,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
-
-namespace sw
-{
-} // namespace sw
 
 namespace sw
 {
@@ -74,12 +71,9 @@ namespace sw
 
     const string* FarmFieldViewComponent::findReadyModel( const hashed_string& cropID ) const
     {
-        for ( const FarmCropModel& model : _listCropModel )
-        {
-            if ( model._cropID.key() == cropID )
-                return model._readyModel.empty() ? nullptr : &model._readyModel.path();
-        }
-        return nullptr;
+        const FarmCropModel* pModel = VectorUtil::findIf( _listCropModel, [&cropID]( const FarmCropModel& model )
+        { return model._cropID.key() == cropID; } );
+        return pModel != nullptr && pModel->_readyModel.empty() == false ? &pModel->_readyModel.path() : nullptr;
     }
 
     const string& FarmFieldViewComponent::findGrowingModel( const hashed_string& cropID, int32 stage ) const

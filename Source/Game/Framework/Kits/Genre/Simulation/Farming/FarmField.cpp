@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -148,10 +149,7 @@ namespace sw
         // 시든 작물은 치우기만 한다.
         if ( pTile->_bWithered == SW_TRUE )
         {
-            pTile->_cropID    = hashed_string{};
-            pTile->_growth    = 0;
-            pTile->_bReady    = SW_FALSE;
-            pTile->_bWithered = SW_FALSE;
+            pTile->clearCrop();
             return FarmActionResult::Done;
         }
         if ( pTile->_bReady == SW_FALSE )
@@ -171,9 +169,7 @@ namespace sw
         }
         else
         {
-            pTile->_cropID = hashed_string{};
-            pTile->_growth = 0;
-            pTile->_bReady = SW_FALSE;
+            pTile->clearCrop();
         }
         return FarmActionResult::Done;
     }
@@ -212,35 +208,17 @@ namespace sw
 
     uint32 FarmField::getTilledCount() const
     {
-        uint32 tilledCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile._bTilled == SW_TRUE )
-                ++tilledCount;
-        }
-        return tilledCount;
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _listTile, SW_TRUE ) );
     }
 
     uint32 FarmField::getCropCount() const
     {
-        uint32 cropCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile.hasCrop() )
-                ++cropCount;
-        }
-        return cropCount;
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _listTile, true ) );
     }
 
     uint32 FarmField::getReadyCount() const
     {
-        uint32 readyCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile._bReady == SW_TRUE )
-                ++readyCount;
-        }
-        return readyCount;
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bReady>( _listTile, SW_TRUE ) );
     }
 
     float32 FarmField::computeGrowthRatio( int32 x, int32 y ) const

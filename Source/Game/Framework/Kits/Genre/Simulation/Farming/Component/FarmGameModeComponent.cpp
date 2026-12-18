@@ -48,7 +48,7 @@ namespace sw
             /** @brief 비를 정하는 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>` — 표면 젖음과 같은 값). 이 값이 반 이상이면 비다. 틱마다 읽어 한 번 만든 이름을 쓴다. */
             static const hashed_string& getWetnessValueName()
             {
-                static const hashed_string name( "wetness" );
+                static const hashed_string name( WeatherState::kWetnessValueName );
                 return name;
             }
 

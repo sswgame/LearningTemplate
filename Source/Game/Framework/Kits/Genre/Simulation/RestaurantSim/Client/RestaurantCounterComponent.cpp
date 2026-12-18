@@ -108,14 +108,13 @@ namespace sw
         /** @brief 모습의 크기(m)와 입력 문턱입니다. */
         struct RestaurantCounterComponentInternal
         {
-            static constexpr float3  kSeatSize       = float3( 0.7f, 0.4f, 0.7f );
-            static constexpr float3  kBodyScale      = float3( 1.0f, 1.0f, 1.0f );
-            static constexpr float3  kOrderSize      = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
-            static constexpr float3  kReadySize      = float3( 0.6f, 1.3f, 0.6f );
-            static constexpr float32 kRowOffset      = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
-            static constexpr float32 kRowThreshold   = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
-            static constexpr float32 kMinutesPerHour = 60.0f;
-            static constexpr int32   kPriceChange    = 1; ///< 한 번 누를 때 바꾸는 가격 단계
+            static constexpr float3  kSeatSize     = float3( 0.7f, 0.4f, 0.7f );
+            static constexpr float3  kBodyScale    = float3( 1.0f, 1.0f, 1.0f );
+            static constexpr float3  kOrderSize    = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
+            static constexpr float3  kReadySize    = float3( 0.6f, 1.3f, 0.6f );
+            static constexpr float32 kRowOffset    = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
+            static constexpr float32 kRowThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+            static constexpr int32   kPriceChange  = 1;    ///< 한 번 누를 때 바꾸는 가격 단계
         };
     } // namespace
 
@@ -190,12 +189,11 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const RestaurantSimulation& simulation = director.getSimulation();
-        const int32                 hour       = pCatalog->getOpenHour() + static_cast<int32>( simulation.getMinutes() / RestaurantCounterComponentInternal::kMinutesPerHour );
         _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
         _hudViewModel->setHouse( director.getReputation(), director.getBestCookLevel() );
-        _hudViewModel->setCustomers( hour, director.getServed(), simulation.countOccupiedSeats() );
+        _hudViewModel->setCustomers( simulation.getCurrentHour(), director.getServed(), simulation.countOccupiedSeats() );
         const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.getPantry().getItemCount( director.getIngredients()[row].key() ) : 0;

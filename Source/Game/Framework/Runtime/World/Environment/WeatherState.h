@@ -229,6 +229,8 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr FormatDesc kStateFormat{ "WTHR" };
+        /** @brief 강수 · 표면 젖음 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>`). 비 판정(농사) · 데칼 씻김 · 캐릭터 젖음이 같은 칸을 읽는다. */
+        static constexpr const utf8* kWetnessValueName = "wetness";
 
         WeatherState();
 

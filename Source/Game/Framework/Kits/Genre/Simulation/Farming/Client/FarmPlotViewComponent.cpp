@@ -140,25 +140,24 @@ namespace sw
 
     void FarmPlotViewComponent::syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director )
     {
-        const int32 width  = director.getFieldWidth();
-        const int32 height = director.getFieldHeight();
-        for ( int32 y = 0; y < height; ++y )
+        const GridTopology topology = director.getField().getTopology();
+        for ( int32 y = 0; y < topology._height; ++y )
         {
-            for ( int32 x = 0; x < width; ++x )
+            for ( int32 x = 0; x < topology._width; ++x )
             {
                 const FarmTile* const pTile = director.getField().findTile( x, y );
-                _tileViews.show( MathUtil::multiplySize( y, width ) + static_cast<size_t>( x ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
+                _tileViews.show( topology.toOffset( x, y ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
             }
         }
         _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
         {
             manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
-        }, [this, &manager, width]( size_t tileIndex, uint8 look )
+        }, [this, &manager, topology]( size_t tileIndex, uint8 look )
         {
-            const float32 x       = static_cast<float32>( static_cast<int32>( tileIndex ) % width ) + FarmPlotViewComponentInternal::kHalfTile;
-            const int32   tileRow = static_cast<int32>( tileIndex ) / width;
-            const float32 y       = static_cast<float32>( tileRow ) + FarmPlotViewComponentInternal::kHalfTile;
+            const int2    cell = topology.toCell( static_cast<int32>( tileIndex ) );
+            const float32 x    = static_cast<float32>( cell._x ) + FarmPlotViewComponentInternal::kHalfTile;
+            const float32 y    = static_cast<float32>( cell._y ) + FarmPlotViewComponentInternal::kHalfTile;
             return spawnTile( manager, float3{ x * _tileSpacing, 0.0f, y * _tileSpacing }, look );
         } );
     }

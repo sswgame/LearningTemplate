@@ -87,6 +87,14 @@ namespace sw
         uint8         _bWithered{ SW_FALSE }; ///< 계절이 지나 시들었다(거두면 치워진다)
 
         bool hasCrop() const { return _cropID.empty() == false; }
+        /** @brief 작물을 치웁니다(갈아 둔 흙 · 물은 그대로). */
+        void clearCrop()
+        {
+            _cropID    = hashed_string{};
+            _growth    = 0;
+            _bReady    = SW_FALSE;
+            _bWithered = SW_FALSE;
+        }
     };
 } // namespace sw
 

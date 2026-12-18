@@ -27,7 +27,6 @@ namespace sw
         {
             static constexpr uint32  kMenuEntryStateMinBytes = 13; ///< 메뉴 항목 하나의 최소 바이트 — 이름(4) + 가격(8) + 켜짐(1)
             static constexpr float32 kMinDemand              = 0.05f;
-            static constexpr float32 kMinutesPerHour         = 60.0f;
 
             static bool isSeated( const RestaurantCustomer& customer )
             {
@@ -123,13 +122,11 @@ namespace sw
 
     void RestaurantSimulation::setStationCount( const hashed_string& station, int32 count )
     {
-        for ( StationSlot& slot : _listStation )
+        StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _listStation, station );
+        if ( pSlot != nullptr )
         {
-            if ( slot._station == station )
-            {
-                slot._count = MathUtil::max( 0, count );
-                return;
-            }
+            pSlot->_count = MathUtil::max( 0, count );
+            return;
         }
         _listStation.push_back( StationSlot{ station, MathUtil::max( 0, count ) } );
     }
@@ -172,28 +169,20 @@ namespace sw
 
     bool RestaurantSimulation::setMenuPrice( const hashed_string& dishID, int64 price )
     {
-        for ( MenuEntry& entry : _listMenu )
-        {
-            if ( entry._dishID == dishID )
-            {
-                entry._price = MathUtil::max<int64>( 1, price );
-                return true;
-            }
-        }
-        return false;
+        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _listMenu, dishID );
+        if ( pEntry == nullptr )
+            return false;
+        pEntry->_price = MathUtil::max<int64>( 1, price );
+        return true;
     }
 
     bool RestaurantSimulation::setDishOnMenu( const hashed_string& dishID, bool bOnMenu )
     {
-        for ( MenuEntry& entry : _listMenu )
-        {
-            if ( entry._dishID == dishID )
-            {
-                entry._bOnMenu = bOnMenu ? SW_TRUE : SW_FALSE;
-                return true;
-            }
-        }
-        return false;
+        MenuEntry* pEntry = VectorUtil::findBy<&MenuEntry::_dishID>( _listMenu, dishID );
+        if ( pEntry == nullptr )
+            return false;
+        pEntry->_bOnMenu = bOnMenu ? SW_TRUE : SW_FALSE;
+        return true;
     }
 
     ShopResult RestaurantSimulation::buyIngredient( const hashed_string& shopID, const hashed_string& itemID, int32 count )
@@ -493,7 +482,7 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return 0.0f;
-        const int32   hour            = _pCatalog->getOpenHour() + static_cast<int32>( _minutes / RestaurantSimulationInternal::kMinutesPerHour );
+        const int32   hour            = getCurrentHour();
         const float32 reputationScale = MathUtil::max( 0.0f, 1.0f + static_cast<float32>( getReputation() ) * _settings._reputationArrivalScale );
         return _pCatalog->getArrivalRate( hour ) * reputationScale * _pCatalog->findWeatherScale( _weatherID ) * computePriceDemandScale();
     }
@@ -512,13 +501,18 @@ namespace sw
 
     int32 RestaurantSimulation::countCooking() const
     {
-        int32 count = 0;
-        for ( const KitchenOrder& order : _listOrder )
-        {
-            if ( order._cook >= 0 && order._bReady == SW_FALSE )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&KitchenOrder::isCooking>( _listOrder, true );
+    }
+
+    int32 RestaurantSimulation::getCurrentHour() const
+    {
+        return _pCatalog != nullptr ? _pCatalog->getOpenHour() + static_cast<int32>( _minutes ) / constant::time::kMinutesPerHour : 0;
+    }
+
+    bool RestaurantSimulation::isPastClosing() const
+    {
+        const int32 openMinutes = ( _pCatalog->getCloseHour() - _pCatalog->getOpenHour() ) * constant::time::kMinutesPerHour;
+        return _minutes >= static_cast<float32>( openMinutes );
     }
 
     int32 RestaurantSimulation::countOccupiedSeats() const
@@ -536,7 +530,7 @@ namespace sw
     {
         finishStaffJob();
         updatePatience();
-        if ( _bOpen != SW_FALSE && _minutes < static_cast<float32>( _pCatalog->getCloseHour() - _pCatalog->getOpenHour() ) * RestaurantSimulationInternal::kMinutesPerHour )
+        if ( _bOpen != SW_FALSE && isPastClosing() == false )
             spawnArrivals();
         seatCustomers();
         startCooking();
@@ -633,7 +627,7 @@ namespace sw
         const vector<CustomerTypeDef>& listType  = _pCatalog->getCustomerTypes();
         auto                           getWeight = []( const CustomerTypeDef& customerType )
         { return customerType._weight; };
-        _arrival.add( computeArrivalRate() * kStepMinutes / RestaurantSimulationInternal::kMinutesPerHour );
+        _arrival.add( computeArrivalRate() * kStepMinutes / static_cast<float32>( constant::time::kMinutesPerHour ) );
         while ( _arrival.takeOne() )
         {
             const optional<int32> typeIndex = _random.pickWeightedIndex( listType, getWeight );
@@ -871,12 +865,7 @@ namespace sw
 
     optional<int32> RestaurantSimulation::findCustomerIndex( uint32 customerID ) const
     {
-        for ( int32 customerIndex = 0; customerIndex < static_cast<int32>( _listCustomer.size() ); ++customerIndex )
-        {
-            if ( _listCustomer[static_cast<size_t>( customerIndex )]._id == customerID )
-                return customerIndex;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&RestaurantCustomer::_id, int32>( _listCustomer, customerID );
     }
 
     optional<int32> RestaurantSimulation::findIdleStaff( StaffRole role ) const
@@ -904,12 +893,8 @@ namespace sw
 
     int32 RestaurantSimulation::countStations( const hashed_string& station ) const
     {
-        for ( const StationSlot& slot : _listStation )
-        {
-            if ( slot._station == station )
-                return slot._count;
-        }
-        return 0;
+        const StationSlot* pSlot = VectorUtil::findBy<&StationSlot::_station>( _listStation, station );
+        return pSlot != nullptr ? pSlot->_count : 0;
     }
 
     int32 RestaurantSimulation::countCookingAt( const hashed_string& station ) const
@@ -917,8 +902,7 @@ namespace sw
         int32 count = 0;
         for ( const KitchenOrder& order : _listOrder )
         {
-            const bool bOrderCooking = order._cook >= 0 && order._bReady == SW_FALSE && order._station == station;
-            if ( bOrderCooking )
+            if ( order.isCooking() && order._station == station )
                 ++count;
         }
         return count;

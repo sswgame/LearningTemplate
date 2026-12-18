@@ -20,9 +20,8 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "RSGM" };
 
-            static constexpr const utf8* kCookName       = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
-            static constexpr const utf8* kServerName     = "server";
-            static constexpr float32     kMinutesPerHour = 60.0f;
+            static constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
+            static constexpr const utf8* kServerName = "server";
 
             /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
             static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
@@ -191,8 +190,7 @@ namespace sw
 
     bool RestaurantGameModeComponent::isDayOver() const
     {
-        const float32 openMinutes = static_cast<float32>( _pCatalog->getCloseHour() - _pCatalog->getOpenHour() ) * RestaurantGameModeComponentInternal::kMinutesPerHour;
-        if ( _simulation.getMinutes() < openMinutes )
+        if ( _simulation.isPastClosing() == false )
             return false;
         return VectorUtil::containsIf( _simulation.getCustomers(), []( const RestaurantCustomer& customer )
         { return customer._state != CustomerState::Paid && customer._state != CustomerState::Left; } ) == false;

@@ -104,14 +104,7 @@ namespace sw
              */
             static void writeTileJob( const FarmField& field, const WorldOrigin& origin, int32 cultivateLimit, bool bHasSeasonalSeed, bool bHasSeed, Blackboard& blackboard )
             {
-                int32 cultivatedCount = 0;
-                for ( int32 y = 0; y < field.getHeight(); ++y )
-                {
-                    for ( int32 x = 0; x < field.getWidth(); ++x )
-                    {
-                        cultivatedCount += field.findTile( x, y )->_bTilled != SW_FALSE ? 1 : 0;
-                    }
-                }
+                const int32              cultivatedCount = static_cast<int32>( field.getTilledCount() );
                 EnumArray<TileJob, bool> arrFound;
                 for ( int32 y = 0; y < field.getHeight(); ++y )
                 {
