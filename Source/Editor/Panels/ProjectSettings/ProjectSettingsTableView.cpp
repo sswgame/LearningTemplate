@@ -38,10 +38,9 @@ namespace sw::editor
 namespace sw::editor
 {
     ProjectSettingsTableView::ProjectSettingsTableView()
-        : _draftText{}
+        : _numberDraft{}
         , _pendingKey{}
         , _status{}
-        , _draftNode{ kNoNode }
         , _pendingNode{ kNoNode }
         , _pendingIndex{ 0 }
         , _mapNewKeyText{}
@@ -52,8 +51,7 @@ namespace sw::editor
 
     void ProjectSettingsTableView::resetDraft()
     {
-        _draftNode   = kNoNode;
-        _draftText   = {};
+        _numberDraft.reset();
         _pendingEdit = PendingEdit::None;
         _mapNewKeyText.clear();
     }
@@ -175,32 +173,14 @@ namespace sw::editor
             case JSONType::Number:
             {
                 // 고치는 동안은 초안에 둔다 — 칸을 떠날 때 JSON 수인지 보고 넣는다.
-                string     shown    = _draftNode == node ? _draftText : value._text;
+                string     shown    = _numberDraft.getShownText( document, node );
                 const bool bChanged = EditorWidgets::drawTextField( "##value", shown, EditorWidth::fill() );
                 if ( ImGui::IsItemActivated() )
-                {
-                    _draftNode = node;
-                    _draftText = value._text;
-                }
-                if ( bChanged && _draftNode == node )
-                    _draftText = shown;
-                if ( ImGui::IsItemDeactivated() && _draftNode == node )
-                {
-                    if ( _draftText != value._text )
-                    {
-                        if ( document.setLeafText( node, _draftText ) )
-                        {
-                            _bEdited = 1;
-                        }
-                        else
-                        {
-                            StringBuilder<constant::buffer::kMax512> statusBuilder;
-                            statusBuilder.appendFormat( "'%#' is not a number - %# keeps %#", _draftText, path, value._text );
-                            _status = string( statusBuilder.view() );
-                        }
-                    }
-                    _draftNode = kNoNode;
-                }
+                    applyDraftResult( _numberDraft.begin( document, node, path ) );
+                if ( bChanged )
+                    _numberDraft.edit( node, shown );
+                if ( ImGui::IsItemDeactivated() )
+                    applyDraftResult( _numberDraft.finish( document, node ) );
                 break;
             }
             case JSONType::Bool:
@@ -261,10 +241,18 @@ namespace sw::editor
             }
             case PendingEdit::Remove:
             {
-                _draftNode = kNoNode; // 뺀 칸의 초안을 남기지 않는다
+                _numberDraft.reset(); // 뺀 칸의 초안을 남기지 않는다
                 return document.removeChild( _pendingNode, _pendingIndex );
             }
         }
         return false;
+    }
+
+    void ProjectSettingsTableView::applyDraftResult( const expected<bool>& result )
+    {
+        if ( result.has_value() == false )
+            _status = toString( result.error() );
+        else if ( *result )
+            _bEdited = 1;
     }
 } // namespace sw::editor

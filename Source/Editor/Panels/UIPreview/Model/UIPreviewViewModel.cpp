@@ -286,9 +286,10 @@ namespace sw::editor
         _pointer.removeTree( tree );
         _focus.removeTree( tree );
         _pointerTracker.reset();
-        ++_generation;
+        if ( UIPreviewLogic::needsNewEditGeneration( bRebuilt, _bAwaitReload != SW_FALSE ) )
+            ++_generation;
         _listBaseline.clear();
-        _pendingPropertyEdit = nullopt; // 트리를 새로 지었다 — 옛 세대의 구간은 끊는다(옛 되돌리기 항목과 같은 규칙)
+        _pendingPropertyEdit = nullopt; // 트리를 새로 지었다 — 끄던 구간은 끊는다(새 트리의 위젯이다)
         _baselineWidget      = kInvalidWidgetID;
         _selected            = _selectedOrdinal.has_value() ? UIPreviewLogic::findWidgetByOrdinal( tree, *_selectedOrdinal ) : kInvalidWidgetID;
         if ( bRebuilt )

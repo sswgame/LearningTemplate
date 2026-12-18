@@ -134,8 +134,12 @@ namespace sw::editor
         void setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded ) { _rowModel.setExpanded( kind, id, bExpanded ); }
         /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 다음 gather 가 그 행의 입력 칸을 엽니다. */
         void requestRename( uint64 objectID ) { _pendingRenameID = objectID; }
-        /** @brief 이름 바꾸기를 끝냅니다(확정 · 취소 뒤). */
-        void endRename() { _renamingObjectID = 0; }
+        /** @brief 이름 바꾸기를 끝냅니다(확정 · 취소 뒤, 편집이 막힐 때). 아직 열지 않은 요청도 버린다. */
+        void endRename()
+        {
+            _renamingObjectID = 0;
+            _pendingRenameID  = 0;
+        }
         /** @brief "Add Component" 메뉴의 검색 칸 글입니다(메뉴를 닫았다 열어도 남는다). */
         fixed_string<constant::buffer::kMax64>& editAddComponentSearch() { return _addComponentSearch; }
         /** @brief 메인 월드를 보여 주는 이 창이 포커스다 — 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다(미리보기 창이 등록해 둔 것을 해제한다). */

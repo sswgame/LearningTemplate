@@ -186,6 +186,9 @@ namespace sw::editor
             }
             _pendingRenameID = 0;
         }
+        // 이름 칸은 행이 그려질 때만 확정 · 취소를 받는다. 필터 · 접힘 · 지움으로 행이 없어지면 끝내야 나중에 행이 돌아올 때 옛 칸이 다시 열리지 않는다.
+        if ( _renamingObjectID != 0 && _rowModel.findRowOfObject( _renamingObjectID ).has_value() == false )
+            endRename();
 
         HierarchyCommands::collectSelectedObjectIDs( outState._listSelectedObjectID );
         outState._selectedComponentID = HierarchyViewModelInternal::getWorkspace().getSelectedComponentID();
@@ -335,7 +338,7 @@ namespace sw::editor
     {
         GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound != nullptr )
-            EditorSceneCommands::setHiddenInEditor( pFound, bHidden );
+            EditorSceneCommands::setHiddenInEditor( pFound, bHidden, EditorHiddenScope::WithChildren );
     }
 
     void HierarchyViewModel::setObjectLocked( uint64 objectID, bool bLocked )

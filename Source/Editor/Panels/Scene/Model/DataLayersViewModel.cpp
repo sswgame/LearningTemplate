@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneSettingsCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -17,7 +19,7 @@
 namespace sw::editor
 {
     DataLayersViewModel::DataLayersViewModel()
-        : _uniqueHiddenLayer{}
+        : _mapLayerHidden{}
         , _sceneGeneration{ 0 }
     {
     }
@@ -34,7 +36,7 @@ namespace sw::editor
         if ( _sceneGeneration != pScenes->getSceneGeneration() )
         {
             _sceneGeneration = pScenes->getSceneGeneration();
-            _uniqueHiddenLayer.clear();
+            _mapLayerHidden.clear();
         }
         collectRows( *pScene, outState._listRow );
         outState._content = outState._listRow.empty() ? DataLayersContent::NoLayers : DataLayersContent::Layers;
@@ -51,7 +53,7 @@ namespace sw::editor
             DataLayerRow row{};
             row._name             = layer._name;
             row._objectCount      = static_cast<uint32>( listObjectID.size() );
-            row._bShown           = layers.isLayerActive( layer._name ) && _uniqueHiddenLayer.find( layer._name ) == _uniqueHiddenLayer.end();
+            row._bShown           = layers.isLayerActive( layer._name ) && _mapLayerHidden.find( layer._name ) == _mapLayerHidden.end();
             row._bInitiallyActive = layer._bInitiallyActive;
             outListRow.push_back( std::move( row ) );
         }
@@ -68,23 +70,72 @@ namespace sw::editor
             (void)layers.setLayerActive( name, bShown ); // 선언한 이름만 줄로 그린다
             return;
         }
+        GameObjectManager&  manager = *pScene->getObjectManager();
+        vector<GameObject*> listObject;
         if ( bShown )
         {
-            _uniqueHiddenLayer.erase( name );
             (void)layers.setLayerActive( name, true );
+            const auto hiddenIter = _mapLayerHidden.find( name );
+            if ( hiddenIter == _mapLayerHidden.end() )
+                return;
+            const vector<uint64> listHiddenID = std::move( hiddenIter->second );
+            _mapLayerHidden.erase( hiddenIter );
+            for ( const uint64 objectID : listHiddenID )
+            {
+                GameObject* pObject = manager.findGameObjectByID( objectID );
+                if ( pObject != nullptr && isHiddenByAnyLayer( objectID ) == false ) // 다른 감춘 레이어에도 든 오브젝트는 그 레이어를 켤 때 보인다
+                    listObject.push_back( pObject );
+            }
+            showForLayer( listObject );
+            return;
         }
-        else
-        {
-            _uniqueHiddenLayer.insert( name );
-        }
+        if ( _mapLayerHidden.find( name ) != _mapLayerHidden.end() )
+            return; // 이미 감췄다 — 다시 모으면 레이어가 숨긴 기록이 빈다
         vector<uint64> listObjectID;
         pScene->collectObjectsOnDataLayer( name, listObjectID );
         for ( const uint64 objectID : listObjectID )
         {
-            GameObject* pObject = pScene->getObjectManager()->findGameObjectByID( objectID );
+            GameObject* pObject = manager.findGameObjectByID( objectID );
             if ( pObject != nullptr )
-                EditorSceneCommands::setHiddenInEditor( pObject, bShown == false );
+                listObject.push_back( pObject );
         }
+        hideForLayer( listObject, _mapLayerHidden[name] );
+    }
+
+    void DataLayersViewModel::hideForLayer( const vector<GameObject*>& listObject, vector<uint64>& outListHiddenID )
+    {
+        outListHiddenID.clear();
+        vector<GameObject*> listPending = listObject;
+        vector<GameObject*> listChild;
+        while ( listPending.empty() == false )
+        {
+            GameObject* const pObject = listPending.back();
+            listPending.pop_back();
+            pObject->getChildren( listChild );
+            listPending.insert( listPending.end(), listChild.begin(), listChild.end() );
+            if ( pObject->isRenderHidden() )
+                continue; // 눈 토글로 이미 숨겼다 — 레이어를 켜도 되살리지 않는다
+            EditorSceneCommands::setHiddenInEditor( pObject, true, EditorHiddenScope::ObjectOnly );
+            outListHiddenID.push_back( pObject->getObjectID() );
+        }
+    }
+
+    void DataLayersViewModel::showForLayer( const vector<GameObject*>& listHiddenByLayer )
+    {
+        for ( GameObject* const pObject : listHiddenByLayer )
+        {
+            EditorSceneCommands::setHiddenInEditor( pObject, false, EditorHiddenScope::ObjectOnly );
+        }
+    }
+
+    bool DataLayersViewModel::isHiddenByAnyLayer( uint64 objectID ) const
+    {
+        for ( const auto& [layerName, listHiddenID] : _mapLayerHidden )
+        {
+            if ( VectorUtil::contains( listHiddenID, objectID ) )
+                return true;
+        }
+        return false;
     }
 
     void DataLayersViewModel::setLayerInitiallyActive( const string& name, const bool bInitiallyActive )

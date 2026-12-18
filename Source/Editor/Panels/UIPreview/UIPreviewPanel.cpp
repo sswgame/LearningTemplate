@@ -912,6 +912,9 @@ namespace sw::editor
         (void)EditorWidgets::drawFilterBar( "##uipreviewtreefilter", _treeFilter, nullptr, static_cast<uint32>( _listTreeRow.size() ), static_cast<uint32>( listRow.size() ), nullptr, "uipreview.tree.filter" );
         if ( _listTreeRow.empty() )
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
+        // 팔레트를 끄는 중일 때만 줄마다 놓을 자리를 연다 — 끌지 않는 프레임에 줄마다 위젯 찾기 · 페이로드 보기를 하지 않는다.
+        string     draggedType;
+        const bool bPaletteDragging = UIPreviewPanelInternal::peekPaletteType( draggedType );
         for ( const uint32 ordinal : _listTreeRow )
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
@@ -926,7 +929,8 @@ namespace sw::editor
                 if ( pWidget != nullptr && pWidget->getName().empty() == false )
                     EditorAutomationMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
             }
-            acceptPaletteDrop( screen, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
+            if ( bPaletteDragging )
+                acceptPaletteDrop( screen, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
         }
     }
 

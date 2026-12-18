@@ -2,11 +2,14 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSettings.h"
 
@@ -91,6 +94,37 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     pScene->setSceneSettings( original );
     if ( bWasDirty == false )
         workspace.markSceneSaved();
+}
+
+/**
+ * @brief [DataLayersViewModelTest] 레이어를 감췄다 켜도 하이어라키 눈으로 숨긴 오브젝트는 숨은 채다. 레이어가 숨긴 오브젝트만 다시 보인다
+ * @details 결함: 레이어 켜기가 레이어의 모든 오브젝트 숨김 비트를 내려 눈으로 숨긴 오브젝트가 다시 보였다(두 기능이 같은 렌더 숨김 비트를 쓴다).
+ */
+SW_TEST_CASE( DataLayersViewModelTest, ShowingALayerKeepsEyeHiddenObjects )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pEyeHidden = manager.createGameObject( sw::hashed_string( "EyeHidden" ) );
+    sw::GameObject*       pVisible   = manager.createGameObject( sw::hashed_string( "Visible" ) );
+    SW_REQUIRE_NOT_NULL( pEyeHidden );
+    SW_REQUIRE_NOT_NULL( pVisible );
+    sw::editor::EditorSceneCommands::setHiddenInEditor( pEyeHidden, true, sw::editor::EditorHiddenScope::WithChildren );
+
+    const sw::vector<sw::GameObject*> listOnLayer{ pEyeHidden, pVisible };
+    sw::vector<uint64>                listHiddenByLayer;
+    sw::editor::DataLayersViewModel::hideForLayer( listOnLayer, listHiddenByLayer );
+    SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
+    SW_EXPECT_TRUE( pVisible->isRenderHidden() );
+    SW_REQUIRE_EQUAL( listHiddenByLayer.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listHiddenByLayer[0], pVisible->getObjectID() );
+
+    sw::vector<sw::GameObject*> listToShow;
+    for ( const uint64 objectID : listHiddenByLayer )
+    {
+        listToShow.push_back( manager.findGameObjectByID( objectID ) );
+    }
+    sw::editor::DataLayersViewModel::showForLayer( listToShow );
+    SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
+    SW_EXPECT_FALSE( pVisible->isRenderHidden() );
 }
 
 SW_TEST_FILE_END()

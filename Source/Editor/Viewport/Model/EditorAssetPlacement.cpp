@@ -52,9 +52,8 @@ namespace sw::editor
 
         if ( best._surface == EditorPlacementSurface::None )
         {
-            const uint32 planeAxis = b2D ? 2u : 1u;
-            float3       planePoint{};
-            if ( EditorViewportRayPick::rayHitsAxisPlane( ray, planeAxis, planePoint ) == false )
+            float3 planePoint{};
+            if ( EditorViewportRayPick::rayHitsGround( ray, query._viewDimension, planePoint ) == false )
                 return false;
             const float32 along = ( planePoint - ray._origin ).dot( ray._direction );
             // 3D 는 카메라 뒤의 교점을 버린다 — 화면에 없는 자리다. 2D 는 직교 카메라라 평면 전체가 화면에 있다.

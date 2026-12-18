@@ -95,9 +95,21 @@ namespace sw::editor
         if ( pRegistry->getBufferListSerial() != _bufferListSerial )
         {
             _bufferListSerial = pRegistry->getBufferListSerial();
+            // 고른 것은 번호가 아니라 (이름, 슬롯)으로 따라간다 — 목록 순서가 바뀌면 같은 번호가 다른 버퍼를 가리킨다.
+            const bool   bSelected    = _state._selectedBuffer.has_value() && *_state._selectedBuffer < _state._listBuffer.size();
+            const string selectedName = bSelected ? _state._listBuffer[*_state._selectedBuffer]._name : string{};
+            const uint32 selectedSlot = bSelected ? _state._listBuffer[*_state._selectedBuffer]._slot : 0;
             pRegistry->copyBufferList( _state._listBuffer );
-            if ( _state._selectedBuffer.has_value() && *_state._selectedBuffer >= _state._listBuffer.size() )
-                _state._selectedBuffer = nullopt;
+            _state._selectedBuffer = nullopt;
+            for ( uint32 bufferIndex = 0; bSelected && bufferIndex < _state._listBuffer.size(); ++bufferIndex )
+            {
+                const RenderBufferEntry& entry = _state._listBuffer[bufferIndex];
+                if ( entry._name == selectedName && entry._slot == selectedSlot )
+                {
+                    _state._selectedBuffer = bufferIndex;
+                    break;
+                }
+            }
             // 읽은 뒤에 원소 배치가 도착할 수 있다.
             _state._bufferLayout = BufferViewLayout::make( _state._bufferContent._entry._elementSize, _scalar, findSelectedMembers() );
         }

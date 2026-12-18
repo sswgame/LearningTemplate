@@ -44,11 +44,15 @@ namespace sw::editor
         static constexpr float32 kMaxExposure = 16.0f;
         /** @brief 고정 범위의 가장 좁은 폭입니다. 0 폭은 나눌 수 없다. */
         static constexpr float32 kMinRangeSpan = 1.0e-6f;
+        /** @brief 아래 끝 크기에 비례한 가장 좁은 폭입니다(실수 한 걸음의 약 8 배 — 더해도 반올림에 묻히지 않는다). */
+        static constexpr float32 kMinRelativeSpan = 1.0e-6f;
 
         /** @brief 노출을 정합니다. [-kMaxExposure, kMaxExposure] 로 자른다. */
         void setExposure( float32 exposure );
-        /** @brief 고정 범위를 정합니다. 위 끝은 아래 끝보다 `kMinRangeSpan` 이상 크게 맞춘다. */
+        /** @brief 고정 범위를 정합니다. 위 끝은 `makeRangeHigh` 로 아래 끝보다 크게 맞춘다. */
         void setValueRange( float32 low, float32 high );
+        /** @brief 아래 끝 @p low 보다 확실히 큰 위 끝입니다. @p high 가 이미 그렇다면 그대로다(폭은 `kMinRangeSpan` 과 |low| × `kMinRelativeSpan` 가운데 큰 쪽 이상). */
+        [[nodiscard]] static float32 makeRangeHigh( float32 low, float32 high );
         /** @brief 색 미리보기를 GPU 텍스처 그대로가 아니라 CPU 스냅숏으로 만들어야 하면 true 입니다(채널 하나 · 노출 · 고정 범위). 깊이는 늘 스냅숏이다. */
         bool needsSnapshotImage( bool bDepth ) const { return bDepth || _channel != RenderTargetChannel::RGBA || _exposure != 0.0f || _bFixedRange != SW_FALSE; }
         /** @brief 밉 @p mip 의 한 축 크기입니다(최소 1). */

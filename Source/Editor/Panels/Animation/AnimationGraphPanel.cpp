@@ -111,10 +111,8 @@ namespace sw::editor
         , _layerEditor{}
         , _parameterEditor{}
         , _nameEditBuffer{}
-        , _nameFieldBuffer{}
-        , _nameFieldShown{}
+        , _nameDraft{}
         , _listPoseTypeName{}
-        , _nameFieldID{ 0 }
         , _poseDraft{}
         , _poseDraftNodeID{ 0 }
         , _listSelectionOrder{}
@@ -724,24 +722,18 @@ namespace sw::editor
 
     bool AnimationGraphPanel::drawNameField( const utf8* pID, hashed_string& inoutName )
     {
-        // 칸마다 버퍼를 두지 않는다 — 한 번에 하나만 친다. 치는 칸은 패널 버퍼, 나머지는 값을 그대로 보인다.
-        const uint32 fieldID  = ImGui::GetID( pID );
-        const bool   bEditing = _nameFieldID == fieldID;
-        if ( bEditing == false )
-            _nameFieldShown = string( inoutName.view() );
-        string& text = bEditing ? _nameFieldBuffer : _nameFieldShown;
+        // 칸마다 버퍼를 두지 않는다 — 한 번에 하나만 친다. 치는 칸 · 떠나는 칸은 초안, 나머지는 값을 그대로 보인다.
+        const uint32 fieldID = ImGui::GetID( pID );
+        string&      text    = _nameDraft.prepare( fieldID, inoutName.view() );
         (void)EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
         if ( ImGui::IsItemActivated() )
-        {
-            _nameFieldID     = fieldID;
-            _nameFieldBuffer = text;
-        }
+            _nameDraft.onActivated( fieldID, text );
         if ( ImGui::IsItemDeactivated() == false )
             return false;
-        _nameFieldID          = 0;
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit() && text != inoutName.view();
         if ( bCommitted )
             inoutName = hashed_string( text.c_str() );
+        _nameDraft.onDeactivated( fieldID );
         return bCommitted;
     }
 

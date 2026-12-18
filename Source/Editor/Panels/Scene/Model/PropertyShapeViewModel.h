@@ -39,6 +39,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -198,12 +199,14 @@ namespace sw::editor
      */
     struct SW_EDITOR_API PropertyShapeHandleSession
     {
-        PropertyShapeHandleDragTracker     _tracker;
-        PropertyShapeHandleEdit            _edit;
-        PropertyShapeHandleViewState       _state;
-        vector<PropertyShapeHandleCommand> _listCommand;           ///< 이번 프레임에 낸 명령(재사용 버퍼)
-        vector<const TypeInfo*>            _listReportedType;      ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
-        uint32                             _drawnHandleCount{ 0 }; ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
+        PropertyShapeHandleDragTracker                            _tracker;
+        PropertyShapeHandleEdit                                   _edit;
+        PropertyShapeHandleViewState                              _state;
+        vector<PropertyShapeHandleCommand>                        _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
+        vector<const TypeInfo*>                                   _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
+        unordered_map<const TypeInfo*, vector<PropertyShapeDecl>> _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
+        uint32                                                    _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
+        uint32                                                    _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
 
         /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
         static PropertyShapeHandleSession& get();

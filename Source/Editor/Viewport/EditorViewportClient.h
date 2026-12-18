@@ -51,11 +51,6 @@ namespace sw::editor
         /** @brief 애셋 배치가 마지막으로 한 일(고스트 · 놓은 자리 · 거절)입니다. 감시 값 `Editor.Placement*` 가 읽습니다. */
         const EditorPlacementStats& getPlacementStats() const { return _assetPlacement.getStats(); }
 
-        /** @brief 뷰 행렬을 계산합니다. */
-        void getViewMatrix( float32* pOutMatrix ) const { _camera.getViewMatrix( pOutMatrix ); }
-        /** @brief 투영 행렬을 계산합니다. */
-        void getProjectionMatrix( float32* pOutMatrix, float32 aspect ) const { _camera.getProjectionMatrix( pOutMatrix, aspect ); }
-
         /** @brief 현재 선택한 GameObject 가 화면에 들어오도록 카메라를 맞춥니다(F 키). */
         void frameSelected() { _camera.frameSelected(); }
         /** @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 화면에 담도록 현재 방향 그대로 물러납니다. `frameSelected` 의 위치 버전입니다. */
@@ -102,6 +97,7 @@ namespace sw::editor
         EditorViewportOverlayBars               _overlayBars;
         EditorViewportOverlayViewState          _toolbarState;             ///< 오버레이 바가 이번 프레임에 보일 편집 상태 값(`drawOverlays` 가 모은다)
         float32                                 _canvasHeight;             ///< 지난 `draw` 의 캔버스 높이(픽셀). 아직 그리지 않았으면 0 이고 팬은 쉰다
+        float32                                 _orientationCubeTopInset;  ///< 지난 `draw` 에서 방향 큐브를 놓은 위 여백(HUD 높이) — 클릭 선택 전에 손잡이를 맞출 때 쓴다
         EditorViewportCamera                    _camera;                   ///< 씬 뷰 카메라 값과 비행 · 궤도 · 북마크 입력
         EditorViewportPicker                    _picker;                   ///< 클릭 선택과 호버
         EditorViewportGizmo                     _gizmo;                    ///< 트랜스폼 기즈모(View — 스냅샷을 그리고 명령을 낸다)

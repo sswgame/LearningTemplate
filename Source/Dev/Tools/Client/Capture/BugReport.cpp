@@ -225,8 +225,12 @@ namespace sw
     bool BugReport::writeInfo( const AbsolutePath& directory ) const
     {
         using Internal = BugReportInternal;
+        // info.txt 는 한 줄에 칸 하나다. 메모 칸(여러 줄 입력)의 줄 바꿈을 그대로 쓰면 둘째 줄부터 잃고, `scene = …` 같은 줄은 다른 칸을 덮는다.
+        string note = _note;
+        StringUtil::replaceChar( note, '\n', ' ' );
+        StringUtil::replaceChar( note, '\r', ' ' );
         StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( "%# = %#\n", Internal::kKeyNote, _note );
+        text.appendFormat( "%# = %#\n", Internal::kKeyNote, note );
         text.appendFormat( "%# = %#\n", Internal::kKeyScene, _scenePath );
         text.appendFormat( "%# = %#\n", Internal::kKeyRHI, _rhiBackend );
         text.appendFormat( "%# = %#\n", Internal::kKeyBuild, _buildConfiguration );

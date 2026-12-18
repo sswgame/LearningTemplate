@@ -281,4 +281,36 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
     SW_EXPECT_FALSE( document.isUnsaved() ); // 디스크와 같은 글이면 바뀐 것이 없다
 }
 
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 수 칸 B 의 활성이 앞 칸 A 의 비활성보다 먼저 와도(위에 그린 칸을 누름 · Shift+Tab) A 에 친 값이 들어간다. 수가 아닌 초안은 값을 두고 까닭을 돌려준다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, NumberDraftIsCommittedWhenAnotherFieldStarts )
+{
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), "{\"upper\":1,\"lower\":2}" ).has_value() );
+    const uint32 upper = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    const uint32 lower = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
+
+    ProjectSettingsNumberDraft draft;
+    SW_REQUIRE_TRUE( draft.begin( document, lower, "lower" ).has_value() );
+    draft.edit( lower, "7" );
+    SW_EXPECT_EQUAL( draft.getShownText( document, lower ), string( "7" ) );
+    SW_EXPECT_EQUAL( draft.getShownText( document, upper ), string( "1" ) );
+    // 위 칸이 먼저 활성화되고 아래 칸의 비활성은 그 뒤에 온다.
+    const expected<bool> started = draft.begin( document, upper, "upper" );
+    SW_REQUIRE_TRUE( started.has_value() );
+    SW_EXPECT_TRUE( *started );
+    SW_EXPECT_EQUAL( document.getNode( lower )._text, string( "7" ) );
+    const expected<bool> lateFinish = draft.finish( document, lower );
+    SW_REQUIRE_TRUE( lateFinish.has_value() );
+    SW_EXPECT_FALSE( *lateFinish );
+
+    draft.edit( upper, "0." );
+    const expected<bool> refused = draft.finish( document, upper );
+    SW_EXPECT_FALSE( refused.has_value() );
+    SW_EXPECT_EQUAL( document.getNode( upper )._text, string( "1" ) );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\"upper\":1,\"lower\":7}" ) );
+}
+
 SW_TEST_FILE_END()

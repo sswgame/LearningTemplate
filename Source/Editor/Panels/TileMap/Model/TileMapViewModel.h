@@ -239,8 +239,11 @@ namespace sw::editor
         void collectCellValues( vector<uint64>& outListValue );
         /** @brief 셀의 값을 칠할 값으로 가져옵니다(스포이트). */
         void pickCell( int32 x, int32 y );
-        /** @brief 칸에 워프를 찍고 걸을 수 있게 합니다. 이미 있으면 그 자리에서 고쳐 순서와 짝 id(`_pairID`)를 지킵니다. 바뀐 것이 없으면 false 입니다. */
-        bool paintWarp( int32 x, int32 y, const utf8* pTargetMap, int32 targetX, int32 targetY );
+        /**
+         * @brief 셀 @p listCell 에 워프를 찍고 걸을 수 있게 하거나(@p bErase 면) 그 셀의 워프를 뺍니다. 이미 있으면 그 자리에서 고쳐 순서와 짝 id(`_pairID`)를 지킵니다. 바뀐 것이 없으면 false 입니다.
+         * @details 셀마다 워프 목록을 훑으면 칸 수 × 워프 수라(512² 채우기에서 약 3.4e10) 부를 때마다 셀 번호 색인을 한 번 짓고, 빼기는 목록을 한 번 거른다.
+         */
+        bool paintWarpCells( const vector<int2>& listCell, const utf8* pTargetMap, int32 targetX, int32 targetY, bool bErase );
 
     private:
         string                      _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다

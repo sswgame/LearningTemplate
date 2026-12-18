@@ -88,4 +88,19 @@ SW_TEST_CASE( EditorViewportCameraTest, PanNeedsViewportHeight )
     expectNear( lookBefore + moved, computeLookPoint( camera ) );
 }
 
+/**
+ * @brief [EditorViewportCameraTest] 직교 보기의 초점은 화면 높이를 반지름에 맞춘다(반지름 × 3) — 팬 한 화면 높이가 그 높이다.
+ *        결함이면 거리만 바뀌어 큰 물체가 화면 밖에 남는다(직교는 거리로 크기가 바뀌지 않는다)
+ */
+SW_TEST_CASE( EditorViewportCameraTest, OrthographicFocusFitsTheScreenHeight )
+{
+    constexpr float32                kViewportHeight = 100.0f;
+    sw::editor::EditorViewportCamera camera;
+    camera.setOrthographicView( 90.0f, 0.0f );
+    camera.focusOnPoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 50.0f );
+    const sw::float3 before = camera.getPosition();
+    camera.pan( 0.0f, kViewportHeight, kViewportHeight ); // 화면 높이만큼 끈다
+    SW_EXPECT_NEAR( 150.0f, ( camera.getPosition() - before ).getLength(), 1e-2f );
+}
+
 SW_TEST_FILE_END()

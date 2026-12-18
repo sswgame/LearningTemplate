@@ -92,7 +92,14 @@ namespace sw::editor
     void RenderTargetViewParams::setValueRange( float32 low, float32 high )
     {
         _rangeLow  = low;
-        _rangeHigh = MathUtil::max( high, low + kMinRangeSpan );
+        _rangeHigh = makeRangeHigh( low, high );
+    }
+
+    float32 RenderTargetViewParams::makeRangeHigh( float32 low, float32 high )
+    {
+        // 절대 폭만 더하면 |low| 가 크면(32 이상) 더한 값이 반올림에 묻혀 폭이 0 이 된다 — 그 크기의 한 걸음보다 넓게 잡는다.
+        const float32 span = MathUtil::max( kMinRangeSpan, MathUtil::abs( low ) * kMinRelativeSpan );
+        return MathUtil::max( high, low + span );
     }
 
     bool RenderTargetHistogram::build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams )
@@ -130,7 +137,7 @@ namespace sw::editor
             }
         }
         _low                = low;
-        _high               = MathUtil::max( high, low + RenderTargetViewParams::kMinRangeSpan );
+        _high               = RenderTargetViewParams::makeRangeHigh( low, high );
         const float32 scale = static_cast<float32>( kBucketCount ) / ( _high - _low );
         for ( uint32 y = 0; y < layout._height; ++y )
         {
@@ -145,7 +152,12 @@ namespace sw::editor
                     continue;
                 }
                 const float32 position = ( counted - _low ) * scale;
-                const bool    bOutside = position < 0.0f || position >= static_cast<float32>( kBucketCount );
+                if ( MathUtil::isFinite( position ) == false )
+                {
+                    ++_skippedCount; // 범위가 실수 끝에 닿으면(폭이 무한) 칸을 정할 수 없다 — NaN 을 정수로 바꾸지 않는다
+                    continue;
+                }
+                const bool bOutside = position < 0.0f || position >= static_cast<float32>( kBucketCount );
                 if ( bFixed && bOutside )
                     ++_outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
                 const uint32 bucket = static_cast<uint32>( MathUtil::clamp( position, 0.0f, static_cast<float32>( kBucketCount - 1 ) ) );

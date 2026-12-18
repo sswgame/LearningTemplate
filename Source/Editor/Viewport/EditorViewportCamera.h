@@ -67,11 +67,6 @@ namespace sw::editor
          */
         void resetToDefault();
 
-        /** @brief 뷰 행렬을 ImGuizmo 배열로 계산합니다. */
-        void getViewMatrix( float32* pOutMatrix ) const;
-        /** @brief 투영 행렬을 ImGuizmo 배열로 계산합니다. */
-        void getProjectionMatrix( float32* pOutMatrix, float32 aspect ) const;
-
         const float3& getPosition() const { return _position; }
         /** @brief 회전(도)입니다. x 는 피치, y 는 요, z 는 롤입니다. */
         const float3& getRotation() const { return _rotation; }
@@ -108,8 +103,6 @@ namespace sw::editor
         uint64                 _lastAppliedCameraID; ///< 그 카메라 컴포넌트 id. 0 이면 아직 설정하지 않았다. 씬이 바뀌어 새 카메라가 되었으면 받아들이지 않는다
         float32                _orbitDistance;
         float32                _fovY;
-        float32                _nearZ;
-        float32                _farZ;
         float32                _orthoHeight; ///< 직교 보기의 화면 높이(월드 단위). 휠로 바꾼다
         uint8                  _bOrthographicView   : 1;
         uint8                  _bFlownThisRightHold : 1; ///< 이번 오른쪽 단추 누름 동안 비행이 카메라를 옮기거나 돌렸다

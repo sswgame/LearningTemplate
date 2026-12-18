@@ -171,6 +171,12 @@ namespace sw::editor
          * @details 휴대 기기의 방향 전환과 같다(Android `Surface.ROTATION_90` · 유니티 Device Simulator 의 회전, 기억).
          */
         static UIResolutionPreset rotatePreset( const UIResolutionPreset& resolution );
+        /**
+         * @brief 트리를 다시 지은 뒤 되돌리기 세대를 올려야 하면 true 입니다. 처음 지은 트리 · 바깥 편집으로 다시 읽은 트리는 올리고(옛 항목의 순서 번호가 다른 문서를 가리킨다),
+         *        이 창이 저장한 글을 다시 읽은 트리(@p bAwaitingOwnSave)는 저장한 그 트리와 같은 문서라 올리지 않는다.
+         * @details 올리면 저장 뒤의 되돌리기가 모두 아무 일도 하지 않으면서 위치만 옮긴다(언리얼 · 유니티는 저장이 Undo 기록을 끊지 않는다).
+         */
+        [[nodiscard]] static bool needsNewEditGeneration( bool bRebuilt, bool bAwaitingOwnSave ) { return bRebuilt == false || bAwaitingOwnSave == false; }
         /** @brief 크기 @p imageSize 의 이미지를 @p available 안에 비율을 지켜 맞춘 크기입니다(늘리지 않는다 — 1 배가 상한). */
         static float2 fitImage( const float2& imageSize, const float2& available );
         /** @brief 그린 이미지 위의 점 @p imagePoint(이미지 왼쪽 위 원점, 그린 크기 @p drawSize)를 UI 단위 점으로 옮깁니다. */

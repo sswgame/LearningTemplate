@@ -55,6 +55,8 @@ namespace sw::editor
         void        drawDocumentContent() override;
         /** @brief 고친 물리 에셋 원문을 씁니다. 저장한 파일을 공유 캐시가 다시 읽고(`onDocumentSaved`) 몸을 다시 놓는다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다(`VFXPreviewPanel` 과 같다. 쓰기 거절은 `ReflectedXMLDocument::saveToFile` 이 한다). */
+        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
         /** @brief 지난 그리기에 세운 셰이프 크기 손잡이 수입니다(감시 값 `Editor.RagdollShapeHandleCount`). */
         uint32 getShapeHandleCount() const { return static_cast<uint32>( _listShapeHandle.size() ); }
 

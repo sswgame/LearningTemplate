@@ -486,8 +486,9 @@ namespace sw::editor
             /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
             static DevCommandResult runResize( const vector<string>& listArgument )
             {
-                float32    value{ 0.0f };
-                const bool bParsed = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 2.0f, MathUtil::kMaxFloat, value );
+                // 설정 창과 같은 범위의 정수다 — 실수로 읽어 자르면 소수가 버려지고 40 억을 넘는 값은 uint32 로 바꿀 수 없다.
+                int32      value{ 0 };
+                const bool bParsed = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 2, static_cast<int32>( TerrainBrushToolInternal::kMaxResolution ), value );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 TerrainBrushToolState& state    = get();

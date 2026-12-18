@@ -1,0 +1,61 @@
+#include "pch.h"
+
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestHierarchyViewModel )
+
+// HierarchyViewModelTest — 계층 창 ViewModel 의 gather 상태.
+
+namespace
+{
+    struct HierarchyViewModelTestInternal
+    {
+        /** @brief @p state 에서 @p objectID 행이 이름 칸을 열고 있으면 true 입니다. */
+        static bool isRenaming( const sw::editor::HierarchyViewState& state, uint64 objectID )
+        {
+            for ( const sw::editor::HierarchyRowEntry& entry : state._listEntry )
+            {
+                if ( entry._id == objectID && entry._kind == sw::editor::HierarchyRowKind::Object )
+                    return entry._bRenaming != 0;
+            }
+            return false;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [HierarchyViewModelTest] 이름 바꾸는 행이 필터로 빠지면 이름 바꾸기가 끝난다 — 필터를 지운 뒤 옛 칸이 다시 열리지 않는다
+ * @details 결함: 이름 칸은 행이 그려질 때만 확정 · 취소를 받는데, 행이 빠져도 상태가 남아 행이 돌아오면 옛 칸이 저절로 열렸다.
+ */
+SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags = "editorApp" )
+{
+    using Internal                       = HierarchyViewModelTestInternal;
+    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    SW_REQUIRE_NOT_NULL( pManager );
+    sw::GameObject* const pObject = pManager->createGameObject( sw::hashed_string( "HierarchyRenameProbe" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    const uint64 objectID = pObject->getObjectID();
+
+    sw::editor::HierarchyViewModel viewModel;
+    sw::editor::HierarchyRowWindow window{};
+    window._bSkipOffscreenRows = SW_FALSE;
+    sw::editor::HierarchyViewState state;
+    viewModel.requestRename( objectID );
+    viewModel.gather( "", window, state );
+    SW_EXPECT_TRUE( state._bRenameStarted != 0 );
+    SW_EXPECT_TRUE( Internal::isRenaming( state, objectID ) );
+
+    viewModel.gather( "HierarchyRenameProbeFilteredOut", window, state );
+    viewModel.gather( "", window, state );
+    SW_EXPECT_FALSE( state._bRenameStarted != 0 );
+    SW_EXPECT_FALSE( Internal::isRenaming( state, objectID ) );
+    pManager->destroyGameObject( pObject->getHandle() );
+}
+
+SW_TEST_FILE_END()
