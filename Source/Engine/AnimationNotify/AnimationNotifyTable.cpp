@@ -140,15 +140,17 @@ namespace sw
 {
     bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "AnimationNotifies", *this,
-                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readRoot( root, registry, reader ); } );
+        return load( CharacterDataSource::fromDetachedText( xmlText, sourceName ), registry );
     }
 
     bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "AnimationNotifies", *this,
-                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
+        return load( CharacterDataSource::fromAsset( assetID ), registry );
+    }
+
+    bool AnimationNotifyTable::load( const CharacterDataSource& source, const AnimationNotifyHandlerRegistrySubsystem& registry )
+    {
+        return CharacterDataReader::loadStaged( source, "AnimationNotifies", *this, [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
         { staged.readRoot( root, registry, reader ); } );
     }
 

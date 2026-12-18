@@ -157,6 +157,8 @@ namespace sw
         void processPendingFrame();
         /** @brief 구간 하나를 닫고 목록에서 뺍니다. */
         void endState( size_t stateIndex, const AnimationFiredNotify* pEndFired, float32 deltaSeconds );
+        /** @brief @p fired 와 같은 출처 · 이벤트로 열린 구간의 자리입니다. 없으면 nullopt 입니다. */
+        optional<size_t> findActiveState( const AnimationFiredNotify& fired ) const;
         /** @brief 처리기 문맥을 만들어 부릅니다. */
         void callHandler( const AnimationNotifyEntry& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick, float32 deltaSeconds );
         /** @brief 테이블 항목을 반환합니다(테이블이 없으면 nullptr 입니다). */
