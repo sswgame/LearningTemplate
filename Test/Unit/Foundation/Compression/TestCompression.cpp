@@ -571,6 +571,29 @@ SW_TEST_CASE( CompressionTest, SubscriptionFromBeforeShutdownKeepsBuiltinAfterRe
 }
 
 /**
+ * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리 → 내장 코덱 차례로 찾는다
+ * @details 팩 · 넷 · 세이브가 저마다 두던 조회를 이 함수 하나로 모았다. 레지스트리가 없는 실행도 내장 None · RLE 는 받고,
+ *          내장에 없는 종류는 null 이다. 준 레지스트리에서 덮어쓴 코덱이 내장보다 앞선다.
+ */
+SW_TEST_CASE( CompressionTest, FindCodecFallsBackToBuiltinWithoutRegistry )
+{
+    // 호스트가 건 레지스트리를 떼어 활성 레지스트리가 없는 실행을 만든다.
+    const sw::CompressionCodecRegistrySubsystem::ActiveSuspension noRegistry = sw::CompressionCodecRegistrySubsystem::suspendActive();
+
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE );
+    SW_REQUIRE_NOT_NULL( pRLE.get() );
+    SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None ) != nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::Custom ) == nullptr );
+
+    sw::CompressionCodecRegistrySubsystem registry;
+    const sw::Subscription overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecKind::RLE ) );
+    const sw::shared_ptr<sw::ICompressionCodec> pOver = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE, &registry );
+    SW_REQUIRE_NOT_NULL( pOver.get() );
+    SW_EXPECT_EQUAL( sw::string( "XorTest" ), sw::string( pOver->getCodecName() ) );
+}
+
+/**
  * @brief [CompressionTest] 체크섬이 꺼졌거나 모르는 플래그 비트가 선 스트림은 헤더에서 거절한다
  * @details 쓰는 쪽은 언제나 체크섬을 켠다. 꺼진 스트림을 받아 주면 망가진 페이로드가 무결성 검사 없이 성공으로 풀린다.
  */

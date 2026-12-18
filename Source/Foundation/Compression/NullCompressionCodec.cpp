@@ -33,17 +33,7 @@ namespace sw
                                          size_t&     outCompressedSize,
                                          int32 /*compressionLevel*/ )
     {
-        outCompressedSize = 0;
-        if ( sourceSize == 0 )
-            return true;
-
-        const bool bInvalidBuffers = pSource == nullptr || pDestination == nullptr || destinationCapacity < sourceSize;
-        if ( bInvalidBuffers )
-            return false;
-
-        Memory::copy( pDestination, pSource, sourceSize );
-        outCompressedSize = sourceSize;
-        return true;
+        return decompress( pSource, sourceSize, pDestination, destinationCapacity, outCompressedSize ); // 무압축은 양쪽 모두 복사다
     }
 
     bool NullCompressionCodec::decompress( const void* pSource,

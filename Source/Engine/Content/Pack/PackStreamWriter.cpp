@@ -147,8 +147,7 @@ namespace sw
         shared_ptr<ICompressionCodec> pCodec;
         if ( desc._compression != CompressionCodecKind::None )
         {
-            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
-            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( desc._compression ) : nullptr;
+            pCodec = CompressionCodecRegistrySubsystem::findCodec( desc._compression );
             if ( pCodec == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }

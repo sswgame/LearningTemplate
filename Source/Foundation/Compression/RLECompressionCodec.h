@@ -16,13 +16,6 @@ namespace sw
     class SW_API NullCompressionCodec final : public ICompressionCodec
     {
     public:
-        NullCompressionCodec()                                             = default;
-        ~NullCompressionCodec() override                                   = default;
-        NullCompressionCodec( const NullCompressionCodec& )                = default;
-        NullCompressionCodec& operator=( const NullCompressionCodec& )     = default;
-        NullCompressionCodec( NullCompressionCodec&& ) noexcept            = default;
-        NullCompressionCodec& operator=( NullCompressionCodec&& ) noexcept = default;
-
         CompressionCodecKind getCodecType() const override;
         const utf8*          getCodecName() const override;
         size_t               compressBound( size_t uncompressedSize ) const override;
@@ -53,13 +46,6 @@ namespace sw
     class SW_API RLECompressionCodec final : public ICompressionCodec
     {
     public:
-        RLECompressionCodec()                                            = default;
-        ~RLECompressionCodec() override                                  = default;
-        RLECompressionCodec( const RLECompressionCodec& )                = default;
-        RLECompressionCodec& operator=( const RLECompressionCodec& )     = default;
-        RLECompressionCodec( RLECompressionCodec&& ) noexcept            = default;
-        RLECompressionCodec& operator=( RLECompressionCodec&& ) noexcept = default;
-
         CompressionCodecKind getCodecType() const override;
         const utf8*          getCodecName() const override;
         size_t               compressBound( size_t uncompressedSize ) const override;

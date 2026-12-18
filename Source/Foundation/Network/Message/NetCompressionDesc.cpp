@@ -7,20 +7,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct NetCompressionInternal
-        {
-            static CompressionCodecRegistrySubsystem* resolveRegistry( CompressionCodecRegistrySubsystem* pRegistry )
-            {
-                return pRegistry != nullptr ? pRegistry : CompressionCodecRegistrySubsystem::getActive();
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                CompressionCodecRegistrySubsystem* pRegistry )
     {
@@ -28,8 +14,7 @@ namespace sw
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
-        CompressionCodecRegistrySubsystem*  pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( settings._codec ) : nullptr;
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( settings._codec, pRegistry );
         if ( pCodec == nullptr )
             return false;
         vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
@@ -66,8 +51,7 @@ namespace sw
         CompressionCodecKind codec = CompressionCodecKind::None;
         if ( CompressionCodecKindInfo::tryFromByte( pData[0], codec ) == false || codec == CompressionCodecKind::None )
             return false;
-        CompressionCodecRegistrySubsystem*  pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( codec ) : nullptr;
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codec, pRegistry );
         if ( pCodec == nullptr )
             return false;
         if ( rawSize > pCodec->decompressBound( static_cast<size_t>( size - 1 - sizeBytes ) ) )

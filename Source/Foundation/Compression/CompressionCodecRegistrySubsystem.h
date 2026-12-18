@@ -62,6 +62,13 @@ namespace sw
          */
         static CompressionCodecRegistrySubsystem* getActive();
 
+        /**
+         * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`getActive`)를 봅니다. 레지스트리가 없거나 거기 없으면 내장 코덱(None · RLE)이고, 그 밖은 nullptr 입니다.
+         * @details 레지스트리를 고르는 일과 내장 코덱으로 대신하는 일을 한 곳에 둔다(스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다).
+         *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
+         */
+        [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+
         void initialize();
         void shutdown();
 
@@ -96,11 +103,17 @@ namespace sw
         void releaseSubscription( uint64 id );
 
     private:
-        mutable mutex                                                                _mutex;
-        unordered_map<CompressionCodecKind, shared_ptr<ICompressionCodec>> _mapCodec SW_GUARDED_BY( _mutex );
-        unordered_map<CompressionCodecKind, uint64> _mapOwner                        SW_GUARDED_BY( _mutex ); ///< 타입마다 지금 등록의 구독 번호(내장은 없다)
-        IDAllocator<uint64> _ownerIDAllocator                                        SW_GUARDED_BY( _mutex );
-        ActiveSubscription                                                           _activeSubscription; ///< 서브시스템으로 설 때 건 활성 슬롯 등록
+        /** @brief 타입 하나의 지금 등록입니다. */
+        struct CodecEntry
+        {
+            shared_ptr<ICompressionCodec> _pCodec;
+            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호(내장은 0 — 구독이 없다)
+        };
+
+        mutable mutex                                             _mutex;
+        unordered_map<CompressionCodecKind, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _ownerIDAllocator                     SW_GUARDED_BY( _mutex );
+        ActiveSubscription                                        _activeSubscription; ///< 서브시스템으로 설 때 건 활성 슬롯 등록
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CompressionCodecRegistrySubsystem::releaseSubscription, this ) };
 

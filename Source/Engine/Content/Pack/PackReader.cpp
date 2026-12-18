@@ -450,8 +450,7 @@ namespace sw
         shared_ptr<ICompressionCodec> pCodec;
         if ( plan._compression != CompressionCodecKind::None )
         {
-            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
-            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( plan._compression ) : nullptr;
+            pCodec = CompressionCodecRegistrySubsystem::findCodec( plan._compression );
             if ( pCodec == nullptr )
             {
                 SW_LOG_ERROR_ID( "PackReader.UnsupportedCompressionTypePack", "Unsupported compression type %# in pack: %#", static_cast<uint32>( plan._compression ), packPath );
