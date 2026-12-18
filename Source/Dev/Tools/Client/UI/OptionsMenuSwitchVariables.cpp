@@ -3,10 +3,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
-#include "Engine/UI/UISubsystem.h"
 
 namespace sw
 {
@@ -24,22 +22,9 @@ namespace sw
             /** @brief 화면 스위치: `gv_uiOptionsMenu` 를 따라 옵션 메뉴를 열고 닫습니다. 열 수 없으면(설정 서비스 없음) 스위치를 내려 프레임마다 다시 시도하지 않는다. */
             static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
-                UIScreen* const pCurrent = uiSystem.findScreen( current );
-                const bool      bOpen    = pCurrent != nullptr;
-                if ( gv_uiOptionsMenu == bOpen )
-                    return current;
-                if ( bOpen )
-                {
-                    pCurrent->close();
-                    return kInvalidUIScreenHandle;
-                }
-                const UIScreenHandle screen = OptionsMenuScreen::open( uiSystem );
-                if ( screen == kInvalidUIScreenHandle )
-                {
+                const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, gv_uiOptionsMenu, &OptionsMenuScreen::open );
+                if ( gv_uiOptionsMenu && screen == kInvalidUIScreenHandle )
                     gv_uiOptionsMenu = false;
-                    return kInvalidUIScreenHandle;
-                }
-                uiSystem.setInputMode( UIInputMode::Navigation );
                 return screen;
             }
         };

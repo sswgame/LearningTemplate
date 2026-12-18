@@ -219,52 +219,35 @@ namespace sw
                 }
 
                 // 생산자 · 소비자 · 수명 — 패스의 입출력 이름을 실제 첨부로 풀어(꺼진 효과의 출력은 원본으로) 붙인다. 순서는 파이프라인 선언 순서다.
-                const auto findTarget = [&]( const hashed_string& attachmentName ) -> RenderTargetInfo*
+                const auto link = [&]( const hashed_string& attachmentName, string_view label, vector<string> RenderTargetInfo::* pMemberList, int32 passIndex )
                 {
                     const hashed_string resolved = pool.resolveName( attachmentName );
-                    for ( RenderTargetInfo& info : listTarget )
-                    {
-                        if ( resolved.empty() == false && info._name == resolved.c_str() )
-                            return &info;
-                    }
-                    return nullptr;
-                };
-                const auto markUse = []( RenderTargetInfo& info, int32 passIndex )
-                {
-                    info._firstPass = info._firstPass.has_value() ? *info._firstPass : passIndex;
-                    info._lastPass  = passIndex;
+                    if ( resolved.empty() )
+                        return;
+                    RenderTargetInfo* const pInfo = VectorUtil::findIf( listTarget, [&]( const RenderTargetInfo& info )
+                    { return info._name == resolved.c_str(); } );
+                    if ( pInfo == nullptr )
+                        return;
+                    ( pInfo->*pMemberList ).emplace_back( label );
+                    pInfo->_firstPass = pInfo->_firstPass.has_value() ? *pInfo->_firstPass : passIndex;
+                    pInfo->_lastPass  = passIndex;
                 };
                 for ( int32 passIndex = 0; passIndex < static_cast<int32>( listPass.size() ); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = listPass[static_cast<size_t>( passIndex )];
                     for ( const hashed_string& input : pass._listInput )
                     {
-                        RenderTargetInfo* pInfo = findTarget( input );
-                        if ( pInfo != nullptr )
-                        {
-                            pInfo->_listConsumer.emplace_back( pass._name.view() );
-                            markUse( *pInfo, passIndex );
-                        }
+                        link( input, pass._name.view(), &RenderTargetInfo::_listConsumer, passIndex );
                     }
                     for ( const hashed_string& output : pass._listOutput )
                     {
-                        RenderTargetInfo* pInfo = findTarget( output );
-                        if ( pInfo != nullptr )
-                        {
-                            pInfo->_listProducer.emplace_back( pass._name.view() );
-                            markUse( *pInfo, passIndex );
-                        }
+                        link( output, pass._name.view(), &RenderTargetInfo::_listProducer, passIndex );
                     }
                     if ( pass._depthAttachment.empty() == false )
                     {
-                        RenderTargetInfo* pInfo = findTarget( pass._depthAttachment );
-                        if ( pInfo != nullptr )
-                        {
-                            StringBuilder<constant::buffer::kMax128> producer;
-                            producer.appendFormat( "%# (depth)", pass._name );
-                            pInfo->_listProducer.emplace_back( producer.view() );
-                            markUse( *pInfo, passIndex );
-                        }
+                        StringBuilder<constant::buffer::kMax128> producer;
+                        producer.appendFormat( "%# (depth)", pass._name );
+                        link( pass._depthAttachment, producer.view(), &RenderTargetInfo::_listProducer, passIndex );
                     }
                 }
                 for ( RenderTargetInfo& extra : listExtraTarget )
