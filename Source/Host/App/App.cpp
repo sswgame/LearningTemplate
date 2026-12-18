@@ -132,9 +132,6 @@ namespace sw
          *          명령줄을 처음 보는 호스트 자리라 여기서 `-EnableEditor` 를 읽고(에디터 관리자는 개발 계층이 만든다), 개발 계층이 없는 배포가 개발 전용 인자를 받았으면 오류로 멈춘다.
          */
         [[nodiscard]] bool loadModuleLibraries();
-        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`App.cpp`). 중첩 형식이라 App 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
-        class UserSettingsHostSubsystem;
-        class RuntimeUIHooksHostSubsystem;
         /** @brief 창 콜백 · 개발 도구의 프레임 시작 훅을 연결합니다(호스트 서비스가 선 뒤). */
         void registerHostCallbacks();
 
@@ -168,7 +165,7 @@ namespace sw
 
         FrameClock       _frameClock;
         UserSettingsHost _userSettingsHost;
-        /** @brief 런타임 UI 의 호스트 훅(클립보드 · 스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooksHostSubsystem` 가 세우고 내린다. */
+        /** @brief 런타임 UI 의 호스트 훅(클립보드 · 스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooks`(`initialize` 가 더한다)가 세우고 내린다. */
         UIPlatformBinding _uiPlatformBinding;
 
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. registerHostCallbacks 에서 한 번 묶는다.
@@ -295,52 +292,6 @@ namespace sw
 
     App::~App() = default;
 
-    /** @brief 사용자 설정의 화면 적용입니다. */
-    class App::UserSettingsHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "UserSettings";
-
-        explicit UserSettingsHostSubsystem( App& app )
-            : _app{ app }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            _app._userSettingsHost.initialize( _app._launch.getEngine().getEngineRenderer(), _app._pWindow );
-            return SubsystemInitResult::Succeeded;
-        }
-        void        shutdownSubsystem() override { _app._userSettingsHost.shutdown(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-    private:
-        App& _app;
-    };
-
-    /** @brief 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령입니다. */
-    class App::RuntimeUIHooksHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "RuntimeUIHooks";
-
-        explicit RuntimeUIHooksHostSubsystem( App& app )
-            : _app{ app }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            _app._uiPlatformBinding.install( _app._pWindow, _app._hostKind );
-            return SubsystemInitResult::Succeeded;
-        }
-        void        shutdownSubsystem() override { _app._uiPlatformBinding.remove(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-    private:
-        App& _app;
-    };
-
     GameHostLoop* App::getHostLoop() const
     {
         return _launch.getHostLoop();
@@ -427,8 +378,24 @@ namespace sw
         // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
         splash.updateStatus( "Loading Modules & Compiling Shaders...", 0.75f );
         _launch.addGameHostSubsystem( _pWindow, {} );
-        _launch.addHostSubsystem<UserSettingsHostSubsystem>( *this );
-        _launch.addHostSubsystem<RuntimeUIHooksHostSubsystem>( *this );
+        // 사용자 설정의 화면 적용.
+        _launch.addDelegateHostSubsystem(
+            "UserSettings", {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+        {
+            _userSettingsHost.initialize( _launch.getEngine().getEngineRenderer(), _pWindow );
+            return true;
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+        { _userSettingsHost.shutdown(); } ) );
+        // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
+        _launch.addDelegateHostSubsystem(
+            "RuntimeUIHooks", {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+        {
+            _uiPlatformBinding.install( _pWindow, _hostKind );
+            return true;
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+        { _uiPlatformBinding.remove(); } ) );
         _launch.addDevConsoleHostSubsystem( _hostKind );
         if ( _launch.startHostSubsystems() == false )
         {
