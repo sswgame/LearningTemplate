@@ -74,15 +74,15 @@ namespace sw
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
                 {
-                    pad.setAxis( 0, static_cast<float32>( state.axis[0] ) );
-                    pad.setAxis( 1, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
-                    pad.setAxis( 2, static_cast<float32>( state.axis[2] ) );
-                    pad.setAxis( 3, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftX, static_cast<float32>( state.axis[0] ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftY, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
+                    pad.setAxis( GamepadDevice::Axis::RightX, static_cast<float32>( state.axis[2] ) );
+                    pad.setAxis( GamepadDevice::Axis::RightY, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
                 }
                 if ( state.numButtons > static_cast<int>( PlatformGamepadLayout::kStandardRightTrigger ) )
                 {
-                    pad.setAxis( 4, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
-                    pad.setAxis( 5, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftTrigger, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
+                    pad.setAxis( GamepadDevice::Axis::RightTrigger, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
                 }
             }
 

@@ -55,13 +55,13 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
     sw::vector<sw::RawInputEvent> listEvent;
 
     // 데드존 안(0.1)은 움직이지 않는다.
-    pPad->setAxis( 2, 0.1f );
+    pPad->setAxis( sw::GamepadDevice::Axis::RightX,0.1f );
     cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
     SW_EXPECT_FALSE( cursor.hasEmittedLastFrame() );
 
     // 오른쪽 끝까지 민다: 1000 px/s × 0.01 s = 10 px
-    pPad->setAxis( 2, 1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::RightX,1.0f );
     cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
     SW_EXPECT_TRUE( listEvent[0]._type == sw::RawInputEventKind::MouseMove );
@@ -71,8 +71,8 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
 
     // 이어서 위로 민다: 스틱 위(+y)는 화면 위(-y)다. 지난 프레임에 낸 위치(110, 100)에서 이어 움직인다.
     listEvent.clear();
-    pPad->setAxis( 2, 0.0f );
-    pPad->setAxis( 3, 1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::RightX,0.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::RightY,1.0f );
     cursor.emitFrame( pPad, sw::int2{ 110, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEvent.size() ) );
     SW_EXPECT_EQUAL( 110, listEvent[0]._payload._mouseData._x );
@@ -182,12 +182,12 @@ SW_TEST_CASE( VirtualCursorTest, GamepadTriggerThresholdsComeFromEngineInputSett
         return; // 이 플랫폼에는 게임패드 장치가 없다
     }
     constexpr uint16 kLeftTriggerControl = 100;
-    pPad->setAxis( 4, 0.05f ); // 데드존 안
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftTrigger,0.05f ); // 데드존 안
     SW_EXPECT_NEAR( 0.0f, pPad->getLeftTrigger(), 0.0001f );
-    pPad->setAxis( 4, 0.6f ); // 데드존 밖이지만 눌림 문턱 아래
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftTrigger,0.6f ); // 데드존 밖이지만 눌림 문턱 아래
     SW_EXPECT_NEAR( 0.6f, pPad->getLeftTrigger(), 0.0001f );
     SW_EXPECT_FALSE( pPad->isControlDown( kLeftTriggerControl ) );
-    pPad->setAxis( 4, 0.9f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftTrigger,0.9f );
     SW_EXPECT_TRUE( pPad->isControlDown( kLeftTriggerControl ) );
     input.shutdown();
 }
@@ -207,8 +207,8 @@ SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
     }
     pPad->setVirtualSession( true );
     pPad->setVirtualConnected( true );
-    pPad->setAxis( 0, 1.0f );
-    pPad->setAxis( 2, 1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftX,1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::RightX,1.0f );
 
     // 0.12 초를 한 프레임, 여섯 프레임(0.02 초), 열두 프레임(0.01 초)으로 간다. 이벤트의 마우스 위치를 따라가며 마지막 위치를 견준다.
     const float32 arrFrameSeconds[] = { 0.12f, 0.02f, 0.01f };

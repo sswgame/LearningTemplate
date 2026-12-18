@@ -305,32 +305,32 @@ namespace sw
                 {
                     case Internal::kAxisLeftX:
                     {
-                        pad.setAxis( 0, Internal::normalizeStickAxis( joystickEvent.value, false ) );
+                        pad.setAxis( GamepadDevice::Axis::LeftX, Internal::normalizeStickAxis( joystickEvent.value, false ) );
                         break;
                     }
                     case Internal::kAxisLeftY:
                     {
-                        pad.setAxis( 1, Internal::normalizeStickAxis( joystickEvent.value, true ) );
+                        pad.setAxis( GamepadDevice::Axis::LeftY, Internal::normalizeStickAxis( joystickEvent.value, true ) );
                         break;
                     }
                     case Internal::kAxisRightX:
                     {
-                        pad.setAxis( 2, Internal::normalizeStickAxis( joystickEvent.value, false ) );
+                        pad.setAxis( GamepadDevice::Axis::RightX, Internal::normalizeStickAxis( joystickEvent.value, false ) );
                         break;
                     }
                     case Internal::kAxisRightY:
                     {
-                        pad.setAxis( 3, Internal::normalizeStickAxis( joystickEvent.value, true ) );
+                        pad.setAxis( GamepadDevice::Axis::RightY, Internal::normalizeStickAxis( joystickEvent.value, true ) );
                         break;
                     }
                     case Internal::kAxisLeftTrigger:
                     {
-                        pad.setAxis( 4, Internal::normalizeTriggerAxis( joystickEvent.value ) );
+                        pad.setAxis( GamepadDevice::Axis::LeftTrigger, Internal::normalizeTriggerAxis( joystickEvent.value ) );
                         break;
                     }
                     case Internal::kAxisRightTrigger:
                     {
-                        pad.setAxis( 5, Internal::normalizeTriggerAxis( joystickEvent.value ) );
+                        pad.setAxis( GamepadDevice::Axis::RightTrigger, Internal::normalizeTriggerAxis( joystickEvent.value ) );
                         break;
                     }
                     case Internal::kAxisDPadX:

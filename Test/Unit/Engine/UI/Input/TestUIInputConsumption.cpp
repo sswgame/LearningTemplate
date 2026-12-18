@@ -143,14 +143,14 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
     pPad->setVirtualConnected( true );
     scene._map.bindGamepadStick2D( scene._action, GamepadStick::Left, 0.15f, hashed_string( "Gameplay" ) );
 
-    pPad->setAxis( 0, 1.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftX,1.0f );
     SW_REQUIRE_TRUE( pPad->getLeftStick()._x > scene._input.getTriggerRules().getSettings()._uiStickReleaseMagnitude );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
     scene._consumption.update( scene._input );
     SW_EXPECT_TRUE( scene.isConsumed() );
 
-    pPad->setAxis( 0, 0.0f );
+    pPad->setAxis( sw::GamepadDevice::Axis::LeftX,0.0f );
     scene._consumption.update( scene._input );
     SW_EXPECT_FALSE( scene.isConsumed() );
     SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );

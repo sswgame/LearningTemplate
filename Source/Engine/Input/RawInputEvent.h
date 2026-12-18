@@ -90,14 +90,14 @@ namespace sw
      */
     struct RawInputEvent
     {
-        RawInputEventKind      _type{ RawInputEventKind::None };
-        InputDeviceKind        _deviceKind{ InputDeviceKind::Keyboard };
-        uint8                  _deviceIndex{ 0 };
-        [[maybe_unused]] uint8 _reservedLayout{ 0 }; /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다(그 파일의 static_assert 가 크기 · 칸 자리를 묶는다). */
-        uint8                  _bRepeat        : 1;  /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
-        uint8                  _bSynthetic     : 1;  /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
-        uint8                  _bEditorUI      : 1;  /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
-        uint8                  _bTextContinued : 1;  /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
+        RawInputEventKind      _type;
+        InputDeviceKind        _deviceKind;
+        uint8                  _deviceIndex;
+        [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다(그 파일의 static_assert 가 크기 · 칸 자리를 묶는다). */
+        uint8                  _bRepeat        : 1; /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
+        uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
+        uint8                  _bEditorUI      : 1; /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
+        uint8                  _bTextContinued : 1; /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
         [[maybe_unused]] uint8 _reserved       : 4;
         /**
          * @brief 프레임 안의 자리입니다. 0 은 이 프레임 창의 시작(지난 `beginFrame`), 1 은 이번 `beginFrame` 입니다(서브틱 입력).
@@ -144,7 +144,7 @@ namespace sw
             {
                 utf8 _arrUTF8[constant::buffer::kMax32];
             } _textData;
-        } _payload{};
+        } _payload;
 
         RawInputEvent()
             : _type{ RawInputEventKind::None }
@@ -172,25 +172,8 @@ namespace sw
             return event;
         }
 
-        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0 )
-        {
-            RawInputEvent event{};
-            event._type                               = RawInputEventKind::KeyDown;
-            event._deviceKind                         = InputDeviceKind::Keyboard;
-            event._payload._keyData._key              = key;
-            event._payload._keyData._nativeVirtualKey = vk;
-            return event;
-        }
-
-        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0 )
-        {
-            RawInputEvent event{};
-            event._type                               = RawInputEventKind::KeyUp;
-            event._deviceKind                         = InputDeviceKind::Keyboard;
-            event._payload._keyData._key              = key;
-            event._payload._keyData._nativeVirtualKey = vk;
-            return event;
-        }
+        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventKind::KeyDown, key, vk ); }
+        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventKind::KeyUp, key, vk ); }
 
         /** @brief 커서 위치 이벤트를 만듭니다. 원시 이동량은 싣지 않습니다 — 원시 이동은 `makeMouseRawDelta` 하나로만 온다(출처가 원시 원천을 정한다, `MouseDevice::getMovementDelta`). */
         static RawInputEvent makeMouseMove( int32 x, int32 y )
@@ -203,56 +186,11 @@ namespace sw
             return event;
         }
 
-        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0 )
-        {
-            RawInputEvent event{};
-            event._type                       = RawInputEventKind::MouseButtonDown;
-            event._deviceKind                 = InputDeviceKind::Mouse;
-            event._payload._mouseData._button = btn;
-            event._payload._mouseData._x      = x;
-            event._payload._mouseData._y      = y;
-            return event;
-        }
-
-        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0 )
-        {
-            RawInputEvent event{};
-            event._type                       = RawInputEventKind::MouseButtonUp;
-            event._deviceKind                 = InputDeviceKind::Mouse;
-            event._payload._mouseData._button = btn;
-            event._payload._mouseData._x      = x;
-            event._payload._mouseData._y      = y;
-            return event;
-        }
-
-        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0 )
-        {
-            RawInputEvent event{};
-            event._type                       = RawInputEventKind::MouseDoubleClick;
-            event._deviceKind                 = InputDeviceKind::Mouse;
-            event._payload._mouseData._button = btn;
-            event._payload._mouseData._x      = x;
-            event._payload._mouseData._y      = y;
-            return event;
-        }
-
-        static RawInputEvent makeMouseWheel( float32 delta )
-        {
-            RawInputEvent event{};
-            event._type                           = RawInputEventKind::MouseWheel;
-            event._deviceKind                     = InputDeviceKind::Mouse;
-            event._payload._mouseData._wheelDelta = delta;
-            return event;
-        }
-
-        static RawInputEvent makeMouseHorizontalWheel( float32 delta )
-        {
-            RawInputEvent event{};
-            event._type                           = RawInputEventKind::MouseWheelHorizontal;
-            event._deviceKind                     = InputDeviceKind::Mouse;
-            event._payload._mouseData._wheelDelta = delta;
-            return event;
-        }
+        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseButtonDown, btn, x, y ); }
+        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseButtonUp, btn, x, y ); }
+        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseDoubleClick, btn, x, y ); }
+        static RawInputEvent makeMouseWheel( float32 delta ) { return makeWheel( RawInputEventKind::MouseWheel, delta ); }
+        static RawInputEvent makeMouseHorizontalWheel( float32 delta ) { return makeWheel( RawInputEventKind::MouseWheelHorizontal, delta ); }
 
         /** @brief 위치 없이 이동량만 담은 이벤트를 만듭니다(원시 마우스 입력). */
         static RawInputEvent makeMouseRawDelta( float32 rawDx, float32 rawDy )
@@ -282,25 +220,8 @@ namespace sw
             return event;
         }
 
-        static RawInputEvent makeGamepadButtonDown( GamepadButton btn, uint8 padIndex = 0 )
-        {
-            RawInputEvent event{};
-            event._type                         = RawInputEventKind::GamepadButtonDown;
-            event._deviceKind                   = InputDeviceKind::Gamepad;
-            event._deviceIndex                  = padIndex;
-            event._payload._gamepadData._button = btn;
-            return event;
-        }
-
-        static RawInputEvent makeGamepadButtonUp( GamepadButton btn, uint8 padIndex = 0 )
-        {
-            RawInputEvent event{};
-            event._type                         = RawInputEventKind::GamepadButtonUp;
-            event._deviceKind                   = InputDeviceKind::Gamepad;
-            event._deviceIndex                  = padIndex;
-            event._payload._gamepadData._button = btn;
-            return event;
-        }
+        static RawInputEvent makeGamepadButtonDown( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventKind::GamepadButtonDown, btn, padIndex ); }
+        static RawInputEvent makeGamepadButtonUp( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventKind::GamepadButtonUp, btn, padIndex ); }
 
         static RawInputEvent makeGamepadAxis( uint16 axisIndex, float32 value, uint8 padIndex = 0 )
         {
@@ -379,6 +300,47 @@ namespace sw
             if ( length > 0 )
                 Memory::copy( outEvent._payload._textData._arrUTF8, text.data(), length );
             outEvent._payload._textData._arrUTF8[length] = '\0';
+        }
+
+        // 누름 · 뗌 짝 팩토리가 함께 쓰는 몸통입니다.
+        static RawInputEvent makeKey( RawInputEventKind type, Key key, uint16 vk )
+        {
+            RawInputEvent event{};
+            event._type                               = type;
+            event._deviceKind                         = InputDeviceKind::Keyboard;
+            event._payload._keyData._key              = key;
+            event._payload._keyData._nativeVirtualKey = vk;
+            return event;
+        }
+
+        static RawInputEvent makeMouseButton( RawInputEventKind type, MouseButton btn, int32 x, int32 y )
+        {
+            RawInputEvent event{};
+            event._type                       = type;
+            event._deviceKind                 = InputDeviceKind::Mouse;
+            event._payload._mouseData._button = btn;
+            event._payload._mouseData._x      = x;
+            event._payload._mouseData._y      = y;
+            return event;
+        }
+
+        static RawInputEvent makeWheel( RawInputEventKind type, float32 delta )
+        {
+            RawInputEvent event{};
+            event._type                           = type;
+            event._deviceKind                     = InputDeviceKind::Mouse;
+            event._payload._mouseData._wheelDelta = delta;
+            return event;
+        }
+
+        static RawInputEvent makeGamepadButton( RawInputEventKind type, GamepadButton btn, uint8 padIndex )
+        {
+            RawInputEvent event{};
+            event._type                         = type;
+            event._deviceKind                   = InputDeviceKind::Gamepad;
+            event._deviceIndex                  = padIndex;
+            event._payload._gamepadData._button = btn;
+            return event;
         }
     };
 } // namespace sw

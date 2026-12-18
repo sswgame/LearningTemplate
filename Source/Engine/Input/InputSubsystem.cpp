@@ -791,9 +791,12 @@ namespace sw
 
             case RawInputEventKind::GamepadAxis:
             {
-                GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
-                if ( pPad != nullptr )
-                    pPad->setAxis( rawEvent._payload._gamepadData._axisIndex, rawEvent._payload._gamepadData._axisValue );
+                // 축 번호는 녹화 파일에서도 오는 값이라 모르는 번호는 버린다.
+                GamepadDevice* pPad       = getGamepad( rawEvent._deviceIndex );
+                const uint16   axisIndex  = rawEvent._payload._gamepadData._axisIndex;
+                const bool     bKnownAxis = axisIndex <= static_cast<uint16>( GamepadDevice::Axis::RightTrigger );
+                if ( pPad != nullptr && bKnownAxis )
+                    pPad->setAxis( static_cast<GamepadDevice::Axis>( axisIndex ), rawEvent._payload._gamepadData._axisValue );
                 break;
             }
 

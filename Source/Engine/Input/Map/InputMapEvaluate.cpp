@@ -27,47 +27,15 @@ namespace sw
         }
     } // namespace
 
+    // 값 질의도 `update` 가 저장한 프레임 값을 읽는다. 바인딩을 다시 평가하면 같은 값의 계산 경로가 둘이 된다.
     float32 InputMap::getAxis1D( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr )
-            return 0.0f;
-        float32 bounded  = 0.0f;
-        float32 relative = 0.0f;
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            float2               bValue{ 0.0f, 0.0f };
-            if ( isBindingLayerActive( binding ) == false || evaluateBindingDown( binding, bValue ) == false )
-                continue;
-            float32& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
-            accumulator += binding._bNegate ? -bValue._x : bValue._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
-        }
-        if ( getAccessibilitySettings()._bInvertX )
-            bounded = -bounded;
-        return MathUtil::clamp( bounded, -1.0f, 1.0f ) + relative;
+        return getVector2D( getActionHandle( action ) )._x;
     }
 
     float2 InputMap::getVector2D( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr )
-            return float2{ 0.0f, 0.0f };
-
-        float2 bounded{ 0.0f, 0.0f };
-        float2 relative{ 0.0f, 0.0f };
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            float2               bindingValue{ 0.0f, 0.0f };
-            if ( isBindingLayerActive( binding ) && evaluateBindingDown( binding, bindingValue ) )
-            {
-                float2& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
-                accumulator._x += binding._bNegate ? -bindingValue._x : bindingValue._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
-                accumulator._y += binding._bNegate ? -bindingValue._y : bindingValue._y;
-            }
-        }
-        return composeActionValue( bounded, relative );
+        return getVector2D( getActionHandle( action ) );
     }
 
     bool InputMap::isChordDown( const hashed_string& action ) const

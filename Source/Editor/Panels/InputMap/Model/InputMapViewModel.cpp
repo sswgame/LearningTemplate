@@ -740,8 +740,8 @@ namespace sw::editor
         GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
         if ( pGamepad == nullptr )
             return;
-        pGamepad->setAxis( 0, stick._x );
-        pGamepad->setAxis( 1, stick._y );
+        pGamepad->setAxis( GamepadDevice::Axis::LeftX, stick._x );
+        pGamepad->setAxis( GamepadDevice::Axis::LeftY, stick._y );
     }
 
     void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )

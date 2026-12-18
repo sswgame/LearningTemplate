@@ -257,42 +257,38 @@ namespace sw
             _buttonMask &= ~bit;
     }
 
-    void GamepadDevice::setAxis( uint16 axisIndex, float32 value )
+    void GamepadDevice::setAxis( Axis axis, float32 value )
     {
-        switch ( axisIndex )
+        switch ( axis )
         {
-            case 0:
+            case Axis::LeftX:
             {
                 _leftStick._x = value;
                 break;
             }
-            case 1:
+            case Axis::LeftY:
             {
                 _leftStick._y = value;
                 break;
             }
-            case 2:
+            case Axis::RightX:
             {
                 _rightStick._x = value;
                 break;
             }
-            case 3:
+            case Axis::RightY:
             {
                 _rightStick._y = value;
                 break;
             }
-            case 4:
+            case Axis::LeftTrigger:
             {
                 _leftTrigger = value < _triggerDeadzone ? 0.0f : value;
                 break;
             }
-            case 5:
+            case Axis::RightTrigger:
             {
                 _rightTrigger = value < _triggerDeadzone ? 0.0f : value;
-                break;
-            }
-            default:
-            {
                 break;
             }
         }

@@ -105,6 +105,17 @@ namespace sw
         static constexpr uint16 kRightStickXControl  = 104;
         static constexpr uint16 kRightStickYControl  = 105;
 
+        /** @brief 백엔드 · 원시 이벤트가 넣는 축 번호입니다(`setAxis`). 녹화 파일의 `RawInputEvent` 축 칸이 이 번호라 순서를 바꾸지 않는다. */
+        enum class Axis : uint16
+        {
+            LeftX = 0,
+            LeftY,
+            RightX,
+            RightY,
+            LeftTrigger,
+            RightTrigger,
+        };
+
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
         explicit GamepadDevice( uint32 deviceIndex = 0, unique_ptr<IGamepadBackend> pBackend = nullptr );
         ~GamepadDevice() override = default;
@@ -176,7 +187,7 @@ namespace sw
         void setButtonDown( GamepadButton button, bool bDown );
         /** @brief 버튼 전체를 한 번에 둡니다(`1 << GamepadButton` 비트). 상태를 통째로 읽는 백엔드(XInput · 웹)가 씁니다. */
         void setButtonMask( uint32 mask ) { _buttonMask = mask; }
-        void setAxis( uint16 axisIndex, float32 value );
+        void setAxis( Axis axis, float32 value );
         void setConnectionCallback( GamepadConnectionDelegate callback ) { _onConnectionChanged = std::move( callback ); }
         /**
          * @brief 실제 장치가 붙었거나(true) 떨어졌습니다(false). 바뀌었을 때만 연결 콜백을 부릅니다.
