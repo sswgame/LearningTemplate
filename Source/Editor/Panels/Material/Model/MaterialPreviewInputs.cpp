@@ -88,6 +88,13 @@ namespace sw::editor
         return true;
     }
 
+    bool MaterialPreviewInputs::parseValue( string_view text, uint32 count, bool bColor, float32 ( &outArrValue )[4] )
+    {
+        if ( bColor )
+            return parseColor( text, outArrValue );
+        return count <= 4 && StringUtil::parseExactFloats( text, kSeparators, outArrValue, count );
+    }
+
     MaterialPreviewInputs MaterialPreviewInputs::readInputs( const vector<MaterialProperty>& listProperty )
     {
         using Internal = MaterialPreviewShadingInternal;

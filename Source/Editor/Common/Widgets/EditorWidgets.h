@@ -800,6 +800,11 @@ namespace sw::editor
          * @brief Color 색상을 편집할 수 있는 일관된 색상 편집기 위젯을 그립니다.
          */
         static bool drawColorEdit( const utf8* pLabel, Color& color );
+        /**
+         * @brief 실수 @p count 개(1..4)를 이름표 @p pLabel 의 끌기 칸 하나로 고칩니다. @p bColor 면 넷을 색 칸으로 고친다(머티리얼 창 · 머티리얼 그래프 창의 값 줄).
+         * @param minValue 하나짜리 값의 범위입니다. @p minValue < @p maxValue 면 슬라이더다.
+         */
+        static bool drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
 
         /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).

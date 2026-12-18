@@ -1234,6 +1234,33 @@ namespace sw::editor
         return ImGui::InputTextWithHint( id.c_str(), pHint, text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback,
                                          &text );
     }
+    bool EditorWidgets::drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue, float32 maxValue )
+    {
+        constexpr float32 kDragSpeed = 0.01f;
+        if ( bColor )
+        {
+            Color color{ inoutArrValue[0], inoutArrValue[1], inoutArrValue[2], inoutArrValue[3] };
+            if ( drawColorEdit( pLabel, color ) == false )
+                return false;
+            inoutArrValue[0] = color._r;
+            inoutArrValue[1] = color._g;
+            inoutArrValue[2] = color._b;
+            inoutArrValue[3] = color._a;
+            return true;
+        }
+        drawPropertyRowLabel( pLabel );
+        switch ( count )
+        {
+            case 1:
+                return minValue < maxValue ? sliderFloat( id, &inoutArrValue[0], minValue, maxValue ) : dragFloat( id, &inoutArrValue[0], kDragSpeed );
+            case 2:
+                return dragFloat2( id, inoutArrValue, kDragSpeed );
+            case 3:
+                return dragFloat3( id, inoutArrValue, kDragSpeed );
+            default:
+                return dragFloat4( id, inoutArrValue, kDragSpeed );
+        }
+    }
     bool EditorWidgets::drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName )
     {
         inputTextWithHint( id, pHint, inoutName );

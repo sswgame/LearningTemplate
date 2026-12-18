@@ -340,86 +340,31 @@ namespace sw::editor
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )
     {
         const EditorIDScope idScope( pName );
-        const string        text = _model.readValue( nodeIndex, pName, defaultText );
-        float32             arrValue[4]{};
-        bool                bRead    = false;
-        bool                bChanged = false;
-        uint32              count    = 0;
+        const string        text  = _model.readValue( nodeIndex, pName, defaultText );
+        uint32              count = 0; // 실수 칸이 아니면 0 — 글 칸으로 그린다
         switch ( type )
         {
             case MaterialGraphValueKind::Float:
-            {
-                float32 arrOne[1]{};
-                bRead = MaterialPreviewInputs::parseFloats( text, arrOne );
-                if ( bRead )
-                {
-                    EditorWidgets::drawPropertyRowLabel( pName );
-                    arrValue[0] = arrOne[0];
-                    bChanged    = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), arrValue, 0.01f );
-                }
                 count = 1;
                 break;
-            }
             case MaterialGraphValueKind::Float2:
-            {
-                float32 arrTwo[2]{};
-                bRead = MaterialPreviewInputs::parseFloats( text, arrTwo );
-                if ( bRead )
-                {
-                    EditorWidgets::drawPropertyRowLabel( pName );
-                    arrValue[0] = arrTwo[0];
-                    arrValue[1] = arrTwo[1];
-                    bChanged    = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##value" ), arrValue, 0.01f );
-                }
                 count = 2;
                 break;
-            }
             case MaterialGraphValueKind::Float3:
-            {
-                float32 arrThree[3]{};
-                bRead = MaterialPreviewInputs::parseFloats( text, arrThree );
-                if ( bRead )
-                {
-                    EditorWidgets::drawPropertyRowLabel( pName );
-                    arrValue[0] = arrThree[0];
-                    arrValue[1] = arrThree[1];
-                    arrValue[2] = arrThree[2];
-                    bChanged    = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), arrValue, 0.01f );
-                }
                 count = 3;
                 break;
-            }
             case MaterialGraphValueKind::Float4:
-            {
-                bRead = MaterialPreviewInputs::parseFloats( text, arrValue );
-                if ( bRead && bColor )
-                {
-                    Color color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-                    bChanged = EditorWidgets::drawColorEdit( pName, color );
-                    if ( bChanged )
-                    {
-                        arrValue[0] = color._r;
-                        arrValue[1] = color._g;
-                        arrValue[2] = color._b;
-                        arrValue[3] = color._a;
-                    }
-                }
-                else if ( bRead )
-                {
-                    EditorWidgets::drawPropertyRowLabel( pName );
-                    bChanged = EditorWidgets::dragFloat4( SW_WIDGET_ID( "##value" ), arrValue, 0.01f );
-                }
                 count = 4;
                 break;
-            }
             case MaterialGraphValueKind::Any:
             case MaterialGraphValueKind::String:
             case MaterialGraphValueKind::Invalid:
-            {
                 break;
-            }
         }
-        if ( bChanged )
+        float32    arrValue[4]{};
+        const bool bRead      = count > 0 && MaterialPreviewInputs::parseValue( text, count, false, arrValue );
+        const bool bColorEdit = bColor && count == 4;
+        if ( bRead && EditorWidgets::drawFloatsRow( pName, SW_WIDGET_ID( "##value" ), arrValue, count, bColorEdit ) )
         {
             string written;
             MaterialViewModel::writeFloats( written, arrValue, count );

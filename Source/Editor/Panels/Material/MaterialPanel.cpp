@@ -107,6 +107,19 @@ namespace sw::editor
                 return EditorWidgets::drawTextField( pLabel, prop._value );
             }
 
+            /** @brief 실수 @p count 개짜리 프로퍼티를 그립니다. 읽지 못한 값은 원문 칸으로 보인다. 바뀌었으면 true 입니다. */
+            static bool drawFloatProperty( const utf8* pLabel, EditorWidgetID widgetID, MaterialProperty& prop, uint32 count )
+            {
+                float32 arrValue[4]{};
+                if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyKind::Color, arrValue ) == false )
+                    return drawUnreadableValue( pLabel, prop );
+                const bool bRange   = prop._type == MaterialPropertyKind::Range && prop._min < prop._max;
+                const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, arrValue, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
+                if ( bChanged )
+                    MaterialViewModel::writeFloats( prop._value, arrValue, count );
+                return bChanged;
+            }
+
             /**
              * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
              * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 타입을 더하면 `switch` 에 경우가 없다는 경고가 서므로 빠뜨릴 수 없습니다.
@@ -140,60 +153,20 @@ namespace sw::editor
                     case MaterialPropertyKind::Float:
                     case MaterialPropertyKind::Range:
                     {
-                        float32 arrValue[1]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        bool bChanged{ false };
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        if ( prop._type == MaterialPropertyKind::Range && prop._min < prop._max )
-                            bChanged = EditorWidgets::sliderFloat( widgetID, &arrValue[0], prop._min, prop._max );
-                        else
-                            bChanged = EditorWidgets::dragFloat( widgetID, &arrValue[0], 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 1 );
-                        return bChanged;
+                        return drawFloatProperty( pLabel, widgetID, prop, 1 );
                     }
                     case MaterialPropertyKind::Float2:
                     {
-                        float32 arrValue[2]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrValue, 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 2 );
-                        return bChanged;
+                        return drawFloatProperty( pLabel, widgetID, prop, 2 );
                     }
                     case MaterialPropertyKind::Float3:
                     {
-                        float32 arrValue[3]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrValue, 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 3 );
-                        return bChanged;
+                        return drawFloatProperty( pLabel, widgetID, prop, 3 );
                     }
                     case MaterialPropertyKind::Color:
                     case MaterialPropertyKind::Float4:
                     {
-                        float32    arrValue[4]{};
-                        const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrValue )
-                                                                                     : MaterialPreviewInputs::parseFloats( prop._value, arrValue );
-                        if ( bRead == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        Color      color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-                        const bool bChanged = EditorWidgets::drawColorEdit( pLabel, color );
-                        if ( bChanged )
-                        {
-                            arrValue[0] = color._r;
-                            arrValue[1] = color._g;
-                            arrValue[2] = color._b;
-                            arrValue[3] = color._a;
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 4 );
-                        }
-                        return bChanged;
+                        return drawFloatProperty( pLabel, widgetID, prop, 4 ); // 넷짜리는 색 칸으로 고친다
                     }
                     case MaterialPropertyKind::Int:
                     {
