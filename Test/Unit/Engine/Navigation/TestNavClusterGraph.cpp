@@ -14,6 +14,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 SW_TEST_FILE_BEGIN( TestNavClusterGraph )
 
@@ -53,19 +54,6 @@ namespace
             return graph;
         }
 
-        static NavMeshSettings makeSettings()
-        {
-            NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType = agentType._name;
-            return settings;
-        }
-
         /** @brief 윗면이 y 0.5 인 납작한 상자를 더합니다(XZ 범위 [minX, maxX] × [0, 3]). */
         static void addPad( NavMeshGeometry& geometry, float32 minX, float32 maxX )
         {
@@ -85,7 +73,7 @@ namespace
         /** @brief 기하를 실제 백엔드로 모두 굽고 대략 그래프를 짓습니다. */
         static bool bakeGraph( NavMeshGeometry& geometry, NavClusterGraph& outGraph )
         {
-            const NavMeshSettings settings = makeSettings();
+            const NavMeshSettings settings = test::NavTestSettings::makeSingleAgent();
             unique_ptr<INavMesh>  pBaked   = NavMeshBackend::createNavMesh();
             if ( pBaked == nullptr || pBaked->initialize( settings._listAgentType[0], settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false )
                 return false;

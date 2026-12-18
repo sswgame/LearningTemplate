@@ -23,6 +23,7 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 SW_TEST_FILE_BEGIN( TestNavTileStreaming )
 
@@ -118,14 +119,7 @@ namespace
 
         static NavMeshSettings makeSettings()
         {
-            NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType         = agentType._name;
+            NavMeshSettings settings           = test::NavTestSettings::makeSingleAgent();
             settings._maxPathRequestsPerUpdate = 8; // 정책 값(기본 0 은 "넘기지 않음") — 비동기 요청이 워커로 간다
             return settings;
         }

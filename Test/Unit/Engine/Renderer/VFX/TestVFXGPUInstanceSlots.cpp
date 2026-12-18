@@ -1,13 +1,11 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
-
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "vfx_simulate.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/EngineShaderText.h"
 
 #include <cstddef>
 
@@ -21,15 +19,6 @@ namespace
 {
     struct VFXGPUInstanceSlotsTestUtil
     {
-        static string readEngineShader( const utf8* pFileName )
-        {
-            const AbsolutePath projectRoot = ProcessRoots::get()._project;
-            string             text;
-            if ( projectRoot.empty() == false )
-                std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( pFileName ), text ).has_value();
-            return text;
-        }
-
         static bool contains( const string& text, const utf8* pNeedle ) { return text.find( pNeedle ) != string::npos; }
     };
     using Util = VFXGPUInstanceSlotsTestUtil;
@@ -61,10 +50,10 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     SW_EXPECT_EQUAL( sizeof( GPUInstance ) - sizeof( uint32 ), offsetof( GPUInstance, _instanceFlags ) );
     SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags & static_cast<uint32>( GPUInstance::Flag::Empty ) );
 
-    const string instanceText = Util::readEngineShader( "instance_data.hlsli" );
-    const string meshText     = Util::readEngineShader( "vfx_mesh_instance.hlsl" );
-    const string cullText     = Util::readEngineShader( "gpu_cull.hlsl" );
-    const string simulateText = Util::readEngineShader( "vfx_simulate.hlsl" );
+    const string instanceText = test::EngineShaderText::read( "instance_data.hlsli" );
+    const string meshText     = test::EngineShaderText::read( "vfx_mesh_instance.hlsl" );
+    const string cullText     = test::EngineShaderText::read( "gpu_cull.hlsl" );
+    const string simulateText = test::EngineShaderText::read( "vfx_simulate.hlsl" );
     SW_REQUIRE_FALSE( instanceText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
     SW_EXPECT_TRUE( Util::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
     SW_EXPECT_TRUE( Util::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );

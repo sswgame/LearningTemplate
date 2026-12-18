@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -14,6 +12,7 @@
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/EngineShaderText.h"
 
 SW_TEST_FILE_BEGIN( TestShaderBindingValidatorIssue )
 
@@ -380,11 +379,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantNamesAreDeclaredInTheirBuffer )
 {
-    using Util                     = ShaderBindingValidatorTestUtil;
-    const AbsolutePath projectRoot = ProcessRoots::get()._project;
-    SW_REQUIRE_FALSE( projectRoot.empty() );
-    string bindingText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ).has_value() );
+    using Util               = ShaderBindingValidatorTestUtil;
+    const string bindingText = test::EngineShaderText::read( "binding.hlsli" );
+    SW_REQUIRE_FALSE( bindingText.empty() );
 
     const string_view text( bindingText );
     const utf8* const arrDeclaration[] = { "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )", "SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )",

@@ -25,6 +25,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedContentSource.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
 
@@ -71,26 +72,13 @@ namespace
             doc._listSceneObjectNode.push_back( std::move( node ) );
             return doc;
         }
-
-        static NavMeshSettings makeSettings()
-        {
-            NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType = agentType._name;
-            return settings;
-        }
     };
     using Util = SceneNavigationBakeTestUtil;
 } // namespace
 
 SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 {
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
@@ -125,7 +113,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     NavMeshAssetEntry     staleEntry;
     staleEntry._agentType    = agentName;
@@ -161,7 +149,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRun )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     PackManager*          pPacks    = engine::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
@@ -188,7 +176,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
 SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
@@ -217,7 +205,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
 SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     uint32                arrPolygonCount[2]{};
     for ( uint32 caseIndex = 0; caseIndex < 2; ++caseIndex )

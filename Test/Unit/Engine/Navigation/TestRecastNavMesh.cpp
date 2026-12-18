@@ -10,6 +10,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 SW_TEST_FILE_BEGIN( TestRecastNavMesh )
 
@@ -22,14 +23,9 @@ namespace
         /** @brief 에이전트 종류 하나 · 영역 하나의 설정입니다. 타일 한 변은 `_tileSize * _cellSize`(기본 48 × 0.2 = 9.6 m)입니다. */
         static NavMeshSettings makeSettings( NavAgentTypeDef& outAgentType, NavObstacleMode obstacleMode )
         {
-            outAgentType._name         = hashed_string{ "Walker" };
-            outAgentType._obstacleMode = obstacleMode;
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( outAgentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType = outAgentType._name;
+            NavMeshSettings settings                 = test::NavTestSettings::makeSingleAgent();
+            settings._listAgentType[0]._obstacleMode = obstacleMode;
+            outAgentType                             = settings._listAgentType[0];
             return settings;
         }
 

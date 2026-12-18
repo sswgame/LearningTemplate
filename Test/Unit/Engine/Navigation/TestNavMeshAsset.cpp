@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 #include <limits>
 
@@ -299,14 +300,8 @@ SW_TEST_CASE( NavMeshAssetTest, BakeBoundsFollowTheGeometry )
 /** @brief [NavMeshAssetTest] 실제 백엔드로 베이크 → 쿠킹본 → 읽기 → 끼우기: 끼운 쪽의 타일 · 폴리곤 수가 베이크한 쪽과 같다(쿠킹과 런타임 베이크가 같은 내비메시를 낸다) */
 SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
 {
-    NavAgentTypeDef agentType;
-    agentType._name = hashed_string{ "Walker" };
-    NavAreaDef area;
-    area._name = hashed_string{ "Walkable" };
-    NavMeshSettings settings;
-    settings._listAgentType.push_back( agentType );
-    settings._listArea.push_back( area );
-    settings._defaultAgentType = agentType._name;
+    const NavMeshSettings  settings  = test::NavTestSettings::makeSingleAgent();
+    const NavAgentTypeDef& agentType = settings._listAgentType[0];
 
     NavMeshGeometry geometry;
     SW_REQUIRE_TRUE( geometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4{}, 0 ) );

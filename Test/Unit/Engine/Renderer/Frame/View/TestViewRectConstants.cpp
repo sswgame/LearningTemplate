@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -9,6 +7,7 @@
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/EngineShaderText.h"
 
 SW_TEST_FILE_BEGIN( TestViewRectConstants )
 
@@ -56,12 +55,9 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
 /** @brief [ViewRectConstantsTest] 셰이더 계약: PassCB 가 C++ 이 채우는 이름(`engineConstantNames`)으로 두 상수를 float4 로 선언하고, PassTexture 가 UV 를 바꾼다. */
 SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 {
-    const AbsolutePath projectRoot = ProcessRoots::get()._project;
-    SW_REQUIRE_FALSE( projectRoot.empty() );
-    string bindingText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ).has_value() );
-    string textureText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding_texture.hlsli" ), textureText ).has_value() );
+    const string bindingText = test::EngineShaderText::read( "binding.hlsli" );
+    const string textureText = test::EngineShaderText::read( "binding_texture.hlsli" );
+    SW_REQUIRE_FALSE( bindingText.empty() || textureText.empty() );
 
     const EngineConstantNames&              names = engineConstantNames();
     fixed_string<constant::buffer::kMax128> declaration;

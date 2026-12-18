@@ -24,6 +24,7 @@
 #include "Engine/Scene/SceneDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
 
 SW_TEST_FILE_BEGIN( TestNavSimulationState )
 
@@ -124,17 +125,11 @@ namespace
 
         static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode, uint32 maxConcurrentTileBakeCount )
         {
-            NavAgentTypeDef agentType;
-            agentType._name                          = hashed_string{ "Walker" };
+            NavMeshSettings  settings                = test::NavTestSettings::makeSingleAgent();
+            NavAgentTypeDef& agentType               = settings._listAgentType[0];
             agentType._pathSearchIterationsPerUpdate = pathSearchIterationsPerUpdate;
             agentType._obstacleMode                  = obstacleMode;
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType           = agentType._name;
-            settings._maxConcurrentTileBakeCount = maxConcurrentTileBakeCount;
+            settings._maxConcurrentTileBakeCount     = maxConcurrentTileBakeCount;
             return settings;
         }
 
