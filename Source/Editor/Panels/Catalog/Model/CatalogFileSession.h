@@ -56,13 +56,19 @@ namespace sw::editor
         void                          setRows( vector<CatalogFileRow>&& listRow );
         const vector<CatalogFileRow>& getRows() const { return _listRow; }
         /**
-         * @brief 거르개(에셋 id · 종류 이름, 대소문자 무시)에 맞는 파일을 종류별로 모읍니다. 맞는 파일이 없는 종류는 넣지 않습니다. 먼저 출력 목록을 비웁니다.
-         * @return 맞는 파일 수입니다.
+         * @brief 거르개(에셋 id · 종류 이름, 대소문자 무시)에 맞는 파일을 종류별로 묶어 든 것을 돌려줍니다. 맞는 파일이 없는 종류는 넣지 않습니다.
+         * @details 창이 그릴 때마다 부른다. 목록(`setRows`)이나 거르개가 바뀐 때만 다시 모은다 — 프레임마다 모으면 종류마다 줄 목록을 새로 할당했다.
          */
-        uint32 collectGroups( string_view filter, vector<CatalogFileGroup>& outListGroup ) const;
+        const vector<CatalogFileGroup>& updateGroups( string_view filter );
+        /** @brief 묶음을 다시 모은 횟수입니다(테스트). */
+        uint32 getGroupRebuildCount() const { return _groupRebuildCount; }
 
     private:
-        vector<CatalogFileRow> _listRow;
+        vector<CatalogFileRow>   _listRow;
+        vector<CatalogFileGroup> _listGroup;   ///< `_groupFilter` 로 거른 묶음
+        string                   _groupFilter; ///< `_listGroup` 을 모은 거르개
+        uint32                   _groupRebuildCount;
+        uint8                    _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다
     };
 } // namespace sw::editor
 

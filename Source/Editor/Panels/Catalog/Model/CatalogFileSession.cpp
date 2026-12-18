@@ -94,6 +94,10 @@ namespace sw::editor
 
     CatalogFileList::CatalogFileList()
         : _listRow{}
+        , _listGroup{}
+        , _groupFilter{}
+        , _groupRebuildCount{ 0 }
+        , _bGroupsStale{ SW_TRUE }
     {
     }
 
@@ -101,26 +105,30 @@ namespace sw::editor
     {
         _listRow = std::move( listRow );
         VectorUtil::sort( _listRow, &CatalogFileRow::isBefore );
+        _bGroupsStale = SW_TRUE;
     }
 
-    uint32 CatalogFileList::collectGroups( string_view filter, vector<CatalogFileGroup>& outListGroup ) const
+    const vector<CatalogFileGroup>& CatalogFileList::updateGroups( string_view filter )
     {
-        outListGroup.clear();
+        if ( _bGroupsStale == SW_FALSE && string_view{ _groupFilter } == filter )
+            return _listGroup;
+        _bGroupsStale = SW_FALSE;
+        _groupFilter  = string{ filter };
+        ++_groupRebuildCount;
+        _listGroup.clear();
         const EditorListFilter listFilter{ filter };
-        uint32                 visibleCount = 0;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listRow.size() ); ++rowIndex )
         {
             const CatalogFileRow& row = _listRow[rowIndex];
             if ( listFilter.matchesAny( { string_view( row._assetID ), string_view( row._kindLabel ) } ) == false )
                 continue;
-            if ( outListGroup.empty() || outListGroup.back()._kindLabel != row._kindLabel )
+            if ( _listGroup.empty() || _listGroup.back()._kindLabel != row._kindLabel )
             {
-                outListGroup.emplace_back();
-                outListGroup.back()._kindLabel = row._kindLabel;
+                _listGroup.emplace_back();
+                _listGroup.back()._kindLabel = row._kindLabel;
             }
-            outListGroup.back()._listRow.push_back( rowIndex );
-            ++visibleCount;
+            _listGroup.back()._listRow.push_back( rowIndex );
         }
-        return visibleCount;
+        return _listGroup;
     }
 } // namespace sw::editor
