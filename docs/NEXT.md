@@ -24,8 +24,6 @@
 
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다).
-- 서브시스템등록: 의존을 한 번만 적게 한다(사용자 결정 2026-12-19, 매크로가 많고 과설계). 지금은 생성자 인자 · 등록 매크로의 먼저 만들 타입 · `getSubsystemDependencies` 가 같은 사실을 되풀이하고, `findLifetimeMismatch` · `EngineSubsystemFactoryScope` 가 어긋남을 검사한다. 공장의 `get<T>` 가 만드는 순서와 수명 의존을 함께 기록하고, 수명 · 노출은 형식에서 읽고, 매크로는 등록 하나와 빌려 거는 칸 하나로 줄인다. 모듈 · 에디터 등록도 같은 꼴로 맞춘다. 착수 전에 `get<T>` 를 모두 수명 의존으로 보아도 순환이나 기동 순서 변화가 없는지 확인한다.
-
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
