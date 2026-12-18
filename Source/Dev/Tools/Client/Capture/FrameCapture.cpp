@@ -145,29 +145,23 @@ namespace sw
             {
                 if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
                     return false;
-                if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, _backBufferCopy._texture, 0, 0, outBytes, outLayout ) == false )
-                {
-                    SW_LOG_ERROR_ID( "FrameRenderer.ReadbackBackBufferFailed", "readbackBackBuffer: readbackTexture2DAndWait failed." );
+                if ( readbackOrLog( _backBufferCopy._texture, "백버퍼 사본", outBytes, outLayout ) == false )
                     return false;
-                }
                 // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
                 const RHIFormat format = _pDevice->getTextureFormat( _backBufferCopy._texture );
                 FrameCaptureInternal::restoreContractChannelOrder( format, outBytes );
                 outFormat = RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) ? constant::render::kBackBufferFormat : format;
-                return outLayout._width != 0 && outLayout._height != 0;
+                return true;
             }
 
             bool readbackPresent( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const override
             {
                 if ( _pDevice == nullptr || isPresentActive() == false )
                     return false;
-                if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, _texture._texture, 0, 0, outBytes, outLayout ) == false )
-                {
-                    SW_LOG_ERROR_ID( "FrameRenderer.ReadbackPresentReadbackTexture2DAndWaitFailed", "readbackPresent: readbackTexture2DAndWait failed." );
+                if ( readbackOrLog( _texture._texture, "Present 캡처", outBytes, outLayout ) == false )
                     return false;
-                }
                 FrameCaptureInternal::restoreContractChannelOrder( _format, outBytes );
-                return outLayout._width != 0 && outLayout._height != 0;
+                return true;
             }
 
             bool readbackTransient( string_view attachmentName, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const override
@@ -198,32 +192,36 @@ namespace sw
                         break;
                     }
                 }
-                if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false )
-                {
-                    SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientReadbackTexture2DAndWaitFailed", "readbackTransient: readbackTexture2DAndWait failed ('%#').", string( attachmentName ).c_str() );
+                if ( readbackOrLog( texture, attachmentName, outBytes, outLayout ) == false )
                     return false;
-                }
                 // 깊이 첨부는 네 백엔드 모두 텍셀마다 0..1 float32 하나로 읽힌다(스텐실 없음). 선언 포맷(D24S8)을 그대로 넘기면 바이트를 색으로 잘못 푼다.
                 if ( RHIFormatInfo::isDepth( outFormat ) )
                     outFormat = kRHIDepthReadbackFormat;
-                return outLayout._width != 0 && outLayout._height != 0;
+                return true;
             }
 
             bool readbackTexture( RHITextureHandle texture, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const override
             {
                 if ( _pDevice == nullptr || texture == nullptr )
                     return false;
-                const bool bReadbackFailed = RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false || outLayout._width == 0 ||
-                                             outLayout._height == 0;
-                if ( bReadbackFailed )
-                {
-                    SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTextureReadbackTexture2DAndWaitFailedTexture", "readbackTexture: readbackTexture2DAndWait failed (texture %#).", texture.getPacked() );
-                    return false;
-                }
-                return true;
+                return readbackOrLog( texture, "텍스처", outBytes, outLayout );
             }
 
         private:
+            /**
+             * @brief @p texture 의 밉 0 을 읽습니다. 크기가 0 이 아닌 그림을 읽었으면 true 입니다.
+             * @details 전송 실패만 @p what(무엇을 읽었나)과 함께 오류로 남긴다. 빈 그림(크기 0)은 로그 없이 false 다.
+             */
+            bool readbackOrLog( RHITextureHandle texture, string_view what, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
+            {
+                if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false )
+                {
+                    SW_LOG_ERROR_ID( "FrameRenderer.ReadbackFailed", "%# 되읽기(텍스처 %#)가 실패했다", what, texture.getPacked() );
+                    return false;
+                }
+                return outLayout._width != 0 && outLayout._height != 0;
+            }
+
             /**
              * @brief 출력 RT(에디터 게임 뷰)가 캡처와 크기, 포맷이 같으면 true 입니다. 다르면 한 번만 경고하고 false 입니다.
              * @details 패스 실행(태스크 워커) 중에 불리므로 경고 래치는 원자적입니다.
