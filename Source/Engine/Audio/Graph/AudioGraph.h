@@ -24,20 +24,12 @@
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
+#include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 
 namespace sw
 {
     struct AudioClipData;
-
-    /** @brief 노드 값 하나의 서술입니다(종류 표의 한 칸). */
-    struct AudioGraphParameterInfo
-    {
-        const utf8* _pName{ nullptr }; ///< 데이터가 쓰는 이름이다.
-        float32     _defaultValue{ 0.0f };
-        float32     _minValue{ 0.0f };
-        float32     _maxValue{ 1.0f };
-    };
 } // namespace sw
 
 namespace sw
@@ -45,11 +37,11 @@ namespace sw
     /** @brief 노드 종류 하나입니다(종류 표의 한 줄). */
     struct AudioGraphNodeKindInfo
     {
-        const utf8*                    _pName{ nullptr };
-        const AudioGraphParameterInfo* _pParameter{ nullptr };
-        uint32                         _parameterCount{ 0 };
-        bool                           _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
-        bool                           _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
+        const utf8*                     _pName{ nullptr };
+        const AudioEffectParameterInfo* _pParameter{ nullptr };
+        uint32                          _parameterCount{ 0 };
+        bool                            _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
+        bool                            _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
     };
 } // namespace sw
 

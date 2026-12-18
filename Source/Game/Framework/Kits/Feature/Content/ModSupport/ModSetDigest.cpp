@@ -23,7 +23,11 @@ namespace sw
         Hasher hasher;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hasher.add( entry._id, TextCase::Exact ).add( entry._version.toOrderKey() ).add( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) );
+            hasher.add( entry._id, TextCase::Exact )
+                .add( entry._version._major )
+                .add( entry._version._minor )
+                .add( entry._version._patch )
+                .add( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) );
         }
         const uint64 hash  = hasher.finish();
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
@@ -146,7 +150,7 @@ namespace sw
     {
         ModDigestEntry entry;
         vector<uint8>  listHashByte;
-        const bool     bRead = ModManifest::isValidID( idText ) && ModVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
+        const bool     bRead = ModManifest::isValidID( idText ) && ModuleVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
                            HexUtil::decodeBytes( contentHashText, listHashByte ) && listHashByte.size() == sizeof( entry._contentHash._arrByte );
         if ( bRead == false )
             return false;

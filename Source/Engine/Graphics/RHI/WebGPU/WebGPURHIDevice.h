@@ -24,7 +24,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
@@ -569,11 +569,8 @@ namespace sw
         SlotHandleTable<WebGPUPipelineRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelines;
 
         /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
-        mutable RHIBindlessMutex _bindlessMutex;
-        WebGPUBindlessTable      _textureTable;
-        WebGPUBindlessTable      _bufferTable;
-        WebGPUBindlessTable      _uavTable;
-        uint64                   _resourceDestroySerial{ 0 }; ///< 텍스처 · 버퍼를 부순 횟수(잠금 아래). 빌린 번호는 자원을 부숴도 칸이 남아 표 시리얼이 오르지 않는다
+        RHIBindlessState<RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
+        uint64                                                                                         _resourceDestroySerial{ 0 }; ///< 텍스처 · 버퍼를 부순 횟수(잠금 아래). 빌린 번호는 자원을 부숴도 칸이 남아 표 시리얼이 오르지 않는다
 
         WGPUSampler     _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         WGPUTexture     _defaultTexture;

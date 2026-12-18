@@ -98,6 +98,16 @@ namespace sw
         static shared_ptr<Mesh> acquire( string_view path, MeshCPUAccess cpuAccess );
 
         /**
+         * @brief 메시 칸(`MeshComponent::_meshID` 철자)의 로드를 요청합니다. `.mesh` 경로만 `request` 로 읽고, 그 밖(내장 도형 이름 · 빈 id)은 메모리에서 바로 만들므로 빈 핸들입니다.
+         * @details 메시 칸을 받는 컴포넌트 · 렌더 확장의 규칙 한 곳입니다. 받은 핸들이 다 오면 `resolveRequested` 로 메시를 얻는다.
+         */
+        static MeshHandle requestAssetPath( string_view meshID, MeshCPUAccess cpuAccess );
+        /** @brief `requestAssetPath` 로 받은 @p load 의 메시입니다. 빈 핸들이면 내장 도형(`PrimitiveMeshBuilder::acquirePrimitive`)이고, 얻지 못하면 nullptr 입니다. 기다리지 않는다. */
+        static shared_ptr<Mesh> resolveRequested( const MeshHandle& load, string_view meshID );
+        /** @brief `requestAssetPath` 를 이 자리에서 기다린 `resolveRequested` 입니다(쿠킹 · 바운드 계산처럼 메시를 그 자리에서 쓰는 곳). */
+        static shared_ptr<Mesh> acquireAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
+
+        /**
          * @brief 사용 중인 메시를 파일에서 제자리에서 다시 읽습니다. 그 메시를 가진 컴포넌트 모두가 새 정점을 봅니다.
          * @details 틱 밖(게임 스레드)에서만 부릅니다. 바꾸기 전에 에셋 워커를 끝내고(`AssetManager::finishPendingAssetJobs`) 렌더 스레드를 비운다 — 다른 스레드가 읽는 중에 덮지 않는다.
          *          `Mesh::setVertices` 가 내용 번호를 바꾸므로 정점 풀과 업로드 큐가 다시 업로드합니다.

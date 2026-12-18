@@ -196,12 +196,7 @@ namespace sw
         const auto        entryIt = _arrMapIDToEntry[static_cast<uint32>( RHIMemoryKeySpace::Texture )].find( key._id );
         if ( entryIt == _arrMapIDToEntry[static_cast<uint32>( RHIMemoryKeySpace::Texture )].end() )
             return; // 핸들 0 — recordAllocation 이 받지 않았다
-        RHIMemoryResourceShape& shape = entryIt->second._shape;
-        shape._width                  = desc._width;
-        shape._height                 = desc._height;
-        shape._arraySize              = desc._arraySize;
-        shape._mipLevels              = desc._mipLevels;
-        shape._format                 = desc._format;
+        entryIt->second._shape = RHITextureInfo::fromDesc( desc );
     }
 
     void RHIMemoryTracker::setLabel( const RHIMemoryKey& key, string_view label )

@@ -31,6 +31,8 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Screen-space contact shadow ray length toward the light (0 = off); catches short-range occlusion the shadow map misses", Units = m )
         float32 _contactShadowLength{ 0.0f };
 
+        /** @brief 음수 칸을 0 으로 올린 사본입니다. 빛의 setter 와 GPU 원소 쓰기가 이 한 곳의 범위를 쓴다. */
+        [[nodiscard]] LightShadowSettings makeClamped() const;
         /** @brief 이 값을 3D 빛 원소의 덧칸(`_extra`)에 씁니다. 방향광의 원천 크기는 원소가 아니라 그림자 투영이 쓰지만(`DirectionalShadowProjection::_sourceAngle`) 같은 칸에 함께 싣습니다. */
         void writeGPULightProperties( GPULight& outLight ) const;
     };

@@ -3,6 +3,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
@@ -148,6 +149,16 @@ namespace sw
     const PhysicsMaterialDef* PhysicsSettings::findMaterial( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&PhysicsMaterialDef::_name>( _listMaterial, name );
+    }
+
+    const PhysicsMaterialDef* PhysicsSettings::resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const
+    {
+        const hashed_string&      wanted    = name.empty() == false ? name : fallback.empty() == false ? fallback
+                                                                                                       : _defaultMaterial;
+        const PhysicsMaterialDef* pMaterial = findMaterial( wanted );
+        if ( pMaterial == nullptr )
+            SW_LOG_ERROR_ID( "PhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape or body is not created", wanted.c_str() );
+        return pMaterial;
     }
 
     CollisionLayers PhysicsSettings::makeCollisionLayers() const

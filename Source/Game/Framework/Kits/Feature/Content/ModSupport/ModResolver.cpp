@@ -60,7 +60,7 @@ namespace sw
                         return false;
                     }
                     const size_t dependencyIndex = *foundDependency;
-                    if ( listManifest[dependencyIndex]._version < dependency._minVersion )
+                    if ( listManifest[dependencyIndex]._version.isAtLeast( dependency._minVersion ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModResolver.DependencyTooOld", "Mod '%#' needs mod '%#' %# or later, but %# is enabled", manifest._id, dependency._id,
                                          dependency._minVersion.toString(), listManifest[dependencyIndex]._version.toString() );

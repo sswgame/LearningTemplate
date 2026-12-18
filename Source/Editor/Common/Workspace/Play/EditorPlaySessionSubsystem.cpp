@@ -91,11 +91,7 @@ namespace sw::editor
                     }
                     const TerrainComponent* pTerrain = pSceneObject->getComponent<TerrainComponent>();
                     if ( pTerrain != nullptr && pTerrain->hasWrittenEdits() )
-                    {
-                        Archive archive;
-                        pTerrain->writeState( archive );
-                        entry._listTerrainEdit.assign( archive.getData(), archive.getData() + archive.getSize() );
-                    }
+                        StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
                     const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pSceneObject, entry._bytes )

@@ -314,11 +314,7 @@ namespace sw
         const auto    readBytes = [&layout, &bytes]() -> const vector<uint8>&
         {
             if ( bytes.empty() )
-            {
-                Archive archive;
-                layout.writeState( archive );
-                bytes.assign( archive.getData(), archive.getData() + archive.getSize() );
-            }
+                StateIO::writeBytes( layout, bytes );
             return bytes;
         };
         // 처음 받는 연결과 상태를 아직 받지 않은 부지는 조각 전송이다.

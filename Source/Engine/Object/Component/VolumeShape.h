@@ -134,7 +134,7 @@ namespace sw
             if ( _kind == VolumeShapeKind::Unbound )
                 return false;
             const float3 half = ( _kind == VolumeShapeKind::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
-            outBox            = AABB{ center - half, center + half };
+            outBox            = AABB::fromCenterHalfSize( center, half );
             return true;
         }
     };

@@ -132,9 +132,7 @@ namespace sw
         , _idleQuery{}
         , _arrFrameDoneQuery{}
         , _lastTimestampFrequency{ 0 }
-        , _bufferRegistry{}
-        , _textureRegistry{}
-        , _uavRegistry{}
+        , _bindless{}
         , _pipelineStates{ _frameFenceRing }
         , _arrStaticSampler{}
         , _pHWnd{ nullptr }
@@ -266,33 +264,33 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::bindlessBufferAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _bufferRegistry.get( index )._buffer;
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._buffer.get( index )._buffer;
     }
 
     RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        const RHIBindlessResourceEntry     entry = _bufferRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIBindlessResourceEntry     entry = _bindless._buffer.get( index );
         return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
     }
 
     RHITextureHandle D3D11RHIDevice::bindlessTextureAt( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._texture.get( index );
     }
 
     Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> D3D11RHIDevice::bindlessUAVAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _uavRegistry.get( index )._uav;
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._uav.get( index )._uav;
     }
 
     RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _uavRegistry.get( index )._sourceBuffer;
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        return _bindless._uav.get( index )._sourceBuffer;
     }
 
     RHIBufferHandle D3D11RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D11Buffer> buffer, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv )
@@ -478,10 +476,7 @@ namespace sw
 
     bool D3D11RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        if ( space == RHIBindlessIndexSpace::Texture )
-            return _textureRegistry.isLive( index );
-        return _bufferRegistry.isLive( index );
+        return _bindless.isLive( space, index );
     }
 
     // 길이 유지(긴 함수 정리 기준): 디바이스 · 스왑체인 · 상태 객체 생성의 순서가 곧 의미라 나누지 않는다.
@@ -720,10 +715,10 @@ namespace sw
         _gpuTextures.clear();
         _gpuBuffers.clear();
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-            _bufferRegistry.clear();
-            _textureRegistry.clear();
-            _uavRegistry.clear();
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+            _bindless._buffer.clear();
+            _bindless._texture.clear();
+            _bindless._uav.clear();
         }
         _recordingState = D3D11RecordingState{};
         _idleQuery.Reset();
@@ -1046,10 +1041,7 @@ namespace sw
 
     void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        out.addReadRegistry( _textureRegistry.getOccupancy() );
-        out.addReadRegistry( _bufferRegistry.getOccupancy() );
-        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+        _bindless.collectOccupancy( out );
     }
 
     void D3D11RHIDevice::beginFrameInternal()

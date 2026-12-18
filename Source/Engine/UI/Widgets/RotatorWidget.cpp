@@ -6,11 +6,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -31,21 +29,12 @@ namespace sw
 namespace sw
 {
     RotatorWidget::RotatorWidget()
-        : ButtonWidget{}
-        , _onSelectionChanged{}
-        , _pLabel{ nullptr }
+        : ChoiceButtonWidget{ TextAlignment::Center, AccessibleRole::SpinButton }
         , _releaseLocalX{ 0.0f }
         , _bHasReleasePoint{ SW_FALSE }
         , _arrowColor{ UIWidgetSkin::get()._rotator._arrow._color }
     {
         setContentPadding( UIWidgetSkin::get()._rotator._padding );
-        unique_ptr<TextWidget> label = make_unique<TextWidget>();
-        TextLayoutStyle        style = label->getTextStyle();
-        style._bWrap                 = false;
-        style._overflow              = TextOverflow::Ellipsis;
-        style._alignment             = TextAlignment::Center;
-        label->setTextStyle( style );
-        _pLabel = static_cast<TextWidget*>( addChild( std::move( label ) ) );
     }
 
     RotatorWidget::~RotatorWidget() = default;
@@ -55,45 +44,15 @@ namespace sw
         return StaticType();
     }
 
-    void RotatorWidget::setChoices( const vector<string>& listOption )
-    {
-        _listOption = listOption;
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void RotatorWidget::setSelectedIndex( uint32 index )
-    {
-        _selectedIndex = index < _listOption.size() ? index : constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void RotatorWidget::synchronizeProperties()
-    {
-        ButtonWidget::synchronizeProperties();
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void RotatorWidget::refreshLabel()
-    {
-        _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _listOption[_selectedIndex] } : string_view{} );
-        invalidate( WidgetDirty::kPaint ); // 화살표의 켜짐은 항목 수에 따른다
-    }
-
     bool RotatorWidget::stepSelection( int32 step )
     {
-        const int32 count = static_cast<int32>( _listOption.size() );
+        const int32 count = static_cast<int32>( getChoices().size() );
         if ( count < 2 || step == 0 )
             return false;
-        const int32 current = _selectedIndex == constant::invalid_index::kUint32 ? ( step > 0 ? -1 : 0 ) : static_cast<int32>( _selectedIndex );
-        const int32 next    = ( ( current + step ) % count + count ) % count;
-        setSelectedIndex( static_cast<uint32>( next ) );
-        _onSelectionChanged.broadcast( _selectedIndex );
-        notifyValueEdited( "_selectedIndex" );
-        return true;
+        const uint32 selected = getSelectedIndex();
+        const int32  current  = selected == constant::invalid_index::kUint32 ? ( step > 0 ? -1 : 0 ) : static_cast<int32>( selected );
+        const int32  next     = ( ( current + step ) % count + count ) % count;
+        return selectByUser( static_cast<uint32>( next ) );
     }
 
     UIReply RotatorWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
@@ -115,7 +74,7 @@ namespace sw
 
     UIReply RotatorWidget::onActionEvent( const UIActionEvent& event, UIRoutePhase phase )
     {
-        if ( phase == UIRoutePhase::Bubble && _listOption.size() >= 2 )
+        if ( phase == UIRoutePhase::Bubble && getChoices().size() >= 2 )
         {
             const bool bLeft  = event._action == hashed_string( UIActionName::kNavigateLeft );
             const bool bRight = event._action == hashed_string( UIActionName::kNavigateRight );
@@ -150,7 +109,7 @@ namespace sw
         using Internal                     = RotatorWidgetInternal;
         const UIWidgetSkin::Arrow& skin    = UIWidgetSkin::get()._rotator._arrow;
         const float2&              size    = getGeometry()._size;
-        const bool                 bActive = _listOption.size() >= 2 && isEnabledInHierarchy();
+        const bool                 bActive = getChoices().size() >= 2 && isEnabledInHierarchy();
         CanvasBrush                arrow{};
         arrow._color         = UIWidgetSkin::makeStateColor( _arrowColor, bActive, skin._disabledOpacity );
         const float32 center = static_cast<float32>( Internal::kArrowSteps - 1 ) * 0.5f;
@@ -167,17 +126,5 @@ namespace sw
                 painter.fillRect( float2{ bLeftSide ? alignX - width : alignX, top + Internal::kArrowThickness * static_cast<float32>( step ) }, float2{ width, Internal::kArrowThickness }, arrow );
             }
         }
-    }
-} // namespace sw
-
-namespace sw
-{
-    void RotatorWidget::describeAccessible( AccessibleInfo& outInfo )
-    {
-        ButtonWidget::describeAccessible( outInfo );
-        outInfo._role = AccessibleRole::SpinButton;
-        outInfo._name = getAccessibleName(); // 안의 글은 고른 항목이라 이름이 아니라 값이다
-        if ( _selectedIndex < _listOption.size() )
-            outInfo._value = LocalizedText::resolveNow( _listOption[_selectedIndex] ); // 선택지는 키이거나 원문이다
     }
 } // namespace sw

@@ -246,9 +246,7 @@ namespace sw
     {
         SaveState state;
         captureSaveState( state );
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
@@ -275,12 +273,10 @@ namespace sw
 
     bool SceneDataLayerSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
     {
-        outState = SaveState{};
+        if ( StateIO::readBytes( pData, size, outState ) )
+            return true;
         if ( pData == nullptr )
             return false;
-        Archive arch( pData, size );
-        if ( outState.readState( arch ) )
-            return true;
         SW_LOG_ERROR_ID( "SceneDataLayers.SaveGroupsCorrupted", "Save game data layer groups could not be read - the save is not used" );
         return false;
     }

@@ -9,7 +9,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
@@ -97,9 +96,7 @@ namespace sw
 namespace sw
 {
     ComboBoxWidget::ComboBoxWidget()
-        : ButtonWidget{}
-        , _onSelectionChanged{}
-        , _pLabel{ nullptr }
+        : ChoiceButtonWidget{ TextAlignment::Start, AccessibleRole::ComboBox }
         , _popupScreen{ kInvalidUIScreenHandle }
         , _popupBackground{ UIWidgetSkin::get()._comboBox._popup }
         , _popupPadding{ UIWidgetSkin::get()._comboBox._popupPadding }
@@ -112,12 +109,6 @@ namespace sw
         , _arrowColor{ UIWidgetSkin::get()._comboBox._arrow._color }
     {
         setContentPadding( UIWidgetSkin::get()._comboBox._padding );
-        unique_ptr<TextWidget> label = make_unique<TextWidget>();
-        TextLayoutStyle        style = label->getTextStyle();
-        style._bWrap                 = false;
-        style._overflow              = TextOverflow::Ellipsis;
-        label->setTextStyle( style );
-        _pLabel = static_cast<TextWidget*>( addChild( std::move( label ) ) );
     }
 
     ComboBoxWidget::~ComboBoxWidget() = default;
@@ -125,33 +116,6 @@ namespace sw
     const TypeInfo* ComboBoxWidget::getTypeInfo() const
     {
         return StaticType();
-    }
-
-    void ComboBoxWidget::setChoices( const vector<string>& listOption )
-    {
-        _listOption = listOption;
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void ComboBoxWidget::setSelectedIndex( uint32 index )
-    {
-        _selectedIndex = index < _listOption.size() ? index : constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void ComboBoxWidget::synchronizeProperties()
-    {
-        ButtonWidget::synchronizeProperties();
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
-    }
-
-    void ComboBoxWidget::refreshLabel()
-    {
-        _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _listOption[_selectedIndex] } : string_view{} );
     }
 
     UIScreenHandle ComboBoxWidget::getPopupScreen() const
@@ -165,15 +129,7 @@ namespace sw
 
     void ComboBoxWidget::choosePopupOption( uint32 index )
     {
-        if ( index >= _listOption.size() )
-            return;
-        const bool bChanged = index != _selectedIndex;
-        setSelectedIndex( index );
-        if ( bChanged )
-        {
-            _onSelectionChanged.broadcast( index );
-            notifyValueEdited( "_selectedIndex" );
-        }
+        (void)selectByUser( index );
     }
 
     void ComboBoxWidget::handleClick()
@@ -184,10 +140,11 @@ namespace sw
 
     void ComboBoxWidget::openPopup()
     {
-        WidgetTree* const  pTree   = getTree();
-        UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
-        UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
-        if ( pUI == nullptr || _listOption.empty() )
+        WidgetTree* const     pTree      = getTree();
+        UIScreen* const       pScreen    = pTree != nullptr ? pTree->getScreen() : nullptr;
+        UISubsystem* const    pUI        = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        const vector<string>& listOption = getChoices();
+        if ( pUI == nullptr || listOption.empty() )
             return;
         if ( getPopupScreen() != kInvalidUIScreenHandle )
             return;
@@ -200,7 +157,7 @@ namespace sw
         // 뷰포트 높이가 0 이면(아직 크기를 모름) 자르지 않는다.
         const float32 viewportHeight = pUI->getViewport()._size._y;
         const float32 paddingHeight  = _popupPadding._y + _popupPadding._w;
-        const float32 contentHeight  = _optionHeight * static_cast<float32>( _listOption.size() );
+        const float32 contentHeight  = _optionHeight * static_cast<float32>( listOption.size() );
         const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
         const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
         const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
@@ -220,7 +177,7 @@ namespace sw
         unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
         column->setOrientation( UIOrientation::Vertical );
         vector<ButtonWidget*> listButton;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listOption.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( listOption.size() ); ++index )
         {
             unique_ptr<ButtonWidget> option = make_unique<ButtonWidget>();
             option->setName( Internal::makeOptionName( index ) );
@@ -230,7 +187,7 @@ namespace sw
             optionSlot._heightOverride  = _optionHeight;
             option->setLayoutSlot( optionSlot );
             unique_ptr<TextWidget> text = make_unique<TextWidget>();
-            text->setText( _listOption[index] );
+            text->setText( listOption[index] );
             (void)option->addChild( std::move( text ) );
             listButton.push_back( static_cast<ButtonWidget*>( column->addChild( std::move( option ) ) ) );
         }
@@ -252,7 +209,7 @@ namespace sw
         UIScreenDef desc{};
         desc._layer                            = UILayer::Modal; // 메뉴 위에 놓되 입력은 막지 않는다(밖 클릭은 루트가 받아 닫는다)
         desc._bModal                           = false;
-        desc._defaultFocus                     = Internal::makeOptionName( _selectedIndex != constant::invalid_index::kUint32 ? _selectedIndex : 0 );
+        desc._defaultFocus                     = Internal::makeOptionName( getSelectedIndex() != constant::invalid_index::kUint32 ? getSelectedIndex() : 0 );
         unique_ptr<ComboBoxPopupScreen> popup  = sw::make_unique<ComboBoxPopupScreen>( desc, std::move( root ), pScreen->getHandle(), getID() );
         ComboBoxPopupScreen* const      pPopup = popup.get();
         for ( uint32 index = 0; index < static_cast<uint32>( listButton.size() ); ++index )
@@ -279,17 +236,5 @@ namespace sw
             const float32 width = Internal::kArrArrowWidth[step];
             painter.fillRect( float2{ centerX - width * 0.5f, top + Internal::kArrowStepHeight * static_cast<float32>( step ) }, float2{ width, Internal::kArrowStepHeight }, arrow );
         }
-    }
-} // namespace sw
-
-namespace sw
-{
-    void ComboBoxWidget::describeAccessible( AccessibleInfo& outInfo )
-    {
-        ButtonWidget::describeAccessible( outInfo );
-        outInfo._role = AccessibleRole::ComboBox;
-        outInfo._name = getAccessibleName(); // 안의 글은 고른 항목이라 이름이 아니라 값이다
-        if ( _selectedIndex < _listOption.size() )
-            outInfo._value = LocalizedText::resolveNow( _listOption[_selectedIndex] ); // 선택지는 키이거나 원문이다
     }
 } // namespace sw

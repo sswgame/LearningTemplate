@@ -474,10 +474,7 @@ namespace sw
         , _buffers{ _frameFenceRing }
         , _textures{ _frameFenceRing }
         , _pipelines{ _frameFenceRing }
-        , _bindlessMutex{}
-        , _textureTable{}
-        , _bufferTable{}
-        , _uavTable{}
+        , _bindless{}
         , _arrStaticSampler{}
         , _defaultTexture{ nullptr }
         , _defaultTextureView{ nullptr }
@@ -1200,22 +1197,20 @@ namespace sw
 
     bool WebGPURHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        const WebGPUBindlessTable&         table = space == RHIBindlessIndexSpace::Texture ? _textureTable : _bufferTable;
-        return table.isLive( index );
+        return _bindless.isLive( space, index );
     }
 
     RHIBindlessResourceEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
         return table.get( index );
     }
 
     uint64 WebGPURHIDevice::findBindlessChangeSerial() const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
         // 넷 다 오르기만 해 합이 같으면 넷 다 같다
-        return _textureTable.getChangeSerial() + _bufferTable.getChangeSerial() + _uavTable.getChangeSerial() + _resourceDestroySerial;
+        return _bindless._texture.getChangeSerial() + _bindless._buffer.getChangeSerial() + _bindless._uav.getChangeSerial() + _resourceDestroySerial;
     }
 
     IRHICommandContext* WebGPURHIDevice::getFrameStreamContext()
@@ -1387,10 +1382,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        out.addReadRegistry( _textureTable.getOccupancy() );
-        out.addReadRegistry( _bufferTable.getOccupancy() );
-        out.addUAVRegistry( _uavTable.getOccupancy() );
+        _bindless.collectOccupancy( out );
     }
 
     void WebGPURHIDevice::beginFrameInternal()

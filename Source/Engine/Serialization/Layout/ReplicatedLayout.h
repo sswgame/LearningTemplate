@@ -34,10 +34,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<const LayoutSchema*> findSchema()
         {
-            const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
-            if ( pType == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "type is not registered", typeFqn<T>().c_str() } );
-            return findSchema( *pType );
+            return LayoutSerializer::findSchemaWith<T>( &ReplicatedLayout::findSchema );
         }
 
         /** @brief 복제 스키마의 해시입니다(정규 문자열 `R=…` 과 의존 스키마 해시 — 칸 순서 · 범위 키 · 형식이 바뀌면 바뀐다). */
@@ -78,14 +75,8 @@ namespace sw
         template <typename T>
         static const LayoutSchema& requireSchema()
         {
-            const expected<const LayoutSchema*> schema = findSchema<T>();
-            if ( schema.has_value() == false )
-                stopForMissingSchema( typeFqn<T>(), schema.error() );
-            return **schema;
+            return LayoutSerializer::requireSchemaWith<T>( &ReplicatedLayout::findSchema );
         }
-
-        /** @brief 스키마가 없다는 오류를 남기고 멈춥니다. 대체 해시 · 빈 바이트를 내면 핸드셰이크와 스냅샷에 그 값이 섞인다. */
-        [[noreturn]] static void stopForMissingSchema( const hashed_string& fqn, const Error& reason );
-        static void              collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged );
+        static void collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged );
     };
 } // namespace sw

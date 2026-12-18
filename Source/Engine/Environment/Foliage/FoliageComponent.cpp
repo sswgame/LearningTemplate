@@ -23,7 +23,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -70,12 +69,6 @@ namespace sw
                 return MathUtil::max( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.getOriginRadius(), 0.01f );
             }
 
-            /** @brief 메시 id 의 로드입니다. `.mesh` 경로는 메시 캐시가 워커에서 읽고, 내장 도형은 메모리에서 바로 만들므로 빈 핸들이다(`MeshComponent` 와 같은 규칙). */
-            static MeshHandle requestMesh( const string& meshID )
-            {
-                return MeshAssetFormat::isMeshAssetPath( meshID ) ? MeshCache::request( meshID, MeshCPUAccess::ReleaseAfterUpload ) : MeshHandle{};
-            }
-
             /** @brief 레이어 메시들의 비중(배치의 항목 비중)입니다. */
             static vector<float32> makeMeshWeights( const FoliageLayer& layer )
             {
@@ -97,8 +90,8 @@ namespace sw
                 for ( size_t meshIndex = 0; meshIndex < layer._listMesh.size(); ++meshIndex )
                 {
                     const FoliageMesh& foliageMesh = layer._listMesh[meshIndex];
-                    const bool         bHasLoad    = meshIndex < listLoad.size() && listLoad[meshIndex].isValid();
-                    shared_ptr<Mesh>   mesh        = bHasLoad ? listLoad[meshIndex].get() : PrimitiveMeshBuilder::acquirePrimitive( foliageMesh._meshID );
+                    const MeshHandle   load        = meshIndex < listLoad.size() ? listLoad[meshIndex] : MeshHandle{};
+                    shared_ptr<Mesh>   mesh        = MeshCache::resolveRequested( load, foliageMesh._meshID.path() );
                     if ( mesh == nullptr )
                         SW_LOG_WARNING_ID( "FoliageComponent.FoliageLayerMeshCould", "Foliage layer '%#': mesh '%#' could not be acquired - its instances are skipped", layer._name.c_str(), foliageMesh._meshID.c_str() );
                     const expected<void> sections = mesh != nullptr ? FoliageComponent::validateMeshSections( foliageMesh, *mesh ) : expected<void>{};
@@ -599,7 +592,7 @@ namespace sw
         {
             for ( const FoliageMesh& foliageMesh : _listLayer[layerIndex]._listMesh )
             {
-                listLayerLoad[layerIndex].push_back( FoliageComponentInternal::requestMesh( foliageMesh._meshID.path() ) );
+                listLayerLoad[layerIndex].push_back( MeshCache::requestAssetPath( foliageMesh._meshID.path(), MeshCPUAccess::ReleaseAfterUpload ) );
                 bAllArrived = bAllArrived && listLayerLoad[layerIndex].back().isLoading() == false;
             }
         }

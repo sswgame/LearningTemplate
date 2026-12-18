@@ -261,8 +261,7 @@ namespace sw
         const float3 origin = getWorldPosition();
         if ( _shape != WaterBodyShape::River )
         {
-            const float3 half{ 0.5f * _size._x, 0.0f, 0.5f * _size._y };
-            outBox = AABB{ origin - half, origin + half };
+            outBox = AABB::fromCenterHalfSize( origin, float3{ 0.5f * _size._x, 0.0f, 0.5f * _size._y } );
             return true;
         }
         if ( _listRiverPoint.empty() )
@@ -271,7 +270,7 @@ namespace sw
         outBox = AABB::empty();
         for ( const float3& point : _listRiverPoint )
         {
-            outBox = outBox.unionWith( AABB{ origin + point - half, origin + point + half } );
+            outBox = outBox.unionWith( AABB::fromCenterHalfSize( origin + point, half ) );
         }
         return true;
     }

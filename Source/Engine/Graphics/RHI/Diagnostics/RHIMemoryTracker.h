@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -90,16 +91,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 텍스처 자원 하나의 모양입니다(서술에서 온 값). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown). */
-    struct RHIMemoryResourceShape
-    {
-        uint32    _width{ 0 };
-        uint32    _height{ 0 };
-        uint32    _arraySize{ 0 }; ///< 면 수(큐브 6)
-        uint32    _mipLevels{ 0 };
-        RHIFormat _format{ RHIFormat::Unknown };
-    };
-
     /**
      * @brief 살아 있는 GPU 자원 한 줄입니다(`RHIMemoryTracker::collectResources` 가 잠금 아래에서 복사한 값).
      * @details 메모리 스냅숏의 GPU 자원 표 · 렌더링 디버그의 RT 목록이 같은 줄을 읽는다(언리얼 `rhi.DumpResourceMemory` · `ListTextures` 의 줄).
@@ -107,11 +98,11 @@ namespace sw
      */
     struct RHIMemoryResourceEntry
     {
-        RHIMemoryKey           _key{};
-        RHIMemoryKind          _kind{ RHIMemoryKind::Texture };
-        uint64                 _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
-        RHIMemoryResourceShape _shape{};
-        string                 _label{}; ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
+        RHIMemoryKey   _key{};
+        RHIMemoryKind  _kind{ RHIMemoryKind::Texture };
+        uint64         _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
+        RHITextureInfo _shape{};    ///< 텍스처의 서술 값(`RHITextureInfo::fromDesc`). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown)
+        string         _label{};    ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
     };
 } // namespace sw
 
@@ -282,10 +273,10 @@ namespace sw
         /** @brief 키 하나가 올라 있는 동안 기억하는 값입니다. 해제는 이 값을 그대로 뺍니다. */
         struct LiveEntry
         {
-            uint64                 _bytes{ 0 };
-            RHIMemoryKind          _kind{ RHIMemoryKind::Texture };
-            RHIMemoryResourceShape _shape{};
-            string                 _label{};
+            uint64         _bytes{ 0 };
+            RHIMemoryKind  _kind{ RHIMemoryKind::Texture };
+            RHITextureInfo _shape{};
+            string         _label{};
         };
 
         /** @brief 추적기에서 항목 하나를 뺍니다. `_mutex` 를 잡고 부릅니다. */

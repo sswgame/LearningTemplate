@@ -33,14 +33,13 @@ namespace sw
 
     bool ReflectionProbeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        const float3 center = getWorldPosition();
-        outBox              = AABB{ center - _extent * 0.5f, center + _extent * 0.5f };
+        outBox = AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f );
         return true;
     }
 
     void ReflectionProbeComponent::setExtent( const float3& extent )
     {
-        _extent = float3{ MathUtil::max( extent._x, 0.0f ), MathUtil::max( extent._y, 0.0f ), MathUtil::max( extent._z, 0.0f ) };
+        _extent = float3::max( extent, float3{ 0.0f, 0.0f, 0.0f } );
         onPropertyChanged( hashed_string( "_extent" ) );
     }
 

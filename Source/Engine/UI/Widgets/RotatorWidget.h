@@ -5,19 +5,14 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
-#include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/UI/Widgets/ButtonWidget.h"
+#include "Engine/UI/Widgets/ChoiceButtonWidget.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class TextWidget;
-
     /**
      * @class RotatorWidget
      * @brief 고른 항목의 글을 가운데에 보이고 양옆에 화살표를 그립니다. 포커스를 가진 채 `UI.NavigateLeft` / `UI.NavigateRight` 가 항목을 하나씩 넘기고(끝에서 반대쪽 끝으로 돈다),
@@ -27,30 +22,16 @@ namespace sw
      *          포커스가 옆으로 떠납니다(항목이 하나뿐인 것은 고를 것이 없다).
      */
     REFLECT( Category = "UI", DisplayName = "Rotator", Tooltip = "Picks one option with left and right steps (pad friendly)" )
-    class SW_API RotatorWidget : public ButtonWidget
+    class SW_API RotatorWidget : public ChoiceButtonWidget
     {
     public:
         REFLECT_BODY();
 
-        /** @brief 고른 항목 알림입니다(항목 인덱스). */
-        using SelectionDelegate = MulticastDelegate<void( uint32 )>;
-
+        /** @brief 접근성 역할은 선택기(스핀 버튼)이고 라벨은 가운데 정렬입니다. */
         RotatorWidget();
         ~RotatorWidget() override;
 
         const TypeInfo* getTypeInfo() const override;
-        /** @brief 고른 인덱스를 항목 범위로 제한하고 보이는 글을 맞춥니다. */
-        void synchronizeProperties() override;
-
-        /** @brief 항목들을 바꿉니다(고른 인덱스가 범위 밖이면 없음). */
-        void                  setChoices( const vector<string>& listOption );
-        const vector<string>& getChoices() const { return _listOption; }
-        /** @brief 고른 인덱스를 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). 범위 밖이면 없음(`constant::invalid_index::kUint32`). */
-        void   setSelectedIndex( uint32 index );
-        uint32 getSelectedIndex() const { return _selectedIndex; }
-        /** @brief 선택기(스핀 버튼)로 내보입니다. 고른 항목이 값이고, 이름은 `accessibleName` 만 쓴다. */
-        void               describeAccessible( AccessibleInfo& outInfo ) override;
-        SelectionDelegate& getOnSelectionChanged() { return _onSelectionChanged; }
 
         /**
          * @brief 항목을 @p step 칸(-1 이전, +1 다음) 넘깁니다. 끝에서 반대쪽 끝으로 돌고, 아무것도 고르지 않았으면 처음(또는 끝)을 고릅니다.
@@ -66,18 +47,8 @@ namespace sw
         void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
-        /** @brief 보이는 텍스트를 고른 항목으로 바꿉니다. */
-        void refreshLabel();
-
-    private:
-        SelectionDelegate _onSelectionChanged;
-        TextWidget*       _pLabel;               ///< 고른 항목을 그리는 자식입니다(이 위젯이 만들고 소유합니다).
-        float32           _releaseLocalX;        ///< 마지막으로 뗀 위치의 가로(로컬)입니다. `handleClick` 이 어느 쪽을 눌렀는지 읽습니다.
-        uint8             _bHasReleasePoint : 1; ///< `_releaseLocalX` 가 이번 클릭의 것인지 나타냅니다(`UI.Accept` 클릭에는 위치가 없다).
-        PROPERTY( DisplayName = "Options" )
-        vector<string> _listOption{};
-        PROPERTY( DisplayName = "Selected Index" )
-        uint32 _selectedIndex{ constant::invalid_index::kUint32 };
+        float32 _releaseLocalX;        ///< 마지막으로 뗀 위치의 가로(로컬)입니다. `handleClick` 이 어느 쪽을 눌렀는지 읽습니다.
+        uint8   _bHasReleasePoint : 1; ///< `_releaseLocalX` 가 이번 클릭의 것인지 나타냅니다(`UI.Accept` 클릭에는 위치가 없다).
         PROPERTY( DisplayName = "Arrow Color" )
         float4 _arrowColor;
     };

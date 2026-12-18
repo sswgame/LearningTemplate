@@ -22,6 +22,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Module/ModuleCatalog.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -29,34 +31,12 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /**
-     * @struct ModVersion
-     * @brief 모드 판(`주.부.수`, 칸마다 0 ~ 65535)입니다. 비교는 칸 순서입니다.
-     */
-    struct SW_KIT_API ModVersion
-    {
-        uint16 _major{ 0 };
-        uint16 _minor{ 0 };
-        uint16 _patch{ 0 };
-
-        /** @brief `1.2.3` 꼴 글을 읽습니다. 칸이 셋이 아니거나 숫자가 아니거나 65535 를 넘으면 false 입니다(로그는 부르는 쪽이 남긴다). */
-        [[nodiscard]] static bool parse( string_view text, ModVersion& outVersion );
-        /** @brief `1.2.3` 꼴 글입니다. */
-        string toString() const;
-        /** @brief 비교용 한 값입니다(주 · 부 · 수 순). */
-        uint64 toOrderKey() const { return ( static_cast<uint64>( _major ) << 32 ) | ( static_cast<uint64>( _minor ) << 16 ) | _patch; }
-
-        bool operator==( const ModVersion& other ) const { return toOrderKey() == other.toOrderKey(); }
-        bool operator!=( const ModVersion& other ) const { return toOrderKey() != other.toOrderKey(); }
-        bool operator<( const ModVersion& other ) const { return toOrderKey() < other.toOrderKey(); }
-    };
-
-    /** @struct ModDependency @brief 다른 모드에 대한 의존 하나입니다. */
+    /** @struct ModDependency @brief 다른 모드에 대한 의존 하나입니다. 판은 모듈 매니페스트와 같은 `ModuleVersion` 입니다. */
     struct ModDependency
     {
-        string     _id;                 ///< 의존하는 모드 id
-        ModVersion _minVersion;         ///< 그 모드의 가장 낮은 판
-        bool       _bOptional{ false }; ///< 선택 의존 — 없으면 무시하고, 있으면 순서 · 판을 지킨다
+        string        _id;                 ///< 의존하는 모드 id
+        ModuleVersion _minVersion;         ///< 그 모드의 가장 낮은 판
+        bool          _bOptional{ false }; ///< 선택 의존 — 없으면 무시하고, 있으면 순서 · 판을 지킨다
     };
 } // namespace sw
 
@@ -132,7 +112,7 @@ namespace sw
         static constexpr const utf8* kLayerFolder   = "layer"; ///< 모드 콘텐츠 안 덮어쓰기 층 폴더(`mods/<id>/layer/<기본 에셋 id>`)
 
         string                _id;
-        ModVersion            _version;
+        ModuleVersion         _version;
         uint32                _minContentVersion{ 0 }; ///< 맞는 게임 콘텐츠 판의 아래 끝(포함, `ModSupportSettings::_contentVersion`)
         uint32                _maxContentVersion{ 0 }; ///< 위 끝(포함)
         int32                 _priority{ 0 };          ///< 의존이 순서를 정하지 않는 모드끼리의 순서 — 클수록 뒤(위)에 올라 이긴다. 같으면 id 순

@@ -14,7 +14,6 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -121,7 +120,7 @@ namespace sw
     bool InstancedMeshComponent::computeStreamingBounds( AABB& outBox ) const
     {
         const string&          meshID     = _meshID.path();
-        const shared_ptr<Mesh> mesh       = MeshAssetFormat::isMeshAssetPath( meshID ) ? MeshCache::acquire( meshID, MeshCPUAccess::ReleaseAfterUpload ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+        const shared_ptr<Mesh> mesh       = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::ReleaseAfterUpload );
         const bool             bMeshEmpty = mesh == nullptr || mesh->getVertexCount() == 0;
         if ( bMeshEmpty || _listInstance.empty() )
             return false;
@@ -285,9 +284,7 @@ namespace sw
         vector<MeshHandle> listLoad( _listPart.size() );
         for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
         {
-            const string& meshID = _listPart[partIndex]._meshID.path();
-            if ( MeshAssetFormat::isMeshAssetPath( meshID ) )
-                listLoad[partIndex] = MeshCache::request( meshID, MeshCPUAccess::Keep );
+            listLoad[partIndex] = MeshCache::requestAssetPath( _listPart[partIndex]._meshID.path(), MeshCPUAccess::Keep );
         }
         _listPartLoad = std::move( listLoad );
         if ( isMeshPending() )
@@ -298,10 +295,8 @@ namespace sw
         uint32             mergedCount = 0;
         for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
         {
-            const HLODMeshPart& part   = _listPart[partIndex];
-            const MeshHandle&   load   = _listPartLoad[partIndex];
-            const bool          bAsset = MeshAssetFormat::isMeshAssetPath( part._meshID.path() );
-            shared_ptr<Mesh>    mesh   = bAsset ? ( load.isValid() ? load.get() : nullptr ) : PrimitiveMeshBuilder::acquirePrimitive( part._meshID.path() );
+            const HLODMeshPart& part = _listPart[partIndex];
+            shared_ptr<Mesh>    mesh = MeshCache::resolveRequested( _listPartLoad[partIndex], part._meshID.path() );
             if ( mesh != nullptr && appendPart( part, *mesh, listVertex, listIndex ) )
             {
                 ++mergedCount;
@@ -327,18 +322,10 @@ namespace sw
         if ( isMerged() )
             return acquireMergedMesh( outMesh );
         const string& meshID = _meshID.path();
-        if ( MeshAssetFormat::isMeshAssetPath( meshID ) )
-        {
-            _meshLoad = MeshCache::request( meshID, MeshCPUAccess::ReleaseAfterUpload );
-            if ( _meshLoad.isLoading() )
-                return AsyncLoadState::Pending;
-            outMesh = _meshLoad.isValid() ? _meshLoad.get() : nullptr;
-        }
-        else
-        {
-            _meshLoad = MeshHandle{};
-            outMesh   = PrimitiveMeshBuilder::acquirePrimitive( meshID );
-        }
+        _meshLoad            = MeshCache::requestAssetPath( meshID, MeshCPUAccess::ReleaseAfterUpload );
+        if ( _meshLoad.isLoading() )
+            return AsyncLoadState::Pending;
+        outMesh = MeshCache::resolveRequested( _meshLoad, meshID );
         if ( outMesh != nullptr )
             return AsyncLoadState::Ready;
         SW_LOG_WARNING_ID( "InstancedMeshComponent.MeshNotAcquired", "Instanced mesh '%#' could not be acquired - its %# instances are not drawn", meshID, static_cast<uint32>( _listInstance.size() ) );

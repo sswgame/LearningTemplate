@@ -501,9 +501,7 @@ namespace sw
     {
         SaveState state;
         captureSaveState( state );
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
@@ -530,12 +528,10 @@ namespace sw
 
     bool SceneSubLevelSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
     {
-        outState = SaveState{};
-        if ( pData == nullptr )
-            return false;
-        Archive arch( pData, size );
-        if ( outState.readState( arch ) == false )
+        if ( StateIO::readBytes( pData, size, outState ) == false )
         {
+            if ( pData == nullptr )
+                return false;
             SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
             return false;
         }

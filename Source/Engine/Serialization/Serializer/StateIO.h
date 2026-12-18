@@ -537,6 +537,30 @@ namespace sw
             StateIO io( outArchive );
             const_cast<T&>( object ).serializeState( io );
         }
+        /**
+         * @brief @p object 를 바이트 묶음 하나로 씁니다(세이브 몫 · 시뮬레이션 상태처럼 상태 하나가 바이트 하나를 차지하는 입구). 짝은 `readBytes` 다.
+         * @details 쓰기 아카이브가 오류면(길이 한도를 넘음) @p outBytes 를 비운다 — 반쪽 바이트를 내지 않는다. 실패를 따로 돌려줘야 하는 쪽은 `writeObject` 뒤 `isOk` 를 본다.
+         */
+        template <typename T>
+        static void writeBytes( const T& object, vector<uint8>& outBytes )
+        {
+            Archive archive;
+            writeObject( object, archive );
+            if ( archive.isOk() )
+                outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+            else
+                outBytes.clear();
+        }
+        /** @brief `writeBytes` 가 쓴 바이트를 빈 값에서 읽습니다. @p pData 가 없거나 끝까지 맞지 않으면 false 이고 @p outObject 는 빈 값입니다(로그는 부르는 쪽이 남긴다). */
+        template <typename T>
+        [[nodiscard]] static bool readBytes( const uint8* pData, const size_t size, T& outObject )
+        {
+            outObject = T{};
+            if ( pData == nullptr )
+                return false;
+            Archive archive( pData, size );
+            return readAtomic( outObject, archive );
+        }
         /** @brief 사본에 읽고 끝까지 맞으면 옮깁니다. 실패하면 @p object 는 그대로입니다. */
         template <typename T>
         [[nodiscard]] static bool readAtomic( T& object, Archive& archive )

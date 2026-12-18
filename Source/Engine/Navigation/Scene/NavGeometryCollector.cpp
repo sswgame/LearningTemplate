@@ -161,8 +161,7 @@ namespace sw
                 const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
                 if ( bBound == false || pScene == nullptr )
                     return false;
-                const float3 center = pScene->getWorldPosition();
-                outBox              = AABB{ center - half, center + half };
+                outBox = AABB::fromCenterHalfSize( pScene->getWorldPosition(), half );
                 return true;
             }
         };

@@ -588,16 +588,6 @@ namespace sw
 
     // --- 셰이프 -----------------------------------------------------------------------------------------------------------
 
-    const PhysicsMaterialDef* JoltPhysicsScene::resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const
-    {
-        const hashed_string&      wanted    = name.empty() == false ? name : fallback.empty() == false ? fallback
-                                                                                                       : _settings._defaultMaterial;
-        const PhysicsMaterialDef* pMaterial = _settings.findMaterial( wanted );
-        if ( pMaterial == nullptr )
-            SW_LOG_ERROR_ID( "PhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape or body is not created", wanted.c_str() ); // 적은 이름이 틀리면 다른 재질로 만들지 않는다
-        return pMaterial;
-    }
-
     const JPH::PhysicsMaterial* JoltPhysicsScene::findJoltMaterial( const hashed_string& name ) const
     {
         for ( size_t materialIndex = 0; materialIndex < _settings._listMaterial.size(); ++materialIndex )
@@ -698,7 +688,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.TriangleMeshShapesNeed", "Triangle mesh shapes need a Static or Kinematic body (a moving mesh has no volume)" );
                 return pResult;
             }
-            const PhysicsMaterialDef* pMaterial = resolveMaterial( shape._material, defaultMaterial );
+            const PhysicsMaterialDef* pMaterial = _settings.resolveMaterial( shape._material, defaultMaterial );
             if ( pMaterial == nullptr )
                 return pResult;
             JPH::RefConst<JPH::Shape> pShape = createSingleJoltShape( shape, *pMaterial, findJoltMaterial( pMaterial->_name ) );
@@ -837,7 +827,7 @@ namespace sw
             return handle;
         }
 
-        const PhysicsMaterialDef* pMaterialDef = resolveMaterial( desc._material, hashed_string{} );
+        const PhysicsMaterialDef* pMaterialDef = _settings.resolveMaterial( desc._material, hashed_string{} );
         if ( pMaterialDef == nullptr )
             return handle;
         const PhysicsMaterialDef& material = *pMaterialDef;
@@ -944,7 +934,7 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
         if ( pShape == nullptr )
             return false;
-        const PhysicsMaterialDef* pMaterialDef = resolveMaterial( material, hashed_string{} );
+        const PhysicsMaterialDef* pMaterialDef = _settings.resolveMaterial( material, hashed_string{} );
         if ( pMaterialDef == nullptr )
             return false;
         // 바디 id 가 그대로라 접촉 쌍도 그대로다 — Jolt 는 옛 셰이프 쌍의 제거와 새 쌍의 추가를 같은 step 에 짝지어 알리고(같은 서브 셰이프 쌍이면 유지),

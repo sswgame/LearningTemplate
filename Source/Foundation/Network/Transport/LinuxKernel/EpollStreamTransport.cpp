@@ -1038,17 +1038,12 @@ namespace sw
 
     void EpollStreamTransport::markHandshakeComplete( StreamConnectionHandle handle )
     {
-        EpollConnection* pConnection = _state->_table.find( handle );
-        if ( pConnection == nullptr )
-            return;
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->markHandshakeCompleteLocked( handle );
+        _state->_table.markHandshakeComplete( handle );
     }
 
     bool EpollStreamTransport::setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote )
     {
-        EpollConnection* pConnection = _state->_table.find( handle );
-        return pConnection != nullptr && _state->_table.rebindRemote( *pConnection, handle, remote, _state->_settings->_maxConnectionsPerRemote );
+        return _state->_table.rebindRemote( handle, remote, _state->_settings->_maxConnectionsPerRemote );
     }
 
     int32 EpollStreamTransport::pollIO( int32 timeoutMilli )
@@ -1060,11 +1055,7 @@ namespace sw
 
     NetAddress EpollStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        EpollConnection* pConnection = _state->_table.find( handle );
-        if ( pConnection == nullptr )
-            return NetAddress{};
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
-        return pConnection->findRemoteLocked( handle );
+        return _state->_table.findRemote( handle );
     }
 
     StreamTransportStats EpollStreamTransport::getStats() const

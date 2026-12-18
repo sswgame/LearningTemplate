@@ -70,14 +70,14 @@ namespace sw
             /** @brief 알갱이 하나의 가장 짧은 길이(출력 프레임)입니다. 창이 0 으로 나뉘지 않게 한다. */
             static constexpr uint32 kMinGrainFrames = 2;
 
-            static constexpr AudioGraphParameterInfo kArrOscillatorParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrOscillatorParameter[] = {
                 {"frequencyHz", 440.0f, 1.0f, 20000.0f},
                 {  "amplitude",   1.0f, 0.0f,     1.0f},
             };
-            static constexpr AudioGraphParameterInfo kArrNoiseParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrNoiseParameter[] = {
                 { "amplitude", 1.0f, 0.0f, 1.0f },
             };
-            static constexpr AudioGraphParameterInfo kArrGranularParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrGranularParameter[] = {
                 {      "positionSeconds",  0.0f,   0.0f, 3600.0f},
                 {"positionJitterSeconds",  0.0f,   0.0f,   60.0f},
                 {         "grainSeconds", 0.08f, 0.005f,    1.0f},
@@ -86,17 +86,17 @@ namespace sw
                 { "pitchJitterSemitones",  0.0f,   0.0f,   24.0f},
                 {            "amplitude",  1.0f,   0.0f,    4.0f},
             };
-            static constexpr AudioGraphParameterInfo kArrEnvelopeParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrEnvelopeParameter[] = {
                 {      "attack", 0.01f, 0.0f, 30.0f},
                 {       "decay",  0.1f, 0.0f, 30.0f},
                 {"sustainLevel",  1.0f, 0.0f,  1.0f},
                 {     "release",  0.1f, 0.0f, 30.0f},
             };
-            static constexpr AudioGraphParameterInfo kArrFilterParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrFilterParameter[] = {
                 {"frequencyHz", 1000.0f, 20.0f, 20000.0f},
                 {          "q", 0.7071f,  0.1f,    20.0f},
             };
-            static constexpr AudioGraphParameterInfo kArrGainParameter[] = {
+            static constexpr AudioEffectParameterInfo kArrGainParameter[] = {
                 { "volumeDb", 0.0f, -96.0f, 24.0f },
             };
             static_assert( SW_COUNT_OF( kArrOscillatorParameter ) == kEnumCount<OscillatorParameter>, "kArrOscillatorParameter must list every OscillatorParameter in order" );
@@ -253,9 +253,9 @@ namespace sw
             }
             for ( const AudioGraphParameterDef& parameterDesc : desc._listParameter )
             {
-                const uint32                   parameterIndex = AudioGraphRegistry::findParameterIndex( typeInfo, parameterDesc._name ).value(); // AudioGraphDef::validate 가 모르는 값 이름을 거른다
-                const AudioGraphParameterInfo& info           = typeInfo._pParameter[parameterIndex];
-                node._arrParameter[parameterIndex]            = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
+                const uint32                    parameterIndex = AudioGraphRegistry::findParameterIndex( typeInfo, parameterDesc._name ).value(); // AudioGraphDef::validate 가 모르는 값 이름을 거른다
+                const AudioEffectParameterInfo& info           = typeInfo._pParameter[parameterIndex];
+                node._arrParameter[parameterIndex]             = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
                 if ( parameterDesc._parameter.empty() )
                     continue;
                 Binding binding;
@@ -369,9 +369,9 @@ namespace sw
         }
         for ( const AudioGraph::Binding& binding : _pGraph->getBindings() )
         {
-            const AudioGraph::Node&        node                               = listNode[binding._nodeIndex];
-            const AudioGraphParameterInfo& info                               = AudioGraphRegistry::getNodeType( node._type )._pParameter[binding._parameterIndex];
-            const float32                  value                              = AudioCurvePoint::evaluate( binding._listPoint, _listParameterValue[binding._inputIndex] ).value_or( info._defaultValue );
+            const AudioGraph::Node&         node                              = listNode[binding._nodeIndex];
+            const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pParameter[binding._parameterIndex];
+            const float32                   value                             = AudioCurvePoint::evaluate( binding._listPoint, _listParameterValue[binding._inputIndex] ).value_or( info._defaultValue );
             getBlockParameters( binding._nodeIndex )[binding._parameterIndex] = MathUtil::clamp( value, info._minValue, info._maxValue );
         }
     }

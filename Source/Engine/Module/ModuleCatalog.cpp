@@ -384,9 +384,8 @@ namespace sw
 {
     bool ModuleVersion::parse( string_view text, ModuleVersion& outVersion )
     {
-        constexpr uint64 kMaxPart = 1000000;
-        uint64           arrPart[3]{};
-        string_view      rest = text;
+        uint64      arrPart[3]{};
+        string_view rest = text;
         for ( size_t partIndex = 0; partIndex < 3; ++partIndex )
         {
             if ( partIndex > 0 )

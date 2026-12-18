@@ -398,9 +398,7 @@ namespace sw
             return false;
         state._accumulator = _stepTimer.getAccumulator();
         state._stepCount   = _stepCount;
-        Archive arch;
-        state.writeState( arch );
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        StateIO::writeBytes( state, outBytes );
         return true;
     }
 
