@@ -20,9 +20,7 @@ namespace sw
 
             static float3 directionTo( const float3& from, const float3& to )
             {
-                const float3  delta{ to._x - from._x, 0.0f, to._z - from._z };
-                const float32 length = delta.getLength();
-                return length > MathUtil::kEpsilon ? delta / length : float3{};
+                return ( to - from ).getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon );
             }
 
             /** @brief @p listPosition 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
@@ -334,7 +332,7 @@ namespace sw
 
     float3 AsymmetricHorrorStage::limitMove( const float3& position, const float3& direction ) const
     {
-        float3     limited{ direction._x, 0.0f, direction._z };
+        float3     limited  = direction.getHorizontal();
         const bool bLeavesX = ( position._x >= _halfExtent._x && limited._x > 0.0f ) || ( position._x <= -_halfExtent._x && limited._x < 0.0f );
         const bool bLeavesZ = ( position._z >= _halfExtent._y && limited._z > 0.0f ) || ( position._z <= -_halfExtent._y && limited._z < 0.0f );
         if ( bLeavesX )

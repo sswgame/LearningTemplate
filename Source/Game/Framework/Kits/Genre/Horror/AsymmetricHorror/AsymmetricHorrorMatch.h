@@ -113,6 +113,12 @@ namespace sw
 
         bool isStanding() const { return _state != SurvivorState::Sacrificed && _state != SurvivorState::Escaped; }
         bool canAct() const { return ( _state == SurvivorState::Healthy || _state == SurvivorState::Injured ) && _activity != SurvivorActivity::Vaulting; }
+        /** @brief 하던 일 표시만 지웁니다. 대상(발전기 · 환자 · 사물함) 쪽 정리는 `AsymmetricHorrorMatch::leaveActivity` 가 한다. */
+        void clearActivity()
+        {
+            _activity       = SurvivorActivity::None;
+            _activityTarget = constant::invalid_index::kInt32;
+        }
     };
 } // namespace sw
 
@@ -401,6 +407,10 @@ namespace sw
         void restoreInjured( AsymmetricHorrorSurvivor& survivor );
         void sacrifice( int32 survivor, bool bBledOut );
         void leaveActivity( int32 survivor );
+        /** @brief 살인마가 @p survivor 를 듭니다(바닥에서 줍기 · 사물함에서 끌어내기). */
+        void carrySurvivor( int32 survivor );
+        /** @brief 들린 생존자를 살인마 자리로 옮깁니다. 살인마가 움직인 뒤 부릅니다. */
+        void syncCarriedPosition();
         void dropCarried( bool bStunKiller, Duration stunTime );
         void stunKiller( Duration stun );
         void startCollapse();

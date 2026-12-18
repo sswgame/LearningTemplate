@@ -13,7 +13,6 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
-#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 namespace sw
 {
@@ -516,7 +515,7 @@ namespace sw
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( valueName ) : 0.0f;
-        return MathUtil::roundToInt<int32>( ( value > 0.0f ? value : 1.0f ) * ScavengerGameModeComponentInternal::kPercent );
+        return MathUtil::roundToInt<int32>( ScavengerExpedition::toWeatherScale( value ) * ScavengerGameModeComponentInternal::kPercent );
     }
 
     void ScavengerGameModeComponent::serializeGameState( StateIO& io )

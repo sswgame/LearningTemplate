@@ -221,18 +221,24 @@ namespace sw
         float32 getHoursOnMoon() const { return _hoursOnMoon; }
         /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
         float32 computeThreatScale() const;
+        /** @brief 날씨 값을 배율로 바꿉니다. 0 이하(그 값을 정하지 않은 날씨)는 1 입니다. 원정과 HUD 가 같은 규칙을 쓴다. */
+        static float32 toWeatherScale( float32 value ) { return value > 0.0f ? value : 1.0f; }
 
     private:
         bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listCrew.size() ); }
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
         float32 computeWeatherValue( const hashed_string& name ) const;
-        void    handleDeath( int32 player, bool bLeftBehind );
-        void    departShip( bool bAuto );
-        void    loseScrapOnWipe();
-        void    resetCrew();
-        void    collectThreatEvents( SpawnDirector& director, bool bIndoor );
-        void    pushEvent( ScavengerEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
+        /** @brief 살아 있는 승무원입니다. 번호가 범위 밖이거나 죽었으면 nullptr 입니다. */
+        ScavengerCrewMember* findAliveMember( int32 player );
+        /** @brief 우주선에 실립니다. 시신이면 회수로 적고, 고철이면 오늘 날짜를 붙여 창고에 넣는다. */
+        void loadOntoShip( ScavengerScrap scrap );
+        void handleDeath( int32 player, bool bLeftBehind );
+        void departShip( bool bAuto );
+        void loseScrapOnWipe();
+        void resetCrew();
+        void collectThreatEvents( SpawnDirector& director, bool bIndoor );
+        void pushEvent( ScavengerEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
 
     private:
         PROPERTY( CustomState )

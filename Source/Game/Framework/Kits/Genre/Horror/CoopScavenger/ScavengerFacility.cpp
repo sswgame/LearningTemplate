@@ -11,7 +11,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLWriter.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
@@ -27,52 +26,34 @@ namespace sw
     {
         struct ScavengerFacilityInternal
         {
-            static string makeRoomText( int32 roomIndex )
-            {
-                if ( roomIndex == 0 )
-                    return string( "entrance" );
-                StringBuilder<constant::buffer::kMax32> text;
-                text.appendFormat( "room%#", roomIndex );
-                return string( text.view() );
-            }
-
+            /** @brief 방 번호의 id 입니다. 음수이면 바깥(`outside`), 0 이면 정문 방(`entrance`)입니다. */
             static hashed_string makeRoomID( int32 roomIndex )
             {
-                const string text = makeRoomText( roomIndex );
-                return hashed_string( string_view( text.data(), text.size() ) );
+                if ( roomIndex < 0 )
+                    return hashed_string( "outside" );
+                if ( roomIndex == 0 )
+                    return hashed_string( "entrance" );
+                StringBuilder<constant::buffer::kMax32> text;
+                text.appendFormat( "room%#", roomIndex );
+                return hashed_string( text.view() );
             }
 
-            /** @brief @p pID 가 nullptr 이면 방 번호의 id 입니다. */
-            static void writeArea( XMLWriter& writer, const utf8* pID, int32 roomIndex, const utf8* pRegion, int32 x, int32 y )
+            static AreaDef makeArea( const hashed_string& id, const utf8* pRegion, int32 x, int32 y )
             {
-                writer.beginElement( "Area" );
-                writer.attribute( "id", pID != nullptr ? string( pID ) : makeRoomText( roomIndex ) );
-                writer.attribute( "region", pRegion );
-                writer.attributeInt( "x", x );
-                writer.attributeInt( "y", y );
-                writer.endElement();
+                AreaDef area;
+                area._id     = id;
+                area._region = hashed_string( pRegion );
+                area._x      = static_cast<float32>( x );
+                area._y      = static_cast<float32>( y );
+                return area;
             }
 
-            /** @brief 바깥과 배를 잇는 `Ship` 길입니다. */
-            static void writeShipLink( XMLWriter& writer )
+            /** @brief @p pUnlockFlag 가 있으면 그 플래그가 서야 지나는 잠긴 문입니다. 조건을 컴파일하지 못하면 false 입니다(잠긴 채 영영 열리지 않는 문을 남기지 않는다). */
+            [[nodiscard]] static bool addLink( AreaGraph& graph, const hashed_string& from, const hashed_string& to, const utf8* pKind, const FlagName* pUnlockFlag )
             {
-                writer.beginElement( "Link" );
-                writer.attribute( "from", "outside" );
-                writer.attribute( "to", "ship" );
-                writer.attribute( "kind", "Ship" );
-                writer.endElement();
-            }
-
-            /** @brief 방 번호가 음수이면 바깥(`outside`)입니다. @p pUnlockFlag 가 있으면 그 플래그가 서야 지나는 잠긴 문입니다. */
-            static void writeLink( XMLWriter& writer, int32 fromRoom, int32 toRoom, const utf8* pKind, const FlagName* pUnlockFlag )
-            {
-                writer.beginElement( "Link" );
-                writer.attribute( "from", fromRoom < 0 ? string( "outside" ) : makeRoomText( fromRoom ) );
-                writer.attribute( "to", makeRoomText( toRoom ) );
-                writer.attribute( "kind", pKind );
-                if ( pUnlockFlag != nullptr )
-                    writer.attribute( "requires", pUnlockFlag->getString() ); // 지역 그래프의 그냥 이름은 선언된 플래그다(`GameFlags::makeNameResolver`)
-                writer.endElement();
+                // 지역 그래프의 그냥 이름은 선언된 플래그다(`GameFlags::makeNameResolver`).
+                const string_view condition = pUnlockFlag != nullptr ? string_view( pUnlockFlag->getString() ) : string_view{};
+                return graph.addLink( from, to, hashed_string( pKind ), condition, false ).has_value();
             }
 
             static const ScavengerScrapDef* pickScrap( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, GameRandom& random )
@@ -113,13 +94,16 @@ namespace sw
         _pCatalog     = &catalog;
         _layoutMoonID = moon._id;
         _layoutSeed   = seed;
-        GameRandom                  random{ seed };
+        GameRandom random{ seed };
+        using Internal                       = ScavengerFacilityInternal;
         const ScavengerFacilityDef& settings = catalog.getFacilitySettings();
-        string                      xml;
-        XMLWriter                   writer{ xml };
-        writer.beginElement( "AreaGraph" );
-        ScavengerFacilityInternal::writeArea( writer, "outside", 0, "Outside", 0, 0 );
-        ScavengerFacilityInternal::writeArea( writer, "ship", 0, "Ship", constant::invalid_index::kInt32, 0 );
+        const hashed_string         outside  = Internal::makeRoomID( constant::invalid_index::kInt32 );
+        const hashed_string         ship( "ship" );
+        // 코드로 짓는 그래프다(`AreaGraph::addArea` · `addLink`, 절차 생성 용). 길은 지역을 가리키므로 지역을 먼저 넣는다.
+        _graph.clear();
+        (void)_graph.addArea( Internal::makeArea( outside, "Outside", 0, 0 ) ); // 빈 그래프라 겹치지 않는다
+        (void)_graph.addArea( Internal::makeArea( ship, "Ship", constant::invalid_index::kInt32, 0 ) );
+        bool bLinksValid = Internal::addLink( _graph, outside, ship, "Ship", nullptr );
         if ( moon._bCompany == false )
         {
             _roomCount = random.nextInt( settings._minRooms, settings._maxRooms );
@@ -132,20 +116,19 @@ namespace sw
             }
             for ( int32 room = 0; room < _roomCount; ++room )
             {
-                ScavengerFacilityInternal::writeArea( writer, nullptr, room, "Facility", listDepth[static_cast<size_t>( room )] + 1, room );
+                (void)_graph.addArea( Internal::makeArea( Internal::makeRoomID( room ), "Facility", listDepth[static_cast<size_t>( room )] + 1, room ) ); // 번호마다 다른 id 다
             }
 
-            ScavengerFacilityInternal::writeShipLink( writer );
-            ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, 0, "MainEntrance", nullptr );
+            bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( 0 ), "MainEntrance", nullptr ) && bLinksValid;
             for ( int32 room = 1; room < _roomCount; ++room )
             {
                 const bool bLocked = random.nextChance( settings._lockedChance );
                 // 카탈로그가 읽을 때 잠길 수 있는 방마다 플래그가 있는지 봤다(`hasUnlockFlagForEveryRoom`).
                 const FlagName* pUnlockFlag = bLocked ? &settings._listUnlockFlag[static_cast<size_t>( room - 1 )] : nullptr;
                 if ( pUnlockFlag != nullptr )
-                    _listLockedDoor.push_back( LockedDoor{ ScavengerFacilityInternal::makeRoomID( room ), *pUnlockFlag } );
+                    _listLockedDoor.push_back( LockedDoor{ Internal::makeRoomID( room ), *pUnlockFlag } );
                 _lockedDoorCount += bLocked ? 1 : 0;
-                ScavengerFacilityInternal::writeLink( writer, listParent[static_cast<size_t>( room )], room, "Door", pUnlockFlag );
+                bLinksValid = Internal::addLink( _graph, Internal::makeRoomID( listParent[static_cast<size_t>( room )] ), Internal::makeRoomID( room ), "Door", pUnlockFlag ) && bLinksValid;
             }
             for ( int32 room = 2; room < _roomCount; ++room )
             {
@@ -153,7 +136,7 @@ namespace sw
                     continue;
                 const int32 other = random.nextInt( 0, room - 1 );
                 if ( other != listParent[static_cast<size_t>( room )] )
-                    ScavengerFacilityInternal::writeLink( writer, other, room, "Door", nullptr );
+                    bLinksValid = Internal::addLink( _graph, Internal::makeRoomID( other ), Internal::makeRoomID( room ), "Door", nullptr ) && bLinksValid;
             }
             // 화재 출구는 정문에서 가장 깊은 방부터 만든다(같으면 번호 순).
             vector<int32> listExitCandidate;
@@ -166,17 +149,14 @@ namespace sw
             const int32 exitCount = MathUtil::min( settings._fireExits, static_cast<int32>( listExitCandidate.size() ) );
             for ( int32 exitIndex = 0; exitIndex < exitCount; ++exitIndex )
             {
-                ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, listExitCandidate[static_cast<size_t>( exitIndex )], "FireExit", nullptr );
+                bLinksValid = Internal::addLink( _graph, outside, Internal::makeRoomID( listExitCandidate[static_cast<size_t>( exitIndex )] ), "FireExit", nullptr ) && bLinksValid;
             }
         }
-        else
+        if ( bLinksValid == false )
         {
-            ScavengerFacilityInternal::writeShipLink( writer );
-        }
-        writer.endElement();
-        SW_ASSERT( writer.isComplete() );
-        if ( _graph.loadFromDetachedText( string_view( xml.data(), xml.size() ), "ScavengerFacility" ) == false )
+            SW_LOG_ERROR_ID( "ScavengerFacility.LinkRefused", "Scavenger facility: a generated link was refused (unknown room or an undeclared unlock flag) - the layout is not used" );
             return false;
+        }
 
         if ( _roomCount <= 0 || catalog.getScraps().empty() )
             return true;

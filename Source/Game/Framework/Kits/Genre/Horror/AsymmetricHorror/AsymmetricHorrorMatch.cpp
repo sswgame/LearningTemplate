@@ -35,17 +35,15 @@ namespace sw
             /** @brief XZ 평면에서 길이를 1 이하로 자른 방향을 반환합니다. */
             static float3 clampDirection( const float3& direction )
             {
-                float3        flat{ direction._x, 0.0f, direction._z };
+                const float3  flat   = direction.getHorizontal();
                 const float32 length = flat.getLength();
-                if ( length > 1.0f )
-                    flat = flat / length;
-                return flat;
+                return length > 1.0f ? flat / length : flat;
             }
 
             /** @brief 창틀 건너편을 반환합니다. 창틀을 사이에 두고 마주 보는 위치입니다. */
             static float3 computeVaultExit( const float3& from, const float3& window )
             {
-                return float3{ window._x * 2.0f - from._x, 0.0f, window._z * 2.0f - from._z };
+                return ( window * 2.0f - from ).getHorizontal();
             }
             static constexpr uint32 kGeneratorSeedMix = RandomMix::kGoldenRatio32;
         };
@@ -101,9 +99,7 @@ namespace sw
         _bHatchClosed            = SW_FALSE;
         _bCollapseStarted        = SW_FALSE;
         _bEndReported            = SW_FALSE;
-        if ( _pCatalog == nullptr )
-            return false;
-        _killer._pDef = _pCatalog->findKiller( _settings._killerID );
+        _killer._pDef            = _pCatalog->findKiller( _settings._killerID );
         if ( _killer._pDef == nullptr )
         {
             SW_LOG_WARNING_ID( "AsymmetricHorrorMatch.UnknownKiller", "unknown killer '%#'", _settings._killerID.c_str() );
@@ -142,14 +138,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the survivor health settings are out of range" } );
         if ( survivor._healing.initialize( heal, &_pCatalog->getJudge(), GameRandom::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kHealSeedMix ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the heal settings are out of range" } );
-        survivor._position = float3{ position._x, 0.0f, position._z };
+        survivor._position = position.getHorizontal();
         _listSurvivor.push_back( survivor );
         return index;
     }
 
     void AsymmetricHorrorMatch::setKillerPosition( const float3& position )
     {
-        _killer._position = float3{ position._x, 0.0f, position._z };
+        _killer._position = position.getHorizontal();
     }
 
     expected<int32> AsymmetricHorrorMatch::addGenerator( const float3& position )
@@ -157,7 +153,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         AsymmetricHorrorGenerator generator;
-        generator._position = float3{ position._x, 0.0f, position._z };
+        generator._position = position.getHorizontal();
         _listGenerator.push_back( generator );
         const int32 index = static_cast<int32>( _listGenerator.size() ) - 1;
         if ( configureGenerator( index, false ) == false )
@@ -170,13 +166,13 @@ namespace sw
 
     int32 AsymmetricHorrorMatch::addHook( const float3& position )
     {
-        _listHook.push_back( float3{ position._x, 0.0f, position._z } );
+        _listHook.push_back( position.getHorizontal() );
         return static_cast<int32>( _listHook.size() ) - 1;
     }
 
     int32 AsymmetricHorrorMatch::addPallet( const float3& position )
     {
-        _listPallet.push_back( float3{ position._x, 0.0f, position._z } );
+        _listPallet.push_back( position.getHorizontal() );
         _listPalletState.push_back( PalletState::Upright );
         return static_cast<int32>( _listPallet.size() ) - 1;
     }
@@ -184,14 +180,14 @@ namespace sw
     int32 AsymmetricHorrorMatch::addWindow( const float3& position )
     {
         AsymmetricHorrorWindow window;
-        window._position = float3{ position._x, 0.0f, position._z };
+        window._position = position.getHorizontal();
         _listWindow.push_back( window );
         return static_cast<int32>( _listWindow.size() ) - 1;
     }
 
     int32 AsymmetricHorrorMatch::addLocker( const float3& position )
     {
-        _listLocker.push_back( float3{ position._x, 0.0f, position._z } );
+        _listLocker.push_back( position.getHorizontal() );
         _listLockerOccupant.push_back( constant::invalid_index::kInt32 );
         return static_cast<int32>( _listLocker.size() ) - 1;
     }
@@ -205,7 +201,7 @@ namespace sw
         config._duration        = rules._endgame._gateTime;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
-        gate._position    = float3{ position._x, 0.0f, position._z };
+        gate._position    = position.getHorizontal();
         const int32 index = static_cast<int32>( _listGate.size() );
         if ( gate._progress.initialize( config, nullptr, GameRandom::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kGateSeedMix ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the gate time is out of range" } ); // 규칙의 문 시간이 범위 밖이다 - initialize 가 이유를 남겼다
@@ -215,7 +211,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::setHatchPosition( const float3& position )
     {
-        _hatchPosition = float3{ position._x, 0.0f, position._z };
+        _hatchPosition = position.getHorizontal();
         _bHatchPlaced  = SW_TRUE;
     }
 
@@ -646,8 +642,7 @@ namespace sw
             return;
         _killer._forward = move / length;
         _killer._position += move * ( computeKillerSpeed() * deltaTime );
-        if ( _killer._carrying >= 0 )
-            _listSurvivor[static_cast<size_t>( _killer._carrying )]._position = _killer._position;
+        syncCarriedPosition();
     }
 
     KillerAttackResult AsymmetricHorrorMatch::killerAttack()
@@ -670,7 +665,7 @@ namespace sw
                 continue;
             if ( distance > AsymmetricHorrorMatchInternal::kTiny )
             {
-                const float3  toward = float3{ candidate._position._x - _killer._position._x, 0.0f, candidate._position._z - _killer._position._z } / distance;
+                const float3  toward = ( candidate._position - _killer._position ).getHorizontal() / distance;
                 const float32 facing = toward._x * _killer._forward._x + toward._z * _killer._forward._z;
                 if ( facing < minDot )
                     continue;
@@ -715,10 +710,7 @@ namespace sw
             return false;
         releaseHealers( survivor, true );
         target._healthMachine.stopRevive();
-        target._state          = SurvivorState::Carried;
-        target._wiggleProgress = 0.0f;
-        target._position       = _killer._position;
-        _killer._carrying      = survivor;
+        carrySurvivor( survivor );
         pushEvent( AsymmetricHorrorEvent::Kind::PickedUp, survivor, nullopt, 0.0f, target._position );
         return true;
     }
@@ -821,10 +813,7 @@ namespace sw
             (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         }
         target._healthMachine.discardEvents();
-        target._state          = SurvivorState::Carried;
-        target._wiggleProgress = 0.0f;
-        target._position       = _killer._position;
-        _killer._carrying      = occupant;
+        carrySurvivor( occupant );
         awardScore( _killer._score, "LockerGrab", 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::LockerGrab, occupant, locker, 0.0f, position );
         pushEvent( AsymmetricHorrorEvent::Kind::PickedUp, occupant, nullopt, 0.0f, position );
@@ -894,8 +883,7 @@ namespace sw
             if ( doctor._activity == SurvivorActivity::Healing && doctor._activityTarget == patient )
             {
                 (void)target._healing.leave( static_cast<uint32>( healer ) );
-                doctor._activity       = SurvivorActivity::None;
-                doctor._activityTarget = constant::invalid_index::kInt32;
+                doctor.clearActivity();
             }
         }
         if ( bResetProgress )
@@ -968,6 +956,21 @@ namespace sw
         resolveEnd();
     }
 
+    void AsymmetricHorrorMatch::carrySurvivor( int32 survivorIndex )
+    {
+        AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivorIndex )];
+        target._state                    = SurvivorState::Carried;
+        target._wiggleProgress           = 0.0f;
+        target._position                 = _killer._position;
+        _killer._carrying                = survivorIndex;
+    }
+
+    void AsymmetricHorrorMatch::syncCarriedPosition()
+    {
+        if ( _killer._carrying >= 0 )
+            _listSurvivor[static_cast<size_t>( _killer._carrying )]._position = _killer._position;
+    }
+
     void AsymmetricHorrorMatch::leaveActivity( int32 survivorIndex )
     {
         AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( survivorIndex )];
@@ -1013,8 +1016,7 @@ namespace sw
                 break;
             }
         }
-        survivor._activity       = SurvivorActivity::None;
-        survivor._activityTarget = constant::invalid_index::kInt32;
+        survivor.clearActivity();
     }
 
     void AsymmetricHorrorMatch::dropCarried( bool bStunKiller, Duration stunTime )
@@ -1579,8 +1581,7 @@ namespace sw
         {
             _killer._position  = _killer._busyExit;
             _killer._bVaulting = SW_FALSE;
-            if ( _killer._carrying >= 0 )
-                _listSurvivor[static_cast<size_t>( _killer._carrying )]._position = _killer._position;
+            syncCarriedPosition();
         }
     }
 
@@ -1599,9 +1600,8 @@ namespace sw
             survivor._vaultRemaining.update( step );
             if ( survivor._vaultRemaining.isActive() == false )
             {
-                survivor._position       = survivor._vaultExit;
-                survivor._activity       = SurvivorActivity::None;
-                survivor._activityTarget = constant::invalid_index::kInt32;
+                survivor._position = survivor._vaultExit;
+                survivor.clearActivity();
                 releaseFarHealers( survivorIndex );
             }
         }
@@ -1720,10 +1720,7 @@ namespace sw
         {
             AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
             if ( target._activity == SurvivorActivity::Repairing && target._activityTarget == generatorIndex )
-            {
-                target._activity       = SurvivorActivity::None;
-                target._activityTarget = constant::invalid_index::kInt32;
-            }
+                target.clearActivity();
         }
         generator._bKicked = SW_FALSE;
         ++_completedGeneratorCount;
@@ -1759,10 +1756,7 @@ namespace sw
             {
                 AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
                 if ( target._activity == SurvivorActivity::OpeningGate && target._activityTarget == index )
-                {
-                    target._activity       = SurvivorActivity::None;
-                    target._activityTarget = constant::invalid_index::kInt32;
-                }
+                    target.clearActivity();
             }
             pushEvent( AsymmetricHorrorEvent::Kind::GateOpened, nullopt, index, 0.0f, gate._position );
             startCollapse();

@@ -24,7 +24,7 @@ namespace sw
             static constexpr int32 kFleeDirectionCount = 8;
 
             /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
-            static float3 flatten( const float3& direction ) { return float3{ direction._x, 0.0f, direction._z }.normalizeOr( float3{}, MathUtil::kEpsilon ); }
+            static float3 flatten( const float3& direction ) { return direction.getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon ); }
         };
     } // namespace
 } // namespace sw
@@ -138,7 +138,7 @@ namespace sw
         const bool     bCannotSuck = _suctionTarget != 0 || pGhost == nullptr || pGhost->_state != GhostState::Stunned || _pCatalog == nullptr;
         if ( bCannotSuck )
             return false;
-        const float3 toGhost{ pGhost->_position._x - playerPosition._x, 0.0f, pGhost->_position._z - playerPosition._z };
+        const float3 toGhost = ( pGhost->_position - playerPosition ).getHorizontal();
         if ( toGhost.getLength() > _pCatalog->getVacuum()._range )
             return false;
         _suctionTarget = ghostID;

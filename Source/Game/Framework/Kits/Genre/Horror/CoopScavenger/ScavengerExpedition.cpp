@@ -217,67 +217,55 @@ namespace sw
     {
         if ( _phase != ScavengerPhase::Landed )
             return ScavengerActionResult::WrongPhase;
-        if ( isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead() )
+        ScavengerCrewMember* const pMember = findAliveMember( player );
+        if ( pMember == nullptr )
             return ScavengerActionResult::InvalidPlayer;
-        ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
-        if ( _facility.canTraverse( member._areaID, areaID ) == false )
+        if ( _facility.canTraverse( pMember->_areaID, areaID ) == false )
             return ScavengerActionResult::Blocked;
-        member._areaID = areaID;
+        pMember->_areaID = areaID;
         return ScavengerActionResult::Ok;
     }
 
     ScavengerPickupResult ScavengerExpedition::pickUp( int32 player, uint32 uid )
     {
-        const bool bPickupUnavailable = _phase != ScavengerPhase::Landed || isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead();
-        if ( bPickupUnavailable )
+        ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
+        if ( pMember == nullptr )
             return ScavengerPickupResult::Unavailable;
-        ScavengerCrewMember&        member = _listCrew[static_cast<size_t>( player )];
-        const ScavengerPickupResult result = member._carry.evaluatePickup();
+        const ScavengerPickupResult result = pMember->_carry.evaluatePickup();
         if ( result != ScavengerPickupResult::Ok )
             return result;
         ScavengerScrap scrap;
-        if ( _facility.tryTakeScrap( uid, member._areaID, scrap ) == false )
+        if ( _facility.tryTakeScrap( uid, pMember->_areaID, scrap ) == false )
             return ScavengerPickupResult::NotFound;
-        return member._carry.add( scrap );
+        return pMember->_carry.add( scrap );
     }
 
     ScavengerActionResult ScavengerExpedition::dropItem( int32 player, uint32 uid )
     {
         if ( _phase != ScavengerPhase::Landed )
             return ScavengerActionResult::WrongPhase;
-        if ( isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead() )
+        ScavengerCrewMember* const pMember = findAliveMember( player );
+        if ( pMember == nullptr )
             return ScavengerActionResult::InvalidPlayer;
-        ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
-        ScavengerScrap       scrap;
-        if ( member._carry.tryRemove( uid, scrap ) == false )
+        ScavengerScrap scrap;
+        if ( pMember->_carry.tryRemove( uid, scrap ) == false )
             return ScavengerActionResult::InvalidItem;
-        if ( member._areaID == getShipAreaID() )
-        {
-            if ( scrap.isBody() )
-            {
-                _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
-                pushEvent( ScavengerEvent::Kind::BodyRecovered, scrap._bodyOf, 0 );
-                return ScavengerActionResult::Ok;
-            }
-            scrap._day = getDayIndex();
-            _listShipScrap.push_back( scrap );
-            return ScavengerActionResult::Ok;
-        }
-        (void)_facility.placeScrap( scrap, member._areaID );
+        if ( pMember->_areaID == getShipAreaID() )
+            loadOntoShip( scrap );
+        else
+            (void)_facility.placeScrap( scrap, pMember->_areaID );
         return ScavengerActionResult::Ok;
     }
 
     int32 ScavengerExpedition::depositToShip( int32 player )
     {
-        if ( isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead() )
-            return 0;
-        ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
-        if ( member._areaID != getShipAreaID() )
+        const ScavengerCrewMember* const pMember = findAliveMember( player );
+        if ( pMember == nullptr || pMember->_areaID != getShipAreaID() )
             return 0;
         int32 count = 0;
-        while ( member._carry.getCount() > 0 )
+        while ( pMember->_carry.getCount() > 0 )
         {
-            const uint32 uid = member._carry.getScraps().front()._uid;
+            const uint32 uid = pMember->_carry.getScraps().front()._uid;
             if ( dropItem( player, uid ) != ScavengerActionResult::Ok )
                 break;
             ++count;
@@ -287,12 +275,10 @@ namespace sw
 
     float32 ScavengerExpedition::applyDamage( int32 player, float32 amount )
     {
-        if ( _phase != ScavengerPhase::Landed || isValidPlayer( player ) == false )
+        ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
+        if ( pMember == nullptr )
             return 0.0f;
-        ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
-        if ( member.isDead() )
-            return 0.0f;
-        const HealthDamageResult result = member._healthMachine.applyDamage( amount );
+        const HealthDamageResult result = pMember->_healthMachine.applyDamage( amount );
         if ( result._bDied == SW_TRUE )
             handleDeath( player, false );
         return result._healthDamage;
@@ -300,10 +286,10 @@ namespace sw
 
     void ScavengerExpedition::killPlayer( int32 player )
     {
-        const bool bCannotKill = _phase != ScavengerPhase::Landed || isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead();
-        if ( bCannotKill )
+        ScavengerCrewMember* const pMember = _phase == ScavengerPhase::Landed ? findAliveMember( player ) : nullptr;
+        if ( pMember == nullptr )
             return;
-        _listCrew[static_cast<size_t>( player )]._healthMachine.kill();
+        pMember->_healthMachine.kill();
         handleDeath( player, false );
     }
 
@@ -396,8 +382,25 @@ namespace sw
 
     float32 ScavengerExpedition::computeWeatherValue( const hashed_string& name ) const
     {
-        const float32 value = _pWeather->computeValue( name );
-        return value > 0.0f ? value : 1.0f;
+        return toWeatherScale( _pWeather->computeValue( name ) );
+    }
+
+    ScavengerCrewMember* ScavengerExpedition::findAliveMember( int32 player )
+    {
+        const bool bAlive = isValidPlayer( player ) && _listCrew[static_cast<size_t>( player )].isDead() == false;
+        return bAlive ? &_listCrew[static_cast<size_t>( player )] : nullptr;
+    }
+
+    void ScavengerExpedition::loadOntoShip( ScavengerScrap scrap )
+    {
+        if ( scrap.isBody() )
+        {
+            _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
+            pushEvent( ScavengerEvent::Kind::BodyRecovered, scrap._bodyOf, 0 );
+            return;
+        }
+        scrap._day = getDayIndex();
+        _listShipScrap.push_back( scrap );
     }
 
     void ScavengerExpedition::handleDeath( int32 player, bool bLeftBehind )
@@ -407,22 +410,12 @@ namespace sw
         vector<ScavengerScrap> listDropped;
         member._carry.takeAll( listDropped );
         const bool bOnShip = member._areaID == getShipAreaID();
-        for ( ScavengerScrap& scrap : listDropped )
+        for ( const ScavengerScrap& scrap : listDropped )
         {
-            if ( bOnShip && scrap.isBody() == false )
-            {
-                scrap._day = getDayIndex();
-                _listShipScrap.push_back( scrap );
-            }
-            else if ( bOnShip )
-            {
-                _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
-                pushEvent( ScavengerEvent::Kind::BodyRecovered, scrap._bodyOf, 0 );
-            }
+            if ( bOnShip )
+                loadOntoShip( scrap );
             else
-            {
                 (void)_facility.placeScrap( scrap, member._areaID );
-            }
         }
         if ( bOnShip )
         {
@@ -456,16 +449,9 @@ namespace sw
             {
                 vector<ScavengerScrap> listCarried;
                 member._carry.takeAll( listCarried );
-                for ( ScavengerScrap& scrap : listCarried )
+                for ( const ScavengerScrap& scrap : listCarried )
                 {
-                    if ( scrap.isBody() )
-                    {
-                        _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
-                        pushEvent( ScavengerEvent::Kind::BodyRecovered, scrap._bodyOf, 0 );
-                        continue;
-                    }
-                    scrap._day = getDayIndex();
-                    _listShipScrap.push_back( scrap );
+                    loadOntoShip( scrap );
                 }
                 continue;
             }

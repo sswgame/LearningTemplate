@@ -121,7 +121,7 @@ namespace sw
      *            판정하고, 창 밖으로 이르면 끝은 Miss 이다. 머리를 놓치면 끝도 Miss 이다.
      *          - 놓침: `TimingJudge::hasExpired` 가 참이 된 노트는 Miss 이다.
      *          - 콤보는 Miss 와 `_bBreaksCombo` 창에서 끊긴다. 라이프가 0 이 되면 실패하고 더 판정하지 않는다.
-     *          채보와 판정기는 빌려 쓰므로 판보다 오래 살아야 하고 바뀌지 않아야 한다. 같은 입력이면 같은 결과가 나온다(난수 없음).
+     *          판정기는 설정의 창(`RhythmPlayRules::_listWindow`)으로 판이 세운다. 채보는 빌려 쓰므로 판보다 오래 살아야 하고 바뀌지 않아야 한다. 같은 입력이면 같은 결과가 나온다(난수 없음).
      */
     REFLECT()
     class SW_KIT_API RhythmPlaySession
@@ -135,7 +135,7 @@ namespace sw
          * @brief 판을 처음부터 시작합니다. 채보의 레인 수만큼 대기열을 만듭니다.
          * @return 판정 창이 없거나, 최대 라이프가 1 보다 작거나, 처음 라이프가 0..최대 밖이거나, 콤보 보너스 상한이 음수이면 오류를 남기고 false 입니다(맞춰 받지 않는다). 그러면 판은 그대로입니다.
          */
-        [[nodiscard]] bool initialize( const RhythmChart& chart, const TimingJudge& judge, const RhythmPlayRules& settings, bool bAutoPlay );
+        [[nodiscard]] bool initialize( const RhythmChart& chart, const RhythmPlayRules& settings, bool bAutoPlay );
 
         /** @brief @p now 까지 지난 일(놓침, 롱노트를 끝까지 누름, 오토플레이 누름)을 시각 순으로 처리합니다. */
         void update( float32 now );
@@ -149,7 +149,7 @@ namespace sw
 
         /**
          * @brief 레인마다 판정 위치와 누르고 있는 롱노트, 등급별 판정 수, 입력 기록, 점수, 정확도 합, 라이프, 지금 시각, 콤보, 놓침, 판정 수, 상태를 씁니다.
-         *        채보와 판정기는 빌린 것이라 저장하지 않는다(채보 정의가 카탈로그 id 를 가지고 있지 않다). 같은 채보인지는 노트 수와 레인 수로 확인한다. 설정은 `initialize` 에서 받고, 이벤트는 읽을 때 비운다.
+         *        채보는 빌린 것이고 판정기는 설정에서 다시 세우므로 저장하지 않는다(채보 정의가 카탈로그 id 를 가지고 있지 않다). 같은 채보인지는 노트 수와 레인 수로 확인한다. 설정은 `initialize` 에서 받고, 이벤트는 읽을 때 비운다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 채보나 판정 창의 수가 다르거나, 판정 수가 맞지 않거나, 범위 밖 값이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -189,11 +189,10 @@ namespace sw
         float32 computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffset.toSecondsFloat32(); }
         bool    isValidLane( int32 lane ) const { return 0 <= lane && lane < static_cast<int32>( _listLane.size() ); }
         /** @brief 누름 · 뗌의 공통 머리입니다. 받을 입력이면 기록하고 @p time 까지 진행한 뒤, 판이 아직 이어지면 true 입니다. */
-        bool                     acceptInput( int32 lane, float32 time, bool bPress );
-        void                     pressInternal( int32 lane, float32 time );
-        void                     applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
-        const RhythmJudgeWindow* findWindow( const hashed_string& grade ) const;
-        void                     finishIfDone();
+        bool acceptInput( int32 lane, float32 time, bool bPress );
+        void pressInternal( int32 lane, float32 time );
+        void applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
+        void finishIfDone();
 
     private:
         PROPERTY( Transient )
@@ -201,13 +200,14 @@ namespace sw
         PROPERTY( CustomState )
         vector<LaneQueue> _listLane; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listGradeCount{}; ///< 판정기의 창 순서(좁은 것부터)를 따른다
+        vector<int32> _listGradeCount{}; ///< 설정의 창 순서(좁은 것부터)를 따른다
         PROPERTY( Transient )
         NotificationBuffer<RhythmEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<RhythmInputRecord> _listInputRecord{};
-        const RhythmChart*        _pChart;
-        const TimingJudge*        _pJudge;
+        PROPERTY( Transient )
+        TimingJudge        _judge; ///< 설정의 창으로 `initialize` 가 세운다. 창 순서가 `_settings._listWindow` 와 같다
+        const RhythmChart* _pChart;
         PROPERTY( RuntimeState )
         int64 _score{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

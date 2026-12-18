@@ -43,15 +43,11 @@ namespace sw
 
     bool ScavengerCarry::tryRemove( uint32 uid, ScavengerScrap& outScrap )
     {
-        for ( size_t index = 0; index < _listScrap.size(); ++index )
-        {
-            if ( _listScrap[index]._uid != uid )
-                continue;
-            outScrap = _listScrap[index];
-            _listScrap.erase( _listScrap.begin() + static_cast<ptrdiff_t>( index ) );
-            return true;
-        }
-        return false;
+        optional<ScavengerScrap> scrap = VectorUtil::extractBy<&ScavengerScrap::_uid>( _listScrap, uid );
+        if ( scrap.has_value() == false )
+            return false;
+        outScrap = std::move( *scrap );
+        return true;
     }
 
     void ScavengerCarry::takeAll( vector<ScavengerScrap>& outListScrap )
