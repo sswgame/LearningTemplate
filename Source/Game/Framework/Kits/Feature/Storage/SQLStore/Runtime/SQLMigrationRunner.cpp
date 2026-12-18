@@ -13,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -76,8 +77,6 @@ namespace sw
                 return outFile._name.empty() == false;
             }
 
-            static void rollback( ISQLConnection& connection ) { (void)connection.executeScript( "ROLLBACK" ); } // 이미 실패한 트랜잭션의 정리다 — 원래 오류를 돌려준다
-
             /** @brief 대상이 "<번호> <무엇>" 인 마이그레이션 오류입니다. */
             static Error makeError( ErrorKind kind, const utf8* pMessage, int32 version, string_view what )
             {
@@ -95,11 +94,7 @@ namespace sw
                 const string listPath = PathText::joinPath( folder, SQLMigrationRunner::kListFileName );
                 string       text;
                 if ( AssetIO::readTextAsset( AssetID{ listPath }, text ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax128> errorBuilder;
-                    errorBuilder.appendFormat( "%#", listPath );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration list", errorBuilder.view() } );
-                }
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration list", listPath } );
                 XMLDocument document;
                 if ( document.parse( text, listPath ) == false )
                 {
@@ -109,11 +104,7 @@ namespace sw
                 }
                 const XMLNode root = document.getRoot( "SQLMigrationList" );
                 if ( root.isValid() == false || root.getFirstAttribute().isValid() )
-                {
-                    StringBuilder<constant::buffer::kMax128> errorBuilder;
-                    errorBuilder.appendFormat( "%#", listPath );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", errorBuilder.view() } );
-                }
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", listPath } );
                 outListEntry.clear();
                 for ( XMLNode entry = root.findChild(); entry.isValid(); entry = entry.findNextSibling() )
                 {
@@ -125,22 +116,13 @@ namespace sw
                                              compatibilityAttribute.isNamed( "_compatibility" ) && ( compatibility == kBackward || compatibility == kBreaking ) &&
                                              compatibilityAttribute.getNext().isValid() == false;
                     if ( bValidEntry == false )
-                    {
-                        StringBuilder<constant::buffer::kMax128> errorBuilder;
-                        errorBuilder.appendFormat( "%#", listPath );
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration _name=\"NNNN_name\" _compatibility=\"Backward|Breaking\" /> elements",
-                                                  errorBuilder.view() } );
-                    }
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration _name=\"NNNN_name\" _compatibility=\"Backward|Breaking\" /> elements", listPath } );
                     ListEntry& listEntry = outListEntry.emplace_back();
                     listEntry._stem      = nameAttribute.getValue();
                     listEntry._bBreaking = compatibility == kBreaking ? SW_TRUE : SW_FALSE;
                 }
                 if ( outListEntry.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax128> errorBuilder;
-                    errorBuilder.appendFormat( "%#", listPath );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold at least one <Migration>", errorBuilder.view() } );
-                }
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold at least one <Migration>", listPath } );
                 return {};
             }
 
@@ -151,11 +133,7 @@ namespace sw
             [[nodiscard]] static expected<void> collectMigrationFiles( string_view folder, vector<AssetID>& outListFile )
             {
                 if ( AssetIO::collectAssets( AssetID{ folder }, ".sql", outListFile ) == AssetFolderListing::Failed )
-                {
-                    StringBuilder<constant::buffer::kMax128> errorBuilder;
-                    errorBuilder.appendFormat( "%#", folder );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration folder", errorBuilder.view() } );
-                }
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration folder", folder } );
                 return {};
             }
 
@@ -171,11 +149,7 @@ namespace sw
                     const string  fileName{ PathText::getFileNamePart( filePath.view() ) };
                     MigrationFile file;
                     if ( parseFileName( fileName, file ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax128> errorBuilder;
-                        errorBuilder.appendFormat( "%#", fileName );
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", errorBuilder.view() } );
-                    }
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", fileName } );
                     StringBuilder<constant::buffer::kMax256> stemBuilder;
                     stemBuilder.appendFormat( "%#%#", string_view( fileName ).substr( 0, static_cast<size_t>( kVersionDigitCount ) + 1 ), file._name );
                     const string stem{ stemBuilder.view() };
@@ -208,9 +182,9 @@ namespace sw
         {
             const string&                             stem = listEntry[stemIndex]._stem;
             SQLMigrationRunnerInternal::MigrationFile file;
-            StringBuilder<constant::buffer::kMax256>  textBuilder3;
-            textBuilder3.appendFormat( "%#.sql", stem );
-            const bool bNamed = SQLMigrationRunnerInternal::parseFileName( string( textBuilder3.view() ), file ) && file._driverName.empty();
+            StringBuilder<constant::buffer::kMax256>  commonFileName;
+            commonFileName.appendFormat( "%#.sql", stem );
+            const bool bNamed = SQLMigrationRunnerInternal::parseFileName( commonFileName.view(), file ) && file._driverName.empty();
             if ( bNamed == false )
             {
                 StringBuilder<constant::buffer::kMax128> errorBuilder;
@@ -221,12 +195,10 @@ namespace sw
             if ( file._version != expectedVersion )
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::InvalidArgument, "migration numbers must run 0, 1, 2 ... without gaps - expected this number at the stem", expectedVersion, stem ) );
             // 방언 분기 파일이 있으면 공통 파일 대신 쓴다. 다른 드라이버의 방언 파일은 읽지 않는다.
-            StringBuilder<constant::buffer::kMax256> textBuilder2;
-            textBuilder2.appendFormat( "%#.%#.sql", stem, driverName );
-            const string                             driverPath = PathText::joinPath( folder, textBuilder2.view() );
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%#.sql", stem );
-            const string commonPath = PathText::joinPath( folder, textBuilder.view() );
+            StringBuilder<constant::buffer::kMax256> driverFileName;
+            driverFileName.appendFormat( "%#.%#.sql", stem, driverName );
+            const string driverPath = PathText::joinPath( folder, driverFileName.view() );
+            const string commonPath = PathText::joinPath( folder, commonFileName.view() );
             const bool   bHasDriver = AssetIO::hasAsset( AssetID{ driverPath } );
             if ( bHasDriver == false && AssetIO::hasAsset( AssetID{ commonPath } ) == false )
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::NotFound, "the migration has no common file and no file for the driver", file._version, driverName ) );
@@ -236,11 +208,7 @@ namespace sw
             migration._name         = file._name;
             migration._bBreaking    = listEntry[stemIndex]._bBreaking;
             if ( AssetIO::readTextAsset( AssetID{ path }, migration._sql ) == false )
-            {
-                StringBuilder<constant::buffer::kMax128> errorBuilder;
-                errorBuilder.appendFormat( "%#", path );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read migration file", errorBuilder.view() } );
-            }
+                return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read migration file", path } );
             migration._sql = StringUtil::replace( migration._sql, "\r", "" ); // 체크아웃의 줄 끝이 달라도 같은 체크섬이다
         }
         return {};
@@ -271,19 +239,13 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot create the migration history table", connection.getLastErrorText() } );
         if ( connection.executeScript( dialect._pBeginWrite ) != SQLResult::Ok )
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot begin the migration transaction", connection.getLastErrorText() } );
+        // 아래 실패 갈래는 돌려줄 오류를 먼저 만들고, 범위를 나가며 되돌린다 — 오류 글은 되돌리기가 바꾸기 전에 복사된다.
+        SQLTransaction transaction( connection );
         if ( connection.executeScript( dialect._pLockMigrationTable ) != SQLResult::Ok )
-        {
-            const Error error{ ErrorKind::ExternalFailure, "cannot lock the migration history table", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-            SQLMigrationRunnerInternal::rollback( connection );
-            return unexpected( error );
-        }
+            return unexpected( Error{ ErrorKind::ExternalFailure, "cannot lock the migration history table", connection.getLastErrorText() } );
         SQLRowSet rowSet;
         if ( connection.execute( SQLMigrationRunnerInternal::kReadHistorySQL, nullptr, 0, &rowSet ) != SQLResult::Ok )
-        {
-            const Error error{ ErrorKind::ExternalFailure, "cannot read the migration history table", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-            SQLMigrationRunnerInternal::rollback( connection );
-            return unexpected( error );
-        }
+            return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the migration history table", connection.getLastErrorText() } );
         map<int32, string> mapAppliedChecksum;
         for ( const vector<SQLValue>& row : rowSet._listRow )
         {
@@ -302,28 +264,20 @@ namespace sw
         {
             SQLRowSet breakingRowSet;
             if ( connection.execute( SQLMigrationRunnerInternal::kReadBreakingSQL, nullptr, 0, &breakingRowSet ) != SQLResult::Ok )
-            {
-                const Error error{ ErrorKind::ExternalFailure, "cannot read the breaking migration table", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-                SQLMigrationRunnerInternal::rollback( connection );
-                return unexpected( error );
-            }
+                return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the breaking migration table", connection.getLastErrorText() } );
             for ( const vector<SQLValue>& row : breakingRowSet._listRow )
             {
                 const int32 breakingVersion = static_cast<int32>( row[0]._integer );
                 if ( VectorUtil::contains( listUnknownVersion, breakingVersion ) )
-                {
-                    SQLMigrationRunnerInternal::rollback( connection );
                     return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::Unsupported, "a breaking migration unknown to this build is applied - the database is newer", breakingVersion, "" ) );
-                }
             }
             // 더 새 빌드는 앞 번호를 모두 적용했다 — 이 빌드의 것이 빠져 있으면 목록이 갈라진 것이다.
             for ( const SQLMigration& migration : listMigration )
             {
                 if ( mapAppliedChecksum.find( migration._version ) == mapAppliedChecksum.end() )
                 {
-                    SQLMigrationRunnerInternal::rollback( connection );
-                    return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::Unsupported, "the database is newer but misses a migration of this build - the migration lists diverged", migration._version,
-                                                                              migration._name ) );
+                    return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::Unsupported, "the database is newer but misses a migration of this build - the migration lists diverged",
+                                                                              migration._version, migration._name ) );
                 }
             }
             SW_LOG_WARNING_ID( "SQLMigrationRunner.NewerBackwardSchema", "SQL schema is newer than this build (%# unknown backward-compatible migration(s), first %#) - running on it",
@@ -338,41 +292,39 @@ namespace sw
             {
                 if ( appliedIt->second == checksum )
                     continue;
-                SQLMigrationRunnerInternal::rollback( connection );
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::InvalidArgument, "the migration changed after it was applied - add a new migration instead of editing it",
                                                                           migration._version, migration._name ) );
             }
             if ( connection.executeScript( substituteTokens( migration._sql, dialect ) ) != SQLResult::Ok )
-            {
-                const Error error = SQLMigrationRunnerInternal::makeError( ErrorKind::ExternalFailure, "the migration failed", migration._version, connection.getLastErrorText() );
-                SQLMigrationRunnerInternal::rollback( connection );
-                return unexpected( error );
-            }
+                return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::ExternalFailure, "the migration failed", migration._version, connection.getLastErrorText() ) );
             const SQLValue arrParam[] = { SQLValue::makeInt64( migration._version ), SQLValue::makeText( migration._name ), SQLValue::makeText( checksum ),
                                           SQLValue::makeInt64( now.count() ) };
             if ( connection.execute( SQLMigrationRunnerInternal::kInsertHistorySQL, arrParam, 4, nullptr ) != SQLResult::Ok )
-            {
-                const Error error{ ErrorKind::ExternalFailure, "cannot record a migration", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-                SQLMigrationRunnerInternal::rollback( connection );
-                return unexpected( error );
-            }
+                return unexpected( Error{ ErrorKind::ExternalFailure, "cannot record a migration", connection.getLastErrorText() } );
             if ( migration._bBreaking == SW_FALSE )
                 continue;
             const SQLValue breakingParam = SQLValue::makeInt64( migration._version );
             if ( connection.execute( SQLMigrationRunnerInternal::kInsertBreakingSQL, &breakingParam, 1, nullptr ) != SQLResult::Ok )
-            {
-                const Error error{ ErrorKind::ExternalFailure, "cannot record a breaking migration", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-                SQLMigrationRunnerInternal::rollback( connection );
-                return unexpected( error );
-            }
+                return unexpected( Error{ ErrorKind::ExternalFailure, "cannot record a breaking migration", connection.getLastErrorText() } );
         }
-        if ( connection.executeScript( "COMMIT" ) != SQLResult::Ok )
-        {
-            const Error error{ ErrorKind::ExternalFailure, "cannot commit the migrations", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다
-            SQLMigrationRunnerInternal::rollback( connection );
-            return unexpected( error );
-        }
+        if ( transaction.commit() != SQLResult::Ok )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "cannot commit the migrations", connection.getLastErrorText() } );
         return {};
+    }
+
+    expected<unique_ptr<ISQLConnection>> SQLMigrationRunner::openAndApply( ISQLDriver& driver, string_view folder, string_view connection, string_view secret, UnixMilliseconds now )
+    {
+        vector<SQLMigration> listMigration;
+        expected<void>       loaded = loadMigrations( folder, driver.getName(), listMigration );
+        if ( loaded.has_value() == false )
+            return unexpected( loaded.error() );
+        expected<unique_ptr<ISQLConnection>> opened = driver.openConnection( connection, secret );
+        if ( opened.has_value() == false )
+            return opened;
+        expected<void> applied = apply( **opened, listMigration, now );
+        if ( applied.has_value() == false )
+            return unexpected( applied.error() );
+        return opened;
     }
 
     string SQLMigrationRunner::substituteTokens( string_view sql, const SQLDialect& dialect )

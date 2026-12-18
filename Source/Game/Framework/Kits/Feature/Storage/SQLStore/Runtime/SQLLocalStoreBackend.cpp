@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -41,23 +42,12 @@ namespace sw
         const expected<ISQLDriver*> found = SQLDriverRegistry::findDriver( SQLLocalStoreBackendInternal::kLocalSlotDriverName );
         if ( found.has_value() == false )
             return unexpected( found.error() );
-        ISQLDriver&          driver = **found;
-        vector<SQLMigration> listMigration;
-        expected<void>       result = SQLMigrationRunner::loadMigrations( kMigrationFolder, driver.getName(), listMigration );
-        if ( result.has_value() == false )
-            return result;
         if ( databasePath != kMemoryDatabasePath )
-            (void)FileUtil::ensureParentFolderExists( FileUtil::toDiskPath( databasePath ) ); // 못 만들면 ensure 가 알리고 바로 뒤 openConnection 이 오류로 답한다
-        expected<unique_ptr<ISQLConnection>> connection = driver.openConnection( databasePath, "" );
+            (void)FileUtil::ensureParentFolderExists( FileUtil::toDiskPath( databasePath ) ); // 못 만들면 ensure 가 알리고 연결 열기가 오류로 답한다
+        expected<unique_ptr<ISQLConnection>> connection = SQLMigrationRunner::openAndApply( **found, kMigrationFolder, databasePath, "", WallClock::nowUnixMilliseconds() );
         if ( connection.has_value() == false )
             return unexpected( connection.error() );
-        _connection            = std::move( *connection );
-        expected<void> applied = SQLMigrationRunner::apply( *_connection, listMigration, WallClock::nowUnixMilliseconds() );
-        if ( applied.has_value() == false )
-        {
-            _connection.reset();
-            return applied;
-        }
+        _connection = std::move( *connection );
         return {};
     }
 
@@ -104,11 +94,8 @@ namespace sw
 
     LocalStoreResult SQLLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo )
     {
-        // 접두어는 슬롯 규칙에 맞는 글자뿐이므로 LIKE 의 와일드카드(% _)를 피해 범위로 조회한다: [접두어, 접두어 + 0x7F).
-        StringBuilder<constant::buffer::kMax128> upperBoundBuilder;
-        upperBoundBuilder.append( groupPrefix );
-        upperBoundBuilder.append( static_cast<utf8>( 0x7F ) );
-        const string   upperBound( upperBoundBuilder.view() );
+        // 접두어는 슬롯 규칙에 맞는 ASCII 글자뿐이므로 LIKE 의 와일드카드(% _)를 피해 범위 [접두어, 범위 끝)로 조회한다.
+        const string   upperBound  = ServiceKeyUtil::makePrefixUpperBound( groupPrefix );
         const SQLValue arrParam[2] = { SQLValue::makeText( groupPrefix ), SQLValue::makeText( upperBound ) };
         SQLRowSet      rowSet;
         if ( _connection->execute( "SELECT slot, length( bytes ), written_at_ms FROM sw_local_slot WHERE slot >= ? AND slot < ? ORDER BY slot", arrParam, 2, &rowSet ) !=
