@@ -10,8 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Engine/Serialization/Serializer/StringPool.h"
-
 #include "Foundation/Compression/CompressionCodecKind.h"
 
 #include <type_traits>
@@ -81,7 +79,7 @@ namespace sw
         Archive& operator=( Archive&& other ) noexcept;
 
         /**
-         * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받고, 풀 문자열 표는 싣지 않습니다.
+         * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받습니다.
          * @details 이 아카이브가 살아 있고 더 쓰지 않는 동안만 유효합니다(`readSubArchive` 와 같은 빌림).
          */
         [[nodiscard]] Archive createReadView() const;
@@ -110,7 +108,7 @@ namespace sw
         void setReadModeAndResetPosition( bool bReadMode );
         /**
          * @brief 새로 만든 쓰기 아카이브와 같은 상태로 되돌립니다. 바이트 버퍼의 용량은 남겨 다시 쓸 때 할당하지 않는다.
-         * @details 매 틱 상태를 직렬화하는 곳(상태 해시)이 쓴다. 새로 만들면 문자열 풀이 미리 정한 이름 표를 다시 채운다. 풀은 동적 문자열이 있을 때만 비운다.
+         * @details 매 틱 상태를 직렬화하는 곳(상태 해시)이 쓴다.
          */
         void resetForWrite();
 
@@ -140,13 +138,6 @@ namespace sw
         [[nodiscard]] string readString();
         /** @brief 길이 접두사가 붙은 문자열을 복사 없이 뷰로 읽어 옵니다(읽기 모드 전용). 실패면 빈 뷰이고 `isError()` 가 섭니다. */
         [[nodiscard]] string_view readStringView();
-
-        /** @brief 현재 버퍼 데이터의 CRC32 체크섬을 계산합니다. */
-        uint32 computeChecksum() const;
-        /** @brief 계산된 체크섬을 아카이브에 기록합니다. */
-        void writeChecksum();
-        /** @brief 읽어 들인 체크섬이 맞는지 검증합니다. */
-        bool validateChecksum() const;
 
         /** @brief 오류가 났는지 반환합니다. */
         bool isError() const { return _bError == SW_TRUE; }
@@ -290,11 +281,6 @@ namespace sw
             return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, format, params, context );
         }
 
-        /** @brief 글 형식 @p format(JSON · XML)의 @p text 를 콤팩트 바이너리로 바꿔 기록합니다. */
-        [[nodiscard]] bool convertToBinary( string_view text, SerializeFormat format, const TypeInfo& typeInfo );
-        /** @brief 아카이브의 바이너리 객체를 글 형식 @p format(JSON · XML)으로 바꿔 반환합니다. 들여쓰기는 @p params 가 정합니다(JSON 만). */
-        string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params );
-
         // ------------------------------------------------------------------------------
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다
         // ------------------------------------------------------------------------------
@@ -326,23 +312,6 @@ namespace sw
         template <typename T = int64>
         [[nodiscard]] T readVarInt();
 
-        // ------------------------------------------------------------------------------
-        // 4) 문자열 풀링 (StringPool / Interning)
-        // ------------------------------------------------------------------------------
-        /** @brief 문자열을 풀에 등록하고 풀 인덱스(VarUInt)를 기록합니다. */
-        void writePooledString( string_view str );
-        /** @brief 풀 인덱스를 읽어 그 문자열을 반환합니다. 실패면 빈 글이고 `isError()` 가 섭니다. */
-        [[nodiscard]] string readPooledString();
-
-        /** @brief 아카이브에 내장된 StringPool 을 반환합니다. */
-        StringPool&       getStringPool() { return _stringPool; }
-        const StringPool& getStringPool() const { return _stringPool; }
-
-        /** @brief StringPool 테이블 전체를 아카이브에 기록합니다. */
-        void saveStringPool();
-        /** @brief 아카이브에서 StringPool 테이블 전체를 읽어 옵니다. */
-        [[nodiscard]] bool loadStringPool();
-
     private:
         /**
          * @brief `operator>>` 가 쓰는 읽기입니다 — 실패는 끈적한 오류 상태(`isError`)에 남고 값은 건드리지 않는다.
@@ -358,7 +327,6 @@ namespace sw
         void wipeIfSecret();
 
     private:
-        StringPool    _stringPool;
         vector<uint8> _bytes;
         // 빌린 바이트(버퍼 생성자 · `readSubArchive`)만 가리키고 자기 버퍼면 nullptr 이다. 자기 버퍼를 가리키게 두면 복사 · 이동한 쪽이 원본 버퍼를 가리킨다.
         const uint8*           _pBorrowed;

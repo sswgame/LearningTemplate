@@ -304,56 +304,6 @@ namespace sw
         return true;
     }
 
-    namespace
-    {
-        template <typename TID>
-        void writeIDListImpl( Archive& outArchive, const vector<TID>& listID )
-        {
-            const optional<uint32> count = narrowLength<uint32>( listID.size() );
-            if ( count.has_value() == false )
-            {
-                outArchive.setError();
-                return;
-            }
-            outArchive << *count;
-            for ( const TID id : listID )
-            {
-                outArchive << id;
-            }
-        }
-
-        template <typename TID>
-        [[nodiscard]] bool readIDListImpl( Archive& archive, vector<TID>& outListID )
-        {
-            const uint32 count = archive.readCount( sizeof( TID ) );
-            if ( archive.isError() )
-                return false;
-            outListID.resize( count );
-            for ( TID& id : outListID )
-            {
-                archive >> id;
-            }
-            return archive.isOk();
-        }
-    } // namespace
-
-    void StateIO::writeIDList( Archive& outArchive, const vector<uint32>& listID )
-    {
-        writeIDListImpl( outArchive, listID );
-    }
-    bool StateIO::readIDList( Archive& archive, vector<uint32>& outListID )
-    {
-        return readIDListImpl( archive, outListID );
-    }
-    void StateIO::writeIDList( Archive& outArchive, const vector<uint64>& listID )
-    {
-        writeIDListImpl( outArchive, listID );
-    }
-    bool StateIO::readIDList( Archive& archive, vector<uint64>& outListID )
-    {
-        return readIDListImpl( archive, outListID );
-    }
-
     void StateIO::writeInt2( Archive& outArchive, const int2& value )
     {
         outArchive << value._x;

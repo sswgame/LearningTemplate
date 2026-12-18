@@ -420,7 +420,6 @@
     "Source/Engine/Serialization/Serializer/Archive.h": {"integer": 1},
     "Source/Engine/Serialization/Serializer/BinarySerializer.cpp": {"integer": 1},
     "Source/Engine/Serialization/Serializer/SerializeContext.cpp": {"integer": 8},
-    "Source/Engine/Serialization/Serializer/StringPool.cpp": {"integer": 2},
     "Source/Engine/Serialization/Serializer/XMLSerializer.cpp": {"integer": 1},
     "Source/Engine/Serialization/XML/XMLDocument.cpp": {"integer": 2, "hex": 1},
     "Source/Engine/Serialization/XML/XMLWriter.cpp": {"hex": 1},

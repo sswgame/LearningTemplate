@@ -70,15 +70,6 @@ SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
         SW_EXPECT_EQUAL( 77u, count );
         SW_EXPECT_TRUE( reader.isError() );
     }
-    {
-        sw::Archive pooled;
-        pooled.saveStringPool();
-        pooled.writeVarUint( 5000u ); // 풀에 없는 번호
-        sw::Archive reader( pooled.getData(), pooled.getSize() );
-        SW_REQUIRE_TRUE( reader.loadStringPool() );
-        SW_EXPECT_TRUE( reader.readPooledString().empty() );
-        SW_EXPECT_TRUE( reader.isError() );
-    }
 }
 
 /**
@@ -305,34 +296,6 @@ SW_TEST_CASE( ArchiveTest, ArchiveFileIORoundTrip )
     SW_EXPECT_EQUAL( 0x12345678u, outMagic );
     SW_EXPECT_EQUAL( sw::string( "TempArchiveFilePayload" ), outText );
     SW_EXPECT_NEAR( -999.5f, outValue, 1e-4 );
-}
-
-/**
- * @brief [ArchiveTest] CRC32 체크섬 계산 및 데이터 변조(Corruption) 감지 검증
- */
-SW_TEST_CASE( ArchiveTest, ArchiveChecksumAndCorruptionDetection )
-{
-    sw::Archive writeArch;
-    writeArch << sw::string( "SafeSecurePayloadData" );
-    writeArch << 424242;
-
-    const uint32 crc = writeArch.computeChecksum();
-    SW_EXPECT_TRUE( crc != 0 );
-
-    writeArch.writeChecksum();
-    SW_EXPECT_TRUE( writeArch.validateChecksum() );
-
-    // 1) 정상 역직렬화
-    sw::vector<uint8> buffer;
-    writeArch.writeData( buffer );
-
-    sw::Archive normalArch( buffer.data(), buffer.size() );
-    SW_EXPECT_TRUE( normalArch.validateChecksum() );
-
-    // 2) 바이트 변조 시뮬레이션
-    buffer[4] ^= 0xFF; // 페이로드 내부 1바이트 반전
-    const uint32 tamperedCRC = sw::Hash::compute<sw::HashAlgorithm::CRC32>( buffer.data(), buffer.size() - sizeof( uint32 ) );
-    SW_EXPECT_TRUE( crc != tamperedCRC );
 }
 
 /**
@@ -684,49 +647,13 @@ SW_TEST_CASE( ArchiveTest, FiniteFloatsRoundTrip )
 }
 
 /**
- * @brief [ArchiveTest] 풀 문자열은 풀 표를 함께 실어야 다른 아카이브가 읽는다 — 표를 먼저 싣고(`saveStringPool`) 번호를 쓰면, 읽는 쪽은 표를 읽은 뒤(`loadStringPool`) 번호로 같은 글을 얻는다
- * @details 같은 글은 표에 한 번만 든다(번호만 되풀이된다). 표가 잘린 아카이브는 읽기가 false 이고 오류 상태로 남는다.
- */
-SW_TEST_CASE( ArchiveTest, PooledStringsReadBackThroughASavedPool )
-{
-    sw::Archive writeArch;
-    (void)writeArch.getStringPool().internString( "knight" );
-    (void)writeArch.getStringPool().internString( "rogue" );
-    (void)writeArch.getStringPool().internString( "knight" );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, writeArch.getStringPool().getDynamicCount() );
-    writeArch.saveStringPool();
-    const uint64 poolBytes = writeArch.getSize();
-    writeArch.writePooledString( "knight" );
-    writeArch.writePooledString( "rogue" );
-    writeArch.writePooledString( "knight" );
-
-    sw::Archive readArch( writeArch.getData(), writeArch.getSize() );
-    SW_REQUIRE_TRUE( readArch.loadStringPool() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, readArch.getStringPool().getDynamicCount() );
-    const sw::string first  = readArch.readPooledString();
-    const sw::string second = readArch.readPooledString();
-    const sw::string third  = readArch.readPooledString();
-    SW_REQUIRE_FALSE( readArch.isError() );
-    SW_EXPECT_EQUAL( sw::string( "knight" ), first );
-    SW_EXPECT_EQUAL( sw::string( "rogue" ), second );
-    SW_EXPECT_EQUAL( sw::string( "knight" ), third );
-
-    SW_REQUIRE_TRUE( poolBytes > 1 );
-    sw::Archive truncated( writeArch.getData(), poolBytes - 1 );
-    SW_EXPECT_FALSE( truncated.loadStringPool() );
-    SW_EXPECT_TRUE( truncated.isError() );
-}
-
-/**
- * @brief [ArchiveTest] `resetForWrite` 뒤에 쓴 바이트는 새 아카이브에 쓴 바이트와 같다. 앞서 쓴 바이트 · 읽기 모드 · 오류 · 풀 문자열이 남지 않는다(상태 해시가 기대는 성질)
+ * @brief [ArchiveTest] `resetForWrite` 뒤에 쓴 바이트는 새 아카이브에 쓴 바이트와 같다. 앞서 쓴 바이트 · 읽기 모드 · 오류가 남지 않는다(상태 해시가 기대는 성질)
  */
 SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
 {
     const auto writeSample = []( sw::Archive& arch )
     {
         arch << uint32{ 7 } << sw::string_view( "knight" );
-        arch.writePooledString( "rogue" );
-        arch.writePooledString( "rogue" );
         arch.writeVarUint( uint64{ 300 } );
     };
     sw::Archive fresh;
@@ -734,12 +661,11 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
 
     sw::Archive reused;
     writeSample( reused );
-    reused.writePooledString( "bard" ); // 다음 쓰기에 남으면 풀 번호가 갈린다
+    reused.writeString( "bard" );
     reused.setReadModeAndResetPosition( true );
     reused.setError();
     reused.resetForWrite();
     SW_EXPECT_EQUAL( uint64{ 0 }, reused.getSize() );
-    SW_EXPECT_TRUE( reused.getStringPool().empty() );
     SW_EXPECT_FALSE( reused.isReadMode() );
     SW_EXPECT_TRUE( reused.isOk() );
     writeSample( reused );
@@ -749,7 +675,6 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
     fresh.writeData( freshBytes );
     reused.writeData( reusedBytes );
     SW_EXPECT_TRUE( freshBytes == reusedBytes );
-    SW_EXPECT_EQUAL( fresh.getStringPool().getDynamicCount(), reused.getStringPool().getDynamicCount() );
 }
 
 /**

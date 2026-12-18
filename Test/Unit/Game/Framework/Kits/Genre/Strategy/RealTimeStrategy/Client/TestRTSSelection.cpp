@@ -32,6 +32,16 @@ namespace
 
     constexpr int32 kMapSize = 48;
 
+    /** @brief id 목록 하나를 고르기 상태의 꼴(개수 uint32 + id 들)로 씁니다. */
+    void writeIDs( Archive& outArchive, const vector<uint64>& listID )
+    {
+        outArchive << static_cast<uint32>( listID.size() );
+        for ( const uint64 id : listID )
+        {
+            outArchive << id;
+        }
+    }
+
     /** @brief 두 플레이어가 해병 여덟(네 기 두 줄)과 일꾼 하나를 대칭으로 둔 월드입니다. */
     struct SelectionWorld
     {
@@ -63,10 +73,10 @@ namespace
     void fillRTSSelectionSample( void* pValue )
     {
         Archive written;
-        StateIO::writeIDList( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).packed() } );
+        writeIDs( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).packed() } );
         for ( int32 group = 0; group < RTSSelection::kGroupCount; ++group )
         {
-            StateIO::writeIDList( written, vector<uint64>{} );
+            writeIDs( written, vector<uint64>{} );
         }
         Archive reader( written.getData(), written.getSize() );
         const bool bRead = static_cast<RTSSelection*>( pValue )->readState( reader );
@@ -83,11 +93,11 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
 {
     const auto writeLists = []( const vector<uint64>& listSelected, const vector<uint64>& listFirstGroup, Archive& outArchive )
     {
-        StateIO::writeIDList( outArchive, listSelected );
-        StateIO::writeIDList( outArchive, listFirstGroup );
+        writeIDs( outArchive, listSelected );
+        writeIDs( outArchive, listFirstGroup );
         for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )
         {
-            StateIO::writeIDList( outArchive, vector<uint64>{} );
+            writeIDs( outArchive, vector<uint64>{} );
         }
     };
     const uint64 first  = RTSUnitID::make( 1, 1 ).packed();
@@ -171,11 +181,11 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     const RTSUnitID grouped  = RTSUnitID::make( 5, 2 );
     Archive         written;
     StateIO::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
-    StateIO::writeIDList( written, vector<uint64>{ selected.packed() } );
-    StateIO::writeIDList( written, vector<uint64>{ grouped.packed() } );
+    writeIDs( written, vector<uint64>{ selected.packed() } );
+    writeIDs( written, vector<uint64>{ grouped.packed() } );
     for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )
     {
-        StateIO::writeIDList( written, vector<uint64>{} );
+        writeIDs( written, vector<uint64>{} );
     }
     written << uint64{ 7 }; // 이 고르기가 속한 판
     vector<uint8> bytes;

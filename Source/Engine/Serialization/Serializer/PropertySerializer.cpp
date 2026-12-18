@@ -342,23 +342,6 @@ namespace sw
         }
     }
 
-    bool PropertySerializer::copySameNamedProperties( const void* pSource, const TypeInfo& sourceType, void* pDestination, const TypeInfo& destinationType )
-    {
-        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        bool                    bOk     = true;
-        for ( const PropertyInfo& sourceProp : sourceType.getPropertiesWithBase() )
-        {
-            for ( const PropertyInfo& destinationProp : destinationType.getPropertiesWithBase() )
-            {
-                if ( destinationProp._name != sourceProp._name )
-                    continue;
-                const string text = formatPropertyText( sourceProp, ObjectAddress{ pSource }, context );
-                bOk               = applyPropertyText( destinationProp, MutableObjectAddress{ pDestination }, text, context ) && bOk;
-            }
-        }
-        return bOk;
-    }
-
     string PropertySerializer::formatPropertyText( const PropertyInfo& prop, ObjectAddress instance, const SerializeContext& context )
     {
         const void* const pInstance = instance.get();

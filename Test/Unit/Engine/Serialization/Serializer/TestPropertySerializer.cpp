@@ -1017,22 +1017,6 @@ SW_TEST_CASE( DataPathTest, GetOnUnsetFieldStops )
 #endif
 
 /**
- * @brief [PropertySerializerTest] 이름이 같은 칸끼리만 값이 옮겨 간다 — 형식이 달라도 이름 · 글 형식이 같으면 옮기고, 짝이 없는 칸은 양쪽 다 그대로다
- */
-SW_TEST_CASE( PropertySerializerTest, SameNamedPropertiesMoveBetweenTypes )
-{
-    SerializerSample source;
-    source._count = 42;
-    source._name  = "knight";
-    source._ratio = 0.25f;
-    SerializerSamplePart target;
-    SW_REQUIRE_TRUE( PropertySerializer::copySameNamedProperties( &source, getSampleType(), &target, *SerializerSamplePart::StaticType() ) );
-    SW_EXPECT_EQUAL( 42, target._count );
-    SW_EXPECT_EQUAL( string( "knight" ), target._name );
-    SW_EXPECT_EQUAL( 1.5f, target._extra ); // 짝이 없는 칸은 그대로다
-}
-
-/**
  * @brief [ValueSerializerTest] 프로퍼티에 묶은 사실(`ReflectValueBinding`)은 이름으로 찾은 것과 같다 — 내장형은 색인, 열거형은 `EnumInfo`, 구조체는 `TypeInfo`
  * @details 직렬화기가 값마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾던 길을 세대마다 한 번 찾는 묶음으로 바꿨다. 두 번째 조회는 캐시이고 답이 같다.
  */

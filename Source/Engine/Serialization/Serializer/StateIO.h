@@ -637,15 +637,6 @@ namespace sw
         /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
         static void writeReflectedHeader( const TypeInfo& type, Archive& outArchive );
 
-        /** @brief id 목록 하나(개수 + id 들)를 씁니다. `readIDList` 가 읽습니다. 64비트 id(묶은 id)는 `uint64` 목록 버전을 씁니다. */
-        static void writeIDList( Archive& outArchive, const vector<uint32>& listID );
-        /** @brief `writeIDList` 가 쓴 id 목록 하나를 읽습니다. 개수가 남은 바이트를 넘으면 false 입니다. */
-        [[nodiscard]] static bool readIDList( Archive& archive, vector<uint32>& outListID );
-        /** @brief `writeIDList` 의 `uint64` 버전입니다. */
-        static void writeIDList( Archive& outArchive, const vector<uint64>& listID );
-        /** @brief `readIDList` 의 `uint64` 버전입니다. */
-        [[nodiscard]] static bool readIDList( Archive& archive, vector<uint64>& outListID );
-
         static void writeInt2( Archive& outArchive, const int2& value );
         static void readInt2( Archive& archive, int2& outValue );
 
