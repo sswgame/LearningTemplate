@@ -126,30 +126,33 @@ namespace sw::editor
 
             static void commandRedo() { (void)EditorUndoCommands::redo(); }
 
+            /** @brief 모듈 컴파일러입니다. 선택이다 — Shipping 에는 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다). */
+            static IModuleCompiler* findCompiler() { return findSubsystem<IModuleCompiler>(); }
+
             static void commandCompileGame()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
                     pCompiler->compileModule( "SWGame" );
             }
 
             static void commandCompileEditor()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
                     pCompiler->compileModule( "EditorAll" ); // EditorModule 과 확장 모듈을 함께 컴파일한다(sw_add_editor_extension 이 의존성을 추가한다)
             }
 
             static void commandCompileAll()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
                     pCompiler->compileAll();
             }
 
             static void commandCancelBuild()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
                     pCompiler->cancel();
             }
@@ -191,36 +194,37 @@ namespace sw::editor
                 editor::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationKind::Warning } );
             }
 
-            static void commandPasteComponentValues( EditorTransaction& /*transaction*/ )
+            /** @brief 붙여넣기 대상 @p pTarget 이 있고 복사한 컴포넌트가 있으면 작업 공간을, 아니면 알리고 nullptr 입니다(@p pMissingTargetKey 는 대상이 없을 때의 글). */
+            static const EditorWorkspaceSubsystem* findPasteSource( const void* pTarget, const utf8* pMissingTargetKey )
             {
-                Component* pComp = selectedComponent();
-                if ( pComp == nullptr )
+                if ( pTarget == nullptr )
                 {
-                    warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
-                    return;
+                    warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), pMissingTargetKey );
+                    return nullptr;
                 }
-                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
+                const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                if ( workspace.hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
-                    return;
+                    return nullptr;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentValues( editor::getSubsystem<EditorWorkspaceSubsystem>(), pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
+                return &workspace;
+            }
+
+            static void commandPasteComponentValues( EditorTransaction& /*transaction*/ )
+            {
+                Component*                      pComp      = selectedComponent();
+                const EditorWorkspaceSubsystem* pWorkspace = findPasteSource( pComp, SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
+                if ( pWorkspace != nullptr )
+                    (void)EditorTransformCommands::pasteCopiedComponentValues( *pWorkspace, pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             static void commandPasteComponentAsNew( EditorTransaction& /*transaction*/ )
             {
-                GameObject* pObject = primaryObject();
-                if ( pObject == nullptr )
-                {
-                    warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
-                    return;
-                }
-                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
-                {
-                    warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
-                    return;
-                }
-                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editor::getSubsystem<EditorWorkspaceSubsystem>(), pObject ); // 실패는 붙여넣기 함수가 로그로 알린다
+                GameObject*                     pObject    = primaryObject();
+                const EditorWorkspaceSubsystem* pWorkspace = findPasteSource( pObject, SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
+                if ( pWorkspace != nullptr )
+                    (void)EditorTransformCommands::pasteCopiedComponentAsNew( *pWorkspace, pObject ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             /**
@@ -266,7 +270,9 @@ namespace sw::editor
                 } ) );
             }
 
-            static void commandLoadComponentPreset()
+            /** @brief 고른 컴포넌트의 프리셋 파일 창을 열고, 고른 파일을 @p pRequest 로 게임 단계에 넘깁니다. 컴포넌트를 고르지 않았으면 알립니다. */
+            static void openComponentPresetDialog( FileDialogParams::Kind kind, const utf8* pTitle, vector<string> listFilterExtension,
+                                                   void ( *pRequest )( uint64, const AbsolutePath& ) )
             {
                 const Component* pComp = selectedComponent();
                 if ( pComp == nullptr )
@@ -275,41 +281,28 @@ namespace sw::editor
                     return;
                 }
                 FileDialogParams params{};
-                params._type                = FileDialogParams::Kind::Open;
-                params._title               = "Load Component Preset";
+                params._type                = kind;
+                params._title               = pTitle;
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
-                params._listFilterExtension = { ".preset.xml", ".xml" };
+                params._listFilterExtension = std::move( listFilterExtension );
                 params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
                 const uint64 componentID    = pComp->getComponentID();
-                FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
+                FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID, pRequest]( const vector<string>& listPath )
                 {
                     if ( listPath.empty() == false )
-                        requestLoadPreset( componentID, FileUtil::toDiskPath( listPath[0] ) );
+                        pRequest( componentID, FileUtil::toDiskPath( listPath[0] ) );
                 } ) );
+            }
+
+            static void commandLoadComponentPreset()
+            {
+                openComponentPresetDialog( FileDialogParams::Kind::Open, "Load Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ), ".xml" }, &requestLoadPreset );
             }
 
             static void commandSaveComponentPreset()
             {
-                const Component* pComp = selectedComponent();
-                if ( pComp == nullptr )
-                {
-                    warn( SW_LOCKEY( "EdCommon", "NotifyPresetTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
-                    return;
-                }
-                FileDialogParams params{};
-                params._type                = FileDialogParams::Kind::Save;
-                params._title               = "Save Component Preset";
-                params._description         = "Component Preset";
-                params._bEnableMultiselect  = false;
-                params._listFilterExtension = { ".preset.xml" };
-                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
-                const uint64 componentID    = pComp->getComponentID();
-                FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
-                {
-                    if ( listPath.empty() == false )
-                        requestSavePreset( componentID, FileUtil::toDiskPath( listPath[0] ) );
-                } ) );
+                openComponentPresetDialog( FileDialogParams::Kind::Save, "Save Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ) }, &requestSavePreset );
             }
 
             // 씬 명령은 `void( EditorTransaction& )` 를 받으므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 등록 줄은 `&commandAlign<CoordinateAxis::X>` 로 가리킨다.
@@ -368,13 +361,13 @@ namespace sw::editor
 
             static bool isCompilerIdle()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 return pCompiler != nullptr && pCompiler->isCompiling() == false;
             }
 
             static bool isCompilerBusy()
             {
-                IModuleCompiler* pCompiler = findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+                IModuleCompiler* pCompiler = findCompiler();
                 return pCompiler != nullptr && pCompiler->isCompiling();
             }
 

@@ -31,9 +31,6 @@ namespace sw::editor
     {
         struct EditorTransformCommandsInternal
         {
-            /** @brief 컴포넌트 프리셋 파일의 접미사입니다. */
-            static constexpr string_view kPresetSuffix = ".preset.xml";
-
             static float32 getAxisValue( const float3& position, CoordinateAxis axis )
             {
                 if ( axis == CoordinateAxis::X )
@@ -185,7 +182,7 @@ namespace sw::editor
         if ( pComp == nullptr || PathText::isPlainFileName( presetName ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, EditorTransformCommandsInternal::kPresetSuffix );
+        fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, kComponentPresetSuffix );
         return string( fileNameBuilder.view() );
     }
 
@@ -196,11 +193,11 @@ namespace sw::editor
         const string                             fileName{ PathText::getFileNamePart( presetFilePath ) };
         StringBuilder<constant::buffer::kMax128> prefix;
         prefix.appendFormat( "%#_", pComp->getTypeName().c_str() );
-        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
-                                        fileName.size() <= prefix.size() + EditorTransformCommandsInternal::kPresetSuffix.size();
+        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, kComponentPresetSuffix, TextCase::IgnoreCase ) == false ||
+                                        fileName.size() <= prefix.size() + kComponentPresetSuffix.size();
         if ( bNotPresetFileName )
             return {};
-        return fileName.substr( prefix.size(), fileName.size() - prefix.size() - EditorTransformCommandsInternal::kPresetSuffix.size() );
+        return fileName.substr( prefix.size(), fileName.size() - prefix.size() - kComponentPresetSuffix.size() );
     }
 
     AssetWriteResult EditorTransformCommands::saveComponentPreset( const Component* pComp, string_view presetName )
@@ -227,8 +224,8 @@ namespace sw::editor
             return AssetWriteResult::Failed;
 
         DiskPath fullPath = filePath;
-        if ( StringUtil::endsWith( fullPath.str(), EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false )
-            fullPath = fullPath.removeExtension().appendSuffix( EditorTransformCommandsInternal::kPresetSuffix );
+        if ( StringUtil::endsWith( fullPath.str(), kComponentPresetSuffix, TextCase::IgnoreCase ) == false )
+            fullPath = fullPath.removeExtension().appendSuffix( kComponentPresetSuffix );
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
         AssetWriter writer;
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )

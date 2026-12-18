@@ -37,6 +37,9 @@ namespace sw::editor
     class EditorTransformCommands
     {
     public:
+        /** @brief 컴포넌트 프리셋 파일의 접미사입니다. 저장 · 이름 풀기 · 파일 창 거름 · 인스펙터 프리셋 목록이 같이 쓴다. */
+        static constexpr string_view kComponentPresetSuffix = ".preset.xml";
+
         /** @brief 복사한 컴포넌트의 값(XML)을 대상에 덮어씁니다. 이름(컴포넌트 키)은 대상의 것을 지킵니다. 읽지 못하면 false 이고 대상은 그대로입니다. */
         static bool pasteComponentValues( Component* pTargetComp, string_view xml );
         /** @brief 작업 공간 클립보드(`EditorWorkspaceSubsystem::copyComponent`)의 값을 @p pTargetComp 에 붙여 넣습니다. */

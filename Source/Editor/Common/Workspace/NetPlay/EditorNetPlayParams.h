@@ -39,6 +39,8 @@ namespace sw::editor
 
         /** @brief 플레이어 수(`_clientCount`) · 창 열 수의 상한입니다. 위젯과 명령줄 읽기(ViewModel)가 같은 값을 본다. */
         static constexpr int32 kMaxPlayerCount = 8;
+        /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다. 세션 시작 검사가 본다. PROPERTY 의 Min · Max 는 리터럴만 받아 같은 값을 다시 적고, 테스트가 둘을 맞춘다. */
+        static constexpr int32 kMinWindowSide = 64;
 
         PROPERTY( Required )
         string _serverExecutablePath{}; ///< 비어 있으면 에디터 실행 파일 옆의 `Server`
