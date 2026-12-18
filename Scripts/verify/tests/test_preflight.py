@@ -33,7 +33,7 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    AppStartup, ChangedStage, CppSyntaxJob, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     DebugBuildJob, ShippingBuildJob, StlStage, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import ChangedFile, ChangedRun  # noqa: E402
@@ -238,12 +238,14 @@ class StageTest(PreflightTest):
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
             (DebugBuildJob(), ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"]),
+            (CppSyntaxJob(), ["py -3 -m Scripts cpp-syntax-check --changed origin/main"]),
         ):
             with self.subTest(job=job.name):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
-                self.assertEqual(shell.list_scope, [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else [], "이어 돌 진 이름을 읽는 갈래만 단계의 범위 기준을 본다")
+                want_scope = [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else [("cpu.syntax",)] if isinstance(job, CppSyntaxJob) else []
+                self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을, 바뀐 파일만 보는 갈래는 제 기록의 범위 기준을 본다")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
@@ -676,10 +678,10 @@ class RunTest(PreflightTest):
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Release-ASan", "tidy", "stl", "--preset Ninja-Debug"]
-    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
+    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "cpp-syntax-check", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all", "sanitize address"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-ASan", "build.debug"]
-    CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
+    CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm", "cpu.syntax"]
 
     def order(self, **options: object) -> list[str]:
         """--dry-run 이 찍는 명령 차례 — 알아볼 낱말로 줄인다."""
@@ -752,7 +754,7 @@ class RunTest(PreflightTest):
         shell = self.shell("vscode-extension", start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
         passed = [record for record in self.CPU_STEP_RECORDS if f"py -3 -m Scripts verify-history pass {record} {SHA}" in shell.list_call]
-        self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm"], "진 하위 일만 기록을 남기지 않는다")
+        self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm", "cpu.syntax"], "진 하위 일만 기록을 남기지 않는다")
         self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)

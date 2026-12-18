@@ -25,6 +25,9 @@ from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
+
+COMMAND_FILE = Path(__file__).resolve().parents[1] / "verify_record.py"
 
 
 class VerifyRecordTest(unittest.TestCase):
@@ -178,6 +181,17 @@ class VerifyRecordTest(unittest.TestCase):
         bash = shutil.which("bash")
         if bash is not None:
             self.assertEqual(run_process([bash, "-n"], input_text=script).return_code, 0, "sh 문법")
+
+    def test_running_the_file_by_path_still_runs(self) -> None:
+        """옛 pre-push 훅은 파일 경로로 부른다. import 가 Scripts 를 찾아 명령이 돌고 훅은 임시 저장소에 다시 깔린다(이 저장소의 .git 은 건드리지 않는다).
+        명령의 기록 폴더는 cwd 가 아니라 이 저장소의 메인 작업 폴더라 기록을 건드리지 않는 `--help` 로 본다(`ok` · `pass` 는 진짜 검증 기록을 덮는다)."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_git_or_raise(["init", "-q"], cwd=root)
+            result = run_process([sys.executable, "-X", "utf8", COMMAND_FILE, "--help"], cwd=root)
+            self.assertEqual(result.return_code, 0, result.stdout + result.stderr)
+            self.assertIn("pre-push", result.stdout)
+            self.assertTrue((root / ".git" / "hooks" / "pre-push").is_file())
 
 
 if __name__ == "__main__":

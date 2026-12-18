@@ -22,7 +22,7 @@ from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.load_budget import OVER_BUDGET_LINE
-from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
+from verify.preflight_run import PUSHED_BASE, SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
 from verify.sanitizer_scope import SanitizerPlan
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
@@ -319,6 +319,24 @@ class ShaderWarmJob(Job):
         return code == 0
 
 
+class CppSyntaxJob(Job):
+    """
+    유니티를 푼 TU 구문 확인(`cpp-syntax-check --changed <기준>`) — 작업자가 갈래마다 도는 것과 같은 명령을 병합한 트리에 한 번 더 돈다. 윈도 프리셋은 모두 유니티 빌드라
+    앞 파일이 끌어온 헤더에 기댄 TU · 서버 구성 TU · DLL 경계(새 정적 함수의 `*_API` 빠짐)를 빌드가 가려 준다(언리얼 UBT `-DisableUnity` 검사 자리).
+    기준은 이 하위 일이 마지막으로 통과한 커밋(없으면 origin/main)이고 `--full` 이면 origin/main 이다. Release · 서버 컴파일 DB 와 생성물을 읽으므로 둘을 다 지은 cpu 단계에서 돈다
+    (build 단계의 배포 갈래가 서버 구성을 다시 쓰는 동안 읽지 않게).
+    shortcut: 헤더 단독 모드(`--headers`)는 넣지 않았다 — 작업자 규칙도 TU 모드만 돌아 main 의 헤더 단독 위반 수를 모른다. 0 이 되면 같은 기준으로 붙인다.
+    """
+
+    name = "cpp-syntax-check"
+    record = "syntax"
+    log = "build/verify.syntax.log"
+
+    def run(self, shell: StageContext) -> bool:
+        base = PUSHED_BASE if shell.options.full else shell.find_scope_base(f"{CpuStage.record}.{self.record}")
+        return shell.run_logged(self.name, [*SCRIPTS, "cpp-syntax-check", "--changed", base], self.log, 20, exit_name=self.name) == 0
+
+
 # ------------------------------------------------------------------------------
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
@@ -412,7 +430,7 @@ class ChangedStage(Stage):
 
 
 class CpuStage(Stage):
-    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
+    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm` · `cpu.syntax`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
@@ -420,7 +438,7 @@ class CpuStage(Stage):
     last_start = "cpu"
     record = "cpu"
     inputs = (RELEASE, SANITIZER, SERVER, IMPORTED)
-    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
+    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob(), CppSyntaxJob())
 
 
 class GpuReleaseStage(Stage):
