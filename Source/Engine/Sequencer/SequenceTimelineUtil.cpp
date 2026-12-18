@@ -185,12 +185,7 @@ namespace sw
             /** @brief 항목 @p itemIndex 의 구간 상태입니다. 없으면 nullptr 입니다. */
             static SequenceSpanState* findSpan( vector<SequenceSpanState>& listSpan, uint32 itemIndex )
             {
-                for ( SequenceSpanState& span : listSpan )
-                {
-                    if ( span._itemIndex == itemIndex )
-                        return &span;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&SequenceSpanState::_itemIndex>( listSpan, itemIndex );
             }
         };
     } // namespace
@@ -254,24 +249,15 @@ namespace sw
         }
         if ( _pListSlot == nullptr )
             return GameObjectHandle{};
-        for ( const SequenceBindingSlot& slot : *_pListSlot )
-        {
-            if ( slot._binding == bindingID )
-                return slot._object;
-        }
-        return GameObjectHandle{};
+        const SequenceBindingSlot* const pSlot = VectorUtil::findBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
+        return pSlot != nullptr ? pSlot->_object : GameObjectHandle{};
     }
 
     bool SequenceBindingView::hasSlot( uint32 bindingID ) const
     {
         if ( _pListSlot == nullptr )
             return false;
-        for ( const SequenceBindingSlot& slot : *_pListSlot )
-        {
-            if ( slot._binding == bindingID )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
     }
 } // namespace sw
 
@@ -291,16 +277,8 @@ namespace sw
             const bool  bInWindow   = windowStart <= frame && frame <= item._end;
             const bool  bShown      = item.containsFrame( frame );
 
-            size_t spawnedIndex = inoutListSpawned.size();
-            for ( size_t index = 0; index < inoutListSpawned.size(); ++index )
-            {
-                if ( inoutListSpawned[index]._itemIndex == itemIndex )
-                {
-                    spawnedIndex = index;
-                    break;
-                }
-            }
-            const bool bSpawned = spawnedIndex < inoutListSpawned.size();
+            const size_t spawnedIndex = VectorUtil::findIndexBy<&SequenceSpawnedObject::_itemIndex>( inoutListSpawned, itemIndex ).value_or( inoutListSpawned.size() );
+            const bool   bSpawned     = spawnedIndex < inoutListSpawned.size();
 
             if ( bInWindow == false )
             {

@@ -2,6 +2,7 @@
 
 #include "Engine/AnimationNotify/AnimationNotifyComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -324,13 +325,8 @@ namespace sw
         // 1) 클립이 재생에서 빠진 구간은 끊긴 것이다. 끝을 대신 낸다.
         for ( size_t stateIndex = _listActiveState.size(); stateIndex > 0; --stateIndex )
         {
-            const ActiveState& state   = _listActiveState[stateIndex - 1];
-            bool               bActive = false;
-            for ( const IAnimationPlayable* pPlayable : frame._listActivePlayable )
-            {
-                bActive = bActive || pPlayable == state._pSource;
-            }
-            if ( bActive == false )
+            const ActiveState& state = _listActiveState[stateIndex - 1];
+            if ( VectorUtil::contains( frame._listActivePlayable, state._pSource ) == false )
                 endState( stateIndex - 1, nullptr, frame._deltaSeconds );
         }
 

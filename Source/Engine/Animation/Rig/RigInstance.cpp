@@ -276,37 +276,22 @@ namespace sw
 
     void RigInstance::setSlotWeight( const hashed_string& slotName, float32 weight )
     {
-        for ( SlotWeight& slot : _listSlotWeight )
-        {
-            if ( slot._name == slotName )
-            {
-                slot._weight = weight;
-                return;
-            }
-        }
-        _listSlotWeight.push_back( SlotWeight{ slotName, weight } );
+        SlotWeight* const pSlot = VectorUtil::findBy<&SlotWeight::_name>( _listSlotWeight, slotName );
+        if ( pSlot != nullptr )
+            pSlot->_weight = weight;
+        else
+            _listSlotWeight.push_back( SlotWeight{ slotName, weight } );
     }
 
     void RigInstance::clearSlotWeight( const hashed_string& slotName )
     {
-        for ( size_t index = 0; index < _listSlotWeight.size(); ++index )
-        {
-            if ( _listSlotWeight[index]._name == slotName )
-            {
-                _listSlotWeight.erase( _listSlotWeight.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        (void)VectorUtil::extractBy<&SlotWeight::_name>( _listSlotWeight, slotName );
     }
 
     float32 RigInstance::getSlotWeight( const hashed_string& slotName ) const
     {
-        for ( const SlotWeight& slot : _listSlotWeight )
-        {
-            if ( slot._name == slotName )
-                return slot._weight;
-        }
-        return 1.0f;
+        const SlotWeight* const pSlot = VectorUtil::findBy<&SlotWeight::_name>( _listSlotWeight, slotName );
+        return pSlot != nullptr ? pSlot->_weight : 1.0f;
     }
 
     float32 RigInstance::computeNodeWeightWithCurve( uint32 nodeIndex, float32 curveFactor ) const
@@ -349,12 +334,7 @@ namespace sw
 
     RigNode* RigInstance::findNode( const hashed_string& name ) const
     {
-        for ( const unique_ptr<RigNode>& node : _listNode )
-        {
-            if ( node->getName() == name )
-                return node.get();
-        }
-        return nullptr;
+        return VectorUtil::findBy<&RigNode::getName>( _listNode, name );
     }
 
     bool RigInstance::setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) const
@@ -371,15 +351,11 @@ namespace sw
 
     void RigInstance::addMorphWeight( const hashed_string& name, float32 weight )
     {
-        for ( RigMorphWeight& morph : _listMorphWeight )
-        {
-            if ( morph._name == name )
-            {
-                morph._weight += weight;
-                return;
-            }
-        }
-        _listMorphWeight.push_back( RigMorphWeight{ name, weight } );
+        RigMorphWeight* const pMorph = VectorUtil::findBy<&RigMorphWeight::_name>( _listMorphWeight, name );
+        if ( pMorph != nullptr )
+            pMorph->_weight += weight;
+        else
+            _listMorphWeight.push_back( RigMorphWeight{ name, weight } );
     }
 
     void RigInstance::prepare( const RigPrepareContext& context )

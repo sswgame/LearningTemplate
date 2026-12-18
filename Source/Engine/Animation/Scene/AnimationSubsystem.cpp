@@ -120,14 +120,8 @@ namespace sw
             /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
             static uint64 findComponentIndex( const SkeletalMeshComponent& skeletalMesh )
             {
-                uint64 index = 0;
-                for ( const Component* pComponent : skeletalMesh.getOwner()->getComponents() )
-                {
-                    if ( pComponent == &skeletalMesh )
-                        return index;
-                    ++index;
-                }
-                return index;
+                const ComponentList& listComponent = skeletalMesh.getOwner()->getComponents();
+                return VectorUtil::findIndex<uint64>( listComponent, static_cast<const Component*>( &skeletalMesh ) ).value_or( listComponent.size() );
             }
         };
 

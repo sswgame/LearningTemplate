@@ -676,13 +676,10 @@ namespace sw
 
     void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
     {
-        const auto it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
-        { return task.getRegistrationID() == registrationID; } );
-        if ( it == _listTask.end() )
+        const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _listTask, registrationID );
+        if ( task.has_value() == false )
             return;
-        const AnimationPhaseTask task = *it;
-        _listTask.erase( it );
-        task.onAnimationMeshDetached( *this );
+        task->onAnimationMeshDetached( *this );
         _bPoseDirty = SW_TRUE;
     }
 
