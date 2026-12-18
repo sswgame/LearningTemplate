@@ -25,6 +25,14 @@ namespace sw
     {
         struct CardBattleInternal
         {
+            /** @brief 공격 @p amount 를 방어 @p block 이 먼저 받고 남은 만큼 @p hp 를 깎습니다. */
+            static void takeDamage( int32& block, int32& hp, int32 amount )
+            {
+                const int32 absorbed = MathUtil::min( block, amount );
+                block -= absorbed;
+                DepletingValue::take( hp, amount - absorbed );
+            }
+
             /** @brief 원소의 쉼표 목록 속성 @p pAttribute(`종류:양`)를 읽습니다. 읽을 수 없는 칸이 있으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, ValidationContext& context, vector<CardBattleEffect>& outListEffect )
             {
@@ -187,9 +195,7 @@ namespace sw
         {
             case CardBattleEffectKind::Damage:
             {
-                const int32 absorbed = MathUtil::min( _enemy._block, effect._amount );
-                _enemy._block -= absorbed;
-                DepletingValue::take( _enemy._hp, effect._amount - absorbed );
+                CardBattleInternal::takeDamage( _enemy._block, _enemy._hp, effect._amount );
                 break;
             }
             case CardBattleEffectKind::Block:
@@ -210,14 +216,20 @@ namespace sw
         }
     }
 
-    bool CardBattle::playCard( int32 handIndex )
+    bool CardBattle::canPlay( int32 handIndex ) const
     {
-        const bool bCannotPlayCard = _phase != MatchResult::Ongoing || handIndex < 0 || _hand.getCount() <= handIndex;
-        if ( bCannotPlayCard )
+        const bool bCardInHand = _phase == MatchResult::Ongoing && 0 <= handIndex && handIndex < _hand.getCount();
+        if ( bCardInHand == false )
             return false;
         const CardBattleCardDef* pDef = getCardDef( _hand.getAt( handIndex ) );
-        if ( pDef == nullptr || _energy < pDef->_cost )
+        return pDef != nullptr && pDef->_cost <= _energy;
+    }
+
+    bool CardBattle::playCard( int32 handIndex )
+    {
+        if ( canPlay( handIndex ) == false )
             return false;
+        const CardBattleCardDef* pDef = getCardDef( _hand.getAt( handIndex ) );
         _energy -= pDef->_cost;
         // 효과(뽑기)가 손을 바꾸기 전에 낸 패를 손에서 뺀다.
         const Card card = _hand.removeAt( handIndex );
@@ -240,21 +252,16 @@ namespace sw
             return;
         (void)_hand.drawInto( _discardPile, _hand.getCount() );
         // 적 차례에서는 방어가 적 차례 시작에 사라진다.
-        _enemy._block = 0;
-        if ( _enemy._listIntent.empty() == false )
+        _enemy._block                   = 0;
+        const CardBattleEffect* pIntent = _enemy.findIntent();
+        if ( pIntent != nullptr )
         {
-            const CardBattleEffect& intent = _enemy._listIntent[static_cast<size_t>( _enemy._intentIndex ) % _enemy._listIntent.size()];
+            const CardBattleEffect intent = *pIntent;
             ++_enemy._intentIndex;
             if ( intent._kind == CardBattleEffectKind::Damage )
-            {
-                const int32 absorbed = MathUtil::min( _playerBlock, intent._amount );
-                _playerBlock -= absorbed;
-                DepletingValue::take( _playerHP, intent._amount - absorbed );
-            }
+                CardBattleInternal::takeDamage( _playerBlock, _playerHP, intent._amount );
             else if ( intent._kind == CardBattleEffectKind::Block )
-            {
                 _enemy._block += intent._amount;
-            }
         }
         if ( _playerHP <= 0 )
         {

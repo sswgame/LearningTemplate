@@ -149,48 +149,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `<Health>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_health`(기반 `HealthRules`)로 옮깁니다. */
-    REFLECT()
-    struct MetroidvaniaHealthDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "max", Min = 1.0 )
-        float32 _maxHealth{ 100.0f };
-        PROPERTY( Name = "poise", Min = 0.0 )
-        float32 _poiseMax{ 0.0f }; ///< 0 이면 경직 없음
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseRegenDelay{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Min = 0.0 )
-        float32 _poiseRegenRate{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _poiseBreakDuration{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Name = "regenRate", Min = 0.0 )
-        float32 _healthRegenRate{ 0.0f };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief `<Stamina>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_stamina`(기반 `RegenGaugeRules`)로 옮깁니다. */
-    REFLECT()
-    struct MetroidvaniaStaminaDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 1.0 )
-        float32 _max{ 100.0f };
-        PROPERTY( Min = 0.0 )
-        float32 _regenRate{ 20.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _regenDelay{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = 0.0, Max = "_max" )
-        float32 _exhaustThreshold{ 0.0f }; ///< 스태미나 최대 이하(기반 `RegenGauge` 가 같은 범위로 거절한다)
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 장르 규칙 수치입니다. 스칼라 칸은 `<Rules>` 의 스키마이고, 통화는 루트, 체력 · 스태미나 · 패리 창은 각자의 원소에서 읽습니다. */
     REFLECT()
     struct MetroidvaniaRules

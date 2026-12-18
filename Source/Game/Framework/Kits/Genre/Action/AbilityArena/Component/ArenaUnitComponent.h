@@ -87,7 +87,7 @@ namespace sw
     private:
         /** @brief 폰 버튼의 발동 · 뗌을 어빌리티 입력 번호의 눌림 · 뗌으로 넘깁니다. */
         void pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem );
-        /** @brief 다른 적과 겹친 만큼의 절반을 자기 쪽으로 밀어냅니다(상대도 같은 일을 한다 — 물리 없이, 유닛 수가 적다). */
+        /** @brief 다른 적과 겹친 만큼의 절반을 자기 쪽으로 밀어냅니다(상대도 같은 일을 한다 — 물리 없이, 유닛 수가 적다). 몸 반지름은 탄이 맞는 반지름과 같은 디렉터 값이다. */
         void separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const;
 
     private:
@@ -95,8 +95,6 @@ namespace sw
         ArenaUnitKind _kind{ ArenaUnitKind::Grunt };
         PROPERTY( Category = "Arena", DisplayName = "Facing", Tooltip = "Face the move direction (player) or the control yaw the AI turns to its focus (enemies)" )
         PawnFacingMode _facingMode{ PawnFacingMode::ControlYaw };
-        PROPERTY( Category = "Arena", DisplayName = "Unit Radius", Tooltip = "Body radius used to push overlapping enemies apart", Min = 0.0, Units = m )
-        float32 _unitRadius{ 0.5f };
         PROPERTY( Category = "Arena", DisplayName = "Ability Buttons", Tooltip = "Pawn buttons and the ability input each presses; a unit without rows presses no ability" )
         vector<ArenaAbilityButton> _listAbilityButton{};
 

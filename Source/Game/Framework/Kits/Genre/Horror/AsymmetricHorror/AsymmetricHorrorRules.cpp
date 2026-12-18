@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -26,7 +27,7 @@ namespace sw
     {
     }
 
-    const AsymmetricHorrorScoreRule* AsymmetricHorrorRulesCatalog::findScoreRule( const hashed_string& action ) const
+    const AsymmetricHorrorScoreRule* AsymmetricHorrorRulesCatalog::findScoreRule( AsymmetricHorrorScoreAction action ) const
     {
         return VectorUtil::findBy<&AsymmetricHorrorScoreRule::_action>( _listScoreRule, action );
     }
@@ -79,7 +80,7 @@ namespace sw
         // 찾기는 앞의 규칙을 돌려주므로, 겹친 뒤 규칙은 말없이 쓰이지 않는다.
         if ( findScoreRule( rule._action ) != nullptr )
         {
-            context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", rule._action.c_str() );
+            context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", getEnumName( rule._action ) );
             return false;
         }
         _listScoreRule.push_back( rule );

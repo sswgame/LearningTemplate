@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -102,11 +103,6 @@ namespace sw
         return true;
     }
 
-    void CardPile::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 카드 목록(리플렉션 상태 칸). 빈 카드 · 겹친 번호는 읽기 검사(`validateRead`)가 거절한다
-    }
-
     void CardPile::validateRead( ValidationContext& context ) const
     {
         // 더미에는 빈 카드가 들어가지 않는다. 겹친 번호는 `takeByID` 가 앞의 것만 찾아 뒤의 것이 남는다.
@@ -168,29 +164,23 @@ namespace sw
     {
         outBuffer.clear();
         outBuffer.reserve( kEncodedSize );
-        const uint32 amount = static_cast<uint32>( action._amount );
         outBuffer.push_back( kTag );
         outBuffer.push_back( action._kind );
-        outBuffer.push_back( static_cast<uint8>( action._cardID & 0xFFu ) );
-        outBuffer.push_back( static_cast<uint8>( action._cardID >> 8 ) );
-        outBuffer.push_back( static_cast<uint8>( action._targetID & 0xFFu ) );
-        outBuffer.push_back( static_cast<uint8>( action._targetID >> 8 ) );
-        outBuffer.push_back( static_cast<uint8>( amount & 0xFFu ) );
-        outBuffer.push_back( static_cast<uint8>( ( amount >> 8 ) & 0xFFu ) );
-        outBuffer.push_back( static_cast<uint8>( ( amount >> 16 ) & 0xFFu ) );
-        outBuffer.push_back( static_cast<uint8>( amount >> 24 ) );
+        ByteOrderCodec::appendUint16( outBuffer, action._cardID );
+        ByteOrderCodec::appendUint16( outBuffer, action._targetID );
+        ByteOrderCodec::appendUint32( outBuffer, static_cast<uint32>( action._amount ) );
     }
 
     bool CardAction::decodeAction( const vector<uint8>& buffer, CardAction& outAction )
     {
         if ( static_cast<int32>( buffer.size() ) != kEncodedSize || buffer[0] != kTag )
             return false;
-        outAction._kind     = buffer[1];
-        outAction._cardID   = static_cast<uint16>( buffer[2] | ( buffer[3] << 8 ) );
-        outAction._targetID = static_cast<uint16>( buffer[4] | ( buffer[5] << 8 ) );
-        const uint32 amount = static_cast<uint32>( buffer[6] ) | ( static_cast<uint32>( buffer[7] ) << 8 ) | ( static_cast<uint32>( buffer[8] ) << 16 ) |
-                              ( static_cast<uint32>( buffer[9] ) << 24 );
-        outAction._amount = static_cast<int32>( amount );
+        ByteReader reader( buffer.data(), buffer.size() );
+        (void)reader.readUint8(); // 위에서 본 표식
+        outAction._kind     = reader.readUint8();
+        outAction._cardID   = reader.readUint16();
+        outAction._targetID = reader.readUint16();
+        outAction._amount   = static_cast<int32>( reader.readUint32() );
         return true;
     }
 } // namespace sw

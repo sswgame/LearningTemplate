@@ -51,6 +51,18 @@ namespace sw
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
     }
 
+    void FarmField::serializeSection( StateIO& io, int32 width, int32 height, const CropCatalog* pCatalog )
+    {
+        io.section( kStateFormat, [this, width, height, pCatalog]( StateIO& bodyIO )
+        { (void)bodyIO.valueInitialized( *this, [width, height, pCatalog]( FarmField& field )
+          {
+              if ( pCatalog == nullptr )
+                  return false;
+              field.initialize( width, height, *pCatalog );
+              return true;
+          } ); } );
+    }
+
     void FarmField::serializeTile( StateIO& io, FarmTile& tile ) const
     {
         if ( io.isReading() )
@@ -149,10 +161,7 @@ namespace sw
         // 시든 작물은 치우기만 한다.
         if ( pTile->_bWithered == SW_TRUE )
         {
-            pTile->_cropID    = hashed_string{};
-            pTile->_growth    = 0;
-            pTile->_bReady    = SW_FALSE;
-            pTile->_bWithered = SW_FALSE;
+            pTile->clearCrop();
             return FarmActionResult::Done;
         }
         if ( pTile->_bReady == SW_FALSE )
@@ -172,9 +181,7 @@ namespace sw
         }
         else
         {
-            pTile->_cropID = hashed_string{};
-            pTile->_growth = 0;
-            pTile->_bReady = SW_FALSE;
+            pTile->clearCrop();
         }
         return FarmActionResult::Done;
     }
@@ -213,20 +220,17 @@ namespace sw
 
     uint32 FarmField::getTilledCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
-        { return tile._bTilled == SW_TRUE; } ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bTilled>( _listTile, SW_TRUE ) );
     }
 
     uint32 FarmField::getCropCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
-        { return tile.hasCrop(); } ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::hasCrop>( _listTile, true ) );
     }
 
     uint32 FarmField::getReadyCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
-        { return tile._bReady == SW_TRUE; } ) );
+        return static_cast<uint32>( VectorUtil::countBy<&FarmTile::_bReady>( _listTile, SW_TRUE ) );
     }
 
     float32 FarmField::computeGrowthRatio( int32 x, int32 y ) const
@@ -270,6 +274,12 @@ namespace sw
             return false;
         _bin.addItem( itemID, count );
         return true;
+    }
+
+    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count )
+    {
+        if ( 0 < count )
+            _bin.addItem( itemID, count );
     }
 
     int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet )

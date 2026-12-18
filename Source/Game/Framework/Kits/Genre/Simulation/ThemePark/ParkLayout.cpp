@@ -94,7 +94,6 @@ namespace sw
 
     bool ParkLayout::loadFlatRide( const XMLNode& node, ValidationContext& context )
     {
-
         auto [def, bDefRead] = XMLFields::readProperties<ParkFlatRideDef>( node, context );
         if ( bDefRead == false )
             return false;
@@ -114,15 +113,17 @@ namespace sw
         placement._buildCost       = def._cost;
         placement._shape           = def._shape;
         placement._size            = float3{ def._sizeX, def._sizeY, def._sizeZ };
-        placement._color           = def._color;
-        placement._spin            = def._spin;
+        // 공유 땅에서 얻는 영역은 놓인 자리 · 크기와 같다(에디터 미리보기의 겹침 검사도 이 사각형을 쓴다).
+        ride._footprintCenter = placement._position;
+        ride._footprintSize   = placement._size;
+        placement._color      = def._color;
+        placement._spin       = def._spin;
         _listPlacement.push_back( placement );
         return true;
     }
 
     bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
-
         auto [def, bDefRead] = XMLFields::readProperties<ParkCoasterDef>( node, context );
         if ( bDefRead == false )
             return false;

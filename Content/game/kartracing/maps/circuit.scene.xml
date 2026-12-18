@@ -130,6 +130,7 @@
 					                       _driftAction="Kart.Drift"
 					                       _boostAction="Kart.Boost"
 					                       _itemAction="Kart.Item"
+					                       _jumpAction="Kart.Jump"
 					                       _trackPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                       _kartPrefab="guid:ee5df9761e9e8b5cb7a2e648025636ea"
 					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"

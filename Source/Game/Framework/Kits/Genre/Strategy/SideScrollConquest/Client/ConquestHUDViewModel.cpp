@@ -6,18 +6,6 @@
 
 namespace sw
 {
-    ConquestHUDViewModel::ConquestHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    ConquestHUDViewModel::~ConquestHUDViewModel() = default;
-
-    const TypeInfo* ConquestHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ConquestHUDViewModel::setTerritory( int32 territory )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _territory, territory );

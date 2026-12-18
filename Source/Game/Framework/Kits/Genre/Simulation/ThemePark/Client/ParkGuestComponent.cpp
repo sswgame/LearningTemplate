@@ -42,8 +42,7 @@ namespace sw
         const bool               bInRange  = 0 <= _guestIndex && _guestIndex < static_cast<int32>( listGuest.size() );
         const ParkGuest*         pGuest    = bInRange ? listGuest.data() + _guestIndex : nullptr;
         const bool               bShown    = pGuest != nullptr && pGuest->_state != ParkGuestState::Riding && pGuest->_state != ParkGuestState::Left;
-        if ( pMesh->isVisible() != bShown )
-            pMesh->setVisible( bShown );
+        pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
         pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( pGuest->_position + float3{ 0.0f, _heightOffset, 0.0f } ) );

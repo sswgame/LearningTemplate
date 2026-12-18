@@ -37,7 +37,7 @@ namespace sw
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }
-        , _lastStep{ 0 }
+        , _pickEdge{}
     {
         setCanEverTick( true );
     }
@@ -48,7 +48,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _selectedCard = 0;
-        _lastStep     = 0;
+        _pickEdge.reset();
     }
 
     void CardBattleViewComponent::destroyViews( GameObjectManager& manager )
@@ -68,9 +68,7 @@ namespace sw
 
     void CardBattleViewComponent::submitInput( const GameModeInput& input, CardBattleGameModeComponent& director )
     {
-        const int32 step  = ControlIntent::toStep( input.getVector2D( _moveAction )._x, CardBattleViewComponentInternal::kPickThreshold );
-        const int32 fresh = step != _lastStep ? step : 0;
-        _lastStep         = step;
+        const int32 fresh = _pickEdge.consume( input.getVector2D( _moveAction )._x, CardBattleViewComponentInternal::kPickThreshold );
         _selectedCard     = MathUtil::clamp( _selectedCard + fresh, 0, MathUtil::max( 0, director.getHandCount() - 1 ) );
         // 낼 수 없는 카드는 디렉터가 거절한다 — 고른 자리는 결과로 바뀌지 않는다.
         if ( input.wasActionTriggered( _confirmAction ) )
@@ -128,7 +126,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();
         const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.getCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;

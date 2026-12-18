@@ -155,8 +155,7 @@ namespace sw
             if ( pMesh == nullptr )
                 continue;
             const bool bShown = pPlayer != nullptr && pPlayer->isDead() == false;
-            if ( pMesh->isVisible() != bShown ) // 같은 값이어도 렌더 상태를 다시 짓는다
-                pMesh->setVisible( bShown );
+            pMesh->setVisible( bShown );
             if ( bShown == false )
                 continue;
             const float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
@@ -193,14 +192,14 @@ namespace sw
 
     void BattleRoyaleViewComponent::updateHUD( const BattleRoyaleGameModeComponent& director )
     {
-        presentHUDViewModel( _hudViewModel );
-        const bool bEnded = director.getMatchPhase() == BattleRoyalePhase::Ended;
+        (void)ensureHUDViewModel( _hudViewModel );
+        const bool bEnded = director.getPhase() == BattleRoyalePhase::Ended;
         _hudViewModel->setHealth( director.computePlayerHealthRatio() );
         _hudViewModel->setRemaining( director.getRemaining() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
         _hudViewModel->setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
         _hudViewModel->setZoneSeconds( director.getMatch().getZone().getStageRemaining() );
-        _hudViewModel->setHints( director.getMatchPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
+        _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
         _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw

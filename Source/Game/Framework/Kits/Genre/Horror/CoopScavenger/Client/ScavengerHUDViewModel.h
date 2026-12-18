@@ -25,10 +25,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ScavengerHUDViewModel();
-        ~ScavengerHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 이번 주기에 더 팔아야 할 값입니다. */
         void setQuotaLeft( int32 value );

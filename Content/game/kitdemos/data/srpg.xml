@@ -14,5 +14,7 @@
 	<Weapon id="demo_blade" name="Blade" kind="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
 	<Unit id="demo_knight" name="Knight" hp="3000" en="50" move="4" armor="500" weapons="demo_blade"/>
 	<Unit id="demo_guard" name="Guard" hp="1000" en="0" move="0" armor="0" weapons="demo_blade"/>
-	<Pilot id="demo_pilot" name="Pilot" shooting="10" melee="10" reaction="10" awaken="0" defense="0" growShooting="0" growMelee="0" growReaction="0" growAwaken="0" growDefense="0"/>
+	<Pilot id="demo_pilot" name="Pilot" shooting="10" melee="10" reaction="10" awaken="0" defense="0">
+		<Growth shooting="0" melee="0" reaction="0" awaken="0" defense="0"/>
+	</Pilot>
 </SRPGCatalog>

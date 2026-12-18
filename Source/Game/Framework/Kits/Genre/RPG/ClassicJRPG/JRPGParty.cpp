@@ -67,15 +67,11 @@ namespace sw
         }
         for ( const JRPGManualProgress& progress : _listManual )
         {
-            if ( catalog.findManual( progress._manualID ) == nullptr || progress._proficiency < 0 )
+            if ( catalog.findManual( progress._manualID ) == nullptr )
                 return false;
         }
-        for ( const int32 stat : _arrStat )
-        {
-            if ( stat < 0 )
-                return false;
-        }
-        return getStat( JRPGStat::MaxHP ) >= 1 && 0 <= _hp && _hp <= getStat( JRPGStat::MaxHP ) && 0 <= _mp && _mp <= getStat( JRPGStat::MaxMP ) && 0 <= _inner && _inner <= JRPGParty::kInnerMax;
+        // 칸마다의 하한(음수 거절)은 `PROPERTY( Min = 0 )` 이 읽을 때 지킨다(C 배열 `_arrStat` 은 원소마다). 여기는 칸 사이 상한만 본다.
+        return getStat( JRPGStat::MaxHP ) >= 1 && _hp <= getStat( JRPGStat::MaxHP ) && _mp <= getStat( JRPGStat::MaxMP ) && _inner <= JRPGParty::kInnerMax;
     }
 
     JRPGParty::JRPGParty()
@@ -113,7 +109,7 @@ namespace sw
         member._equipment.initialize( *_pItemCatalog, _equipLayout, nullptr, nullptr );
         for ( int32 index = 0; index < kJRPGStatCount; ++index )
         {
-            member._arrStat[index] = pClass->_arrBase[index];
+            member._arrStat[index] = pClass->_base.get( static_cast<JRPGStat>( index ) );
         }
         const int32 targetLevel = MathUtil::clamp( level, 1, _pCatalog->getCurve().getMaxLevel() );
         member._level.setLevel( _pCatalog->getCurve(), targetLevel );
@@ -389,13 +385,13 @@ namespace sw
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         for ( int32 index = 0; index < kJRPGStatCount; ++index )
         {
-            member._arrStat[index] += classDef._arrGrowth[index];
+            member._arrStat[index] += classDef._growth.get( static_cast<JRPGStat>( index ) );
         }
         // 오른 최대치만큼 지금 HP 와 MP 도 오른다(쓰러진 멤버는 그대로 둔다).
         if ( member.isAlive() )
         {
-            member._hp = MathUtil::min( member.getStat( JRPGStat::MaxHP ), member._hp + classDef._arrGrowth[static_cast<size_t>( JRPGStat::MaxHP )] );
-            member._mp = MathUtil::min( member.getStat( JRPGStat::MaxMP ), member._mp + classDef._arrGrowth[static_cast<size_t>( JRPGStat::MaxMP )] );
+            member._hp = MathUtil::min( member.getStat( JRPGStat::MaxHP ), member._hp + classDef._growth._maxHP );
+            member._mp = MathUtil::min( member.getStat( JRPGStat::MaxMP ), member._mp + classDef._growth._maxMP );
         }
     }
 

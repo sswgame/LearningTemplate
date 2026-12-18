@@ -37,32 +37,28 @@ namespace sw
 
     bool GhostMansion::initialize( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed )
     {
-        if ( _encounter.initialize( catalog, seed ) == false )
+        // 새 저택에 채운 뒤 통째로 옮긴다. 진행 칸을 하나씩 비우면 새 칸을 빠뜨린다(잡은 유령 목록이 빠져 다시 연 판의 방이 어긋났다).
+        GhostMansion fresh;
+        if ( fresh._encounter.initialize( catalog, seed ) == false )
             return false;
-        _pCatalog   = &catalog;
-        _pLoot      = &loot;
-        _pAreaGraph = &areaGraph;
-        _pFlags     = &flags;
-        _pInventory = &inventory;
-        _pWallet    = &wallet;
-        _seed       = seed;
-        _random.setSeed( GameRandom::deriveSeed( seed, 0xB00B00u ) );
-        _eventBuffer.clear();
-        _listGhostEvent.clear();
-        _currentRoom = hashed_string{};
-        _listBoo.clear();
-        _listSearched.clear();
-        _listPendingKeyRoom.clear();
-        _listRewardedGhost.clear();
+        fresh._pCatalog   = &catalog;
+        fresh._pLoot      = &loot;
+        fresh._pAreaGraph = &areaGraph;
+        fresh._pFlags     = &flags;
+        fresh._pInventory = &inventory;
+        fresh._pWallet    = &wallet;
+        fresh._seed       = seed;
+        fresh._random.setSeed( GameRandom::deriveSeed( seed, 0xB00B00u ) );
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
             HidingGhostInstance instance;
             instance._room      = boo._room;
             instance._furniture = boo._furniture;
             instance._hp        = boo._hp;
-            _listBoo.push_back( instance );
+            fresh._listBoo.push_back( instance );
         }
-        _listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
+        fresh._listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
+        *this = std::move( fresh );
         return true;
     }
 
@@ -323,15 +319,8 @@ namespace sw
                 other = link._to;
             else if ( link._to == boo._room )
                 other = link._from;
-            if ( other.empty() )
-                continue;
-            bool bListed = false;
-            for ( const hashed_string& neighbor : listNeighbor )
-            {
-                bListed = bListed || neighbor == other;
-            }
-            if ( bListed == false )
-                listNeighbor.push_back( other );
+            if ( other.empty() == false )
+                VectorUtil::addUnique( listNeighbor, other );
         }
         if ( listNeighbor.empty() == false )
             boo._room = listNeighbor[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listNeighbor.size() ) - 1 ) )];
@@ -341,11 +330,8 @@ namespace sw
         {
             if ( ( furniture._room == boo._room ) == false )
                 continue;
-            bool bTaken = false;
-            for ( const HidingGhostInstance& other : _listBoo )
-            {
-                bTaken = bTaken || ( other._state == HidingGhostState::Hiding && other._furniture == furniture._id );
-            }
+            const bool bTaken = VectorUtil::containsIf( _listBoo, [&furniture]( const HidingGhostInstance& other )
+            { return other._state == HidingGhostState::Hiding && other._furniture == furniture._id; } );
             if ( bTaken == false )
                 listHideout.push_back( furniture._id );
         }

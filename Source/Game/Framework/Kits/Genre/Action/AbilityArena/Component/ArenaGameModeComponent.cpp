@@ -41,83 +41,29 @@ namespace sw
             static constexpr uint32 kAutoBattleSpawnKind = 2; ///< 자동 플레이 조종자(한 번에 하나)
 
             // 상태 바이트에서 원소 하나가 차지하는 가장 작은 크기(`StateIO::list` 가 위조된 개수를 거른다).
-            static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘
-            static constexpr uint32 kAttributeValueBytes  = 4 + 4;              ///< 빈 이름 · 값
+            static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘(스펙은 그보다 크다 — 아래 한도다)
             static constexpr uint32 kMinRestoredUnitBytes = 4 + 1 + 12 + 1 + 1; ///< 번호 · 종류 · 자리 · 쓰러짐 깃발 · 보기 깃발
 
-            /** @brief 있을 수도 없을 수도 있는 시계 하나입니다(깃발 + 남은 시간). */
-            static void serializeOptionalCountdown( StateIO& io, optional<Countdown>& inoutCountdown )
-            {
-                uint8 bHas = inoutCountdown.has_value() ? SW_TRUE : SW_FALSE;
-                io.flag( bHas );
-                if ( bHas == SW_FALSE )
-                {
-                    if ( io.isReading() )
-                        inoutCountdown.reset();
-                    return;
-                }
-                if ( io.isReading() )
-                    inoutCountdown.emplace();
-                io.value( *inoutCountdown );
-            }
-
-            /** @brief 이름 · 값 목록입니다(SetByCaller · 쏜 쪽 어트리뷰트 스냅샷). */
-            static void serializeAttributeValues( StateIO& io, vector<SavedAttributeValue>& inoutListValue )
-            {
-                io.list( inoutListValue, kAttributeValueBytes, [&io]( SavedAttributeValue& entry )
-                {
-                    io.value( entry._attribute );
-                    io.value( entry._value );
-                } );
-            }
-
             /**
-             * @brief 탄이 실은 이펙트 스펙 하나입니다. 정의는 카탈로그 id 로, 맵은 이름 차례로 놓습니다(어빌리티 상태 `SavedAbilityEffect` 와 같은 칸).
+             * @brief 탄이 실은 이펙트 스펙 하나입니다. 칸은 어빌리티 상태와 같은 `SavedAbilityEffectSpec` 이다.
              * @details 건 쪽 핸들은 싣지 않는다 — 짐의 쏜 유닛 번호로 다시 세운 몸에 잇는다(`onFlush`). 카탈로그 밖에서 만든 정의는 다른 실행에서 찾을 길이 없어 빈 스펙으로 놓인다.
              */
             static void serializeEffect( StateIO& io, AbilityEffectSpec& inoutEffect )
             {
-                hashed_string effectID = inoutEffect._pDef != nullptr ? inoutEffect._pDef->_id : hashed_string{};
-                io.value( effectID );
-                if ( io.isReading() )
-                    inoutEffect = AbilityEffectSpec{};
-                if ( effectID.empty() )
-                    return;
-                if ( io.isReading() )
-                {
-                    const AbilityCatalog* pCatalog = game::findSubsystem<const AbilityCatalog>();
-                    inoutEffect._pDef              = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
-                    if ( io.check( inoutEffect._pDef != nullptr ) == false )
-                        return;
-                }
-                io.value( inoutEffect._level );
-                io.value( inoutEffect._context._sourceName );
-                vector<SavedAttributeValue> listSetByCaller;
-                vector<SavedAttributeValue> listSourceAttribute;
-                vector<TagID>               listDynamicTag;
-                if ( io.isWriting() )
-                {
-                    SavedAttributeValue::collectSorted( inoutEffect._mapSetByCaller, listSetByCaller );
-                    SavedAttributeValue::collectSorted( inoutEffect._mapSourceAttribute, listSourceAttribute );
-                    listDynamicTag = inoutEffect._dynamicGrantedTags.getTags();
-                }
-                serializeAttributeValues( io, listSetByCaller );
-                serializeAttributeValues( io, listSourceAttribute );
-                io.list( listDynamicTag );
+                SavedAbilityEffectSpec saved = io.isWriting() ? SavedAbilityEffectSpec::capture( inoutEffect ) : SavedAbilityEffectSpec{};
+                io.value( saved );
+                io.check( saved.hasNamedValues() );
                 if ( io.isReading() == false || io.isOk() == false )
                     return;
-                for ( const SavedAttributeValue& entry : listSetByCaller )
+                if ( saved._effectID.empty() )
                 {
-                    inoutEffect._mapSetByCaller.insert_or_assign( entry._attribute, entry._value );
+                    inoutEffect = AbilityEffectSpec{};
+                    return;
                 }
-                for ( const SavedAttributeValue& entry : listSourceAttribute )
-                {
-                    inoutEffect._mapSourceAttribute.insert_or_assign( entry._attribute, entry._value );
-                }
-                for ( const TagID tag : listDynamicTag )
-                {
-                    inoutEffect._dynamicGrantedTags.addTag( tag ); // 표에 없는 이름은 `io.list` 가 이미 거절했다
-                }
+                const AbilityCatalog*              pCatalog = game::findSubsystem<const AbilityCatalog>();
+                shared_ptr<const AbilityEffectDef> pDef     = pCatalog != nullptr ? pCatalog->findEffect( saved._effectID ) : nullptr;
+                if ( io.check( pDef != nullptr ) )
+                    inoutEffect = saved.makeSpec( std::move( pDef ) );
             }
 
             /**
@@ -247,7 +193,7 @@ namespace sw
             io.enumValue( unit._kind, ArenaUnitKind::Caster );
             io.check( unit._unitID != IDAllocator<uint32>::kInvalid && unit._unitID < _unitIDs.getNextValue() );
             io.value( unit._position );
-            Internal::serializeOptionalCountdown( io, unit._death );
+            io.value( unit._death );
             uint8 bHasView = unit._view.has_value() ? SW_TRUE : SW_FALSE;
             io.flag( bHasView );
             if ( bHasView == SW_FALSE )
@@ -314,13 +260,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const ArenaUnitView* ArenaGameModeComponent::findUnitView( GameObjectHandle object ) const
     {
-        const ArenaUnitView* pView = _listUnitView.data();
-        for ( size_t viewIndex = 0; viewIndex < _listUnitView.size(); ++viewIndex )
-        {
-            if ( pView[viewIndex]._object == object )
-                return pView + viewIndex;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ArenaUnitView::_object>( _listUnitView, object );
     }
 
     const ArenaUnitView* ArenaGameModeComponent::findNearestHostileView( GameObjectHandle from, float32 maxRange ) const
@@ -425,19 +365,10 @@ namespace sw
         } );
     }
 
-    const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const AbilitySystemComponent& unit )
+    const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const Component& unitPart )
     {
-        const GameObjectManager*  pManager = unit.findManager();
-        const ArenaUnitComponent* pUnit    = unit.findSiblingComponent<ArenaUnitComponent>();
-        if ( pManager == nullptr || pUnit == nullptr )
-            return nullptr;
-        return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );
-    }
-
-    const ArenaGameModeComponent* ArenaGameModeComponent::findForPawn( const PawnComponent& pawn )
-    {
-        const GameObjectManager*  pManager = pawn.findManager();
-        const ArenaUnitComponent* pUnit    = pawn.findSiblingComponent<ArenaUnitComponent>();
+        const GameObjectManager*  pManager = unitPart.findManager();
+        const ArenaUnitComponent* pUnit    = unitPart.findSiblingComponent<ArenaUnitComponent>();
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
         return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );
@@ -669,14 +600,7 @@ namespace sw
 
     const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID ) const
     {
-        const vector<ProjectileState>& listProjectile = _projectiles.getProjectiles();
-        const ProjectileState*         pProjectile    = listProjectile.data(); // 여러 모습이 같은 그룹에서 함께 읽으므로 첨자 대신 포인터로
-        for ( size_t index = 0; index < listProjectile.size(); ++index )
-        {
-            if ( pProjectile[index]._id == projectileID )
-                return pProjectile + index;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ProjectileState::_id>( _projectiles.getProjectiles(), projectileID );
     }
 
     void ArenaGameModeComponent::stepProjectiles( float32 deltaTime )
@@ -685,17 +609,12 @@ namespace sw
         GameObjectManager*         pManager = findMutableManager();
         for ( const ProjectileEvent& event : _projectiles.step( deltaTime, query ) )
         {
-            const uint32         projectileID = event._projectile._id;
-            const bool           bUnitHit     = event._kind == ProjectileEvent::Kind::Hit && event._hit._kind == ProjectileHitKind::Target && pManager != nullptr;
-            const ArenaUnitView* pVictim      = bUnitHit ? query.findView( event._hit._other ) : nullptr;
-            if ( pVictim != nullptr )
-            {
-                for ( const ProjectileCargo& cargo : _listProjectileCargo )
-                {
-                    if ( cargo._projectileID == projectileID )
-                        ArenaGameModeComponentInternal::applyCargo( *pManager, pVictim->_object, cargo._damageEffect, cargo._extraEffect, event );
-                }
-            }
+            const uint32           projectileID = event._projectile._id;
+            const bool             bUnitHit     = event._kind == ProjectileEvent::Kind::Hit && event._hit._kind == ProjectileHitKind::Target && pManager != nullptr;
+            const ArenaUnitView*   pVictim      = bUnitHit ? query.findView( event._hit._other ) : nullptr;
+            const ProjectileCargo* pCargo       = pVictim != nullptr ? VectorUtil::findBy<&ProjectileCargo::_projectileID>( _listProjectileCargo, projectileID ) : nullptr;
+            if ( pCargo != nullptr )
+                ArenaGameModeComponentInternal::applyCargo( *pManager, pVictim->_object, pCargo->_damageEffect, pCargo->_extraEffect, event );
             if ( event._projectile._bAlive == SW_FALSE )
                 dropCargo( projectileID );
         }
@@ -703,14 +622,9 @@ namespace sw
 
     void ArenaGameModeComponent::dropCargo( uint32 projectileID )
     {
-        for ( size_t index = 0; index < _listProjectileCargo.size(); ++index )
-        {
-            if ( _listProjectileCargo[index]._projectileID != projectileID )
-                continue;
-            _listProjectileCargo[index] = _listProjectileCargo.back();
-            _listProjectileCargo.pop_back();
-            return;
-        }
+        const optional<size_t> index = VectorUtil::findIndexBy<&ProjectileCargo::_projectileID>( _listProjectileCargo, projectileID );
+        if ( index.has_value() )
+            VectorUtil::removeAtSwap( _listProjectileCargo, *index );
     }
 
     // ------------------------------------------------------------------------------

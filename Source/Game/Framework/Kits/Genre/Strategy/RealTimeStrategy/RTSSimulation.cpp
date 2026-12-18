@@ -2,9 +2,11 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -161,21 +163,6 @@ namespace sw
                 return bTeamValid && bAlertValid && 0 <= player._supplyUsed && 0 <= player._supplyCap && player._bDefeated <= SW_TRUE && player._bHadBuilding <= SW_TRUE;
             }
         };
-
-        bool isGroundUnitCommand( const RTSUnit& unit )
-        {
-            return unit._pDef->_bAir == SW_FALSE;
-        }
-
-        bool isGroundUnitQuery( const RTSUnit& unit )
-        {
-            return unit._pDef->_bAir == SW_FALSE;
-        }
-
-        bool isGroundUnitSimulation( const RTSUnit& unit )
-        {
-            return unit._pDef->_bAir == SW_FALSE;
-        }
     } // namespace
 
     RTSSimulation::RTSSimulation()
@@ -279,14 +266,11 @@ namespace sw
             if ( bStaticBlocker == false )
                 continue;
             const int32 footprint = unit._pDef->_footprint;
-            for ( int32 y = unit._cell._y; y < unit._cell._y + footprint; ++y )
+            GridTopology::forEachCellInRect( unit._cell, int2{ footprint, footprint }, [&]( int32 x, int32 y )
             {
-                for ( int32 x = unit._cell._x; x < unit._cell._x + footprint; ++x )
-                {
-                    if ( _grid.isInside( x, y ) )
-                        listBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] = SW_TRUE;
-                }
-            }
+                if ( _grid.isInside( x, y ) )
+                    listBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] = SW_TRUE;
+            } );
         }
         for ( int32 y = 0; y < _grid.getHeight(); ++y )
         {
@@ -332,11 +316,7 @@ namespace sw
             RTSUnit& unit = _listUnit[index];
             if ( unit._bAlive || unit._id.isValid() == false )
                 continue;
-            for ( RTSOrder& order : unit._listOrder )
-            {
-                releaseOrder( unit, order );
-            }
-            unit._listOrder.clear();
+            releaseAllOrders( unit );
             unit._id = RTSUnitID{};
             ++_listGeneration[index];
             if ( _listGeneration[index] == 0 )
@@ -360,7 +340,7 @@ namespace sw
 
     const RTSPlayer* RTSSimulation::findPlayer( int32 player ) const
     {
-        return 0 <= player && player < static_cast<int32>( _listPlayer.size() ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listPlayer, player );
     }
 
     float3 RTSSimulation::computeFootprintCenter( const int2& cell, int32 footprint ) const
@@ -373,16 +353,13 @@ namespace sw
     void RTSSimulation::placeFootprint( const RTSUnit& unit, bool bBlocked )
     {
         const int32 footprint = unit._pDef->_footprint;
-        for ( int32 y = unit._cell._y; y < unit._cell._y + footprint; ++y )
+        GridTopology::forEachCellInRect( unit._cell, int2{ footprint, footprint }, [&]( int32 x, int32 y )
         {
-            for ( int32 x = unit._cell._x; x < unit._cell._x + footprint; ++x )
-            {
-                if ( _grid.isInside( x, y ) == false )
-                    continue;
-                const bool bTerrain = _listTerrainBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] != SW_FALSE;
-                _grid.setBlocked( x, y, bBlocked || bTerrain || _land.isBlocked( x, y ) );
-            }
-        }
+            if ( _grid.isInside( x, y ) == false )
+                return;
+            const bool bTerrain = _listTerrainBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] != SW_FALSE;
+            _grid.setBlocked( x, y, bBlocked || bTerrain || _land.isBlocked( x, y ) );
+        } );
     }
 
     RTSUnitID RTSSimulation::spawnUnit( const hashed_string& defID, int32 owner, const float3& position )
@@ -408,14 +385,10 @@ namespace sw
             }
             else
             {
-                for ( int32 y = cell._y; y < cell._y + pDef->_footprint; ++y )
-                {
-                    for ( int32 x = cell._x; x < cell._x + pDef->_footprint; ++x )
-                    {
-                        if ( _grid.isWalkable( x, y ) == false )
-                            return RTSUnitID{};
-                    }
-                }
+                const auto isWalkable = [this]( int32 x, int32 y )
+                { return _grid.isWalkable( x, y ); };
+                if ( GridTopology::isEveryCellInRect( cell, int2{ pDef->_footprint, pDef->_footprint }, isWalkable ) == false )
+                    return RTSUnitID{};
             }
         }
         else
@@ -684,15 +657,10 @@ namespace sw
             return true;
         if ( pUnit->isMobile() )
             return getVisibility( player, _grid.computeCell( pUnit->_position ) ) == RTSVisibility::Visible;
-        for ( int32 y = pUnit->_cell._y; y < pUnit->_cell._y + pUnit->_pDef->_footprint; ++y )
-        {
-            for ( int32 x = pUnit->_cell._x; x < pUnit->_cell._x + pUnit->_pDef->_footprint; ++x )
-            {
-                if ( getVisibility( player, int2{ x, y } ) == RTSVisibility::Visible )
-                    return true;
-            }
-        }
-        return false;
+        const int32 footprint = pUnit->_pDef->_footprint;
+        const auto  isHidden  = [&]( int32 x, int32 y )
+        { return getVisibility( player, int2{ x, y } ) != RTSVisibility::Visible; };
+        return GridTopology::isEveryCellInRect( pUnit->_cell, int2{ footprint, footprint }, isHidden ) == false;
     }
 
     void RTSSimulation::pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value, RTSUnitID otherID )
@@ -776,13 +744,18 @@ namespace sw
         beginOrder( unit );
     }
 
-    void RTSSimulation::clearOrders( RTSUnit& unit )
+    void RTSSimulation::releaseAllOrders( RTSUnit& unit )
     {
         for ( RTSOrder& order : unit._listOrder )
         {
             releaseOrder( unit, order );
         }
         unit._listOrder.clear();
+    }
+
+    void RTSSimulation::clearOrders( RTSUnit& unit )
+    {
+        releaseAllOrders( unit );
         beginOrder( unit );
     }
 
@@ -931,7 +904,7 @@ namespace sw
         for ( const RTSUnitID unitID : listUnit )
         {
             const RTSUnit* pUnit         = findUnit( unitID );
-            const bool     bGroundMobile = pUnit != nullptr && pUnit->isMobile() && isGroundUnitCommand( *pUnit );
+            const bool     bGroundMobile = pUnit != nullptr && pUnit->isMobile() && pUnit->isGroundUnit();
             if ( bGroundMobile )
                 ++groundCount;
         }
@@ -948,7 +921,7 @@ namespace sw
             order._type         = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderKind::AttackMove : RTSOrderKind::Move;
             order._target       = target;
             order._arriveRadius = listUnit.size() > 1 ? arriveRadius : 0.0f;
-            if ( bUseField && isGroundUnitCommand( *pUnit ) )
+            if ( bUseField && pUnit->isGroundUnit() )
                 order._pFlowField = _flowParams.acquire( _grid, goalCell );
             (void)pushOrder( *pUnit, order, bQueue );
             ++issuedCount;
@@ -1234,18 +1207,21 @@ namespace sw
     void RTSSimulation::completeProduction( RTSUnit& building )
     {
         const hashed_string defID = building._listProduction.front();
-        building._listProduction.pop_front();
-        building._productionTimer = 0.0f;
-        building._supplyReserved  = 0;
-        float3 position{};
+        float3              position{};
         if ( findSpawnPosition( building, position ) == false )
             position = building._position;
         const RTSUnitDef* pDef = _pCatalog->find( defID );
         if ( pDef != nullptr && pDef->_bAir )
             position = float3{ building._position._x, 0.0f, building._position._z };
         const RTSUnitID unitID = spawnUnit( defID, building._owner, position );
+        // 둘레에 놓을 칸이 없으면 다 지은 유닛을 대기열 머리에 남겨 다음 걸음에 다시 놓는다(스타크래프트). 비용 · 보급 예약도 그대로 쥔다.
+        if ( unitID.isValid() == false )
+            return;
+        building._listProduction.pop_front();
+        building._productionTimer = 0.0f;
+        building._supplyReserved  = 0;
         pushEvent( RTSEvent::Kind::ProductionComplete, building._owner, unitID, defID );
-        if ( building._bHasRally == SW_FALSE || unitID.isValid() == false )
+        if ( building._bHasRally == SW_FALSE )
             return;
         const RTSUnitID rallyTarget = pickUnit( building._rallyPoint );
         (void)issueSmart( unitID, building._rallyPoint, rallyTarget, false );
@@ -1313,14 +1289,11 @@ namespace sw
         const int32 footprint = pDef->_footprint;
         if ( _grid.isInside( cell ) == false || _grid.isInside( cell._x + footprint - 1, cell._y + footprint - 1 ) == false )
             return false;
-        for ( int32 y = cell._y; y < cell._y + footprint; ++y )
-        {
-            for ( int32 x = cell._x; x < cell._x + footprint; ++x )
-            {
-                if ( _land.isUsable( x, y ) == false )
-                    return false; // 남의 땅이다. 막히지 않은 땅(도로)에도 건물을 짓지 못한다
-            }
-        }
+        const int2 footprintSize{ footprint, footprint };
+        // 남의 땅이면 못 짓는다. 막히지 않은 땅(도로)에도 건물을 짓지 못한다.
+        if ( GridTopology::isEveryCellInRect( cell, footprintSize, [this]( int32 x, int32 y )
+        { return _land.isUsable( x, y ); } ) == false )
+            return false;
         if ( pDef->_bExtractor )
         {
             // 같은 셀 위치에 같은 크기의 빈 가스 간헐천이 있을 때만 놓을 수 있다.
@@ -1340,17 +1313,12 @@ namespace sw
             }
             return false;
         }
-        for ( int32 y = cell._y; y < cell._y + footprint; ++y )
-        {
-            for ( int32 x = cell._x; x < cell._x + footprint; ++x )
-            {
-                if ( _grid.isWalkable( x, y ) == false )
-                    return false;
-            }
-        }
+        if ( GridTopology::isEveryCellInRect( cell, footprintSize, [this]( int32 x, int32 y )
+        { return _grid.isWalkable( x, y ); } ) == false )
+            return false;
         for ( const RTSUnit& unit : _listUnit )
         {
-            const bool bBlockingUnit = unit._bAlive && unit.isMobile() && unit._id != ignoreUnit && isGroundUnitQuery( unit ) &&
+            const bool bBlockingUnit = unit._bAlive && unit.isMobile() && unit._id != ignoreUnit && unit.isGroundUnit() &&
                                        computeRectDistance( unit._position, cell, footprint ) < unit._pDef->_radius * 0.9f;
             if ( bBlockingUnit )
                 return false;
@@ -1396,15 +1364,10 @@ namespace sw
                     if ( canPlaceBuilding( buildingID, cell ) == false )
                         continue;
                     // 둘레 한 셀은 비워 둔다. 경로를 막지 않기 위해서다.
-                    bool bClear = true;
-                    for ( int32 y = cell._y - 1; y <= cell._y + footprint && bClear; ++y )
-                    {
-                        for ( int32 x = cell._x - 1; x <= cell._x + footprint && bClear; ++x )
-                        {
-                            bClear = _grid.isWalkable( x, y );
-                        }
-                    }
-                    if ( bClear )
+                    const int2 ringOrigin{ cell._x - 1, cell._y - 1 };
+                    const int2 ringSize{ footprint + 2, footprint + 2 };
+                    if ( GridTopology::isEveryCellInRect( ringOrigin, ringSize, [this]( int32 x, int32 y )
+                    { return _grid.isWalkable( x, y ); } ) )
                     {
                         outCell = cell;
                         return true;
@@ -1508,20 +1471,20 @@ namespace sw
             {
                 if ( findUnit( unit._attackTarget ) == nullptr )
                     unit._attackTarget = findAutoTarget( unit, unit._pDef->_range );
-                updateCombat( unit, deltaTime );
+                updateCombat( unit );
             }
             return;
         }
         updateOrder( unit, deltaTime );
         if ( unit._bAlive == SW_FALSE )
             return;
-        updateCombat( unit, deltaTime );
+        updateCombat( unit );
         updateMovement( unit, deltaTime );
     }
 
     void RTSSimulation::approach( RTSUnit& unit, const float3& target, bool bForce )
     {
-        if ( isGroundUnitSimulation( unit ) == false )
+        if ( unit.isGroundUnit() == false )
         {
             const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > 0.25f;
             if ( bShouldRepathAir )
@@ -1582,7 +1545,7 @@ namespace sw
 
     void RTSSimulation::updateMovement( RTSUnit& unit, float32 deltaTime )
     {
-        const bool bGround = isGroundUnitSimulation( unit );
+        const bool bGround = unit.isGroundUnit();
         _listNeighborScratch.clear();
         // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
         const RTSOrder* pOrder = unit.findOrder();
@@ -1592,7 +1555,7 @@ namespace sw
             for ( const RTSUnitID otherID : _listQueryScratch )
             {
                 const RTSUnit* pOther         = findUnit( otherID );
-                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || isGroundUnitSimulation( *pOther ) != bGround;
+                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || pOther->isGroundUnit() != bGround;
                 if ( bSkipOtherUnit )
                     continue;
                 const RTSOrder* pOtherOrder = pOther->findOrder();
@@ -1684,9 +1647,8 @@ namespace sw
         }
     }
 
-    void RTSSimulation::updateCombat( RTSUnit& unit, float32 deltaTime )
+    void RTSSimulation::updateCombat( RTSUnit& unit )
     {
-        (void)deltaTime;
         if ( unit._attackTarget.isValid() == false )
             return;
         RTSUnit* pTarget = findUnitMutable( unit._attackTarget );
@@ -1750,11 +1712,7 @@ namespace sw
         if ( unit._bAlive == SW_FALSE )
             return;
         unit._hp = 0.0f;
-        for ( RTSOrder& order : unit._listOrder )
-        {
-            releaseOrder( unit, order );
-        }
-        unit._listOrder.clear();
+        releaseAllOrders( unit );
         unit._agent.stop();
         if ( unit.isMobile() == false && unit._pDef->_bExtractor == SW_FALSE )
             placeFootprint( unit, false ); // 정제소는 해당하지 않는다. 간헐천이 그 셀을 계속 막고 있다

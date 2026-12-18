@@ -92,7 +92,24 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        // 자물쇠 · 순서 퍼즐 · 추리는 세션의 풀린 집합 하나를 id 로 함께 쓴다. id 가 겹치면 하나를 풀 때 다른 것도 풀린 것이 되므로 파일째 거절한다.
+        bool bSharedID = false;
+        for ( const SurvivalHorrorSequenceDef& sequence : _sequenceCatalog.getAll() )
+        {
+            if ( _lockCatalog.find( sequence._id ) == nullptr )
+                continue;
+            context.addError( "SurvivalHorrorCatalog.PuzzleIDShared", "sequence '%#' shares its id with a lock - solved puzzles are kept by id", sequence._id.c_str() );
+            bSharedID = true;
+        }
+        for ( const SurvivalHorrorDeductionDef& deduction : _deductionCatalog.getAll() )
+        {
+            if ( _lockCatalog.find( deduction._id ) == nullptr && _sequenceCatalog.find( deduction._id ) == nullptr )
+                continue;
+            context.addError( "SurvivalHorrorCatalog.PuzzleIDShared", "deduction '%#' shares its id with a lock or a sequence - solved puzzles are kept by id", deduction._id.c_str() );
+            bSharedID = true;
+        }
+        return bSharedID ? XMLElementReadResult::makeFailed() : result;
     }
 
     bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, ValidationContext& context )

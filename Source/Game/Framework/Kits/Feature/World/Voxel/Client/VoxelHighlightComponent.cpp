@@ -135,8 +135,7 @@ namespace sw
             return;
         VoxelCoord block{};
         const bool bHasTarget = pPlayer != nullptr && pPlayer->findTarget( block );
-        if ( pMesh->isVisible() != bHasTarget )
-            pMesh->setVisible( bHasTarget );
+        pMesh->setVisible( bHasTarget );
         // 블록은 절대 자리다 — 메시도 테두리도 원점으로 옮긴다
         _targetCenter = AbsolutePosition{
             float3{ static_cast<float32>( block._x ) + 0.5f, static_cast<float32>( block._y ) + 0.5f, static_cast<float32>( block._z ) + 0.5f }

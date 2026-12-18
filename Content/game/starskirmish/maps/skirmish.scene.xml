@@ -104,7 +104,7 @@
 					                                   _startMinerals="50"
 					                                   _commanderTreePath="guid:7c6b8f3107dccf9c6258c1679a245dfb"
 					                                   _bAutoPlay="false">
-						<_matchSettings _huntInterval="4" _arrivedRadius="10" _statusInterval="30">
+						<_matchSettings _huntInterval="4" _arrivedRadius="10" _startMineralRadius="16" _statusInterval="30">
 							<_units _workerID="worker" _depotID="command_center" _supplyID="supply_depot" _productionID="barracks" _armyUnitID="marine" />
 							<_rushAI _workerTarget="12" _productionTarget="2" _attackArmySize="6" _supplyMargin="3" _thinkInterval="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
 							<_macroAI _workerTarget="18" _productionTarget="3" _attackArmySize="14" _supplyMargin="4" _thinkInterval="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />

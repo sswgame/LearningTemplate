@@ -27,7 +27,8 @@ namespace sw
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}
-        , _lastStep{}
+        , _cursorEdgeX{}
+        , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -39,7 +40,8 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _bCursorPlaced = SW_FALSE;
-        _lastStep      = int2{};
+        _cursorEdgeX.reset();
+        _cursorEdgeY.reset();
     }
 
     void SRPGCursorComponent::destroyViews( GameObjectManager& manager )
@@ -52,10 +54,8 @@ namespace sw
     {
         const float2  axis      = input.getVector2D( _moveAction );
         const float32 threshold = SRPGCursorComponentInternal::kCursorThreshold;
-        const int2    step{ ControlIntent::toStep( axis._x, threshold ), ControlIntent::toStep( axis._y, threshold ) };
-        const int2    fresh{ step._x != _lastStep._x ? step._x : 0, step._y != _lastStep._y ? step._y : 0 };
-        _lastStep = step;
-        const int2 moved{ _cursor._x + fresh._x, _cursor._y + fresh._y };
+        const int2    fresh{ _cursorEdgeX.consume( axis._x, threshold ), _cursorEdgeY.consume( axis._y, threshold ) };
+        const int2    moved{ _cursor._x + fresh._x, _cursor._y + fresh._y };
         if ( director.getField().isInside( moved ) )
             _cursor = moved;
     }

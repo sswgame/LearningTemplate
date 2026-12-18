@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -111,7 +112,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _moveSlot; ///< 고른 기술 슬롯
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 기술을 고른다
+        AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
     };
 
     MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent()
@@ -120,7 +121,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _moveSlot{ 0 }
-        , _lastStep{ 0 }
+        , _moveSlotEdge{}
     {
     }
 
@@ -130,7 +131,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _moveSlot = 0;
-        _lastStep = 0;
+        _moveSlotEdge.reset();
     }
 
     void MonsterCollectorAvatarComponent::destroyViews( GameObjectManager& manager )
@@ -148,9 +149,9 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )
     {
-        if ( director.getGamePhase() == MonsterCollectorPhase::Explore )
+        if ( director.getPhase() == MonsterCollectorPhase::Explore )
             submitExploreInput( director, input );
-        else if ( director.getGamePhase() == MonsterCollectorPhase::Battle )
+        else if ( director.getPhase() == MonsterCollectorPhase::Battle )
             submitBattleInput( director, input );
     }
 
@@ -158,7 +159,7 @@ namespace sw
     {
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, kMoveThreshold ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
+        _moveSlotEdge.hold( move._x, kMoveThreshold );
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -166,14 +167,12 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
     {
-        const MonsterInstance* const pLead = director.findLead();
-        const int32                  step  = ControlIntent::toStep( axis, kMoveThreshold );
-        const int32                  fresh = step != _lastStep ? step : 0;
-        _lastStep                          = step;
-        const int32 moveCount              = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
+        const MonsterInstance* const pLead     = director.findLead();
+        const int32                  fresh     = _moveSlotEdge.consume( axis, kMoveThreshold );
+        const int32                  moveCount = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
         if ( moveCount <= 0 )
             return;
-        _moveSlot = ( ( _moveSlot + fresh ) % moveCount + moveCount ) % moveCount;
+        _moveSlot = MathUtil::wrapIndex( _moveSlot + fresh, moveCount );
     }
 
     void MonsterCollectorAvatarComponent::submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
@@ -212,12 +211,12 @@ namespace sw
         const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
         if ( pOwner == nullptr || bLeadKnown == false )
             return;
-        presentHUDViewModel( _hudViewModel );
-        const bool bBattle = director.getGamePhase() == MonsterCollectorPhase::Battle;
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult(), director.isAwaitingSwitch() );
+        (void)ensureHUDViewModel( _hudViewModel );
+        const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
         _hudViewModel->setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
-        _hudViewModel->setRestShown( director.getGamePhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        _hudViewModel->setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );
@@ -231,7 +230,7 @@ namespace sw
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
-        if ( director.getGamePhase() != MonsterCollectorPhase::Battle )
+        if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
         (void)_bodies.show( manager, _bodyPrefab, player + kLeadOffset, kMonsterScale, 0.0f, _leadColor );
         (void)_bodies.show( manager, _bodyPrefab, player + kFoeOffset, kMonsterScale, 0.0f, _foeColor );

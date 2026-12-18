@@ -9,17 +9,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct CityBuilderGameModeComponentInternal
-        {
-            static constexpr float32 kPercent = 100.0f; ///< 비율 → 백분율(로그)
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     CityBuilderGameModeComponent::CityBuilderGameModeComponent()
         : _pCatalog{}
         , _city{}
@@ -84,7 +73,7 @@ namespace sw
 
     void CityBuilderGameModeComponent::logStatus() const
     {
-        constexpr float32                    kPercent    = CityBuilderGameModeComponentInternal::kPercent;
+        constexpr float32                    kPercent    = constant::ratio::kPercent<float32>;
         [[maybe_unused]] const Wallet* const pCityWallet = findCityWallet();
         SW_LOG_INFO_ID( "City.Status", "[City] pop %# · money $%# · workers %#/%# · avg house level %# · culture %#%% · fertility %#%%", _city.getPopulation(),
                         pCityWallet != nullptr ? pCityWallet->getBalance( _city.getCurrency() ) : 0, _city.getEmployed(), _city.getWorkforce(), _city.computeAverageHouseLevel(),

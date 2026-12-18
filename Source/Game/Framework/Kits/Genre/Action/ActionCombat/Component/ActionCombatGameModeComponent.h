@@ -87,22 +87,18 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 씬 PROPERTY 의 종 · 자리 목록으로 룸 배치를 만듭니다. 두 목록의 길이가 다르면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool makeLayout( ActionCombatRoomLayout& outLayout ) const;
         /** @brief 받아 둔 입력 명령으로 플레이어를 움직이고 룸 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         ActionCombatRoomFrameInput consumeInput( float32 deltaTime );
         /** @brief 룸 결과(피해 · 클리어)로 단계를 넘깁니다. */
         void applyResult( const ActionCombatRoomFrameResult& result );
+        /** @brief 씬의 룸 설정과 스폰 목록(홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
+        void configureRoom( ActionCombatRoom& room ) const;
 
     private:
-        PROPERTY( Category = "Room", DisplayName = "Hall Monsters", Tooltip = "Monster ids (MonsterCatalog) of the hall fight, one per position" )
-        vector<hashed_string> _listHallMonster{};
-        PROPERTY( Category = "Room", DisplayName = "Hall Positions", Tooltip = "Room-plane positions (m) of the hall monsters" )
-        vector<float2> _listHallPosition{};
-        PROPERTY( Category = "Room", DisplayName = "Boss Monsters", Tooltip = "Monster ids (MonsterCatalog) of the boss fight, one per position" )
-        vector<hashed_string> _listBossMonster{};
-        PROPERTY( Category = "Room", DisplayName = "Boss Positions", Tooltip = "Room-plane positions (m) of the boss monsters" )
-        vector<float2> _listBossPosition{};
+        PROPERTY( Category = "Room", DisplayName = "Hall Spawns", Tooltip = "Monsters and positions of the hall fight" )
+        vector<ActionCombatRoomSpawnDef> _listHallSpawn{};
+        PROPERTY( Category = "Room", DisplayName = "Boss Spawns", Tooltip = "Monsters and positions of the boss fight" )
+        vector<ActionCombatRoomSpawnDef> _listBossSpawn{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Max HP", Min = 1 )

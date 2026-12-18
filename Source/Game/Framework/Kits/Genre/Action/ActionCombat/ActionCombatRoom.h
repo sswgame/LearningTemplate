@@ -77,7 +77,7 @@ namespace sw
     class Archive;
 
     // ------------------------------------------------------------------------------
-    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Utility/FacingDirection.h)
+    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 액션 룸 전투 종류입니다. */
     ENUM()
@@ -166,16 +166,27 @@ namespace sw
         Duration _attackCooldown{};
         PROPERTY( Required, Min = 0.0 )
         float32 _playerAttackDamage{ 0.0f }; ///< 적의 방어(`MonsterDef::_def`)를 뺀 값이 들어간다
+        PROPERTY( Required, Min = 0.01, Units = m )
+        float32 _playerRadius{ 0.0f }; ///< 피격 상자 반지름이다. 뷰(`ActionCombatAvatarComponent`)도 이 값으로 그려 판정과 그림이 한 값이다
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _attackReach{ 0.0f }; ///< 공격 상자 중심이 바라보는 쪽으로 떨어진 거리
+        PROPERTY( Required, Min = 0.01, Units = m )
+        float32 _attackRadius{ 0.0f };
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. */
+    /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. 게임 모드 컴포넌트가 씬 PROPERTY 로 듭니다. */
+    REFLECT()
     struct ActionCombatRoomSpawnDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Monster id (MonsterCatalog)" )
         hashed_string _monsterID;
-        float2        _position{ 0.0f, 0.0f };
+        PROPERTY( Units = m, Tooltip = "Room-plane position" )
+        float2 _position{ 0.0f, 0.0f };
     };
 } // namespace sw
 

@@ -45,7 +45,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파티 멤버 하나입니다. */
     /** @brief 파티 멤버 하나입니다. 장비만 리플렉션 밖이다 — 파티 본문이 슬롯 순서대로 아이템 id 를 손으로 싣는다. */
     REFLECT()
     struct SW_KIT_API JRPGMember
@@ -79,7 +78,7 @@ namespace sw
         bool  hasLearnedSpell( const hashed_string& spellID ) const;
         /** @brief 비급 숙련을 반환합니다. 배우지 않았으면 비어 있습니다. */
         optional<int32> findProficiency( const hashed_string& manualID ) const;
-        /** @brief 읽은 멤버가 카탈로그의 id 만 가리키고 값이 범위 안인지입니다(음수, 최대 초과, 겹친 주문 · 비급, 곡선을 넘는 레벨을 거절합니다). */
+        /** @brief 읽은 멤버가 카탈로그의 id 만 가리키고 칸 사이 값이 맞는지입니다(최대 초과, 겹친 주문 · 비급, 곡선을 넘는 레벨을 거절합니다). 칸마다의 하한은 읽을 때 `PROPERTY( Min )` 이 본다. */
         [[nodiscard]] bool isStateValid( const JRPGCatalog& catalog ) const;
     };
 } // namespace sw

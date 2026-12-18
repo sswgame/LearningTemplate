@@ -112,7 +112,7 @@ namespace sw
          * @brief 세이브(`Archive`)에 원 상태와 난수 상태(`RuntimeState` 칸)를 싣습니다. 넷은 시드를 양쪽이 같다고 보고 난수를 싣지 않지만, 세이브는 다음 원을 같은 수열로 골라야 합니다.
          *        설정과 지형은 `initialize` 에서 받은 것이고, 알림은 읽을 때 비웁니다. 바이트가 잘렸거나 값이 선언 범위 밖이거나 설정에 없는 단계면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
 
         const float2&         getCenter() const { return _center; }
         float32               getRadius() const { return _radius; }

@@ -121,6 +121,23 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, EmptyStageDoesNotOpen )
     manager.endPlay();
 }
 
+/** @brief [AsymmetricHorrorGameModeTest] 갈고리 없는 무대는 열지 않는다. 열렸다면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 멈췄다(AH-08) */
+SW_TEST_CASE( AsymmetricHorrorGameModeTest, StageWithoutHookDoesNotOpen )
+{
+    SW_EXPECT_LOG( "AsymmetricHorrorStage.Incomplete" );
+    AsymmetricGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope scopedScope( bench._scope );
+    GameObjectManager     manager;
+    AsymmetricHorrorStage stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    stage._listHook.clear();
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::zero() );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pDirector->isStarted() );
+    manager.endPlay();
+}
+
 /** @brief [AsymmetricHorrorGameModeTest] 쓰기 명령만으로 수리 → 탈출구 → 탈출해 이기고, 탈출한 수만큼 돈을 결과로 낸다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscapes )
 {

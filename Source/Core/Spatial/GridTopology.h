@@ -73,6 +73,37 @@ namespace sw
             // 뺄셈으로 견준다. `origin + size` 는 바깥에서 받은 큰 좌표에서 int32 가 넘친다(원점이 0 이상이라 `_width - origin` 은 넘치지 않는다).
             return 0 <= origin._x && 0 <= origin._y && size._x <= _width - origin._x && size._y <= _height - origin._y;
         }
+        /** @brief 두 셀의 맨해튼 거리(가로 칸 수 + 세로 칸 수)입니다. 직교 이동만 하는 격자의 걸음 수다. */
+        static int32 getManhattanDistance( const int2& from, const int2& to )
+        {
+            return MathUtil::abs( from._x - to._x ) + MathUtil::abs( from._y - to._y );
+        }
+        /** @brief @p origin(왼쪽 아래)에서 @p size 셀 사각형(발자국)의 셀마다 행 순서로 @p visit( x, y ) 를 부릅니다. 경계는 보지 않습니다. */
+        template <typename TVisit>
+        static void forEachCellInRect( const int2& origin, const int2& size, TVisit&& visit )
+        {
+            for ( int32 y = origin._y; y < origin._y + size._y; ++y )
+            {
+                for ( int32 x = origin._x; x < origin._x + size._x; ++x )
+                {
+                    visit( x, y );
+                }
+            }
+        }
+        /** @brief 사각형의 모든 셀에서 @p predicate( x, y ) 가 참이면 true 입니다. 거짓인 셀을 만나면 거기서 멈춥니다. 경계는 보지 않습니다. */
+        template <typename TPredicate>
+        [[nodiscard]] static bool isEveryCellInRect( const int2& origin, const int2& size, TPredicate&& predicate )
+        {
+            for ( int32 y = origin._y; y < origin._y + size._y; ++y )
+            {
+                for ( int32 x = origin._x; x < origin._x + size._x; ++x )
+                {
+                    if ( predicate( x, y ) == false )
+                        return false;
+                }
+            }
+            return true;
+        }
         /**
          * @brief (@p x, @p y) 의 셀 번호입니다. 격자 안 좌표여야 한다(격자를 도는 반복, 이미 격자 안으로 본 셀). 밖이면 단언한다.
          * @details 밖일 수 있는 좌표(입력 · 이웃 · 저장)는 `findIndex` 로 묻는다. 배포에서는 단언이 사라지므로 밖 좌표가 다른 셀이나 배열 밖을 가리킨다(`vector::operator[]` 와 같은 약속).

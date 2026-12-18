@@ -98,12 +98,6 @@ namespace sw
 
         /** @brief 다운된 기체의 높이 비율입니다. */
         constexpr float32 kMechArenaDownHeightRatio = 0.4f;
-
-        /** @brief 액션 누름을 입력 깃발로 바꿉니다. */
-        uint8 toMechInputFlag( bool bPressed )
-        {
-            return bPressed ? SW_TRUE : SW_FALSE;
-        }
     } // namespace
 
     MechArenaViewComponent::MechArenaViewComponent()
@@ -142,13 +136,13 @@ namespace sw
         MechInput    input;
         input._moveX    = move._x;
         input._moveZ    = move._y;
-        input._bFire    = toMechInputFlag( view.isActionDown( _fireAction ) );
-        input._bMelee   = toMechInputFlag( view.wasActionTriggered( _meleeAction ) );
-        input._bSpecial = toMechInputFlag( view.wasActionTriggered( _specialAction ) );
-        input._bDash    = toMechInputFlag( view.wasActionTriggered( _dashAction ) );
-        input._bJump    = toMechInputFlag( view.wasActionTriggered( _jumpAction ) );
-        input._bHover   = toMechInputFlag( view.isActionDown( _jumpAction ) );
-        input._bLockOn  = toMechInputFlag( view.wasActionTriggered( _lockAction ) );
+        input._bFire    = view.isActionDown( _fireAction ) ? SW_TRUE : SW_FALSE;
+        input._bMelee   = view.wasActionTriggered( _meleeAction ) ? SW_TRUE : SW_FALSE;
+        input._bSpecial = view.wasActionTriggered( _specialAction ) ? SW_TRUE : SW_FALSE;
+        input._bDash    = view.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
+        input._bJump    = view.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        input._bHover   = view.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        input._bLockOn  = view.wasActionTriggered( _lockAction ) ? SW_TRUE : SW_FALSE;
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const bool bDestroyed = director.getPlayerState() == MechPilotState::Destroyed;
         if ( bDestroyed && input._bSpecial == SW_TRUE )
@@ -167,8 +161,7 @@ namespace sw
             if ( pMesh == nullptr )
                 continue;
             const bool bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
-            if ( pMesh->isVisible() != bShown ) // 같은 값이어도 렌더 상태를 다시 짓는다
-                pMesh->setVisible( bShown );
+            pMesh->setVisible( bShown );
             if ( bShown == false )
                 continue;
             const float32 height = pPilot->_state == MechPilotState::Down ? _mechHeight * kMechArenaDownHeightRatio : _mechHeight;
@@ -205,7 +198,7 @@ namespace sw
 
     void MechArenaViewComponent::updateHUD( const MechArenaGameModeComponent& director )
     {
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const MechPilot* const pPilot = director.getWorld().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;

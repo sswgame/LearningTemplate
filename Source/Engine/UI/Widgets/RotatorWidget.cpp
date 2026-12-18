@@ -3,6 +3,7 @@
 #include "Engine/UI/Widgets/RotatorWidget.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
@@ -51,7 +52,7 @@ namespace sw
             return false;
         const uint32 selected = getSelectedIndex();
         const int32  current  = selected == constant::invalid_index::kUint32 ? ( step > 0 ? -1 : 0 ) : static_cast<int32>( selected );
-        const int32  next     = ( ( current + step ) % count + count ) % count;
+        const int32  next     = MathUtil::wrapIndex( current + step, count );
         return selectByUser( static_cast<uint32>( next ) );
     }
 

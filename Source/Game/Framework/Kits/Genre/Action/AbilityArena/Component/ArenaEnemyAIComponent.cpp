@@ -9,43 +9,44 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ArenaEnemyAIComponentInternal
-        {
-            static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-            static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
-        };
-    } // namespace
-
     ArenaEnemyAIComponent::ArenaEnemyAIComponent()
     {
-        using Internal = ArenaEnemyAIComponentInternal;
         requireBehaviorTree();
-        getBlackboard().declare( Internal::kSelfPositionKey, Internal::kTargetPositionKey, Internal::kTargetDistanceKey );
+        getBlackboard().declare( kSelfPositionKey, kTargetPositionKey, kTargetDistanceKey );
+    }
+
+    bool ArenaEnemyAIComponent::writeTargetSense( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, GameObjectHandle self )
+    {
+        float3 selfPosition{};
+        if ( gameMode.findUnitPosition( self, selfPosition ) == false )
+            return false;
+        blackboard.set( kSelfPositionKey, selfPosition );
+        float3 targetPosition{};
+        if ( gameMode.findNearestHostilePosition( self, targetPosition ) )
+        {
+            blackboard.set( kTargetPositionKey, targetPosition );
+            blackboard.set( kTargetDistanceKey, float3::getDistance( selfPosition, targetPosition ) );
+        }
+        else
+        {
+            blackboard.clearValue( kTargetPositionKey );
+            blackboard.clearValue( kTargetDistanceKey );
+        }
+        return true;
     }
 
     void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
         (void)context;
-        const ArenaGameModeComponent* pGameMode = ArenaGameModeComponent::findForPawn( pawn );
-        const GameObject*             pOwner    = pawn.getOwner();
-        float3                        selfPosition{};
-        float3                        targetPosition{};
-        const bool                    bHasTarget = pGameMode != nullptr && pOwner != nullptr && pGameMode->findUnitPosition( pOwner->getHandle(), selfPosition ) &&
-                                pGameMode->findNearestHostilePosition( pOwner->getHandle(), targetPosition );
-        using Internal         = ArenaEnemyAIComponentInternal;
-        Blackboard& blackboard = getBlackboard();
-        if ( bHasTarget == false )
+        const ArenaGameModeComponent* pGameMode  = ArenaGameModeComponent::findForUnit( pawn );
+        const GameObject*             pOwner     = pawn.getOwner();
+        Blackboard&                   blackboard = getBlackboard();
+        const bool                    bWritten   = pGameMode != nullptr && pOwner != nullptr && writeTargetSense( blackboard, *pGameMode, pOwner->getHandle() );
+        if ( bWritten == false )
         {
-            blackboard.clearValue( Internal::kSelfPositionKey );
-            blackboard.clearValue( Internal::kTargetPositionKey );
-            blackboard.clearValue( Internal::kTargetDistanceKey );
-            return;
+            blackboard.clearValue( kSelfPositionKey );
+            blackboard.clearValue( kTargetPositionKey );
+            blackboard.clearValue( kTargetDistanceKey );
         }
-        blackboard.set( Internal::kSelfPositionKey, selfPosition );
-        blackboard.set( Internal::kTargetPositionKey, targetPosition );
-        blackboard.set( Internal::kTargetDistanceKey, ( targetPosition - selfPosition ).getLength() );
     }
 } // namespace sw

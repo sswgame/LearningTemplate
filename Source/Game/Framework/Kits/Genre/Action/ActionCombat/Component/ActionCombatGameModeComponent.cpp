@@ -17,9 +17,6 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "KDAC" };
 
             static constexpr const utf8* kHealValue = "heal"; ///< 승리 결과 값 이름 — 허브 캐릭터의 보상 표(`MinigameRewardComponent`)가 같은 이름을 적는다
-
-            /** @brief 축 입력이 이보다 작으면 바라보는 쪽을 바꾸지 않는다(패드 스틱의 떨림). */
-            static constexpr float32 kFacingDeadZone = 0.2f;
         };
     } // namespace
 
@@ -34,35 +31,9 @@ namespace sw
 
     ActionCombatGameModeComponent::~ActionCombatGameModeComponent() = default;
 
-    bool ActionCombatGameModeComponent::makeLayout( ActionCombatRoomLayout& outLayout ) const
-    {
-        const bool bHallMatches = _listHallMonster.size() == _listHallPosition.size();
-        const bool bBossMatches = _listBossMonster.size() == _listBossPosition.size();
-        if ( bHallMatches == false || bBossMatches == false )
-        {
-            SW_LOG_ERROR_ID( "ActionCombat.LayoutMismatch", "Action combat game mode: monster and position lists differ in length (hall %# / %#, boss %# / %#) - the room does not open",
-                             _listHallMonster.size(), _listHallPosition.size(), _listBossMonster.size(), _listBossPosition.size() );
-            return false;
-        }
-        outLayout = ActionCombatRoomLayout{};
-        for ( size_t index = 0; index < _listHallMonster.size(); ++index )
-        {
-            outLayout._listHallSpawn.push_back( ActionCombatRoomSpawnDef{ _listHallMonster[index], _listHallPosition[index] } );
-        }
-        for ( size_t index = 0; index < _listBossMonster.size(); ++index )
-        {
-            outLayout._listBossSpawn.push_back( ActionCombatRoomSpawnDef{ _listBossMonster[index], _listBossPosition[index] } );
-        }
-        return true;
-    }
-
     bool ActionCombatGameModeComponent::startGame()
     {
-        ActionCombatRoomLayout layout;
-        if ( makeLayout( layout ) == false )
-            return false;
-        _room.setSettings( _roomSettings );
-        _room.setLayout( layout );
+        configureRoom( _room );
         _room.startHall(); // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
         _facing   = FacingDirection::Right;
         _playerHP = _playerMaxHP;
@@ -99,10 +70,7 @@ namespace sw
     {
         _playerPosition._x += _commandMove._x * _playerSpeed * deltaTime;
         _playerPosition._y += _commandMove._y * _playerSpeed * deltaTime;
-        if ( _commandMove._x > ActionCombatGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Right;
-        else if ( _commandMove._x < -ActionCombatGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Left;
+        FacingDirectionInfo::turnByAxisX( _facing, _commandMove._x );
 
         ActionCombatRoomFrameInput input;
         input._playerPosition = _playerPosition;
@@ -160,6 +128,15 @@ namespace sw
         outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
     }
 
+    void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
+    {
+        ActionCombatRoomLayout layout;
+        layout._listHallSpawn = _listHallSpawn;
+        layout._listBossSpawn = _listBossSpawn;
+        room.setSettings( _roomSettings );
+        room.setLayout( layout );
+    }
+
     void ActionCombatGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( ActionCombatGameModeComponentInternal::kStateFormat );
@@ -167,11 +144,7 @@ namespace sw
             return;
         const bool bRoom = io.valueInitialized( _room, [this]( ActionCombatRoom& room )
         {
-            ActionCombatRoomLayout layout;
-            if ( makeLayout( layout ) == false )
-                return false;
-            room.setSettings( _roomSettings );
-            room.setLayout( layout );
+            configureRoom( room );
             return true;
         } );
         if ( bRoom == false )

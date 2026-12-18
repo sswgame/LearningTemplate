@@ -286,7 +286,7 @@ namespace sw
         /** @brief 오브젝트의 모든 메시 컴포넌트에 카메라 가림 값을 정합니다. */
         static void setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade );
 
-        /** @brief 가시 여부를 설정합니다. */
+        /** @brief 가시 여부를 설정합니다. 같은 값이면 아무것도 하지 않습니다(렌더 상태를 더럽히지 않는다). */
         void setVisible( bool bVisible );
         /** @brief 가시 여부를 반환합니다. */
         bool isVisible() const { return _bVisible == SW_TRUE; }

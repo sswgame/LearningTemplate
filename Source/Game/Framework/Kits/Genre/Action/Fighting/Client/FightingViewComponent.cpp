@@ -129,7 +129,7 @@ namespace sw
 
     void FightingViewComponent::updateHUD( const FightingGameModeComponent& director )
     {
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         _hudViewModel->setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
         _hudViewModel->setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
         _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );

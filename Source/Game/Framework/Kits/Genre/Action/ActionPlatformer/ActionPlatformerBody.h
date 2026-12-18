@@ -137,7 +137,7 @@ namespace sw
          *        설정은 `initialize` 에서 받은 것이라 싣지 않습니다(활공이면 활공 설정을 다시 적용합니다). 지형은 `update` 의 인자이고, 이번 틱의 사건 비트도 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 기반 몸의 설정을 읽은 모드로 다시 걸고 사건 비트를 비운다. */
         void finishStateRead();
 

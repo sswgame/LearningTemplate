@@ -107,15 +107,11 @@ namespace sw
                     const CityBuilding& building = listBuilding[static_cast<size_t>( buildingIndex )];
                     if ( building._bAlive == SW_FALSE )
                         continue;
-                    const int32 size = building._pDef->_size;
-                    for ( int32 dy = 0; dy < size; ++dy )
-                    {
-                        for ( int32 dx = 0; dx < size; ++dx )
-                        {
-                            if ( listTile[static_cast<size_t>( topology.toIndex( building._origin._x + dx, building._origin._y + dy ) )]._buildingIndex != buildingIndex )
-                                return false;
-                        }
-                    }
+                    const int32 size           = building._pDef->_size;
+                    const auto  isOwnFootprint = [&]( int32 cellX, int32 cellY )
+                    { return listTile[topology.toOffset( cellX, cellY )]._buildingIndex == buildingIndex; };
+                    if ( GridTopology::isEveryCellInRect( building._origin, int2{ size, size }, isOwnFootprint ) == false )
+                        return false;
                     footprintSum += size * size;
                 }
                 // 발밑이 모두 맞고 건물을 가리키는 타일 수가 발밑의 합이면, 남의 발밑 밖에서 건물을 가리키는 타일은 없다.
@@ -278,8 +274,7 @@ namespace sw
             return CityPlaceResult::Occupied;
         if ( isTerrainBlocked( tile ) )
             return CityPlaceResult::BadTerrain;
-        const int32 cost = _pCatalog != nullptr ? _pCatalog->getRoadCost() : 2;
-        if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, cost ) == false )
+        if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, _pCatalog->getRoadCost() ) == false ) // 격자가 있으면 `initialize` 가 카탈로그를 받았다
             return CityPlaceResult::NotEnoughMoney;
         (void)_land.claimRect( x, y, x, y, LandClaim::Walkable ); // 위에서 이미 확인했다
         tile._bRoad  = SW_TRUE;
@@ -332,20 +327,9 @@ namespace sw
         (void)_land.claimRect( x, y, x + pDef->_size - 1, y + pDef->_size - 1, LandClaim::Blocking ); // 위에서 타일마다 확인했다
 
         // 허문 슬롯을 다시 쓴다. 타일이 가리키는 번호가 바뀌지 않도록 목록에서 지우지 않는다.
-        int32 index = constant::invalid_index::kInt32;
-        for ( size_t buildingIndex = 0; buildingIndex < _listBuilding.size(); ++buildingIndex )
-        {
-            if ( _listBuilding[buildingIndex]._bAlive == SW_FALSE )
-            {
-                index = static_cast<int32>( buildingIndex );
-                break;
-            }
-        }
-        if ( index < 0 )
-        {
-            index = static_cast<int32>( _listBuilding.size() );
+        const int32 index = VectorUtil::findIndexBy<&CityBuilding::_bAlive, int32>( _listBuilding, SW_FALSE ).value_or( static_cast<int32>( _listBuilding.size() ) );
+        if ( index == static_cast<int32>( _listBuilding.size() ) )
             _listBuilding.push_back( CityBuilding{} );
-        }
         CityBuilding& building = _listBuilding[static_cast<size_t>( index )];
         building               = CityBuilding{};
         building._pDef         = pDef;
@@ -353,13 +337,8 @@ namespace sw
         building._walkerTimer.start( pDef->_walkerInterval ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
         building._immigrationTimer.start( _settings._immigrationInterval );
         building._listLastServed.assign( _pCatalog->getServiceRows().size(), nullopt );
-        for ( int32 dy = 0; dy < pDef->_size; ++dy )
-        {
-            for ( int32 dx = 0; dx < pDef->_size; ++dx )
-            {
-                _listTile[static_cast<size_t>( _topology.toIndex( x + dx, y + dy ) )]._buildingIndex = index;
-            }
-        }
+        GridTopology::forEachCellInRect( building._origin, int2{ pDef->_size, pDef->_size }, [&]( int32 cellX, int32 cellY )
+        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = index; } );
         refreshAccess( building );
         _bDesirabilityDirty = SW_TRUE;
         return CityPlaceResult::Ok;
@@ -382,13 +361,9 @@ namespace sw
             return false;
         const int32   index    = tile._buildingIndex;
         CityBuilding& building = _listBuilding[static_cast<size_t>( index )];
-        for ( int32 dy = 0; dy < building._pDef->_size; ++dy )
-        {
-            for ( int32 dx = 0; dx < building._pDef->_size; ++dx )
-            {
-                _listTile[static_cast<size_t>( _topology.toIndex( building._origin._x + dx, building._origin._y + dy ) )]._buildingIndex = constant::invalid_index::kInt32;
-            }
-        }
+        GridTopology::forEachCellInRect( building._origin, int2{ building._pDef->_size, building._pDef->_size },
+                                         [this]( int32 cellX, int32 cellY )
+        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = constant::invalid_index::kInt32; } );
         _land.releaseRect( building._origin._x, building._origin._y, building._origin._x + building._pDef->_size - 1, building._origin._y + building._pDef->_size - 1 );
         building._bAlive     = SW_FALSE;
         building._population = 0;
@@ -728,7 +703,7 @@ namespace sw
                 continue;
             if ( computeStorageFree( storage ) < amount )
                 continue;
-            const int32 distance = MathUtil::abs( storage._accessTile._x - from._x ) + MathUtil::abs( storage._accessTile._y - from._y );
+            const int32 distance = GridTopology::getManhattanDistance( storage._accessTile, from );
             if ( distance < bestDistance )
             {
                 bestDistance = distance;

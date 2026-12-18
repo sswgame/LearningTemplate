@@ -84,19 +84,32 @@ namespace sw
 namespace sw
 {
     /** @brief 조종사 한 명의 한 걸음 입력입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다. */
-    struct MechInput
+    REFLECT()
+    struct SW_KIT_API MechInput
     {
+        REFLECT_BODY();
+        PROPERTY()
         float32 _moveX{ 0.0f }; ///< 이동 방향(월드 XZ, 길이 1 이하)
+        PROPERTY()
         float32 _moveZ{ 0.0f };
-        int32   _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
-        uint8   _bDash{ SW_FALSE };
-        uint8   _bJump{ SW_FALSE };
-        uint8   _bHover{ SW_FALSE }; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
-        uint8   _bFire{ SW_FALSE };
-        uint8   _bMelee{ SW_FALSE };
-        uint8   _bSpecial{ SW_FALSE };
-        uint8   _bTransform{ SW_FALSE };
-        uint8   _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+        PROPERTY()
+        int32 _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
+        PROPERTY()
+        uint8 _bDash{ SW_FALSE };
+        PROPERTY()
+        uint8 _bJump{ SW_FALSE };
+        PROPERTY()
+        uint8 _bHover{ SW_FALSE }; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
+        PROPERTY()
+        uint8 _bFire{ SW_FALSE };
+        PROPERTY()
+        uint8 _bMelee{ SW_FALSE };
+        PROPERTY()
+        uint8 _bSpecial{ SW_FALSE };
+        PROPERTY()
+        uint8 _bTransform{ SW_FALSE };
+        PROPERTY()
+        uint8 _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
     };
 } // namespace sw
 
@@ -307,6 +320,10 @@ namespace sw
         float32 computeModifier( int32 pilot, const hashed_string& name ) const;
         uint32  getTick() const { return _tick; }
         bool    isEnded() const { return _match.getPhase() == MatchPhase::Ended; }
+        /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
+        optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;
+        /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보, 게임 모드의 봇이 같은 판정을 씁니다). */
+        bool isEnemyTarget( int32 team, int32 other ) const;
 
     private:
         bool isValidPilot( int32 pilot ) const { return 0 <= pilot && pilot < static_cast<int32>( _listPilot.size() ); }
@@ -315,7 +332,7 @@ namespace sw
         void stepPilot( int32 pilot, StepSeconds step );
         void stepMovement( int32 pilot, bool bControl, bool bPressedDash, bool bPressedJump, StepSeconds step );
         void stepLockOn( int32 pilot, bool bPressedLockOn, float32 deltaTime );
-        void stepWeapons( int32 pilot, float32 deltaTime );
+        void stepWeapons( int32 pilot );
         void stepMelee( int32 pilot, bool bPressedMelee );
         void stepSkills( int32 pilot, StepSeconds step );
         void stepProjectiles( float32 deltaTime );
@@ -348,12 +365,8 @@ namespace sw
         /** @brief 록온 대상(없으면 앞쪽의 가장 좋은 대상을 잡는다)입니다. 맞힐 대상이 없으면 비어 있습니다. */
         optional<int32> acquireLockOnTarget( int32 pilot );
         int32           countActiveSkills( const MechPilot& pilot ) const;
-        /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호)입니다. 없으면 비어 있습니다. */
-        optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;
         bool            isTargetable( int32 pilot ) const;
-        /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보가 같은 판정을 씁니다). */
-        bool isEnemyTarget( int32 team, int32 other ) const;
-        void pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
+        void            pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
         PROPERTY( CustomState )

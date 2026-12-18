@@ -180,14 +180,9 @@ namespace sw
             const CityTile* pTile = city.findTile( cell._x, cell._y );
             _roadViews.show( static_cast<size_t>( tileIndex ), pTile != nullptr && pTile->_bRoad != SW_FALSE ? SW_TRUE : SW_FALSE );
         }
-        const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
-        {
-            manager.destroyGameObject( inoutHandle );
-            inoutHandle = GameObjectHandle{};
-        };
-        _buildingViews.flush( destroy, [this, &manager]( size_t buildingIndex, const BuildingView& view )
+        _buildingViews.flush( manager, [this, &manager]( size_t buildingIndex, const BuildingView& view )
         { return spawnBuilding( manager, buildingIndex, *view._pDef ); } );
-        _roadViews.flush( destroy, [this, &manager, &topology]( size_t tileIndex, uint8 )
+        _roadViews.flush( manager, [this, &manager, &topology]( size_t tileIndex, uint8 )
         { return spawnRoad( manager, topology.toCell( static_cast<int32>( tileIndex ) ) ); } );
     }
 

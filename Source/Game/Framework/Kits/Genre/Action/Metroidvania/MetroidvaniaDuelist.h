@@ -73,6 +73,8 @@ namespace sw
         [[nodiscard]] bool tryAttack();
         /** @brief 구르기와 회피를 합니다. 스태미나가 모자라면 false 를 반환합니다. */
         [[nodiscard]] bool tryDodge();
+        /** @brief 지금 `tryDodge` 가 성공할지입니다. 회피가 몸의 대시로 일어나는 게임은 이것으로 누름을 거르고, 대시가 실제로 난 뒤에 `tryDodge` 로 씁니다. */
+        bool canDodge() const;
         /** @brief 패리 버튼을 누릅니다. 누른 시각을 기록해 두고 다음 공격 판정에서 한 번 씁니다. */
         void pressParry();
         void setGuarding( bool bGuarding ) { _bGuarding = bGuarding ? SW_TRUE : SW_FALSE; }

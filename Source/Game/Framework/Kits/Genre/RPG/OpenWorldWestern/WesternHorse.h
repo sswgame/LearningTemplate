@@ -64,7 +64,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kCoreMax       = 100.0f;
+        static constexpr float32 kCoreMax       = 100.0f; ///< 플레이어 코어 상한과 같다(`WesternHorse.cpp` 의 static_assert)
         static constexpr float32 kFearThreshold = 1.0f;
 
         WesternHorse();
@@ -99,7 +99,6 @@ namespace sw
         float32 getStaminaCore() const { return _staminaCore; }
         float32 getFear() const { return _fear; }
         /** @brief 코어에 따른 게이지 회복 배율을 반환합니다. */
-        float32                computeRegenScale( float32 core ) const;
         const RegenGauge&      getHealth() const { return _health; }
         const RegenGauge&      getStamina() const { return _stamina; }
         const WesternHorseDef* getDef() const { return _pDef; }

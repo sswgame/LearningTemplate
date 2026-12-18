@@ -31,7 +31,8 @@ namespace
 {
     constexpr const utf8* kJRPGXML = R"(<JRPGCatalog>
   <ExperienceCurve base="100" exponent="0" maxLevel="30"/>
-  <Class id="hero" name="Hero" hp="100" mp="10" str="40" agi="50" vit="20" intellect="10" luck="5" growHP="10" growMP="2" growStr="2" growAgi="1" growVit="2" growIntellect="2" growLuck="0" attackType="Sword">
+  <Class id="hero" name="Hero" hp="100" mp="10" str="40" agi="50" vit="20" intellect="10" luck="5" attackType="Sword">
+    <Growth hp="10" mp="2" str="2" agi="1" vit="2" intellect="2" luck="0"/>
     <Learn level="1" spell="flare"/><Learn level="1" spell="blaze"/><Learn level="1" spell="mend"/><Learn level="3" spell="raise"/>
   </Class>
   <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Learn level="1" spell="flare"/></Class>
@@ -1198,8 +1199,8 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
 
     const sw::JRPGClassDef* pHero = catalog.findClass( "hero" );
     SW_REQUIRE_TRUE( pHero != nullptr );
-    SW_EXPECT_EQUAL( 100, pHero->_arrBase[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
-    SW_EXPECT_EQUAL( 10, pHero->_arrGrowth[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
+    SW_EXPECT_EQUAL( 100, pHero->_base._maxHP );
+    SW_EXPECT_EQUAL( 10, pHero->_growth._maxHP );
     SW_EXPECT_EQUAL( 4u, pHero->_listLearn.size() );
 
     const sw::JRPGEnemyDef* pWyrd = catalog.findEnemy( "wyrd" );
@@ -1244,7 +1245,6 @@ SW_TEST_CASE( JRPGTest, DuplicateIDFailsTheLoad )
 SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
 {
     sw::JRPGCatalog catalog;
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "JRPGCatalog.IdNeedsHpMore" );
     SW_EXPECT_LOG( "JRPGCatalog.ComboNeedsTwoMore" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaGroupWithoutEnemies" );

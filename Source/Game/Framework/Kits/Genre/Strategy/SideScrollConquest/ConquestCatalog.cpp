@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -18,22 +16,18 @@ namespace sw
         struct ConquestCatalogInternal
         {
             /**
-             * @brief 원소의 속성을 자원 이름과 양으로 읽습니다. 양은 0 이상의 숫자입니다.
-             * @details 모든 속성이 자원이다. 숫자가 아닌 값을 건너뛰면 `gold="1O"` 가 공짜 건물이 되고, 음수 비용은 쓸수록 돈을 준다.
+             * @brief 원소의 속성을 자원 이름과 양으로 읽습니다. 숫자 검사는 `StatBlock::readAttributes` 가 하고, 여기서는 0 이상인지 더 봅니다.
+             * @details 모든 속성이 자원이다. 음수 비용은 쓸수록 돈을 준다.
              */
             [[nodiscard]] static bool readResources( const XMLNode& node, ValidationContext& context, StatBlock& outStats )
             {
                 outStats.clear();
-                bool bValid = true;
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                bool bValid = outStats.readAttributes( node, context );
+                for ( const StatValue& value : outStats.getValues() )
                 {
-                    float32 amount = 0.0f;
-                    if ( StringUtil::parseFloat( string_view( attribute.getValue() ), amount ) && amount >= 0.0f )
-                    {
-                        outStats.addValue( hashed_string( attribute.getName() ), amount );
+                    if ( value._value >= 0.0f )
                         continue;
-                    }
-                    context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#=\"%#\"> needs an amount of 0 or more", node.getName(), attribute.getName(), attribute.getValue() );
+                    context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#> needs an amount of 0 or more", node.getName(), value._name.c_str() );
                     bValid = false;
                 }
                 return bValid;

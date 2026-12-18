@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -214,8 +215,7 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
-        const int32   creatureIndex = *foundCreature;
-        TownCreature& creature      = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastTalkDay == getDay() )
             return CreatureInteractResult::AlreadyToday;
         creature._lastTalkDay = getDay();
@@ -228,8 +228,7 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
-        const int32   creatureIndex = *foundCreature;
-        TownCreature& creature      = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastGiftDay == getDay() )
             return CreatureInteractResult::AlreadyToday;
         if ( inventory.consumeItem( itemID, 1 ) == false )
@@ -292,26 +291,17 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureAbilityResult::UnknownCreature;
-        const int32               creatureIndex = *foundCreature;
-        const CreatureSpeciesDef* pSpecies      = _pCatalog->findSpecies( speciesID );
-        const CreatureAbilityDef* pAbility      = _pCatalog->findAbility( abilityID );
+        const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( speciesID );
+        const CreatureAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pSpecies == nullptr || pAbility == nullptr )
             return CreatureAbilityResult::NotKnown;
-        int32 abilitySlot = constant::invalid_index::kInt32;
-        for ( int32 slot = 0; slot < static_cast<int32>( pSpecies->_listAbility.size() ); ++slot )
-        {
-            if ( pSpecies->_listAbility[static_cast<size_t>( slot )] == abilityID )
-            {
-                abilitySlot = slot;
-                break;
-            }
-        }
-        if ( abilitySlot < 0 )
+        const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        if ( abilitySlot.has_value() == false )
             return CreatureAbilityResult::NotKnown;
-        TownCreature& creature = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._listAbilityUse.size() < pSpecies->_listAbility.size() )
             creature._listAbilityUse.resize( pSpecies->_listAbility.size(), 0 );
-        int32& usedCount = creature._listAbilityUse[static_cast<size_t>( abilitySlot )];
+        int32& usedCount = creature._listAbilityUse[*abilitySlot];
         if ( usedCount >= pAbility->_usesPerDay )
             return CreatureAbilityResult::NoUsesLeft;
         const optional<int32> tileIndex = _topology.findIndex( x, y );
@@ -322,9 +312,13 @@ namespace sw
             return CreatureAbilityResult::NoRule;
         if ( _land.isUsable( x, y ) == false )
             return CreatureAbilityResult::LandTaken;
+        // 넣기 전에 자리를 본다. 넣은 뒤에 보면 넘친 산출물은 사라지고 횟수 · 셀만 쓴다.
+        const bool bYields = pRule->_yieldItem.empty() == false;
+        if ( bYields && yieldInventory.hasRoomFor( pRule->_yieldItem, pRule->_yieldCount ) == false )
+            return CreatureAbilityResult::BagFull;
         ++usedCount;
-        if ( pRule->_yieldItem.empty() == false )
-            (void)yieldInventory.addItem( pRule->_yieldItem, pRule->_yieldCount );
+        if ( bYields )
+            (void)yieldInventory.addItem( pRule->_yieldItem, pRule->_yieldCount ); // 위에서 자리를 보았다
         _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem, *tileIndex, CreatureTownEvent::Kind::AbilityUsed } );
         (void)setObject( x, y, pRule->_to );
         return CreatureAbilityResult::Ok;
@@ -349,11 +343,11 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureHouseResult::UnknownCreature;
-        const int32 creatureIndex = *foundCreature;
-        if ( houseIndex < 0 || houseIndex >= static_cast<int32>( _listHouse.size() ) )
+        CreatureHouse* const pHouse = VectorUtil::findAt( _listHouse, houseIndex );
+        if ( pHouse == nullptr )
             return CreatureHouseResult::UnknownHouse;
-        TownCreature&  creature = _listCreature[static_cast<size_t>( creatureIndex )];
-        CreatureHouse& house    = _listHouse[static_cast<size_t>( houseIndex )];
+        TownCreature&  creature = _listCreature[static_cast<size_t>( *foundCreature )];
+        CreatureHouse& house    = *pHouse;
         if ( creature._house == houseIndex )
             return CreatureHouseResult::Ok;
         if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )
@@ -383,7 +377,7 @@ namespace sw
                 const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
                 if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )
                     continue;
-                const int32 distance = MathUtil::abs( house._tile._x - anchor._x ) + MathUtil::abs( house._tile._y - anchor._y );
+                const int32 distance = GridTopology::getManhattanDistance( house._tile, anchor );
                 if ( bestHouse < 0 || distance < bestDistance )
                 {
                     bestHouse    = houseIndex;
@@ -445,15 +439,11 @@ namespace sw
         const bool                bAbilityDataMissing = pCreature == nullptr || pSpecies == nullptr || pAbility == nullptr;
         if ( bAbilityDataMissing )
             return 0;
-        for ( size_t slot = 0; slot < pSpecies->_listAbility.size(); ++slot )
-        {
-            if ( pSpecies->_listAbility[slot] == abilityID )
-            {
-                const int32 usedCount = slot < pCreature->_listAbilityUse.size() ? pCreature->_listAbilityUse[slot] : 0;
-                return MathUtil::max( 0, pAbility->_usesPerDay - usedCount );
-            }
-        }
-        return 0;
+        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        if ( slot.has_value() == false )
+            return 0;
+        const int32 usedCount = *slot < pCreature->_listAbilityUse.size() ? pCreature->_listAbilityUse[*slot] : 0;
+        return MathUtil::max( 0, pAbility->_usesPerDay - usedCount );
     }
 
     float32 CreatureTown::computeAverageFriendship() const
@@ -610,12 +600,7 @@ namespace sw
 
     optional<int32> CreatureTown::findCreatureIndex( const hashed_string& speciesID ) const
     {
-        for ( int32 creatureIndex = 0; creatureIndex < static_cast<int32>( _listCreature.size() ); ++creatureIndex )
-        {
-            if ( _listCreature[static_cast<size_t>( creatureIndex )]._speciesID == speciesID )
-                return creatureIndex;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&TownCreature::_speciesID, int32>( _listCreature, speciesID );
     }
 
     bool CreatureTown::hasRoom( const HabitatInstance& instance ) const

@@ -210,7 +210,6 @@ namespace sw
         // --- 조회 ---
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
         int32                 computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const;
-        static int32          computeDistance( const int2& lhs, const int2& rhs );
         bool                  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */

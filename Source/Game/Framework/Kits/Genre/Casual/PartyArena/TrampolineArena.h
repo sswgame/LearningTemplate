@@ -27,7 +27,7 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnProgress.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchState.h"
 
@@ -176,6 +176,9 @@ namespace sw
         uint8                    _bShield{ SW_FALSE };
         uint8                    _bHitThisDash{ SW_FALSE };
         TrampolinePlayerState    _state{ TrampolinePlayerState::Air };
+
+        /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
+        bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
     };
 } // namespace sw
 
@@ -227,13 +230,15 @@ namespace sw
         /**
          * @brief 2~4명으로 라운드를 준비합니다. @p roundTime 이 0 이면 시간 제한이 없고, @p scoreLimit 이 0 이면 점수 제한이 없습니다.
          * @details 사람 수가 범위 밖이거나, 설정이 범위 밖이거나, @p roundTime · @p scoreLimit 가 음수이면 오류를 남기고 false 를 반환합니다(0 으로 올려 받지 않는다).
-         *          아이템이 나오는 판(`getItemSpawner` 에 줄이 있다)은 @p pItemCatalog 가 있어야 하고, 나오는 아이템마다 `PartyItem` 조각이 있어야 합니다. 아니면 오류와 false 입니다.
+         *          @p pItems 에 줄이 있으면 @p pItemCatalog 가 있어야 하고, 나오는 아이템마다 `PartyItem` 조각이 있어야 합니다. 아니면 오류와 false 입니다.
          * @param pItemCatalog 공통 아이템 카탈로그(효과는 `PartyItem` 조각, 수치는 `<Stats>`). 빌려 쓰므로 무대보다 오래 살아야 합니다. 아이템 없는 판이면 nullptr 이어도 됩니다.
+         * @param pItems 나오는 아이템의 정의. 빌려 쓰므로 무대보다 오래 살아야 합니다. nullptr 이면 아이템이 나오지 않습니다.
          */
-        [[nodiscard]] bool      initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
-        PartyItemSpawner&       getItemSpawner() { return _itemSpawner; }
-        const PartyItemSpawner& getItemSpawner() const { return _itemSpawner; }
-        void                    start();
+        [[nodiscard]] bool            initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
+                                                  const PartyItemSpawner* pItems );
+        PartyItemSpawnProgress&       getItemSpawner() { return _itemSpawner; }
+        const PartyItemSpawnProgress& getItemSpawner() const { return _itemSpawner; }
+        void                          start();
 
         void setInput( int32 player, const TrampolineInput& input );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행하고, 진행한 걸음 수를 반환합니다. 판이 도는 동안(`start` 뒤 끝나기 전)만 시간이 흐릅니다. */
@@ -296,10 +301,10 @@ namespace sw
         TrampolineRules _settings;
         PROPERTY( Transient )
         TimingJudge _judge;
-        /// REFLECT 가 아닌 XML 카탈로그이고, 놓인 아이템을 표 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
+        /// 놓인 아이템을 카탈로그 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
         PROPERTY( CustomState )
-        PartyItemSpawner   _itemSpawner;
-        const ItemCatalog* _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
+        PartyItemSpawnProgress _itemSpawner;
+        const ItemCatalog*     _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
         PROPERTY( RuntimeState )
         TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )

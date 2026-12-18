@@ -273,9 +273,9 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CatalogReadsEveryElement )
     SW_EXPECT_NEAR( 1.25f, _catalog.findKiller( "trapper" )->_speedRatio, kAsymmetricTolerance );
     SW_EXPECT_TRUE( _catalog.findKiller( "nothing" ) == nullptr );
 
-    SW_REQUIRE_TRUE( _catalog.findScoreRule( "Repair" ) != nullptr );
-    SW_EXPECT_NEAR( 500.0f, _catalog.findScoreRule( "Repair" )->_points, kAsymmetricTolerance );
-    SW_EXPECT_TRUE( _catalog.findScoreRule( "Vault" ) == nullptr );
+    SW_REQUIRE_TRUE( _catalog.findScoreRule( AsymmetricHorrorScoreAction::Repair ) != nullptr );
+    SW_EXPECT_NEAR( 500.0f, _catalog.findScoreRule( AsymmetricHorrorScoreAction::Repair )->_points, kAsymmetricTolerance );
+    SW_EXPECT_TRUE( _catalog.findScoreRule( AsymmetricHorrorScoreAction::Vault ) == nullptr );
     SW_EXPECT_NEAR( 100.0f, _catalog.getCategoryCap( "Objectives" ), kAsymmetricTolerance );
     SW_EXPECT_NEAR( 0.0f, _catalog.getCategoryCap( "Brutality" ), kAsymmetricTolerance );
 }
@@ -333,7 +333,19 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateScore )
     SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule" );
     AsymmetricHorrorRulesCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
-    SW_EXPECT_TRUE( catalog.findScoreRule( "Hit" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findScoreRule( AsymmetricHorrorScoreAction::Hit ) == nullptr );
+}
+
+/**
+ * @brief [AsymmetricHorrorRulesTest] 결함: 점수 행동이 글이라 철자가 틀리면 점수만 말없이 붙지 않았다. 행동은 열거라 모르는 이름은 파일째 거절한다
+ */
+SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesUnknownScoreAction )
+{
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    AsymmetricHorrorRulesCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hooks" category="c" points="1"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findScoreRule( AsymmetricHorrorScoreAction::Hook ) == nullptr );
 }
 
 /**

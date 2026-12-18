@@ -2,11 +2,53 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
+    SavedAbilityEffectSpec SavedAbilityEffectSpec::capture( const AbilityEffectSpec& spec )
+    {
+        SavedAbilityEffectSpec saved;
+        saved._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
+        saved._sourceName = spec._context._sourceName;
+        saved._level      = spec._level;
+        SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
+        SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
+        saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
+        return saved;
+    }
+
+    AbilityEffectSpec SavedAbilityEffectSpec::makeSpec( shared_ptr<const AbilityEffectDef> pDef ) const
+    {
+        AbilityEffectSpec spec;
+        spec._pDef                = std::move( pDef );
+        spec._level               = _level;
+        spec._context._sourceName = _sourceName;
+        for ( const SavedAttributeValue& value : _listSetByCaller )
+        {
+            spec._mapSetByCaller.insert_or_assign( value._attribute, value._value );
+        }
+        for ( const SavedAttributeValue& value : _listSourceAttribute )
+        {
+            spec._mapSourceAttribute.insert_or_assign( value._attribute, value._value );
+        }
+        for ( const TagID tag : _listDynamicGrantedTag )
+        {
+            spec._dynamicGrantedTags.addTag( tag ); // 표에 없는 이름은 상태 읽기(`StateIO::declaredName`)가 이미 거절했다
+        }
+        return spec;
+    }
+
+    bool SavedAbilityEffectSpec::hasNamedValues() const
+    {
+        const auto isNamed = []( const SavedAttributeValue& value )
+        { return value._attribute.empty() == false; };
+        return VectorUtil::allOf( _listSetByCaller, isNamed ) && VectorUtil::allOf( _listSourceAttribute, isNamed );
+    }
+
     void AbilitySaveState::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
@@ -16,19 +58,11 @@ namespace sw
     void AbilitySaveState::validateRead( ValidationContext& context ) const
     {
         // 이름 칸은 범위로 적을 수 없다 — 빈 이름을 거절한다
-        const auto hasNamedValues = []( const vector<SavedAttributeValue>& listValue )
-        {
-            for ( const SavedAttributeValue& value : listValue )
-            {
-                if ( value._attribute.empty() )
-                    return false;
-            }
-            return true;
-        };
-        bool bNamed = hasNamedValues( _listBaseValue );
+        bool bNamed = VectorUtil::allOf( _listBaseValue, []( const SavedAttributeValue& value )
+        { return value._attribute.empty() == false; } );
         for ( const SavedAbilityEffect& effect : _listEffect )
         {
-            bNamed = bNamed && effect._effectID.empty() == false && hasNamedValues( effect._listSetByCaller ) && hasNamedValues( effect._listSourceAttribute );
+            bNamed = bNamed && effect._spec._effectID.empty() == false && effect._spec.hasNamedValues();
             for ( const EvaluatedModifier& modifier : effect._listModifier )
             {
                 bNamed = bNamed && modifier._attribute.empty() == false;

@@ -27,8 +27,9 @@ namespace sw
     /** @brief `FacingDirection` 의 값 도우미입니다. 화면 위가 -y 다(타일 맵 행 · 룸 평면이 같다). */
     struct FacingDirectionInfo
     {
-        static constexpr int32 kStepBackward = -1; ///< 축의 음 방향 한 칸(왼쪽 · 위)
-        static constexpr int32 kStepForward  = 1;  ///< 축의 양 방향 한 칸(오른쪽 · 아래)
+        static constexpr int32   kStepBackward = -1;   ///< 축의 음 방향 한 칸(왼쪽 · 위)
+        static constexpr int32   kStepForward  = 1;    ///< 축의 양 방향 한 칸(오른쪽 · 아래)
+        static constexpr float32 kAxisDeadZone = 0.2f; ///< 축 입력이 이보다 작으면 바라보는 쪽을 바꾸지 않는다(패드 스틱의 떨림)
 
         /** @brief 바라보는 쪽으로 한 칸 갈 때의 x 변위입니다. */
         static constexpr int32 getStepX( FacingDirection facing )
@@ -43,6 +44,14 @@ namespace sw
             if ( facing == FacingDirection::Up )
                 return kStepBackward;
             return facing == FacingDirection::Down ? kStepForward : 0;
+        }
+        /** @brief 가로 축 입력 @p axisX 로 좌우를 고릅니다. 데드존 안이면 @p inoutFacing 을 그대로 둡니다. */
+        static void turnByAxisX( FacingDirection& inoutFacing, float32 axisX )
+        {
+            if ( axisX > kAxisDeadZone )
+                inoutFacing = FacingDirection::Right;
+            else if ( axisX < -kAxisDeadZone )
+                inoutFacing = FacingDirection::Left;
         }
     };
 } // namespace sw

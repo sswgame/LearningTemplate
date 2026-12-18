@@ -5,7 +5,6 @@
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.h"
-#include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
@@ -84,6 +83,12 @@ namespace
         settings._initialLife        = 100.0f;
         settings._comboBonusPerCombo = 0.0f;
         settings._comboBonusCap      = 100;
+        sw::RhythmJudgeWindow cool;
+        cool._window._grade      = "Cool";
+        cool._window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
+        cool._window._lateWidth  = sw::Duration::fromMilliseconds( 100 );
+        cool._window._score      = 100;
+        settings._listWindow.push_back( cool );
         const struct
         {
             const utf8* _pRank;
@@ -108,19 +113,12 @@ namespace
     struct RhythmPlayStateTest
     {
         sw::RhythmChart       _chart{};
-        sw::TimingJudge       _judge{};
         sw::RhythmPlaySession _session{};
 
         RhythmPlayStateTest()
         {
             SW_REQUIRE_TRUE( _chart.loadFromDetachedText( kChartText, "RhythmPlayStateTest" ) );
-            sw::TimingWindow window;
-            window._grade      = "Cool";
-            window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
-            window._lateWidth  = sw::Duration::fromMilliseconds( 100 );
-            window._score      = 100;
-            _judge.setWindows( { window } );
-            SW_REQUIRE_TRUE( _session.initialize( _chart, _judge, makeSettings(), false ) );
+            SW_REQUIRE_TRUE( _session.initialize( _chart, makeSettings(), false ) );
         }
     };
 } // namespace
@@ -136,7 +134,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RealAndCraftedStatesRead )
     _session.writeState( written );
 
     sw::RhythmPlaySession restored;
-    SW_REQUIRE_TRUE( restored.initialize( _chart, _judge, makeSettings(), false ) );
+    SW_REQUIRE_TRUE( restored.initialize( _chart, makeSettings(), false ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.isHolding( 0 ) );
@@ -291,8 +289,8 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
         <Note lane="1" beat="3"/><Note lane="1" beat="5"/><Note lane="1" beat="7" endBeat="9"/><Note lane="1" beat="11"/>
     </Chart>)",
                                                  "RhythmPlayStateTest" ) );
-    const auto setup = [this, &chart]( sw::RhythmPlaySession& session ) -> bool
-    { return session.initialize( chart, _judge, makeSettings(), false ); };
+    const auto setup = [&chart]( sw::RhythmPlaySession& session ) -> bool
+    { return session.initialize( chart, makeSettings(), false ); };
     const auto step = []( sw::RhythmPlaySession& session, int32 stepIndex )
     {
         const float32 now = static_cast<float32>( stepIndex ) / 30.0f;
@@ -310,16 +308,17 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
 }
 
 /**
- * @brief [RhythmPlayStateTest] 판정 창이 없는 판정기로는 판을 열지 않는다 — 열면 오토플레이의 `update` 가 끝나지 않는다
+ * @brief [RhythmPlayStateTest] 판정 창이 없는 설정으로는 판을 열지 않는다 — 열면 오토플레이의 `update` 가 끝나지 않는다
  */
-SW_TEST_CASE( RhythmPlayStateTest, RefusesAJudgeWithoutWindows )
+SW_TEST_CASE( RhythmPlayStateTest, RefusesSettingsWithoutWindows )
 {
     sw::RhythmChart chart;
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "NoWindows" ) );
-    const sw::TimingJudge judge;
+    sw::RhythmPlayRules settings = makeSettings();
+    settings._listWindow.clear();
     sw::RhythmPlaySession session;
     SW_EXPECT_LOG( "RhythmPlaySession.NoTimingWindows" );
-    SW_EXPECT_FALSE( session.initialize( chart, judge, makeSettings(), true ) );
+    SW_EXPECT_FALSE( session.initialize( chart, settings, true ) );
     session.update( 100.0f ); // 열리지 않은 판이라 할 일이 없다
     SW_EXPECT_EQUAL( 0, session.getJudgedCount() );
 }
@@ -331,7 +330,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     sw::RhythmPlayRules settings = makeSettings();
     settings._listRank.clear();
     sw::RhythmPlaySession refused;
-    SW_EXPECT_FALSE( refused.initialize( _chart, _judge, settings, false ) );
+    SW_EXPECT_FALSE( refused.initialize( _chart, settings, false ) );
 
     // 아무것도 판정하지 않은 판의 정확도는 100 % 다 — 기본 표에서는 S, 문턱 하나짜리 표에서는 그 이름이다.
     SW_EXPECT_TRUE( _session.computeRank() == sw::hashed_string( "S" ) );
@@ -340,8 +339,22 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     only._min   = 0.0f;
     settings._listRank.push_back( only );
     sw::RhythmPlaySession custom;
-    SW_REQUIRE_TRUE( custom.initialize( _chart, _judge, settings, false ) );
+    SW_REQUIRE_TRUE( custom.initialize( _chart, settings, false ) );
     SW_EXPECT_TRUE( custom.computeRank() == sw::hashed_string( "Gold" ) );
+}
+
+/**
+ * @brief [RhythmPlayStateTest] 노트 자리는 판의 전역 오프셋을 뺀 시각으로 센다. 뷰가 채보 시각으로 직접 세던 결함이 있어(오프셋 · 스크롤 방식이 화면에 안 실림) 뷰는 이 함수를 쓴다
+ */
+SW_TEST_CASE_F( RhythmPlayStateTest, NoteYAppliesGlobalOffset )
+{
+    sw::RhythmPlayRules settings = makeSettings();
+    settings._globalOffset       = sw::Duration::fromMilliseconds( 500 );
+    sw::RhythmPlaySession shifted;
+    SW_REQUIRE_TRUE( shifted.initialize( _chart, settings, false ) );
+    // 박 6 은 3 초. 음악 2.5 초에서 오프셋 0.5 초를 빼면 2 초라 1 초 남는다.
+    SW_EXPECT_NEAR( 1.0f, shifted.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.5f, _session.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

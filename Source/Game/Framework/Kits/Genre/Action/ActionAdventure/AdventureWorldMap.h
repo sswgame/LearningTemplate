@@ -115,13 +115,12 @@ namespace sw
         /** @brief 증표 `_orbsPerExchange` 개를 그릇 하나로 바꿉니다. */
         AdventureExchangeResult exchangeOrbs( AdventureOrbReward reward, AdventureVitals& vitals );
 
-        /** @brief 순간 이동할 수 있는지(깨운 탑이나 찾은 사당인지) 반환합니다. */
-        bool                                canWarpTo( const hashed_string& landmarkID ) const;
+        /** @brief 깨운 탑이나 찾은 사당인지 반환합니다. 이 표지가 순간 이동 지점입니다. */
         bool                                isActivated( const hashed_string& landmarkID ) const;
         bool                                isCompleted( const hashed_string& landmarkID ) const;
         int32                               getOrbCount() const { return _orbCount; }
-        int32                               getOrbsPerExchange() const { return _orbsPerExchange; }
-        int32                               getCompletedShrineCount() const { return _completedShrineCount; }
+        int32                               getOrbsPerExchange() const { return _rootDef._orbsPerExchange; }
+        int32                               getCompletedShrineCount() const;
         const AdventureLandmarkDef*         findLandmark( const hashed_string& id ) const { return _catalog.find( id ); }
         const vector<AdventureLandmarkDef>& getLandmarks() const { return _catalog.getAll(); }
 
@@ -132,14 +131,15 @@ namespace sw
         [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context );
         [[nodiscard]] bool           loadTower( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadShrine( const XMLNode& node, ValidationContext& context );
+        /** @brief @p id 가 @p kind 종류의 표지면 카탈로그 번호를, 없거나 종류가 다르면 빈 값을 돌려줍니다. */
+        optional<size_t> findLandmarkIndex( const hashed_string& id, AdventureLandmarkKind kind ) const;
 
     private:
         GameCatalog<AdventureLandmarkDef> _catalog;
         vector<uint8>                     _listActivated; ///< 탑이면 깨웠는지, 사당이면 찾았는지(카탈로그 순서)
         vector<uint8>                     _listCompleted; ///< 사당을 마쳤는지
         int32                             _orbCount;
-        int32                             _orbsPerExchange;
-        int32                             _completedShrineCount;
+        AdventureWorldRootDef             _rootDef;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AdventureWorldMap>::acquire` 로 한 벌을 받습니다. */

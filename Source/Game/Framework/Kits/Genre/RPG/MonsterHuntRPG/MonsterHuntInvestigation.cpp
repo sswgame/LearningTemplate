@@ -16,20 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        float32 computeDistanceSquared( const float3& lhs, const float3& rhs )
-        {
-            const float32 dx = lhs._x - rhs._x;
-            const float32 dy = lhs._y - rhs._y;
-            const float32 dz = lhs._z - rhs._z;
-            return dx * dx + dy * dy + dz * dz;
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     MonsterHuntInvestigation::MonsterHuntInvestigation()
         : _eventBuffer{}
         , _pCatalog{ nullptr }
@@ -64,7 +50,7 @@ namespace sw
         {
             if ( clue._order > *openOrder || isFoundInternal( clue._id ) )
                 continue;
-            if ( computeDistanceSquared( position, clue._position ) <= senseRadius * senseRadius )
+            if ( float3::getDistanceSquared( position, clue._position ) <= senseRadius * senseRadius )
                 outListClue.push_back( &clue );
         }
     }
@@ -74,12 +60,7 @@ namespace sw
         if ( isSolved() )
             return MonsterHuntClueResult::Solved;
         const MonsterHuntContractStepDef& step  = _pContract->_listStep[static_cast<size_t>( _stepIndex )];
-        const MonsterHuntClueDef*         pClue = nullptr;
-        for ( const MonsterHuntClueDef& clue : step._listClue )
-        {
-            if ( clue._id == clueID )
-                pClue = &clue;
-        }
+        const MonsterHuntClueDef*         pClue = VectorUtil::findBy<&MonsterHuntClueDef::_id>( step._listClue, clueID );
         if ( pClue == nullptr )
             return MonsterHuntClueResult::UnknownClue;
         if ( isFoundInternal( clueID ) )
@@ -87,7 +68,7 @@ namespace sw
         const optional<int32> openOrder = computeOpenOrder(); // 못 찾은 단서가 있으니 늘 있다
         if ( openOrder.has_value() && pClue->_order > *openOrder )
             return MonsterHuntClueResult::OutOfOrder;
-        if ( computeDistanceSquared( position, pClue->_position ) > pClue->_radius * pClue->_radius )
+        if ( float3::getDistanceSquared( position, pClue->_position ) > pClue->_radius * pClue->_radius )
             return MonsterHuntClueResult::TooFar;
 
         _listFound.push_back( clueID );
@@ -103,8 +84,6 @@ namespace sw
 
     void MonsterHuntInvestigation::advanceFinishedSteps()
     {
-        if ( computeOpenOrder().has_value() )
-            return;
         // 단계의 단서를 모두 찾았다. 일지에 알리고 다음 단계로 넘어간다. 단서가 없는 단계는 바로 넘긴다.
         while ( _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) && computeOpenOrder().has_value() == false )
         {

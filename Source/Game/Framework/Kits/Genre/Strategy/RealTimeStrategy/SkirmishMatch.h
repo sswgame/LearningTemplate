@@ -114,6 +114,8 @@ namespace sw
         Duration _huntInterval{}; ///< 적 시작 지점에 닿아 노는 병력을 남은 적 건물로 보내는 주기
         PROPERTY( Required, DisplayName = "Arrived Radius", Tooltip = "Army within this distance of the enemy start counts as arrived", Min = 0.0, Units = m )
         float32 _arrivedRadius{ 0.0f }; ///< 적 시작 지점에서 이 안이면 "닿았다"(m)
+        PROPERTY( Required, DisplayName = "Start Mineral Radius", Tooltip = "Workers are sent at the start to the nearest minerals within this distance of their start", Min = 0.0, Units = m )
+        float32 _startMineralRadius{ 0.0f }; ///< 시작할 때 일꾼을 보내는 광물을 시작 지점에서 찾는 반경(m)
         PROPERTY( Required, DisplayName = "Status Log Interval", Tooltip = "Time between match status log lines", Min = 0.1, Units = s )
         Duration _statusInterval{}; ///< 판 상황 로그 주기
         PROPERTY( Required, DisplayName = "AI Units" )

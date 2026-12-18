@@ -135,6 +135,21 @@ SW_TEST_CASE( ControlIntentTest, ButtonsAreBitsAndOutOfRangeIsIgnored )
     SW_EXPECT_FALSE( intent.wasTriggered( 32 ) );
 }
 
+// 누른 채 두면 한 칸만 내고, 놓거나 반대로 기울여야 다음 칸을 낸다. hold 는 지금 축을 이미 읽은 것으로 둔다.
+SW_TEST_CASE( ControlIntentTest, AxisStepEdgeStepsOncePerTilt )
+{
+    AxisStepEdge edge;
+    SW_EXPECT_EQ( 1, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQ( 0, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQ( 0, edge.consume( 0.2f, 0.5f ) );
+    SW_EXPECT_EQ( -1, edge.consume( -0.9f, 0.5f ) );
+    SW_EXPECT_EQ( 1, edge.consume( 0.9f, 0.5f ) );
+
+    edge.reset();
+    edge.hold( 0.9f, 0.5f );
+    SW_EXPECT_EQ( 0, edge.consume( 0.9f, 0.5f ) );
+}
+
 // 요 0 이면 앞이 +Z, 오른쪽이 +X. 요 90° 면 앞이 +X.
 SW_TEST_CASE( ControlIntentTest, MoveTurnsWithTheControlYaw )
 {

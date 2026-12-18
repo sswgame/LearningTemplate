@@ -116,14 +116,17 @@ namespace sw
         /** @brief 손님이 걷는 격자를 세우고 막는 오브젝트(정적 바디)와 평지 놀이기구의 땅을 막습니다. 막는 오브젝트에 정적 바디가 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool rebuildWalkGrid();
         /**
-         * @brief 배치의 코스터(트랙, 열차)를 만들고 테스트 운행 결과를 @p outStats 에 냅니다. 배치나 설계가 없으면 nullptr 을 반환합니다.
-         * @details 건설(`buildPlacement`)과 복원이 같은 트랙을 만든다. 열차는 트랙을 가리키므로 트랙째 힙에 둔다.
+         * @brief 배치의 코스터(트랙, 열차)를 만듭니다. 배치나 설계가 없으면 nullptr 을 반환합니다.
+         * @details 건설(`buildPlacement`)과 복원이 같은 트랙을 만든다. 테스트 운행은 건설만 돈다. 열차는 트랙을 가리키므로 트랙째 힙에 둔다.
          */
-        unique_ptr<CoasterState> createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const;
+        unique_ptr<CoasterState> createCoaster( int32 placementIndex ) const;
         /** @brief 설계도 하나를 건설합니다(돈이 모자라면 false). 모습은 클라이언트 뷰가 세웁니다. */
         bool buildPlacement( int32 placementIndex );
         /** @brief 아직 건설하지 않은 것 중 가장 싼 것을 건설합니다. */
         bool buildCheapestRemaining();
+        /** @brief 아직 건설하지 않고 @p predicate 가 받는 배치 중 가장 싼 것의 번호입니다. 없으면 비어 있습니다. */
+        template <typename TPredicate>
+        [[nodiscard]] optional<int32> findCheapestPending( TPredicate predicate ) const;
         /** @brief 판이 열렸고 지은 놀이기구 번호면 true 입니다. */
         [[nodiscard]] bool hasRide( int32 rideIndex ) const;
 

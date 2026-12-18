@@ -67,19 +67,12 @@ namespace sw
 
     bool CardBattleGameModeComponent::isPlayable( int32 handIndex ) const
     {
-        const bool bCardInHand = isStarted() && 0 <= handIndex && handIndex < _battle.getHand().getCount();
-        if ( bCardInHand == false )
-            return false;
-        const CardBattleCardDef* const pCard = _battle.getCardDef( _battle.getHand().getAt( handIndex ) );
-        return _battle.getPhase() == MatchResult::Ongoing && pCard != nullptr && pCard->_cost <= _battle.getEnergy();
+        return isStarted() && _battle.canPlay( handIndex );
     }
 
     const CardBattleEffect* CardBattleGameModeComponent::findEnemyIntent() const
     {
-        const CardBattleEnemy& enemy = _battle.getEnemy();
-        if ( enemy._listIntent.empty() )
-            return nullptr;
-        return &enemy._listIntent[static_cast<size_t>( enemy._intentIndex ) % enemy._listIntent.size()];
+        return _battle.getEnemy().findIntent();
     }
 
     bool CardBattleGameModeComponent::playCard( int32 handIndex )

@@ -13,20 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SkirmishMatchInternal
-        {
-            /// @brief 시작할 때 일꾼을 보내는 광물을 시작 지점에서 찾는 반경(m)
-            static constexpr float32 kStartMineralRadius = 16.0f;
-
-            static bool isArmy( const RTSUnit& unit ) { return unit.isMobile() && unit._pDef->_bWorker == SW_FALSE && unit._pDef->canAttack(); }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     SkirmishMatch::SkirmishMatch()
         : _world{}
         , _listPlayer{}
@@ -162,14 +148,11 @@ namespace sw
     {
         const RTSPlayer* const pPlayer = _world.findPlayer( player );
         vector<RTSUnitID>      listWorker;
-        _world.forEachUnit( [&]( const RTSUnit& unit )
-        {
-            if ( unit._owner == player && unit._pDef->_bWorker != SW_FALSE )
-                listWorker.push_back( unit._id );
-        } );
+        _world.collectUnits( [player]( const RTSUnit& unit )
+        { return unit._owner == player && unit._pDef->_bWorker != SW_FALSE; }, listWorker );
         for ( const RTSUnitID workerID : listWorker )
         {
-            const RTSUnitID mineralID = _world.findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, SkirmishMatchInternal::kStartMineralRadius );
+            const RTSUnitID mineralID = _world.findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, _settings._startMineralRadius );
             if ( mineralID.isValid() )
                 (void)_world.issueGather( workerID, mineralID );
         }
@@ -284,7 +267,7 @@ namespace sw
         float3            groupPosition{};
         _world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            const bool bNotIdleArmyUnit = unit._owner != player || SkirmishMatchInternal::isArmy( unit ) == false || unit.isIdle() == false || unit._attackTarget.isValid();
+            const bool bNotIdleArmyUnit = unit._owner != player || unit.isArmy() == false || unit.isIdle() == false || unit._attackTarget.isValid();
             if ( bNotIdleArmyUnit )
                 return;
             if ( float3::getHorizontalDistance( unit._position, pEnemy->_startPosition ) > _settings._arrivedRadius )
@@ -330,7 +313,7 @@ namespace sw
                 return;
             if ( unit._pDef->_bWorker != SW_FALSE )
                 ++summary._workers;
-            else if ( SkirmishMatchInternal::isArmy( unit ) )
+            else if ( unit.isArmy() )
                 ++summary._army;
             else if ( unit.isBuilding() )
                 ++summary._buildings;

@@ -45,18 +45,14 @@ namespace sw
             context.addError( "law state was read without a catalog" );
             return;
         }
-        for ( size_t recordIndex = 0; recordIndex < _listRecord.size(); ++recordIndex )
+        for ( const RegionRecord& record : _listRecord )
         {
-            const RegionRecord&     record  = _listRecord[recordIndex];
             const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion == nullptr || record._wantedLevel > pRegion->_maxWanted )
                 context.addError( "law record names an unknown region or is above its wanted cap" );
-            for ( size_t earlier = 0; earlier < recordIndex; ++earlier )
-            {
-                if ( _listRecord[earlier]._regionID == record._regionID ) // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
-                    context.addError( "law has two records for one region" );
-            }
         }
+        if ( VectorUtil::findDuplicateBy<&RegionRecord::_regionID>( _listRecord ) != nullptr ) // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
+            context.addError( "law has two records for one region" );
         for ( const PendingReport& report : _listPending )
         {
             if ( _pCatalog->findCrime( report._crimeID ) == nullptr || _pCatalog->findRegion( report._regionID ) == nullptr )
@@ -108,11 +104,7 @@ namespace sw
             {
                 // 보안관은 그 자리에서 신고한다. 같은 사건의 다른 신고 대기는 필요 없다.
                 applyReport( report );
-                for ( size_t index = _listPending.size(); index > 0; --index )
-                {
-                    if ( _listPending[index - 1]._incidentID == incidentID )
-                        _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-                }
+                discardIncident( incidentID );
                 return incidentID;
             }
             _listPending.push_back( report );
@@ -132,16 +124,17 @@ namespace sw
             if ( report._witnessID != witnessID )
                 continue;
             _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-            bRemoved           = true;
-            bool bOtherWitness = false;
-            for ( const PendingReport& other : _listPending )
-            {
-                bOtherWitness = bOtherWitness || other._incidentID == report._incidentID;
-            }
-            if ( bOtherWitness == false )
+            bRemoved = true;
+            if ( VectorUtil::containsBy<&PendingReport::_incidentID>( _listPending, report._incidentID ) == false )
                 pushEvent( WesternLawEvent::Kind::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
         }
         return bRemoved;
+    }
+
+    void WesternLawState::discardIncident( uint32 incidentID )
+    {
+        (void)VectorUtil::removeIf( _listPending, [incidentID]( const PendingReport& pending )
+        { return pending._incidentID == incidentID; } );
     }
 
     void WesternLawState::setSeenByLaw( const hashed_string& regionID, bool bSeen )
@@ -174,11 +167,7 @@ namespace sw
             }
             const PendingReport report = _listPending[index];
             applyReport( report );
-            for ( size_t other = _listPending.size(); other > 0; --other )
-            {
-                if ( _listPending[other - 1]._incidentID == report._incidentID )
-                    _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( other - 1 ) );
-            }
+            discardIncident( report._incidentID );
             index = 0;
         }
 

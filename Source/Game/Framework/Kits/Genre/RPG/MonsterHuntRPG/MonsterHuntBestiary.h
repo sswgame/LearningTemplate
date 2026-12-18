@@ -88,7 +88,8 @@ namespace sw
         };
 
     private:
-        Entry*       findEntryMutable( const hashed_string& monsterID );
+        /** @brief 이 괴물의 기록입니다. 없으면 빈 기록을 더해 돌려줍니다. */
+        Entry&       getOrCreateEntry( const hashed_string& monsterID );
         const Entry* findEntry( const hashed_string& monsterID ) const;
         bool         raiseKnowledge( const hashed_string& monsterID, int32 level );
 

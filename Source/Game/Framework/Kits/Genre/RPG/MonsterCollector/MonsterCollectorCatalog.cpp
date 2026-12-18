@@ -24,8 +24,6 @@ namespace sw
     {
         struct MonsterCollectorCatalogInternal
         {
-            static constexpr const utf8* kArrStatName[kMonsterStatCount] = { "HP", "Attack", "Defense", "SpecialAttack", "SpecialDefense", "Speed" };
-
             /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
                                                  int32 ( &inoutArrValue )[kMonsterStatCount] )
@@ -119,15 +117,18 @@ namespace sw
 
     bool MonsterCollectorCatalog::parseStat( string_view text, MonsterStat& outStat )
     {
-        for ( int32 index = 0; index < kMonsterStatCount; ++index )
-        {
-            if ( StringUtil::equals( text, string_view( MonsterCollectorCatalogInternal::kArrStatName[index] ), TextCase::IgnoreCase ) )
-            {
-                outStat = static_cast<MonsterStat>( index );
-                return true;
-            }
-        }
-        return false;
+        // 열거자 이름이 능력치 이름이다(이름 표를 따로 두지 않는다). `Count` 는 `tryParseEnum` 이 거절한다.
+        const optional<MonsterStat> stat = tryParseEnum<MonsterStat>( text );
+        if ( stat.has_value() == false )
+            return false;
+        outStat = *stat;
+        return true;
+    }
+
+    bool MonsterCollectorCatalog::hasSharedType( const vector<hashed_string>& listType, const vector<hashed_string>& listOtherType )
+    {
+        return VectorUtil::containsIf( listType, [&listOtherType]( const hashed_string& type )
+        { return VectorUtil::contains( listOtherType, type ); } );
     }
 
     bool MonsterCollectorCatalog::rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, GameRandom& random, hashed_string& outSpeciesID,
@@ -149,13 +150,8 @@ namespace sw
     {
         for ( const MonsterStatusImmunityDef& immunity : _listStatusImmunity )
         {
-            if ( immunity._status != status )
-                continue;
-            for ( const hashed_string& immuneType : immunity._listType )
-            {
-                if ( VectorUtil::contains( listType, immuneType ) )
-                    return true;
-            }
+            if ( immunity._status == status && hasSharedType( listType, immunity._listType ) )
+                return true;
         }
         return false;
     }

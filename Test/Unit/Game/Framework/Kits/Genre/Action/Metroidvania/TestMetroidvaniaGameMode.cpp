@@ -23,7 +23,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kMetroidvaniaDirectorCatalogXML = R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Health max="10"/>
+  <Health maxHealth="10"/>
   <Parry><Window grade="Perfect" early="0.1" late="0.1"/></Parry>
   <Ability id="wings" name="Wings" flag="ability_wings"><Motor extraJumpCount="1"/></Ability>
   <Site id="bench" area="hall" rest="true"/>
@@ -51,12 +51,9 @@ namespace
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
   </_arrEventSound>
   <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
-  <_listEnemyKind><item>warden</item></_listEnemyKind>
-  <_listEnemyPosition><item>4,1.5</item></_listEnemyPosition>
-  <_listPickup><item>wings</item></_listPickup>
-  <_listPickupPosition><item>2.5,1.5</item></_listPickupPosition>
-  <_listSite><item>bench</item></_listSite>
-  <_listSitePosition><item>2.5,1.5</item></_listSitePosition>
+  <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_listEnemyPlacement>
+  <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /></_listPickupPlacement>
+  <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
     constexpr float32 kMetroidvaniaGameModeFrame = 1.0f / 60.0f;
@@ -116,10 +113,10 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GameWithoutTheCatalogDoesNotOpen )
     manager.endPlay();
 }
 
-/** @brief [MetroidvaniaGameModeTest] 배치 목록의 길이가 다른 씬은 판을 열지 않는다 */
-SW_TEST_CASE( MetroidvaniaGameModeTest, MismatchedPlacementDoesNotOpen )
+/** @brief [MetroidvaniaGameModeTest] 이길 깃발이 빈 씬은 판을 열지 않는다(배치는 종과 자리가 한 줄이라 길이가 어긋날 수 없다) */
+SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
 {
-    SW_EXPECT_LOG( "Metroidvania.LayoutMismatch" );
+    SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/metroidvania/data/caverns.areas.xml" _goalFlag="boss_warden" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrDefenseSound>
@@ -139,7 +136,6 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, MismatchedPlacementDoesNotOpen )
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
   </_arrEventSound>
-  <_listEnemyKind><item>warden</item></_listEnemyKind>
 </MetroidvaniaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -236,6 +232,29 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     SW_EXPECT_TRUE( test._pGameMode->getExplorePhase() == MetroidvaniaPhase::Explore );
     SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthMachine().getHealth() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 대시 쿨다운 중에 다시 누른 대시는 몸이 거절하므로 스태미나도 쓰지 않는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    const float32 full = test._pGameMode->getPlayer().getStamina().getValue();
+
+    MetroidvaniaPlayerCommand dash;
+    dash._bDashPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) );
+    test.run( 3 );
+    const float32 afterFirst = test._pGameMode->getPlayer().getStamina().getValue();
+    SW_REQUIRE_TRUE( afterFirst < full - 1.0f ); // 첫 대시는 스태미나를 쓴다
+
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) ); // 쿨다운(지속 0.15 + 0.3 초) 안
+    test.run( 3 );
+    SW_EXPECT_TRUE( test._pGameMode->getPlayer().getStamina().getValue() > afterFirst - 1.0f );
     test._manager.endPlay();
 }
 

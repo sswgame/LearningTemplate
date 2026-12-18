@@ -124,11 +124,7 @@ namespace sw
             }
         }
         _chunkViews.endCollect();
-        _chunkViews.flush( [&manager]( GameObjectHandle& inoutHandle )
-        {
-            manager.destroyGameObject( inoutHandle );
-            inoutHandle = GameObjectHandle{};
-        }, [this, &manager, &director]( size_t chunkIndex, int32 shownCountX )
+        _chunkViews.flush( manager, [this, &manager, &director]( size_t chunkIndex, int32 shownCountX )
         {
             const int32 index = static_cast<int32>( chunkIndex );
             return spawnChunk( manager, director, index % shownCountX, index / shownCountX );

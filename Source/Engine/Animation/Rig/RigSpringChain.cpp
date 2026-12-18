@@ -16,12 +16,7 @@ namespace sw
             /** @brief 선분 위에서 @p point 에 가장 가까운 점입니다. */
             static float3 findClosestOnSegment( const float3& point, const float3& start, const float3& end )
             {
-                const float3  segment       = end - start;
-                const float32 lengthSquared = segment.getLengthSquared();
-                if ( lengthSquared < 1e-12f )
-                    return start;
-                const float32 ratio = MathUtil::clamp( ( point - start ).dot( segment ) / lengthSquared, 0.0f, 1.0f );
-                return start + segment * ratio;
+                return start + ( end - start ) * float3::computeClosestSegmentRatio( start, end, point );
             }
 
             /** @brief 입자를 부모에서 @p length 만큼 떨어지게 둡니다. */

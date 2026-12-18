@@ -15,7 +15,7 @@ namespace sw
         {
             static constexpr int32 kNoScore = -2147483647;
 
-            /** @brief @p cell 에서 가장 가까운 적까지의 거리를 반환합니다. 적이 없으면 -1 입니다. */
+            /** @brief 예측 @p forecast 의 공격 점수입니다(기대 피해 + 격파 · 지휘관 보너스 - 반격 위험, 정수 백분율 계산). 받는 쪽이 없으면 `kNoScore` 입니다. */
             static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGUnit& unit, const SRPGForecast& forecast )
             {
                 const SRPGStrikePreview& attack    = forecast._attack;

@@ -8,18 +8,6 @@
 
 namespace sw
 {
-    FightingHUDViewModel::FightingHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    FightingHUDViewModel::~FightingHUDViewModel() = default;
-
-    const TypeInfo* FightingHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void FightingHUDViewModel::setHealth( float32 playerRatio, float32 opponentRatio )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _playerHealthRatio, MathUtil::clamp( playerRatio, 0.0f, 1.0f ) );

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 
@@ -71,11 +72,8 @@ namespace sw
                 {
                     if ( unit._team != kSRPGPlayerTeam || unit._bAlive == SW_FALSE )
                         continue;
-                    for ( const int2& goal : rule._listGoalCell )
-                    {
-                        if ( unit._cell == goal )
-                            return MatchResult::Win;
-                    }
+                    if ( VectorUtil::contains( rule._listGoalCell, unit._cell ) )
+                        return MatchResult::Win;
                 }
                 return MatchResult::Ongoing;
             }
@@ -161,12 +159,8 @@ namespace sw
             if ( unit._bAlive == SW_FALSE )
                 entry._bLost = SW_TRUE;
         }
-        bool bAnyLeft = false;
-        for ( const SRPGRosterEntry& entry : _listRoster )
-        {
-            bAnyLeft = bAnyLeft || entry._bLost == SW_FALSE;
-        }
-        _bInMission = SW_FALSE;
+        const bool bAnyLeft = VectorUtil::containsBy<&SRPGRosterEntry::_bLost>( _listRoster, SW_FALSE );
+        _bInMission         = SW_FALSE;
         if ( result == MatchResult::Lose || bAnyLeft == false )
             _result = MatchResult::Lose;
         else if ( _runMap.isFinished() )

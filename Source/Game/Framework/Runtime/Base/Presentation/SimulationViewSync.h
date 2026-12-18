@@ -3,6 +3,7 @@
  * @brief 규칙(시뮬레이션) 슬롯 → 뷰 오브젝트 동기화입니다. 틱(워커)이 슬롯마다 보일 id 를 알리고, 틱이 끝난 뒤(게임 스레드) 바뀐 슬롯만 지우고 다시 스폰합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
@@ -81,7 +82,7 @@ namespace sw
          * @brief 틱 뒤(게임 스레드): 바뀐 슬롯마다 옛 오브젝트를 @p destroy( GameObjectHandle& ) 로 지우고, 보일 id 가 있으면 @p spawn( index, id ) 가 낸 핸들을 둡니다.
          * @details 같은 슬롯이 두 번 쌓였어도(플러시 전에 틱이 여럿) 지우고 다시 스폰하므로 오브젝트는 하나다.
          */
-        template <typename TDestroy, typename TSpawn>
+        template <typename TDestroy, typename TSpawn SW_REQUIRES( std::is_invocable_v<TDestroy&, GameObjectHandle&> )>
         void flush( TDestroy&& destroy, TSpawn&& spawn )
         {
             for ( const size_t index : _listPending )
@@ -92,6 +93,17 @@ namespace sw
                     slot._object = spawn( index, slot._shown );
             }
             _listPending.clear();
+        }
+        /** @brief 지우기가 @p manager(`GameObjectManager`)의 `destroyGameObject` 뿐인 쓰는 쪽의 `flush` 입니다. 지운 슬롯의 핸들은 비운다. */
+        template <typename TManager, typename TSpawn SW_REQUIRES( std::is_invocable_v<TManager&, GameObjectHandle&> == false )>
+        void flush( TManager& manager, TSpawn&& spawn )
+        {
+            flush(
+                [&manager]( GameObjectHandle& inoutHandle )
+            {
+                manager.destroyGameObject( inoutHandle );
+                inoutHandle = GameObjectHandle{};
+            }, spawn );
         }
 
         /** @brief 뷰 오브젝트를 모두 정리한 뒤(핸들이 이미 무효) 슬롯과 쌓인 목록을 비웁니다. 다음 수집이 보일 것을 모두 다시 쌓는다. */

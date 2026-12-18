@@ -152,7 +152,7 @@ namespace sw
          * @brief 장수와, 카드마다 번호, 무늬, 숫자를 맨 아래부터 씁니다. 카드 게임 키트 상태에서 더미 하나에 해당합니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌거나 빈 카드, 겹친 번호가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 읽은 더미에 빈 카드나 겹친 번호가 있으면 오류를 적습니다. 다른 상태 형식의 안쪽 칸으로 실린 더미도 이 검사를 받는다. */
         void validateRead( ValidationContext& context ) const;
 

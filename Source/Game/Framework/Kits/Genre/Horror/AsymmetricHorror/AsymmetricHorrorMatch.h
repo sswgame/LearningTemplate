@@ -113,6 +113,12 @@ namespace sw
 
         bool isStanding() const { return _state != SurvivorState::Sacrificed && _state != SurvivorState::Escaped; }
         bool canAct() const { return ( _state == SurvivorState::Healthy || _state == SurvivorState::Injured ) && _activity != SurvivorActivity::Vaulting; }
+        /** @brief 하던 일 표시만 지웁니다. 대상(발전기 · 환자 · 사물함) 쪽 정리는 `AsymmetricHorrorMatch::leaveActivity` 가 한다. */
+        void clearActivity()
+        {
+            _activity       = SurvivorActivity::None;
+            _activityTarget = constant::invalid_index::kInt32;
+        }
     };
 } // namespace sw
 
@@ -185,6 +191,20 @@ namespace sw
         float3  _position{};
         float32 _blockedRemaining{ 0.0f };
         int32   _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
+    };
+
+    /** @brief 판자 하나입니다. */
+    struct AsymmetricHorrorPallet
+    {
+        float3      _position{};
+        PalletState _state{ PalletState::Upright };
+    };
+
+    /** @brief 사물함 하나입니다. */
+    struct AsymmetricHorrorLocker
+    {
+        float3 _position{};
+        int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
     };
 } // namespace sw
 
@@ -401,12 +421,16 @@ namespace sw
         void restoreInjured( AsymmetricHorrorSurvivor& survivor );
         void sacrifice( int32 survivor, bool bBledOut );
         void leaveActivity( int32 survivor );
+        /** @brief 살인마가 @p survivor 를 듭니다(바닥에서 줍기 · 사물함에서 끌어내기). */
+        void carrySurvivor( int32 survivor );
+        /** @brief 들린 생존자를 살인마 자리로 옮깁니다. 살인마가 움직인 뒤 부릅니다. */
+        void syncCarriedPosition();
         void dropCarried( bool bStunKiller, Duration stunTime );
         void stunKiller( Duration stun );
         void startCollapse();
         void resolveEnd();
         void syncHealthState( AsymmetricHorrorSurvivor& survivor );
-        void awardScore( StatBlock& outScore, const utf8* pAction, float32 amount );
+        void awardScore( StatBlock& outScore, AsymmetricHorrorScoreAction action, float32 amount );
         /** @brief 발전기의 수리 규칙을 카탈로그에서 다시 잡습니다(진행량은 남긴다). 규칙이 범위 밖이라 거절되면 false 이고 발전기는 그대로입니다. */
         [[nodiscard]] bool configureGenerator( int32 generator, bool bRegressing );
         /** @brief `start` 가 판에 주는 설정입니다. 복원할 때 같은 설정으로 판을 다시 엽니다. */
@@ -437,13 +461,9 @@ namespace sw
         PROPERTY( CustomState )
         vector<float3> _listHook;
         PROPERTY( CustomState )
-        vector<float3> _listPallet;
+        vector<AsymmetricHorrorPallet> _listPallet;
         PROPERTY( CustomState )
-        vector<PalletState> _listPalletState;
-        PROPERTY( CustomState )
-        vector<float3> _listLocker;
-        PROPERTY( CustomState )
-        vector<int32> _listLockerOccupant;
+        vector<AsymmetricHorrorLocker> _listLocker;
         PROPERTY( Transient )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         PROPERTY( Transient )

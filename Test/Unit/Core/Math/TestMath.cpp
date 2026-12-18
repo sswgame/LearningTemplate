@@ -25,6 +25,7 @@ using namespace sw;
 static_assert( MathUtil::roundUpToPowerOfTwo( 0u ) == 1u && MathUtil::roundUpToPowerOfTwo( 1u ) == 1u && MathUtil::roundUpToPowerOfTwo( 3000u ) == 4096u, "rounds up" );
 static_assert( MathUtil::roundUpToPowerOfTwo( 4096u ) == 4096u && MathUtil::roundUpToPowerOfTwo( ( 1u << 31 ) + 1u ) == 0u, "keeps powers, 0 on overflow" );
 static_assert( MathUtil::roundUpToPowerOfTwo( ( uint64{ 1 } << 40 ) | 1u ) == ( uint64{ 1 } << 41 ) && MathUtil::roundUpToPowerOfTwo( uint8{ 129 } ) == uint8{ 0 }, "every unsigned width" );
+static_assert( MathUtil::wrapIndex( 4, 5 ) == 4 && MathUtil::wrapIndex( 5, 5 ) == 0 && MathUtil::wrapIndex( -1, 5 ) == 4 && MathUtil::wrapIndex( -11, 5 ) == 4, "wraps both ways" );
 
 /** @brief [MathTest] wrapAngle 은 범위 안은 그대로, 큰 값은 [−π, π] 로, 유한하지 않은 값은 NaN 으로 곧바로 돌려준다(예전에는 무한대 · 1e10 에서 반복이 끝나지 않았다) */
 SW_TEST_CASE( MathTest, WrapAngleEndsForHugeAndNonFiniteValues )
@@ -853,6 +854,16 @@ SW_TEST_CASE( MathTest, HorizontalDistanceIgnoresHeight )
     SW_EXPECT_NEAR( 25.0f, sw::float3::getHorizontalDistanceSquared( from, to ), 1e-5f );
     SW_EXPECT_NEAR( 5.0f, sw::float3::getHorizontalDistance( from, to ), 1e-5f );
     SW_EXPECT_NEAR( 5.0f, sw::float3::getHorizontalDistance( to, from ), 1e-5f );
+}
+
+SW_TEST_CASE( MathTest, ClosestSegmentRatioClampsToEnds )
+{
+    const sw::float3 from{ 0.0f, 0.0f, 0.0f };
+    const sw::float3 to{ 4.0f, 0.0f, 0.0f };
+    SW_EXPECT_NEAR( 0.25f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 1.0f, 3.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ -2.0f, 0.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 9.0f, 1.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, from, sw::float3{ 1.0f, 0.0f, 0.0f } ), 1e-6f ); // 점 선분
 }
 
 namespace

@@ -6,6 +6,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -28,10 +29,8 @@ namespace sw
     class ArenaAutoBattleAIComponent : public AIControllerComponent
     {
     private:
-        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
+        // 자리 · 대상 키는 적 AI 와 같은 감각이라 `ArenaEnemyAIComponent` 의 것을 쓴다(`writeTargetSense`).
         static constexpr BlackboardKey<float32> kHealthRatioKey{ "HealthRatio" };
-        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
         static constexpr BlackboardKey<int32>   kNearbyEnemyCountKey{ "NearbyEnemyCount" };
         static constexpr BlackboardKey<bool>    kDashingKey{ "Dashing" };
 
@@ -52,8 +51,8 @@ namespace sw
     ArenaAutoBattleAIComponent::ArenaAutoBattleAIComponent()
     {
         requireBehaviorTree();
-        getBlackboard().declare( kSelfPositionKey, kHealthRatioKey, kTargetPositionKey, kTargetDistanceKey, kNearbyEnemyCountKey,
-                                 kDashingKey );
+        getBlackboard().declare( ArenaEnemyAIComponent::kSelfPositionKey, kHealthRatioKey, ArenaEnemyAIComponent::kTargetPositionKey, ArenaEnemyAIComponent::kTargetDistanceKey,
+                                 kNearbyEnemyCountKey, kDashingKey );
     }
 
     void ArenaAutoBattleAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
@@ -62,15 +61,14 @@ namespace sw
         Blackboard&                   blackboard     = getBlackboard();
         const GameObject*             pOwner         = pawn.getOwner();
         const AbilitySystemComponent* pAbilitySystem = pawn.findSiblingComponent<AbilitySystemComponent>();
-        const ArenaGameModeComponent* pGameMode      = ArenaGameModeComponent::findForPawn( pawn );
-        float3                        selfPosition{};
-        const bool                    bMissingBattleContext = pAbilitySystem == nullptr || pGameMode == nullptr || pGameMode->findUnitPosition( pOwner->getHandle(), selfPosition ) == false;
+        const ArenaGameModeComponent* pGameMode      = ArenaGameModeComponent::findForUnit( pawn );
+        const bool                    bMissingBattleContext =
+            pAbilitySystem == nullptr || pGameMode == nullptr || ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pOwner->getHandle() ) == false;
         if ( bMissingBattleContext )
         {
             blackboard.clear();
             return;
         }
-        blackboard.set( kSelfPositionKey, selfPosition );
 
         // 체력 어트리뷰트가 없는 유닛은 비율을 적지 않는다(전투 세트를 받지 않은 유닛) — 트리의 비교가 거짓이라 회복하지 않는다.
         const optional<float32> health    = pAbilitySystem->getAttributeValue( CombatAttributes::health() );
@@ -79,18 +77,6 @@ namespace sw
             blackboard.set( kHealthRatioKey, *health / MathUtil::max( 1.0f, *maxHealth ) );
         else
             blackboard.clearValue( kHealthRatioKey );
-
-        float3 targetPosition{};
-        if ( pGameMode->findNearestHostilePosition( pOwner->getHandle(), targetPosition ) )
-        {
-            blackboard.set( kTargetPositionKey, targetPosition );
-            blackboard.set( kTargetDistanceKey, ( targetPosition - selfPosition ).getLength() );
-        }
-        else
-        {
-            blackboard.clearValue( kTargetPositionKey );
-            blackboard.clearValue( kTargetDistanceKey );
-        }
 
         int32                      nearbyEnemyCount = 0;
         const ArenaUnitView* const pSelfView        = pGameMode->findUnitView( pOwner->getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)

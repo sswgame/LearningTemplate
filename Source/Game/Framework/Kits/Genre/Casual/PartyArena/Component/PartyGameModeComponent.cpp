@@ -37,27 +37,21 @@ namespace sw
 
     PartyGameModeComponent::~PartyGameModeComponent() = default;
 
-    bool PartyGameModeComponent::initializeSeries( PartyRoundSeries& outSeries ) const
+    bool PartyGameModeComponent::initializeSeries( PartySeriesProgress& outSeries ) const
     {
-        // 공유 카탈로그는 읽기 전용이라 진행 상태를 가진 시리즈를 카탈로그 값으로 새로 세운다.
-        for ( const PartyRoundDef& round : _pCatalog->getRounds() )
-        {
-            outSeries.addRound( round );
-        }
-        outSeries.setPlacementPoints( _pCatalog->getPlacementPoints() );
-        if ( outSeries.setWinScore( _pCatalog->getWinScore() ) && outSeries.start( _botCount + 1 ) )
+        // 진행은 공유 카탈로그를 빌려 읽는다(우승 점수는 카탈로그 읽기가 1 이상으로 본다).
+        if ( outSeries.start( *_pCatalog, _botCount + 1 ) )
             return true;
         SW_LOG_ERROR_ID( "PartyArena.SeriesUnusable", "Party game mode: the series catalog has no round or no usable win score - the series does not open" );
         return false;
     }
 
-    bool PartyGameModeComponent::startRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const
+    bool PartyGameModeComponent::startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const
     {
         const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`initializeSeries`)
-        if ( _pItems != nullptr )
-            outArena.getItemSpawner() = *_pItems;
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
-        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get() );
+        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get(),
+                                    _pItems.get() );
     }
 
     bool PartyGameModeComponent::startGame()
@@ -67,8 +61,8 @@ namespace sw
         const bool bItemDataBound = _items.empty() || ( acquireRequired( _items, _pItems ) && acquireBoundCatalog( _pItemCatalog ) );
         if ( bItemDataBound == false )
             return false;
-        PartyRoundSeries series;
-        TrampolineArena  arena;
+        PartySeriesProgress series;
+        TrampolineArena     arena;
         if ( initializeSeries( series ) == false || startRound( series, arena ) == false )
             return false;
         _series = std::move( series );
@@ -262,7 +256,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        const bool bRead = io.valueInitialized( _series, [this]( PartyRoundSeries& series )
+        const bool bRead = io.valueInitialized( _series, [this]( PartySeriesProgress& series )
         { return _pCatalog != nullptr && initializeSeries( series ); } ) &&
                            io.valueInitialized( _arena, [this]( TrampolineArena& arena )
         { return startRound( _series, arena ); } );

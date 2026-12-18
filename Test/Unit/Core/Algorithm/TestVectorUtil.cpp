@@ -152,6 +152,21 @@ SW_TEST_CASE( VectorUtilTest, RemoveValueKeepsOrderAndCounts )
 /**
  * @brief [VectorUtilTest] removeAt 은 그 자리만 지우고 남은 순서를 지킨다. extractBy 는 키가 같은 첫 원소를 옮겨 꺼내고, 없으면 빈 값이다
  */
+// 부호 있는 번호는 음수 · 크기 이상이면 nullptr 이고, const 배열은 const 포인터를 준다.
+SW_TEST_CASE( VectorUtilTest, FindAtRejectsOutOfRangeSignedIndex )
+{
+    sw::vector<int32> list{ 10, 20 };
+    SW_EXPECT_TRUE( sw::VectorUtil::findAt( list, -1 ) == nullptr );
+    SW_EXPECT_TRUE( sw::VectorUtil::findAt( list, 2 ) == nullptr );
+    int32* const pSecond = sw::VectorUtil::findAt( list, 1 );
+    SW_REQUIRE_TRUE( pSecond != nullptr );
+    *pSecond = 21;
+    const sw::vector<int32>& constList = list;
+    const int32* const       pConst    = sw::VectorUtil::findAt( constList, 1 );
+    SW_REQUIRE_TRUE( pConst != nullptr );
+    SW_EXPECT_EQUAL( 21, *pConst );
+}
+
 SW_TEST_CASE( VectorUtilTest, RemoveAtAndExtractByKeepOrder )
 {
     sw::vector<int32> list{ 1, 2, 3, 4 };

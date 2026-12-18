@@ -27,10 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        BattleRoyaleHUDViewModel();
-        ~BattleRoyaleHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 체력 비율(0..1)입니다. */
         void setHealth( float32 ratio );

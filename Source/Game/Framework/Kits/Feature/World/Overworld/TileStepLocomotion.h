@@ -20,7 +20,7 @@ namespace sw
     class ValidationContext;
 
     // ------------------------------------------------------------------------------
-    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Utility/FacingDirection.h)
+    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 타일 스텝 이동 상태입니다. */
     ENUM()
@@ -77,7 +77,7 @@ namespace sw
          * @brief 상태, 바라보는 방향, 상태 타이머의 남은 시간을 씁니다. `OverworldTileMover` 의 상태 안에 실립니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 바이트가 손상됐으면 false 를 반환하고 상태는 그대로 둡니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 걷거나 상호작용 중인데 남은 시간이 없으면 오류를 적어 읽기를 거절합니다(깨어날 길이 없다). */
         void validateRead( ValidationContext& context ) const;
 

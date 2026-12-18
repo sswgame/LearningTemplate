@@ -134,9 +134,7 @@ namespace sw
 
     bool JRPGGameModeComponent::isNear( const float2& target ) const
     {
-        const float32 deltaX = target._x - _playerPosition._x;
-        const float32 deltaY = target._y - _playerPosition._y;
-        return deltaX * deltaX + deltaY * deltaY <= _useRadius * _useRadius;
+        return float2::getDistanceSquared( _playerPosition, target ) <= _useRadius * _useRadius;
     }
 
     optional<int32> JRPGGameModeComponent::findLivingMember( int32 firstMember ) const
@@ -367,9 +365,7 @@ namespace sw
         _playerPosition._x  = MathUtil::clamp( before._x + step._x, _trailMin._x, _trailMax._x );
         _playerPosition._y  = MathUtil::clamp( before._y + step._y, _trailMin._y, _trailMax._y );
 
-        const float32 walkedX = _playerPosition._x - before._x;
-        const float32 walkedY = _playerPosition._y - before._y;
-        _stride.add( MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY ) / _stepLength );
+        _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const int32 stepCount = _stride.takeWhole();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

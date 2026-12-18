@@ -200,10 +200,13 @@ namespace sw
         uint8                                    _bOrderStarted{ SW_FALSE }; ///< 맨 앞 명령의 경로를 이미 구했다
         uint8                                    _bSupplyBlocked{ SW_FALSE };
 
-        bool            isConstructed() const { return _buildProgress >= 1.0f; }
-        bool            isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
-        bool            isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
-        bool            isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
+        bool isConstructed() const { return _buildProgress >= 1.0f; }
+        bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
+        bool isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
+        bool isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
+        bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE; }
+        /** @brief 일꾼이 아니고 공격할 수 있는 움직이는 유닛(군대)이면 true 입니다. */
+        bool            isArmy() const { return isMobile() && _pDef->_bWorker == SW_FALSE && _pDef->canAttack(); }
         bool            isIdle() const { return _listOrder.empty(); }
         const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
     };
@@ -364,6 +367,17 @@ namespace sw
                     function( unit );
             }
         }
+        /** @brief @p predicate 를 채우는 살아 있는 유닛의 id 를 @p outListUnit 에 담습니다(앞 내용은 비운다). */
+        template <typename TPredicate>
+        void collectUnits( TPredicate&& predicate, vector<RTSUnitID>& outListUnit ) const
+        {
+            outListUnit.clear();
+            forEachUnit( [&]( const RTSUnit& unit )
+            {
+                if ( predicate( unit ) )
+                    outListUnit.push_back( unit._id );
+            } );
+        }
         /** @brief @p center 둘레 @p radius 안(몸 가장자리 기준)에 있는 살아 있는 유닛을 모읍니다. */
         void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const;
         /** @brief 그 위치를 덮는 유닛을 반환합니다. 건물과 자원은 셀, 유닛은 몸 기준이며 클릭 선택에 씁니다. */
@@ -413,10 +427,12 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        RTSUnit*  findUnitMutable( RTSUnitID unitID );
-        void      freeDeadUnits();
-        void      beginOrder( RTSUnit& unit );
-        void      releaseOrder( RTSUnit& unit, RTSOrder& order );
+        RTSUnit* findUnitMutable( RTSUnitID unitID );
+        void     freeDeadUnits();
+        void     beginOrder( RTSUnit& unit );
+        void     releaseOrder( RTSUnit& unit, RTSOrder& order );
+        /** @brief 명령마다 잡은 경로 · 흐름장을 놓고 명령 목록을 비웁니다. 다음 명령은 시작하지 않는다. */
+        void      releaseAllOrders( RTSUnit& unit );
         void      snapToWalkable( RTSUnit& unit );
         float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
         RTSUnitID allocateUnit();
@@ -435,7 +451,7 @@ namespace sw
         void updateBuild( RTSUnit& unit, RTSOrder& order, float32 deltaTime );
         void updateProduction( RTSUnit& building, float32 deltaTime );
         void updateMovement( RTSUnit& unit, float32 deltaTime );
-        void updateCombat( RTSUnit& unit, float32 deltaTime );
+        void updateCombat( RTSUnit& unit );
         void updateVision();
         void updateDefeat();
 

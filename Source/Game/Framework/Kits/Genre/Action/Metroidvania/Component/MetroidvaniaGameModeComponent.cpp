@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
@@ -54,36 +55,31 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::validatePlacement() const
     {
-        const bool bEnemyMatch  = _listEnemyKind.size() == _listEnemyPosition.size();
-        const bool bPickupMatch = _listPickup.size() == _listPickupPosition.size();
-        const bool bSiteMatch   = _listSite.size() == _listSitePosition.size();
-        const bool bListsMatch  = bEnemyMatch && bPickupMatch && bSiteMatch;
-        if ( bListsMatch == false || _goalFlag.isValid() == false )
+        if ( _goalFlag.isValid() == false )
         {
-            SW_LOG_ERROR_ID( "Metroidvania.LayoutMismatch", "Metroidvania game mode: id and position lists differ in length (enemies %# / %#, pickups %# / %#, sites %# / %#) or the goal flag is empty - the game does not open",
-                             _listEnemyKind.size(), _listEnemyPosition.size(), _listPickup.size(), _listPickupPosition.size(), _listSite.size(), _listSitePosition.size() );
+            SW_LOG_ERROR_ID( "Metroidvania.GoalFlagMissing", "Metroidvania game mode: the goal flag is empty - the game does not open" );
             return false;
         }
         bool bAllFound = true;
-        for ( const CatalogKey<MetroidvaniaEnemyDef>& enemy : _listEnemyKind )
+        for ( const MetroidvaniaEnemyPlacement& enemy : _listEnemyPlacement )
         {
-            if ( _pCatalog->findEnemy( enemy.key() ) != nullptr )
+            if ( _pCatalog->findEnemy( enemy._enemyID.key() ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "Metroidvania.UnknownEnemy", "Metroidvania game mode: enemy '%#' is not in the catalog - the game does not open", enemy.c_str() );
+            SW_LOG_ERROR_ID( "Metroidvania.UnknownEnemy", "Metroidvania game mode: enemy '%#' is not in the catalog - the game does not open", enemy._enemyID.c_str() );
             bAllFound = false;
         }
-        for ( const CatalogKey<MetroidvaniaPickupDef>& pickup : _listPickup )
+        for ( const MetroidvaniaPickupPlacement& pickup : _listPickupPlacement )
         {
-            if ( _pCatalog->findPickup( pickup.key() ) != nullptr )
+            if ( _pCatalog->findPickup( pickup._pickupID.key() ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "Metroidvania.UnknownPickup", "Metroidvania game mode: pickup '%#' is not in the catalog - the game does not open", pickup.c_str() );
+            SW_LOG_ERROR_ID( "Metroidvania.UnknownPickup", "Metroidvania game mode: pickup '%#' is not in the catalog - the game does not open", pickup._pickupID.c_str() );
             bAllFound = false;
         }
-        for ( const CatalogKey<MetroidvaniaSiteDef>& site : _listSite )
+        for ( const MetroidvaniaSitePlacement& site : _listSitePlacement )
         {
-            if ( _pCatalog->findSite( site.key() ) != nullptr )
+            if ( _pCatalog->findSite( site._siteID.key() ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "Metroidvania.UnknownSite", "Metroidvania game mode: site '%#' is not in the catalog - the game does not open", site.c_str() );
+            SW_LOG_ERROR_ID( "Metroidvania.UnknownSite", "Metroidvania game mode: site '%#' is not in the catalog - the game does not open", site._siteID.c_str() );
             bAllFound = false;
         }
         return bAllFound;
@@ -108,14 +104,14 @@ namespace sw
     bool MetroidvaniaGameModeComponent::populateEnemies( vector<MetroidvaniaEnemy>& outListEnemy ) const
     {
         outListEnemy.clear();
-        for ( size_t index = 0; index < _listEnemyKind.size(); ++index )
+        for ( size_t index = 0; index < _listEnemyPlacement.size(); ++index )
         {
             fixed_string<constant::buffer::kMax32> spawnID;
             spawnID.assignFormat( "enemy%#", index );
             MetroidvaniaEnemy enemy;
             enemy._spawnID  = hashed_string( spawnID.view() );
-            enemy._enemyID  = _listEnemyKind[index].key();
-            enemy._position = _listEnemyPosition[index];
+            enemy._enemyID  = _listEnemyPlacement[index]._enemyID.key();
+            enemy._position = _listEnemyPlacement[index]._position;
             enemy._bBoss    = _pCatalog->findEnemy( enemy._enemyID )->_bBoss ? SW_TRUE : SW_FALSE; // 있는지는 `validatePlacement` 가 보았다
             if ( enemy._duelist.initialize( *_pCatalog ) == false )
                 return false;
@@ -158,7 +154,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "Metroidvania.Started", "[Metroidvania] %# rooms, %# enemies, %# pickups - the player input arrives as commands", _graph.getAreas().size(), _listEnemy.size(), _listPickup.size() );
+        SW_LOG_INFO_ID( "Metroidvania.Started", "[Metroidvania] %# rooms, %# enemies, %# pickups - the player input arrives as commands", _graph.getAreas().size(), _listEnemy.size(), _listPickupPlacement.size() );
     }
 
     bool MetroidvaniaGameModeComponent::submitPlayerInput( const MetroidvaniaPlayerCommand& command )
@@ -200,9 +196,9 @@ namespace sw
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const
     {
-        for ( size_t index = 0; index < _listSite.size(); ++index )
+        for ( size_t index = 0; index < _listSitePlacement.size(); ++index )
         {
-            if ( float2::getDistanceSquared( _listSitePosition[index], _motor.getPosition() ) <= _markerReach * _markerReach )
+            if ( float2::getDistanceSquared( _listSitePlacement[index]._position, _motor.getPosition() ) <= _markerReach * _markerReach )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -210,12 +206,9 @@ namespace sw
 
     float2 MetroidvaniaGameModeComponent::findSitePosition( const hashed_string& siteID ) const
     {
-        for ( size_t index = 0; index < _listSite.size(); ++index )
-        {
-            if ( _listSite[index].key() == siteID )
-                return _listSitePosition[index];
-        }
-        return _startPosition; // 쉰 적이 없으면 시작 자리다
+        const MetroidvaniaSitePlacement* pSite = VectorUtil::findIf( _listSitePlacement, [&siteID]( const MetroidvaniaSitePlacement& site )
+        { return site._siteID.key() == siteID; } );
+        return pSite != nullptr ? pSite->_position : _startPosition; // 쉰 적이 없으면 시작 자리다
     }
 
     void MetroidvaniaGameModeComponent::stepMovement( StepSeconds step )
@@ -226,9 +219,12 @@ namespace sw
         input._bJumpPressed = _command._bJumpPressed;
         input._bDashPressed = _command._bDashPressed;
         input               = _abilities.filterInput( input );
-        if ( input._bDashPressed == SW_TRUE && _player.tryDodge() == false )
+        if ( _player.canDodge() == false )
             input._bDashPressed = SW_FALSE; // 스태미나가 모자라면 대시하지 못한다
         _motor.update( _terrain, input, step );
+        // 몸이 대시를 거절하면(쿨다운 · 대시 중 · 공중 대시 0) 스태미나를 쓰지 않는다.
+        if ( _motor.hasEvent( PlatformerEvent::kDashed ) )
+            (void)_player.tryDodge();
     }
 
     void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy )
@@ -333,10 +329,10 @@ namespace sw
             if ( _mapState.enterArea( _area ) )
                 SW_LOG_INFO_ID( "Metroidvania.AreaEntered", "[Metroidvania] room '%#' explored for the first time", _area.c_str() );
         }
-        for ( size_t index = 0; index < _listPickup.size(); ++index )
+        for ( const MetroidvaniaPickupPlacement& pickup : _listPickupPlacement )
         {
-            if ( float2::getDistanceSquared( _listPickupPosition[index], position ) <= _markerReach * _markerReach )
-                collectPickup( _listPickup[index].key() );
+            if ( float2::getDistanceSquared( pickup._position, position ) <= _markerReach * _markerReach )
+                collectPickup( pickup._pickupID.key() );
         }
         (void)_deathRest.tryRecoverCorpse( _area, position ); // 시체 곁이 아니면 할 일이 없다(되찾음은 알림으로 읽는다)
     }
@@ -359,7 +355,7 @@ namespace sw
         const optional<int32> found = findSiteInReach();
         if ( found.has_value() == false )
             return;
-        const hashed_string              siteID = _listSite[static_cast<size_t>( *found )].key();
+        const hashed_string              siteID = _listSitePlacement[static_cast<size_t>( *found )]._siteID.key();
         const MetroidvaniaSiteDef* const pSite  = _pCatalog->findSite( siteID );
         if ( pSite == nullptr )
             return;
@@ -371,15 +367,15 @@ namespace sw
         }
         if ( bOpened || pSite->_bFastTravel == false )
             return; // 처음 쓰면 열기만 한다
-        for ( size_t step = 1; step < _listSite.size(); ++step )
+        for ( size_t step = 1; step < _listSitePlacement.size(); ++step )
         {
-            const size_t next = ( static_cast<size_t>( *found ) + step ) % _listSite.size();
-            if ( _mapState.canFastTravel( siteID, _listSite[next].key() ) == false )
+            const MetroidvaniaSitePlacement& next = _listSitePlacement[( static_cast<size_t>( *found ) + step ) % _listSitePlacement.size()];
+            if ( _mapState.canFastTravel( siteID, next._siteID.key() ) == false )
                 continue;
-            _motor.setPosition( _listSitePosition[next] );
+            _motor.setPosition( next._position );
             _motor.setVelocity( float2{ 0.0f, 0.0f } );
             getSoundQueue().queueEvent( _fastTravelSound );
-            SW_LOG_INFO_ID( "Metroidvania.FastTravel", "[Metroidvania] travelled from '%#' to '%#'", siteID.c_str(), _listSite[next].c_str() );
+            SW_LOG_INFO_ID( "Metroidvania.FastTravel", "[Metroidvania] travelled from '%#' to '%#'", siteID.c_str(), next._siteID.c_str() );
             return;
         }
     }

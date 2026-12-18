@@ -132,7 +132,7 @@ namespace sw
             showBorder( region, manager );
             if ( region._beacon.isSet() )
             {
-                const bool             bLit = director.getCampaign().isBeaconLit( region, pState->getFlags() );
+                const bool             bLit = region.isBeaconLit( pState->getFlags() );
                 const AbsolutePosition center{ float3( region._beacon._position._x, _beaconSize._y * 0.5f, region._beacon._position._y ) };
                 (void)_cubeViews.show( manager, _cubePrefab, center, _beaconSize, 0.0f, bLit ? _litBeaconColor : _unlitBeaconColor );
             }
@@ -143,7 +143,7 @@ namespace sw
             }
         }
         const float2& position = director.getPlayerPosition();
-        (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition{ float3( position._x, _playerHeight, position._y ) }, float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
+        (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
         _cubeViews.end( manager );
         _sphereViews.end( manager );
     }

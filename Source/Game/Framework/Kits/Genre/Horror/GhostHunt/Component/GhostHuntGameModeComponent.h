@@ -36,19 +36,25 @@
 
 namespace sw
 {
-    /** @brief 플레이어가 한 걸음에 내는 명령입니다. */
-    struct GhostHuntCommand
+    /** @brief 플레이어가 한 걸음에 내는 명령입니다. 디렉터의 상태 칸(받아 둔 입력)으로 실린다. */
+    REFLECT()
+    struct SW_KIT_API GhostHuntCommand
     {
-        float2                 _move;
-        uint8                  _bLight        : 1; ///< 손전등을 비추고 있다
-        uint8                  _bStrobe       : 1; ///< 스트로브를 모으고 있다(떼면 터진다)
-        uint8                  _bVacuum       : 1; ///< 청소기를 켜고 있다
+        REFLECT_BODY();
+        PROPERTY()
+        float2 _move{ 0.0f, 0.0f };
+        PROPERTY()
+        uint8 _bLight : 1; ///< 손전등을 비추고 있다
+        PROPERTY()
+        uint8 _bStrobe : 1; ///< 스트로브를 모으고 있다(떼면 터진다)
+        PROPERTY()
+        uint8 _bVacuum : 1; ///< 청소기를 켜고 있다
+        PROPERTY()
         uint8                  _bUseTriggered : 1; ///< 서지 · 가구 뒤지기
         [[maybe_unused]] uint8 _reserved      : 4;
 
         GhostHuntCommand()
-            : _move{ 0.0f, 0.0f }
-            , _bLight{ SW_FALSE }
+            : _bLight{ SW_FALSE }
             , _bStrobe{ SW_FALSE }
             , _bVacuum{ SW_FALSE }
             , _bUseTriggered{ SW_FALSE }
@@ -93,16 +99,12 @@ namespace sw
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 플레이어의 절대 자리입니다. */
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         /** @brief 바라보는 쪽(XZ 단위 벡터)입니다. */
         float3 getFacing() const { return float3{ _facing._x, 0.0f, _facing._y }; }
         bool   isLightOn() const { return _command._bLight == SW_TRUE; }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
-        /** @brief 지도 자리(미터)를 절대 자리로 옮깁니다. */
-        static AbsolutePosition toAbsolute( const float2& mapPosition ) { return AbsolutePosition{
-            float3{ mapPosition._x, 0.0f, mapPosition._y }
- }; }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
         /** @brief 사냥의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
@@ -201,8 +203,8 @@ namespace sw
         Wallet _wallet; ///< 한 판의 동전(저택이 빌린다)
         PROPERTY( CustomState )
         GhostMansion _mansion;
-        PROPERTY( Transient )
-        GhostHuntCommand _command; ///< 마지막 입력 — 클라이언트가 프레임마다 덮으므로 싣지 않는다
+        PROPERTY( RuntimeState )
+        GhostHuntCommand _command; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )
         vector<GhostEvent> _listGhostEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( Transient )

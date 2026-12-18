@@ -257,8 +257,6 @@ namespace sw
 
     bool SurvivalHorrorSession::combineItems( uint32 firstInstanceID, uint32 secondInstanceID )
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const GridItem* pFirst  = _pInventory->findInstance( firstInstanceID );
         const GridItem* pSecond = _pInventory->findInstance( secondInstanceID );
         if ( pFirst == nullptr || pSecond == nullptr )
@@ -294,17 +292,11 @@ namespace sw
         return true;
     }
 
-    bool SurvivalHorrorSession::tryConsumeAmmo( const hashed_string& ammoItemID, int32 count )
-    {
-        return _pInventory->removeItem( ammoItemID, count );
-    }
-
     bool SurvivalHorrorSession::tryUseItem( uint32 instanceID )
     {
         const GridItem* pItem = _pInventory->findInstance( instanceID );
         // 죽은 뒤에 약을 먹어 되살아나지 않는다.
-        const bool bItemKnown = pItem != nullptr && _pCatalog != nullptr;
-        if ( bItemKnown == false || isDead() )
+        if ( pItem == nullptr || isDead() )
             return false;
         const SurvivalHorrorItemFragment* pDef      = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
         const bool                        bNoEffect = pDef != nullptr && pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f;
@@ -328,7 +320,7 @@ namespace sw
 
     SurvivalHorrorSaveResult SurvivalHorrorSession::trySave()
     {
-        const SurvivalHorrorRules rules = _pCatalog != nullptr ? _pCatalog->getRules() : SurvivalHorrorRules{};
+        const SurvivalHorrorRules& rules = _pCatalog->getRules();
         if ( rules._saveMode == SurvivalHorrorSaveMode::Limited && _saveCount >= rules._maxSaves )
             return SurvivalHorrorSaveResult::NoSavesLeft;
         if ( rules._saveMode == SurvivalHorrorSaveMode::InkRibbon )
@@ -363,7 +355,7 @@ namespace sw
 
     float32 SurvivalHorrorSession::witnessMonster( const hashed_string& monsterID )
     {
-        const SurvivalHorrorMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
+        const SurvivalHorrorMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         if ( pMonster == nullptr )
             return 0.0f;
         const bool    bFirstSight = _uniqueSeenMonster.insert( monsterID ).second;
@@ -384,13 +376,13 @@ namespace sw
 
     float32 SurvivalHorrorSession::computeAimSwayScale() const
     {
-        const float32 maxSway = _pCatalog != nullptr ? _pCatalog->getRules()._maxAimSway : 0.0f;
+        const float32 maxSway = _pCatalog->getRules()._maxAimSway;
         return 1.0f + ( 1.0f - MathUtil::saturate( _sanity.getRatio() ) ) * maxSway;
     }
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::useKey( const hashed_string& lockID )
     {
-        const LockDef* pLock = _pCatalog != nullptr ? _pCatalog->findLock( lockID ) : nullptr;
+        const LockDef* pLock = _pCatalog->findLock( lockID );
         if ( pLock == nullptr || pLock->needsKey() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
@@ -408,7 +400,7 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit )
     {
-        const LockDef* pLock = _pCatalog != nullptr ? _pCatalog->findLock( lockID ) : nullptr;
+        const LockDef* pLock = _pCatalog->findLock( lockID );
         if ( pLock == nullptr || pLock->isDial() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
@@ -432,7 +424,7 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::pressSequenceStep( const hashed_string& puzzleID, const hashed_string& step )
     {
-        const optional<int32> index = _pCatalog != nullptr ? _pCatalog->findSequenceIndex( puzzleID ) : nullopt;
+        const optional<int32> index = _pCatalog->findSequenceIndex( puzzleID );
         if ( index.has_value() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
         SequenceState&        runtime = _listSequence[static_cast<size_t>( *index )];
@@ -471,7 +463,7 @@ namespace sw
 
     const Gimmick* SurvivalHorrorSession::findSequenceCircuit( const hashed_string& puzzleID ) const
     {
-        const optional<int32> index = _pCatalog != nullptr ? _pCatalog->findSequenceIndex( puzzleID ) : nullopt;
+        const optional<int32> index = _pCatalog->findSequenceIndex( puzzleID );
         return index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ? &_listSequence[static_cast<size_t>( *index )]._circuit : nullptr;
     }
 
@@ -510,7 +502,7 @@ namespace sw
 
     bool SurvivalHorrorSession::tryMoveTo( const hashed_string& areaID )
     {
-        if ( _pAreaGraph == nullptr || _pAreaGraph->canTraverse( _currentArea, areaID, *_pFlags ) == false )
+        if ( _pAreaGraph->canTraverse( _currentArea, areaID, *_pFlags ) == false )
             return false;
         (void)_pAreaGraph->enterArea( areaID );
         _currentArea = areaID;
@@ -520,7 +512,7 @@ namespace sw
 
     bool SurvivalHorrorSession::readDocument( const hashed_string& documentID )
     {
-        const SurvivalHorrorDocumentDef* pDocument = _pCatalog != nullptr ? _pCatalog->findDocument( documentID ) : nullptr;
+        const SurvivalHorrorDocumentDef* pDocument = _pCatalog->findDocument( documentID );
         if ( pDocument == nullptr || _uniqueReadDocument.insert( documentID ).second == false )
             return false;
         pushEvent( SurvivalHorrorEvent::Kind::DocumentRead, documentID );
@@ -575,7 +567,7 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::submitDeduction( const hashed_string& deductionID, const hashed_string& answer )
     {
-        const SurvivalHorrorDeductionDef* pDeduction = _pCatalog != nullptr ? _pCatalog->findDeduction( deductionID ) : nullptr;
+        const SurvivalHorrorDeductionDef* pDeduction = _pCatalog->findDeduction( deductionID );
         if ( pDeduction == nullptr )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( deductionID ) > 0 )
@@ -685,7 +677,7 @@ namespace sw
 
     void SurvivalHorrorSession::refreshHallucination()
     {
-        const float32 threshold = _pCatalog != nullptr ? _pCatalog->getRules()._hallucinationThreshold : 0.0f;
+        const float32 threshold = _pCatalog->getRules()._hallucinationThreshold;
         const bool    bNow      = _sanity.getRatio() < threshold;
         if ( bNow == ( _bHallucinating == SW_TRUE ) )
             return;

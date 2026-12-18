@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class KartRaceViewComponent
-     * @brief `Move` 축의 앞뒤는 페달, 좌우는 조향이고, 드리프트 · 부스트 · 아이템 액션을 더해 한 프레임의 운전 입력으로 디렉터에 넘깁니다.
+     * @brief `Move` 축의 앞뒤는 페달, 좌우는 조향이고, 드리프트 · 부스트 · 아이템 · 점프 액션을 더해 한 프레임의 운전 입력으로 디렉터에 넘깁니다.
      */
     REFLECT( Category = "KartRacing", DisplayName = "Kart Race View", Tooltip = "Client side of a kart race: drives the player kart from input, shows the track, karts and items and fills the HUD" )
     class KartRaceViewComponent : public GameModeViewComponent
@@ -74,6 +74,8 @@ namespace sw
         hashed_string _boostAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Item Action", Tooltip = "InputMap action that uses the held item (required)" )
         hashed_string _itemAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action that hops the kart (required)" )
+        hashed_string _jumpAction{};
         PROPERTY( Category = "View", DisplayName = "Track Prefab", Required, Tooltip = "Unit piece stretched along the track and across the finish line" )
         AssetRef<PrefabAsset> _trackPrefab{};
         PROPERTY( Category = "View", DisplayName = "Kart Prefab", Required )
@@ -137,6 +139,7 @@ namespace sw
         driver._vehicle._steer         = axis._x;
         driver._vehicle._bDriftHeld    = input.isActionDown( _driftAction ) ? SW_TRUE : SW_FALSE;
         driver._vehicle._bBoostPressed = input.wasActionTriggered( _boostAction ) ? SW_TRUE : SW_FALSE;
+        driver._vehicle._bJumpPressed  = input.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
         driver._bUseItem               = input.wasActionTriggered( _itemAction ) ? SW_TRUE : SW_FALSE;
         (void)director.submitDriverInput( driver ); // 받는지는 부른 쪽이 보았다
     }
@@ -201,7 +204,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const KartRace&        race    = director.getRace();
         const KartRacer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );
         if ( pPlayer == nullptr )

@@ -55,8 +55,7 @@ namespace
   </_arrEventSound>
   <_rules _teamGauge="100" />
   <_listPlayerMech><item>gunner</item></_listPlayerMech>
-  <_listEnemyMech><item>target</item></_listEnemyMech>
-  <_listEnemySpawn><item>0,0,10</item></_listEnemySpawn>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)";
 
     // 적이 닿는 거리 안에 서 있어 한 번 베면 격추된다. 기술의 소리는 게임의 기술 표다.
@@ -78,8 +77,7 @@ namespace
   </_arrEventSound>
   <_rules _teamGauge="100" />
   <_listPlayerMech><item>fencer</item></_listPlayerMech>
-  <_listEnemyMech><item>target</item></_listEnemyMech>
-  <_listEnemySpawn><item>0,0,3</item></_listEnemySpawn>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,3" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)";
 
     constexpr float32 kMechArenaGameModeFrame      = 1.0f / 60.0f;
@@ -156,8 +154,7 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
     <entry key="MatchEnded"></entry>
   </_arrEventSound>
   <_listPlayerMech><item>ghost</item></_listPlayerMech>
-  <_listEnemyMech><item>target</item></_listEnemyMech>
-  <_listEnemySpawn><item>0,0,10</item></_listEnemySpawn>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();

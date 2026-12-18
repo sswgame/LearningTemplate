@@ -430,6 +430,8 @@ namespace sw
 
         /** @brief 이름("Attack", "SpecialDefense" 등)을 능력치로 읽습니다. 모르는 이름이면 false 를 반환합니다. */
         [[nodiscard]] static bool parseStat( string_view text, MonsterStat& outStat );
+        /** @brief 두 타입 목록에 같은 타입이 하나라도 있는지입니다(상태이상 · 날씨 면역 판정). */
+        [[nodiscard]] static bool hasSharedType( const vector<hashed_string>& listType, const vector<hashed_string>& listOtherType );
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCollectorCatalog"; ///< 루트 원소(`XMLCatalog`)

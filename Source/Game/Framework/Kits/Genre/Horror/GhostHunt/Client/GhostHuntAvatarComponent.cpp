@@ -48,8 +48,6 @@ namespace sw
     {
     private:
         // 표식의 크기(m)입니다.
-        static constexpr float32 kFloorHeight   = 0.1f;
-        static constexpr float32 kFloorInset    = 0.2f; ///< 방 바닥 사이의 틈(m)
         static constexpr float32 kBeamSpacing   = 1.0f; ///< 손전등 빛 표식 사이(m)
         static constexpr int32   kBeamMarkers   = 4;
         static constexpr float3  kDoorSize      = float3( 1.0f, 0.4f, 1.0f );
@@ -144,7 +142,7 @@ namespace sw
         _markers.begin();
         drawGame( manager, director );
         _markers.end( manager );
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }
 
@@ -161,28 +159,21 @@ namespace sw
 
     void GhostHuntAvatarComponent::drawGame( GameObjectManager& manager, const GhostHuntGameModeComponent& director )
     {
-        using Director                     = GhostHuntGameModeComponent;
         const GhostMansion&       mansion  = director.getMansion();
         const GhostCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
             return;
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
-            const float3 size{ area._width - kFloorInset, kFloorHeight, area._height - kFloorInset };
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, mansion.isRoomLit( area._id ) ? _litRoomColor : _darkRoomColor );
+            _markers.showAreaFloor( manager, _markerPrefab, area, mansion.isRoomLit( area._id ) ? _litRoomColor : _darkRoomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
         {
-            const AreaDef* const pFrom = director.getGraph().findArea( link._from );
-            const AreaDef* const pTo   = director.getGraph().findArea( link._to );
-            if ( pFrom == nullptr || pTo == nullptr )
-                continue;
-            const float2 middle = ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
+            _markers.showAreaDoor( manager, _markerPrefab, director.getGraph(), link, kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
         for ( const GhostFurnitureDef& furniture : pCatalog->getFurniture() )
         {
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( director.computeFurniturePosition( furniture ) ), kFurnitureSize,
+            _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( director.computeFurniturePosition( furniture ) ), kFurnitureSize,
                                    mansion.isSearched( furniture._id ) ? _searchedColor : _furnitureColor );
         }
         for ( const HidingGhostDef& boo : pCatalog->getBoos() )
@@ -191,7 +182,7 @@ namespace sw
             const GhostFurnitureDef* const   pFurniture = pBoo != nullptr ? pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
             if ( pFurniture == nullptr || pBoo->_state != HidingGhostState::Revealed )
                 continue;
-            const AbsolutePosition top = Director::toAbsolute( director.computeFurniturePosition( *pFurniture ) ) + float3{ 0.0f, kFurnitureSize._y, 0.0f };
+            const AbsolutePosition top = AbsolutePosition::fromGround( director.computeFurniturePosition( *pFurniture ) ) + float3{ 0.0f, kFurnitureSize._y, 0.0f };
             _markers.showStanding( manager, _markerPrefab, top, kBooSize, _booColor );
         }
         for ( const GhostInstance& ghost : mansion.getEncounter().getGhosts() )

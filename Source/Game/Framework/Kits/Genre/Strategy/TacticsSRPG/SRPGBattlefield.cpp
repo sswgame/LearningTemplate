@@ -2,8 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -320,13 +322,9 @@ namespace sw
 
     bool SRPGBattlefield::isPhaseFinished() const
     {
-        for ( const SRPGUnit& unit : _listUnit )
-        {
-            const bool bUnitStillPending = unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE;
-            if ( bUnitStillPending )
-                return false;
-        }
-        return true;
+        const bool bAnyPending = VectorUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
+        { return unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE; } );
+        return bAnyPending == false;
     }
 
     int32 SRPGBattlefield::computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const
@@ -344,7 +342,7 @@ namespace sw
     {
         for ( const SRPGUnit& other : _listUnit )
         {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && computeDistance( other._cell, cell ) == 1;
+            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && GridTopology::getManhattanDistance( other._cell, cell ) == 1;
             if ( bHostileAdjacent )
                 return true;
         }
@@ -468,7 +466,7 @@ namespace sw
 
     bool SRPGBattlefield::isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell )
     {
-        const int32 distance = computeDistance( fromCell, toCell );
+        const int32 distance = GridTopology::getManhattanDistance( fromCell, toCell );
         return weapon._minRange <= distance && distance <= weapon._maxRange;
     }
 
@@ -634,12 +632,7 @@ namespace sw
     {
         vector<hashed_string> listOption;
         collectDevelopChoices( unitIndex, listOption );
-        bool bAllowed = false;
-        for ( const hashed_string& option : listOption )
-        {
-            bAllowed = bAllowed || option == targetUnitID;
-        }
-        if ( bAllowed == false )
+        if ( VectorUtil::contains( listOption, targetUnitID ) == false )
             return false;
         SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
         unit._pDef     = _pCatalog->findUnit( targetUnitID );
@@ -647,11 +640,6 @@ namespace sw
         refillUnit( unit );
         pushEvent( SRPGEvent{ unitIndex, nullopt, 0, SRPGEvent::Kind::Developed, unit._team } );
         return true;
-    }
-
-    int32 SRPGBattlefield::computeDistance( const int2& lhs, const int2& rhs )
-    {
-        return MathUtil::abs( lhs._x - rhs._x ) + MathUtil::abs( lhs._y - rhs._y );
     }
 
     const SRPGTerrainDef* SRPGBattlefield::findTerrainAt( const int2& cell ) const
@@ -694,12 +682,12 @@ namespace sw
 
     SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex )
     {
-        return 0 <= unitIndex && unitIndex < static_cast<int32>( _listUnit.size() ) ? &_listUnit[static_cast<size_t>( unitIndex )] : nullptr;
+        return VectorUtil::findAt( _listUnit, unitIndex );
     }
 
     const SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex ) const
     {
-        return 0 <= unitIndex && unitIndex < static_cast<int32>( _listUnit.size() ) ? &_listUnit[static_cast<size_t>( unitIndex )] : nullptr;
+        return VectorUtil::findAt( _listUnit, unitIndex );
     }
 
     int32 SRPGBattlefield::computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const
@@ -709,7 +697,7 @@ namespace sw
         {
             if ( other._bAlive == SW_FALSE || isHostileTeam( unit._team, other._team ) == false )
                 continue;
-            const int32 distance = computeDistance( other._cell, cell );
+            const int32 distance = GridTopology::getManhattanDistance( other._cell, cell );
             if ( nearest < 0 || distance < nearest )
                 nearest = distance;
         }

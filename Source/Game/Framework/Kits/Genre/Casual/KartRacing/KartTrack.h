@@ -187,6 +187,9 @@ namespace sw
         float3 _position{};
         float3 _tangent{ 0.0f, 0.0f, 1.0f }; ///< 수평 단위 접선
         float3 _right{ 1.0f, 0.0f, 0.0f };   ///< 수평 단위 벡터이며 오른쪽을 가리킨다
+
+        /** @brief 중심선에서 오른쪽으로 @p offset 만큼 비킨 자리입니다(음수는 왼쪽). 높이는 중심선 그대로다. */
+        float3 makePoint( float32 offset ) const { return float3{ _position._x + _right._x * offset, _position._y, _position._z + _right._z * offset }; }
     };
 } // namespace sw
 

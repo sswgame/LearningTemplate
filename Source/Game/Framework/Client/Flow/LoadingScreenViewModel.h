@@ -21,10 +21,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        LoadingScreenViewModel();
-        ~LoadingScreenViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 로드 진행(0..1)을 보입니다. 진행을 모르면(없음) 막대를 접습니다. */
         void setProgress( optional<float32> progress );

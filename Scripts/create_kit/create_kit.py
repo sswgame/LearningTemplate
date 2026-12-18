@@ -47,9 +47,9 @@ def make_manifest(name: str, kind: str, description: str, dependencies: list[str
 
 
 def make_cmake(path: str, call: str) -> str:
-    # 설명은 매니페스트 한 곳에만 둔다(두 곳에 적으면 어긋난다).
+    """모듈 설명은 매니페스트 `_description` 하나에 둔다(CMake 머리말에 다시 적으면 두 곳이 어긋난다)."""
     line = "# " + "=" * 78
-    return f"{line}\n# @file {path}/CMakeLists.txt\n# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다\n{line}\n\n{call}\n"
+    return f"{line}\n# @file {path}/CMakeLists.txt\n{line}\n\n{call}\n"
 
 
 def make_game_mode_files(name: str, include: str) -> dict[str, str]:

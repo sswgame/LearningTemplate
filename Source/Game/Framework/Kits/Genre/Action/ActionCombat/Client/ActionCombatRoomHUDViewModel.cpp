@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    ActionCombatRoomHUDViewModel::ActionCombatRoomHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    ActionCombatRoomHUDViewModel::~ActionCombatRoomHUDViewModel() = default;
-
-    const TypeInfo* ActionCombatRoomHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ActionCombatRoomHUDViewModel::setGateLockedShown( bool bShown )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _gateLockedVisibility, toHUDVisibility( bShown ) );

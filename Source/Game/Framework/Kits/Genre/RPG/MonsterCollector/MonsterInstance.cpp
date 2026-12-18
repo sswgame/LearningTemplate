@@ -63,11 +63,6 @@ namespace sw
         return nullopt;
     }
 
-    void MonsterInstance::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 칸 사이 검사는 읽기 검사(`validateRead`)가 한다
-    }
-
     void MonsterInstance::validateRead( ValidationContext& context ) const
     {
         if ( isStateConsistent() == false )
@@ -81,12 +76,17 @@ namespace sw
             if ( slot._pp > slot._ppMax )
                 return false;
         }
-        int32 evTotal = 0;
+        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
+    }
+
+    int32 MonsterInstance::getEvTotal() const
+    {
+        int32 total = 0;
         for ( const int32 ev : _arrEv )
         {
-            evTotal += ev;
+            total += ev;
         }
-        return evTotal <= kMaxEvTotal && _hp <= getMaxHP();
+        return total;
     }
 
     bool MonsterInstance::isKnownTo( const MonsterCollectorCatalog& catalog ) const
@@ -185,11 +185,7 @@ namespace sw
 
     void MonsterInstance::addEffortValues( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const MonsterSpeciesDef& defeated )
     {
-        int32 total = 0;
-        for ( const int32 ev : inoutMonster._arrEv )
-        {
-            total += ev;
-        }
+        int32 total = inoutMonster.getEvTotal();
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
             const int32 room = MathUtil::min( kMaxEvPerStat - inoutMonster._arrEv[index], kMaxEvTotal - total );
@@ -361,10 +357,11 @@ namespace sw
 
     bool MonsterStorage::withdrawFromBox( int32 boxIndex )
     {
-        const bool bCannotWithdraw = boxIndex < 0 || boxIndex >= static_cast<int32>( _listBox.size() ) || static_cast<int32>( _listParty.size() ) >= kPartySize;
+        const MonsterInstance* const pStored         = VectorUtil::findAt( _listBox, boxIndex );
+        const bool                   bCannotWithdraw = pStored == nullptr || static_cast<int32>( _listParty.size() ) >= kPartySize;
         if ( bCannotWithdraw )
             return false;
-        _listParty.push_back( _listBox[static_cast<size_t>( boxIndex )] );
+        _listParty.push_back( *pStored );
         _listBox.erase( _listBox.begin() + boxIndex );
         return true;
     }

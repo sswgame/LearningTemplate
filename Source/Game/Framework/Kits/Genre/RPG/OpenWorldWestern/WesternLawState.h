@@ -217,9 +217,11 @@ namespace sw
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
         RegionRecord&       acquireRecord( const hashed_string& regionID );
         void                applyReport( const PendingReport& report );
-        void                setWantedLevel( RegionRecord& record, int32 wantedLevel );
-        void                pushEvent( WesternLawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID = 0,
-                                       const hashed_string& crimeID = hashed_string{}, uint64 witnessID = 0 );
+        /** @brief 이 사건의 신고 대기를 모두 지웁니다(한 사람이 신고했다). */
+        void discardIncident( uint32 incidentID );
+        void setWantedLevel( RegionRecord& record, int32 wantedLevel );
+        void pushEvent( WesternLawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID = 0,
+                        const hashed_string& crimeID = hashed_string{}, uint64 witnessID = 0 );
 
     private:
         PROPERTY( RuntimeState )

@@ -65,8 +65,9 @@ namespace sw
         NotKnown,   ///< 그 생물의 능력이 아니다
         NoUsesLeft, ///< 오늘 쓸 수 있는 횟수를 다 썼다
         OutOfBounds,
-        NoRule,   ///< 그 셀의 오브젝트에 맞는 규칙이 없다(물 위에 나무 심기)
-        LandTaken ///< 그 셀의 공유 땅을 다른 키트가 쓴다
+        NoRule,    ///< 그 셀의 오브젝트에 맞는 규칙이 없다(물 위에 나무 심기)
+        LandTaken, ///< 그 셀의 공유 땅을 다른 키트가 쓴다
+        BagFull    ///< 산출물이 가방에 다 들어가지 않는다(횟수 · 셀을 쓰지 않는다)
     };
 
     /** @brief 집 배정의 결과입니다. */
@@ -220,13 +221,13 @@ namespace sw
         /** @brief 능력으로 셀을 바꿉니다. 얻은 아이템은 @p yieldInventory 에 넣습니다. */
         CreatureAbilityResult useAbility( const hashed_string& speciesID, const hashed_string& abilityID, int32 x, int32 y, Inventory& yieldInventory );
 
-        /** @brief 빈 셀에 집을 짓고 집 index 를 반환합니다. 밖이거나 셀이 차 있거나 공유 땅이 남의 것이면 -1 입니다. */
+        /** @brief 빈 셀에 집을 짓고 집 index 를 반환합니다. 밖이거나 셀이 차 있거나 공유 땅이 남의 것이면 비어 있습니다. */
         optional<int32>     placeHouse( int32 x, int32 y, int32 capacity );
         CreatureHouseResult assignHouse( const hashed_string& speciesID, int32 houseIndex );
         /** @brief 집 없는 생물을 온 순서대로, 자리가 남은 가장 가까운 집(서식지 기준 맨해튼 거리이며 같으면 앞 집)에 넣고, 넣은 수를 반환합니다. */
         int32 assignHomeless();
 
-        /** @brief 하루를 넘깁니다. 능력 횟수를 되돌리고 호감도가 감쇠합니다(대화와 선물은 시계의 날로 하루 한 번입니다). 디렉터가 시계의 날 넘김에 맞춰 호출합니다. */
+        /** @brief 하루를 넘깁니다. 능력 횟수를 되돌리고 매력도를 다시 봅니다(우정 감쇠는 공유 평판의 주인이 한다, 대화와 선물은 시계의 날로 하루 한 번입니다). 디렉터가 시계의 날 넘김에 맞춰 호출합니다. */
         void advanceDay();
         void pollEvents( vector<CreatureTownEvent>& outListEvent );
         /**

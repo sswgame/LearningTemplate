@@ -158,32 +158,19 @@
 							<item>#.......................#..............#</item>
 							<item>########################################</item>
 						</_listTerrainRow>
-						<_listEnemyKind>
-							<item>husk</item>
-							<item>warden</item>
-						</_listEnemyKind>
-						<_listEnemyPosition>
-							<item>9,1.5</item>
-							<item>33,1.5</item>
-						</_listEnemyPosition>
-						<_listPickup>
-							<item>wings</item>
-							<item>edge</item>
-						</_listPickup>
-						<_listPickupPosition>
-							<item>18,1.5</item>
-							<item>37,1.5</item>
-						</_listPickupPosition>
-						<_listSite>
-							<item>bench</item>
-							<item>lift_hall</item>
-							<item>lift_throne</item>
-						</_listSite>
-						<_listSitePosition>
-							<item>2.5,1.5</item>
-							<item>5.5,1.5</item>
-							<item>27.5,1.5</item>
-						</_listSitePosition>
+						<_listEnemyPlacement>
+							<MetroidvaniaEnemyPlacement _enemyID="husk" _position="9,1.5" />
+							<MetroidvaniaEnemyPlacement _enemyID="warden" _position="33,1.5" />
+						</_listEnemyPlacement>
+						<_listPickupPlacement>
+							<MetroidvaniaPickupPlacement _pickupID="wings" _position="18,1.5" />
+							<MetroidvaniaPickupPlacement _pickupID="edge" _position="37,1.5" />
+						</_listPickupPlacement>
+						<_listSitePlacement>
+							<MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" />
+							<MetroidvaniaSitePlacement _siteID="lift_hall" _position="5.5,1.5" />
+							<MetroidvaniaSitePlacement _siteID="lift_throne" _position="27.5,1.5" />
+						</_listSitePlacement>
 					</MetroidvaniaGameModeComponent>
 					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5">
 						<_listEnemyBody>

@@ -19,10 +19,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ShopViewModel();
-        ~ShopViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            setBalance( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _balance, text ); }
         void            setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
 

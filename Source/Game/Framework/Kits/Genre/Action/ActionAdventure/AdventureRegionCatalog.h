@@ -24,96 +24,74 @@
 
 namespace sw
 {
+    class GameFlags;
     class XMLNode;
 
-    /** @brief 지역 안의 이름 있는 자리 하나(야영지 · 봉화)입니다. id 가 비면 없는 자리입니다. */
+    /** @brief 지역 안의 이름 있는 자리 하나(야영지 · 봉화, `<Camp id at/>` · `<Beacon id at/>`)입니다. id 가 비면 없는 자리입니다. */
+    REFLECT()
     struct AdventureSiteDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _id{};
-        float2        _position{ 0.0f, 0.0f };
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f };
 
         bool isSet() const { return _id.empty() == false; }
     };
 
-    /** @brief 지역 전투에 세울 적 하나입니다. 종 id 와 평면 위 자리(m)입니다. */
+    /** @brief 지역 전투에 세울 적 하나입니다(`<Hall monster at/>` · `<Boss monster at/>`). 종 id 와 평면 위 자리(m)입니다. */
+    REFLECT()
     struct AdventureSpawnDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "monster" )
         hashed_string _monsterID{};
-        float2        _position{ 0.0f, 0.0f };
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f };
     };
 
-    /** @brief 지역 하나입니다(`<Region>`). */
-    struct AdventureRegionDef
+    /**
+     * @brief 지역 하나입니다(`<Region id name min max respawn startQuest visitedFlag beaconFlag clearedFlag>`). 속성은 반사 칸이고 자식(야영지 · 봉화 · 전투)은 `loadRegion` 이 읽는다. 이름이 비면 id 를 쓴다.
+     * @details 깃발은 판 상태에 남는 선언된 플래그다. 봉화가 있는 지역은 `beaconFlag`, 전투가 있는 지역은 `clearedFlag` 가 있어야 한다(`AdventureRegionCatalog::loadRegion`).
+     */
+    REFLECT()
+    struct SW_KIT_API AdventureRegionDef
     {
-        hashed_string             _id{};
-        string                    _name{};
-        float2                    _min{ 0.0f, 0.0f }; ///< 평면(x, z) 경계의 작은 쪽(포함)
-        float2                    _max{ 0.0f, 0.0f }; ///< 큰 쪽(포함)
-        float2                    _respawn{ 0.0f, 0.0f };
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        string _name{}; ///< 보이는 이름(비면 id)
+        PROPERTY( Required )
+        float2 _min{ 0.0f, 0.0f }; ///< 평면(x, z) 경계의 작은 쪽(포함) — `x,z`
+        PROPERTY( Required )
+        float2 _max{ 0.0f, 0.0f }; ///< 큰 쪽(포함)
+        PROPERTY( Required )
+        float2 _respawn{ 0.0f, 0.0f };
+        PROPERTY( HandRead, Name = "startQuest" )
+        vector<hashed_string> _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(`a, b`, 조건이 맞을 때 받는다)
+        PROPERTY( Required )
+        FlagName _visitedFlag{}; ///< 처음 들어서면 켠다
+        PROPERTY()
+        FlagName _beaconFlag{}; ///< 봉화를 켜면 켠다(봉화가 있는 지역만)
+        PROPERTY()
+        FlagName _clearedFlag{}; ///< 전투를 깨면 켠다(전투가 있는 지역만)
+
         AdventureSiteDef          _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다
         AdventureSiteDef          _beacon{}; ///< 불을 켜면 지도에 드러난다(퀘스트 목표 `Light`)
         vector<AdventureSpawnDef> _listHallSpawn{};
         vector<AdventureSpawnDef> _listBossSpawn{};
-        vector<hashed_string>     _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(조건이 맞을 때 받는다)
-        FlagName                  _visitedFlag{};    ///< 처음 들어서면 켠다
-        FlagName                  _beaconFlag{};     ///< 봉화를 켜면 켠다(봉화가 있는 지역만)
-        FlagName                  _clearedFlag{};    ///< 전투를 깨면 켠다(전투가 있는 지역만)
 
         bool contains( const float2& position ) const { return _min._x <= position._x && position._x <= _max._x && _min._y <= position._y && position._y <= _max._y; }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
-    };
-
-    /**
-     * @brief `<Region id name min max respawn startQuest visitedFlag beaconFlag clearedFlag>` 속성의 스키마입니다(`XMLFields::readProperties`). 이름이 비면 id 를 쓴다.
-     * @details 깃발은 판 상태에 남는 선언된 플래그다. 봉화가 있는 지역은 `beaconFlag`, 전투가 있는 지역은 `clearedFlag` 가 있어야 한다(`AdventureRegionCatalog::loadRegion`).
-     */
-    REFLECT()
-    struct AdventureRegionAttributeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id;
-        PROPERTY()
-        string _name; ///< 보이는 이름(비면 id)
-        PROPERTY( Required )
-        float2 _min{}; ///< 평면(x, z) 경계의 작은 쪽 — `x,z`
-        PROPERTY( Required )
-        float2 _max{};
-        PROPERTY( Required )
-        float2 _respawn{};
-        PROPERTY()
-        string _startQuest; ///< 받기를 시도하는 퀘스트 id 목록(`a, b`)
-        PROPERTY( Required )
-        FlagName _visitedFlag;
-        PROPERTY()
-        FlagName _beaconFlag;
-        PROPERTY()
-        FlagName _clearedFlag;
-    };
-
-    /** @brief `<Camp id at/>` · `<Beacon id at/>` 의 스키마입니다. */
-    REFLECT()
-    struct AdventureSiteAttributeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id;
-        PROPERTY( Required )
-        float2 _at{};
-    };
-
-    /** @brief `<Hall monster at/>` · `<Boss monster at/>` 의 스키마입니다. */
-    REFLECT()
-    struct AdventureSpawnAttributeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _monster;
-        PROPERTY( Required )
-        float2 _at{};
+        /** @brief 판 깃발 @p flags 로 본 진행입니다(방문 · 봉화 켬 · 전투 깸). */
+        bool isVisited( const GameFlags& flags ) const;
+        bool isBeaconLit( const GameFlags& flags ) const;
+        bool isEncounterCleared( const GameFlags& flags ) const;
     };
 } // namespace sw
 

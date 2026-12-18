@@ -237,48 +237,6 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
 }
 
 /**
- * @brief [MetroidvaniaMapStateTest] 세이브 목록은 얻은 순서와 상관없이 카탈로그 순서다. 복원은 앞 상태를 지우고 모르는 id · 겹침을 건너뛰며, 산 지역을 다시 드러낸다
- */
-SW_TEST_CASE( MetroidvaniaMapStateTest, SaveListsAreInCatalogOrder )
-{
-    MapBench bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kCurrency, 200 );
-    SW_REQUIRE_TRUE( bench._map.buyRegionMap( kDeep, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    SW_REQUIRE_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    SW_REQUIRE_NOT_NULL( bench._map.collectPickup( kVessel ) );
-    SW_REQUIRE_NOT_NULL( bench._map.collectPickup( kMask ) );
-    SW_REQUIRE_TRUE( bench._map.enterArea( kHallArea ) );
-    SW_REQUIRE_TRUE( bench._map.activateSite( kSignSite ) );
-    SW_REQUIRE_TRUE( bench._map.activateSite( kBenchSite ) );
-
-    sw::vector<sw::hashed_string> listRegion;
-    sw::vector<sw::hashed_string> listSite;
-    sw::vector<sw::hashed_string> listPickup;
-    bench._map.fillSaveState( listRegion, listSite, listPickup );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listRegion.size() );
-    SW_EXPECT_EQUAL( kCrossroads, listRegion[0] );
-    SW_EXPECT_EQUAL( kDeep, listRegion[1] );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listSite.size() );
-    SW_EXPECT_EQUAL( kBenchSite, listSite[0] );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listPickup.size() );
-    SW_EXPECT_EQUAL( kMask, listPickup[0] );
-
-    MapBench restored;
-    SW_REQUIRE_TRUE( restored.setUp() );
-    restored._wallet.add( kCurrency, 100 );
-    SW_REQUIRE_TRUE( restored._map.buyRegionMap( kFree, restored._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    const sw::hashed_string ghost{ "ghost" };
-    restored._map.restoreSaveState( { kDeep, kDeep, ghost }, { kBenchSite, ghost, kBenchSite }, { ghost, kVessel, kVessel } );
-    SW_EXPECT_FALSE( restored._map.hasRegionMap( kFree ) );
-    SW_EXPECT_TRUE( restored._map.hasRegionMap( kDeep ) );
-    SW_EXPECT_TRUE( restored._graph.isDiscovered( kPitArea ) );
-    SW_EXPECT_TRUE( restored._map.isSiteActive( kBenchSite ) );
-    SW_EXPECT_TRUE( restored._map.isCollected( kVessel ) );
-    SW_EXPECT_NEAR( 0.5f, restored._map.computeCollectionRatio(), kMapTolerance ); // 겹친 것은 한 번만 센다
-}
-
-/**
  * @brief [MetroidvaniaMapStateTest] 쓰고 읽으면 이어지고 산 지역을 다시 드러낸다. 모르는 id · 겹침 · 잘린 바이트 · 카탈로그 없음은 거절하며 상태도 그래프도 그대로다
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )

@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
@@ -38,11 +39,9 @@ namespace sw
     {
         Near = 0,
         Mid,
-        Far
+        Far,
+        Count ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
     };
-
-    /** @brief 거리 분류의 수입니다(데이터에 적을 수 있는 이름이 아니라서 열거자로 두지 않는다). */
-    static constexpr size_t kMechRangeClassCount = 3;
 
     /** @brief 무기 슬롯의 종류입니다. */
     ENUM()
@@ -262,12 +261,9 @@ namespace sw
         const MechSkillDef*           findSkill( const hashed_string& id ) const { return _catalogSkill.find( id ); }
         const vector<MechSkillDef>&   getSkills() const { return _catalogSkill.getAll(); }
         /** @brief 분류 보정을 반환합니다(없는 이름은 1로 읽습니다). */
-        const StatBlock& getClassModifier( MechRangeClass rangeClass ) const;
+        const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */
         int32 getDeckCostLimit() const { return _deckCostLimit; }
-
-        /** @brief "Near", "Mid", "Far"(대소문자 무시)를 읽습니다. 모르는 이름이면 false 이고 @p outRangeClass 를 바꾸지 않습니다. */
-        [[nodiscard]] static bool parseRangeClass( string_view text, MechRangeClass& outRangeClass );
 
     private:
         static constexpr const utf8* kXMLRootName = "MechCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -277,10 +273,10 @@ namespace sw
         [[nodiscard]] bool           loadSkill( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<MechDef>      _catalogMech;
-        GameCatalog<MechSkillDef> _catalogSkill;
-        StatBlock                 _arrClassModifier[kMechRangeClassCount];
-        int32                     _deckCostLimit;
+        GameCatalog<MechDef>                 _catalogMech;
+        GameCatalog<MechSkillDef>            _catalogSkill;
+        EnumArray<MechRangeClass, StatBlock> _arrClassModifier;
+        int32                                _deckCostLimit;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MechCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -86,6 +87,6 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "CardBattle.SelectedCard", Tooltip = "Picked hand slot (0 = leftmost)" )
         int32 _selectedCard{ 0 }; ///< 고른 손패 자리
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 장으로 옮긴다
+        AxisStepEdge _pickEdge; ///< 놓아야 다음 장으로 옮긴다
     };
 } // namespace sw

@@ -147,7 +147,7 @@
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
 					                                   _bActive="true"
 					                                   _bossDelayDuration="1">
-						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" />
+						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 					</VelmoraEncounterGameModeComponent>
 					<AdventureAvatarComponent _localID="2290617745103849062" _componentName="AdventureAvatarComponent"
 					                          _bActive="true"

@@ -11,22 +11,14 @@
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherShelter.h"
+#include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct DecalRainWashSystemInternal
-        {
-            /** @brief 강수 날씨 값 이름 — 캐릭터 노출(`CharacterWetnessComponent::_precipitationValue` 기본)과 같은 칸이다. 이름은 생성자가 만든다(정적 초기화에는 이름 풀이 없다). */
-            static constexpr const utf8* kPrecipitationValue = "wetness";
-        };
-    } // namespace
-
     DecalRainWashSystem::DecalRainWashSystem()
         : _listHandleScratch{}
         , _pendingSeconds{ 0.0f }
-        , _precipitationValue{ DecalRainWashSystemInternal::kPrecipitationValue }
+        , _precipitationValue{ WeatherState::kWetnessValueName } // 이름은 생성자가 만든다(정적 초기화에는 이름 풀이 없다)
     {
     }
 

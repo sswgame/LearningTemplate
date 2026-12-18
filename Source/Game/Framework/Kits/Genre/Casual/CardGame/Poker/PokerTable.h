@@ -50,7 +50,6 @@ namespace sw
         uint8         _arrTieBreak[5]{}; ///< 비교 숫자이다(2..14, 0 은 없음)
         PokerHandRank _rank{ PokerHandRank::HighCard };
 
-        // 족보를 판정합니다. 상태가 없습니다. */
         static constexpr uint8 kAceHigh = 14;
 
         /** @brief 트럼프 숫자(에이스 = 1)를 포커 숫자(에이스 = 14)로 바꿉니다. */

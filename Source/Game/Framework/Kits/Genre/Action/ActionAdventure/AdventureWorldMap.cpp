@@ -22,8 +22,7 @@ namespace sw
         , _listActivated{}
         , _listCompleted{}
         , _orbCount{ 0 }
-        , _orbsPerExchange{ 4 }
-        , _completedShrineCount{ 0 }
+        , _rootDef{}
     {
     }
 
@@ -38,13 +37,7 @@ namespace sw
             context.addError( "AdventureWorldMap.TowerNeedsRegionRegion", "tower '%#' needs region=\"...\" (the region it reveals)", landmark._id.c_str() );
             return false;
         }
-        // `loadRoot` 가 먼저 비웠으니 이미 있으면 같은 글 안의 겹침이다. 받으면 뒤의 종류가 앞을 덮어(사당이 탑을) 그 표지가 말없이 사라진다.
-        if ( _catalog.find( landmark._id ) != nullptr )
-        {
-            context.addError( "AdventureWorldMap.DuplicateLandmark", "landmark id '%#' is used twice", landmark._id.c_str() );
-            return false;
-        }
-        return GameDataXML::addUnique( landmark, context, _catalog );
+        return GameDataXML::addUnique( landmark, context, _catalog ); // 탑과 사당이 같은 id 를 쓰면 여기서 거절한다
     }
 
     bool AdventureWorldMap::loadTower( const XMLNode& node, ValidationContext& context )
@@ -64,7 +57,7 @@ namespace sw
         if ( bRootDefRead == false )
             return XMLElementReadResult::makeFailed();
         _catalog.clear();
-        _orbsPerExchange = rootDef._orbsPerExchange;
+        _rootDef = rootDef;
         // 카탈로그 순서가 저장 번호이므로 탑을 먼저 다 읽고 사당을 읽는다.
         using Element                          = XMLCatalogElement<AdventureWorldMap>;
         static constexpr Element kArrElement[] = {
@@ -80,8 +73,7 @@ namespace sw
     {
         _listActivated.assign( _catalog.getCount(), SW_FALSE );
         _listCompleted.assign( _catalog.getCount(), SW_FALSE );
-        _orbCount             = 0;
-        _completedShrineCount = 0;
+        _orbCount = 0;
     }
 
     void AdventureWorldMap::serializeState( StateIO& io )
@@ -126,73 +118,65 @@ namespace sw
         }
         if ( io.isReading() )
         {
-            int32 completedCount = 0;
-            for ( const uint8 bCompleted : listCompleted )
-            {
-                completedCount += bCompleted;
-            }
-            _listActivated        = std::move( listActivated );
-            _listCompleted        = std::move( listCompleted );
-            _completedShrineCount = completedCount;
+            _listActivated = std::move( listActivated );
+            _listCompleted = std::move( listCompleted );
         }
+    }
+
+    optional<size_t> AdventureWorldMap::findLandmarkIndex( const hashed_string& id, AdventureLandmarkKind kind ) const
+    {
+        const optional<int32> found = _catalog.findIndex( id );
+        if ( found.has_value() == false )
+            return nullopt;
+        const size_t index = static_cast<size_t>( *found );
+        if ( _catalog.getAt( index )._kind != kind )
+            return nullopt;
+        return index;
     }
 
     optional<int32> AdventureWorldMap::activateTower( const hashed_string& towerID, AreaGraph& areaGraph )
     {
-        const optional<int32> found = _catalog.findIndex( towerID );
-        if ( found.has_value() == false )
+        const optional<size_t> index = findLandmarkIndex( towerID, AdventureLandmarkKind::Tower );
+        if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
             return nullopt;
-        const int32 index                = *found;
-        const bool  bTowerNotActivatable = _catalog.getAt( static_cast<size_t>( index ) )._kind != AdventureLandmarkKind::Tower || _listActivated[static_cast<size_t>( index )] == SW_TRUE;
-        if ( bTowerNotActivatable )
-            return nullopt;
-        _listActivated[static_cast<size_t>( index )] = SW_TRUE;
-        return areaGraph.discoverRegion( _catalog.getAt( static_cast<size_t>( index ) )._region );
+        _listActivated[*index] = SW_TRUE;
+        return areaGraph.discoverRegion( _catalog.getAt( *index )._region );
     }
 
     bool AdventureWorldMap::discoverShrine( const hashed_string& shrineID )
     {
-        const optional<int32> found = _catalog.findIndex( shrineID );
-        if ( found.has_value() == false )
+        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkKind::Shrine );
+        if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
             return false;
-        const int32 index                 = *found;
-        const bool  bShrineNotActivatable = _catalog.getAt( static_cast<size_t>( index ) )._kind != AdventureLandmarkKind::Shrine || _listActivated[static_cast<size_t>( index )] == SW_TRUE;
-        if ( bShrineNotActivatable )
-            return false;
-        _listActivated[static_cast<size_t>( index )] = SW_TRUE;
+        _listActivated[*index] = SW_TRUE;
         return true;
     }
 
     bool AdventureWorldMap::completeShrine( const hashed_string& shrineID )
     {
-        const optional<int32> found = _catalog.findIndex( shrineID );
-        if ( found.has_value() == false )
+        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkKind::Shrine );
+        if ( index.has_value() == false || _listCompleted[*index] == SW_TRUE )
             return false;
-        const int32 index                 = *found;
-        const bool  bShrineNotCompletable = _catalog.getAt( static_cast<size_t>( index ) )._kind != AdventureLandmarkKind::Shrine || _listCompleted[static_cast<size_t>( index )] == SW_TRUE;
-        if ( bShrineNotCompletable )
-            return false;
-        _listActivated[static_cast<size_t>( index )] = SW_TRUE;
-        _listCompleted[static_cast<size_t>( index )] = SW_TRUE;
+        _listActivated[*index] = SW_TRUE;
+        _listCompleted[*index] = SW_TRUE;
         ++_orbCount;
-        ++_completedShrineCount;
         return true;
     }
 
     AdventureExchangeResult AdventureWorldMap::exchangeOrbs( AdventureOrbReward reward, AdventureVitals& vitals )
     {
-        if ( _orbCount < _orbsPerExchange )
+        if ( _orbCount < _rootDef._orbsPerExchange )
             return AdventureExchangeResult::NotEnoughOrbs;
         const bool bGiven = reward == AdventureOrbReward::HeartContainer ? vitals.addHeartContainer() : vitals.addStaminaVessel();
         if ( bGiven == false )
             return AdventureExchangeResult::AtLimit;
-        _orbCount -= _orbsPerExchange;
+        _orbCount -= _rootDef._orbsPerExchange;
         return AdventureExchangeResult::Ok;
     }
 
-    bool AdventureWorldMap::canWarpTo( const hashed_string& landmarkID ) const
+    int32 AdventureWorldMap::getCompletedShrineCount() const
     {
-        return isActivated( landmarkID );
+        return static_cast<int32>( std::count( _listCompleted.begin(), _listCompleted.end(), static_cast<uint8>( SW_TRUE ) ) );
     }
 
     bool AdventureWorldMap::isActivated( const hashed_string& landmarkID ) const

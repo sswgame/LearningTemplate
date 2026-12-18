@@ -91,20 +91,6 @@ namespace sw
     {
     }
 
-    const StatBlock& MechCatalog::getClassModifier( MechRangeClass rangeClass ) const
-    {
-        return _arrClassModifier[static_cast<size_t>( rangeClass )];
-    }
-
-    bool MechCatalog::parseRangeClass( string_view text, MechRangeClass& outRangeClass )
-    {
-        const optional<MechRangeClass> rangeClass = tryParseEnum<MechRangeClass>( text );
-        if ( rangeClass.has_value() == false )
-            return false;
-        outRangeClass = *rangeClass;
-        return true;
-    }
-
     XMLElementReadResult MechCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
@@ -125,16 +111,16 @@ namespace sw
 
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
-        const utf8*    pID        = XMLReadUtil::findRequiredID( node, context );
-        MechRangeClass rangeClass = MechRangeClass::Near;
+        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
         if ( pID == nullptr )
             return false;
-        if ( parseRangeClass( string_view( pID ), rangeClass ) == false )
+        const optional<MechRangeClass> rangeClass = tryParseEnum<MechRangeClass>( string_view( pID ) );
+        if ( rangeClass.has_value() == false )
         {
             context.addError( "MechCatalog.UnknownMechClassNear", "unknown mech class '%#' (Near, Mid, Far)", pID );
             return false;
         }
-        StatBlock& modifier = _arrClassModifier[static_cast<size_t>( rangeClass )];
+        StatBlock& modifier = _arrClassModifier[*rangeClass];
         modifier.clear();
         return modifier.readAttributes( node, context, { "id" } ); // 속성이 없으면 보정이 없는 것이다
     }

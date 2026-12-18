@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    JRPGBattleHUDViewModel::JRPGBattleHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    JRPGBattleHUDViewModel::~JRPGBattleHUDViewModel() = default;
-
-    const TypeInfo* JRPGBattleHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void JRPGBattleHUDViewModel::setPhase( JRPGGamePhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;

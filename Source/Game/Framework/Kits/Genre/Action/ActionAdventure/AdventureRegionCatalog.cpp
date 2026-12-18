@@ -10,6 +10,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -32,25 +33,19 @@ namespace sw
             /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩이고, 두 번 적으면 원소 표(`once`)가 알린다. */
             [[nodiscard]] static bool readSite( const XMLNode& node, ValidationContext& context, AdventureSiteDef& outSite )
             {
-                auto [def, bDefRead] = XMLFields::readProperties<AdventureSiteAttributeDef>( node, context );
-                if ( bDefRead == false )
-                    return false;
-                outSite._id       = def._id;
-                outSite._position = def._at;
-                return true;
+                auto [def, bDefRead] = XMLFields::readProperties<AdventureSiteDef>( node, context );
+                if ( bDefRead )
+                    outSite = def;
+                return bDefRead;
             }
 
             /** @brief `<Hall monster at/>` · `<Boss monster at/>` 한 줄을 읽습니다. */
             [[nodiscard]] static bool readSpawn( const XMLNode& node, ValidationContext& context, vector<AdventureSpawnDef>& outListSpawn )
             {
-                auto [def, bDefRead] = XMLFields::readProperties<AdventureSpawnAttributeDef>( node, context );
-                if ( bDefRead == false )
-                    return false;
-                AdventureSpawnDef spawn;
-                spawn._monsterID = def._monster;
-                spawn._position  = def._at;
-                outListSpawn.push_back( spawn );
-                return true;
+                auto [def, bDefRead] = XMLFields::readProperties<AdventureSpawnDef>( node, context );
+                if ( bDefRead )
+                    outListSpawn.push_back( def );
+                return bDefRead;
             }
 
             /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
@@ -78,6 +73,21 @@ namespace sw
         };
     } // namespace
 
+    bool AdventureRegionDef::isVisited( const GameFlags& flags ) const
+    {
+        return flags.hasFlag( _visitedFlag );
+    }
+
+    bool AdventureRegionDef::isBeaconLit( const GameFlags& flags ) const
+    {
+        return flags.hasFlag( _beaconFlag );
+    }
+
+    bool AdventureRegionDef::isEncounterCleared( const GameFlags& flags ) const
+    {
+        return flags.hasFlag( _clearedFlag );
+    }
+
     const AdventureRegionDef* AdventureRegionCatalog::findAt( const float2& position ) const
     {
         return findIf( [&position]( const AdventureRegionDef& region )
@@ -101,25 +111,21 @@ namespace sw
             return false;
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
-        auto [attribute, bValid] = XMLFields::readProperties<AdventureRegionAttributeDef>( node, context );
-        AdventureRegionDef region;
-        region._id              = attribute._id.empty() ? hashed_string( pID ) : attribute._id;
-        region._name            = attribute._name.empty() ? string( pID ) : attribute._name;
-        region._min             = attribute._min;
-        region._max             = attribute._max;
-        region._respawn         = attribute._respawn;
-        region._visitedFlag     = attribute._visitedFlag;
-        region._beaconFlag      = attribute._beaconFlag;
-        region._clearedFlag     = attribute._clearedFlag;
+        PropertyReadResult<AdventureRegionDef> read   = XMLFields::readProperties<AdventureRegionDef>( node, context ); // 아래 람다가 잡으므로 구조적 바인딩으로 받지 않는다
+        AdventureRegionDef&                    region = read._value;
+        bool                                   bValid = read._bValid;
+        if ( region._name.empty() )
+            region._name = pID;
         const bool bEmptyBounds = region._min._x >= region._max._x || region._min._y >= region._max._y;
         if ( bValid && bEmptyBounds )
         {
             context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
             bValid = false;
         }
-        bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
-        if ( attribute._startQuest.empty() == false )
-            XMLReadUtil::parseNameList( attribute._startQuest.c_str(), context, region._listStartQuest );
+        bValid                  = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
+        const utf8* pStartQuest = node.findAttribute( "startQuest" );
+        if ( pStartQuest != nullptr )
+            XMLReadUtil::parseNameList( pStartQuest, context, region._listStartQuest );
 
         using Element                          = XMLCatalogElement<Internal::RegionReader>;
         static constexpr Element kArrElement[] = {

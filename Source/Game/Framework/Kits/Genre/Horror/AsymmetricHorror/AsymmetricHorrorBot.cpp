@@ -20,9 +20,7 @@ namespace sw
 
             static float3 directionTo( const float3& from, const float3& to )
             {
-                const float3  delta{ to._x - from._x, 0.0f, to._z - from._z };
-                const float32 length = delta.getLength();
-                return length > MathUtil::kEpsilon ? delta / length : float3{};
+                return ( to - from ).getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon );
             }
 
             /** @brief @p listPosition 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
@@ -205,7 +203,7 @@ namespace sw
         {
             const AsymmetricHorrorSurvivor& survivor = *inoutMatch.findSurvivor( index );
             const bool                      bInSight = survivor._state == SurvivorState::Dying && float3::getHorizontalDistance( killer._position, survivor._position ) <= _settings._sightRange;
-            if ( bInSight == false || stage._listHook.empty() )
+            if ( bInSight == false )
                 continue;
             if ( inoutMatch.pickUp( index ) == false )
                 Internal::moveKillerTo( inoutMatch, stage, survivor._position, deltaTime );
@@ -284,12 +282,13 @@ namespace sw
 {
     bool AsymmetricHorrorStage::populate( AsymmetricHorrorMatch& inoutMatch ) const
     {
-        const bool bMissingPlace = _listSurvivorStart.empty() || _listGenerator.empty() || _listGate.empty();
+        // 갈고리가 없으면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 든 채 멈춘다 — 다른 필수 배치와 함께 거절한다.
+        const bool bMissingPlace = _listSurvivorStart.empty() || _listGenerator.empty() || _listGate.empty() || _listHook.empty();
         const bool bEmptyExtent  = _halfExtent._x <= 0.0f || _halfExtent._y <= 0.0f;
         if ( bMissingPlace || bEmptyExtent )
         {
-            SW_LOG_ERROR_ID( "AsymmetricHorrorStage.Incomplete", "AsymmetricHorrorStage: the stage needs survivors (%#), generators (%#), gates (%#) and a positive half extent (%#, %#)",
-                             _listSurvivorStart.size(), _listGenerator.size(), _listGate.size(), _halfExtent._x, _halfExtent._y );
+            SW_LOG_ERROR_ID( "AsymmetricHorrorStage.Incomplete", "AsymmetricHorrorStage: the stage needs survivors (%#), generators (%#), gates (%#), hooks (%#) and a positive half extent (%#, %#)",
+                             _listSurvivorStart.size(), _listGenerator.size(), _listGate.size(), _listHook.size(), _halfExtent._x, _halfExtent._y );
             return false;
         }
         bool bAccepted = true;
@@ -333,7 +332,7 @@ namespace sw
 
     float3 AsymmetricHorrorStage::limitMove( const float3& position, const float3& direction ) const
     {
-        float3     limited{ direction._x, 0.0f, direction._z };
+        float3     limited  = direction.getHorizontal();
         const bool bLeavesX = ( position._x >= _halfExtent._x && limited._x > 0.0f ) || ( position._x <= -_halfExtent._x && limited._x < 0.0f );
         const bool bLeavesZ = ( position._z >= _halfExtent._y && limited._z > 0.0f ) || ( position._z <= -_halfExtent._y && limited._z < 0.0f );
         if ( bLeavesX )

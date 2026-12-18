@@ -40,7 +40,9 @@ namespace sw
         const hashed_string& getCurrency() const { return _currency; }
         /** @brief @p inoutBag 에서 꺼내 출하함에 넣습니다. 가방에 모자라면 아무것도 바꾸지 않고 false 를 반환합니다. */
         [[nodiscard]] bool shipItem( Inventory& inoutBag, const hashed_string& itemID, int32 count );
-        int32              getShippedItemCount() const { return _bin.getTotalCount(); }
+        /** @brief 가방을 거치지 않고 출하함에 넣습니다(밭에서 바로 거둔 것). 개수가 0 이하면 넣지 않는다. */
+        void  addItem( const hashed_string& itemID, int32 count );
+        int32 getShippedItemCount() const { return _bin.getTotalCount(); }
         /** @brief 하루 끝에 정산합니다. 카탈로그 가격으로 팔아 @p inoutWallet 에 더하고 비운 뒤, 번 돈을 반환합니다(가격을 모르는 아이템은 0 으로 팝니다). */
         int64 settleShipping( const CropCatalog& catalog, Wallet& inoutWallet );
 
@@ -76,6 +78,15 @@ namespace sw
         OutOfSeason     ///< 지금 계절에 자라지 않는 씨앗이다
     };
 
+    /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmTile::getSoilState`)을 쓴다. */
+    enum class FarmSoilState : uint8
+    {
+        Grass = 0, ///< 갈지 않았다
+        Tilled,    ///< 갈았다
+        Watered,   ///< 갈고 오늘 물을 받았다
+        Count
+    };
+
     /** @brief 밭 타일 하나입니다. */
     struct FarmTile
     {
@@ -86,7 +97,21 @@ namespace sw
         uint8         _bReady{ SW_FALSE };    ///< 거둘 수 있다
         uint8         _bWithered{ SW_FALSE }; ///< 계절이 지나 시들었다(거두면 치워진다)
 
-        bool hasCrop() const { return _cropID.empty() == false; }
+        bool          hasCrop() const { return _cropID.empty() == false; }
+        FarmSoilState getSoilState() const
+        {
+            if ( _bTilled == SW_FALSE )
+                return FarmSoilState::Grass;
+            return _bWatered != SW_FALSE ? FarmSoilState::Watered : FarmSoilState::Tilled;
+        }
+        /** @brief 작물을 치웁니다(갈아 둔 흙 · 물은 그대로). */
+        void clearCrop()
+        {
+            _cropID    = hashed_string{};
+            _growth    = 0;
+            _bReady    = SW_FALSE;
+            _bWithered = SW_FALSE;
+        }
     };
 } // namespace sw
 
@@ -147,6 +172,11 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 타일을 복원합니다. 밭 크기가 다르거나, 카탈로그에 없는 작물, 규칙으로 나올 수 없는 타일이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그는 `initialize` 에서 받은 것을 씁니다).
          */
         SW_DECLARE_STATE_IO();
+        /**
+         * @brief 밭 구간(`kStateFormat`)을 씁니다. 읽을 때는 @p width x @p height 로 새로 지은 밭에 읽어 다 읽었을 때만 옮깁니다(`StateIO::valueInitialized`).
+         * @details 카탈로그가 없으면(@p pCatalog 가 nullptr) 읽기가 진다. 실패는 아카이브에 남는다.
+         */
+        void serializeSection( StateIO& io, int32 width, int32 height, const CropCatalog* pCatalog );
 
     private:
         static constexpr uint32 kTileStateMinBytes = 9; ///< 칸 하나의 상태 최소 바이트 — 이름(4) + 자람(4) + 깃발(1)

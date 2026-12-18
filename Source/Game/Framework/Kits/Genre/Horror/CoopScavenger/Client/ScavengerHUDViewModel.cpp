@@ -6,18 +6,6 @@
 
 namespace sw
 {
-    ScavengerHUDViewModel::ScavengerHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    ScavengerHUDViewModel::~ScavengerHUDViewModel() = default;
-
-    const TypeInfo* ScavengerHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ScavengerHUDViewModel::setQuotaLeft( int32 value )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _quotaLeft, value );

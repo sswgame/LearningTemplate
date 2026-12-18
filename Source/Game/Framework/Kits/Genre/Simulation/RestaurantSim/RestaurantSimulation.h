@@ -187,6 +187,9 @@ namespace sw
         int32 _quality{ 0 };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReady{ SW_FALSE };
+
+        /** @brief 요리사가 맡아 아직 다 되지 않은 주문인지입니다. */
+        bool isCooking() const { return _cook >= 0 && _bReady == SW_FALSE; }
     };
 } // namespace sw
 
@@ -342,6 +345,10 @@ namespace sw
         int32   getReputation() const;
         /** @brief 조리 중인 주문 수를 반환합니다. */
         int32 countCooking() const;
+        /** @brief 지금 시각(시)입니다. 여는 시각에 지난 분을 시로 더합니다. 카탈로그 전이면 0 입니다. */
+        int32 getCurrentHour() const;
+        /** @brief 영업 시간(닫는 시각 - 여는 시각)이 다 지났는지입니다. 그 뒤로는 손님을 받지 않습니다. */
+        bool  isPastClosing() const;
         int32 countOccupiedSeats() const;
         /** @brief 조리 스테이션 @p station 의 수입니다(두지 않은 종류면 0). */
         int32 countStations( const hashed_string& station ) const;

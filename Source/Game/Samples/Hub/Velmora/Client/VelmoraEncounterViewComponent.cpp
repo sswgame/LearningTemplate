@@ -105,7 +105,7 @@ namespace sw
             const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? PlayerComponentUtil::findOnOwner<AdventureGameModeComponent>( *this ) : nullptr;
             if ( pDirector != nullptr )
             {
-                (void)_sphereViews.show( manager, _spherePrefab, ActionCombatRoomLook::makePosition( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,
+                (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,
                                          _invulnerableColor );
             }
         }

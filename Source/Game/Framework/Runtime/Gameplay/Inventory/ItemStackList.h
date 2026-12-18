@@ -66,7 +66,9 @@ namespace sw
         bool  hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
         /** @brief 모든 아이템 개수의 합입니다. */
         int32 getTotalCount() const;
-        bool  isEmpty() const { return _listStack.empty(); }
+        /** @brief @p other 와 아이템 종류 · 개수가 모두 같은지 반환합니다. 추가한 순서는 보지 않습니다. */
+        bool hasSameItems( const ItemStackList& other ) const;
+        bool isEmpty() const { return _listStack.empty(); }
         /** @brief 가지고 있는 아이템 id 목록입니다. 처음 추가한 순서입니다. */
         void                     getItemIDs( vector<hashed_string>& outListItem ) const;
         const vector<ItemStack>& getItems() const { return _listStack; }

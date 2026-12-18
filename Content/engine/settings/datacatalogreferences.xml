@@ -86,6 +86,7 @@
 		<Reference owner="Building" attribute="service" target="Service"/>
 		<Reference owner="Building" attribute="terrain" target="Terrain"/>
 		<Reference owner="HouseLevel" attribute="services" target="Service"/>
+		<Reference owner="HouseLevel" attribute="goods" target="Good"/>
 	</Catalog>
 	<Catalog root="ConquestCatalog">
 		<Reference owner="Rules" attribute="waveUnit" target="Unit"/>
@@ -128,8 +129,7 @@
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>
 	<Field owner="SRPGGameModeComponent" field="_defaultTerrain" tag="SRPGTerrainDef"/>
-	<Field owner="SRPGGameModeComponent" field="_listPlayerUnit" tag="SRPGUnitDef"/>
-	<Field owner="SRPGGameModeComponent" field="_listEnemyUnit" tag="SRPGUnitDef"/>
+	<Field owner="SRPGUnitPlacement" field="_unitID" tag="SRPGUnitDef"/>
 	<Field owner="SRPGGameModeComponent" field="_pilot" tag="SRPGPilotDef"/>
 	<CatalogKey tag="ScavengerMoonDef" catalog="ScavengerCatalog" entry="Moon"/>
 	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
@@ -157,14 +157,13 @@
 	<CatalogKey tag="MechSkillDef" catalog="MechCatalog" entry="Skill"/>
 	<Field owner="MechArenaGameModeComponent" field="_listPlayerMech" tag="MechDef"/>
 	<Field owner="MechArenaGameModeComponent" field="_listPlayerSkill" tag="MechSkillDef"/>
-	<Field owner="MechArenaGameModeComponent" field="_listAllyMech" tag="MechDef"/>
-	<Field owner="MechArenaGameModeComponent" field="_listEnemyMech" tag="MechDef"/>
+	<Field owner="MechArenaPilotPlacement" field="_mechID" tag="MechDef"/>
 	<CatalogKey tag="MetroidvaniaEnemyDef" catalog="Metroidvania" entry="Enemy"/>
 	<CatalogKey tag="MetroidvaniaPickupDef" catalog="Metroidvania" entry="Pickup"/>
 	<CatalogKey tag="MetroidvaniaSiteDef" catalog="Metroidvania" entry="Site"/>
-	<Field owner="MetroidvaniaGameModeComponent" field="_listEnemyKind" tag="MetroidvaniaEnemyDef"/>
-	<Field owner="MetroidvaniaGameModeComponent" field="_listPickup" tag="MetroidvaniaPickupDef"/>
-	<Field owner="MetroidvaniaGameModeComponent" field="_listSite" tag="MetroidvaniaSiteDef"/>
+	<Field owner="MetroidvaniaEnemyPlacement" field="_enemyID" tag="MetroidvaniaEnemyDef"/>
+	<Field owner="MetroidvaniaPickupPlacement" field="_pickupID" tag="MetroidvaniaPickupDef"/>
+	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
 	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
 	<Field owner="ShooterPlayerComponent" field="_listWeaponID" tag="WeaponDef"/>
 	<Field owner="BattleRoyaleGameModeComponent" field="_listWeaponID" tag="WeaponDef"/>

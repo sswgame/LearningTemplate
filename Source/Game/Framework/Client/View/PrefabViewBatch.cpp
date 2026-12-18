@@ -9,8 +9,20 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "Game/Framework/Runtime/World/Land/AreaGraph.h"
+
 namespace sw
 {
+    namespace
+    {
+        /** @brief 방 바닥 표식의 모양(m)입니다. */
+        struct PrefabViewBatchInternal
+        {
+            static constexpr float32 kFloorHeight = 0.1f;
+            static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈
+        };
+    } // namespace
+
     PrefabViewBatch::PrefabViewBatch()
         : _listSlot{}
         , _tintCache{}
@@ -65,6 +77,22 @@ namespace sw
     void PrefabViewBatch::showStanding( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& foot, const float3& size, const SRGBColor& tint )
     {
         (void)show( manager, prefab, foot + float3{ 0.0f, size._y * 0.5f, 0.0f }, size, 0.0f, tint );
+    }
+
+    void PrefabViewBatch::showAreaFloor( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AreaDef& area, const SRGBColor& tint )
+    {
+        using Internal = PrefabViewBatchInternal;
+        const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
+        showStanding( manager, prefab, AbsolutePosition::fromGround( area.getCenter() ), size, tint );
+    }
+
+    void PrefabViewBatch::showAreaDoor( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AreaGraph& graph, const AreaLink& link, const float3& size, const SRGBColor& tint )
+    {
+        const AreaDef* const pFrom = graph.findArea( link._from );
+        const AreaDef* const pTo   = graph.findArea( link._to );
+        if ( pFrom == nullptr || pTo == nullptr )
+            return;
+        showStanding( manager, prefab, AbsolutePosition::fromGround( ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f ), size, tint );
     }
 
     void PrefabViewBatch::end( GameObjectManager& manager )

@@ -7,14 +7,5 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 메뉴 · 손님(`RestaurantCatalog`, 팩의 `data/restaurant.xml`)과 레시피(`RecipeCatalog`, `data/recipes.xml`)를 게임 기능 범위에 겁니다 — 미니게임 정의의 catalogs 에 둘 다 있어야 한다. */
-        [[nodiscard]] bool activateRestaurantSim( GameFeatureScope& scope )
-        {
-            return scope.registerCatalog<RestaurantCatalog>() && scope.registerCatalog<RecipeCatalog>();
-        }
-    } // namespace
-
-    SW_GAME_FEATURE( RestaurantSim, &activateRestaurantSim );
+    SW_GAME_FEATURE( RestaurantSim, &activateCatalogFeature<RestaurantCatalog, RecipeCatalog> );
 } // namespace sw

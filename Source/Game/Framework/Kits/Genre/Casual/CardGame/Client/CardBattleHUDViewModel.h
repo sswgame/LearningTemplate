@@ -26,10 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CardBattleHUDViewModel();
-        ~CardBattleHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 내 체력입니다. */
         void setPlayerHP( int32 playerHP );

@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesProgress.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -69,13 +70,13 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */
-        bool                    isAcceptingInput() const override;
-        const TrampolineArena&  getArena() const { return _arena; }
-        const PartyRoundSeries& getSeries() const { return _series; }
+        bool                       isAcceptingInput() const override;
+        const TrampolineArena&     getArena() const { return _arena; }
+        const PartySeriesProgress& getSeries() const { return _series; }
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
         FUNCTION( Watch = "PartyArena.Phase", Tooltip = "PartyGamePhase name of the party game" )
-        PartyGamePhase getGamePhase() const { return _phase; }
+        PartyGamePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
         int32 getRound() const { return _series.getRoundNumber(); }
         int32 getWinner() const { return _winner; }
@@ -91,10 +92,10 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 카탈로그의 라운드 · 점수로 시리즈를 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeSeries( PartyRoundSeries& outSeries ) const;
+        /** @brief 카탈로그를 빌려 시리즈를 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool initializeSeries( PartySeriesProgress& outSeries ) const;
         /** @brief 시리즈 @p series 의 지금 라운드로 무대를 준비합니다(출발은 하지 않는다). 설정이 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool startRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const;
+        [[nodiscard]] bool startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const;
         /** @brief 무대 · 시리즈 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 끝난 라운드의 점수를 시리즈에 넣고 다음 단계로 넘깁니다. */
@@ -136,7 +137,7 @@ namespace sw
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
         PROPERTY( CustomState )
-        PartyRoundSeries _series; ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
+        PartySeriesProgress _series; ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( CustomState )
         TrampolineArena _arena; ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )

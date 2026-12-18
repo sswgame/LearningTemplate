@@ -45,7 +45,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kCoreMax = 100.0f;
+        static constexpr float32 kCoreMax = 100.0f; ///< 코어 상한(말도 같은 값을 쓴다)
 
         WesternSurvival();
 
@@ -89,7 +89,6 @@ namespace sw
 
         float32               getCore( WesternCore core ) const { return _arrCore[static_cast<size_t>( core )]; }
         void                  setCore( WesternCore core, float32 value );
-        float32               computeRegenScale( WesternCore core ) const;
         RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
         const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _listMark; }
@@ -97,7 +96,7 @@ namespace sw
          * @brief 입은 옷, 표시한 대상, 게이지 세 개, 코어 세 개, 데드아이 단계, 켜짐 여부를 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;

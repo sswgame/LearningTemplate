@@ -15,7 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
-			<FarmCropComponent _localID="2362657925538268661" _componentName="FarmCropComponent" _bActive="true" _gameMode="0" _tileIndex="-1" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -66,10 +66,8 @@ namespace sw
         const RTSUnit*              pUnit     = pGameMode != nullptr ? pGameMode->getWorld().findUnit( _unitID ) : nullptr;
         if ( pUnit == nullptr )
             return -1.0f;
-        const float3  shown = pManager->getWorldOrigin().toAbsolute( pMesh->getLocalPosition() ); // RTS 월드는 절대 자리다
-        const float32 dx    = shown._x - pUnit->_position._x;
-        const float32 dz    = shown._z - pUnit->_position._z;
-        return MathUtil::sqrt( dx * dx + dz * dz );
+        const float3 shown = pManager->getWorldOrigin().toAbsolute( pMesh->getLocalPosition() ); // RTS 월드는 절대 자리다
+        return float3::getHorizontalDistance( shown, pUnit->_position );
     }
 
     optional<float32> RTSUnitViewComponent::findViewLagMax()

@@ -103,6 +103,7 @@ namespace
         SkirmishMatchRules settings;
         settings._huntInterval    = Duration::fromSeconds( 4 );
         settings._arrivedRadius   = 10.0f;
+        settings._startMineralRadius = 16.0f;
         settings._statusInterval  = Duration::fromSeconds( 30 );
         settings._units._workerID = CatalogKey<RTSUnitDef>{ hashed_string{ "worker" } };
         settings._units._depotID  = CatalogKey<RTSUnitDef>{ hashed_string{ "command_center" } };

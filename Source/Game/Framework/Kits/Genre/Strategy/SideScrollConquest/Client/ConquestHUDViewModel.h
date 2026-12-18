@@ -26,10 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ConquestHUDViewModel();
-        ~ConquestHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 내 거점 수입니다. */
         void setTerritory( int32 territory );

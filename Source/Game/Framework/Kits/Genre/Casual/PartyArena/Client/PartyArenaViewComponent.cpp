@@ -167,7 +167,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
         _hudViewModel->setRound( director.getRound() + 1 );

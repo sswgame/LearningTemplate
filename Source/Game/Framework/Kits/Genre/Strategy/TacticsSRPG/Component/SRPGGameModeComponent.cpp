@@ -37,28 +37,21 @@ namespace sw
 
     bool SRPGGameModeComponent::initializeField( SRPGBattlefield& outField ) const
     {
-        const bool bPlayersMatch    = _listPlayerUnit.size() == _listPlayerCell.size();
-        const bool bEnemiesMatch    = _listEnemyUnit.size() == _listEnemyCell.size();
-        const bool bBothTeamsFilled = _listPlayerUnit.empty() == false && _listEnemyUnit.empty() == false;
-        const bool bLayoutValid     = bPlayersMatch && bEnemiesMatch && bBothTeamsFilled;
-        if ( bLayoutValid == false )
+        if ( _listPlayerPlacement.empty() || _listEnemyPlacement.empty() )
         {
-            SW_LOG_ERROR_ID( "SRPG.LayoutMismatch", "SRPG game mode: unit and cell lists must be non-empty and of equal length (player %# / %#, enemy %# / %#) - the battle does not open",
-                             _listPlayerUnit.size(), _listPlayerCell.size(), _listEnemyUnit.size(), _listEnemyCell.size() );
+            SW_LOG_ERROR_ID( "SRPG.TeamEmpty", "SRPG game mode: both teams need at least one unit (player %#, enemy %#) - the battle does not open", _listPlayerPlacement.size(),
+                             _listEnemyPlacement.size() );
             return false;
         }
         outField.initialize( *_pCatalog, _width, _height, _defaultTerrain.key(), _seed ); // 규칙은 카탈로그의 `<Rules>` 다
-        for ( size_t index = 0; index < _listPlayerUnit.size() + _listEnemyUnit.size(); ++index )
+        for ( const int32 team : { kSRPGPlayerTeam, kSRPGEnemyTeam } )
         {
-            const bool            bPlayer   = index < _listPlayerUnit.size();
-            const size_t          slot      = bPlayer ? index : index - _listPlayerUnit.size();
-            const hashed_string&  unitID    = bPlayer ? _listPlayerUnit[slot].key() : _listEnemyUnit[slot].key();
-            const int2            cell      = bPlayer ? _listPlayerCell[slot] : _listEnemyCell[slot];
-            const expected<int32> unitIndex = outField.addUnit( unitID, _pilot.key(), bPlayer ? kSRPGPlayerTeam : kSRPGEnemyTeam, cell );
-            if ( unitIndex.has_value() == false )
+            for ( const SRPGUnitPlacement& placement : team == kSRPGPlayerTeam ? _listPlayerPlacement : _listEnemyPlacement )
             {
+                if ( outField.addUnit( placement._unitID.key(), _pilot.key(), team, placement._cell ).has_value() )
+                    continue;
                 SW_LOG_ERROR_ID( "SRPG.UnitNotPlaced", "SRPG game mode: unit '%#' with pilot '%#' cannot stand at (%#, %#) - unknown id, outside the field, taken or impassable; the battle does not open",
-                                 unitID.c_str(), _pilot.c_str(), cell._x, cell._y );
+                                 placement._unitID.c_str(), _pilot.c_str(), placement._cell._x, placement._cell._y );
                 return false;
             }
         }
@@ -90,19 +83,15 @@ namespace sw
         return isMatchInProgress() && _field.getPhaseTeam() == kSRPGPlayerTeam;
     }
 
-    bool SRPGGameModeComponent::attackCell( int2 cell, int32 targetIndex )
+    bool SRPGGameModeComponent::attackTarget( int32 targetIndex )
     {
         const SRPGUnit* pUnit = _field.findUnit( _selectedUnit );
         for ( int32 weaponIndex = 0; pUnit != nullptr && weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
         {
-            const SRPGWeaponDef* pWeapon = _field.findWeapon( *pUnit, weaponIndex );
-            const bool           bUsable = pWeapon != nullptr && _field.computeWeaponStatus( *pUnit, weaponIndex, pUnit->_bMoved == SW_TRUE ) == SRPGWeaponStatus::Ok &&
-                                 SRPGBattlefield::isInWeaponRange( *pWeapon, pUnit->_cell, cell );
-            if ( bUsable == false )
-                continue;
+            // 무기를 쓸 수 있는지(EN · 탄 · 사거리 · MAP 병기 제외)는 executeAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
             SRPGCombatResult result;
             if ( _field.executeAttack( _selectedUnit, weaponIndex, targetIndex, result ) != SRPGWeaponStatus::Ok )
-                return false;
+                continue;
             _field.endUnitAction( _selectedUnit );
             _selectedUnit = constant::invalid_index::kInt32;
             return true;
@@ -136,7 +125,7 @@ namespace sw
         }
         else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
-            bChanged = attackCell( cell, *cellUnit );
+            bChanged = attackTarget( *cellUnit );
             if ( bChanged == false )
                 SW_LOG_INFO_ID( "SRPG.CannotAttack", "[SRPG] no weapon reaches (%#, %#) from (%#, %#)", cell._x, cell._y, pSelected->_cell._x, pSelected->_cell._y );
         }

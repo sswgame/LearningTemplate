@@ -239,9 +239,7 @@ namespace sw
 
     float32 MonsterHuntGameModeComponent::computeMonsterDistance() const
     {
-        const float32 deltaX = _monsterPosition._x - _playerPosition._x;
-        const float32 deltaY = _monsterPosition._y - _playerPosition._y;
-        return MathUtil::sqrt( deltaX * deltaX + deltaY * deltaY );
+        return float2::getDistance( _playerPosition, _monsterPosition );
     }
 
     void MonsterHuntGameModeComponent::collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const
@@ -476,10 +474,8 @@ namespace sw
         (void)_dodge.update( frameTime );
         if ( _alchemy.isEffectActive( _potion.key() ) )
         {
-            _healProgress += _potionHealPerSecond * deltaTime;
-            const float32 wholeHeal = MathUtil::floor( _healProgress );
-            _healProgress -= wholeHeal;
-            _playerHP = MathUtil::min( _playerMaxHP, _playerHP + static_cast<int32>( wholeHeal ) );
+            _healProgress.add( _potionHealPerSecond * deltaTime );
+            _playerHP = MathUtil::min( _playerMaxHP, _playerHP + _healProgress.takeWhole() );
         }
         const float32 distance = computeMonsterDistance();
         const float32 approach = MathUtil::min( _monsterSpeed * deltaTime, distance - _monsterReach );

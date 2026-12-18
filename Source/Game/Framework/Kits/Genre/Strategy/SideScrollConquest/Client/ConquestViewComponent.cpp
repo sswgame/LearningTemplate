@@ -193,7 +193,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const ConquestSimulation& world     = director.getWorld();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
         _hudViewModel->setTerritory( director.getTerritory() );

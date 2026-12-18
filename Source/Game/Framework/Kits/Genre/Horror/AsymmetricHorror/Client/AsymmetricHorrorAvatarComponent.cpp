@@ -132,7 +132,7 @@ namespace sw
         _markers.begin();
         drawGame( manager, director );
         _markers.end( manager );
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }
 

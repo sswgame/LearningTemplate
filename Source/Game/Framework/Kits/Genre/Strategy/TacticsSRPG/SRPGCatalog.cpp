@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -22,17 +21,6 @@ namespace sw
     {
         struct SRPGCatalogInternal
         {
-            static constexpr const utf8* kArrPilotStatName[kSRPGPilotStatCount]   = { "shooting", "melee", "reaction", "awaken", "defense" };
-            static constexpr const utf8* kArrPilotGrowthName[kSRPGPilotStatCount] = { "growShooting", "growMelee", "growReaction", "growAwaken", "growDefense" };
-
-            /** @brief 파일럿 능력치 · 성장치 속성(`kArrPilotStatName` · `kArrPilotGrowthName`)이면 true 입니다. 칸 읽기가 이 이름을 `readPilotStats` 몫으로 넘긴다. */
-            static bool isPilotStatName( const utf8* pName )
-            {
-                const auto isNamed = [pName]( const utf8* pStat )
-                { return XMLNode::isSameName( pName, pStat ); };
-                return VectorUtil::containsIf( kArrPilotStatName, isNamed ) || VectorUtil::containsIf( kArrPilotGrowthName, isNamed );
-            }
-
             /** @brief 토큰 하나를 이동 비용으로 읽습니다. `-` 는 들어갈 수 없음(-1)이고, 숫자는 0 이상이어야 합니다. */
             [[nodiscard]] static bool parseMoveCost( string_view token, int32& outCost )
             {
@@ -50,27 +38,32 @@ namespace sw
 
             /** @brief 이동 타입 순서(지상 · 공중 · 우주 · 수중)의 값 네 개를 적는 속성의 글 모양입니다(`XMLReadUtil::readIntArray` 의 오류 글). */
             static constexpr const utf8* kMoveTypeShape = "Ground Air Space Water";
-
-            /** @brief 파일럿 능력치 다섯 칸을 이름으로 읽습니다. 적지 않은 칸은 Def 의 초기값이고, 깨진 값은 오류입니다. */
-            [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], ValidationContext& context,
-                                                      int32 ( &inoutArrValue )[kSRPGPilotStatCount] )
-            {
-                bool bValid = true;
-                for ( int32 stat = 0; stat < kSRPGPilotStatCount; ++stat )
-                {
-                    bValid = XMLReadUtil::readAttribute( node, arrName[stat], Requirement::Optional, context, inoutArrValue[stat] ) && bValid;
-                }
-                return bValid;
-            }
         };
     } // namespace
 
+    int32 SRPGPilotStats::get( SRPGPilotStat stat ) const
+    {
+        switch ( stat )
+        {
+            case SRPGPilotStat::Shooting:
+                return _shooting;
+            case SRPGPilotStat::Melee:
+                return _melee;
+            case SRPGPilotStat::Reaction:
+                return _reaction;
+            case SRPGPilotStat::Awaken:
+                return _awaken;
+            case SRPGPilotStat::Defense:
+                return _defense;
+            case SRPGPilotStat::Count:
+                break;
+        }
+        return 0;
+    }
+
     int32 SRPGPilotDef::computeStat( SRPGPilotStat stat, int32 level ) const
     {
-        const size_t index = static_cast<size_t>( stat );
-        if ( index >= static_cast<size_t>( kSRPGPilotStatCount ) )
-            return 0;
-        return _arrStat[index] + _arrGrowth[index] * MathUtil::max( 0, level - 1 );
+        return _stats.get( stat ) + _growth.get( stat ) * MathUtil::max( 0, level - 1 );
     }
 
     SRPGCatalog::SRPGCatalog()
@@ -219,10 +212,12 @@ namespace sw
 
     bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
     {
-        using Internal     = SRPGCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, &Internal::isPilotStatName );
-        bValid             = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
-        bValid             = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
+        // 한 원소를 두 스키마로 읽는다. 능력치 칸은 Def 의 초기값 위에 겹쳐 읽는다.
+        auto [def, bValid]   = XMLFields::readProperties<SRPGPilotDef>( node, context, &XMLFields::isFieldName<SRPGPilotStats> );
+        bValid               = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<SRPGPilotDef> ) && bValid;
+        const XMLNode growth = node.findChild( "Growth" );
+        if ( growth.isValid() )
+            bValid = XMLFields::overlayProperties( growth, def._growth, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _pilotCatalog );
     }
 } // namespace sw

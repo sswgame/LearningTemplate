@@ -107,4 +107,27 @@ SW_TEST_CASE( GridTopologyTest, FloorToCoordinateSaturates )
     SW_EXPECT_EQUAL( -GridTopology::kMaxCoordinate, GridTopology::floorToCoordinate( std::numeric_limits<float32>::quiet_NaN() ) );
 }
 
+/**
+ * @brief [GridTopologyTest] 발자국 사각형을 행 순서로 돌고, 모든 셀 검사는 처음 거짓인 셀에서 멈춘다(음수 원점도 그대로 돈다)
+ */
+SW_TEST_CASE( GridTopologyTest, RectVisitsRowMajorAndStopsAtFirstFalse )
+{
+    vector<int2> listVisited;
+    GridTopology::forEachCellInRect( int2{ -1, 2 }, int2{ 2, 2 }, [&listVisited]( int32 x, int32 y ) { listVisited.push_back( int2{ x, y } ); } );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listVisited.size() ) );
+    SW_EXPECT_TRUE( listVisited[0] == ( int2{ -1, 2 } ) );
+    SW_EXPECT_TRUE( listVisited[1] == ( int2{ 0, 2 } ) );
+    SW_EXPECT_TRUE( listVisited[3] == ( int2{ 0, 3 } ) );
+
+    int32 visitCount = 0;
+    SW_EXPECT_TRUE( GridTopology::isEveryCellInRect( int2{ 0, 0 }, int2{ 3, 3 }, []( int32, int32 ) { return true; } ) );
+    SW_EXPECT_FALSE( GridTopology::isEveryCellInRect( int2{ 0, 0 }, int2{ 3, 3 }, [&visitCount]( int32 x, int32 y )
+    {
+        ++visitCount;
+        return ( x == 1 && y == 1 ) == false;
+    } ) );
+    SW_EXPECT_EQUAL( 5, visitCount ); // (0,0) (1,0) (2,0) (0,1) (1,1) 에서 멈춘다
+    SW_EXPECT_EQUAL( 7, GridTopology::getManhattanDistance( int2{ -2, 1 }, int2{ 1, -3 } ) );
+}
+
 SW_TEST_FILE_END()

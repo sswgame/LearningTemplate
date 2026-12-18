@@ -27,6 +27,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Hash/SecureUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
@@ -315,7 +316,7 @@ namespace sw
             (void)seat;
             (void)actionBuffer;
             const int32 count = static_cast<int32>( room._listSeat.size() );
-            room._currentSeat = ( ( room._currentSeat + room._direction ) % count + count ) % count;
+            room._currentSeat = MathUtil::wrapIndex( room._currentSeat + room._direction, count );
         }
         /** @brief 판이 끝났으면 true 입니다. 행동을 적용한 뒤마다 묻고, 끝난 방은 되돌려 다시 씁니다. 끝이 없는 게임이면 false 입니다(기본). */
         [[nodiscard]] virtual bool isRoomFinished( const TurnRoom& room ) const

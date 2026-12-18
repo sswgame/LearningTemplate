@@ -193,6 +193,21 @@ SW_TEST_CASE( WesternOutlawTest, HuntSkinSellPaysInTheCatalogCurrency )
     SW_EXPECT_EQUAL( int64{ 75 }, rig._outlaw.getMoney() );
 }
 
+/** @brief [WesternOutlawTest] 결함: 썩은 사체는 손질이 거절되는데 지우는 길이 없어 사체 수에 영원히 남았다. 시계가 썩는 시간을 넘기면 버린다 */
+SW_TEST_CASE( WesternOutlawTest, RottenCarcassIsDropped )
+{
+    OutlawRig rig;
+    rig._outlaw.update( GameSeconds{ 0.0f } ); // 시계를 잡는다
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    rig._clock.advanceMinutes( 47.0f * 60.0f );
+    rig._outlaw.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 1, rig._outlaw.getCarcassCount() ); // 사슴은 48 시간에 썩는다
+    rig._clock.advanceMinutes( 2.0f * 60.0f );
+    rig._outlaw.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 0, rig._outlaw.getCarcassCount() );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Skin ) );
+}
+
 /**
  * @brief [WesternOutlawTest] 달러로 내리고 남은 센트는 다음 판매에 그대로 더해진다(명예 배율을 다시 받지 않는다)
  * @details 별 하나 가죽(9 달러)을 Hero 배율 1.5 로 여섯 번 팔면 13.5 × 6 = 81 달러다. 남은 센트를 배율 앞에 더하면 50 센트가 다시 곱해져 82 달러가 된다.

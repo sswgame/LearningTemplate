@@ -397,11 +397,6 @@ namespace sw
         _bInsideDirt = SW_FALSE;
     }
 
-    void ActionPlatformerBody::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 위치 · 속도 · 닻 · 줄 길이 · 드릴 시간 · 모드 · 흙 속 · 기반 몸 — 줄 길이 바닥은 칸의 `PROPERTY( Min )`, 기반 몸의 설정은 `finishStateRead`
-    }
-
     void ActionPlatformerBody::finishStateRead()
     {
         // 기반 몸의 설정은 모드가 정한다(활공이면 활공 설정). 공중 점프 · 대시 남은 수는 읽은 값을 두므로 `setSettings` 가 아니라 `changeTuning` 으로 건다.

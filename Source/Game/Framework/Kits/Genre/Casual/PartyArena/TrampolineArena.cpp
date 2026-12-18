@@ -27,8 +27,6 @@ namespace sw
             static constexpr int32   kMaxPlayers = 4;
             static constexpr uint32  kAxisSteps  = 255u;
 
-            static float32 computeFlatLength( const float3& value ) { return MathUtil::sqrt( value._x * value._x + value._z * value._z ); }
-
             /** @brief 닿은 걸음 @p land 를 목표로 누른 걸음 @p press 를 판정합니다. 미리 누른 입력은 닿기 전이라 판정기에 음수 차이로 넘긴다(`TimingResult::_offset` 과 같은 부호). */
             static const TimingWindow* evaluateBounce( const TimingJudge& judge, TrampolineStep land, TrampolineStep press, StepSeconds step )
             {
@@ -133,7 +131,8 @@ namespace sw
     {
     }
 
-    bool TrampolineArena::initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
+    bool TrampolineArena::initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
+                                      const PartyItemSpawner* pItems )
     {
         using Internal = TrampolineArenaInternal;
         if ( playerCount < Internal::kMinPlayers || playerCount > Internal::kMaxPlayers )
@@ -155,8 +154,10 @@ namespace sw
             return false;
         }
         // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
-        bool bItemsComplete = true;
-        for ( const SpawnEntryDef& entry : _itemSpawner.getEntries() )
+        bool                         bItemsComplete = true;
+        const vector<SpawnEntryDef>  listNoEntry;
+        const vector<SpawnEntryDef>& listEntry = pItems != nullptr ? pItems->getEntries() : listNoEntry;
+        for ( const SpawnEntryDef& entry : listEntry )
         {
             if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._id ) != nullptr )
                 continue;
@@ -193,11 +194,7 @@ namespace sw
             (void)_match.addParticipant( team, Internal::getTeamName( player ) );
         }
 
-        PartyItemSpawnRules item = _itemSpawner.getSettings();
-        item._center             = float3{};
-        item._spawnRadius        = _settings._arenaRadius * 0.75f;
-        if ( _itemSpawner.initialize( item, seed ) == false )
-            return false;
+        _itemSpawner.start( pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
         _eventBuffer.clear();
         _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
         _stepCount = TrampolineStep{};
@@ -432,10 +429,8 @@ namespace sw
         }
         else if ( bStartAttack )
         {
-            float3        direction{ input._moveX, 0.0f, input._moveZ };
-            const float32 length = Internal::computeFlatLength( direction );
-            direction            = length > Internal::kTiny ? direction / length : body._facing;
-            body._facing         = direction;
+            const float3 direction = float3{ input._moveX, 0.0f, input._moveZ }.normalizeOr( body._facing, Internal::kTiny );
+            body._facing           = direction;
             body._attackTimer.start( _settings._attackDuration );
             body._attackCooldown.start( _settings._attackCooldown );
             body._bHitThisDash = SW_FALSE;
@@ -450,7 +445,7 @@ namespace sw
             if ( body._attackTimer.update( step ) )
             {
                 // 돌진이 끝나면 공중 이동 속도로 돌아온다.
-                const float32 speed = Internal::computeFlatLength( body._velocity );
+                const float32 speed = body._velocity.getHorizontal().getLength();
                 if ( speed > _settings._airMoveSpeed )
                 {
                     body._velocity._x *= _settings._airMoveSpeed / speed;
@@ -474,7 +469,7 @@ namespace sw
             body._velocity._y -= _settings._gravity * deltaTime;
         body._position += body._velocity * deltaTime;
 
-        const bool bOverArena = Internal::computeFlatLength( body._position ) <= _settings._arenaRadius;
+        const bool bOverArena = body._position.getHorizontal().getLength() <= _settings._arenaRadius;
         if ( body._position._y <= 0.0f && body._velocity._y <= 0.0f )
         {
             if ( bOverArena )
@@ -488,19 +483,18 @@ namespace sw
     {
         using Internal = TrampolineArenaInternal;
         float3        target{ body._input._moveX, 0.0f, body._input._moveZ };
-        const float32 length = Internal::computeFlatLength( target );
+        const float32 length = target.getLength();
         if ( length > Internal::kTiny )
             body._facing = target / length;
         if ( length > 1.0f )
             target = target / length;
         target                 = target * _settings._airMoveSpeed;
         const float32 maxDelta = _settings._airAcceleration * deltaTime;
-        const float32 deltaX   = target._x - body._velocity._x;
-        const float32 deltaZ   = target._z - body._velocity._z;
-        const float32 distance = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float3  delta    = target - body._velocity.getHorizontal();
+        const float32 distance = delta.getLength();
         const float32 scale    = distance > maxDelta ? maxDelta / distance : 1.0f;
-        body._velocity._x += deltaX * scale;
-        body._velocity._z += deltaZ * scale;
+        body._velocity._x += delta._x * scale;
+        body._velocity._z += delta._z * scale;
     }
 
     void TrampolineArena::land( int32 player )
@@ -522,15 +516,13 @@ namespace sw
         for ( int32 other = 0; other < getPlayerCount(); ++other )
         {
             TrampolinePlayer& target           = _listPlayer[static_cast<size_t>( other )];
-            const bool        bOnBoard         = target._state == TrampolinePlayerState::Air || target._state == TrampolinePlayerState::Contact;
-            const bool        bSkipPoundTarget = other == player || bOnBoard == false || target._invulnerableTimer.isActive() || target._position._y >= _settings._poundHitHeight;
+            const bool        bSkipPoundTarget = other == player || target.isOnBoard() == false || target._invulnerableTimer.isActive() || target._position._y >= _settings._poundHitHeight;
             if ( bSkipPoundTarget )
                 continue;
-            float3        away     = float3{ target._position._x - body._position._x, 0.0f, target._position._z - body._position._z };
-            const float32 distance = Internal::computeFlatLength( away );
-            if ( distance > _settings._poundRadius )
+            const float3 offset = ( target._position - body._position ).getHorizontal();
+            if ( offset.getLength() > _settings._poundRadius )
                 continue;
-            away = distance > Internal::kTiny ? away / distance : float3{ 1.0f, 0.0f, 0.0f };
+            const float3 away = offset.normalizeOr( float3::UnitX, Internal::kTiny );
             if ( knockBack( other, player, away, _settings._poundKnockback * body._knockbackDealt ) )
                 ++pushed;
         }
@@ -585,16 +577,13 @@ namespace sw
             for ( int32 victim = 0; victim < getPlayerCount(); ++victim )
             {
                 TrampolinePlayer& target          = _listPlayer[static_cast<size_t>( victim )];
-                const bool        bOnBoard        = target._state == TrampolinePlayerState::Air || target._state == TrampolinePlayerState::Contact;
-                const bool        bSkipDashTarget = victim == attacker || bOnBoard == false || target._invulnerableTimer.isActive();
+                const bool        bSkipDashTarget = victim == attacker || target.isOnBoard() == false || target._invulnerableTimer.isActive();
                 if ( bSkipDashTarget )
                     continue;
                 if ( float3::getDistance( body._position, target._position ) > reach )
                     continue;
-                body._bHitThisDash      = SW_TRUE;
-                float3        direction = float3{ target._position._x - body._position._x, 0.0f, target._position._z - body._position._z };
-                const float32 length    = Internal::computeFlatLength( direction );
-                direction               = length > Internal::kTiny ? direction / length : body._facing;
+                body._bHitThisDash     = SW_TRUE;
+                const float3 direction = ( target._position - body._position ).getHorizontal().normalizeOr( body._facing, Internal::kTiny );
                 if ( knockBack( victim, attacker, direction, _settings._attackKnockback * body._knockbackDealt ) )
                     pushEvent( TrampolineEvent::Kind::Hit, victim, attacker, 0 );
                 break;
@@ -658,10 +647,9 @@ namespace sw
     {
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
-            const TrampolinePlayer& body     = _listPlayer[static_cast<size_t>( player )];
-            const bool              bOnBoard = body._state == TrampolinePlayerState::Air || body._state == TrampolinePlayerState::Contact;
+            const TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
             PartyItemInstance       item;
-            if ( bOnBoard == false || _itemSpawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
+            if ( body.isOnBoard() == false || _itemSpawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
                 continue;
             const ItemDef*           pItem  = _pItemCatalog != nullptr ? _pItemCatalog->find( item._itemID ) : nullptr;
             const PartyItemFragment* pParty = pItem != nullptr ? pItem->findFragment<PartyItemFragment>() : nullptr;
@@ -723,20 +711,11 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct TrampolineBotInternal
-        {
-            static bool isOnBoard( const TrampolinePlayer& body ) { return body._state == TrampolinePlayerState::Air || body._state == TrampolinePlayerState::Contact; }
-        };
-    } // namespace
-
     TrampolineInput TrampolineArena::computeBotInput( int32 player ) const
     {
-        using Internal = TrampolineBotInternal;
         TrampolineInput               input;
         const TrampolinePlayer* const pBody = findPlayer( player );
-        if ( pBody == nullptr || Internal::isOnBoard( *pBody ) == false )
+        if ( pBody == nullptr || pBody->isOnBoard() == false )
             return input;
         const TrampolineRules& settings = getSettings();
 
@@ -745,7 +724,7 @@ namespace sw
         input._bJumpPressed     = pBody->_state == TrampolinePlayerState::Contact || bLandingSoon ? SW_TRUE : SW_FALSE;
 
         // 가장자리면 먼저 가운데로 — 떠밀리지 않고 스스로 떨어지지 않는다.
-        const float3  flat{ pBody->_position._x, 0.0f, pBody->_position._z };
+        const float3  flat   = pBody->_position.getHorizontal();
         const float32 radius = flat.getLength();
         if ( radius > settings._arenaRadius * settings._botSafeRadiusRatio )
         {
@@ -759,7 +738,7 @@ namespace sw
         for ( int32 other = 0; other < getPlayerCount(); ++other )
         {
             const TrampolinePlayer* const pOther = findPlayer( other );
-            if ( other == player || Internal::isOnBoard( *pOther ) == false )
+            if ( other == player || pOther->isOnBoard() == false )
                 continue;
             const float32 otherDistance = float3::getDistance( pBody->_position, pOther->_position );
             if ( otherDistance >= distance )
@@ -769,13 +748,9 @@ namespace sw
         }
         if ( pTarget == nullptr )
             return input;
-        const float3  toTarget{ pTarget->_position._x - pBody->_position._x, 0.0f, pTarget->_position._z - pBody->_position._z };
-        const float32 flatDistance = toTarget.getLength();
-        if ( flatDistance > MathUtil::kEpsilon )
-        {
-            input._moveX = toTarget._x / flatDistance;
-            input._moveZ = toTarget._z / flatDistance;
-        }
+        const float3 toTarget     = ( pTarget->_position - pBody->_position ).getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon );
+        input._moveX              = toTarget._x;
+        input._moveZ              = toTarget._z;
         const float32 attackRange = settings._attackDashSpeed * settings._attackDuration.toSecondsFloat32() * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;
         const bool    bAttack     = pTarget->_invulnerableTimer.isActive() == false && distance <= attackRange && pBody->_attackCooldown.isActive() == false;
         input._bAttackPressed     = bAttack ? SW_TRUE : SW_FALSE;

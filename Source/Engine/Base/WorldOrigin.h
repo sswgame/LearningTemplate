@@ -28,6 +28,11 @@ namespace sw
         {
         }
 
+        /** @brief 땅 평면 자리(@p ground 의 x · y 가 월드 x · z)를 높이 @p height 의 절대 자리로 옮깁니다. 높이를 모르는 키트 시뮬레이션의 자리를 뷰 · AI 에 낼 때 쓴다. */
+        static AbsolutePosition fromGround( const float2& ground, float32 height = 0.0f ) { return AbsolutePosition{
+            float3{ ground._x, height, ground._y }
+ }; }
+
         AbsolutePosition operator+( const float3& offset ) const { return AbsolutePosition{ _value + offset }; }
     };
 

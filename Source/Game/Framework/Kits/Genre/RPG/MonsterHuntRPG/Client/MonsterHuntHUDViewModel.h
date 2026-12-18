@@ -27,10 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MonsterHuntHUDViewModel();
-        ~MonsterHuntHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면(@p result 가 `Ongoing` 이 아니면) 결과 묶음만 보입니다. */
         void setPhase( MonsterHuntPhase phase, MatchResult result );

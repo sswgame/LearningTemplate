@@ -46,7 +46,7 @@ namespace sw
         }
         static const hashed_string s_enter( Internal::kEventEnter );
         (void)quests.notify( s_enter, region._id );
-        if ( flags.hasFlag( region._visitedFlag ) )
+        if ( region.isVisited( flags ) )
             return false;
         flags.setFlag( region._visitedFlag );
         return true;
@@ -55,7 +55,7 @@ namespace sw
     bool AdventureCampaign::lightBeacon( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const
     {
         using Internal = AdventureCampaignInternal;
-        if ( region._beacon.isSet() == false || isBeaconLit( region, flags ) )
+        if ( region._beacon.isSet() == false || region.isBeaconLit( flags ) )
             return false;
         flags.setFlag( region._beaconFlag );
         static const hashed_string s_light( Internal::kEventLight );
@@ -120,25 +120,5 @@ namespace sw
             }
         }
         return completedCount;
-    }
-
-    bool AdventureCampaign::isBeaconLit( const AdventureRegionDef& region, const GameFlags& flags ) const
-    {
-        return flags.hasFlag( region._beaconFlag );
-    }
-
-    bool AdventureCampaign::isEncounterCleared( const AdventureRegionDef& region, const GameFlags& flags ) const
-    {
-        return flags.hasFlag( region._clearedFlag );
-    }
-
-    bool AdventureCampaign::isVisited( const AdventureRegionDef& region, const GameFlags& flags ) const
-    {
-        return flags.hasFlag( region._visitedFlag );
-    }
-
-    void AdventureCampaign::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 판 상태 안에 실리는 본문이다 — 끝 검사(`end`)는 바깥 디렉터가 한다
     }
 } // namespace sw

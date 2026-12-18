@@ -205,7 +205,7 @@ namespace sw
     int32 SheddingCardGame::findNextPlayer( int32 player, int32 steps ) const
     {
         const int32 count = getPlayerCount();
-        return ( ( player + _direction * steps ) % count + count ) % count;
+        return MathUtil::wrapIndex( player + _direction * steps, count );
     }
 
     bool SheddingCardGame::hasColor( int32 player, SheddingCardColor color, uint16 exceptCardID ) const

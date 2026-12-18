@@ -48,10 +48,8 @@ namespace sw
     {
     private:
         // 표식의 크기(m)입니다.
-        static constexpr float32 kFloorHeight = 0.1f;
-        static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈(m)
-        static constexpr float3  kDoorSize    = float3( 0.8f, 0.4f, 0.8f );
-        static constexpr float3  kPlayerSize  = float3( 0.6f, 1.7f, 0.6f );
+        static constexpr float3 kDoorSize   = float3( 0.8f, 0.4f, 0.8f );
+        static constexpr float3 kPlayerSize = float3( 0.6f, 1.7f, 0.6f );
 
     public:
         REFLECT_BODY();
@@ -128,7 +126,7 @@ namespace sw
         _markers.begin();
         drawGame( manager, director );
         _markers.end( manager );
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }
 
@@ -144,27 +142,20 @@ namespace sw
 
     void SurvivalHorrorAvatarComponent::drawGame( GameObjectManager& manager, const SurvivalHorrorGameModeComponent& director )
     {
-        using Director                   = SurvivalHorrorGameModeComponent;
         const SurvivalHorrorStage& stage = director.getStage();
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
-            const float3 size{ area._width - kFloorInset, kFloorHeight, area._height - kFloorInset };
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, stage.isDarkArea( area ) ? _darkColor : _roomColor );
+            _markers.showAreaFloor( manager, _markerPrefab, area, stage.isDarkArea( area ) ? _darkColor : _roomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
         {
-            const AreaDef* const pFrom = director.getGraph().findArea( link._from );
-            const AreaDef* const pTo   = director.getGraph().findArea( link._to );
-            if ( pFrom == nullptr || pTo == nullptr )
-                continue;
-            const float2 middle = ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
+            _markers.showAreaDoor( manager, _markerPrefab, director.getGraph(), link, kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
         for ( size_t index = 0; index < stage._listSpot.size(); ++index )
         {
             const SurvivalHorrorSpot& spot = stage._listSpot[index];
             if ( director.isSpotUsed( index ) == false )
-                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( spot._position ), _arrSpotLook[spot._kind]._size, _arrSpotLook[spot._kind]._color );
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( spot._position ), _arrSpotLook[spot._kind]._size, _arrSpotLook[spot._kind]._color );
         }
         _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), kPlayerSize, _playerColor );
     }

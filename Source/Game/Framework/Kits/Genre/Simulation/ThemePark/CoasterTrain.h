@@ -14,14 +14,6 @@
 
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // 1) 물리 매개변수
-    // ------------------------------------------------------------------------------
-    // 열차 물리 상수(`CoasterPhysicsParams`)와 평가 계수(`CoasterRatingWeights`)는 규칙 자산이라 코스터 레이아웃 카탈로그 곁(CoasterTrack.h)에 있다(감사 K-4).
-} // namespace sw
-
-namespace sw
-{
     struct CoasterStepTag;
     /** @brief 열차 적분의 고정 걸음 수입니다(한 걸음은 `CoasterPhysicsParams::_fixedStep`). 공원에서 열차는 끝없이 돌므로 시간을 float 로 쌓지 않는다. */
     using CoasterStep = StepCount<CoasterStepTag>;

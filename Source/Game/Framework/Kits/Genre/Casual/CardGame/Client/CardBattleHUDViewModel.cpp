@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    CardBattleHUDViewModel::CardBattleHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    CardBattleHUDViewModel::~CardBattleHUDViewModel() = default;
-
-    const TypeInfo* CardBattleHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void CardBattleHUDViewModel::setPlayerHP( int32 playerHP )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _playerHP, playerHP );

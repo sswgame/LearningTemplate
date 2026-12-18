@@ -105,7 +105,6 @@ namespace sw
         const MonsterHuntBestiary&      getBestiary() const { return _bestiary; }
         const MonsterHuntCombat&        getCombat() const { return _combat; }
         const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
-        MonsterHuntPhase                getGamePhase() const { return _phase; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
         /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
@@ -143,8 +142,8 @@ namespace sw
         /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
         int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
-        AbsolutePosition getMonsterPosition() const { return toAbsolute( _monsterPosition ); }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
+        AbsolutePosition getMonsterPosition() const { return AbsolutePosition::fromGround( _monsterPosition ); }
         FUNCTION( Watch = "MonsterHunt.PlayerX", Tooltip = "Absolute ground-plane X (m) of the hunter" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
@@ -162,10 +161,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 땅 평면 자리를 절대 자리로 바꿉니다(시뮬레이션은 높이를 모른다). */
-        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{
-            float3{ position._x, 0.0f, position._y }
- }; }
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
@@ -338,8 +333,8 @@ namespace sw
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _healProgress{ 0.0f }; ///< 물약이 채운 1 HP 에 못 미친 몫
+        PROPERTY( RuntimeState )
+        RateAccumulator _healProgress{}; ///< 물약이 채운 1 HP 에 못 미친 몫(0 이상 1 미만 밖은 상태 코덱이 거절한다)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.FoundClues", Tooltip = "Clues investigated" )
         int32 _foundClueCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.PlayerHP", Tooltip = "HP of the hunter" )

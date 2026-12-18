@@ -20,9 +20,8 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "RSGM" };
 
-            static constexpr const utf8* kCookName       = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
-            static constexpr const utf8* kServerName     = "server";
-            static constexpr float32     kMinutesPerHour = 60.0f;
+            static constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
+            static constexpr const utf8* kServerName = "server";
 
             /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
             static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
@@ -104,10 +103,10 @@ namespace sw
 
     hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
     {
-        const bool bDishKnown = isStarted() && 0 <= dishIndex && dishIndex < static_cast<int32>( _pCatalog->getDishes().size() );
-        if ( bDishKnown == false )
+        const DishDef* const pDish = isStarted() ? VectorUtil::findAt( _pCatalog->getDishes(), dishIndex ) : nullptr;
+        if ( pDish == nullptr )
             return hashed_string{};
-        const RecipeDef* const pRecipe = _pRecipes->find( _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._recipeID );
+        const RecipeDef* const pRecipe = _pRecipes->find( pDish->_recipeID );
         return pRecipe != nullptr ? pRecipe->_station : hashed_string{};
     }
 
@@ -139,11 +138,11 @@ namespace sw
 
     bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
     {
-        const bool bMarketOpen      = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
-        const bool bIngredientKnown = bMarketOpen && 0 <= ingredientIndex && ingredientIndex < static_cast<int32>( _listIngredient.size() );
-        if ( bIngredientKnown == false )
+        const bool                       bMarketOpen = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
+        const CatalogKey<ItemDef>* const pIngredient = bMarketOpen ? VectorUtil::findAt( _listIngredient, ingredientIndex ) : nullptr;
+        if ( pIngredient == nullptr )
             return false;
-        const hashed_string& itemID = _listIngredient[static_cast<size_t>( ingredientIndex )].key();
+        const hashed_string& itemID = pIngredient->key();
         const ShopResult     result = _simulation.buyIngredient( _shop, itemID, _buyCount );
         if ( result != ShopResult::Ok )
         {
@@ -157,11 +156,11 @@ namespace sw
 
     bool RestaurantGameModeComponent::submitPriceChange( int32 dishIndex, int32 steps )
     {
-        const bool bMenuOpen  = isStarted() && _phase == RestaurantPhase::Prepare;
-        const bool bDishKnown = bMenuOpen && 0 <= dishIndex && dishIndex < static_cast<int32>( _pCatalog->getDishes().size() );
-        if ( bDishKnown == false )
+        const bool           bMenuOpen = isStarted() && _phase == RestaurantPhase::Prepare;
+        const DishDef* const pDish     = bMenuOpen ? VectorUtil::findAt( _pCatalog->getDishes(), dishIndex ) : nullptr;
+        if ( pDish == nullptr )
             return false;
-        const hashed_string& dishID = _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._id;
+        const hashed_string& dishID = pDish->_id;
         return _simulation.setMenuPrice( dishID, _simulation.getMenuPrice( dishID ) + static_cast<int64>( steps ) * _priceStep );
     }
 
@@ -191,8 +190,7 @@ namespace sw
 
     bool RestaurantGameModeComponent::isDayOver() const
     {
-        const float32 openMinutes = static_cast<float32>( _pCatalog->getCloseHour() - _pCatalog->getOpenHour() ) * RestaurantGameModeComponentInternal::kMinutesPerHour;
-        if ( _simulation.getMinutes() < openMinutes )
+        if ( _simulation.isPastClosing() == false )
             return false;
         return VectorUtil::containsIf( _simulation.getCustomers(), []( const RestaurantCustomer& customer )
         { return customer._state != CustomerState::Paid && customer._state != CustomerState::Left; } ) == false;

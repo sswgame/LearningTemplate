@@ -64,6 +64,6 @@ namespace sw
 /**
  * @brief 키트의 게임 기능 켜기 함수를 키트의 `.cpp` 에서 등록합니다(`namespace sw` 안, 함수 밖). 모든 구성에서 등록한다 — 배포도 게임 기능을 켜고 미니게임에 들어간다.
  * @param name      `features` · `gameFeatures` 에 적는 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다 — 철자가 한 곳에만 있다
- * @param pActivate `bool( GameFeatureScope& )` 켜기 함수
+ * @param ...  `bool( GameFeatureScope& )` 켜기 함수. 가변 인자라 쉼표가 든 템플릿 인자(`&activateCatalogFeature<A, B>`)도 받는다
  */
-#define SW_GAME_FEATURE( name, pActivate ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureRegistration, ::sw::GameFeatureRegistrar, name, #name, pActivate )
+#define SW_GAME_FEATURE( name, ... ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureRegistration, ::sw::GameFeatureRegistrar, name, #name, __VA_ARGS__ )

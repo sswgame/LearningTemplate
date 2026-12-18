@@ -44,20 +44,13 @@
 							<entry key="Developed">SRPGLevelUp</entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
-						<_listPlayerUnit>
-							<item>demo_knight</item>
-						</_listPlayerUnit>
-						<_listPlayerCell>
-							<item>0,1</item>
-						</_listPlayerCell>
-						<_listEnemyUnit>
-							<item>demo_guard</item>
-							<item>demo_guard</item>
-						</_listEnemyUnit>
-						<_listEnemyCell>
-							<item>3,1</item>
-							<item>5,1</item>
-						</_listEnemyCell>
+						<_listPlayerPlacement>
+							<SRPGUnitPlacement _unitID="demo_knight" _cell="0,1" />
+						</_listPlayerPlacement>
+						<_listEnemyPlacement>
+							<SRPGUnitPlacement _unitID="demo_guard" _cell="3,1" />
+							<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" />
+						</_listEnemyPlacement>
 					</SRPGGameModeComponent>
 					<SRPGCursorComponent _localID="8684156954649958172" _componentName="SRPGCursorComponent"
 					                     _bActive="true"

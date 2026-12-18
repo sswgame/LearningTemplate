@@ -109,6 +109,19 @@ namespace sw
         return static_cast<int32>( MathUtil::min<int64>( total, std::numeric_limits<int32>::max() ) );
     }
 
+    bool ItemStackList::hasSameItems( const ItemStackList& other ) const
+    {
+        if ( _listStack.size() != other._listStack.size() )
+            return false;
+        // 같은 아이템은 한 원소로 합쳐 있으니 수가 같고 이쪽 원소가 모두 맞으면 같다.
+        for ( const ItemStack& stack : _listStack )
+        {
+            if ( other.getItemCount( stack._itemID ) != stack._count )
+                return false;
+        }
+        return true;
+    }
+
     void ItemStackList::getItemIDs( vector<hashed_string>& outListItem ) const
     {
         outListItem.clear();

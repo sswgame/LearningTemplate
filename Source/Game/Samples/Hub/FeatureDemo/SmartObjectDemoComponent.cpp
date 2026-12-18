@@ -145,8 +145,7 @@ namespace sw
 
     void SmartObjectDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime; // 시각은 명령으로만 흐른다
+        (void)frameTime; // 시각은 명령으로만 흐른다
     }
 
     void SmartObjectDemoComponent::serializeGameState( StateIO& io )

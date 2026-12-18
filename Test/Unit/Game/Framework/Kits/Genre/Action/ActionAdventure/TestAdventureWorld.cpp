@@ -80,17 +80,17 @@ SW_TEST_CASE( AdventureWorldMapTest, TowersRevealTheirRegionOnce )
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "b", "Plateau" ) );
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "c", "Other" ) );
 
-    SW_EXPECT_FALSE( world.canWarpTo( kTower ) );
+    SW_EXPECT_FALSE( world.isActivated( kTower ) );
     SW_EXPECT_TRUE( world.activateTower( kTower, graph ) == 2 );
     SW_EXPECT_TRUE( graph.isDiscovered( sw::hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( graph.isDiscovered( sw::hashed_string( "c" ) ) );
-    SW_EXPECT_TRUE( world.canWarpTo( kTower ) );
+    SW_EXPECT_TRUE( world.isActivated( kTower ) );
 
     SW_EXPECT_FALSE( world.activateTower( kTower, graph ).has_value() );
     SW_EXPECT_FALSE( world.activateTower( kShrineA, graph ).has_value() );
     SW_EXPECT_FALSE( world.activateTower( sw::hashed_string( "nothing" ), graph ).has_value() );
     SW_EXPECT_TRUE( world.activateTower( kFarTower, graph ) == 0 );
-    SW_EXPECT_TRUE( world.canWarpTo( kFarTower ) );
+    SW_EXPECT_TRUE( world.isActivated( kFarTower ) );
 }
 
 /**
@@ -103,7 +103,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ShrinesGiveOneOrbEach )
 
     SW_EXPECT_TRUE( world.discoverShrine( kShrineA ) );
     SW_EXPECT_FALSE( world.discoverShrine( kShrineA ) );
-    SW_EXPECT_TRUE( world.canWarpTo( kShrineA ) );
+    SW_EXPECT_TRUE( world.isActivated( kShrineA ) );
     SW_EXPECT_FALSE( world.isCompleted( kShrineA ) );
     SW_EXPECT_EQUAL( 0, world.getOrbCount() );
 
@@ -112,19 +112,19 @@ SW_TEST_CASE( AdventureWorldMapTest, ShrinesGiveOneOrbEach )
     SW_EXPECT_EQUAL( 1, world.getOrbCount() );
 
     SW_EXPECT_TRUE( world.completeShrine( kShrineB ) ); // 찾지 않고 바로 마쳐도
-    SW_EXPECT_TRUE( world.canWarpTo( kShrineB ) );
+    SW_EXPECT_TRUE( world.isActivated( kShrineB ) );
     SW_EXPECT_FALSE( world.discoverShrine( kShrineB ) );
     SW_EXPECT_EQUAL( 2, world.getCompletedShrineCount() );
 
     SW_EXPECT_FALSE( world.discoverShrine( kTower ) );
     SW_EXPECT_FALSE( world.completeShrine( kTower ) );
     SW_EXPECT_FALSE( world.completeShrine( sw::hashed_string( "nothing" ) ) );
-    SW_EXPECT_FALSE( world.canWarpTo( sw::hashed_string( "nothing" ) ) );
+    SW_EXPECT_FALSE( world.isActivated( sw::hashed_string( "nothing" ) ) );
     SW_EXPECT_FALSE( world.isCompleted( sw::hashed_string( "nothing" ) ) );
 
     world.resetState();
     SW_EXPECT_EQUAL( 0, world.getOrbCount() );
-    SW_EXPECT_FALSE( world.canWarpTo( kShrineA ) );
+    SW_EXPECT_FALSE( world.isActivated( kShrineA ) );
     SW_EXPECT_TRUE( world.completeShrine( kShrineA ) );
 }
 
@@ -172,7 +172,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
  */
 SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAreRejected )
 {
-    SW_EXPECT_LOG( "AdventureWorldMap.DuplicateLandmark" );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SW_EXPECT_LOG( "AdventureWorldMap.TowerNeedsRegionRegion" );
 
     sw::AdventureWorldMap world;
@@ -303,7 +303,7 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
     SW_REQUIRE_TRUE( restored.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
     sw::Archive reader( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reader ) );
-    SW_EXPECT_TRUE( restored.canWarpTo( kTower ) );
+    SW_EXPECT_TRUE( restored.isActivated( kTower ) );
     SW_EXPECT_TRUE( restored.isCompleted( kShrineA ) );
     SW_EXPECT_EQUAL( 1, restored.getOrbCount() );
     SW_EXPECT_EQUAL( 1, restored.getCompletedShrineCount() );
@@ -314,7 +314,7 @@ SW_TEST_CASE( AdventureWorldMapTest, StateRoundTripsAndRefusesBrokenBytes )
     sw::Archive truncated( listSaved.data(), listSaved.size() - 1 );
     SW_EXPECT_FALSE( fresh.readState( truncated ) );
     SW_EXPECT_EQUAL( 0, fresh.getOrbCount() );
-    SW_EXPECT_FALSE( fresh.canWarpTo( kTower ) );
+    SW_EXPECT_FALSE( fresh.isActivated( kTower ) );
 }
 
 SW_TEST_FILE_END()

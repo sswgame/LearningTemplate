@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -148,7 +149,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _target; ///< 고른 적
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 적을 고른다
+        AxisStepEdge _targetEdge; ///< 놓아야 다음 적을 고른다
     };
 
     JRPGAvatarComponent::JRPGAvatarComponent()
@@ -157,7 +158,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _target{ 0 }
-        , _lastStep{ 0 }
+        , _targetEdge{}
     {
     }
 
@@ -166,8 +167,8 @@ namespace sw
     void JRPGAvatarComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _target   = 0;
-        _lastStep = 0;
+        _target = 0;
+        _targetEdge.reset();
     }
 
     void JRPGAvatarComponent::destroyViews( GameObjectManager& manager )
@@ -185,11 +186,11 @@ namespace sw
 
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
     {
-        if ( director.getGamePhase() == JRPGGamePhase::Explore )
+        if ( director.getPhase() == JRPGGamePhase::Explore )
             submitExploreInput( director, input );
-        else if ( director.getGamePhase() == JRPGGamePhase::Battle )
+        else if ( director.getPhase() == JRPGGamePhase::Battle )
             submitBattleInput( director, input );
-        else if ( director.getGamePhase() == JRPGGamePhase::Timing && input.wasActionTriggered( _attackAction ) )
+        else if ( director.getPhase() == JRPGGamePhase::Timing && input.wasActionTriggered( _attackAction ) )
             (void)director.submitTiming(); // 타이밍 단계인 것은 위에서 보았다
     }
 
@@ -197,7 +198,7 @@ namespace sw
     {
         // 쉼터 밖 · 모자란 돈 · 낄 것 없음 · 전직 조건은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, kTargetThreshold ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
+        _targetEdge.hold( move._x, kTargetThreshold );
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -209,16 +210,14 @@ namespace sw
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
     {
-        const int32 step                        = ControlIntent::toStep( axis, kTargetThreshold );
-        const int32 freshStep                   = step != _lastStep ? step : 0;
-        _lastStep                               = step;
+        const int32                   freshStep = _targetEdge.consume( axis, kTargetThreshold );
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
         const int32                   count     = static_cast<int32>( listEnemy.size() );
         const int32                   direction = freshStep != 0 ? freshStep : 1;
         int32                         target    = freshStep != 0 ? _target + freshStep : _target;
         for ( int32 visited = 0; visited < count; ++visited )
         {
-            const int32 candidate = ( ( target + visited * direction ) % count + count ) % count;
+            const int32 candidate = MathUtil::wrapIndex( target + visited * direction, count );
             if ( listEnemy[static_cast<size_t>( candidate )].isAlive() == false )
                 continue;
             _target = candidate;
@@ -269,13 +268,13 @@ namespace sw
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pOwner == nullptr || pCatalog == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const JRPGParty& party = director.getParty();
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setGold( director.getGold() );
         _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() == party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
-        _hudViewModel->setRestShown( director.getGamePhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );

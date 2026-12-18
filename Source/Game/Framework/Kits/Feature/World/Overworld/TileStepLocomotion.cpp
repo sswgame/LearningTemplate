@@ -66,11 +66,6 @@ namespace sw
         return _state == LocomotionState::Idle;
     }
 
-    void TileStepLocomotion::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 상태 · 방향(열거자 밖은 거절) · 남은 시간. 칸 사이 검사는 `validateRead`
-    }
-
     void TileStepLocomotion::validateRead( ValidationContext& context ) const
     {
         if ( _state == LocomotionState::Idle || _stateTimer.isActive() )

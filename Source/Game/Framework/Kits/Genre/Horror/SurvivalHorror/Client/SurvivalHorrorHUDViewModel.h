@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SurvivalHorrorHUDViewModel();
-        ~SurvivalHorrorHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 가방에 든 물건 수입니다. */
         void setItems( int32 value );

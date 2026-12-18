@@ -110,7 +110,7 @@ namespace sw
         {
             if ( index == static_cast<size_t>( WesternCore::DeadEye ) && _bDeadEyeActive != SW_FALSE )
                 continue; // 켜 둔 동안은 차지 않는다
-            _arrGauge[index].setRegenScale( computeRegenScale( static_cast<WesternCore>( index ) ) );
+            _arrGauge[index].setRegenScale( _pCatalog->getSurvival().computeRegenScale( _arrCore[index] ) );
             _arrGauge[index].update( frameTime );
         }
     }
@@ -193,13 +193,7 @@ namespace sw
 
     void WesternSurvival::setCore( WesternCore core, float32 value )
     {
-        _arrCore[static_cast<size_t>( core )] = MathUtil::clamp( value, 0.0f, kCoreMax );
-    }
-
-    float32 WesternSurvival::computeRegenScale( WesternCore core ) const
-    {
-        // `update` 가 카탈로그가 있을 때만 부른다.
-        return MathUtil::lerp( _pCatalog->getSurvival()._minRegenScale, 1.0f, MathUtil::saturate( getCore( core ) / kCoreMax ) );
+        _arrCore[static_cast<size_t>( core )] = WesternSurvivalDef::clampCore( value );
     }
 
     void WesternSurvival::validateRead( ValidationContext& context ) const
@@ -209,10 +203,4 @@ namespace sw
         if ( bMarksFit == false )
             context.addError( "dead eye marks exceed the level's mark count or remain while it is off" );
     }
-
-    void WesternSurvival::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 코어 게이지도 반사 칸이다. 표시 상한은 `validateRead` 가 본다
-    }
-
 } // namespace sw

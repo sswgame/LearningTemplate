@@ -105,8 +105,7 @@ namespace sw
         int32      x       = 0;
         int32      y       = 0;
         const bool bOnTile = pGameMode->findTargetTile( x, y );
-        if ( pMesh->isVisible() != bOnTile )
-            pMesh->setVisible( bOnTile );
+        pMesh->setVisible( bOnTile );
         if ( bOnTile )
             pMesh->setLocalPosition( context.getManager().getWorldOrigin().toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + lift ) );
     }

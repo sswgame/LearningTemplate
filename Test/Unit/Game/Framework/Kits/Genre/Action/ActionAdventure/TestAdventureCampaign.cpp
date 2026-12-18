@@ -125,10 +125,10 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
     SW_EXPECT_FALSE( campaign.lightBeacon( hearth, log, flags ) ); // 봉화가 없는 지역
     SW_EXPECT_TRUE( campaign.lightBeacon( ridge, log, flags ) );
     SW_EXPECT_FALSE( campaign.lightBeacon( ridge, log, flags ) ); // 이미 켰다
-    SW_EXPECT_TRUE( campaign.isBeaconLit( ridge, flags ) );
-    SW_EXPECT_FALSE( campaign.isEncounterCleared( ridge, flags ) );
+    SW_EXPECT_TRUE( ridge.isBeaconLit( flags ) );
+    SW_EXPECT_FALSE( ridge.isEncounterCleared( flags ) );
     campaign.clearEncounter( ridge, log, flags );
-    SW_EXPECT_TRUE( campaign.isEncounterCleared( ridge, flags ) );
+    SW_EXPECT_TRUE( ridge.isEncounterCleared( flags ) );
     SW_EXPECT_TRUE( log.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
 
     vector<QuestEvent> listEvent;
@@ -154,8 +154,8 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
     SW_EXPECT_TRUE( ridge._clearedFlag.getName() == hashed_string( "adventureTest.cleared.ridge" ) );
     campaign.clearEncounter( ridge, log, flags );
     SW_EXPECT_TRUE( flags.hasFlag( ridge._clearedFlag ) );
-    SW_EXPECT_TRUE( campaign.isEncounterCleared( ridge, flags ) );
-    SW_EXPECT_FALSE( campaign.isVisited( ridge, flags ) );
+    SW_EXPECT_TRUE( ridge.isEncounterCleared( flags ) );
+    SW_EXPECT_FALSE( ridge.isVisited( flags ) );
 }
 
 /**
@@ -200,18 +200,18 @@ SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ) ) );
     const int32 fullQuarters = campaign.getVitals().getMaxHealthQuarters();
-    SW_EXPECT_FALSE( campaign.takeDamage( 5 ) );
+    SW_EXPECT_FALSE( campaign.getVitals().applyDamage( 5 ) );
     SW_EXPECT_EQUAL( fullQuarters - 5, campaign.getVitals().computeHealthQuarters() );
     SW_EXPECT_FALSE( campaign.restAtCamp( *regions.find( hashed_string( "ridge" ) ) ) ); // 야영지가 없다
     SW_REQUIRE_TRUE( campaign.restAtCamp( *regions.find( hashed_string( "hearth" ) ) ) );
     SW_EXPECT_EQUAL( fullQuarters, campaign.getVitals().computeHealthQuarters() );
     SW_EXPECT_TRUE( campaign.getRespawnRegion() == hashed_string( "hearth" ) );
 
-    SW_EXPECT_TRUE( campaign.takeDamage( fullQuarters ) );
+    SW_EXPECT_TRUE( campaign.getVitals().applyDamage( fullQuarters ) );
     SW_EXPECT_TRUE( campaign.getVitals().isDead() );
-    SW_REQUIRE_TRUE( campaign.respawn() );
+    SW_REQUIRE_TRUE( campaign.getVitals().revive() );
     SW_EXPECT_EQUAL( fullQuarters, campaign.getVitals().computeHealthQuarters() );
-    SW_EXPECT_FALSE( campaign.takeDamage( 3 ) );
+    SW_EXPECT_FALSE( campaign.getVitals().applyDamage( 3 ) );
 
     Archive archive;
     campaign.writeState( archive );

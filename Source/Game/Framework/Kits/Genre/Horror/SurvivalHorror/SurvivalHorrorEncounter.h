@@ -95,10 +95,9 @@ namespace sw
         int32                                     getTurnCount() const { return _turnCount; }
 
     private:
-        int32                       rollSuccesses( int32 diceCount );
-        SurvivalHorrorInvestigator* findInvestigator( int32 combatantID );
-        void                        defeatIfBroken( SurvivalHorrorInvestigator& investigator );
-        void                        refreshState();
+        int32 rollSuccesses( int32 diceCount );
+        void  defeatIfBroken( SurvivalHorrorInvestigator& investigator );
+        void  refreshState();
         /** @brief 차례를 받을 수 있는 번호(0 이상, 괴물 번호와 다름)이고 겹치지 않으면 true 입니다. 겹친 둘은 차례 하나를 나눠 쓰고 한쪽이 빠지면 함께 빠진다. */
         [[nodiscard]] static bool hasValidCombatantIDs( const vector<SurvivalHorrorInvestigator>& listInvestigator );
         /** @brief 조사자 값이 규칙 안이면 true 입니다. 여는 쪽과 읽는 쪽이 같은 것을 본다 — 열 때 받은 값을 읽을 때 거절하면 그 판의 저장을 다시 읽지 못한다. */

@@ -96,8 +96,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
-        WesternHUDViewModel* const pViewModel = _hudViewModel.get();
+        WesternHUDViewModel* const pViewModel = &ensureHUDViewModel( _hudViewModel );
         pViewModel->setOutlawStatus( formatOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
         const GameObject*           pHorseObject = pSeat != nullptr ? pSeat->getOwner() : nullptr;

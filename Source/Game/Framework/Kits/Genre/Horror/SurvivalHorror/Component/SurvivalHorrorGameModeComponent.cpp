@@ -284,13 +284,14 @@ namespace sw
             return;
         // 탄약은 전투가 열린 뒤에 쓴다. 먼저 쓰면 전투가 거절될 때마다 한 발씩 사라진다.
         _bArmed = _ammoItem.empty() == false && _session.getInventory().hasItem( _ammoItem.key() ) ? SW_TRUE : SW_FALSE;
-        if ( _encounter.initialize( *pMonster, makeInvestigators(), _seed ) == false )
+        // 자리마다 씨앗을 갈라 쓴다. 판 씨앗을 그대로 주면 모든 전투가 같은 주사위 차례를 되풀이한다.
+        if ( _encounter.initialize( *pMonster, makeInvestigators(), GameRandom::deriveSeed( _seed, static_cast<uint32>( spotIndex ) ) ) == false )
         {
             _bArmed = SW_FALSE;
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         }
         if ( _bArmed == SW_TRUE )
-            (void)_session.tryConsumeAmmo( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
+            (void)_session.getInventory().removeItem( _ammoItem.key(), 1 ); // 위의 hasItem 이 확인했다
         _encounterSpot = static_cast<int32>( spotIndex );
         _turn.start( _turnDuration );
         getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );
@@ -418,7 +419,7 @@ namespace sw
             // 전투는 같은 괴물 · 조사자로 연 뒤에 읽는다(키트 계약).
             const bool                            bKnownSpot = static_cast<size_t>( _encounterSpot ) < _stage._listSpot.size();
             const SurvivalHorrorMonsterDef* const pMonster   = bKnownSpot ? _pCatalog->findMonster( _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id ) : nullptr;
-            const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), _seed ) );
+            const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), GameRandom::deriveSeed( _seed, static_cast<uint32>( _encounterSpot ) ) ) );
             if ( io.check( bOpened ) == false )
                 return;
             io.value( _encounter );

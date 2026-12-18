@@ -21,7 +21,6 @@ namespace sw
 
     RhythmGameModeComponent::RhythmGameModeComponent()
         : _pChart{}
-        , _judge{}
         , _session{}
         , _listEvent{}
     {
@@ -31,19 +30,13 @@ namespace sw
 
     bool RhythmGameModeComponent::initializeSession( RhythmPlaySession& outSession ) const
     {
-        return outSession.initialize( *_pChart, _judge, _playSettings, isAutoPlayOn() ); // 거절하면 판이 까닭을 남긴다
+        return outSession.initialize( *_pChart, _playSettings, isAutoPlayOn() ); // 거절하면 판이 까닭을 남긴다
     }
 
     bool RhythmGameModeComponent::startGame()
     {
         if ( acquireRequired( _chart, _pChart ) == false )
             return false;
-        vector<TimingWindow> listWindow;
-        for ( const RhythmJudgeWindow& window : _playSettings._listWindow )
-        {
-            listWindow.push_back( window._window );
-        }
-        _judge.setWindows( listWindow );
         RhythmPlaySession session;
         if ( initializeSession( session ) == false )
             return false;

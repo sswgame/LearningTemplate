@@ -97,12 +97,10 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::applyOil( const hashed_string& itemID, const Inventory& inventory )
     {
-        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
-        if ( pDef == nullptr )
-            return MonsterHuntUseResult::UnknownItem;
         const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Oil );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID ); // `evaluateUse` 가 정의가 있음을 보았다
         spendCharge( itemID );
         _oilID   = itemID;
         _oilHits = pDef->_hits;
@@ -111,15 +109,12 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::throwBomb( const hashed_string& itemID, const Inventory& inventory, hashed_string& outElement )
     {
-        outElement                             = hashed_string{};
-        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
-        if ( pDef == nullptr )
-            return MonsterHuntUseResult::UnknownItem;
+        outElement                        = hashed_string{};
         const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Bomb );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
         spendCharge( itemID );
-        outElement = pDef->_element;
+        outElement = findDef( itemID )->_element; // `evaluateUse` 가 정의가 있음을 보았다
         return MonsterHuntUseResult::Ok;
     }
 
@@ -184,12 +179,8 @@ namespace sw
 
     int32 MonsterHuntAlchemy::getCharges( const hashed_string& itemID ) const
     {
-        for ( const ChargeEntry& entry : _listCharge )
-        {
-            if ( entry._itemID == itemID )
-                return entry._charges;
-        }
-        return 0;
+        const ChargeEntry* pEntry = VectorUtil::findBy<&ChargeEntry::_itemID>( _listCharge, itemID );
+        return pEntry != nullptr ? pEntry->_charges : 0;
     }
 
     bool MonsterHuntAlchemy::isEffectActive( const hashed_string& itemID ) const

@@ -86,7 +86,7 @@ namespace
         /** @brief 문을 닫을 때까지(많아도 @p maxFrameCount 프레임) 시간을 흘립니다. */
         void runUntilClosed( int32 maxFrameCount )
         {
-            for ( int32 frame = 0; frame < maxFrameCount && _pGameMode->getGamePhase() == RestaurantPhase::Open; ++frame )
+            for ( int32 frame = 0; frame < maxFrameCount && _pGameMode->getPhase() == RestaurantPhase::Open; ++frame )
             {
                 _manager.update( GameSeconds{ kRestaurantFrame } );
             }

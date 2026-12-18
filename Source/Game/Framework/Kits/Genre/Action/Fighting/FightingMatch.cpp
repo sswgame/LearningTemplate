@@ -65,10 +65,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const FighterMove* FighterInstance::findCurrentMove() const
     {
-        const bool bMoveIndexInvalid = _pDef == nullptr || _moveIndex < 0 || _moveIndex >= static_cast<int32>( _pDef->_listMove.size() );
-        if ( bMoveIndexInvalid )
-            return nullptr;
-        return &_pDef->_listMove[static_cast<size_t>( _moveIndex )];
+        return _pDef != nullptr ? VectorUtil::findAt( _pDef->_listMove, _moveIndex ) : nullptr;
     }
 
     // ------------------------------------------------------------------------------
@@ -525,15 +522,8 @@ namespace sw
                 isMoveAllowed( player, moveIndex, bBufferCandidates );
             if ( bCandidate == false || fighter._inputBuffer.isCompleted( move._command, fighter._side ) == false )
                 continue;
-            if ( bestIndex.has_value() == false )
-            {
-                bestIndex = moveIndex;
-                continue;
-            }
-            // 기반 `InputCommandBuffer::findCompleted` 와 같은 규칙이다. 우선도가 높은 것을 고르고, 같으면 단계가 많은 것을 고른다.
-            const InputCommand& best                  = fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command;
-            const bool          bLongerAtSamePriority = move._command._priority == best._priority && move._command._listStep.size() > best._listStep.size();
-            if ( move._command._priority > best._priority || bLongerAtSamePriority )
+            const bool bBetter = bestIndex.has_value() == false || InputCommandBuffer::isPreferred( move._command, fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command );
+            if ( bBetter )
                 bestIndex = moveIndex;
         }
         return bestIndex;
@@ -608,21 +598,14 @@ namespace sw
             return;
 
         // 2) 횡이동과 점프를 처리한다.
-        const uint8 relative = InputCommandBuffer::mirrorDirection( input._direction, fighter._side );
-        const bool  bFloor   = fighter._posture != FighterPosture::Airborne;
-        if ( bFloor && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepUp, fighter._side ) )
+        const uint8 relative      = InputCommandBuffer::mirrorDirection( input._direction, fighter._side );
+        const bool  bFloor        = fighter._posture != FighterPosture::Airborne;
+        const bool  bSidestepUp   = bFloor && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepUp, fighter._side );
+        const bool  bSidestepDown = bFloor && bSidestepUp == false && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepDown, fighter._side );
+        if ( bSidestepUp || bSidestepDown )
         {
             enterState( player, FighterState::Sidestep, fighter._pDef->_sidestepFrames );
-            fighter._sidestepSign = 1;
-            fighter._stanceIndex  = constant::invalid_index::kInt32;
-            fighter._posture      = FighterPosture::Standing;
-            pushEvent( FightingEvent::Kind::Sidestep, player, 1 );
-            return;
-        }
-        if ( bFloor && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepDown, fighter._side ) )
-        {
-            enterState( player, FighterState::Sidestep, fighter._pDef->_sidestepFrames );
-            fighter._sidestepSign = -1;
+            fighter._sidestepSign = bSidestepUp ? 1 : -1;
             fighter._stanceIndex  = constant::invalid_index::kInt32;
             fighter._posture      = FighterPosture::Standing;
             pushEvent( FightingEvent::Kind::Sidestep, player, fighter._sidestepSign ); // 값은 옆걸음 방향(-1 · 1)이다
@@ -673,15 +656,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FightingMatch::aimAtOpponent( int32 player )
     {
-        FighterInstance&       fighter = _arrFighter[player];
-        const FighterInstance& other   = _arrFighter[1 - player];
-        const float32          deltaX  = other._x - fighter._x;
-        const float32          deltaZ  = other._z - fighter._z;
-        const float32          length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
-        if ( length < 1.0e-5f )
-            return;
-        fighter._dirX = deltaX / length;
-        fighter._dirZ = deltaZ / length;
+        FighterInstance& fighter = _arrFighter[player];
+        const float2     facing{ fighter._dirX, fighter._dirZ };
+        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizeOr( facing, 1.0e-5f );
+        fighter._dirX              = direction._x;
+        fighter._dirZ              = direction._y;
     }
 
     void FightingMatch::clampToStage( int32 player )
@@ -698,22 +677,16 @@ namespace sw
         FighterInstance& first   = _arrFighter[0];
         FighterInstance& second  = _arrFighter[1];
         const float32    minimum = first._pDef->_pushRadius + second._pDef->_pushRadius;
-        float32          deltaX  = second._x - first._x;
-        float32          deltaZ  = second._z - first._z;
-        float32          length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float2     delta   = second.getGroundPosition() - first.getGroundPosition();
+        const float32    length  = delta.getLength();
         if ( length < minimum )
         {
-            if ( length < 1.0e-5f )
-            {
-                deltaX = 1.0f;
-                deltaZ = 0.0f;
-                length = 1.0f;
-            }
-            const float32 push = ( minimum - length ) * 0.5f;
-            first._x -= deltaX / length * push;
-            first._z -= deltaZ / length * push;
-            second._x += deltaX / length * push;
-            second._z += deltaZ / length * push;
+            // 한 자리에 겹쳐 서면 x 축으로 벌린다.
+            const float2 push = delta.normalizeOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
+            first._x -= push._x;
+            first._z -= push._y;
+            second._x += push._x;
+            second._z += push._y;
         }
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
@@ -727,9 +700,7 @@ namespace sw
 
     float32 FightingMatch::computeDistance() const
     {
-        const float32 deltaX = _arrFighter[1]._x - _arrFighter[0]._x;
-        const float32 deltaZ = _arrFighter[1]._z - _arrFighter[0]._z;
-        return MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        return float2::getDistance( _arrFighter[0].getGroundPosition(), _arrFighter[1].getGroundPosition() );
     }
 
     bool FightingMatch::isNearWall( int32 player ) const

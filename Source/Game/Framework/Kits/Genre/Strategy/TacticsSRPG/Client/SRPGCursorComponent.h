@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -98,7 +99,9 @@ namespace sw
         PROPERTY( Transient )
         int2 _cursor;
         PROPERTY( Transient )
-        int2 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 칸을 옮긴다
+        AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
+        PROPERTY( Transient )
+        AxisStepEdge _cursorEdgeY;
         PROPERTY( Transient )
         uint8                  _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
         [[maybe_unused]] uint8 _reserved      : 7;

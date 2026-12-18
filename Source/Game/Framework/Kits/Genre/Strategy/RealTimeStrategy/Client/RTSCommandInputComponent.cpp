@@ -37,6 +37,10 @@ namespace sw
         {
             static constexpr int32   kGeyserSearchRadius = 8;     ///< 정제소를 놓을 간헐천을 커서 둘레에서 찾는 반경(칸)
             static constexpr float32 kDragBoxThickness   = 0.05f; ///< 끌기 상자의 두께 · 가장 얇은 폭(m)
+
+            /** @brief `submitCommand` 결과(0 보다 크면 받은 유닛 수, 음수면 서버로 보냄, 0 이면 거절)를 로그 글로 바꿉니다. */
+            static const utf8* describeSubmit( int32 count ) { return count > 0 ? "ok" : count < 0 ? "sent"
+                                                                                                   : "refused"; }
         };
     } // namespace
 } // namespace sw
@@ -138,9 +142,10 @@ namespace sw
         // 유닛 id 는 판마다 처음부터 다시 나간다 — 다른 판(세이브 판이 맞지 않아 새로 연 판 포함)의 고르기는 우연히 겹친 유닛을 가리키므로 버린다.
         if ( _selectionMatchID != director.getMatchID() )
             _selection = RTSSelection{};
-        _selectionMatchID = director.getMatchID();
-        _appliedMatchID   = director.getMatchID();
-        _bDragging        = SW_FALSE;
+        _selectionMatchID   = director.getMatchID();
+        _appliedMatchID     = director.getMatchID();
+        _bDragging          = SW_FALSE;
+        _bAttackMovePending = SW_FALSE; // 앞 판에서 A 를 누른 채 끝났어도 새 판의 첫 클릭은 선택이다
         _selection.setPlayer( director.getLocalPlayer() );
         _selection.setMaxCount( _maxSelectionCount );
         _bNamesValid = hasValidNames( director ) ? SW_TRUE : SW_FALSE;
@@ -225,8 +230,13 @@ namespace sw
         const bool           bControl    = inputMap.isActionDown( _groupModifierAction );
         updateDrag( director, inputMap, point, bPointValid );
 
-        if ( bPointValid && inputMap.wasActionTriggered( _orderAction ) )
-            issueOrder( director, point, bShift );
+        // 공격 이동 조준은 다른 명령 · 부대 호출이 취소한다(스타크래프트의 오른쪽 클릭 · 단축키 취소). 남기면 다음 왼쪽 클릭이 선택 대신 공격 이동이 된다.
+        if ( inputMap.wasActionTriggered( _orderAction ) )
+        {
+            _bAttackMovePending = SW_FALSE;
+            if ( bPointValid )
+                issueOrder( director, point, bShift );
+        }
 
         // 명령 단축키는 선택한 것이 모두 내 것일 때만 동작한다.
         if ( _selection.isCommandable( world ) && _selection.getSelected().empty() == false )
@@ -239,6 +249,7 @@ namespace sw
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )
             {
+                _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
                 command._kind     = bHold ? RTSCommandKind::Hold : RTSCommandKind::Stop;
                 command._listUnit = _selection.getSelected();
@@ -262,6 +273,7 @@ namespace sw
         {
             if ( inputMap.wasActionTriggered( _listGroupAction[static_cast<size_t>( group )] ) == false )
                 continue;
+            _bAttackMovePending = SW_FALSE;
             if ( bControl )
                 _selection.assignGroup( group );
             else if ( bShift )
@@ -403,8 +415,7 @@ namespace sw
         command._defID                     = pDef->_id;
         command._cell                      = cell;
         [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
-        SW_LOG_INFO_ID( "RTSCommandInput.Build", "[Skirmish] build %# at (%#, %#): %#", pDef->_name.c_str(), cell._x, cell._y, count > 0 ? "ok" : count < 0 ? "sent"
-                                                                                                                                                            : "refused" );
+        SW_LOG_INFO_ID( "RTSCommandInput.Build", "[Skirmish] build %# at (%#, %#): %#", pDef->_name.c_str(), cell._x, cell._y, RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
     void RTSCommandInputComponent::trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex )
@@ -422,8 +433,7 @@ namespace sw
         command._listUnit                  = { pPrimary->_id };
         command._defID                     = product._id;
         [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
-        SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), count > 0 ? "ok" : count < 0 ? "sent"
-                                                                                                                                                                      : "refused" );
+        SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
     bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const
@@ -513,28 +523,19 @@ namespace sw
                        unit._position._z - radius <= maxCorner._z;
             }
 
+            /** @brief 유닛 id 목록을 명령과 같은 꼴(`RTSCommand::serializeState`)로 싣고, 읽을 때 겹친 id 를 거절합니다. */
             static void serializeList( StateIO& io, vector<RTSUnitID>& listUnit )
             {
-                vector<uint64> listPacked;
-                listPacked.reserve( listUnit.size() );
-                for ( const RTSUnitID unitID : listUnit )
-                {
-                    listPacked.push_back( unitID.packed() );
-                }
-                io.list( listPacked );
+                vector<RTSUnitID> listRead = listUnit; // 읽다 거절하면 원래 목록을 지킨다
+                io.list( listRead, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
+                { io.value( unitID ); } );
                 if ( io.isWriting() || io.isOk() == false )
                     return;
                 // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
-                vector<uint64> listSorted = listPacked;
+                vector<RTSUnitID> listSorted = listRead;
                 VectorUtil::sort( listSorted );
-                if ( io.check( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) == false )
-                    return;
-                listUnit.clear();
-                listUnit.reserve( listPacked.size() );
-                for ( const uint64 packed : listPacked )
-                {
-                    listUnit.push_back( RTSUnitID::fromPacked( packed ) );
-                }
+                if ( io.check( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) )
+                    listUnit = std::move( listRead );
             }
 
             static void sortCorners( const float3& cornerA, const float3& cornerB, float3& outMin, float3& outMax )

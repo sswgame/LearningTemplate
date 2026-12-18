@@ -39,14 +39,13 @@ namespace sw
     {
     private:
         // 모습의 크기(m)와 입력 문턱입니다.
-        static constexpr float3  kSeatSize       = float3( 0.7f, 0.4f, 0.7f );
-        static constexpr float3  kBodyScale      = float3( 1.0f, 1.0f, 1.0f );
-        static constexpr float3  kOrderSize      = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
-        static constexpr float3  kReadySize      = float3( 0.6f, 1.3f, 0.6f );
-        static constexpr float32 kRowOffset      = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
-        static constexpr float32 kRowThreshold   = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
-        static constexpr float32 kMinutesPerHour = 60.0f;
-        static constexpr int32   kPriceChange    = 1; ///< 한 번 누를 때 바꾸는 가격 단계
+        static constexpr float3  kSeatSize     = float3( 0.7f, 0.4f, 0.7f );
+        static constexpr float3  kBodyScale    = float3( 1.0f, 1.0f, 1.0f );
+        static constexpr float3  kOrderSize    = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
+        static constexpr float3  kReadySize    = float3( 0.6f, 1.3f, 0.6f );
+        static constexpr float32 kRowOffset    = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
+        static constexpr float32 kRowThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+        static constexpr int32   kPriceChange  = 1;    ///< 한 번 누를 때 바꾸는 가격 단계
 
     public:
         REFLECT_BODY();
@@ -110,7 +109,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _row; ///< 고른 줄(재료 · 요리)
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 줄을 고른다
+        AxisStepEdge _rowEdge; ///< 놓아야 다음 줄을 고른다
     };
 
     RestaurantCounterComponent::RestaurantCounterComponent()
@@ -119,7 +118,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _row{ 0 }
-        , _lastStep{ 0 }
+        , _rowEdge{}
     {
     }
 
@@ -128,8 +127,8 @@ namespace sw
     void RestaurantCounterComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _row      = 0;
-        _lastStep = 0;
+        _row = 0;
+        _rowEdge.reset();
     }
 
     void RestaurantCounterComponent::destroyViews( GameObjectManager& manager )
@@ -147,11 +146,12 @@ namespace sw
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )
     {
-        const int32 step     = ControlIntent::toStep( input.getVector2D( _moveAction )._x, kRowThreshold );
-        const int32 fresh    = step != _lastStep ? step : 0;
-        _lastStep            = step;
-        const int32 rowCount = static_cast<int32>( director.getIngredients().size() ); // 열린 판은 재료가 하나 이상이다
-        _row                 = ( ( _row + fresh ) % rowCount + rowCount ) % rowCount;
+        const int32 fresh = _rowEdge.consume( input.getVector2D( _moveAction )._x, kRowThreshold );
+        // 한 줄이 재료 번호이자 요리 번호다. 줄 수를 둘 중 긴 쪽으로 해야 요리가 재료보다 많은 식당도 뒤 요리를 고른다(짧은 쪽 번호 밖은 디렉터가 거절한다).
+        const RestaurantCatalog* const pCatalog  = director.findCatalog();
+        const size_t                   dishCount = pCatalog != nullptr ? pCatalog->getDishes().size() : 0;
+        const int32                    rowCount  = static_cast<int32>( MathUtil::max( director.getIngredients().size(), dishCount ) ); // 열린 판은 재료가 하나 이상이다
+        _row                                     = MathUtil::wrapIndex( _row + fresh, rowCount );
         // 지금 단계에 맞지 않거나 돈이 모자란 명령은 디렉터가 거절하고 판은 그대로다.
         if ( input.wasActionTriggered( _buyAction ) )
             (void)director.submitBuy( _row );
@@ -162,7 +162,7 @@ namespace sw
         if ( input.wasActionTriggered( _stationAction ) )
             (void)director.submitAddStation( _row );
         if ( input.wasActionTriggered( _openAction ) )
-            (void)( director.getGamePhase() == RestaurantPhase::Closed ? director.submitNextDay() : director.submitOpen() );
+            (void)( director.getPhase() == RestaurantPhase::Closed ? director.submitNextDay() : director.submitOpen() );
     }
 
     void RestaurantCounterComponent::updateHUD( const RestaurantGameModeComponent& director )
@@ -171,14 +171,13 @@ namespace sw
         const RestaurantCatalog* const pCatalog = director.findCatalog();
         if ( pOwner == nullptr || pCatalog == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const RestaurantSimulation& simulation = director.getSimulation();
-        const int32                 hour       = pCatalog->getOpenHour() + static_cast<int32>( simulation.getMinutes() / kMinutesPerHour );
-        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
+        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
         _hudViewModel->setHouse( director.getReputation(), director.getBestCookLevel() );
-        _hudViewModel->setCustomers( hour, director.getServed(), simulation.countOccupiedSeats() );
+        _hudViewModel->setCustomers( simulation.getCurrentHour(), director.getServed(), simulation.countOccupiedSeats() );
         const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.getPantry().getItemCount( director.getIngredients()[row].key() ) : 0;

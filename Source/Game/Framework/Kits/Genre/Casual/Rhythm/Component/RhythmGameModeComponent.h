@@ -20,7 +20,6 @@
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -113,8 +112,6 @@ namespace sw
         hashed_string _emptyPressSound;
 
         BoundAssetRef<RhythmChart> _pChart;
-        PROPERTY( Transient )
-        TimingJudge _judge; ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
         PROPERTY( CustomState )
         RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
         PROPERTY( Transient )

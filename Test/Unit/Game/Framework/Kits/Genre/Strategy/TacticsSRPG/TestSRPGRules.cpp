@@ -55,8 +55,12 @@ namespace
   <Unit id="dummy" name="Dummy" hp="3000" en="0" move="3" armor="500"/>
   <Unit id="big" name="Big" hp="3000" en="0" move="3" armor="500" size="LL"/>
   <Unit id="heavy" name="Heavy" hp="3000" en="0" move="3" armor="99999"/>
-  <Pilot id="rookie" name="Rookie" shooting="0" melee="0" reaction="0" awaken="0" defense="0" growShooting="0" growMelee="0" growReaction="0" growAwaken="0" growDefense="0"/>
-  <Pilot id="ace" name="Ace" shooting="50" melee="0" reaction="20" awaken="10" defense="0" growShooting="10" growMelee="0" growReaction="0" growAwaken="0" growDefense="0"/>
+  <Pilot id="rookie" name="Rookie" shooting="0" melee="0" reaction="0" awaken="0" defense="0">
+    <Growth shooting="0" melee="0" reaction="0" awaken="0" defense="0"/>
+  </Pilot>
+  <Pilot id="ace" name="Ace" shooting="50" melee="0" reaction="20" awaken="10" defense="0">
+    <Growth shooting="10" melee="0" reaction="0" awaken="0" defense="0"/>
+  </Pilot>
 </SRPGCatalog>)";
 
     /** @brief 카탈로그와 전장 하나입니다. 지원은 꺼 두고 숫자를 그대로 봅니다. */
@@ -1641,8 +1645,8 @@ SW_TEST_CASE( SRPGCatalogTest, AptitudeAndStats )
     SW_EXPECT_EQUAL( 75, aptitude ); // 실패는 바꾸지 않는다
 
     sw::SRPGPilotDef pilot;
-    pilot._arrStat[0]   = 20;
-    pilot._arrGrowth[0] = 3;
+    pilot._stats._shooting  = 20;
+    pilot._growth._shooting = 3;
     SW_EXPECT_EQUAL( 20, pilot.computeStat( sw::SRPGPilotStat::Shooting, 1 ) );
     SW_EXPECT_EQUAL( 29, pilot.computeStat( sw::SRPGPilotStat::Shooting, 4 ) );
     SW_EXPECT_EQUAL( 20, pilot.computeStat( sw::SRPGPilotStat::Shooting, -5 ) ); // 레벨이 낮아도 깎이지 않는다

@@ -238,14 +238,16 @@ namespace sw
         _laneViews.end( manager );
 
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
+        // 자리는 판이 정한다(스크롤 방식 · 전역 오프셋을 판정과 같게 쓴다).
         _noteViews.begin();
-        const float32 now = director.getMusicTime();
+        const RhythmPlaySession& session = director.getSession();
+        const float32            now     = director.getMusicTime();
         for ( const RhythmNote& note : pChart->getNotes() )
         {
-            const float32 startZ = ( note._time - now ) * _hiSpeed;
+            const float32 startZ = session.computeNoteY( note._beat, now, _hiSpeed );
             if ( startZ > _viewLength )
                 break;
-            const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( ( note._endTime - now ) * _hiSpeed, _viewLength ) : startZ + kNoteLength;
+            const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( session.computeNoteY( note._endBeat, now, _hiSpeed ), _viewLength ) : startZ + kNoteLength;
             if ( endZ < 0.0f )
                 continue;
             const float32 fromZ = MathUtil::max( startZ, 0.0f );
@@ -263,7 +265,7 @@ namespace sw
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        presentHUDViewModel( _hudViewModel );
+        (void)ensureHUDViewModel( _hudViewModel );
         const RhythmPlaySession& session = director.getSession();
         _hudViewModel->setScore( director.getScore() );
         _hudViewModel->setCombo( session.getCombo() );

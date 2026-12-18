@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    PartyHUDViewModel::PartyHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    PartyHUDViewModel::~PartyHUDViewModel() = default;
-
-    const TypeInfo* PartyHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void PartyHUDViewModel::setRound( int32 round )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _round, round );

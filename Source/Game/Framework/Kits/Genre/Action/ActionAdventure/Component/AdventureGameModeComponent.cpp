@@ -20,15 +20,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AdventureGameModeComponentInternal
-        {
-            /** @brief 축 입력이 이보다 작으면 바라보는 쪽을 바꾸지 않는다(패드 스틱의 떨림). */
-            static constexpr float32 kFacingDeadZone = 0.2f;
-        };
-    } // namespace
-
     AdventureGameModeComponent::AdventureGameModeComponent()
         : _pRegions{}
         , _pQuests{}
@@ -98,10 +89,7 @@ namespace sw
 
     void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
     {
-        if ( move._x > AdventureGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Right;
-        else if ( move._x < -AdventureGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Left;
+        FacingDirectionInfo::turnByAxisX( _facing, move._x );
         const float2 next{ _playerPosition._x + move._x * _moveSpeed * deltaTime, _playerPosition._y + move._y * _moveSpeed * deltaTime };
         if ( _encounterRegion.empty() == false )
         {
@@ -133,7 +121,7 @@ namespace sw
         _pendingArea           = pRegion->_id;
         SW_LOG_INFO_ID( "Adventure.RegionEntered", "[Adventure] entered '%#'%#", pRegion->_name, bFirstVisit ? " for the first time" : "" );
         const bool bEncounterFree = _encounterRegion.empty() && pRegion->hasEncounter();
-        if ( bEncounterFree && _campaign.isEncounterCleared( *pRegion, state.getFlags() ) == false )
+        if ( bEncounterFree && pRegion->isEncounterCleared( state.getFlags() ) == false )
             _pendingEncounter = pRegion->_id;
     }
 
@@ -155,7 +143,7 @@ namespace sw
     bool AdventureGameModeComponent::applyPlayerDamage( int32 quarters )
     {
         const AdventureRegionCatalog* const pRegions = findRegions();
-        if ( pRegions == nullptr || _campaign.takeDamage( quarters ) == false )
+        if ( pRegions == nullptr || _campaign.getVitals().applyDamage( quarters ) == false )
             return false;
         handlePlayerDowned( *pRegions );
         return true;
@@ -182,9 +170,7 @@ namespace sw
         const float32 radiusSquared = _useRadius * _useRadius;
         const auto    isNear        = [this, radiusSquared]( const AdventureSiteDef& site )
         {
-            const float32 dx = site._position._x - _playerPosition._x;
-            const float32 dz = site._position._y - _playerPosition._y;
-            return site.isSet() && dx * dx + dz * dz <= radiusSquared;
+            return site.isSet() && float2::getDistanceSquared( site._position, _playerPosition ) <= radiusSquared;
         };
         if ( isNear( region._beacon ) )
         {
@@ -212,7 +198,7 @@ namespace sw
         if ( pRespawn != nullptr )
             _playerPosition = pRespawn->_respawn;
         _currentRegion = hashed_string{}; // 일어선 자리의 진입을 다음 틱이 다시 처리한다
-        if ( _campaign.respawn() == false )
+        if ( _campaign.getVitals().revive() == false )
             SW_LOG_ERROR_ID( "Adventure.CannotRise", "Adventure: the player could not rise - the vitals settings were refused" );
         SW_LOG_INFO_ID( "Adventure.Fell", "[Adventure] the player fell and rises in '%#'", _campaign.getRespawnRegion().c_str() );
     }
@@ -270,7 +256,7 @@ namespace sw
                 getSoundQueue().queueEvent( _coinSound );
         }
         _listHealthEvent.clear();
-        _campaign.pollHealthEvents( _listHealthEvent );
+        _campaign.getVitals().pollHealthEvents( _listHealthEvent );
         for ( const HealthEvent& event : _listHealthEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._type] );

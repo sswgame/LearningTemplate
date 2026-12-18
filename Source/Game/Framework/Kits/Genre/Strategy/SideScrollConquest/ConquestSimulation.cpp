@@ -124,7 +124,9 @@ namespace sw
 
     void ConquestSimulation::issueOrder( ConquestOrder order )
     {
-        const float32 spacing = _pCatalog != nullptr ? _pCatalog->getRules()._formationSpacing : 1.0f;
+        if ( _pCatalog == nullptr )
+            return; // 카탈로그가 없으면 유닛도 없다
+        const float32 spacing = _pCatalog->getRules()._formationSpacing;
         for ( ConquestUnit& unit : _listUnit )
         {
             if ( unit._bAlive == SW_FALSE || unit._squadSlot < 0 )
@@ -165,9 +167,10 @@ namespace sw
 
     ConquestResult ConquestSimulation::assignWorkers( int32 buildingIndex, int32 workerCount )
     {
-        if ( buildingIndex < 0 || buildingIndex >= static_cast<int32>( _listBuilding.size() ) )
+        ConquestBuilding* const pBuilding = VectorUtil::findAt( _listBuilding, buildingIndex );
+        if ( pBuilding == nullptr )
             return ConquestResult::InvalidBuilding;
-        ConquestBuilding& building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        ConquestBuilding& building = *pBuilding;
         if ( _listSite[static_cast<size_t>( building._siteIndex )]._owner != kConquestPlayerTeam )
             return ConquestResult::SiteNotOwned;
         const int32 wanted = MathUtil::clamp( workerCount, 0, building._pDef->_workerSlots );
@@ -179,20 +182,16 @@ namespace sw
 
     ConquestResult ConquestSimulation::trainUnit( int32 buildingIndex, const hashed_string& unitID )
     {
-        if ( buildingIndex < 0 || buildingIndex >= static_cast<int32>( _listBuilding.size() ) )
+        ConquestBuilding* const pBuilding = VectorUtil::findAt( _listBuilding, buildingIndex );
+        if ( pBuilding == nullptr )
             return ConquestResult::InvalidBuilding;
-        ConquestBuilding&      building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        ConquestBuilding&      building = *pBuilding;
         const ConquestUnitDef* pUnit    = _pCatalog->findUnit( unitID );
         if ( pUnit == nullptr )
             return ConquestResult::UnknownDef;
         if ( _listSite[static_cast<size_t>( building._siteIndex )]._owner != kConquestPlayerTeam )
             return ConquestResult::SiteNotOwned;
-        bool bTrainable = false;
-        for ( const hashed_string& trainable : building._pDef->_listTrainable )
-        {
-            bTrainable = bTrainable || trainable == unitID;
-        }
-        if ( bTrainable == false )
+        if ( VectorUtil::contains( building._pDef->_listTrainable, unitID ) == false )
             return ConquestResult::CannotTrainHere;
         if ( computePopulation() + pUnit->_population > computePopulationCap() )
             return ConquestResult::PopulationCap;
@@ -780,7 +779,7 @@ namespace sw
         const int32 waveSize = computeWaveSize();
         for ( int32 index = 0; index < waveSize; ++index )
         {
-            // 모르는 waveUnit 이면 -1 이다. 카탈로그 로드가 이미 경고했다
+            // 모르는 waveUnit 이면 빈 값이다. 카탈로그 로드가 이미 경고했다
             (void)spawnUnit( rules._waveUnit, kConquestEnemyTeam, pSpawnSite->_pDef->_x + static_cast<float32>( index ) * rules._formationSpacing, ConquestOrder::Charge );
         }
         pushEvent( ConquestEvent::Kind::WaveSpawned, pSpawnSite->_pDef->_id, waveSize, kConquestEnemyTeam );
@@ -811,15 +810,10 @@ namespace sw
 
     void ConquestSimulation::refreshResult()
     {
-        bool bEnemyHolds  = false;
-        bool bPlayerHolds = false;
-        for ( const ConquestSite& site : _listSite )
-        {
-            bEnemyHolds  = bEnemyHolds || site._owner == kConquestEnemyTeam;
-            bPlayerHolds = bPlayerHolds || site._owner == kConquestPlayerTeam;
-        }
         if ( _result != MatchResult::Ongoing )
             return;
+        const bool bEnemyHolds  = VectorUtil::containsBy<&ConquestSite::_owner>( _listSite, kConquestEnemyTeam );
+        const bool bPlayerHolds = VectorUtil::containsBy<&ConquestSite::_owner>( _listSite, kConquestPlayerTeam );
         if ( bEnemyHolds == false )
         {
             _result = MatchResult::Win;
@@ -834,8 +828,18 @@ namespace sw
 
     ConquestSimulation::Target ConquestSimulation::findNearestTarget( int32 team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const
     {
-        Target  best;
-        float32 bestDistance = maxDistance;
+        Target     best;
+        float32    bestDistance = maxDistance;
+        const auto offerTarget  = [&]( const Target& candidate )
+        {
+            const float32 distance       = MathUtil::abs( candidate._x - x );
+            const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
+            if ( distance <= bestDistance && bFirstOrCloser )
+            {
+                best         = candidate;
+                bestDistance = distance;
+            }
+        };
         if ( bUnits )
         {
             for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _listUnit.size() ); ++unitIndex )
@@ -843,27 +847,17 @@ namespace sw
                 const ConquestUnit& other = _listUnit[static_cast<size_t>( unitIndex )];
                 if ( other._bAlive == SW_FALSE || isHostileTeam( team, other._team ) == false )
                     continue;
-                const float32 distance       = MathUtil::abs( other._x - x );
-                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
-                if ( distance <= bestDistance && bFirstOrCloser )
-                {
-                    best            = Target{};
-                    best._unitIndex = unitIndex;
-                    best._x         = other._x;
-                    bestDistance    = distance;
-                }
+                Target candidate;
+                candidate._unitIndex = unitIndex;
+                candidate._x         = other._x;
+                offerTarget( candidate );
             }
             if ( team == kConquestEnemyTeam && _commander._bAlive == SW_TRUE )
             {
-                const float32 distance       = MathUtil::abs( _commander._x - x );
-                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
-                if ( distance <= bestDistance && bFirstOrCloser )
-                {
-                    best             = Target{};
-                    best._bCommander = SW_TRUE;
-                    best._x          = _commander._x;
-                    bestDistance     = distance;
-                }
+                Target candidate;
+                candidate._bCommander = SW_TRUE;
+                candidate._x          = _commander._x;
+                offerTarget( candidate );
             }
         }
         if ( bStructures )
@@ -878,16 +872,10 @@ namespace sw
                 const bool bWall = site._gateHealth <= 0.0f && site._wallHealth > 0.0f && bUnits == false;
                 if ( bGate == false && bWall == false )
                     continue;
-                const float32 gateX          = computeGateX( site, team );
-                const float32 distance       = MathUtil::abs( gateX - x );
-                const bool    bFirstOrCloser = best.isValid() == false || distance < bestDistance;
-                if ( distance <= bestDistance && bFirstOrCloser )
-                {
-                    best            = Target{};
-                    best._siteIndex = siteIndex;
-                    best._x         = gateX;
-                    bestDistance    = distance;
-                }
+                Target candidate;
+                candidate._siteIndex = siteIndex;
+                candidate._x         = computeGateX( site, team );
+                offerTarget( candidate );
             }
         }
         return best;

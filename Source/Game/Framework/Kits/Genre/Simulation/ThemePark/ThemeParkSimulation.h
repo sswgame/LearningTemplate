@@ -111,15 +111,16 @@ namespace sw
     enum class ParkGuestThought : uint8
     {
         None = 0,
-        GreatRide,    ///< 신나게 탔다
-        TooIntense,   ///< 너무 무섭다
-        TooTame,      ///< 너무 시시하다
-        TooExpensive, ///< 너무 비싸다
-        QueueTooLong, ///< 줄이 너무 길다
-        Sick,         ///< 멀미가 난다
-        Tired,        ///< 지쳤다
-        OutOfCash,    ///< 돈이 없다
-        NothingToRide ///< 탈 것이 없다
+        GreatRide,     ///< 신나게 탔다
+        TooIntense,    ///< 너무 무섭다
+        TooTame,       ///< 너무 시시하다
+        TooExpensive,  ///< 너무 비싸다
+        QueueTooLong,  ///< 줄이 너무 길다
+        Sick,          ///< 멀미가 난다
+        Tired,         ///< 지쳤다
+        OutOfCash,     ///< 돈이 없다
+        NothingToRide, ///< 탈 것이 없다
+        Count
     };
 
     /** @brief 손님 한 명입니다. */

@@ -13,7 +13,6 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
-#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 namespace sw
 {
@@ -39,7 +38,6 @@ namespace sw
         , _flags{}
         , _storage{}
         , _expedition{}
-        , _listCommand{}
         , _listEvent{}
     {
     }
@@ -516,7 +514,7 @@ namespace sw
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( valueName ) : 0.0f;
-        return MathUtil::roundToInt<int32>( ( value > 0.0f ? value : 1.0f ) * ScavengerGameModeComponentInternal::kPercent );
+        return MathUtil::roundToInt<int32>( ScavengerExpedition::toWeatherScale( value ) * ScavengerGameModeComponentInternal::kPercent );
     }
 
     void ScavengerGameModeComponent::serializeGameState( StateIO& io )
@@ -536,8 +534,9 @@ namespace sw
         io.value( _wallet );
         io.value( _flags );
         io.value( _storage );
-        io.value( _expedition );                                                                                   // 위협 · 사람 비트 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
-        io.check( isStarted() == false || _listStep.size() == static_cast<size_t>( _expedition.getCrewCount() ) ); // 연 판의 걸음은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
+        io.value( _expedition ); // 위협 · 사람 비트 · 받아 둔 명령 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
+        const size_t crewCount = static_cast<size_t>( _expedition.getCrewCount() );
+        io.check( isStarted() == false || ( _listStep.size() == crewCount && _listCommand.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
         io.end();
     }
 } // namespace sw

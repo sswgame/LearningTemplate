@@ -110,20 +110,13 @@
 						<_listPlayerSkill>
 							<item>last_stand</item>
 						</_listPlayerSkill>
-						<_listAllyMech>
-							<item>sentry</item>
-						</_listAllyMech>
-						<_listAllySpawn>
-							<item>6,0,-18</item>
-						</_listAllySpawn>
-						<_listEnemyMech>
-							<item>duelist</item>
-							<item>sentry</item>
-						</_listEnemyMech>
-						<_listEnemySpawn>
-							<item>-4,0,18</item>
-							<item>6,0,18</item>
-						</_listEnemySpawn>
+						<_listAllyPlacement>
+							<MechArenaPilotPlacement _mechID="sentry" _position="6,0,-18" />
+						</_listAllyPlacement>
+						<_listEnemyPlacement>
+							<MechArenaPilotPlacement _mechID="duelist" _position="-4,0,18" />
+							<MechArenaPilotPlacement _mechID="sentry" _position="6,0,18" />
+						</_listEnemyPlacement>
 					</MechArenaGameModeComponent>
 					<MechArenaViewComponent _localID="1524694205250410930" _moveAction="Move" _fireAction="MechArena.Fire" _meleeAction="MechArena.Melee" _specialAction="MechArena.Special" _dashAction="MechArena.Dash" _jumpAction="MechArena.Jump" _lockAction="MechArena.Lock" _mechHeight="2.4" _projectilePrefab="guid:46020303de234efab657c1da11224cea" _projectilePoolSize="32">
 						<_listPilotBody>

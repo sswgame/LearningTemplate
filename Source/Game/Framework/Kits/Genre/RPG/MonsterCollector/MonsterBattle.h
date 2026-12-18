@@ -264,7 +264,8 @@ namespace sw
         int32              computeStatWithStage( int32 team, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
         float32            computeWeatherMultiplier( const hashed_string& moveType ) const;
         optional<int32>    findFirstUsable( int32 team ) const;
-        void               setResult( MatchResult result );
+        /** @brief @p partyIndex 가 팀 안의 쓰러지지 않은 개체인지입니다(교체 대상 검사). */
+        bool isSwitchTarget( int32 team, int32 partyIndex ) const;
 
     private:
         PROPERTY( RuntimeState )

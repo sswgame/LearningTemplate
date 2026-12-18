@@ -919,6 +919,25 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ReenteringDarkRoomDoesNotRepayCaughtGhosts )
 }
 
 /**
+ * @brief [GhostHuntRulesTest] 결함: 같은 저택을 다시 열면 앞 판에서 잡은 유령 기록이 남아 어두운 방에서 그 유령이 나오지 않았다. 새 판은 방의 유령을 모두 낸다
+ */
+SW_TEST_CASE_F( GhostHuntRulesTest, ReopenedMansionForgetsCaughtGhosts )
+{
+    SW_REQUIRE_TRUE( _mansion.enterRoom( "parlor" ) == 2 );
+    _mansion.update( GameSeconds{ 1.0f } );
+    _mansion.update( GameSeconds{ 1.0f } );
+    GhostEncounter& encounter = _mansion.getEncounter();
+    (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
+    SW_REQUIRE_TRUE( encounter.startSuction( encounter.getGhosts().front()._id, float3{} ) );
+    (void)encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
+    SW_REQUIRE_EQUAL( 0, _mansion.enterRoom( "hall" ) );
+    SW_REQUIRE_FALSE( _mansion.isRoomLit( "parlor" ) );
+
+    SW_REQUIRE_TRUE( open( _mansion, 9u ) );
+    SW_EXPECT_EQUAL( 2, _mansion.enterRoom( "parlor" ) );
+}
+
+/**
  * @brief [GhostHuntRulesTest] 가방이 가득 차도 열쇠를 잃지 않는다 - 맡아 두었다가 자리가 나면 방을 옮길 때 준다. 저장해도 남는다(헤더에 적힌 동작 — 보고의 판단 항목이다)
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )

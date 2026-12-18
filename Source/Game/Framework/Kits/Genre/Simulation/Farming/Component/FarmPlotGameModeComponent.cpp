@@ -29,14 +29,7 @@ namespace sw
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
-        io.section( FarmField::kStateFormat, [this]( StateIO& bodyIO )
-        { (void)bodyIO.valueInitialized( _field, [this]( FarmField& field )
-          {
-              if ( _pCropCatalog == nullptr )
-                  return false;
-              field.initialize( _fieldWidth, _fieldHeight, *_pCropCatalog );
-              return true;
-          } ); } ); // 실패는 아카이브에 남는다
+        _field.serializeSection( io, _fieldWidth, _fieldHeight, _pCropCatalog.get() );
         io.end();
         if ( io.isReading() && io.isOk() )
             ++_fieldRevision;
@@ -54,6 +47,11 @@ namespace sw
         if ( _harvestedFlag.isValid() == false )
         {
             SW_LOG_ERROR_ID( "FarmPlot.NoHarvestedFlag", "[FarmPlot] the field cannot start - the harvested flag is not named" );
+            return false;
+        }
+        if ( _stateSettings._clock._listSeason.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
+        {
+            SW_LOG_ERROR_ID( "FarmPlot.NoSeasons", "[FarmPlot] 디렉터의 State Settings 시계에 계절이 없어 밭을 열지 않는다" );
             return false;
         }
         // 이 오브젝트의 첫 디렉터가 판을 연다. 시작 돈은 새 판일 때만(복원한 판 위에 덧쌓이지 않게).
@@ -103,8 +101,7 @@ namespace sw
 
     void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
         GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pWallet == nullptr )
@@ -124,7 +121,7 @@ namespace sw
     {
         const hashed_string season = state.getClock().getSeasonName(); // 계절은 공유 시계의 데이터
         _field.advanceDay( season, false );
-        int32 earned = 0;
+        FarmShippingBin harvest; // 거둔 것은 출하함과 같은 정산(64 비트 합, 카탈로그 가격)으로 판다
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )
@@ -140,15 +137,15 @@ namespace sw
                 const bool    bHarvestedCrops = _field.harvest( x, y, produce, count ) == FarmActionResult::Done && 0 < count;
                 if ( bHarvestedCrops )
                 {
-                    earned += _pCropCatalog->findSellPrice( produce ) * count;
+                    harvest.addItem( produce, count );
                     (void)state.getFlags().addFlag( _harvestedFlag, count );
                 }
                 replant( x, y, season );
             }
         }
+        const int64 earned = harvest.settleShipping( *_pCropCatalog, wallet.getWallet() );
         if ( 0 < earned )
         {
-            wallet.getWallet().add( Wallet::getDefaultCurrency(), earned );
             SW_LOG_INFO_ID( "FarmPlot.DayHarvestSold", "[FarmPlot] day %# - harvest sold for %# G (wallet %# G)", state.getClock().getDay(), earned,
                             wallet.getWallet().getBalance( Wallet::getDefaultCurrency() ) );
         }

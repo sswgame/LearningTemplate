@@ -96,7 +96,7 @@ namespace sw
 
     void VoxelHotbar::selectRelative( int32 offset )
     {
-        _selectedIndex = ( ( _selectedIndex + offset ) % kSlotCount + kSlotCount ) % kSlotCount;
+        _selectedIndex = MathUtil::wrapIndex( _selectedIndex + offset, kSlotCount );
     }
 
     const VoxelHotbarSlot& VoxelHotbar::getSlot( int32 slotIndex ) const

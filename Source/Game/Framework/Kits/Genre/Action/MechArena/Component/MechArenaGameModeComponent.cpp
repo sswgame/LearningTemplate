@@ -69,14 +69,10 @@ namespace sw
 
     bool MechArenaGameModeComponent::initializeWorld( MechArenaSimulation& outWorld ) const
     {
-        const bool bAllyMatch       = _listAllyMech.size() == _listAllySpawn.size();
-        const bool bEnemyMatch      = _listEnemyMech.size() == _listEnemySpawn.size();
-        const bool bMechListsFilled = _listEnemyMech.empty() == false && _listPlayerMech.empty() == false;
-        const bool bLayoutValid     = bAllyMatch && bEnemyMatch && bMechListsFilled;
-        if ( bLayoutValid == false )
+        if ( _listEnemyPlacement.empty() || _listPlayerMech.empty() )
         {
-            SW_LOG_ERROR_ID( "MechArena.LayoutMismatch", "Mech arena game mode: the player deck (%#) and the enemies must not be empty and mech and spawn lists must be of equal length (ally %# / %#, enemy %# / %#) - the match does not open",
-                             _listPlayerMech.size(), _listAllyMech.size(), _listAllySpawn.size(), _listEnemyMech.size(), _listEnemySpawn.size() );
+            SW_LOG_ERROR_ID( "MechArena.TeamEmpty", "Mech arena game mode: the player deck (%#) and the enemies (%#) must not be empty - the match does not open", _listPlayerMech.size(),
+                             _listEnemyPlacement.size() );
             return false;
         }
         MechArenaRules rules = _rules;
@@ -98,16 +94,17 @@ namespace sw
         player._team          = kPlayerTeam;
         if ( addPilot( outWorld, player ) == false )
             return false;
-        for ( size_t index = 0; index < _listAllyMech.size() + _listEnemyMech.size(); ++index )
+        for ( const int32 team : { kPlayerTeam, kEnemyTeam } )
         {
-            const bool    bAlly = index < _listAllyMech.size();
-            const size_t  slot  = bAlly ? index : index - _listAllyMech.size();
-            MechPilotDesc config;
-            config._listMechID    = { bAlly ? _listAllyMech[slot].key() : _listEnemyMech[slot].key() };
-            config._spawnPosition = bAlly ? _listAllySpawn[slot] : _listEnemySpawn[slot];
-            config._team          = bAlly ? kPlayerTeam : kEnemyTeam;
-            if ( addPilot( outWorld, config ) == false )
-                return false;
+            for ( const MechArenaPilotPlacement& placement : team == kPlayerTeam ? _listAllyPlacement : _listEnemyPlacement )
+            {
+                MechPilotDesc config;
+                config._listMechID    = { placement._mechID.key() };
+                config._spawnPosition = placement._position;
+                config._team          = team;
+                if ( addPilot( outWorld, config ) == false )
+                    return false;
+            }
         }
         return true;
     }
@@ -166,17 +163,9 @@ namespace sw
 
     int32 MechArenaGameModeComponent::getPlayerAmmo() const
     {
-        const MechPilot* const   pPilot = _world.findPilot( kPlayer );
-        const MechModeDef* const pMode  = pPilot != nullptr && pPilot->getMech() != nullptr ? pPilot->getMode() : nullptr;
-        if ( pMode == nullptr )
-            return 0;
-        const int32 offset = pPilot->getMech()->computeSlotOffset( pPilot->_mode );
-        for ( size_t slot = 0; slot < pMode->_listWeapon.size(); ++slot )
-        {
-            if ( pMode->_listWeapon[slot]._kind == MechWeaponKind::Shot )
-                return pPilot->_listWeaponState[static_cast<size_t>( offset ) + slot].getMagazineAmmo();
-        }
-        return 0;
+        const MechPilot* const pPilot = _world.findPilot( kPlayer );
+        const optional<int32>  shot   = pPilot != nullptr ? _world.findSlot( *pPilot, MechWeaponKind::Shot ) : nullopt;
+        return shot.has_value() ? pPilot->_listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo() : 0;
     }
 
     MechPilotState MechArenaGameModeComponent::getPlayerState() const
@@ -209,11 +198,10 @@ namespace sw
         optional<int32>  best{};
         for ( int32 other = 0; other < _world.getPilotCount(); ++other )
         {
-            const MechPilot& candidate = *_world.findPilot( other );
-            const bool       bTarget   = candidate._team != self._team && ( candidate._state == MechPilotState::Active || candidate._state == MechPilotState::Down );
-            if ( bTarget == false )
+            if ( _world.isEnemyTarget( self._team, other ) == false )
                 continue;
-            const float32 distanceSquared = float3::getDistanceSquared( self._position, candidate._position );
+            const MechPilot& candidate       = *_world.findPilot( other );
+            const float32    distanceSquared = float3::getDistanceSquared( self._position, candidate._position );
             if ( best.has_value() && distanceSquared >= bestSquared )
                 continue;
             bestSquared = distanceSquared;
@@ -261,7 +249,7 @@ namespace sw
         {
             // 주무기는 무기 표의 소리를 `queueWeaponSound` 가 낸다 — 여기는 특수기뿐이다.
             const MechPilot* const         pPilot = event._pilot.has_value() ? _world.findPilot( *event._pilot ) : nullptr;
-            const MechModeDef* const       pMode  = pPilot != nullptr && pPilot->getMech() != nullptr ? pPilot->getMode() : nullptr;
+            const MechModeDef* const       pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
             const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_listWeapon, event._id ) : nullptr;
             return pSlot != nullptr && pSlot->_kind == MechWeaponKind::Special ? pSlot->_fireSound : hashed_string{};
         }
