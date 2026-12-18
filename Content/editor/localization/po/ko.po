@@ -4607,6 +4607,11 @@ msgctxt "EdTip.AddTheChosenWidgetTypeIntoThe"
 msgid "Add the chosen widget type into the selected panel (after the selected widget when it is not a panel). Drag an entry onto a tree row or the picture instead to choose the place."
 msgstr "고른 위젯 종류를 선택한 패널 안에 더합니다(패널이 아니면 선택한 위젯 뒤에). 자리를 고르려면 항목을 트리 줄이나 그림에 끌어 놓습니다."
 
+#: Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp
+msgctxt "EdTip.ConfigFilesWithoutASettingsType"
+msgid "Config files without a settings type: lint, test, environment and tool tables. Edited as plain JSON values"
+msgstr "설정 형식이 없는 Config 파일입니다: 린트 · 테스트 · 환경 · 도구 표. 그냥 JSON 값으로 고칩니다"
+
 #: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
 msgctxt "EdTip.DocumentAnimationToPreviewThePreviewNever"
 msgid "Document animation to preview. The preview never plays Open by itself - the document values are what you see until you play one."

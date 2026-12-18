@@ -30,6 +30,7 @@ from assets.asset_guid import CONTENT_FOLDER
 
 HEADER = re.compile(r'<\?asset guid="[0-9a-f]+"\?>\n')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
+LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
 WRAP_COLUMN = 120   # `XMLDocument.cpp` 의 kXMLWrapColumn
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
@@ -164,9 +165,20 @@ def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, str, 
     return header, root.get("culture", ""), map_element
 
 
+def _require_unquoted_arguments(path: Path, map_element: dict[str, ElementTree.Element], attribute: str) -> None:
+    """
+    `TextFormatter` 는 ICU 따옴표 규칙이라 `{` 바로 앞의 홑따옴표가 다음 따옴표까지를 글자로 둬 `'{path}'` 가 인자 대신 "{path}" 를 보인다.
+    인자를 따옴표로 감쌀 때는 `''{path}''` 로 쓴다. 글자 그대로의 `{` 를 보이는 표 줄은 없어 홑따옴표 뒤 `{` 는 모두 거절한다.
+    """
+    for key, element in map_element.items():
+        if LONE_QUOTE_BEFORE_ARGUMENT.search(element.get(attribute, "")):
+            raise CommandError(f"{path}: '{key}' 의 {attribute} 에 홑따옴표 바로 뒤 {{ 가 있다 — 인자를 감싸려면 ''{{x}}'' 로 쓴다")
+
+
 def read_sources(path: Path) -> tuple[str, str, dict[str, SourceRow]]:
     """원문 표 하나: (머리 줄, 문화권, 키 → 줄)."""
     header, culture, map_element = _read_entries(path, "SourceStringTable", "key")
+    _require_unquoted_arguments(path, map_element, "source")
     map_row = {key: SourceRow(element.get("source", ""), element.get("context", ""), element.get("comment", ""), int(element.get("maxLength", "0")),
                               [item.text or "" for item in element.iterfind("origins/item")]) for key, element in map_element.items()}
     return header, culture, map_row
@@ -186,6 +198,7 @@ def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
 def read_translations(path: Path) -> tuple[str, str, dict[str, TranslationRow]]:
     """번역 표 하나: (머리 줄, 문화권, 키 → 줄)."""
     header, culture, map_element = _read_entries(path, "TranslationTable", "key")
+    _require_unquoted_arguments(path, map_element, "text")
     map_row = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
                for key, element in map_element.items()}
     return header, culture, map_row

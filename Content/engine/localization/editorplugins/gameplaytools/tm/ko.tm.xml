@@ -153,6 +153,10 @@
 		<entry source="removed here" text="여기서 뺌" />
 		<entry source="replaced here" text="여기서 갈아끼움" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="문제 {issueCount}개" />
+		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' 가 두 번 있습니다" />
+		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file"
+		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetKind} 가 아닙니다" />
+		<entry source="{kind} has no {attribute}" text="{kind} 에 {attribute} 가 없습니다" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - 노드 {nodesCount}개, 선 {wiresCount}개, 문제 {issueCount}개" />
 		<entry source="{nodeCount, plural, one {# node} other {# nodes}} | {issueCount, plural, one {# problem} other {# problems}}"

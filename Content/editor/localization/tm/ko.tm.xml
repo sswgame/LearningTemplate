@@ -488,6 +488,8 @@
 		<entry source="Compiling..." text="컴파일 중..." />
 		<entry source="Components" text="컴포넌트" />
 		<entry source="Condition" text="조건" />
+		<entry source="Config files without a settings type: lint, test, environment and tool tables. Edited as plain JSON values"
+		       text="설정 형식이 없는 Config 파일입니다: 린트 · 테스트 · 환경 · 도구 표. 그냥 JSON 값으로 고칩니다" />
 		<entry source="Configure, build, cook and stage the selected game into the output folder"
 		       text="고른 게임을 구성 · 빌드 · 쿠킹해 출력 폴더에 스테이징합니다" />
 		<entry source="Conflict" text="충돌" />

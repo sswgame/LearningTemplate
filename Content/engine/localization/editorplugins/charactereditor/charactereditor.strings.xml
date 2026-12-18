@@ -984,7 +984,7 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginFormat.BonesOverridden"
-		       source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty}">
+		       source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty, select, yes { (modified)} other {}}">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>

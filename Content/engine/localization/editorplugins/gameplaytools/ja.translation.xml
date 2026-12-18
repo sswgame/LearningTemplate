@@ -69,6 +69,15 @@
 		<entry key="EdAbilityDebug.SectionTags" text="所有タグ" sourceHash="35d4aac5d07d7ce3" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
+		<entry key="EdPlugin.AbilityCatalogEntryHasNoName"
+		       text="{kind} に {attribute} がありません"
+		       sourceHash="c6004f7abca4f280" />
+		<entry key="EdPlugin.AbilityCatalogEntryListedTwice"
+		       text="{kind} ''{id}'' が二度あります"
+		       sourceHash="60686945070dddff" />
+		<entry key="EdPlugin.AbilityCatalogMissingTarget"
+		       text="{kind} ''{id}'' の {label} ''{target}'' はこのファイルの {targetKind} ではありません"
+		       sourceHash="b8e49c5c65f2d98b" />
 		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
 		       text="''{path}'' は正しい XML ではありません: {reason}"
 		       sourceHash="d0bf2a4e1d6bb21e" />

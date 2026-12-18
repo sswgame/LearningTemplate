@@ -111,9 +111,15 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX )
                 (void)dependencyFileName;
                 fixed_string<constant::buffer::kMax256> digestSymbolName;
-                digestSymbolName.assignFormat( "sw_moduleEngineABIDigest_%#", dependencyName );
-                pOutExpected = expected.findSymbol( digestSymbolName.view() );
+                pOutExpected = nullptr;
                 pOutActual   = nullptr;
+                // 기호 이름은 잘리면 다른 기호를 찾는다. 넘치면 결속을 가리지 못하니 어긋남으로 보고 다시 읽기를 막는다.
+                if ( digestSymbolName.tryAssignFormat( "sw_moduleEngineABIDigest_%#", dependencyName ).isTruncated() )
+                {
+                    SW_LOG_ERROR_ID( "ModuleHotReloadManager.DigestSymbolNameTooLong", "의존 '%#' 의 다이제스트 기호 이름이 %# 바이트를 넘는다", dependencyName, constant::buffer::kMax256 );
+                    return false;
+                }
+                pOutExpected = expected.findSymbol( digestSymbolName.view() );
                 // 다이제스트가 없는 모듈(정적 링크 · 다이제스트를 박기 전 빌드)은 가릴 방법이 없다. 어긋남으로 보지 않는다.
                 if ( pOutExpected == nullptr )
                     return true;

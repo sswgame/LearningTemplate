@@ -54,7 +54,7 @@ namespace sw::editor
         AbilityCatalogReference();
     };
 
-    /** @brief 문제 하나입니다(영어 한 문장, 그 항목 옆에 보인다). */
+    /** @brief 문제 하나입니다(현지화한 한 문장, 그 항목 옆에 보인다). */
     struct AbilityCatalogIssue
     {
         string _message{};

@@ -349,8 +349,8 @@
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}"
 		       sourceHash="5a16acb977de891e" />
 		<entry key="EdPluginFormat.BonesOverridden"
-		       text="ボーン {boneCount} 個、上書き {overridesCount} 個{dirty}"
-		       sourceHash="707eff48e4e0e751" />
+		       text="ボーン {boneCount} 個、上書き {overridesCount} 個{dirty, select, yes { (変更あり)} other {}}"
+		       sourceHash="80e40338f4fe64bc" />
 		<entry key="EdPluginFormat.Clamped" text="範囲に収めた: {clamped}" sourceHash="cc1c67ea126eb653" />
 		<entry key="EdPluginFormat.ClipS"
 		       text="{role, select, anchor {アンカー} required {必須} other {任意}}  クリップ {clip}  {stage} {clipSeconds} 秒{clipLength, select, unknown {  (クリップの長さ不明 - プレハブを選んでください)} other {}}"

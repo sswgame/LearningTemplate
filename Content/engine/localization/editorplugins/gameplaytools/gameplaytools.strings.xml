@@ -236,6 +236,22 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.AbilityCatalogEntryHasNoName" source="{kind} has no {attribute}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogEntryListedTwice" source="{kind} ''{id}'' is listed twice">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AbilityCatalogMissingTarget"
+		       source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.AbilityCatalogNotWellFormed" source="''{path}'' is not well-formed XML: {reason}">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>

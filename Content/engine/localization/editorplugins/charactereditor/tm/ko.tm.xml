@@ -293,6 +293,8 @@
 		<entry source="mapped" text="매핑됨" />
 		<entry source="no mapping" text="매핑 없음" />
 		<entry source="unsupported" text="받지 않음" />
+		<entry source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty, select, yes { (modified)} other {}}"
+		       text="본 {boneCount}개, 덮어씀 {overridesCount}개{dirty, select, yes { (수정됨)} other {}}" />
 		<entry source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty}"
 		       text="본 {boneCount}개, 덮어씀 {overridesCount}개{dirty}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"

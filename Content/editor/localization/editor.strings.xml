@@ -4642,6 +4642,12 @@
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdTip.ConfigFilesWithoutASettingsType"
+		       source="Config files without a settings type: lint, test, environment and tool tables. Edited as plain JSON values">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdTip.DocumentAnimationToPreviewThePreviewNever"
 		       source="Document animation to preview. The preview never plays Open by itself - the document values are what you see until you play one.">
 			<origins>

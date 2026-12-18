@@ -214,7 +214,7 @@ namespace sw::editor
             _pendingIndex = childIndex;
         }
         EditorAutomationMarks::recordFormat( "projectsettings.table.%#.remove", path );
-        EditorWidgets::drawTooltip( "Remove" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EdVerb", "Remove" ) );
         ImGui::SameLine();
     }
 

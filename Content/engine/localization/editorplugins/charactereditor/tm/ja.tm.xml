@@ -300,6 +300,8 @@
 		<entry source="mapped" text="マップ済み" />
 		<entry source="no mapping" text="マッピングなし" />
 		<entry source="unsupported" text="非対応" />
+		<entry source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty, select, yes { (modified)} other {}}"
+		       text="ボーン {boneCount} 個、上書き {overridesCount} 個{dirty, select, yes { (変更あり)} other {}}" />
 		<entry source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty}"
 		       text="ボーン {boneCount} 個、上書き {overridesCount} 個{dirty}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"

@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from assets.rewrite_localization import compute_source_hash, find_changed_files, make_project_files, read_sources, read_translations  # noqa: E402
 
 CONTENT = get_project_root() / "Content"
@@ -43,6 +44,23 @@ class RewriteLocalizationTest(unittest.TestCase):
         """
         changed = find_changed_files(sorted(CONTENT.rglob("*.locproject.xml")))
         self.assertEqual(sorted(path.relative_to(CONTENT).as_posix() for path in changed if path.suffix != ".po"), [])
+
+    def test_lone_quote_before_argument_is_rejected(self) -> None:
+        """`'{path}'` 는 인자 대신 글자 "{path}" 를 보인다. 원문 · 번역 표 모두 읽을 때 멈추고, 겹따옴표 `''{path}''` 는 받는다."""
+        head = '<?asset guid="0123456789abcdef"?>\n'
+        with tempfile.TemporaryDirectory() as folder_text:
+            strings_path, translation_path = Path(folder_text) / "a.strings.xml", Path(folder_text) / "ko.translation.xml"
+            strings_path.write_text(head + "<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open ''{path}''\" /></entries></SourceStringTable>",
+                                    encoding="utf-8", newline="")
+            self.assertEqual(read_sources(strings_path)[2]["A.B"].source, "Open ''{path}''")
+            strings_path.write_text(head + "<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open '{path}'\" /></entries></SourceStringTable>",
+                                    encoding="utf-8", newline="")
+            translation_path.write_text(head + "<TranslationTable culture=\"ko\"><entries><entry key=\"A.B\" text=\"'{path}' 열기\" /></entries></TranslationTable>",
+                                        encoding="utf-8", newline="")
+            with self.assertRaises(CommandError):
+                read_sources(strings_path)
+            with self.assertRaises(CommandError):
+                read_translations(translation_path)
 
     def test_edited_copy_returns_to_committed_bytes(self) -> None:
         """키 순서를 뒤집고, sourceHash 하나와 그 메모리 줄을 지우고, 원문 없는 번역을 더한 사본이 손대지 않은 원본을 다시 쓴 네 파일과 같아진다."""

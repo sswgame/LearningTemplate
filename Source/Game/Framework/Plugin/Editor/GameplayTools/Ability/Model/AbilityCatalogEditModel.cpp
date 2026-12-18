@@ -255,11 +255,9 @@ namespace sw::editor
         {
             if ( reference._bRequired == SW_FALSE || reference._target.has_value() )
                 continue;
-            const AbilityCatalogEntry&               from = _listEntry[static_cast<size_t>( reference._from )];
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# '%#' %# '%#' is not an %# in this file", getElementName( from._kind ), from._id, reference._label, reference._targetID,
-                                      getElementName( reference._targetKind ) );
-            _listIssue.push_back( AbilityCatalogIssue{ string( textBuilder.view() ),
+            // 원소 · 칸 이름(kind · label)은 데이터 철자라 번역하지 않는다.
+            const AbilityCatalogEntry& from = _listEntry[static_cast<size_t>( reference._from )];
+            _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogMissingTarget", TextArgumentList().addText( "kind", getElementName( from._kind ) ).addText( "id", from._id ).addText( "label", reference._label ).addText( "target", reference._targetID ).addText( "targetKind", getElementName( reference._targetKind ) ) ),
                                                        reference._from } );
         }
         // 같은 종류의 id 가 둘이면 뒤의 것이 앞의 것을 덮는다 — 실수로 보이게 둘째부터 알린다.
@@ -268,17 +266,11 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# has no %#", getElementName( entry._kind ), AbilityCatalogEditModelInternal::getNameAttribute( entry._kind ) );
-                _listIssue.push_back( AbilityCatalogIssue{ string( textBuilder.view() ), entryIndex } );
+                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "attribute", AbilityCatalogEditModelInternal::getNameAttribute( entry._kind ) ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._kind, entry._id ) != entryIndex )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# '%#' is listed twice", getElementName( entry._kind ), entry._id );
-                _listIssue.push_back( AbilityCatalogIssue{ string( textBuilder.view() ), entryIndex } );
-            }
+                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "id", entry._id ) ), entryIndex } );
         }
     }
 

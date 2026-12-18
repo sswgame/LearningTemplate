@@ -1490,6 +1490,9 @@
 		<entry key="EdTip.AddTheChosenWidgetTypeIntoThe"
 		       text="고른 위젯 종류를 선택한 패널 안에 더합니다(패널이 아니면 선택한 위젯 뒤에). 자리를 고르려면 항목을 트리 줄이나 그림에 끌어 놓습니다."
 		       sourceHash="90d074315ce02f7f" />
+		<entry key="EdTip.ConfigFilesWithoutASettingsType"
+		       text="설정 형식이 없는 Config 파일입니다: 린트 · 테스트 · 환경 · 도구 표. 그냥 JSON 값으로 고칩니다"
+		       sourceHash="dc2ca354bc4baf7b" />
 		<entry key="EdTip.DocumentAnimationToPreviewThePreviewNever"
 		       text="미리 볼 문서 애니메이션입니다. 미리보기는 Open 을 스스로 재생하지 않습니다 — 재생하기 전에는 문서 값이 보입니다."
 		       sourceHash="7a513d5de597cafd" />

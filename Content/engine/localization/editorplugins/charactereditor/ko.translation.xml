@@ -343,8 +343,8 @@
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}"
 		       sourceHash="5a16acb977de891e" />
 		<entry key="EdPluginFormat.BonesOverridden"
-		       text="본 {boneCount}개, 덮어씀 {overridesCount}개{dirty}"
-		       sourceHash="707eff48e4e0e751" />
+		       text="본 {boneCount}개, 덮어씀 {overridesCount}개{dirty, select, yes { (수정됨)} other {}}"
+		       sourceHash="80e40338f4fe64bc" />
 		<entry key="EdPluginFormat.Clamped" text="범위로 자름: {clamped}" sourceHash="cc1c67ea126eb653" />
 		<entry key="EdPluginFormat.ClipS"
 		       text="{role, select, anchor {기준} required {필수} other {선택}}  클립 {clip}  {stage} {clipSeconds}초{clipLength, select, unknown {  (클립 길이 모름 - 프리팹을 고르세요)} other {}}"
