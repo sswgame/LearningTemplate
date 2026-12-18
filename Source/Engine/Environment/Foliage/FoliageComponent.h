@@ -49,18 +49,6 @@ namespace sw
         }
     };
 
-    /** @brief 식생 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다). */
-    REFLECT()
-    struct SW_API FoliageSection
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Mesh section name (the imported material name, e.g. leaves_normaltree)" )
-        string _sectionName{};
-        PROPERTY( Tooltip = "A foliage.hlsl material (wind, fade and bend come from the component)" )
-        AssetRef<Material> _materialPath;
-    };
-
     /**
      * @brief 식생 레이어가 고르는 메시 하나입니다. `_meshID` 는 `.mesh` 경로이거나 내장 도형 이름(`GrassClump` 포함)입니다.
      * @details 구간이 없는 메시는 메시 전체를 레이어 머티리얼로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_listSection` 에 구간마다 머티리얼을 적고, 구간마다
@@ -77,7 +65,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
-        vector<FoliageSection> _listSection{};
+        vector<MeshSectionMaterial> _listSection{};
     };
 } // namespace sw
 

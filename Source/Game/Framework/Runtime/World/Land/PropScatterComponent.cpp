@@ -70,7 +70,7 @@ namespace sw
             }
             for ( size_t sectionIndex = 0; sectionIndex < model._listSection.size(); ++sectionIndex )
             {
-                const PropScatterSection& section = model._listSection[sectionIndex];
+                const MeshSectionMaterial& section = model._listSection[sectionIndex];
                 if ( section._sectionName.empty() || section._materialPath.empty() )
                 {
                     StringBuilder<constant::buffer::kMax128> errorBuilder;
@@ -315,7 +315,7 @@ namespace sw
                 pMesh->setMaterialPath( model._listSection[0]._materialPath );
                 for ( size_t sectionIndex = 1; sectionIndex < model._listSection.size(); ++sectionIndex )
                 {
-                    const PropScatterSection&   section  = model._listSection[sectionIndex];
+                    const MeshSectionMaterial&  section  = model._listSection[sectionIndex];
                     MeshSectionComponent* const pSection = pProp->addComponent<MeshSectionComponent>();
                     if ( pSection == nullptr )
                         continue;

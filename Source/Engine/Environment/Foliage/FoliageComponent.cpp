@@ -391,7 +391,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "section materials are listed but the mesh has no sections - use the layer material" } );
         for ( size_t index = 0; index < foliageMesh._listSection.size(); ++index )
         {
-            const FoliageSection& section = foliageMesh._listSection[index];
+            const MeshSectionMaterial& section = foliageMesh._listSection[index];
             if ( section._sectionName.empty() || section._materialPath.empty() )
             {
                 formatTruncated( arrCount, constant::buffer::kMax64, "section %#", static_cast<uint32>( index ) );
@@ -653,7 +653,7 @@ namespace sw
             const size_t layerIndex = _listLayerMaterial.size();
             for ( size_t meshIndex = 0; meshIndex < layer._listMesh.size(); ++meshIndex )
             {
-                for ( const FoliageSection& section : layer._listMesh[meshIndex]._listSection )
+                for ( const MeshSectionMaterial& section : layer._listMesh[meshIndex]._listSection )
                 {
                     materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::makeLayerMaterial( section._materialPath, layer._tint ) );
                 }

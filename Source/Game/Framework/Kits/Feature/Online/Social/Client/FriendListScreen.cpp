@@ -23,7 +23,7 @@ namespace sw
             static constexpr const utf8* kRefreshCommand = "Refresh";
             static constexpr const utf8* kCloseCommand   = "Close";
 
-            static string makeRowText( const FriendEntry& entry )
+            static string makeRowText( const SocialPresence& entry )
             {
                 LocalizedMessage row = entry._activity.empty() ? SW_LOCALIZED_MESSAGE( "FriendList", "Row" ) : SW_LOCALIZED_MESSAGE( "FriendList", "RowActivity" );
                 (void)row.addText( "account", to_string( entry._accountID ) ).addKey( "presence", LocalizedText::makeEnumKey( entry._status ) );
@@ -68,7 +68,7 @@ namespace sw
         return make_unique<TextWidget>();
     }
 
-    void FriendListScreen::bindRow( Widget& row, const FriendEntry& entry )
+    void FriendListScreen::bindRow( Widget& row, const SocialPresence& entry )
     {
         static_cast<TextWidget&>( row ).setText( FriendListScreenInternal::makeRowText( entry ) );
     }
@@ -126,7 +126,7 @@ namespace sw
             if ( const FriendList* const pBound = _model.get() ) // 줄은 다음 배치에서 이어진다 — 그 사이 모델이 사라졌을 수 있다
                 bindRow( row, pBound->getEntries()[itemIndex] );
         } ) );
-        const vector<FriendEntry>& listEntry = pModel->getEntries();
+        const vector<SocialPresence>& listEntry = pModel->getEntries();
         pFriends->setItemCount( static_cast<uint32>( listEntry.size() ) );
         string statusText;
         switch ( pModel->getState() )

@@ -23,7 +23,7 @@ SW_TEST_CASE( FriendListRowTest, ReusedRowShowsTheFriendItIsBoundTo )
     localization.setString( "en", hashed_string( "Enum.SocialPresenceStatus.Offline" ), "offline" );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
     unique_ptr<Widget> row = FriendListScreen::makeRow();
-    FriendEntry        entry;
+    SocialPresence     entry;
     entry._accountID = AccountID{ 7 };
     entry._status    = SocialPresenceStatus::InGame;
     entry._activity  = "arena";

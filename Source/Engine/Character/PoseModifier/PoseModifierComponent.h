@@ -157,7 +157,7 @@ namespace sw
         /** @brief 이름의 대상이 값을 받고 있는지 반환합니다(바인딩과 고리 진단용). */
         bool isTargetBound( const hashed_string& targetName ) const;
         /** @brief 포즈 구동이 낸 보정 모프 가중치입니다(모든 단계 뒤 게임 스레드에서 읽습니다). GPU 모프 풀은 아직 이름 모프를 받지 않습니다. */
-        const vector<RigMorphWeight>& getMorphWeights() const { return _instance.getMorphWeights(); }
+        const vector<RigNamedWeight>& getMorphWeights() const { return _instance.getMorphWeights(); }
         /** @brief 실행 상태를 반환합니다(테스트와 진단용). */
         RigInstance&       getRigInstance() { return _instance; }
         const RigInstance& getRigInstance() const { return _instance; }

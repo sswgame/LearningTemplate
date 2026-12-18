@@ -77,7 +77,7 @@ namespace
         {
             const hashed_string name( pName );
             float32             weight = 0.0f;
-            for ( const RigMorphWeight& morph : _instance.getMorphWeights() )
+            for ( const RigNamedWeight& morph : _instance.getMorphWeights() )
             {
                 if ( morph._name == name )
                     weight += morph._weight;

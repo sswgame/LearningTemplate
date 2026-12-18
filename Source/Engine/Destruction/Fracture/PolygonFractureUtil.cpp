@@ -152,14 +152,6 @@ namespace sw
                 return vertex;
             }
 
-            /** @brief 부피가 있는(넓이가 0 이 아닌) 조각의 번호표와 그래프입니다. */
-            struct PieceSet
-            {
-                vector<uint32> _listPieceOfSite;
-                vector<uint32> _listSiteOfPiece;
-                FractureGraph  _graph;
-            };
-
             /** @brief 셀 꼭짓점의 위치만 모읍니다. */
             static void collectPoints( const vector<Corner>& listCorner, vector<float2>& outListPoint )
             {
@@ -208,7 +200,7 @@ namespace sw
             }
 
             /** @brief 넓이가 0 이 아닌 조각만 번호를 매기고 그래프 노드(무게중심 · 넓이)를 만듭니다. */
-            static void numberPieces( const vector<vector<Corner>>& listCell, PieceSet& outPieces )
+            static void numberPieces( const vector<vector<Corner>>& listCell, FracturePieceSet& outPieces )
             {
                 const uint32   siteCount = static_cast<uint32>( listCell.size() );
                 vector<float2> listPoint;
@@ -231,7 +223,7 @@ namespace sw
             }
 
             /** @brief 연결: 조각 i 에서 j 쪽 직선이 만든 변 길이와 그 반대 방향 변 길이 중 짧은 것을 씁니다. */
-            static void linkPieces( const vector<vector<Corner>>& listCell, PieceSet& inoutPieces )
+            static void linkPieces( const vector<vector<Corner>>& listCell, FracturePieceSet& inoutPieces )
             {
                 const uint32    pieceCount = static_cast<uint32>( inoutPieces._listSiteOfPiece.size() );
                 vector<float32> listLength( static_cast<size_t>( pieceCount ) * pieceCount, 0.0f );
@@ -368,7 +360,7 @@ namespace sw
             listCell[site] = Internal::cutCell( site, listSite, listSource, listScratch, listNear );
         }
 
-        Internal::PieceSet pieces;
+        FracturePieceSet pieces;
         Internal::numberPieces( listCell, pieces );
         if ( pieces._listSiteOfPiece.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has area" } );

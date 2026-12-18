@@ -2840,7 +2840,7 @@
     "ChatLogModel": "ChatLog — 받은 메시지 기록과 보내기 결과다. 게임 화면의 뷰모델은 UIViewModel(Engine/Presentation) 하나라 끝말 Model 을 붙이지 않고 내용 이름으로 둔다",
     "ServerListModel": "ServerList — 서버 목록 한 벌과 그 상태다(곁의 ServerListState · ServerListEntry 와 한 벌). 끝말 Model 은 내용을 말하지 않는다",
     "ServerListModelTest": "ServerListTest — ServerListModel → ServerList 를 따른다",
-    "FriendListModel": "FriendList — 친구 목록 한 벌과 그 상태다(곁의 FriendListState · FriendEntry 와 한 벌). 끝말 Model 은 내용을 말하지 않는다",
+    "FriendListModel": "FriendList — 친구 목록 한 벌과 그 상태다(곁의 FriendListState 와 한 벌). 끝말 Model 은 내용을 말하지 않는다",
     "FriendListModelTest": "FriendListTest — FriendListModel → FriendList 를 따른다",
     "FriendListModelInternal": "FriendListInternal — FriendListModel → FriendList 를 따른다",
     "FriendListModelTestUtil": "FriendListTestUtil — FriendListModel → FriendList 를 따른다",
@@ -8170,6 +8170,10 @@
     "ComponentDistributionRow": "ProfilerComponentRow — 씬 분포 집계는 Profiler ViewModel 이 ViewState 행에 바로 채운다(과분할 R2-14)",
     "collectSceneStatistics": "ProfilerViewModel::gatherScene — 씬 분포 집계는 Profiler ViewModel 이 ViewState 에 바로 채운다(과분할 R2-14)",
     "StageBaselineValue": "ScalabilityPresetValue — 단계 기준 한 줄은 프리셋 값 한 줄과 같은 (설정 id, 값) 이다(과분할 R2-14)",
+    "FoliageSection": "MeshSectionMaterial — 과분할 형식: 식생과 소품 흩뿌리기가 같은 (메시 구간 이름, 머티리얼) 줄을 따로 두었다(과분할 R2-16)",
+    "PropScatterSection": "MeshSectionMaterial — 과분할 형식: 식생과 소품 흩뿌리기가 같은 (메시 구간 이름, 머티리얼) 줄을 따로 두었다(과분할 R2-16)",
+    "RigMorphWeight": "RigNamedWeight — 모프 출력과 시퀀서 슬롯이 같은 (이름, 가중치) 줄을 쓴다(과분할 R2-19)",
+    "FriendEntry": "SocialPresence — 친구 줄은 접속 상태 형식을 그대로 든다(과분할 R2-18)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

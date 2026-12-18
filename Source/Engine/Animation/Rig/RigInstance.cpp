@@ -281,7 +281,7 @@ namespace sw
 
     void RigInstance::setSlotWeight( const hashed_string& slotName, float32 weight )
     {
-        for ( SlotWeight& slot : _listSlotWeight )
+        for ( RigNamedWeight& slot : _listSlotWeight )
         {
             if ( slot._name == slotName )
             {
@@ -289,7 +289,7 @@ namespace sw
                 return;
             }
         }
-        _listSlotWeight.push_back( SlotWeight{ slotName, weight } );
+        _listSlotWeight.push_back( RigNamedWeight{ slotName, weight } );
     }
 
     void RigInstance::clearSlotWeight( const hashed_string& slotName )
@@ -306,7 +306,7 @@ namespace sw
 
     float32 RigInstance::getSlotWeight( const hashed_string& slotName ) const
     {
-        for ( const SlotWeight& slot : _listSlotWeight )
+        for ( const RigNamedWeight& slot : _listSlotWeight )
         {
             if ( slot._name == slotName )
                 return slot._weight;
@@ -376,7 +376,7 @@ namespace sw
 
     void RigInstance::addMorphWeight( const hashed_string& name, float32 weight )
     {
-        for ( RigMorphWeight& morph : _listMorphWeight )
+        for ( RigNamedWeight& morph : _listMorphWeight )
         {
             if ( morph._name == name )
             {
@@ -384,7 +384,7 @@ namespace sw
                 return;
             }
         }
-        _listMorphWeight.push_back( RigMorphWeight{ name, weight } );
+        _listMorphWeight.push_back( RigNamedWeight{ name, weight } );
     }
 
     void RigInstance::prepare( const RigPrepareContext& context )
@@ -413,7 +413,7 @@ namespace sw
     {
         if ( isInitialized() == false )
             return;
-        for ( RigMorphWeight& morph : _listMorphWeight )
+        for ( RigNamedWeight& morph : _listMorphWeight )
         {
             morph._weight = 0.0f; // 이름 목록은 유지한다. 프레임마다 다시 할당하지 않게 하려는 것이다.
         }

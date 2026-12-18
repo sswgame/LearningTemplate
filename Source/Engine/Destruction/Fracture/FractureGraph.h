@@ -81,4 +81,12 @@ namespace sw
         /** @brief 연결 목록을 A < B, A 와 B 순으로 정렬하고 같은 쌍을 합칩니다(넓이를 더합니다). */
         static void normalizeLinks( vector<FractureLink>& inoutListLink );
     };
+
+    /** @brief 쪼개기 도중 부피(2D 는 넓이)가 있는 조각의 번호표와 잎 그래프입니다. 3D 메시 쪼개기(에디터)와 2D 다각형 쪼개기가 함께 쓴다. */
+    struct FracturePieceSet
+    {
+        vector<uint32> _listPieceOfSite; ///< 시드 → 조각 번호. 빈 셀 · 부피 0 은 0xFFFFFFFF 다
+        vector<uint32> _listSiteOfPiece; ///< 조각 → 시드 번호
+        FractureGraph  _graph;
+    };
 } // namespace sw

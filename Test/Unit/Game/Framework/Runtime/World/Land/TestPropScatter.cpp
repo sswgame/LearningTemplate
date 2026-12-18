@@ -18,9 +18,9 @@ SW_TEST_FILE_BEGIN( TestPropScatter )
 
 namespace
 {
-    sw::PropScatterSection makeSection( const utf8* pName, const utf8* pMaterial )
+    sw::MeshSectionMaterial makeSection( const utf8* pName, const utf8* pMaterial )
     {
-        sw::PropScatterSection section;
+        sw::MeshSectionMaterial section;
         section._sectionName  = pName;
         section._materialPath = pMaterial;
         return section;

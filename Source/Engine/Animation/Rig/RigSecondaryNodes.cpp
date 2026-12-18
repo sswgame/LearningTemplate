@@ -329,7 +329,7 @@ namespace sw
                         RigXMLReader morphReader( morphs.at( morphIndex ), reader.getIssues() );
                         auto [morphProperties, bMorphRead] = morphReader.readProperties<RigDriverMorphParams>();
                         bOk                                = morphReader.finish() && bMorphRead;
-                        RigMorphWeight morph{};
+                        RigNamedWeight morph{};
                         morph._name   = morphProperties._morph;
                         morph._weight = morphProperties._weight;
                         pose._listMorph.push_back( morph );
@@ -415,7 +415,7 @@ namespace sw
                     const DriverPose& driverPose = _listPose[index];
                     if ( weight <= 0.0f )
                         continue;
-                    for ( const RigMorphWeight& morph : driverPose._listMorph )
+                    for ( const RigNamedWeight& morph : driverPose._listMorph )
                     {
                         context._pInstance->addMorphWeight( morph._name, morph._weight * weight * context._nodeWeight );
                     }
@@ -452,7 +452,7 @@ namespace sw
 
             struct DriverPose
             {
-                vector<RigMorphWeight> _listMorph{};
+                vector<RigNamedWeight> _listMorph{};
                 vector<CorrectiveBone> _listBone{};
                 quaternion             _rotation{};
                 hashed_string          _name{};

@@ -233,14 +233,14 @@
 								<_listMesh>
 									<FoliageMesh _meshID="guid:47047aa75c27ff63c8fba34c99db5404" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
-											<FoliageSection _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
+											<MeshSectionMaterial _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
+											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:0e5fb9ab48b8041b172fe5127ba3ea93" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
-											<FoliageSection _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
+											<MeshSectionMaterial _sectionName="leaves" _materialPath="guid:a60fa4ef3e4359297098bd114e356554" />
+											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:75cc37c0905a0db6d89b96082f7d4741" />
 										</_listSection>
 									</FoliageMesh>
 								</_listMesh>
@@ -273,8 +273,8 @@
 								<_listMesh>
 									<FoliageMesh _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
-											<FoliageSection _sectionName="flowers" _materialPath="guid:629eedaa8284f8ebef640ccd22252acc" />
+											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+											<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:629eedaa8284f8ebef640ccd22252acc" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:36bfc48ea645f79c4ee1f9cbd562db6d" _weight="1" />
@@ -308,32 +308,32 @@
 								<_listMesh>
 									<FoliageMesh _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
-											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:ae149e071f6ac062c3df46adab584c11" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
-											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:418dac8941392d1e746f7db119a8cb81" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
-											<FoliageSection _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
+											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:f0c62a12734833fd5af09b53fbf0d79c" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:db37905794be27aea29a047e1bf1324d" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
-											<FoliageSection _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
+											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<MeshSectionMaterial _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
 										</_listSection>
 									</FoliageMesh>
 									<FoliageMesh _meshID="guid:7a719406f104941f4337e6526550be73" _weight="1">
 										<_listSection>
-											<FoliageSection _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
-											<FoliageSection _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
+											<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:0748913b09922899f3df4c6cd2f36fe1" />
+											<MeshSectionMaterial _sectionName="leaves_pine" _materialPath="guid:e6edb5753131235c95adefa8e97cbc25" />
 										</_listSection>
 									</FoliageMesh>
 								</_listMesh>
