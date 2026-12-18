@@ -1,11 +1,10 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/PackedValues.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/EngineShaderText.h"
 
 SW_TEST_FILE_BEGIN( TestPackUtil )
 using namespace sw;
@@ -16,16 +15,6 @@ namespace
     struct PackUtilTestInternal
     {
         static constexpr uint32 kQuietNaNBits = 0x7FC00000u;
-
-        /** @brief 셰이더 짝(`Content/engine/shaders/pack.hlsli`)의 본문입니다. 프로젝트 루트가 없으면 빈 글입니다. */
-        static string readShaderPair()
-        {
-            const AbsolutePath projectRoot = ProcessRoots::get()._project;
-            string             text;
-            if ( projectRoot.empty() == false )
-                std::ignore = FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders" ).join( "pack.hlsli" ), text ).has_value();
-            return text;
-        }
     };
 } // namespace
 
@@ -170,7 +159,7 @@ SW_TEST_CASE( PackUtilTest, RGB9E5KnownWords )
  */
 SW_TEST_CASE( PackUtilTest, ShaderPairDefinesSameFunctions )
 {
-    const string text = Internal::readShaderPair();
+    const string text = test::EngineShaderText::read( "pack.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
     const utf8* const arrSignature[] = {
         "static uint PackUtil::extractBits( uint value, uint offset, uint count )",

@@ -19,15 +19,14 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 구조화 칸을 읽는 장치입니다 — 달리면 백엔드가 줄마다 `_json` 을 채웁니다. */
-    class JSONCaptureOutput final : public ILogOutput
+    /** @brief 구조화 칸을 읽지 않는 장치입니다 — 달려도 백엔드가 JSON 을 만들지 않습니다. */
+    class PlainCaptureOutput : public ILogOutput
     {
     public:
         vector<string>     _listJSON{};
         mutex              _mutex{};
         [[nodiscard]] bool open() override { return true; }
         void               close() override {}
-        bool               needsStructuredProperties() const override { return true; }
         void               write( const LogRecord& record ) override
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -35,19 +34,11 @@ namespace
         }
     };
 
-    /** @brief 구조화 칸을 읽지 않는 장치입니다 — 달려도 백엔드가 JSON 을 만들지 않습니다. */
-    class PlainCaptureOutput final : public ILogOutput
+    /** @brief 구조화 칸을 읽는 장치입니다 — 달리면 백엔드가 줄마다 `_json` 을 채웁니다. 모으는 일은 `PlainCaptureOutput` 과 같다. */
+    class JSONCaptureOutput final : public PlainCaptureOutput
     {
     public:
-        vector<string>     _listJSON{};
-        mutex              _mutex{};
-        [[nodiscard]] bool open() override { return true; }
-        void               close() override {}
-        void               write( const LogRecord& record ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            _listJSON.push_back( record._json );
-        }
+        bool needsStructuredProperties() const override { return true; }
     };
 } // namespace
 

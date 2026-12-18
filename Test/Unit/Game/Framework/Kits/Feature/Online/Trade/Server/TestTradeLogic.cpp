@@ -2,12 +2,9 @@
 // 계정이 떠날 때, 시한 · 저장소 실패 뒤 다시 시도, 기동 복구, 알림. 상태 기계 표는 TradeStateMachineTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Container/pair.h"
-
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -19,6 +16,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTradeLogic )
@@ -74,13 +72,7 @@ namespace
         TradeCompletion take( uint64 tag )
         {
             poll();
-            vector<TradeCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return TradeCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<TradeCompletion>( _service, tag );
         }
 
         TradeCompletion invite( AccountID fromID, AccountID toID )
@@ -160,26 +152,16 @@ namespace
 
         void grant( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
-            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.grant";
-            LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
+            test::LedgerTestUtil::grant( _database, test::OpenLedgerPolicy::get(), accountID, assetID, amount, journalKey.view() );
         }
 
         void spend( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
-            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, assetID );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.spend";
-            LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
+            test::LedgerTestUtil::spend( _database, accountID, assetID, amount, journalKey.view() );
         }
 
         int64 getBalanceOf( AccountID accountID, string_view assetID ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }
@@ -540,8 +522,8 @@ SW_TEST_CASE( TradeLogicTest, InviteUnderConflictsIsBusy )
  */
 SW_TEST_CASE( TradeLogicTest, InviteHonorsTheBlockList )
 {
-    TradeWorld    world;
-    TradeFixture& rig = world._rig;
+    TradeWorld                 world;
+    TradeFixture&              rig = world._rig;
     test::FakeAccountBlockList blockList;
     blockList._listBlocked.push_back( pair<AccountID, AccountID>{ kBob, kAlice } ); // 밥이 앨리스를 막았다
     rig._service.setBlockList( &blockList );

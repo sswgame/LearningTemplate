@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestLeaderboardLogic )
@@ -110,13 +111,7 @@ namespace
         LeaderboardCompletion take( uint64 tag )
         {
             poll();
-            vector<LeaderboardCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return LeaderboardCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<LeaderboardCompletion>( _service, tag );
         }
 
         LeaderboardCompletion submit( string_view boardID, AccountID accountID, int64 score, UnixMilliseconds now = kNow, string_view name = "name",

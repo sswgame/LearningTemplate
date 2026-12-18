@@ -20,6 +20,7 @@
 #include "Engine/Renderer/Scene/GPUVertexAnimationPool.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSpanPoolUpload )
@@ -39,11 +40,7 @@ namespace
             vector<shared_ptr<Mesh>> listMesh;
             for ( uint32 index = 0; index < count; ++index )
             {
-                const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                const bool             bSet = mesh->setGeometry( vector<MeshVertex>( vertexCount ), vector<uint32>{ 0, 1, 2 } );
-                SW_ASSERT( bSet );
-                (void)bSet;
-                listMesh.push_back( mesh );
+                listMesh.push_back( test::MeshTestShapes::makeWideMesh( vertexCount ) );
             }
             return listMesh;
         }
@@ -56,32 +53,6 @@ namespace
                 listPointer.push_back( mesh.get() );
             }
             return listPointer;
-        }
-
-        /** @brief 프레임 @p frameCount 개짜리 정점 애니메이션을 단 큐브입니다. */
-        static shared_ptr<Mesh> makeAnimatedCube( uint32 frameCount )
-        {
-            shared_ptr<Mesh> mesh = PrimitiveMeshBuilder::createPrimitive( "Cube" );
-            if ( mesh == nullptr )
-                return nullptr;
-            vector<float3> listPosition;
-            vector<float3> listNormal;
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                for ( const MeshVertex& vertex : mesh->getCPUView().getVertices() )
-                {
-                    listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1] + static_cast<float32>( frame ), vertex._arrPosition[2] } );
-                    listNormal.push_back( vertex.getNormal() );
-                }
-            }
-            shared_ptr<MeshVertexAnimation> animation = make_shared<MeshVertexAnimation>();
-            animation->_frameCount                    = frameCount;
-            animation->_vertexCount                   = mesh->getVertexCount();
-            animation->_duration                      = Duration::fromSeconds( 1.0f );
-            if ( animation->quantize( listPosition, listNormal ) == false )
-                return nullptr;
-            mesh->setVertexAnimation( animation );
-            return mesh;
         }
 
         /** @brief 메시 하나의 정점 애니메이션 테이블 단어 수(머리 + 원소)입니다. */
@@ -275,9 +246,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice    device;
     const RHIUploadPhase   phase = RHIUploadPhaseTestAccess::open( device );
-    const shared_ptr<Mesh> meshA = Util::makeAnimatedCube( 400 );
-    const shared_ptr<Mesh> meshB = Util::makeAnimatedCube( 400 );
-    const shared_ptr<Mesh> meshC = Util::makeAnimatedCube( 100 );
+    const shared_ptr<Mesh> meshA = test::MeshTestShapes::makeAnimatedCube( 400 );
+    const shared_ptr<Mesh> meshB = test::MeshTestShapes::makeAnimatedCube( 400 );
+    const shared_ptr<Mesh> meshC = test::MeshTestShapes::makeAnimatedCube( 100 );
     SW_REQUIRE_NOT_NULL( meshA.get() );
     SW_REQUIRE_NOT_NULL( meshB.get() );
     SW_REQUIRE_NOT_NULL( meshC.get() );
@@ -312,7 +283,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
 {
     test::FakeRHIDevice    device;
     const RHIUploadPhase   phase = RHIUploadPhaseTestAccess::open( device );
-    const shared_ptr<Mesh> mesh  = Util::makeAnimatedCube( 100 );
+    const shared_ptr<Mesh> mesh  = test::MeshTestShapes::makeAnimatedCube( 100 );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     const vector<Mesh*> listMesh = { mesh.get() };
 

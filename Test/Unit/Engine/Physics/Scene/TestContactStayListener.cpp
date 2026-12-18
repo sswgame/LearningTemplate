@@ -15,6 +15,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 namespace sw
 {
@@ -92,31 +93,13 @@ namespace
         /** @brief @p position 에 반 크기 0.5 상자 강체를 둔 오브젝트를 만듭니다. */
         static RigidBodyComponent* addBox( GameObjectManager& manager, const utf8* pName, const float3& position, PhysicsBodyType type )
         {
-            GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
-            if ( pObject == nullptr )
-                return nullptr;
-            RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
-            if ( pBody == nullptr )
-                return nullptr;
-            PhysicsShapeDesc3D box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
-            pBody->setShape( box );
-            pBody->setBodyType( type );
-            pBody->setLocalPosition( position );
-            return pBody;
+            return test::PhysicsTestBodies::addBox( manager, pName, position, float3{ 0.5f, 0.5f, 0.5f }, type );
         }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 유지 수입니다. */
         static uint32 countStay( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
-            uint32 count = 0;
-            for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
-            {
-                const bool bInvolved = event._bodyA == body || event._bodyB == body;
-                count += ( bInvolved && event._phase == PhysicsContactPhase::Stay ) ? 1u : 0u;
-            }
-            return count;
+            return test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), body, PhysicsContactPhase::Stay );
         }
     };
 

@@ -23,6 +23,8 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestNavTileStreaming )
 
@@ -86,14 +88,7 @@ namespace
         /** @brief 씬 컴포넌트 하나짜리 씬 오브젝트입니다. @p bSurface 면 기본 종류를 맡는 내비 표면(메시 · 강체 모두)도 단다. */
         static SceneDocument::SceneObjectNode makeNode( uint64 fileID, const utf8* pName, const utf8* pPosition, bool bSurface = false )
         {
-            SceneDocument::SceneObjectNode node{};
-            node._fileID = fileID;
-            node._name   = pName;
-            StringBuilder<constant::buffer::kMax256> xml;
-            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#\" />%#</_listComponent></GameObject>", pName,
-                              pPosition, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" );
-            node._embeddedXML = string( xml.view() );
-            return node;
+            return test::SceneTestNode::make( fileID, pName, pPosition, {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" );
         }
 
         /** @brief 셀 한 변 10 m · 로딩 반경 6 m 인 스트리밍 문서입니다. 늘 올라 있는 `Ground`(원점, 내비 표면)와 셀 (3,0) 의 `FarGround`(35,0,5)가 있다. */
@@ -118,14 +113,7 @@ namespace
 
         static NavMeshSettings makeSettings()
         {
-            NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType         = agentType._name;
+            NavMeshSettings settings           = test::NavTestSettings::makeSingleAgent();
             settings._maxPathRequestsPerUpdate = 8; // 정책 값(기본 0 은 "넘기지 않음") — 비동기 요청이 워커로 간다
             return settings;
         }

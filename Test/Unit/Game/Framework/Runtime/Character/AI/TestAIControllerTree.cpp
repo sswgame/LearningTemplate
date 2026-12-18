@@ -10,6 +10,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestAIControllerTree )
 
@@ -20,24 +21,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 하위 트리 파일이 없는 트리만 읽는다. */
-    class XTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        XTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            (void)assetID;
-            (void)outText;
-            return false;
-        }
-    };
-
     struct XTestUtil
     {
         static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
@@ -97,7 +80,7 @@ namespace
 /** @brief [AIControllerTreeTest] 블랙보드 거리로 쫓기와 때리기를 고르고, 대상이 없으면 멈춘다 — 옛 `ArenaEnemyAIComponent::think` 의 갈래와 같다 */
 SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
 {
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
 
@@ -125,7 +108,7 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
 /** @brief [AIControllerTreeTest] `ai.moveTo` 는 목표가 걸린 목적지에서 `repathDistance` 안이면 다시 걸지 않고, `ai.moveAway` 는 수평으로 반대쪽에 선다 */
 SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
 {
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset chase;
     SW_REQUIRE_TRUE( chase.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
     AIControllerComponent controller;
@@ -152,7 +135,7 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
 /** @brief [AIControllerTreeTest] `ai.arrive` 는 허용 거리 안이면 멈추고 성공, 밖이면 그리로 가며 실패한다(뒤따르는 잎을 돌리지 않는다) */
 SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
 {
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Self" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
@@ -174,7 +157,7 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
 /** @brief [AIControllerTreeTest] `blackboard.add` 는 수에 더하고(없는 키는 실패), `blackboard.copy` 는 종류째 옮긴다 */
 SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
 {
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="blackboard.add" key="Count" value="-1"/><Action task="blackboard.copy" from="Spot" to="Stand"/></Sequence></BehaviorTree>)", "board.bt.xml",
@@ -231,7 +214,7 @@ SW_TEST_CASE( AIControllerTreeTest, DataKeyKindConflictWithCodeIsAnError )
 /** @brief [AIControllerTreeTest] 조종자 칸이 없는 실행기(지휘관 · 스케줄)에서 `ai.*` 는 실패이고 조건 `aiHasDestination` 은 거짓이다 */
 SW_TEST_CASE( AIControllerTreeTest, ActionsFailWithoutAController )
 {
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( R"(<BehaviorTree><Selector><Condition test="aiHasDestination"/><Action task="ai.stop"/></Selector></BehaviorTree>)", "bare.bt.xml", source ) );
     BehaviorTreeRunner runner;
@@ -243,7 +226,7 @@ SW_TEST_CASE( AIControllerTreeTest, ActionsFailWithoutAController )
 /** @brief [AIControllerTreeTest] 필수 칸이 빠진 `ai.*` 잎은 읽기 오류다 — 트리를 읽지 않는다(기본 키로 바꾸지 않는다) */
 SW_TEST_CASE( AIControllerTreeTest, MissingRequiredFieldIsALoadError )
 {
-    XTestSource source;
+    test::MapDataInheritanceSource source;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     BehaviorTreeAsset broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );

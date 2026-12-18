@@ -6,7 +6,6 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -14,6 +13,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickTriggerOverlap )
 
@@ -24,20 +24,6 @@ namespace
     struct TestGimmickTriggerOverlapInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
-
-        static RigidBody2DComponent* addBox( GameObject& object, const float3& localPosition, float32 halfExtent, PhysicsBodyType type, bool bTrigger )
-        {
-            RigidBody2DComponent* pBody = object.addComponent<RigidBody2DComponent>();
-            PhysicsShapeDesc2D    box;
-            box._type        = PhysicsShapeType2D::Box;
-            box._halfExtents = float2{ halfExtent, halfExtent };
-            pBody->setShape( box );
-            pBody->setBodyType( type );
-            pBody->setGravityFactor( 0.0f );
-            pBody->setTrigger( bTrigger );
-            pBody->setLocalPosition( localPosition );
-            return pBody;
-        }
 
         static void run( GameObjectManager& manager, uint32 frameCount )
         {
@@ -58,15 +44,15 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, PawnLoginRangeAndLogout )
     using Internal = TestGimmickTriggerOverlapInternal;
     GameObjectManager manager;
     GameObject*       pPlate = manager.createGameObject( hashed_string( "Plate" ) );
-    (void)Internal::addBox( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
+    (void)test::PhysicsTestBodies::addBox2D( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
     GimmickTriggerComponent* pTrigger = pPlate->addComponent<GimmickTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     manager.beginPlay();
     Internal::run( manager, 2 );
 
     GameObject*           pPawn  = manager.createGameObject( hashed_string( "Pawn" ) ); // 접속 — 서버가 트리거 안에 폰을 만든다
-    RigidBody2DComponent* pBody  = Internal::addBox( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
-    RigidBody2DComponent* pRange = Internal::addBox( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true ); // 감지 범위 — primary(몸)에 붙는다
+    RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
+    RigidBody2DComponent* pRange = test::PhysicsTestBodies::addBox2D( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true ); // 감지 범위 — primary(몸)에 붙는다
     SW_REQUIRE_NOT_NULL( pBody );
     SW_REQUIRE_NOT_NULL( pRange );
     Internal::run( manager, 3 );
@@ -89,7 +75,7 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     using Internal = TestGimmickTriggerOverlapInternal;
     GameObjectManager manager;
     GameObject*       pPlate = manager.createGameObject( hashed_string( "Plate" ) );
-    (void)Internal::addBox( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
+    (void)test::PhysicsTestBodies::addBox2D( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
     GimmickTriggerComponent* pTrigger = pPlate->addComponent<GimmickTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     const PropertyInfo* pCountTriggers = pTrigger->getTypeInfo()->findPropertyInHierarchy( hashed_string( "_bCountTriggers" ) );
@@ -99,8 +85,8 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     Internal::run( manager, 2 );
 
     GameObject*           pPawn  = manager.createGameObject( hashed_string( "Pawn" ) );
-    RigidBody2DComponent* pBody  = Internal::addBox( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
-    RigidBody2DComponent* pRange = Internal::addBox( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true );
+    RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
+    RigidBody2DComponent* pRange = test::PhysicsTestBodies::addBox2D( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true );
     SW_REQUIRE_TRUE( pBody != nullptr && pRange != nullptr );
     Internal::run( manager, 3 );
     SW_EXPECT_EQUAL( 1, pTrigger->getOccupantCount() );

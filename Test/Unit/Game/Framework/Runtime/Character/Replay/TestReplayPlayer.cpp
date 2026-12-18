@@ -3,10 +3,10 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
 
@@ -15,7 +15,7 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Base/Duration.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/RewindCounterKey.h"
 
 SW_TEST_FILE_BEGIN( TestReplayPlayer )
 
@@ -40,20 +40,14 @@ namespace
         bool   loadRecording( const ReplayFile& ) override { return true; } // 이 세계는 틀 트랙이 없다
         bool   captureKey( vector<uint8>& outBytes ) override
         {
-            outBytes.clear();
-            ByteOrderCodec::appendUint64( outBytes, _state );
-            ByteOrderCodec::appendUint32( outBytes, _tick );
+            test::RewindCounterKey::write( outBytes, _state, _tick );
             return true;
         }
         bool restoreKey( uint32 keyTick, const vector<uint8>& bytes ) override
         {
-            ByteReader   reader( bytes.data(), bytes.size() );
-            const uint64 state = reader.readUint64();
-            const uint32 tick  = reader.readUint32();
-            if ( reader.hasFailed() || tick != keyTick )
+            if ( test::RewindCounterKey::read( bytes, keyTick, _state ) == false )
                 return false;
-            _state = state;
-            _tick  = keyTick;
+            _tick = keyTick;
             ++_restoreCount;
             return true;
         }

@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -42,14 +43,6 @@ namespace
         static constexpr uint32 kPatchEntryCount  = 256;
         static constexpr uint32 kPatchEntryBytes  = 4 * 1024 * 1024;
 
-        static uint64 nextRandom( uint64& inoutState )
-        {
-            inoutState ^= inoutState << 13;
-            inoutState ^= inoutState >> 7;
-            inoutState ^= inoutState << 17;
-            return inoutState;
-        }
-
         /** @brief 항목 @p index 의 팩 안 경로입니다(`folder_07/sub_13/leaf_21/entry_123456_payload.bin`, 49 자). */
         static string makeEntryPath( uint32 index )
         {
@@ -76,11 +69,11 @@ namespace
         /** @brief 결정적인 바이트 @p size 개입니다(절반은 같은 바이트가 이어져 압축되는 모양). */
         static vector<uint8> makeEntryBytes( uint64 seed, size_t size )
         {
-            vector<uint8> bytes( size );
-            uint64        state = seed | 1u;
+            vector<uint8>         bytes( size );
+            DeterministicRandom64 random{ seed };
             for ( size_t index = 0; index < size; ++index )
             {
-                bytes[index] = index < size / 2 ? static_cast<uint8>( nextRandom( state ) ) : static_cast<uint8>( seed );
+                bytes[index] = index < size / 2 ? static_cast<uint8>( random.nextUint64() ) : static_cast<uint8>( seed );
             }
             return bytes;
         }
@@ -117,11 +110,11 @@ namespace
         /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outListHash 에 담습니다. */
         [[nodiscard]] static bool writeIndexPack( const AbsolutePath& packPath, vector<uint64>& outListHash )
         {
-            uint64         state = 0x9E3779B97F4A7C15ull;
-            vector<size_t> listSize( kIndexEntryCount );
+            DeterministicRandom64 random{ 0x9E3779B97F4A7C15ull };
+            vector<size_t>        listSize( kIndexEntryCount );
             for ( size_t& size : listSize )
             {
-                size = 256 + nextRandom( state ) % 769;
+                size = 256 + random.nextUint64() % 769;
             }
             return writeEntries( packPath, PackTestUtil::makeDesc( "game/scale" ), listSize, outListHash ).has_value();
         }
@@ -169,10 +162,10 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
     // 절반은 있는 해시, 절반은 없는 해시(있는 것에 1 을 더한 값 — 충돌은 사실상 없다).
     vector<uint64> listQuery;
     listQuery.reserve( Internal::kLookupCount );
-    uint64 state = 0xD1B54A32D192ED03ull;
+    DeterministicRandom64 random{ 0xD1B54A32D192ED03ull };
     for ( uint32 index = 0; index < Internal::kLookupCount; ++index )
     {
-        const uint64 hash = listHash[Internal::nextRandom( state ) % listHash.size()];
+        const uint64 hash = listHash[random.nextUint64() % listHash.size()];
         listQuery.push_back( ( index & 1u ) == 0 ? hash : hash + 1 );
     }
     uint32          hitCount = 0;

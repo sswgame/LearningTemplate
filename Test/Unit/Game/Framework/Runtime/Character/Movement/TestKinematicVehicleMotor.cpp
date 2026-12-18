@@ -10,6 +10,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 
 #include <type_traits>
 
@@ -68,11 +69,8 @@ namespace
         /** @brief @p seconds 동안 입력 없이 달립니다. */
         static void runCoasting( KinematicVehicleMotor& motor, float32 seconds )
         {
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kStep );
-            for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-            {
-                motor.update( KinematicVehicleInput{}, sw::StepSeconds{ kStep } );
-            }
+            test::FixedStepTestRun::run( seconds, kStep, [&motor]()
+            { motor.update( KinematicVehicleInput{}, sw::StepSeconds{ kStep } ); } );
         }
 
         /** @brief @p rise 비탈 위에서 @p yaw 로 놓고 @p speed 로 밀어 @p seconds 뒤의 앞 속도입니다. */

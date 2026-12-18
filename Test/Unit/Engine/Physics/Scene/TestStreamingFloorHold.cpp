@@ -17,6 +17,7 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestStreamingFloorHold )
 
@@ -42,11 +43,7 @@ namespace
             doc._bValid                                      = true;
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 0, 0 };
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Marker";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Marker\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"2,0,2\" /></_listComponent></GameObject>";
-            cell._listSceneObjectNode.push_back( node );
+            cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Marker", "2,0,2" ) );
             doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }

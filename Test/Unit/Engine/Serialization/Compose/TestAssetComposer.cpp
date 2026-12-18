@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Container/unordered_map.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -13,6 +12,7 @@
 
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestAssetComposer )
 
@@ -20,31 +20,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모를 글 표에서 읽습니다. */
-    class AssetComposerTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        AssetComposerTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-
     struct AssetComposerTestUtil
     {
         /** @brief 두 규칙이 합치는 데 쓰는 칸(이름 · 열쇠 · 자식)이 같으면 true 입니다. 칸 순서는 보지 않습니다. */
@@ -66,7 +41,7 @@ namespace
 /** @brief [AssetComposerTest] 얹을 차이가 없는 글은 어느 문맥에서도 그대로 지나간다 */
 SW_TEST_CASE( AssetComposerTest, TextWithoutBaseIsLeftAlone )
 {
-    AssetComposerTestSource source;
+    test::MapDataInheritanceSource source;
     string                  outText;
     bool                    bComposed = true;
     SW_REQUIRE_TRUE( AssetComposer::compose( "<Doc />", "a", AssetComposeContext::forDocument(), outText, bComposed ) );
@@ -87,7 +62,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentReadLeavesUnlistedRootsToTheirReader )
 /** @brief [AssetComposerTest] 쿠킹에서 규칙을 찾지 못한 루트는 표에 적으라는 오류로 멈춘다 — 게임 · 키트 형식은 쿠킹 때 코드가 올라와 있지 않다 */
 SW_TEST_CASE( AssetComposerTest, CookStopsWhenNoRuleIsVisible )
 {
-    AssetComposerTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", "<NoSuchFormatAnywhere />" );
     string outText;
     bool   bComposed = false;
@@ -145,7 +120,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableMatchesReflection )
 /** @brief [AssetComposerTest] 사슬은 위부터 모이고, 순환 · 없는 부모는 공통 오류다 */
 SW_TEST_CASE( AssetComposerTest, ChainIsCollectedFromTheTop )
 {
-    AssetComposerTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "top.xml", "<Top />" );
     source.add( "mid.xml", R"(<Mid _base="top.xml" />)" );
     source.add( "loop.xml", R"(<Mid _base="loop.xml" />)" );

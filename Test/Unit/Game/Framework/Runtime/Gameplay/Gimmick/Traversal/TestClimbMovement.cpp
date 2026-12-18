@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestClimbMovement )
 
@@ -43,13 +44,7 @@ namespace
 
         RigidBodyComponent* addBox( const utf8* pName, const float3& position, const float3& halfExtents, bool bTrigger )
         {
-            RigidBodyComponent* pBody = _manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
-            PhysicsShapeDesc3D  box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = halfExtents;
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLocalPosition( position );
+            RigidBodyComponent* pBody = test::PhysicsTestBodies::addBox( _manager, pName, position, halfExtents, PhysicsBodyType::Static );
             if ( bTrigger )
             {
                 pBody->setTrigger( true );

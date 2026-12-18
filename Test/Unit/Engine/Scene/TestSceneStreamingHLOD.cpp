@@ -2,8 +2,6 @@
 // 로드 큐는 `SceneStreamingLoadQueueTest` 가 본다.
 #include "pch.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
@@ -11,6 +9,8 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreamingHLOD )
 
@@ -42,16 +42,11 @@ namespace
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ x, 0 };
-                SceneDocument::SceneObjectNode node{};
-                node._fileID = static_cast<uint64>( x ) + 1;
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "Crate%#", static_cast<int64>( x ) );
-                node._name = string( text.view() );
-                text.clear();
-                text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#,0,5\" /></_listComponent></GameObject>", node._name,
-                                   static_cast<int64>( x * 10 + 5 ) );
-                node._embeddedXML = string( text.view() );
-                cell._listSceneObjectNode.push_back( std::move( node ) );
+                StringBuilder<constant::buffer::kMax32> position;
+                position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
+                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, text.view(), position.view() ) );
                 if ( x == 0 || x == 2 )
                 {
                     SceneDocument::SceneObjectNode proxy{};
@@ -86,25 +81,6 @@ namespace
         }
     };
     using Internal = SceneStreamingHLODTestInternal;
-
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 끈다 — 켜져 있으면 예산 없이 모두 짓는다. */
-    class ScopedHLODFreeRunningPolicy
-    {
-    public:
-        ScopedHLODFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( false );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedHLODFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedHLODFreeRunningPolicy( const ScopedHLODFreeRunningPolicy& )            = delete;
-        ScopedHLODFreeRunningPolicy& operator=( const ScopedHLODFreeRunningPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
 } // namespace
 
 /** @brief [SceneStreamingHLODTest] 대리는 조각이 올라 있지 않을 때만 켜진다 — 원점이 셀 0 이면 셀 0 대리가 꺼지고 셀 2 대리가 켜지며, 원점이 셀 2 로 가면 뒤바뀐다 */
@@ -131,8 +107,8 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyShownOnlyWhileFragmentIsNotLoaded )
 /** @brief [SceneStreamingHLODTest] 다 짓기 전의 조각은 대리가 켜진 채다 — 예산이 씬 오브젝트 하나라 셀 0 이 지어지기 전에는 대리가 그린다(구멍이 나지 않는다) */
 SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
 {
-    const ScopedHLODFreeRunningPolicy policy;
-    Scene                             scene{ "HLODBuild" };
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 프레임마다 끝내기가 켜져 있으면 예산 없이 모두 짓는다
+    Scene                                    scene{ "HLODBuild" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kTinyBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 

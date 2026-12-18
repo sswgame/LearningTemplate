@@ -17,6 +17,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOReflectedTestState.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -48,8 +49,7 @@ namespace
         Archive crafted;
         crafted << version << layoutHash;
         body( crafted );
-        Archive reading( crafted.getData(), crafted.getSize() );
-        return inoutState.readState( reading );
+        return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     }
 
     template <typename T>

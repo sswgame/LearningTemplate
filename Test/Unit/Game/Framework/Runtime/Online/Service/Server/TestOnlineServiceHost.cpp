@@ -6,7 +6,6 @@
 
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
@@ -19,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
@@ -256,18 +256,11 @@ namespace
         }
     };
 
-    /** @brief 호스트 하나 + 가짜 서비스 둘. */
     /**
-     * @brief 호스트 하나의 로컬 캐시입니다. 호스트는 캐시 없이 기동하지 않는다(요청 도배 창을 캐시에 센다).
-     * @details 테스트마다 새로 만들어 셈이 섞이지 않는다. 시계는 손으로 밀어 창이 벽시계로 닫히지 않는다.
+     * @brief 호스트 하나 + 가짜 서비스 둘.
+     * @details 호스트는 캐시 없이 기동하지 않는다(요청 도배 창을 캐시에 센다). 캐시는 테스트마다 새로 만들어 셈이 섞이지 않고, 시계를 손으로 밀어 창이 벽시계로 닫히지 않는다.
+     *          호스트는 `_cache._store` 만 빌리고 자기 라우터를 둔다. 리그의 라우터는 `poll` 하지 않아 답을 가져가지 않는다.
      */
-    struct HostCache
-    {
-        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
-        MemoryCacheDatabase _database{ _clock };
-        MemoryCacheStore    _store{ &_database };
-    };
-
     struct HostFixture
     {
         LoopbackStreamNetwork        _network;
@@ -275,7 +268,7 @@ namespace
         unique_ptr<IStreamTransport> _adminTransport; ///< `bAdminListener` 일 때 GM 리슨의 전송
         FakeOnlineService            _serviceA;
         FakeOnlineService            _serviceB;
-        HostCache                    _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
+        test::MemoryCacheRig                   _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
@@ -779,7 +772,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     unique_ptr<IStreamTransport> lateTransport  = network.createTransport();
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
-    HostCache             cache;
+    test::MemoryCacheRig            cache;
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &cache._store;
     {
@@ -1163,7 +1156,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTw
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    HostCache                    cache;
+    test::MemoryCacheRig                   cache;
     {
         OnlineServiceHost host;
         SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음

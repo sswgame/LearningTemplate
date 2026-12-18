@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCardGameReadState )
 
@@ -42,30 +43,6 @@ namespace
             }
             return pile;
         }
-
-        /** @brief @p state 의 정상 `writeState` 바이트에서 리플렉션 머리(타입 판 + 칸 배치 해시)를 가져와 씁니다. */
-        template <typename TState>
-        static void writeHeader( sw::Archive& outArchive, const TState& state )
-        {
-            sw::Archive stateBytes;
-            state.writeState( stateBytes );
-            outArchive.writeBytes( stateBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
-        }
-
-        /** @brief 다른 상태 형식의 안쪽 칸으로 실린 더미(머리 없이 칸만)를 씁니다. 바이트는 정상 `writeState` 에서 머리만 뗀다. */
-        static void writePileBody( sw::Archive& outArchive, const sw::CardPile& pile )
-        {
-            sw::Archive pileBytes;
-            pile.writeState( pileBytes );
-            outArchive.writeBytes( pileBytes.getData() + sw::StateIO::kReflectedHeaderBytes, pileBytes.getSize() - sw::StateIO::kReflectedHeaderBytes );
-        }
-
-        template <typename TGame>
-        static bool readInto( TGame& inoutGame, const sw::Archive& written )
-        {
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutGame.readState( reading );
-        }
     };
 
     /** @brief `KlondikeGame::writeState` 의 판 하나(되돌리기 기록 없음)를 꾸밉니다. */
@@ -90,7 +67,7 @@ namespace
             written << _state._recycleCount;
             written << _state._moveCount;
             written << static_cast<uint32>( 0 );
-            return CardGameReadStateTestUtil::readInto( inoutGame, written );
+            return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
 
@@ -111,7 +88,7 @@ namespace
         bool readInto( sw::SheddingCardGame& inoutGame ) const
         {
             sw::Archive written;
-            CardGameReadStateTestUtil::writeHeader( written, inoutGame );
+            sw::StateBytesTestUtil::appendHeader( written, inoutGame );
             written << uint64{ 0 }; // 비밀 섞기의 판 번호 · 섞은 횟수
             written << uint32{ 0 };
             written << _currentPlayer;
@@ -121,12 +98,12 @@ namespace
             written << _winner;
             written << static_cast<int64>( _color ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint32>( 2 );
-            CardGameReadStateTestUtil::writePileBody( written, _hand0 );
-            CardGameReadStateTestUtil::writePileBody( written, _hand1 );
-            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
-            CardGameReadStateTestUtil::writePileBody( written, _discardPile );
+            sw::StateBytesTestUtil::appendBody( written, _hand0 );
+            sw::StateBytesTestUtil::appendBody( written, _hand1 );
+            sw::StateBytesTestUtil::appendBody( written, _drawPile );
+            sw::StateBytesTestUtil::appendBody( written, _discardPile );
             sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
-            return CardGameReadStateTestUtil::readInto( inoutGame, written );
+            return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
 
@@ -148,25 +125,25 @@ namespace
         bool readInto( sw::MatgoGame& inoutGame ) const
         {
             sw::Archive written;
-            CardGameReadStateTestUtil::writeHeader( written, inoutGame );
+            sw::StateBytesTestUtil::appendHeader( written, inoutGame );
             written << _currentPlayer;
             written << _winner;
             written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint32>( 2 ); // 사람마다 손패 · 먹은 패 · 고 · 고 때 점수
-            CardGameReadStateTestUtil::writePileBody( written, _hand0 );
-            CardGameReadStateTestUtil::writePileBody( written, _captured0 );
+            sw::StateBytesTestUtil::appendBody( written, _hand0 );
+            sw::StateBytesTestUtil::appendBody( written, _captured0 );
             written << _goCount0;
             written << _scoreAtLastGo0;
-            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
-            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
+            sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
+            sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             written << static_cast<int32>( 0 );
             written << static_cast<int32>( 0 );
             written << static_cast<uint32>( 2 ); // 사람마다 정산
             written << _settlement0;
             written << _settlement1;
-            CardGameReadStateTestUtil::writePileBody( written, _floor );
-            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
-            return CardGameReadStateTestUtil::readInto( inoutGame, written );
+            sw::StateBytesTestUtil::appendBody( written, _floor );
+            sw::StateBytesTestUtil::appendBody( written, _drawPile );
+            return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
 
@@ -206,7 +183,7 @@ namespace
         bool readInto( sw::PokerTable& inoutTable ) const
         {
             sw::Archive written;
-            CardGameReadStateTestUtil::writeHeader( written, inoutTable );
+            sw::StateBytesTestUtil::appendHeader( written, inoutTable );
             written << static_cast<uint32>( 2 );
             writeSeat( written, _seat0 );
             writeSeat( written, _seat1 );
@@ -225,9 +202,9 @@ namespace
             written << _currentBet;
             written << _lastRaiseSize;
             written << static_cast<int64>( _street ); // 리플렉션 열거는 int64 로 놓인다
-            CardGameReadStateTestUtil::writePileBody( written, _deck );
-            CardGameReadStateTestUtil::writePileBody( written, _board );
-            return CardGameReadStateTestUtil::readInto( inoutTable, written );
+            sw::StateBytesTestUtil::appendBody( written, _deck );
+            sw::StateBytesTestUtil::appendBody( written, _board );
+            return sw::StateBytesTestUtil::readFrom( written, inoutTable );
         }
     };
 
@@ -259,7 +236,7 @@ namespace
         bool readInto( sw::CardBattle& inoutBattle ) const
         {
             sw::Archive written;
-            CardGameReadStateTestUtil::writeHeader( written, inoutBattle );
+            sw::StateBytesTestUtil::appendHeader( written, inoutBattle );
             written << static_cast<uint32>( 1 ); // 적 의도(양, 종류 순 — 칸 선언 순서)
             written << _intentAmount;
             written << static_cast<int64>( sw::CardBattleEffectKind::Damage );
@@ -271,15 +248,15 @@ namespace
             written << _energy;
             written << _turn;
             written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
-            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
-            CardGameReadStateTestUtil::writePileBody( written, _hand );
-            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
-            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
+            sw::StateBytesTestUtil::appendBody( written, _drawPile );
+            sw::StateBytesTestUtil::appendBody( written, _hand );
+            sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
+            sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
             written << static_cast<uint32>( 2 ); // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
             sw::StateIO::writeName( written, "strike" );
             sw::StateIO::writeName( written, "strike" );
-            return CardGameReadStateTestUtil::readInto( inoutBattle, written );
+            return sw::StateBytesTestUtil::readFrom( written, inoutBattle );
         }
     };
 } // namespace
@@ -296,9 +273,7 @@ SW_TEST_CASE( CardGameReadStateTest, PileRefusesEmptyAndRepeatedCards )
     // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
     const auto writeOneCard = [&kept]( sw::Archive& outArchive, uint16 cardID, const sw::Card& shape )
     {
-        sw::Archive keptBytes;
-        kept.writeState( keptBytes );
-        outArchive.writeBytes( keptBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+        sw::StateBytesTestUtil::appendHeader( outArchive, kept );
         outArchive << static_cast<uint32>( 1 );
         outArchive << cardID;
         outArchive << shape._suit;
@@ -307,17 +282,17 @@ SW_TEST_CASE( CardGameReadStateTest, PileRefusesEmptyAndRepeatedCards )
     sw::Archive writtenValid; // 대조: 같은 모양의 맞는 카드는 읽힌다
     writeOneCard( writtenValid, card._id, card );
     sw::CardPile control;
-    SW_EXPECT_TRUE( CardGameReadStateTestUtil::readInto( control, writtenValid ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::readFrom( writtenValid, control ) );
     sw::Archive writtenEmpty;
     writeOneCard( writtenEmpty, sw::Card::kNoCard, card );
-    SW_EXPECT_FALSE( CardGameReadStateTestUtil::readInto( kept, writtenEmpty ) );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( writtenEmpty, kept ) );
 
     sw::CardPile repeated;
     repeated.push( card );
     repeated.push( card );
     sw::Archive writtenRepeated;
     repeated.writeState( writtenRepeated );
-    SW_EXPECT_FALSE( CardGameReadStateTestUtil::readInto( kept, writtenRepeated ) );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( writtenRepeated, kept ) );
     SW_REQUIRE_EQUAL( 1, kept.getCount() );
     SW_EXPECT_EQUAL( uint16( 3 ), kept.getTop()._id );
 
@@ -360,7 +335,7 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
     game.writeState( written );
     sw::KlondikeGame restored;
     SW_REQUIRE_TRUE( restored.initialize( settings, 12u ) );
-    SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 1, restored.getUndoCount() );
 
     KlondikeFixture valid;
@@ -420,7 +395,7 @@ SW_TEST_CASE( CardGameReadStateTest, SheddingCardRefusesImpossibleTables )
     game.writeState( written );
     sw::SheddingCardGame restored;
     SW_REQUIRE_TRUE( restored.initialize( settings, 22u ) );
-    SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_TRUE( restored.getHand( 0 ).getCards() == game.getHand( 0 ).getCards() );
 
     sw::CardPile deck;
@@ -472,7 +447,7 @@ SW_TEST_CASE( CardGameReadStateTest, MatgoRefusesImpossibleTables )
     game.writeState( written );
     sw::MatgoGame restored;
     SW_REQUIRE_TRUE( restored.initialize( settings, 32u ) );
-    SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_TRUE( restored.getPlayer( 1 )._hand.getCards() == game.getPlayer( 1 )._hand.getCards() );
 
     MatgoFixture valid;
@@ -556,7 +531,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
     table.writeState( written );
     sw::PokerTable restored;
     SW_REQUIRE_TRUE( restored.initialize( sw::PokerRules{}, { 100, 100 } ) );
-    SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( table.getCurrentSeat(), restored.getCurrentSeat() );
     SW_EXPECT_EQUAL( table.computePotTotal(), restored.computePotTotal() );
 
@@ -669,7 +644,7 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     battle.writeState( written );
     sw::CardBattle restored;
     SW_REQUIRE_TRUE( restored.initialize( catalog, settings, { "strike" }, enemy, 52u ) );
-    SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 4, restored.getEnemy()._hp );
 
     const CardBattleFixture valid;

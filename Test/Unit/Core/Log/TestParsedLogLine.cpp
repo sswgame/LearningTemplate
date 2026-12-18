@@ -1,14 +1,11 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/Output/ILogOutput.h"
 #include "Core/Log/ParsedLogLine.h"
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/FormattedLogCapture.h"
 
 SW_TEST_FILE_BEGIN( TestParsedLogLine )
 
@@ -16,30 +13,12 @@ SW_TEST_FILE_BEGIN( TestParsedLogLine )
 
 using namespace sw;
 
-namespace
-{
-    /** @brief 완성된 줄을 모으는 출력 장치입니다. */
-    class LogLineCaptureOutput final : public ILogOutput
-    {
-    public:
-        mutex              _mutex;
-        vector<string>     _listFormatted;
-        [[nodiscard]] bool open() override { return true; }
-        void               close() override {}
-        void               write( const LogRecord& record ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            _listFormatted.push_back( sw::string( record._formatted.view() ) );
-        }
-    };
-} // namespace
-
 SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
 {
     AsyncLogBackend logger;
     logger.initialize();
-    unique_ptr<LogLineCaptureOutput> output   = make_unique<LogLineCaptureOutput>();
-    LogLineCaptureOutput*            pCapture = output.get();
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.writeEvent( LogEvent{ LogLevel::Warning, "Test", "value [Error] - inside", __FILE__, __LINE__, "Probe.Event" } );
     logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", __FILE__, __LINE__, "Probe.NoCaller" } );
@@ -66,8 +45,8 @@ SW_TEST_CASE( LogLineFormatTest, MessageLineBreakDoesNotForgeAHeaderLine )
 {
     AsyncLogBackend logger;
     logger.initialize();
-    unique_ptr<LogLineCaptureOutput> output   = make_unique<LogLineCaptureOutput>();
-    LogLineCaptureOutput*            pCapture = output.get();
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", __FILE__, __LINE__, "Probe.Real" } );
     logger.shutdown();

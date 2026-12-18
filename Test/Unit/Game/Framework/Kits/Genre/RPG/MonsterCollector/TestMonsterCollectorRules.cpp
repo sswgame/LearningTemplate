@@ -58,20 +58,6 @@ namespace
   <Encounter id="any" area="cave"><Slot species="normie" min="5" max="5" weight="1"/><Slot species="rocky" min="5" max="5" weight="0"/></Encounter>
 </MonsterCollectorCatalog>)";
 
-    /** @brief 상태 바이트의 비교입니다. */
-    struct MonsterTestUtil
-    {
-        template <typename T>
-        static bool isSameState( const T& lhs, const T& rhs )
-        {
-            sw::Archive left;
-            sw::Archive right;
-            lhs.writeState( left );
-            rhs.writeState( right );
-            return left.getSize() == right.getSize() && std::equal( left.getData(), left.getData() + left.getSize(), right.getData() );
-        }
-    };
-
     /** @brief 전투 상태를 만듭니다. 플레이어 편의 칸만 망칩니다(같은 규칙을 두 편에 쓴다). */
     struct MonsterFixtureBattle
     {
@@ -214,8 +200,7 @@ namespace
         {
             sw::Archive written;
             fixture.write( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _battle.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
 
         /** @brief 개체 바이트를 왕복합니다. */
@@ -320,7 +305,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, CreateMonster )
     sw::GameRandom randomB;
     randomA.setSeed( 4 );
     randomB.setSeed( 4 );
-    SW_EXPECT_TRUE( MonsterTestUtil::isSameState( sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomA ), sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomB ) ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomA ), sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomB ) ) );
 
     SW_EXPECT_TRUE( sw::MonsterInstance::createMonster( _catalog, "nope", 5, random )._speciesID.empty() );
     SW_EXPECT_LOG( "MonsterInstance.MonsterRulesRefusedLevelMust" );
@@ -477,7 +462,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     sw::Archive         reading( written.getData(), written.getSize() );
     sw::MonsterInstance restored;
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( MonsterTestUtil::isSameState( source, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( source, restored ) );
     SW_EXPECT_TRUE( restored._nickname == "Pat" );
 
     sw::MonsterInstance keeps = make( "normie", 50 );
@@ -606,7 +591,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
     sw::MonsterStorage restored;
     SW_REQUIRE_TRUE( restored.initialize( _catalog, 8 ) );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( MonsterTestUtil::isSameState( source, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( source, restored ) );
     SW_EXPECT_EQUAL( 6u, restored.getParty().size() );
     SW_EXPECT_EQUAL( 2u, restored.getBox().size() );
 
@@ -1210,7 +1195,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
     sw::MonsterBattle restored;
     restored.initialize( _catalog, _chart, 99 );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( MonsterTestUtil::isSameState( _battle, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _battle, restored ) );
     SW_EXPECT_EQUAL( 2, restored.getStage( player, sw::MonsterStat::Attack ) );
     SW_EXPECT_TRUE( restored.isWild() );
 
@@ -1221,7 +1206,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
         _battle.resolveRound();
         restored.resolveRound();
     }
-    SW_EXPECT_TRUE( MonsterTestUtil::isSameState( _battle, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _battle, restored ) );
 
     open( make( "normie", 50 ), make( "flamo", 50 ), true );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeBall( 3.0f ) ) );
@@ -1259,7 +1244,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     {
         MonsterFixtureBattle fixture = makeFixture();
         mutate( fixture );
-        return readFixture( fixture ) == false && MonsterTestUtil::isSameState( snapshot, _battle );
+        return readFixture( fixture ) == false && sw::StateBytesTestUtil::hasSameState( snapshot, _battle );
     };
     const uint8 moveKind   = static_cast<uint8>( sw::MonsterActionKind::Move );
     const uint8 switchKind = static_cast<uint8>( sw::MonsterActionKind::Switch );

@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestActionStageRun )
 
@@ -50,9 +51,7 @@ namespace
                 def._order = checkpointIndex;
                 (void)checkpoints.activate( def, sw::float3{}, 0.0f );
             }
-            sw::Archive written;
-            checkpoints.writeState( written );
-            outArchive.writeBytes( written.getData() + sw::StateIO::kReflectedHeaderBytes, written.getSize() - sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendBody( outArchive, checkpoints );
         }
 
         /**
@@ -62,10 +61,7 @@ namespace
         static void writeRunBytes( sw::Archive& outArchive, const sw::hashed_string& stageID, sw::ActionStageState state, sw::MatchResult result, int32 checkpointIndex,
                                    const sw::vector<sw::hashed_string>& listCommitted, const sw::vector<sw::hashed_string>& listPending )
         {
-            sw::ActionStageRun blank;
-            sw::Archive        blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<sw::ActionStageRun>( outArchive );
             outArchive << static_cast<uint32>( listCommitted.size() ); // 비밀 두 목록은 리플렉션 칸의 맨 앞이다(선언 차례)
             for ( const sw::hashed_string& secretID : listCommitted )
             {
@@ -428,8 +424,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsResultThatDisagreesWithState )
         ActionStageRunTestUtil::writeRunBytes( written, kStage1, state, result, -1, {}, {} );
         sw::ActionStageRun target;
         target.linkCatalog( catalog );
-        sw::Archive reading( written.getData(), written.getSize() );
-        return target.readState( reading );
+        return sw::StateBytesTestUtil::readFrom( written, target );
     };
 
     SW_EXPECT_TRUE( readRun( sw::ActionStageState::Finished, sw::MatchResult::Win ) );

@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Graphics/Shader/Binding/ShaderTestReflection.h"
 
 SW_TEST_FILE_BEGIN( TestComputeShaderParameters )
 
@@ -40,13 +41,7 @@ namespace
     {
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, ShaderBindingKind kind, uint32 bindPoint, uint32 space = 0 )
         {
-            ShaderReflectedBinding resource{};
-            resource._name          = pName;
-            resource._kind          = kind;
-            resource._registerSpace = space;
-            resource._bindPoint     = bindPoint;
-            resource._bindCount     = 1;
-            reflection._listResource.push_back( resource );
+            test::ShaderTestReflection::addResource( reflection, pName, kind, space, bindPoint, 1 );
         }
 
         /** @brief 셰이더가 g_Input(t3) · g_Extra(t1) · g_OutputRW(u2) 와 bindless 배열(space 1)을 선언한 레이아웃입니다. */

@@ -171,8 +171,7 @@ namespace
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutCity.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutCity );
         }
     };
 

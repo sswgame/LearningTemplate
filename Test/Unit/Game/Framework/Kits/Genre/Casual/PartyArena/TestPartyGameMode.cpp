@@ -6,16 +6,15 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestPartyGameMode )
@@ -46,21 +45,14 @@ namespace
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<PartyGameModeComponent>();
             SW_REQUIRE_NOT_NULL( _pGameMode );
-            set( "_roundLimit", "2" );
-            set( "_intermission", "0.5" );
-            set( "_resultHold", "0.5" );
-            set( "_roundSound", "PartyArenaRound" );
-            set( "_itemSpawnedSound", "PartyArenaItemSpawned" );
-            set( "_itemExpiredSound", "PartyArenaItemExpired" );
-            set( "_wonSound", "PartyArenaWon" );
-            set( "_lostSound", "PartyArenaLost" );
-        }
-
-        void set( const utf8* pProperty, string_view text ) const
-        {
-            const PropertyInfo* const pInfo = PartyGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-            SW_REQUIRE_NOT_NULL( pInfo );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ _pGameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_roundLimit", "2" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_intermission", "0.5" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_resultHold", "0.5" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_roundSound", "PartyArenaRound" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_itemSpawnedSound", "PartyArenaItemSpawned" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_itemExpiredSound", "PartyArenaItemExpired" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_wonSound", "PartyArenaWon" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_lostSound", "PartyArenaLost" ) );
         }
 
         void advance( int32 frameCount )
@@ -69,15 +61,6 @@ namespace
             {
                 _manager.update( GameSeconds{ kPartyFrame } );
             }
-        }
-
-        vector<uint8> saveState() const
-        {
-            Archive saved;
-            _pGameMode->writeState( saved );
-            vector<uint8> bytes;
-            saved.writeData( bytes );
-            return bytes;
         }
     };
 } // namespace
@@ -109,7 +92,7 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
     const float32 movedX = _pGameMode->getPlayerX();
     SW_EXPECT_TRUE( movedX < startX - 0.5f );
 
-    vector<uint8> bytes = saveState();
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
     advance( 30 );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( movedX, _pGameMode->getPlayerX(), 1.0e-4f );
@@ -121,7 +104,7 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
 SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
-    set( "_winReward", "50" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_winReward", "50" ) );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     TrampolineInput input;

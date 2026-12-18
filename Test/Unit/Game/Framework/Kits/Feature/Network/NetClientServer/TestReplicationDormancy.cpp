@@ -5,8 +5,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationDormancy )
 
@@ -33,47 +32,19 @@ namespace
     };
 
     /** @brief 서버 하나(휴면 문턱 4 틱)와 클라이언트 하나를 루프백으로 잇습니다. 복제 객체 1~100 중 1~5 만 틱마다 바뀐다. */
-    struct ReplicationDormancyTestRig
+    struct ReplicationDormancyTestRig : test::ReplicationTestRig
     {
         static constexpr uint32 kNetObjectCount = 100;
         static constexpr uint32 kChangedCount   = 5;
 
-        test::LoopbackCluster  _cluster{ 13u };
         DormancyCountingPolicy _policy;
-        ReplicationServer      _server;
-        NetClock               _worldClock;
-        ReplicationClient      _client{ test::kReplicationTestTypes };
 
         ReplicationDormancyTestRig()
+            : ReplicationTestRig{ 13u, 4500, 4600 }
         {
-            const NetEndpointDesc settings;
-            (void)_cluster.addEndpoint( 4500, settings ); // 빈 클러스터라 포트가 겹치지 않는다
-            (void)_cluster.addEndpoint( 4600, settings );
-            SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
-            _cluster.enterWorld();
             ReplicationServerDesc serverSettings;
             serverSettings._dormancyTicks = 4;
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), serverSettings, &_policy ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
-        }
-
-        void pollUntilDelivered()
-        {
-            SecretBuffer   buffer;
-            int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
-            for ( int32 step = 0; step < 8; ++step )
-            {
-                _cluster.step();
-                while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_server.handleMessage( connectionID, buffer ); // 클라이언트의 확인
-                }
-                while ( _cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_client.handleMessage( 0, buffer ); // 받은 스냅샷
-                }
-            }
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), serverSettings, &_policy ) ); // 아직 아무것도 보내지 않았다 — 기본 설정을 갈아 끼운다
         }
 
         /** @brief 틱 하나를 싣고 보내 닿게 합니다. @p wokenNetObjectID 가 0 이 아니면 그 복제 객체의 값도 이번 틱에 바꾼다. @return 이번 틱의 평가 횟수 */

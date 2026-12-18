@@ -25,6 +25,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGuildLogic )
 
@@ -148,13 +149,7 @@ namespace
             while ( _store.pollCompletions() > 0 )
             {
             }
-            vector<GuildCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return GuildCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<GuildCompletion>( _service, tag );
         }
 
         /** @brief 창고 한 쪽을 읽습니다. @p cursor 는 앞 쪽의 `_storageNextCursor` 이고 처음은 빈 커서입니다. */
@@ -254,14 +249,9 @@ namespace
 
         void grant( AccountID accountID, int64 amount, string_view assetID = "cur.gold" )
         {
-            LedgerTransferRequest request{ getAllTransferablePolicy() };
-            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#/%#", assetID, accountID, amount );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.grant";
-            LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
+            test::LedgerTestUtil::grant( _database, getAllTransferablePolicy(), accountID, assetID, amount, journalKey.view() );
         }
 
         int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gold" ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }

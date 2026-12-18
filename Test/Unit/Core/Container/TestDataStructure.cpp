@@ -26,6 +26,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Container/HashCountingKey.h"
 
 SW_TEST_FILE_BEGIN( TestDataStructure )
 
@@ -57,19 +58,7 @@ namespace
         size_t operator()( int32 ) const noexcept { return 0; }
     };
 
-    /** @brief 해시될 때마다 가리키는 수를 올리는 키입니다(`DefaultHash` 가 `computeHash()` 를 부른다) — 한 연산이 키를 몇 번 해시하는지 셉니다. */
-    struct HashCountingKey
-    {
-        int32   _value{ 0 };
-        uint32* _pHashCount{ nullptr };
-
-        size_t computeHash() const noexcept
-        {
-            ++*_pHashCount;
-            return static_cast<size_t>( _value );
-        }
-        bool operator==( const HashCountingKey& other ) const noexcept { return _value == other._value; }
-    };
+    using test::HashCountingKey;
 
     /** @brief '0' · '1' 리터럴을 비트셋으로 읽습니다. 읽기 실패는 테스트 실패입니다. */
     sw::DynamicBitset parseBits( const sw::string_view text )

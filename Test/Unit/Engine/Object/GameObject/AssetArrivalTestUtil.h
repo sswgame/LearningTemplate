@@ -3,13 +3,10 @@
  * @brief 워커가 읽는 에셋(메시 · 애니메이션 클립)이 도착할 때까지 씬 프레임의 도착 단계를 돌리는 테스트 도우미입니다.
  */
 #pragma once
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
-
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 
-#include <thread>
+#include "Framework/TestWait.h"
 
 namespace sw::test
 {
@@ -22,16 +19,12 @@ namespace sw::test
     [[nodiscard]] inline bool finishAssetArrivals( sw::GameObjectManager& manager )
     {
         sw::PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
-        const sw::Deadline     deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
-        while ( registry.countAssetWaiters() > 0 )
+        return waitUntil( [&registry]()
         {
-            registry.finishTimedAssetWaits();
             if ( registry.countAssetWaiters() == 0 )
-                break;
-            if ( deadline.isExpired() )
-                return false;
-            std::this_thread::yield(); // 로드는 워커가 한다
-        }
-        return true;
+                return true;
+            registry.finishTimedAssetWaits(); // 로드는 워커가 한다 — 여기서는 도착한 것을 넘긴다
+            return registry.countAssetWaiters() == 0;
+        } );
     }
 } // namespace sw::test

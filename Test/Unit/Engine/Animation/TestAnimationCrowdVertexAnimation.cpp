@@ -9,14 +9,13 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationCrowdVertexAnimation )
 
@@ -24,25 +23,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 범위 동안 "에셋 일을 프레임마다 끝낸다" 를 @p bFinish 로 둡니다. */
-    class ScopedFinishAssetJobs
-    {
-    public:
-        explicit ScopedFinishAssetJobs( bool bFinish )
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( bFinish );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedFinishAssetJobs() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedFinishAssetJobs( const ScopedFinishAssetJobs& )            = delete;
-        ScopedFinishAssetJobs& operator=( const ScopedFinishAssetJobs& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
-
     /** @brief 사슬 스켈레톤(본 둘)에 묶인 삼각형 하나와 그 클립입니다. */
     struct AnimationCrowdVertexAnimationRig
     {
@@ -88,7 +68,7 @@ namespace
 /** @brief [AnimationCrowdVertexAnimationTest] 결정적 실행은 청한 자리에서 굽고, 같은 조합은 메시 하나를 나누며, 굽지 못한 조합(스킨 없는 메시)은 비어 있다 */
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAndShares )
 {
-    const ScopedFinishAssetJobs            finishNow{ true };
+    const test::ScopedDeterministicRunPolicy finishNow{ true };
     const AnimationCrowdVertexAnimationRig rig;
     AnimationCrowd                         crowd;
     const shared_ptr<Mesh>                 first = rig.find( crowd );
@@ -111,7 +91,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAnd
  */
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNoVertexAnimation )
 {
-    const ScopedFinishAssetJobs            finishNow{ true };
+    const test::ScopedDeterministicRunPolicy finishNow{ true };
     const AnimationCrowdVertexAnimationRig rig;
     AnimationCrowd                         crowd;
     SW_EXPECT_TRUE( rig.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
@@ -134,7 +114,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNo
 /** @brief [AnimationCrowdVertexAnimationTest] 평소 실행은 처음 청할 때 기다리지 않는다 — 굽는 중에 원본이 사라지거나 군중을 비워도 안전하다 */
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
 {
-    const ScopedFinishAssetJobs freeRun{ false };
+    const test::ScopedDeterministicRunPolicy freeRun{ false };
     AnimationCrowd              crowd;
     {
         const AnimationCrowdVertexAnimationRig rig;

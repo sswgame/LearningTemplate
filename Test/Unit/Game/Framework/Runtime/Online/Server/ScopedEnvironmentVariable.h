@@ -7,9 +7,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
-#include "Core/Time/IClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 namespace sw::test
 {
@@ -41,15 +41,13 @@ namespace sw::test
     template <typename TPoll, typename TDone>
     [[nodiscard]] bool pollUntil( TPoll&& poll, TDone&& isDone )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kEndpointTimeout );
-        while ( isDone() == false )
+        return waitUntil( [&poll, &isDone]()
         {
-            if ( deadline.isExpired() )
-                return false;
+            if ( isDone() )
+                return true;
             poll();
-            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
-        }
-        return true;
+            return false;
+        }, kEndpointTimeout );
     }
 
     /** @brief 케이스 폴더에 글 파일 하나를 쓰고 절대 경로를 돌려줍니다(제공자 파일 · 신뢰 PEM). */

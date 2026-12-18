@@ -5,6 +5,7 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/File/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestContentFileSource )
 
@@ -12,18 +13,8 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 이 OS 의 뿌리 아래 형식 경로입니다 — 원천은 엄격한 절대 경로만 받으므로 `/packs` 같은 글은 Windows 에서 경로가 아니다. */
     DiskPath makeRootedPath( string_view rest )
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        constexpr const utf8* kRootText = "C:/";
-#elif defined( SW_PLATFORM_POSIX )
-        constexpr const utf8* kRootText = "/";
-#else
-    #error "Unsupported platform"
-#endif
-        return AbsolutePath::tryMake( kRootText ).value_or( AbsolutePath{} ).join( rest );
-    }
+    { return test::RootedTestPath::make( rest ); }
 
     struct ContentFileSourceTestUtil
     {

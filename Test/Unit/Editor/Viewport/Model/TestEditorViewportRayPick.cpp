@@ -18,7 +18,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Math/Ray.h"
+#include "Unit/Core/Math/RayTestInput.h"
 
 SW_TEST_FILE_BEGIN( TestEditorViewportRayPick )
 
@@ -40,15 +40,6 @@ namespace
             pMesh->setLocalScale( scale );
             return pObject;
         }
-
-        static sw::Ray makeRay( const sw::float3& origin, const sw::float3& target )
-        {
-            const sw::float3 toTarget = target - origin;
-            sw::Ray          ray{};
-            ray._origin    = origin;
-            ray._direction = toTarget.normalize();
-            return ray;
-        }
     };
 } // namespace
 
@@ -67,13 +58,13 @@ SW_TEST_CASE( EditorViewportRayPickTest, EmptySpaceBesidePillarPicksNothing )
 
     sw::editor::EditorPickResult result{};
     // 피벗에서 0.3 m — 기둥(반 폭 0.1 m) 밖이고 기본 반지름 안이다.
-    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.3f, 0.0f, -10.0f }, sw::float3{ 0.3f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.3f, 0.0f, -10.0f }, sw::float3{ 0.3f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == nullptr );
     // 2 m 위 — 경계 구 안이고 기둥 밖이다.
-    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 1.0f, 2.0f, -10.0f }, sw::float3{ 1.0f, 2.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 2.0f, -10.0f }, sw::float3{ 1.0f, 2.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
 
     // 기둥 정면은 집고, 거리는 앞면(z = -0.1)까지다.
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.0f, 2.0f, -10.0f }, sw::float3{ 0.0f, 2.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.0f, 2.0f, -10.0f }, sw::float3{ 0.0f, 2.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pPillar );
     SW_EXPECT_NEAR( 9.9f, result._distance, 1e-3f );
 }
@@ -94,11 +85,11 @@ SW_TEST_CASE( EditorViewportRayPickTest, SmallCubeOnLargeFloorPicksCube )
     manager.flushSceneTransforms();
 
     sw::editor::EditorPickResult result{};
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.0f, 10.0f, -10.0f }, sw::float3{ 0.0f, 0.5f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.0f, 10.0f, -10.0f }, sw::float3{ 0.0f, 0.5f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pCube );
 
     const sw::float3 eye{ 5.0f, 10.0f, -5.0f };
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( eye, sw::float3{ 5.0f, 0.0f, 5.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( eye, sw::float3{ 5.0f, 0.0f, 5.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pFloor );
     SW_EXPECT_NEAR( 10.0f * sw::MathUtil::sqrt( 2.0f ), result._distance, 1e-3f );
 }
@@ -120,9 +111,9 @@ SW_TEST_CASE( EditorViewportRayPickTest, BoundlessObjectUsesFallbackRadius )
     manager.flushSceneTransforms();
 
     sw::editor::EditorPickResult result{};
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 3.2f, 0.0f, -10.0f }, sw::float3{ 3.2f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 3.2f, 0.0f, -10.0f }, sw::float3{ 3.2f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pEmpty );
-    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 3.5f, 0.0f, -10.0f }, sw::float3{ 3.5f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 3.5f, 0.0f, -10.0f }, sw::float3{ 3.5f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
 }
 
 /**
@@ -160,10 +151,10 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     manager.flushSceneTransforms();
 
     sw::editor::EditorPickResult result{};
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 5.0f, 0.0f, -10.0f }, sw::float3{ 5.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 0.0f, -10.0f }, sw::float3{ 5.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
     SW_EXPECT_TRUE( result._pObject == pCrowd );
     SW_EXPECT_NEAR( 9.5f, result._distance, 1e-2f );
-    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, Internal::makeRay( sw::float3{ 0.0f, 0.0f, -10.0f }, sw::float3{ 0.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
+    SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::pick( &manager, sw::test::RayTestInput::makeToward( sw::float3{ 0.0f, 0.0f, -10.0f }, sw::float3{ 0.0f, 0.0f, 0.0f } ), sw::ViewDimension::Scene3D, result ) );
 }
 
 /**
@@ -172,8 +163,8 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
  */
 SW_TEST_CASE( EditorViewportRayPickTest, GroundFollowsTheViewDimension )
 {
-    using Internal          = EditorViewportRayPickTestInternal;
-    const sw::Ray flatRay   = Internal::makeRay( sw::float3{ 3.0f, 4.0f, -10.0f }, sw::float3{ 3.0f, 4.0f, 0.0f } );
+    using Internal        = EditorViewportRayPickTestInternal;
+    const sw::Ray flatRay = sw::test::RayTestInput::makeToward( sw::float3{ 3.0f, 4.0f, -10.0f }, sw::float3{ 3.0f, 4.0f, 0.0f } );
     sw::float3    hitPoint{};
     SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::rayHitsGround( flatRay, sw::ViewDimension::Flat2D, hitPoint ) );
     SW_EXPECT_NEAR( 3.0f, hitPoint._x, 1e-4f );

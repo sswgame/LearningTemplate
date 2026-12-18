@@ -18,5 +18,30 @@ namespace sw::test
             SW_EXPECT_TRUE( Ledger::readBalance( connection, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
             return balance._amount;
         }
+
+        /** @brief 발행처 → 계정 @p accountID 로 @p amount 를 옮깁니다. 같은 @p journalKey 로 다시 부르면 원장이 재생으로 막는다. */
+        static void grant( IServiceStoreConnection& connection, const ILedgerPolicy& policy, AccountID accountID, string_view assetID, int64 amount, string_view journalKey )
+        {
+            LedgerTransferRequest request{ policy };
+            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
+            execute( connection, request, journalKey, "test.grant" );
+        }
+
+        /** @brief 계정 @p accountID → 소멸처로 정책 없이 @p amount 를 옮깁니다. */
+        static void spend( IServiceStoreConnection& connection, AccountID accountID, string_view assetID, int64 amount, string_view journalKey )
+        {
+            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
+            execute( connection, request, journalKey, "test.spend" );
+        }
+
+    private:
+        static void execute( IServiceStoreConnection& connection, LedgerTransferRequest& request, string_view journalKey, const utf8* pReason )
+        {
+            request._journalKey = string( journalKey );
+            request._reason     = pReason;
+            LedgerTransferResult result;
+            SW_EXPECT_TRUE( Ledger::executeTransfer( connection, request, result ) == LedgerResult::Ok );
+        }
     };
 } // namespace sw::test

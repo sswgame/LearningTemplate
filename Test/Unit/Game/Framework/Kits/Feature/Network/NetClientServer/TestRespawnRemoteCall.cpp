@@ -66,19 +66,13 @@ namespace
 
         RespawnRemoteCallRig()
         {
-            const NetEndpointDesc settings;
-            (void)_cluster.addEndpoint( 4500, settings );
-            (void)_cluster.addEndpoint( 4600, settings );
-            SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
+            SW_EXPECT_TRUE( _cluster.connectSingleClient( 4500, 4600 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), nullptr, kRoomyCallLimit ) );
             _server.setClock( []() -> MonotonicNanoseconds
             { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다 — 몰아 보낸 호출의 판정이 실행 속도에 달리지 않게
             _client.initialize( &_cluster.getClient( 0 ), nullptr );
-            vector<int32> listConnection;
-            _cluster.getServer().collectConnected( listConnection );
-            SW_EXPECT_EQUAL( size_t{ 1 }, listConnection.size() );
-            if ( listConnection.empty() == false )
-                _connectionID = listConnection.front();
+            _connectionID = _cluster.findSingleServerConnection();
+            SW_EXPECT_TRUE( _connectionID >= 0 );
 
             RespawnRules       rules;
             RespawnPolicyEntry choice;
@@ -120,21 +114,9 @@ namespace
 
         void pollUntilDelivered()
         {
-            for ( int32 step = 0; step < 8; ++step )
-            {
-                _cluster.step();
-                SecretBuffer   buffer;
-                int32          connectionID = -1;
-                NetChannelKind channel      = NetChannelKind::Unreliable;
-                while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel );
-                }
-                while ( _cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel );
-                }
-            }
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind channel )
+            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelKind channel )
+            { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
         uint32 requestRespawn( RespawnPolicyKind kind, uint32 pointHash )

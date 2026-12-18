@@ -8,7 +8,6 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
@@ -17,6 +16,7 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestMovementRewind )
 
@@ -36,14 +36,7 @@ namespace
 
         RigidBodyComponent* addBox( const utf8* pName, const float3& position, const float3& halfExtents, PhysicsBodyType type )
         {
-            RigidBodyComponent* pBody = _manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
-            PhysicsShapeDesc3D  box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = halfExtents;
-            pBody->setShape( box );
-            pBody->setBodyType( type );
-            pBody->setLocalPosition( position );
-            return pBody;
+            return test::PhysicsTestBodies::addBox( _manager, pName, position, halfExtents, type );
         }
 
         void build()

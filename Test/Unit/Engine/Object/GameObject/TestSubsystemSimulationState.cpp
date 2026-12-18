@@ -22,6 +22,27 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 탐침 서브시스템(장면 · 컬렉션 범위)이 키에 싣는 값 하나의 바이트입니다. */
+    struct ProbeValueBytes
+    {
+        static void write( vector<uint8>& outBytes, uint32 value )
+        {
+            outBytes.clear();
+            ByteOrderCodec::appendUint32( outBytes, value );
+        }
+
+        /** @brief @p bytes 가 값 하나로 꼭 맞으면 @p outValue 에 싣고 true 입니다. 아니면 @p outValue 는 그대로입니다. */
+        static bool read( span<const uint8> bytes, uint32& outValue )
+        {
+            ByteReader   reader{ bytes.data(), bytes.size() };
+            const uint32 value = reader.readUint32();
+            if ( reader.isFullyRead() == false )
+                return false;
+            outValue = value;
+            return true;
+        }
+    };
+
     /** @brief 값 하나를 키에 싣는 서브시스템입니다. */
     class StateProbeSubsystem : public ISceneSubsystem
     {
@@ -36,19 +57,13 @@ namespace
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
         {
-            outBytes.clear();
-            ByteOrderCodec::appendUint32( outBytes, _value );
+            ProbeValueBytes::write( outBytes, _value );
             return true;
         }
         bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
         {
             (void)context;
-            ByteReader   reader{ bytes.data(), bytes.size() };
-            const uint32 value = reader.readUint32();
-            if ( reader.isFullyRead() == false )
-                return false;
-            _value = value;
-            return true;
+            return ProbeValueBytes::read( bytes, _value );
         }
     };
 
@@ -124,19 +139,13 @@ namespace
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
         {
-            outBytes.clear();
-            ByteOrderCodec::appendUint32( outBytes, _value );
+            ProbeValueBytes::write( outBytes, _value );
             return true;
         }
         bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
         {
             (void)context;
-            ByteReader   reader{ bytes.data(), bytes.size() };
-            const uint32 value = reader.readUint32();
-            if ( reader.isFullyRead() == false )
-                return false;
-            _value = value;
-            return true;
+            return ProbeValueBytes::read( bytes, _value );
         }
     };
 

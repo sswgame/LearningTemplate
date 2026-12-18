@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/PredictionOwnerState.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterPrediction )
 
@@ -55,14 +56,6 @@ namespace
         void step( const ControlIntent& intent ) { _state = _pMovement->simulate( _state, intent, kTick, CharacterMotionPass::Live ); }
     };
 
-    /** @brief 서버가 처리한 입력 틱과 그 끝 상태 하나입니다(망의 줄). */
-    struct OwnerStateInFlight
-    {
-        CharacterMoveState _state{};
-        uint32             _inputTick{ 0 };
-        uint32             _arrivalTick{ 0 };
-    };
-
     ControlIntent makeIntent( uint32 tick )
     {
         ControlIntent intent;
@@ -81,7 +74,7 @@ namespace
         server.build();
         client.build();
         ClientPrediction<CharacterMoveState, ControlIntent> prediction;
-        vector<OwnerStateInFlight>                          listInFlight;
+        vector<test::PredictionOwnerState>        listInFlight;
         vector<CharacterMoveState>                          listServerState( 1, server._state );
         for ( uint32 tick = 1; tick <= tickCount; ++tick )
         {
@@ -96,20 +89,10 @@ namespace
                 server.step( makeIntent( inputTick ) );
                 listServerState.push_back( server._state );
                 if ( inputTick % 4u != 0u ) // 소유자 상태는 비신뢰라 넷 중 하나를 잃는다
-                    listInFlight.push_back( OwnerStateInFlight{ server._state, inputTick, tick + kDelayTicks } );
+                    listInFlight.push_back( test::PredictionOwnerState{ server._state, inputTick, tick + kDelayTicks } );
             }
-            while ( listInFlight.empty() == false && listInFlight.front()._arrivalTick <= tick )
-            {
-                const OwnerStateInFlight        owner  = listInFlight.front();
-                const PredictionReconcileResult result = prediction.reconcile(
-                    owner._inputTick, owner._state, client._state,
-                    [&client]( const CharacterMoveState& state, const ControlIntent& intent )
-                { return client._pMovement->simulate( state, intent, PredictionTestWorld::kTick, CharacterMotionPass::Replay ); },
-                    []( const CharacterMoveState& left, const CharacterMoveState& right )
-                { return ( left._motion._position - right._motion._position ).getLength() <= 0.01f; } );
-                SW_EXPECT_TRUE( result == PredictionReconcileResult::Matched || result == PredictionReconcileResult::Corrected );
-                listInFlight.erase( listInFlight.begin() );
-            }
+            test::PredictionOwnerState::reconcileArrived( listInFlight, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const ControlIntent& intent )
+            { return client._pMovement->simulate( state, intent, PredictionTestWorld::kTick, CharacterMotionPass::Replay ); } );
         }
         // 같은 입력 틱까지 처리한 서버와 견준다 — 서버가 남은 입력을 마저 돌리면 클라이언트와 같은 자리다.
         for ( uint32 inputTick = static_cast<uint32>( listServerState.size() ); inputTick <= tickCount; ++inputTick )

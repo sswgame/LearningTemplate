@@ -13,6 +13,8 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/ItemVisualTestCatalog.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSections )
 
@@ -53,16 +55,6 @@ namespace
             load( database, kSchemaXML );
         }
 
-        static AppearanceSlotRequest& equip( CharacterAppearanceSpec& inoutSpec, const utf8* pSlot, const utf8* pVisual )
-        {
-            AppearanceSlotRequest request;
-            request._slot          = hashed_string( pSlot );
-            request._itemID        = hashed_string( pVisual );
-            request._visibleVisual = hashed_string( pVisual );
-            inoutSpec._listSlot.push_back( request );
-            return inoutSpec._listSlot.back();
-        }
-
         static hashed_string findSectionMaterial( const ResolvedPart& part, const utf8* pSection )
         {
             for ( const AppearanceSectionDef& section : part._listSection )
@@ -71,14 +63,6 @@ namespace
                     return section._material.key();
             }
             return hashed_string{};
-        }
-
-        static bool registerCatalog( const utf8* pText, ItemVisualCatalog& outCatalog, ValidationContext& outContext )
-        {
-            XMLDocument document;
-            if ( document.parse( pText ) == false )
-                return false;
-            return outCatalog.load( document.getRoot( "ItemVisualCatalog" ), outContext, XMLSourceText{ "test", document.getSourceText() } );
         }
     };
 } // namespace
@@ -91,7 +75,7 @@ SW_TEST_CASE( AppearanceSectionsTest, VariantsChangeNamedSections )
     Util::loadAll( database );
     CharacterAppearanceSpec spec;
     spec._bodyVisual            = hashed_string( "body" );
-    AppearanceSlotRequest& suit = Util::equip( spec, "Torso", "suit" );
+    AppearanceSlotRequest& suit = test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     suit._damage                = 0.5f;
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
@@ -133,7 +117,7 @@ SW_TEST_CASE( AppearanceSectionsTest, RulesSwapSectionsNarrowestLast )
     </AppearanceRuleCatalog>)" );
     CharacterAppearanceSpec spec;
     spec._bodyVisual = hashed_string( "body" );
-    (void)Util::equip( spec, "Torso", "suit" );
+    (void)test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
 
@@ -157,8 +141,8 @@ SW_TEST_CASE( AppearanceSectionsTest, RigidAndSpritePartsAreSocketBound )
     ResolvedAppearance bare;
     ResolvedAppearance::resolve( database, spec, bare );
 
-    (void)Util::equip( spec, "Shoulder", "pauldron" );
-    (void)Util::equip( spec, "Head", "paper" );
+    (void)test::AppearanceTestSlot::equip( spec, "Shoulder", "pauldron" );
+    (void)test::AppearanceTestSlot::equip( spec, "Head", "paper" );
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
     const ResolvedPart* pPlate = resolved.findPart( hashed_string( "Shoulder" ), hashed_string( "Plate" ) );
@@ -180,13 +164,13 @@ SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
     using Util = AppearanceSectionsTestUtil;
     ItemVisualCatalog catalog;
     ValidationContext context;
-    (void)Util::registerCatalog( R"(<ItemVisualCatalog>
+    (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
         <ItemVisual id="a"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head" deforms="true"/></ItemVisual>
         <ItemVisual id="b"><Part name="Plate" kind="Skinned" mesh="plate.mesh" deforms="false"/></ItemVisual>
         <ItemVisual id="c"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip" layer="1"/></ItemVisual>
         <ItemVisual id="d"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="cloth" material="cloth.material"/><Variant name="V"><Section name="trim" material="trim.material"/></Variant></Part></ItemVisual>
     </ItemVisualCatalog>)",
-                                 catalog, context );
+                                             catalog, context );
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartSocketMissing" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
@@ -244,13 +228,13 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
     {
         ItemVisualCatalog catalog;
         ValidationContext context;
-        (void)Util::registerCatalog( R"(<ItemVisualCatalog>
+        (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
             <ItemVisual id="ok"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip"/></ItemVisual>
             <ItemVisual id="part"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" mesh="gun.mesh" socket="Grip"/></ItemVisual>
             <ItemVisual id="variant"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head"><Variant name="V" mesh="cap.mesh"/></Part></ItemVisual>
             <ItemVisual id="missing"><Part name="Coat" kind="Skinned"/></ItemVisual>
         </ItemVisualCatalog>)",
-                                     catalog, context );
+                                                 catalog, context );
         SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 2 } );
         SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAssetMissing" ), uint32{ 1 } );
     }
@@ -271,7 +255,7 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     </Schema></CustomizationSchemaCatalog>)" );
     CharacterAppearanceSpec spec;
     spec._bodyVisual               = hashed_string( "body" );
-    AppearanceSlotRequest& request = Util::equip( spec, "Torso", "cloak" );
+    AppearanceSlotRequest& request = test::AppearanceTestSlot::equip( spec, "Torso", "cloak" );
     ResolvedAppearance     plain;
     ResolvedAppearance::resolve( database, spec, plain );
     request._customization.setColor( hashed_string( "Tint" ), float4{ 0.8f, 0.1f, 0.1f, 1.0f } );

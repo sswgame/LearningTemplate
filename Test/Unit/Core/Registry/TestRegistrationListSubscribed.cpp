@@ -9,6 +9,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestRegistrationListSubscribed )
 
@@ -224,8 +225,9 @@ SW_TEST_CASE( RegistrationListTest, StaticRegistrarSubscriptionHoldsTheRegistrat
     const SubscribedEntry  immediate{ "immediate entry" };
     const SubscribedEntry  deferred{ "deferred entry" };
 
-    RegistrationChain<ModuleObjectRegistrar>& chain         = ModuleObjectRegistrar::getChain();
-    ModuleObjectRegistrar* const              pPreviousHead = chain.takeAll(); // 다른 이미지가 단 것은 끝에 되돌린다
+    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
+    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    (void)chain.takeAll();
     {
         const StaticRegistrar<const SubscribedEntry*> immediateRegistrar{ &immediate, &Registry::subscribeEntry, SourceLocation::current() };
         SW_EXPECT_TRUE( Registry::find( "immediate entry" ) == &immediate );
@@ -249,7 +251,6 @@ SW_TEST_CASE( RegistrationListTest, StaticRegistrarSubscriptionHoldsTheRegistrat
     }
     SW_EXPECT_NULL( Registry::find( "deferred entry" ) );
     SW_EXPECT_NULL( Registry::find( "immediate entry" ) );
-    chain.resetHead( pPreviousHead );
 }
 
 SW_TEST_FILE_END()

@@ -78,19 +78,6 @@ namespace
             return string( builder.view() );
         }
 
-        /** @brief 엔티티 글 @p listSceneObject 를 담은 씬 글입니다. 월드 설정은 씬 읽기가 요구한다(`SceneDocument.SceneNoSceneNot`). */
-        static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject )
-        {
-            StringBuilder<constant::buffer::kMax4096> builder;
-            builder.append( "<entities>" );
-            for ( const string_view sceneObject : listSceneObject )
-            {
-                builder.append( sceneObject );
-            }
-            builder.append( "</entities>" );
-            return test::makeMinimalSceneXML( pName, builder.view() );
-        }
-
         /** @brief 구운 길 구간 @p section 이 같은 스플라인 · 단면으로 지은 미리보기 메시와 같은지 봅니다(정점 자리 · 인덱스 차례). */
         static void expectBakedMatchesPreview( const MeshAssetData& baked, const hashed_string& section, const GameObject& roadObject )
         {
@@ -316,7 +303,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     const string                    otherSceneObject = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
                                                        "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
     const AbsolutePath              scenePath        = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadSceneObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadSceneObject( "4", "RoadB", 20.0f, 4.0f ), otherSceneObject } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "RoadCook", { Util::makeRoadSceneObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadSceneObject( "4", "RoadB", 20.0f, 4.0f ), otherSceneObject } ) ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -401,7 +388,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( headAt != string::npos );
     road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
     const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Flatten", { terrain.view(), road } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "Flatten", { terrain.view(), road } ) ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -498,7 +485,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadSceneObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), test::makeSceneObjectsXML( "Inner", { Util::makeRoadSceneObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;
@@ -508,7 +495,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     rightAnchor.appendFormat( "<entity id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
                               anchorAttribute.view() );
     const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );

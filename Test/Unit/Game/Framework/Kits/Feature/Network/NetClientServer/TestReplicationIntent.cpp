@@ -9,8 +9,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationIntent )
 
@@ -21,54 +20,11 @@ using namespace sw;
 namespace
 {
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇습니다. */
-    struct ReplicationIntentTestRig
+    struct ReplicationIntentTestRig : test::ReplicationTestRig
     {
-        test::LoopbackCluster _cluster{ 7u };
-        ReplicationServer     _server;
-        NetClock              _worldClock;
-        ReplicationClient     _client{ test::kReplicationTestTypes };
-        int32                 _connectionID{ -1 };
-
         ReplicationIntentTestRig()
+            : ReplicationTestRig{ 7u, 4100, 4200 }
         {
-            const NetEndpointDesc settings;
-            (void)_cluster.addEndpoint( 4100, settings ); // 빈 클러스터라 포트가 겹치지 않는다
-            (void)_cluster.addEndpoint( 4200, settings );
-            SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
-            _cluster.enterWorld();
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerDesc{} ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
-            vector<int32> listConnection;
-            _cluster.getServer().collectConnected( listConnection );
-            SW_EXPECT_EQUAL( size_t{ 1 }, listConnection.size() );
-            if ( listConnection.empty() == false )
-                _connectionID = listConnection.front();
-        }
-
-        /** @brief 망을 한 걸음 돌리고 받은 메시지를 양쪽에 넘깁니다. */
-        void poll()
-        {
-            _cluster.step();
-            SecretBuffer   buffer;
-            int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
-            while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
-            {
-                (void)_server.handleMessage( connectionID, buffer );
-            }
-            while ( _cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
-            {
-                (void)_client.handleMessage( 0, buffer );
-            }
-        }
-
-        /** @brief 보낸 것이 상대에게 닿을 만큼 망을 돌립니다. */
-        void pollUntilDelivered()
-        {
-            for ( int32 step = 0; step < 8; ++step )
-            {
-                poll();
-            }
         }
 
         /** @brief 서버 틱 @p tick 의 스냅샷을 보내 클라이언트가 받게 합니다(소유자 상태 없이 시계만 맞춘다). */

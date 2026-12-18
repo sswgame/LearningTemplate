@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaMapState )
 
@@ -75,10 +76,7 @@ namespace
         /** @brief `MetroidvaniaMapState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
         static void writeListBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup )
         {
-            sw::MetroidvaniaMapState blank;
-            sw::Archive              blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<sw::MetroidvaniaMapState>( outArchive );
             for ( const sw::vector<sw::hashed_string>* pList : { &listRegion, &listSite, &listPickup } )
             {
                 outArchive << static_cast<uint32>( pList->size() );

@@ -1,15 +1,12 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
-#include "Core/Log/Output/ILogOutput.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/FormattedLogCapture.h"
 
 #include <thread>
 
@@ -21,21 +18,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 완성된 줄을 모으는 출력 장치입니다(로거 하나에 붙인다). */
-    class LogContextCaptureOutput final : public ILogOutput
-    {
-    public:
-        vector<string>     _listFormatted{};
-        mutex              _mutex{};
-        [[nodiscard]] bool open() override { return true; }
-        void               close() override {}
-        void               write( const LogRecord& record ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            _listFormatted.push_back( sw::string( record._formatted.view() ) );
-        }
-    };
-
     struct LogContextEntryCapture
     {
         vector<LogEntry> _listEntry{};
@@ -111,8 +93,8 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
 {
     AsyncLogBackend logger;
     logger.initialize();
-    unique_ptr<LogContextCaptureOutput> output   = make_unique<LogContextCaptureOutput>();
-    LogContextCaptureOutput*            pCapture = output.get();
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     LogContextEntryCapture entryCapture;
     const Subscription     subscription = logger.registerLogWrittenListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &LogContextEntryCapture::onLog, &entryCapture ) );
@@ -146,8 +128,8 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
 {
     AsyncLogBackend logger;
     logger.initialize();
-    unique_ptr<LogContextCaptureOutput> output   = make_unique<LogContextCaptureOutput>();
-    LogContextCaptureOutput*            pCapture = output.get();
+    unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
+    test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
 
     LogClock clock      = LogClock::Frame;

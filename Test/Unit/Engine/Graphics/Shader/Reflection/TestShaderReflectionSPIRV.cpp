@@ -1,14 +1,11 @@
 #include "pch.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <cstring>
+#include "Unit/Engine/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestShaderReflectionSPIRV )
 
@@ -25,35 +22,7 @@ namespace
         return static_cast<uint32>( value );
     }
 
-    /** @brief SPIR-V 워드를 명령어 단위로 쌓습니다(헤더 다섯 워드로 시작한다). */
-    struct SPIRVBuilder
-    {
-        vector<uint32> _listWord{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, 100u, 0u };
-
-        void add( SPIRVOp opcode, std::initializer_list<uint32> listOperand )
-        {
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + 1 ) << 16 ) | word( opcode ) );
-            _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
-        }
-
-        /** @brief 이름 명령어(OpName · OpMemberName)입니다 — 글은 널 끝 · 4 바이트 채움이다. */
-        void addName( SPIRVOp opcode, std::initializer_list<uint32> listOperand, const utf8* pName )
-        {
-            const size_t   length = StringUtil::strlen( pName ) + 1;
-            vector<uint32> listText( ( length + 3 ) / 4, 0u );
-            std::memcpy( listText.data(), pName, length );
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + listText.size() + 1 ) << 16 ) | word( opcode ) );
-            _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
-            _listWord.insert( _listWord.end(), listText.begin(), listText.end() );
-        }
-
-        vector<uint8> toBytes() const
-        {
-            vector<uint8> bytes( _listWord.size() * 4 );
-            std::memcpy( bytes.data(), _listWord.data(), bytes.size() );
-            return bytes;
-        }
-    };
+    using SPIRVBuilder = test::SPIRVTestBuilder;
 
     /** @brief `cbuffer Params { float4x3 world; float3 tint; }`(binding 2, set 1)을 담은 모듈입니다. 행렬은 DXC 처럼 float3 열 4 개다. */
     SPIRVBuilder makeConstantBufferModule()

@@ -15,6 +15,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXModules )
 
@@ -27,16 +28,6 @@ namespace
     {
         static constexpr float32 kStep        = 0.05f;
         static constexpr uint32  kSampleCount = 4096;
-
-        static FloatCurve makeFlatCurve()
-        {
-            FloatCurve    curve;
-            FloatCurveKey key;
-            key._time  = 0.0f;
-            key._value = 1.0f;
-            curve._listKey.push_back( key );
-            return curve;
-        }
 
         /** @brief 한 번에 @p count 개를 터뜨리고 오래 사는 방출기입니다. */
         static VFXEmitterDef makeBurstEmitter( uint32 count )
@@ -51,11 +42,7 @@ namespace
             VFXBurstDef burst;
             burst._count = count;
             emitter._listBurst.push_back( burst );
-            emitter._sizeOverLife         = makeFlatCurve();
-            emitter._colorOverLife._red   = makeFlatCurve();
-            emitter._colorOverLife._green = makeFlatCurve();
-            emitter._colorOverLife._blue  = makeFlatCurve();
-            emitter._colorOverLife._alpha = makeFlatCurve();
+            test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f ) );
             return emitter;
         }
 

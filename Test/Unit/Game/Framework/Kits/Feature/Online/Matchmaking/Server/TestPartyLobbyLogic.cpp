@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPartyLobbyLogic )
 
@@ -93,9 +94,7 @@ namespace
         vector<PartyLobbyNotification> takeNotifications()
         {
             poll();
-            vector<PartyLobbyNotification> listNotification;
-            _service.pollNotifications( listNotification );
-            return listNotification;
+            return test::OnlineCompletionTestUtil::takeNotifications<PartyLobbyNotification>( _service );
         }
 
         uint64 makeParty( AccountID leaderID )

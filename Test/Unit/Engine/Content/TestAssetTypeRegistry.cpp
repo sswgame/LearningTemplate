@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
 
@@ -256,9 +257,10 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
     };
     const NoSubsystems scope;
 
-    RegistrationChain<ModuleObjectRegistrar>& chain         = ModuleObjectRegistrar::getChain();
-    ModuleObjectRegistrar* const              pPreviousHead = chain.takeAll(); // 다른 이미지가 단 것은 끝에 되돌린다
-    const AssetPathRule                       rule{ {}, {}, ".reloadtypetest.xml" };
+    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
+    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    (void)chain.takeAll();
+    const AssetPathRule rule{ {}, {}, ".reloadtypetest.xml" };
     {
         unique_ptr<AssetTypeRegistrar> pOldRegistrar = make_unique<AssetTypeRegistrar>( AssetTypeDef::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
         optional<AssetTypeRegistrar>   newRegistrar;
@@ -283,7 +285,6 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsFo
         SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::EngineMisc );
     }
     SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
-    chain.resetHead( pPreviousHead );
 }
 
 /**

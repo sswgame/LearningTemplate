@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -18,6 +17,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
@@ -79,11 +79,8 @@ namespace
 
         static void advance( GameObjectManager& manager, float32 seconds )
         {
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kAsymmetricGameModeStep );
-            for ( int32 step = 0; step < stepCount; ++step )
-            {
-                manager.update( GameSeconds{ kAsymmetricGameModeStep } );
-            }
+            test::FixedStepTestRun::run( seconds, kAsymmetricGameModeStep, [&manager]()
+            { manager.update( GameSeconds{ kAsymmetricGameModeStep } ); } );
         }
 
         /** @brief 쓰기를 한 번 누르고 한 걸음 돕니다. */

@@ -83,16 +83,7 @@ namespace
 
         Fixture()
         {
-            settings._sessionLifetime     = Duration::fromMilliseconds( 43200000 );
-            settings._reconnectGrace      = Duration::fromMilliseconds( 120000 );
-            settings._tombstoneLifetime   = Duration::fromMilliseconds( 600000 );
-            settings._ticketLifetime      = Duration::fromMilliseconds( 60000 );
-            settings._lockout             = Duration::fromMilliseconds( 300000 );
-            settings._attemptRefill       = Duration::fromMilliseconds( 2000 );
-            settings._deletionGrace       = Duration::fromMilliseconds( 2592000000ll );
-            settings._revocationScan      = Duration::fromMilliseconds( 60000 );
-            settings._revocationBatchSize = 16;
-            settings._maxFailedCount      = 5;
+            settings = test::LoginTestUtil::makeBaseSettings();
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             ticketAuthority.initialize( &crypto, arrMasterKey );
         }

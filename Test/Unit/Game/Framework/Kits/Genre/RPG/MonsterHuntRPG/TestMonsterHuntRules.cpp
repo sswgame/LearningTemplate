@@ -143,8 +143,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _alchemy.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _alchemy );
         }
     };
 
@@ -178,8 +177,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _combat.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _combat );
         }
     };
 
@@ -208,8 +206,7 @@ namespace
             sw::StateIO io( written );
             io.reflected( reflected );
             sw::StateIO::writeName( written, contractID ); // 계약 id 는 private 이고 리플렉션 밖이라 손 본문으로 남긴다
-            sw::Archive reading( written.getData(), written.getSize() );
-            return investigation.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, investigation );
         }
 
         static bool readFixtureHaggle( sw::MonsterHuntHaggle& haggle, const sw::hashed_string& contractID, float32 anger, int32 offer, int32 finalReward, uint8 bClosed )
@@ -224,8 +221,7 @@ namespace
             sw::StateIO io( written );
             io.reflected( reflected );
             sw::StateIO::writeName( written, contractID ); // 계약 id 는 private 이고 리플렉션 밖이라 손 본문으로 남긴다
-            sw::Archive reading( written.getData(), written.getSize() );
-            return haggle.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, haggle );
         }
     };
 
@@ -258,8 +254,7 @@ namespace
             *pType->findProperty( "_characterLevel" )->getValuePointer<int32>( &source ) = level;
             sw::Archive written;
             source.writeState( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _mutagens.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _mutagens );
         }
     };
 
@@ -581,8 +576,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
         sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePointer<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
-        sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
-        return restored.readState( readingFixture );
+        return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
     SW_EXPECT_FALSE( readFixture( "nobody", 1, 1 ) );
     SW_EXPECT_FALSE( readFixture( "ghoul", -1, 1 ) );

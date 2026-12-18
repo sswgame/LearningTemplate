@@ -78,10 +78,7 @@ namespace
         void write( Archive& outArchive ) const
         {
             // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
-            const GhostEncounter blank;
-            Archive              blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<GhostEncounter>( outArchive );
             outArchive << _strobe;
             outArchive << _surge;
             outArchive << _suctionTarget;
@@ -107,8 +104,7 @@ namespace
         {
             Archive written;
             write( written );
-            Archive reading( written.getData(), written.getSize() );
-            return inoutEncounter.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutEncounter );
         }
     };
 
@@ -223,9 +219,7 @@ namespace
         bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 3u, uint8 searched = SW_FALSE )
         {
             Archive written;
-            Archive mansionBytes; // 리플렉션 머리는 정상 바이트에서 가져온다(손으로 짜면 거짓 통과한다)
-            _mansion.writeState( mansionBytes );
-            written.writeBytes( mansionBytes.getData(), StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader( written, _mansion );
             written << static_cast<uint32>( 0 ); // 맡아 둔 열쇠
             written << static_cast<uint32>( 0 ); // 동전을 준 유령
             written << static_cast<uint32>( 0 ); // 어두운 방에서 잡은 유령
@@ -249,8 +243,7 @@ namespace
                 written << searched;
             }
             _mansion.getEncounter().writeState( written ); // 리플렉션 칸 뒤에 싸움을 싣는다
-            Archive reading( written.getData(), written.getSize() );
-            return _mansion.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _mansion );
         }
     };
 } // namespace

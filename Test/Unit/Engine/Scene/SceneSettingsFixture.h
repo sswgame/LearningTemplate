@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
 
+#include <initializer_list>
+
 namespace sw::test
 {
     /** @brief 테스트 씬의 `<SceneSettings>` 값입니다. 기본값은 스트리밍을 끈 최소 설정(격자 없음)입니다. */
@@ -47,5 +49,19 @@ namespace sw::test
         builder.append( body );
         builder.append( "</Scene>" );
         return string( builder.view() );
+    }
+
+    /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 `<entities>` 에 담은 씬 글을 짓습니다(`makeMinimalSceneXML` 과 같은 설정 · 루트 칸). */
+    inline string makeSceneObjectsXML( string_view name, std::initializer_list<string_view> listSceneObject, const SceneSettingsFixture& settings = {},
+                                       string_view rootExtraAttributes = {} )
+    {
+        StringBuilder<constant::buffer::kMax4096> builder;
+        builder.append( "<entities>" );
+        for ( const string_view sceneObject : listSceneObject )
+        {
+            builder.append( sceneObject );
+        }
+        builder.append( "</entities>" );
+        return makeMinimalSceneXML( name, builder.view(), settings, rootExtraAttributes );
     }
 } // namespace sw::test

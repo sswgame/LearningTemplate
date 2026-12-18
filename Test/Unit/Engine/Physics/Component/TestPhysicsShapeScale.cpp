@@ -18,6 +18,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsShapeScale )
 
@@ -74,19 +75,6 @@ namespace
             pBody->setBodyType( type );
             pBody->setLocalPosition( position );
             return pBody;
-        }
-
-        /** @brief 이번 프레임 이벤트 가운데 바디 @p body 가 낀 @p phase 수입니다. */
-        template <typename TEvent>
-        static uint32 countPhase( const vector<TEvent>& listEvent, PhysicsBodyHandle body, PhysicsContactPhase phase )
-        {
-            uint32 count = 0;
-            for ( const TEvent& event : listEvent )
-            {
-                const bool bInvolved = event._bodyA == body || event._bodyB == body;
-                count += ( bInvolved && event._phase == phase ) ? 1u : 0u;
-            }
-            return count;
         }
     };
 } // namespace
@@ -253,7 +241,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        begin += Internal::countPhase( physics.getFrameEvents3D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
+        begin += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
     }
     SW_REQUIRE_EQUAL( 1u, begin ); // 바닥에 닿았다
     const PhysicsBodyHandle crate = pCrate->getBodyHandle();
@@ -263,8 +251,8 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        restart += Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::Begin );
-        restart += Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End );
+        restart += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::Begin );
+        restart += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End );
     }
     SW_EXPECT_TRUE( crate == pCrate->getBodyHandle() );
     SW_EXPECT_EQUAL( 0u, restart );
@@ -274,7 +262,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
 
     pCrate->setLocalScale( float3{ 1.5f, 0.5f, 1.5f } );
     manager.update( GameSeconds{ Internal::kFrame } );
-    SW_EXPECT_EQUAL( 1u, Internal::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End ) );
+    SW_EXPECT_EQUAL( 1u, test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), crate, PhysicsContactPhase::End ) );
 }
 
 /**
@@ -298,7 +286,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     for ( uint32 frame = 0; frame < 30; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        begin += Internal::countPhase( physics.getFrameEvents2D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
+        begin += test::PhysicsTestBodies::countPhase( physics.getFrameEvents2D(), pCrate->getBodyHandle(), PhysicsContactPhase::Begin );
     }
     SW_REQUIRE_EQUAL( 1u, begin );
     const PhysicsBodyHandle crate = pCrate->getBodyHandle();
@@ -308,8 +296,8 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        restart += Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::Begin );
-        restart += Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End );
+        restart += test::PhysicsTestBodies::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::Begin );
+        restart += test::PhysicsTestBodies::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End );
     }
     SW_EXPECT_TRUE( crate == pCrate->getBodyHandle() );
     SW_EXPECT_EQUAL( 0u, restart );
@@ -319,7 +307,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
 
     pCrate->setLocalScale( float3{ 1.5f, 0.5f, 1.0f } );
     manager.update( GameSeconds{ Internal::kFrame } );
-    SW_EXPECT_EQUAL( 1u, Internal::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End ) );
+    SW_EXPECT_EQUAL( 1u, test::PhysicsTestBodies::countPhase( physics.getFrameEvents2D(), crate, PhysicsContactPhase::End ) );
 }
 
 /**

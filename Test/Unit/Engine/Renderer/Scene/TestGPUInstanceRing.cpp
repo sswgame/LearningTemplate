@@ -6,25 +6,11 @@
 #include "Engine/Renderer/Scene/GPUInstanceRing.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Renderer/Scene/GPUTestInstance.h"
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceRing )
 
 using namespace sw;
-
-namespace
-{
-    struct InstanceRingTestUtil
-    {
-        /** @brief x 축 @p x 에 놓인 인스턴스입니다. */
-        static GPUInstance makeInstance( float32 x )
-        {
-            GPUInstance instance{};
-            instance._world     = float4x4::Identity;
-            instance._world._41 = x;
-            return instance;
-        }
-    };
-} // namespace
 
 /**
  * @brief [GPUInstanceRingTest] 길이 5 로 발행된 슬롯을 길이 3 · 5 발행 뒤에 다시 쓰면, 구간에 없는 꼬리 [3, 5) 도 마지막 발행본과 같다
@@ -32,14 +18,13 @@ namespace
  */
 SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
 {
-    using Util = InstanceRingTestUtil;
     GPUInstanceRing ring;
 
     // 발행 1 — 슬롯 A, 길이 5. 손잡이를 쥐어 다음 두 발행이 다른 슬롯을 고르게 한다.
     vector<GPUInstance>& first = ring.acquireWrite();
     for ( uint32 slot = 0; slot < 5u; ++slot )
     {
-        first.push_back( Util::makeInstance( static_cast<float32>( slot ) ) );
+        first.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     shared_ptr<const vector<GPUInstance>> pFirst = ring.publish( true, {} );
 
@@ -51,8 +36,8 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
     // 발행 3 — 슬롯 C, 길이 5. 늘어난 칸은 구간에 싣지 않는다(빌더가 끝에 붙인 구멍 칸처럼).
     ring.syncWriteFromPublished();
     vector<GPUInstance>& third = ring.acquireWrite();
-    third.push_back( Util::makeInstance( 30.0f ) );
-    third.push_back( Util::makeInstance( 40.0f ) );
+    third.push_back( test::GPUTestInstance::makeAt( 30.0f ) );
+    third.push_back( test::GPUTestInstance::makeAt( 40.0f ) );
     (void)ring.publish( false, {} );
 
     // 슬롯 A 를 놓고 다시 쓴다 — A 는 길이 5 였지만 [3, 5) 는 낡았다.
@@ -72,19 +57,18 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
  */
 SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
 {
-    using Util = InstanceRingTestUtil;
     GPUInstanceRing ring;
 
     vector<GPUInstance>& first = ring.acquireWrite();
     for ( uint32 slot = 0; slot < 4u; ++slot )
     {
-        first.push_back( Util::makeInstance( static_cast<float32>( slot ) ) );
+        first.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     (void)ring.publish( true, {} );
 
     // 발행 2 — 새 슬롯(통째로 맞춘 뒤) 칸 2 만 바꾼다.
     ring.syncWriteFromPublished();
-    ring.acquireWrite()[2] = Util::makeInstance( 20.0f );
+    ring.acquireWrite()[2] = test::GPUTestInstance::makeAt( 20.0f );
     (void)ring.publish( false, {
                                    GPUInstanceDirtyRange{ 2u, 1u }
     } );
@@ -105,7 +89,7 @@ SW_TEST_CASE( GPUInstanceRingTest, FullRingAppliesBackpressure )
     for ( size_t slot = 0; slot < GPUInstanceRing::kMaxSlotCount; ++slot )
     {
         SW_EXPECT_TRUE( ring.canAcquireWrite() );
-        ring.acquireWrite().push_back( InstanceRingTestUtil::makeInstance( static_cast<float32>( slot ) ) );
+        ring.acquireWrite().push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
         listHeld.push_back( ring.publish( true, vector<GPUInstanceDirtyRange>{} ) ); // 렌더 큐의 패킷이 쥔 발행본
     }
     SW_EXPECT_FALSE( ring.canAcquireWrite() );

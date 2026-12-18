@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 
 SW_TEST_FILE_BEGIN( TestBodyCustomization )
 
@@ -63,24 +65,6 @@ namespace
         <BodyProfile id="Heroine" _base="Base"><Jiggle group="Bust" stiffness="0.4"/></BodyProfile>
     </BodyProfileCatalog>)";
 
-    /** @brief 부모 파일이 없는 원천(같은 파일 안 상속만 쓴다)입니다. */
-    class NoParentSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        NoParentSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            (void)assetID;
-            (void)outText;
-            return false;
-        }
-    };
-
     struct BodyCustomizationTest
     {
         AppearanceDatabase      _database;
@@ -100,15 +84,7 @@ namespace
 
         void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
-        AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual )
-        {
-            AppearanceSlotRequest request;
-            request._slot          = hashed_string( pSlot );
-            request._itemID        = hashed_string( pVisual );
-            request._visibleVisual = hashed_string( pVisual );
-            _spec._listSlot.push_back( request );
-            return _spec._listSlot.back();
-        }
+        AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual ) { return test::AppearanceTestSlot::equip( _spec, pSlot, pVisual ); }
 
         void resolve() { ResolvedAppearance::resolve( _database, _spec, _resolved ); }
 
@@ -240,7 +216,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     bool                  bListed = false;
     SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "BodyProfileCatalog", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
-    NoParentSource source;
+    test::MapDataInheritanceSource source;
     string         flatText;
     SW_REQUIRE_TRUE( DataCatalogInheritance::flatten( kProfilesXML, "bodyprofiles.xml", schema, source, flatText ) );
     XMLDocument document;
@@ -375,11 +351,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     SW_EXPECT_TRUE( pRoot->_owner == hashed_string( "Hair" ) );
 
     // 모자 층(-0.5 더하기)이 슬라이더 위에 얹혀 -0.75 → 0.55, 범위 밖(-1 아래)은 가장 짧은 값에서 멈춘다.
-    AppearanceSlotRequest request;
-    request._slot          = hashed_string( "Head" );
-    request._itemID        = hashed_string( "cap" );
-    request._visibleVisual = hashed_string( "cap" );
-    spec._listSlot.push_back( request );
+    (void)test::AppearanceTestSlot::equip( spec, "Head", "cap" );
     ResolvedAppearance::resolve( database, spec, resolved );
     pLength = findValue( resolved, "_length" );
     SW_REQUIRE_NOT_NULL( pLength );

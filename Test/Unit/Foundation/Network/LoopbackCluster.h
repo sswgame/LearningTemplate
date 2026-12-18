@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/PagedArray.h"
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Container/vector.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
@@ -46,6 +48,63 @@ namespace sw::test
          * @return listen · connect 를 모두 시작했고 클라이언트가 모두 연결됐으면 true 입니다.
          */
         [[nodiscard]] bool connectClients( int32 stepCount, float64 deltaTime = 1.0 / 60.0 );
+        /** @brief 빈 클러스터에 기본 설정의 서버(@p serverPort)와 클라이언트(@p clientPort) 하나를 더하고 30 걸음 안에 잇습니다. 이었으면 true 입니다. */
+        [[nodiscard]] bool connectSingleClient( uint16 serverPort, uint16 clientPort )
+        {
+            const NetEndpointDesc settings;
+            (void)addEndpoint( serverPort, settings ); // 빈 클러스터라 포트가 겹치지 않는다
+            (void)addEndpoint( clientPort, settings );
+            return connectClients( 30 );
+        }
+        /**
+         * @brief 빈 클러스터에 서버(포트 4000) + 클라이언트 @p clientCount(5000 부터)를 세우고 30 걸음 돌려 이은 뒤 월드에 넣습니다.
+         * @details 소금을 고정해(서버 99, 클라이언트 1000 + n) 핸드셰이크 값까지 같게 한다 — 같은 판을 두 번 돌려 바이트를 견주는 병렬 복제 테스트가 쓴다.
+         *          연결 실패는 판의 해시가 달라 드러나므로 여기서 단언하지 않는다.
+         */
+        void connectFixedSaltClients( const NetEndpointDesc& settings, int32 clientCount )
+        {
+            NetEndpointDesc fixed = settings;
+            fixed._saltSeed       = 99;
+            fixed._maxConnections = clientCount + 8;
+            (void)addEndpoint( 4000, fixed );
+            for ( int32 index = 0; index < clientCount; ++index )
+            {
+                fixed._saltSeed = 1000u + static_cast<uint64>( index );
+                (void)addEndpoint( static_cast<uint16>( 5000 + index ), fixed );
+            }
+            (void)connectClients( 30 );
+            enterWorld();
+        }
+        /** @brief 서버가 본 연결이 하나뿐이면 그 번호, 아니면 -1 입니다(클라이언트 하나를 이은 판). */
+        int32 findSingleServerConnection()
+        {
+            vector<int32> listConnection;
+            getServer().collectConnected( listConnection );
+            return listConnection.size() == 1 ? listConnection.front() : -1;
+        }
+        /**
+         * @brief @p stepCount 번 `step` 하며, 걸음마다 서버가 받은 메시지를 @p onServer( connectionID, buffer, channel ) 에, 클라이언트 0 이 받은 메시지를
+         *        @p onClient( buffer, channel ) 에 넘깁니다. 받은 쪽의 답(확인 · 결과)이 다음 걸음에 실려 왕복이 닿는다.
+         */
+        template <typename TOnServer, typename TOnClient>
+        void deliver( TOnServer&& onServer, TOnClient&& onClient, int32 stepCount )
+        {
+            SecretBuffer   buffer;
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            for ( int32 step = 0; step < stepCount; ++step )
+            {
+                this->step();
+                while ( getServer().receiveMessage( connectionID, channel, buffer ) )
+                {
+                    onServer( connectionID, buffer, channel );
+                }
+                while ( getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
+                {
+                    onClient( buffer, channel );
+                }
+            }
+        }
         /** @brief 라우터 없는 테스트에서 붙은 클라이언트를 모두 서버의 월드(세대 1)에 넣습니다 — 월드 범위 메시지는 같은 월드의 연결에만 나간다. */
         void enterWorld();
         /** @brief 엔드포인트마다 네트워크 스레드를 띄웁니다. 하나라도 못 띄우면 false 입니다. */

@@ -13,6 +13,7 @@
 #include "Engine/Visual/MeshInstanceBatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXMeshSlots )
 
@@ -24,20 +25,6 @@ namespace
 {
     struct VFXMeshSlotsTestUtil
     {
-        static FloatCurve makeFlatCurve()
-        {
-            FloatCurve    curve;
-            FloatCurveKey first;
-            first._time  = 0.0f;
-            first._value = 1.0f;
-            FloatCurveKey last;
-            last._time  = 1.0f;
-            last._value = 1.0f;
-            curve._listKey.push_back( first );
-            curve._listKey.push_back( last );
-            return curve;
-        }
-
         /** @brief 단계(0.1 초)마다 입자 하나쯤을 만들고 입자가 0.35 초 사는 메시 방출기입니다 — 살아 있는 수는 넷 안팎이고 풀은 차지 않는다. */
         static VFXEmitterDef makeMeshEmitter()
         {
@@ -50,11 +37,7 @@ namespace
             emitter._spawnRate            = 10.0f;
             emitter._lifetimeMin          = Duration::fromSeconds( 0.35 );
             emitter._lifetimeMax          = Duration::fromSeconds( 0.35 );
-            emitter._sizeOverLife         = makeFlatCurve();
-            emitter._colorOverLife._red   = makeFlatCurve();
-            emitter._colorOverLife._green = makeFlatCurve();
-            emitter._colorOverLife._blue  = makeFlatCurve();
-            emitter._colorOverLife._alpha = makeFlatCurve();
+            test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f, 1.0f ) );
             return emitter;
         }
 

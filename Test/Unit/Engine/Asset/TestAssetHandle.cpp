@@ -8,11 +8,10 @@
 #include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Asset/AssetHandle.h"
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestAssetHandle )
 
@@ -257,17 +256,13 @@ SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
  */
 SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
 {
-    DeterministicRunSubsystem&   run      = engine::getSubsystem<DeterministicRunSubsystem>();
-    const DeterministicRunPolicy previous = run.getPolicy();
-    DeterministicRunPolicy       policy   = previous;
-    policy.setFinishAssetJobsEachFrame( true );
-    run.setPolicy( policy );
-
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
-    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
+    {
+        const test::ScopedDeterministicRunPolicy finishNow{ true };
+        AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
+    }
     const AsyncLoadState state     = pOperation->getState(); // wait() 없이 본다
     const uint32         loadCount = pOperation->_loadCount;
-    run.setPolicy( previous ); // 검사 전에 되돌린다 — 다음 테스트가 이 정책으로 돌지 않게
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, state );
     SW_EXPECT_EQUAL( 1u, loadCount );
 }

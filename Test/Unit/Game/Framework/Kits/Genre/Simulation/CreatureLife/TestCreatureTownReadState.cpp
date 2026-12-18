@@ -13,6 +13,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 
@@ -98,8 +99,7 @@ namespace
             *pType->findProperty( "_lastAttractKey" )->getValuePointer<int32>( &reflected )                          = _lastAttractKey;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutTown.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutTown );
         }
     };
 

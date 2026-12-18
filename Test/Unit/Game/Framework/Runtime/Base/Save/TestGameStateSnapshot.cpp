@@ -4,7 +4,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -19,6 +18,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Object/Component/ScopedSceneStateRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGameStateSnapshot )
@@ -40,38 +40,6 @@ namespace
             bytes.clear();
         return bytes;
     }
-
-    /** @brief 테스트 동안 `SceneComponent` 에 상태 코덱을 겁니다 — 뜬 상태는 값 하나이고, 되돌린 바이트를 모은다. */
-    class ScopedSceneStateRegistration
-    {
-    public:
-        static constexpr uint8 kStateByte = 42;
-
-        static inline sw::vector<uint8> s_listRestored{};
-
-        ScopedSceneStateRegistration()
-            : _codec{ "SceneComponent", &sw::SceneComponent::StaticType, &ScopedSceneStateRegistration::write, &ScopedSceneStateRegistration::restore }
-            , _registration{}
-        {
-            _registration = sw::ComponentStateCodec::subscribe( &_codec );
-            SW_EXPECT_TRUE( _registration.isActive() );
-        }
-        ~ScopedSceneStateRegistration()
-        {
-            _registration.reset();
-            s_listRestored = sw::vector<uint8>{};
-        }
-        ScopedSceneStateRegistration( const ScopedSceneStateRegistration& )            = delete;
-        ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
-
-    private:
-        static void write( sw::Component& /*component*/, sw::vector<uint8>& outBytes ) { outBytes.assign( 1, kStateByte ); }
-        static void restore( sw::Component& /*component*/, sw::vector<uint8>&& bytes ) { s_listRestored.insert( s_listRestored.end(), bytes.begin(), bytes.end() ); }
-
-    private:
-        sw::ComponentStateCodec _codec;
-        sw::Subscription        _registration;
-    };
 
     /** @brief 글 하나로 구성을 흉내 냅니다 — 같은 글의 세이브만 받는다(모드 키트의 판정은 TestModManifest 가 본다). */
     struct FakeContentConfiguration final : public sw::IContentConfiguration
@@ -181,9 +149,9 @@ SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
 /** @brief [GameStateSnapshotTest] 봉투는 컴포넌트 상태를 코덱 하나로 싣고 돌려준다 — 스트리밍 셀 · 씬 전환과 같은 길이다 */
 SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
 {
-    const ScopedSceneStateRegistration codec;
-    SubsystemCollection                scope;
-    SceneSubsystem&                    sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    const test::ScopedSceneStateRegistration codec;
+    SubsystemCollection                      scope;
+    SceneSubsystem&                          sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const game::ScopedGameScope scoped{ scope };
     GameStateSnapshot           snapshot;
@@ -191,9 +159,9 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
     SW_REQUIRE_NOT_NULL( pManager );
     SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<SceneComponent>() );
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
-    ScopedSceneStateRegistration::s_listRestored.clear();
+    test::ScopedSceneStateRegistration::s_listRestored.clear();
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
-    SW_EXPECT_TRUE( ( ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ ScopedSceneStateRegistration::kStateByte } ) );
+    SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) );
 }
 
 /**

@@ -179,15 +179,6 @@ namespace
             return stepUntilEvent( TrampolineEvent::Kind::Hit, 1, 30 );
         }
 
-        vector<uint8> writeBytes( const TrampolineArena& arena ) const
-        {
-            Archive written;
-            arena.writeState( written );
-            vector<uint8> listByte;
-            written.writeData( listByte );
-            return listByte;
-        }
-
         bool readInFreshArena( const vector<uint8>& listByte ) const
         {
             TrampolineArena target;
@@ -203,7 +194,7 @@ namespace
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> listByte = writeBytes( _arena );
+            vector<uint8> listByte = StateIOTestUtil::computeStateBytes( _arena );
             std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshArena( listByte );
         }
@@ -491,7 +482,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
     SW_EXPECT_EQUAL( 1, listScore[0] );
     SW_EXPECT_EQUAL( 0, listScore[1] );
     SW_EXPECT_EQUAL( 1, _arena.getMatch().findParticipant( 1 )->_deaths );
-    SW_EXPECT_TRUE( readInFreshArena( writeBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
+    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
 
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::Respawned, 1, 40 ) );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Air );
@@ -535,13 +526,13 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     const TrampolineStep endStep = _arena.getStepCount();
     step( 5 );
     SW_EXPECT_TRUE( endStep == _arena.getStepCount() );
-    SW_EXPECT_TRUE( readInFreshArena( writeBytes( _arena ) ) );
+    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );
 
     SW_REQUIRE_TRUE( open( Duration::fromSeconds( 0.1 ), 0 ) );
     step( 7 );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
     SW_EXPECT_FALSE( _arena.getMatch().getWinningTeam().has_value() ); // 동점
-    SW_EXPECT_TRUE( readInFreshArena( writeBytes( _arena ) ) );        // 저장 바이트의 -1 이 무승부로 읽힌다
+    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );        // 저장 바이트의 -1 이 무승부로 읽힌다
 
     TrampolineArena waiting;
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items ) );
@@ -689,20 +680,20 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
     step( 5 );
     SW_EXPECT_FALSE( _arena.getItemSpawner().getInstances().empty() );
 
-    const vector<uint8> listSaved = writeBytes( _arena );
+    const vector<uint8> listSaved = StateIOTestUtil::computeStateBytes( _arena );
     TrampolineArena     restored;
     SW_REQUIRE_TRUE( loadItems( restored ) );
     SW_REQUIRE_TRUE( restored.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items ) );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( writeBytes( restored ) == listSaved );
+    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == listSaved );
 
     for ( int32 index = 0; index < 60; ++index )
     {
         restored.step();
     }
     step( 60 );
-    SW_EXPECT_TRUE( writeBytes( restored ) == writeBytes( _arena ) );
+    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == StateIOTestUtil::computeStateBytes( _arena ) );
 
     TrampolineArena three;
     SW_REQUIRE_TRUE( loadItems( three ) );
@@ -722,7 +713,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
 {
     SW_REQUIRE_TRUE( open() );
-    SW_REQUIRE_TRUE( readInFreshArena( writeBytes( _arena ) ) );
+    SW_REQUIRE_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );
     const size_t head = computeFirstPlayer();
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, -1 ) );
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, _settings._maxCombo + 1 ) );

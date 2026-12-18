@@ -40,16 +40,9 @@ namespace
         /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
         static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listSceneObject )
         {
-            StringBuilder<constant::buffer::kMax4096> builder;
-            builder.append( "<entities>" );
-            for ( const string_view sceneObject : listSceneObject )
-            {
-                builder.append( sceneObject );
-            }
-            builder.append( "</entities>" );
             test::SceneSettingsFixture settings{};
             settings._extraAttributes = pPacking;
-            return test::makeMinimalSceneXML( pName, builder.view(), settings );
+            return test::makeSceneObjectsXML( pName, listSceneObject, settings );
         }
 
         /** @brief 묶는 내부 씬 — 정적 Rock1 · Rock2(묶인다), 움직이는 Lamp, 정적이지만 Lid 가 붙은 Base(가리켜진다)와 Lid(부모가 앵커가 아니다). */

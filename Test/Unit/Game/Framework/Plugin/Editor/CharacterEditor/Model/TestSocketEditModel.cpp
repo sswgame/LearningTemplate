@@ -11,6 +11,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/MatrixTestCompare.h"
 
 SW_TEST_FILE_BEGIN( TestSocketEditModel )
 
@@ -37,16 +38,6 @@ namespace
             return bones;
         }
 
-        static bool isNear( const float4x4& a, const float4x4& b, float32 tolerance = 1.0e-4f )
-        {
-            for ( uint32 element = 0; element < 16; ++element )
-            {
-                if ( MathUtil::abs( a.data()[element] - b.data()[element] ) > tolerance )
-                    return false;
-            }
-            return true;
-        }
-
         /** @brief hand 를 부모로 한 소켓 grip 하나가 든 모델입니다. */
         static void addGrip( SocketEditModel& model )
         {
@@ -67,14 +58,14 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 parentUnit{};
     SW_REQUIRE_TRUE( model.getSockets().computeParentTransform( *pGrip, bones, parentUnit ) );
-    SW_EXPECT_TRUE( Util::isNear( parentUnit, bones._listModel[1] ) );
+    SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( parentUnit, bones._listModel[1], 1.0e-4f ) );
 
     const float4x4 target = float4x4::makeTrs( float3{ 0.3f, 1.2f, -0.4f }, quaternion::makeFromYawPitchRoll( float3{ 0.2f, 0.1f, 0.0f } ), float3{ 1.0f } );
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit ).has_value() );
     pGrip = model.findSocket( hashed_string( "grip" ) );
     float4x4 unit{};
     SW_REQUIRE_TRUE( model.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
-    SW_EXPECT_TRUE( Util::isNear( unit, target ) );
+    SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-4f ) );
     // 크기는 그대로라 적지 않는다(적은 칸만 저장한다). 위치 · 회전은 적는다.
     SW_EXPECT_TRUE( ( pGrip->_fieldMask & SocketFieldBit::kTranslation ) != 0 );
     SW_EXPECT_TRUE( ( pGrip->_fieldMask & SocketFieldBit::kRotation ) != 0 );

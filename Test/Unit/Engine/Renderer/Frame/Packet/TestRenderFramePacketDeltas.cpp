@@ -52,7 +52,7 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes
 {
     SW_EXPECT_LOG( "PacketScreenshotClaim.NotWritten" );
     ScreenshotRequestQueueSubsystem queue;
-    const AbsolutePath              shotPath = *AbsolutePath::tryMake( test::makeScratchPath( "undrawn.png" ).str() );
+    const AbsolutePath              shotPath = test::makeScratchPath( "undrawn.png" );
 
     RenderThread      unbound; // 장치가 붙지 않았다 — `executePacket` 이 그리기 전에 나간다
     RenderFramePacket packet;

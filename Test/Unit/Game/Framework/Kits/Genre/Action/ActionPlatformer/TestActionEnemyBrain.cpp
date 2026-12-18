@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestActionEnemyBrain )
 
@@ -44,10 +45,7 @@ namespace
         /** @brief `ActionEnemyBrain::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
         static void writeBrainBytes( sw::Archive& outArchive, const sw::hashed_string& patternID, const sw::hashed_string& stateID, int32 frame, int32 facing, uint8 bEntered )
         {
-            sw::ActionEnemyBrain blank;
-            sw::Archive          blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<sw::ActionEnemyBrain>( outArchive );
             outArchive << frame;
             outArchive << facing;
             outArchive << bEntered;

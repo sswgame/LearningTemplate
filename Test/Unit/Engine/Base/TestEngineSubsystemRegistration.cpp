@@ -6,6 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -144,14 +145,6 @@ namespace
         static constexpr engine::EngineSubsystemStage kStartup = engine::EngineSubsystemStage::Startup;
         static constexpr engine::EngineSubsystemStage kShared  = engine::EngineSubsystemStage::Shared;
 
-        /** @brief 오류를 `문장 (대상)` 글로 잇습니다(문장 · 대상 어느 쪽의 낱말이든 찾게). */
-        static string describe( const Error& error )
-        {
-            StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "%#", error );
-            return string( text.view() );
-        }
-
         /** @brief 순서대로 놓인 공장의 이름을 공백으로 잇습니다. */
         static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& listRecord )
         {
@@ -223,7 +216,7 @@ namespace
         {
             (void)build;
             const expected<void> resolved = scope.resolveDependency<TProbe>();
-            scope.get<ResolveLog>()._listError.push_back( resolved.has_value() ? string{} : Util::describe( resolved.error() ) );
+            scope.get<ResolveLog>()._listError.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
             (void)scope.emplaceSubsystem<T>();
         }
     };

@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -9,6 +8,7 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( AnimationTestSkeletonBoneLOD )
 
@@ -18,30 +18,6 @@ using namespace sw;
 
 namespace
 {
-    class SkeletonBoneLODTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        SkeletonBoneLODTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-
     struct SkeletonBoneLODTestUtil
     {
         enum Bone : uint32
@@ -198,7 +174,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, HandWrittenLevelsMustNotRemoveCoreBones )
  */
 SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
 {
-    SkeletonBoneLODTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "a/base.bonelod.xml", R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/><bone name="head"/></coreBones></SkeletonBoneLOD>)" );
     SkeletonBoneLOD boneLOD;
     SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD _base="a/base.bonelod.xml"><coreBones><bone name="cape"/><bone name="head" _op="Remove"/></coreBones></SkeletonBoneLOD>)",

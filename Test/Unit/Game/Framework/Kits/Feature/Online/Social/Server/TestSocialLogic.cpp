@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -140,8 +141,7 @@ namespace
         SocialCompletion take()
         {
             vector<SocialCompletion> listCompletion = takeAll();
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            return listCompletion.empty() ? SocialCompletion{} : std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeOnly( listCompletion );
         }
 
         SocialServiceResult change( SocialLinkOperation operation, AccountID accountID, AccountID otherID )
@@ -159,9 +159,7 @@ namespace
         vector<SocialNotification> takeNotifications()
         {
             poll();
-            vector<SocialNotification> listNotification;
-            _service.pollNotifications( listNotification );
-            return listNotification;
+            return test::OnlineCompletionTestUtil::takeNotifications<SocialNotification>( _service );
         }
 
         void befriend( AccountID first, AccountID second )

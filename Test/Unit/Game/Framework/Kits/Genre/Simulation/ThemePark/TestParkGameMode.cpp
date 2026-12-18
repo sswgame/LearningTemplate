@@ -14,15 +14,14 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchPack.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 SW_TEST_FILE_BEGIN( TestParkGameMode )
@@ -45,14 +44,8 @@ namespace
     /** @brief 코드로 붙인 디렉터의 필수 소리 칸을 `park.scene.xml` 과 같은 값으로 채웁니다(플레이 시작 검사가 빈 필수 칸을 오류로 알린다). */
     void fillSoundProperty( ParkGameModeComponent& gameMode )
     {
-        const auto set = [&gameMode]( const utf8* pProperty, string_view text )
-        {
-            const PropertyInfo* const pInfo = ParkGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-            SW_REQUIRE_NOT_NULL( pInfo );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &gameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
-        };
-        set( "_blockedSound", "ParkBlocked" );
-        set( "_builtSound", "ParkBuilt" );
+        SW_REQUIRE_TRUE( PropertyTestUtil::applyText( gameMode, "_blockedSound", "ParkBlocked" ) );
+        SW_REQUIRE_TRUE( PropertyTestUtil::applyText( gameMode, "_builtSound", "ParkBuilt" ) );
     }
 } // namespace
 
@@ -103,10 +96,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     pOrigin->setLocalRotation( float3{ 0.0f, MathUtil::toRadian( 90.0f ), 0.0f } );
     ParkGameModeComponent* const pGameMode = pDirector->addComponent<ParkGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    const PropertyInfo* const pPath = ParkGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_parkDataPath" ) );
-    SW_REQUIRE_NOT_NULL( pPath );
-    SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pPath, MutableObjectAddress{ pGameMode }, test::ScopedScratchDomain::makeID( "data/rides.xml" ).str(),
-                                                            SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_parkDataPath", test::ScopedScratchDomain::makeID( "data/rides.xml" ).str() ) );
     fillSoundProperty( *pGameMode );
     if ( game::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 지은 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다

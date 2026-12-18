@@ -3,14 +3,14 @@
 
 #include "Core/Container/span.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreamingLoadQueue )
 
@@ -18,25 +18,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 끈다 — 켜져 있으면 예산 없이 모두 짓는다. */
-    class ScopedStreamingFreeRunningPolicy
-    {
-    public:
-        ScopedStreamingFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( false );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedStreamingFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedStreamingFreeRunningPolicy( const ScopedStreamingFreeRunningPolicy& )            = delete;
-        ScopedStreamingFreeRunningPolicy& operator=( const ScopedStreamingFreeRunningPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
-
     /** @brief 10 m 셀 (0,0) · (5,0) 에 상자 하나씩이고 프레임마다 씬 오브젝트 하나만 짓는 스트리밍 문서입니다(셀 0 에 HLOD 대리 — 파일 id 100). */
     SceneDocument makeDocument()
     {
@@ -53,16 +34,11 @@ namespace
         {
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ x, 0 };
-            SceneDocument::SceneObjectNode node{};
-            node._fileID = static_cast<uint64>( x ) + 1;
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Crate%#", static_cast<int64>( x ) );
-            node._name = string( text.view() );
-            text.clear();
-            text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#,0,5\" /></_listComponent></GameObject>", node._name,
-                               static_cast<int64>( x * 10 + 5 ) );
-            node._embeddedXML = string( text.view() );
-            cell._listSceneObjectNode.push_back( std::move( node ) );
+            StringBuilder<constant::buffer::kMax32> name;
+            name.appendFormat( "Crate%#", static_cast<int64>( x ) );
+            StringBuilder<constant::buffer::kMax32> position;
+            position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
+            cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
             if ( x == 0 )
             {
                 SceneDocument::SceneObjectNode proxy{};
@@ -81,8 +57,8 @@ namespace
 /** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
 SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder )
 {
-    const ScopedStreamingFreeRunningPolicy policy;
-    Scene                                  scene{ "Queue" };
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 프레임마다 끝내기가 켜져 있으면 예산 없이 모두 짓는다
+    Scene                                    scene{ "Queue" };
     SW_REQUIRE_TRUE( scene.instantiate( makeDocument() ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {

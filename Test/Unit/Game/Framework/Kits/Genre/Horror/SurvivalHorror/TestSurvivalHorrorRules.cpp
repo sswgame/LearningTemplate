@@ -103,9 +103,7 @@ namespace
         /** @brief 안쪽 반사 구조체인 게이지를 머리 없이 씁니다. */
         static void writeGauge( Archive& outArchive, const RegenGauge& gauge )
         {
-            Archive gaugeBytes;
-            gauge.writeState( gaugeBytes );
-            outArchive.writeBytes( gaugeBytes.getData() + StateIO::kReflectedHeaderBytes, gaugeBytes.getSize() - StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendBody( outArchive, gauge );
         }
 
         static void writeCounts( Archive& outArchive, const vector<std::pair<hashed_string, int32>>& listEntry )
@@ -121,9 +119,7 @@ namespace
         [[nodiscard]] bool read( SurvivalHorrorSession& inoutSession ) const
         {
             Archive written;
-            Archive sessionBytes; // 리플렉션 머리는 정상 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다
-            inoutSession.writeState( sessionBytes );
-            written.writeBytes( sessionBytes.getData(), StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader( written, inoutSession );
             written << static_cast<uint32>( _listLink.size() );
             for ( const SurvivalHorrorClueLink& link : _listLink )
             {
@@ -151,8 +147,7 @@ namespace
                 StateIO io( written );
                 io.value( circuit );
             }
-            Archive reading( written.getData(), written.getSize() );
-            return inoutSession.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutSession );
         }
     };
 
@@ -245,9 +240,7 @@ namespace
         static bool readFixture( SurvivalHorrorEncounter& inoutEncounter, const hashed_string& monsterID, const SurvivalHorrorInvestigator& investigator, const TurnOrder& order, int32 toughness, MatchResult state )
         {
             Archive written;
-            Archive encounterBytes; // 리플렉션 머리는 정상 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다
-            inoutEncounter.writeState( encounterBytes );
-            written.writeBytes( encounterBytes.getData(), StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader( written, inoutEncounter );
             written << static_cast<uint32>( 1 );
             written << investigator._speed;
             written << investigator._combatantID;
@@ -261,12 +254,9 @@ namespace
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
             const GameRandom random;
             StateIO::writeRandom( written, random );
-            Archive orderBytes; // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
-            order.writeState( orderBytes );
-            written.writeBytes( orderBytes.getData() + StateIO::kReflectedHeaderBytes, orderBytes.getSize() - StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendBody( written, order ); // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
             StateIO::writeName( written, monsterID );
-            Archive reading( written.getData(), written.getSize() );
-            return inoutEncounter.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutEncounter );
         }
 
         /** @brief 조사자 @p combatantID 와 괴물이 든 차례입니다. */
@@ -1483,10 +1473,7 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
     {
         Archive written;
         // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
-        const TurnOrder blank;
-        Archive         blankBytes;
-        blank.writeState( blankBytes );
-        written.writeBytes( blankBytes.getData(), StateIO::kReflectedHeaderBytes );
+        sw::StateBytesTestUtil::appendHeader<TurnOrder>( written );
         written << static_cast<uint32>( listCombatant.size() );
         for ( const FixtureCombatant& combatant : listCombatant )
         {

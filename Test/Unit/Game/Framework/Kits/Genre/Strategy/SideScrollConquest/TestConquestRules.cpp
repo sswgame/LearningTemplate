@@ -80,19 +80,6 @@ namespace
   <Site id="keep" x="100" owner="1" garrison="spear:2,ram"/>
 </ConquestCatalog>)";
 
-    /** @brief 상태 바이트의 비교입니다. */
-    struct ConquestTestUtil
-    {
-        static bool isSameState( const sw::ConquestSimulation& lhs, const sw::ConquestSimulation& rhs )
-        {
-            sw::Archive left;
-            sw::Archive right;
-            lhs.writeState( left );
-            rhs.writeState( right );
-            return left.getSize() == right.getSize() && std::equal( left.getData(), left.getData() + left.getSize(), right.getData() );
-        }
-    };
-
     /** @brief 판 상태 바이트를 손으로 씁니다(`kConquestXML` 기준). 초기값은 맞는 상태이고 케이스가 칸 하나를 망칩니다. */
     struct ConquestFixtureWorld
     {
@@ -265,8 +252,7 @@ namespace
         {
             sw::Archive written;
             fixture.write( written, _catalog );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _world.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _world );
         }
     };
 } // namespace
@@ -741,7 +727,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
     sw::ConquestSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( _catalog ) );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( ConquestTestUtil::isSameState( _world, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
     SW_EXPECT_EQUAL( _world.getUnits().size(), restored.getUnits().size() );
 
     sw::ConsumerLease lease;
@@ -755,7 +741,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
         _world.update( sw::GameSeconds{ 0.5f } );
         restored.update( sw::GameSeconds{ 0.5f } );
     }
-    SW_EXPECT_TRUE( ConquestTestUtil::isSameState( _world, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
 }
 
 /**
@@ -778,7 +764,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTripWithFallenCommander )
     sw::ConquestSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( _catalog ) );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( ConquestTestUtil::isSameState( _world, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
 }
 
 /**
@@ -823,7 +809,7 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
     {
         ConquestFixtureWorld fixture;
         mutate( fixture );
-        return readFixture( fixture ) == false && ConquestTestUtil::isSameState( snapshot, _world );
+        return readFixture( fixture ) == false && sw::StateBytesTestUtil::hasSameState( snapshot, _world );
     };
 
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )

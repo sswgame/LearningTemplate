@@ -1,8 +1,8 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -15,6 +15,7 @@
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Shader/Binding/GPUTestLight.h"
 
 SW_TEST_FILE_BEGIN( TestFrameShadowData )
 using namespace sw;
@@ -57,24 +58,12 @@ namespace
             return float4x4{ element._positionRadius, element._colorIntensity, element._directionType, element._params };
         }
 
-        /** @brief 점광 원소입니다(위치 · 반경 · 종류). */
-        static GPULight makePointLight( const float3& position, float32 radius )
-        {
-            GPULight light{};
-            light._positionRadius = float4{ position._x, position._y, position._z, radius };
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            light._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
-            return light;
-        }
-
-        /** @brief 스폿 원소입니다(위치 · 반경 · 방향 · 바깥 원뿔 cos). */
+        /** @brief 스폿 원소입니다(위치 · 반경 · 방향 · 바깥 원뿔 cos). 점광 원소에서 방향 · 종류 · 원뿔 칸만 바꾼다. */
         static GPULight makeSpotLight( const float3& position, float32 radius, const float3& direction, float32 outerHalfAngle )
         {
-            GPULight light{};
-            light._positionRadius = float4{ position._x, position._y, position._z, radius };
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            light._directionType  = float4{ direction._x, direction._y, direction._z, static_cast<float32>( shaderslot::kLightTypeSpot ) };
-            light._params         = float4{ 0.0f, MathUtil::cos( outerHalfAngle ), MathUtil::cos( outerHalfAngle * 0.5f ), 0.0f };
+            GPULight light       = test::GPUTestLight::makePoint( position, radius );
+            light._directionType = float4{ direction._x, direction._y, direction._z, static_cast<float32>( shaderslot::kLightTypeSpot ) };
+            light._params        = float4{ 0.0f, MathUtil::cos( outerHalfAngle ), MathUtil::cos( outerHalfAngle * 0.5f ), 0.0f };
             return light;
         }
 
@@ -189,9 +178,9 @@ SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
     }
 
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u, 2u } ), atlas, listLight, frame );
@@ -220,10 +209,10 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsInOrderUntilTheAtlasIsFull )
     using Internal = ShadowSetupTestInternal;
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::GPULight{} ); // 방향광 자리 — 번호 목록에 없으므로 그대로다
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ 9.0f, 2.0f, 4.0f }, 5.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 9.0f, 2.0f, 4.0f }, 5.0f ) );
     SW_EXPECT_LOG( "ShadowSetup.LocalShadowAtlasFull" ); // 마지막 점광이 칸을 못 받는다
 
     sw::FrameShadowData  frame;
@@ -262,10 +251,10 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsByScreenPriority )
     using Internal                    = ShadowSetupTestInternal;
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } );
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 80.0f }, 8.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 80.0f }, 8.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ -1.0f, 2.0f, 6.0f }, 6.0f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ 1.0f, 2.0f, 8.0f }, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -1.0f, 2.0f, 6.0f }, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 1.0f, 2.0f, 8.0f }, 6.0f ) );
     SW_EXPECT_LOG( "ShadowSetup.LocalShadowAtlasFull" ); // 먼 점광이 칸을 못 받는다
 
     sw::FrameShadowData  frame;
@@ -282,9 +271,9 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsByScreenPriority )
     SW_EXPECT_NEAR( listLight[3]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount + 1 ) * tileElements, 1e-6f );
     SW_EXPECT_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 13 ) );
 
-    const sw::GPULight behind = Internal::makePointLight( sw::float3{ 0.0f, 2.0f, -30.0f }, 5.0f );
+    const sw::GPULight behind = sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, -30.0f }, 5.0f );
     SW_EXPECT_NEAR( sw::FrameShadowData::computeLocalShadowPriority( behind, viewProj ), 0.0f, 1e-6f );
-    const sw::GPULight around   = Internal::makePointLight( sw::float3{ 0.0f, 2.0f, 0.0f }, 5.0f );
+    const sw::GPULight around   = sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, 0.0f }, 5.0f );
     const float32      priority = sw::FrameShadowData::computeLocalShadowPriority( around, viewProj );
     SW_EXPECT_NEAR( priority, 1.0f / sw::FrameShadowData::kLocalPriorityMinDepthFraction, 1e-3f );
 }
@@ -297,7 +286,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
 {
     using Internal = ShadowSetupTestInternal;
     const sw::float3         lightPosition{ 1.0f, 3.0f, -2.0f };
-    sw::vector<sw::GPULight> listLight{ Internal::makePointLight( lightPosition, 10.0f ) };
+    sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( lightPosition, 10.0f ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
@@ -582,7 +571,7 @@ SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
 
     const sw::float4x4       mainViewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
     const sw::float3         farPoint{ 300.0f, 2.0f, -250.0f };
-    sw::vector<sw::GPULight> listLight{ Internal::makePointLight( farPoint, 6.0f ) };
+    sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( farPoint, 6.0f ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
     sw::FrameShadowData::populateFrame( pLight, &mainViewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
@@ -610,7 +599,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
     using Internal                   = ShadowSetupTestInternal;
     const sw::Frustum        frustum = sw::Frustum::fromViewProjection( sw::float4x4::Identity );
     sw::vector<sw::GPULight> listLight;
-    sw::GPULight             farPoint = Internal::makePointLight( sw::float3{ 100.0f, 0.0f, 0.5f }, 4.0f );
+    sw::GPULight             farPoint = sw::test::GPUTestLight::makePoint( sw::float3{ 100.0f, 0.0f, 0.5f }, 4.0f );
     farPoint._extra._y                = 0.3f;
     listLight.push_back( farPoint );
     sw::FrameShadowData frame;
@@ -641,7 +630,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectio
     sw::vector<sw::GPULight> listLight;
     for ( uint32 index = 0; index < 5; ++index )
     {
-        sw::GPULight point = Internal::makePointLight( sw::float3{ static_cast<float32>( index ), 1.0f, 0.0f }, 4.0f );
+        sw::GPULight point = sw::test::GPUTestLight::makePoint( sw::float3{ static_cast<float32>( index ), 1.0f, 0.0f }, 4.0f );
         point._extra._y    = 0.3f;
         listLight.push_back( point );
     }
@@ -777,7 +766,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
     using Internal = ShadowSetupTestInternal;
     const sw::float3         pointPosition{ 10.0f, 3.0f, -4.0f };
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( pointPosition, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( pointPosition, 6.0f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
@@ -814,7 +803,7 @@ SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
 {
     using Internal = ShadowSetupTestInternal;
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
@@ -994,7 +983,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
 {
     using Internal = ShadowSetupTestInternal;
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
     sw::vector<sw::LocalShadowLight> listShadowLight = Internal::makeShadowLights( { 0u, 1u } );
     SW_EXPECT_EQUAL( 1u, listShadowLight[1]._lightingChannels ); // 기본은 채널 0(메시 기본 레이어와 같다)

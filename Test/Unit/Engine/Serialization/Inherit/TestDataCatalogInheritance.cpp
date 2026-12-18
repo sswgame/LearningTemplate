@@ -1,11 +1,10 @@
 #include "pch.h"
 
-#include "Core/Container/unordered_map.h"
-
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 SW_TEST_FILE_BEGIN( TestDataCatalogInheritance )
@@ -14,31 +13,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모 파일을 글 표에서 읽습니다. */
-    class DataCatalogTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        DataCatalogTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-
     struct DataCatalogInheritanceTestUtil
     {
         /** @brief `Visual` 항목의 `Part` 는 이름으로 합치고 `Stats` 는 안으로 들어가며, 나머지 되풀이 원소(`Requires`)는 통째로 바뀝니다. */
@@ -58,7 +32,7 @@ namespace
             return schema;
         }
 
-        [[nodiscard]] static bool flatten( DataCatalogTestSource& source, const utf8* pText, XMLDocument& outDoc )
+        [[nodiscard]] static bool flatten( test::MapDataInheritanceSource& source, const utf8* pText, XMLDocument& outDoc )
         {
             string flatText;
             return DataCatalogInheritance::flatten( pText, "test.xml", makeSchema(), source, flatText ) && outDoc.parse( flatText );
@@ -112,7 +86,7 @@ namespace
 /** @brief [DataCatalogInheritance] 항목이 같은 파일의 항목을 물려받는다 - 적은 칸만 덮고, 부품은 이름으로 합치며, 되풀이 원소는 통째로 바뀌고, `_base` 는 결과에 남지 않는다 */
 SW_TEST_CASE( DataCatalogInheritance, EntryInheritsWithinFile )
 {
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     XMLDocument           doc;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Catalog>
         <Visual id="a" tags="T" size="1">
@@ -157,7 +131,7 @@ SW_TEST_CASE( DataCatalogInheritance, EntryInheritsWithinFile )
 /** @brief [DataCatalogInheritance] 부품 작업(`_op` · `_before`)이 항목에서도 같은 규칙이고, 사슬은 위부터 얹으며, 부모가 파일 뒤에 있어도 된다 */
 SW_TEST_CASE( DataCatalogInheritance, MultiLevelAndListOperations )
 {
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     XMLDocument           doc;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Catalog>
         <Visual id="leaf" _base="middle" level="3">
@@ -188,7 +162,7 @@ SW_TEST_CASE( DataCatalogInheritance, MultiLevelAndListOperations )
 /** @brief [DataCatalogInheritance] 순환 · 자기 자신 · 없는 부모 · 다른 종류의 부모는 오류이고 자식 칸만으로 읽지 않는다 */
 SW_TEST_CASE( DataCatalogInheritance, BrokenChainsAreErrors )
 {
-    DataCatalogTestSource       source;
+    test::MapDataInheritanceSource       source;
     string                      flatText;
     const DataInheritanceSchema schema = Util::makeSchema();
     {
@@ -221,7 +195,7 @@ SW_TEST_CASE( DataCatalogInheritance, BrokenChainsAreErrors )
 /** @brief [DataCatalogInheritance] 다른 파일의 항목을 부모로 쓴다 - 다른 게임 팩이 common 카탈로그를 물려받는다. 그 항목의 `_base` 는 그 파일 기준이고, 그 파일의 파일 상속도 펼친다 */
 SW_TEST_CASE( DataCatalogInheritance, ParentInAnotherFile )
 {
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "common/root.xml", R"(<Catalog>
         <Visual id="far" tags="Far"><Part name="Shell" mesh="far.mesh" /></Visual>
     </Catalog>)" );
@@ -245,7 +219,7 @@ SW_TEST_CASE( DataCatalogInheritance, ParentInAnotherFile )
 /** @brief [DataCatalogInheritance] 파일 상속 - 게임 팩이 카탈로그 전체를 물려받아 항목을 더하고 고치고 지운다. 자기 항목은 물려받은 항목을 부모로 쓴다 */
 SW_TEST_CASE( DataCatalogInheritance, WholeFileInheritance )
 {
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "common/items.xml", R"(<Catalog version="1">
         <Visual id="a" size="1"><Part name="Shell" mesh="a.mesh" /></Visual>
         <Visual id="gone" size="1" />
@@ -285,7 +259,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
     SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "NoSuchCatalog", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     string                flatText;
     bool                  bFlattened = true;
     SW_REQUIRE_TRUE( DataCatalogInheritance::flattenIfListed( "not xml, no base", "a", source, bFlattened, flatText ) );
@@ -315,7 +289,7 @@ SW_TEST_CASE( DataCatalogInheritance, InputMapLayersMergeByName )
     SW_REQUIRE_TRUE( pLayers != nullptr );
     SW_EXPECT_TRUE( pLayers->_keyAttribute.empty() );
 
-    DataCatalogTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "common/input/base.input.xml", R"(<InputMap>
         <layers><layer name="Movement" priority="1" /><layer name="Menu" enabled="0" /></layers>
         <action name="Move" layer="Movement"><key key="W" /></action>

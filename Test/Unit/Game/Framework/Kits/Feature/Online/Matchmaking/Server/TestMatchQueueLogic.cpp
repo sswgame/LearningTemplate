@@ -23,6 +23,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
 
@@ -211,9 +212,7 @@ namespace
 
         vector<MatchQueueNotification> takeNotifications()
         {
-            vector<MatchQueueNotification> listNotification;
-            _queue.pollNotifications( listNotification );
-            return listNotification;
+            return test::OnlineCompletionTestUtil::takeNotifications<MatchQueueNotification>( _queue );
         }
 
     private:

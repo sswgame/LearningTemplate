@@ -18,6 +18,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -29,7 +30,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletalDismemberment )
 
@@ -122,13 +123,6 @@ namespace
             mesh->setVertices( std::move( listVertex ) );
             SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             return mesh;
-        }
-
-        /** @brief @p pObject 의 첫 강체의 월드 자리입니다. 강체가 없으면 (-1e9, -1e9, -1e9) 입니다. */
-        static float3 readBodyPosition( const GameObject* pObject )
-        {
-            const RigidBodyComponent* pBody = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-            return pBody != nullptr ? pBody->getWorldPosition() : float3{ -1.0e9f, -1.0e9f, -1.0e9f };
         }
 
         /** @brief @p mesh 를 임시 도메인의 `.mesh` 로 쓰고 그 에셋 id 를 돌려줍니다. */
@@ -376,7 +370,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecorded.push_back( SkeletalDismembermentTestUtil::readBodyPosition( manager.resolveGameObject( capturedPiece ) ) );
+        listRecorded.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedPiece ) ) );
     }
 
     SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
@@ -390,8 +384,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        const float3 position = SkeletalDismembermentTestUtil::readBodyPosition( manager.resolveGameObject( restoredPiece ) );
-        SW_EXPECT_TRUE( position._x == listRecorded[step]._x && position._y == listRecorded[step]._y && position._z == listRecorded[step]._z );
+        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
     }
     manager.endPlay();
 }

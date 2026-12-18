@@ -305,8 +305,7 @@ namespace
             written << _stepTicks;
             written << _winningTeam;
             written << _bMatchOver;
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutWorld.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutWorld );
         }
     };
 } // namespace

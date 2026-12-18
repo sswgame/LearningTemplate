@@ -16,6 +16,7 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -131,11 +132,8 @@ namespace
 
         void start( string_view password )
         {
-            _password  = string( password );
-            _transport = StreamTransportFactory::createPlatformTransport();
-            SW_REQUIRE_TRUE( _transport != nullptr );
-            SW_REQUIRE_TRUE( _transport->initialize( this, StreamTransportDesc{} ) );
-            SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( 0 ) ) );
+            _password = string( password );
+            test::StreamTransportTestUtil::listenPlatform( *this, _transport );
         }
 
         void stop()

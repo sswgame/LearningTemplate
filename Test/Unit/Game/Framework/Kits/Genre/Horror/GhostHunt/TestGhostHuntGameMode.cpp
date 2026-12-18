@@ -4,22 +4,21 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/Component/GhostHuntGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
@@ -60,32 +59,25 @@ namespace
                    _catalog.loadFromDetachedText( kGhostHuntGameModeXML, "GhostHuntGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<GhostCatalog>( &_catalog ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
         }
 
-        static bool setProperty( GhostHuntGameModeComponent& director, const utf8* pName, const string& text )
-        {
-            const PropertyInfo* const pProperty = GhostHuntGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-            return pProperty != nullptr && PropertySerializer::applyPropertyText( *pProperty, MutableObjectAddress{ &director }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        }
-
         static GhostHuntGameModeComponent* addDirector( GameObjectManager& manager, const utf8* pStartRoom )
         {
             GhostHuntGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GhostHuntGameModeComponent>();
-            const bool                  bSet      = pDirector != nullptr && setProperty( *pDirector, "_startRoom", pStartRoom ) &&
-                              setProperty( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "ghosthunt/data/mansion.areas.xml" ).str() ) &&
-                              setProperty( *pDirector, "_lootCatalog", test::ScopedScratchDomain::makeID( "ghosthunt/data/mansion.loot.xml" ).str() ) && setProperty( *pDirector, "_resultHold", "1000" ) &&
-                              setProperty( *pDirector, "_hurtSound", "GhostHuntHurt" ) && setProperty( *pDirector, "_coinsSound", "GhostHuntCoins" ) &&
-                              setProperty( *pDirector, "_wonSound", "GhostHuntWon" ) && setProperty( *pDirector, "_lostSound", "GhostHuntLost" );
+            const bool                  bSet      = pDirector != nullptr && PropertyTestUtil::applyText( *pDirector, "_startRoom", pStartRoom ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "ghosthunt/data/mansion.areas.xml" ).str() ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lootCatalog", test::ScopedScratchDomain::makeID( "ghosthunt/data/mansion.loot.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_hurtSound", "GhostHuntHurt" ) && PropertyTestUtil::applyText( *pDirector, "_coinsSound", "GhostHuntCoins" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_wonSound", "GhostHuntWon" ) && PropertyTestUtil::applyText( *pDirector, "_lostSound", "GhostHuntLost" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
         }
 
         /** @brief 같은 명령을 @p seconds 동안 프레임마다 넘깁니다. */
         static void hold( GameObjectManager& manager, GhostHuntGameModeComponent& director, const GhostHuntCommand& command, float32 seconds )
         {
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kGhostHuntGameModeStep );
-            for ( int32 step = 0; step < stepCount; ++step )
+            test::FixedStepTestRun::run( seconds, kGhostHuntGameModeStep, [&]()
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
                 manager.update( GameSeconds{ kGhostHuntGameModeStep } );
-            }
+            } );
         }
     };
 } // namespace

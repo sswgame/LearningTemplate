@@ -8,7 +8,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
@@ -17,6 +16,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 namespace sw
 {
@@ -54,20 +54,6 @@ namespace
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
-        static RigidBody2DComponent* addBox( GameObject& object, const float3& localPosition, float32 halfExtent, PhysicsBodyType type, bool bTrigger )
-        {
-            RigidBody2DComponent* pBody = object.addComponent<RigidBody2DComponent>();
-            PhysicsShapeDesc2D    box;
-            box._type        = PhysicsShapeType2D::Box;
-            box._halfExtents = float2{ halfExtent, halfExtent };
-            pBody->setShape( box );
-            pBody->setBodyType( type );
-            pBody->setGravityFactor( 0.0f );
-            pBody->setTrigger( bTrigger );
-            pBody->setLocalPosition( localPosition );
-            return pBody;
-        }
-
         /** @brief 들어올 때마다 @p actions 를 부르는 패드 볼륨입니다(패드 프리팹과 같이 `_bOnce` 꺼짐). 동작 글이 틀리면 nullptr 입니다. */
         static TriggerComponent* addPad( GameObject& object, string_view actions )
         {
@@ -96,14 +82,14 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
     using Internal = TestMovementPadsInternal;
     GameObjectManager manager;
     GameObject*       pPad = manager.createGameObject( hashed_string( "Pad" ) );
-    (void)Internal::addBox( *pPad, float3{}, 2.0f, PhysicsBodyType::Static, true );
+    (void)test::PhysicsTestBodies::addBox2D( *pPad, float3{}, 2.0f, PhysicsBodyType::Static, true );
     TriggerComponent* pLaunch = Internal::addPad( *pPad, "movement.launch" );
     SW_REQUIRE_NOT_NULL( pLaunch );
     manager.beginPlay();
     Internal::run( manager, 2 );
 
     GameObject*           pCrate = manager.createGameObject( hashed_string( "Crate" ) );
-    RigidBody2DComponent* pBody  = Internal::addBox( *pCrate, float3{}, 0.25f, PhysicsBodyType::Dynamic, false );
+    RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{}, 0.25f, PhysicsBodyType::Dynamic, false );
     SW_REQUIRE_NOT_NULL( pBody );
     Internal::run( manager, 4 );
 

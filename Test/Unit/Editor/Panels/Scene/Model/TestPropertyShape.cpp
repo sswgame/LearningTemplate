@@ -24,6 +24,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RayTestInput.h"
 
 SW_TEST_FILE_BEGIN( TestPropertyShape )
 
@@ -45,15 +46,6 @@ namespace
             value._kind          = kind;
             value._frame._origin = sw::float3{ 1.0f, 2.0f, 3.0f };
             return value;
-        }
-
-        /** @brief 점 @p from 에서 점 @p to 쪽으로 쏜 레이입니다. */
-        static sw::Ray makeRay( const sw::float3& from, const sw::float3& to )
-        {
-            sw::Ray ray{};
-            ray._origin    = from;
-            ray._direction = ( to - from ).normalize();
-            return ray;
         }
 
         static const PropertyShapeHandle* findHandle( const sw::vector<PropertyShapeHandle>& listHandle, PropertyShapeHandleKind kind, uint32 axis, float32 sign )
@@ -87,10 +79,10 @@ SW_TEST_CASE( PropertyShapeTest, SphereHandlesSitOnTheRadiusAndDragToTheRayDista
     SW_EXPECT_FALSE( pPlusX->isVectorValue() );
 
     // 손잡이 축(+X) 위 x = 1 + 5 를 위에서 내려다 본다 — 중심에서 5 m.
-    const sw::Ray down = Internal::makeRay( sw::float3{ 6.0f, 10.0f, 3.0f }, sw::float3{ 6.0f, 2.0f, 3.0f } );
+    const sw::Ray down = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 3.0f }, sw::float3{ 6.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( 5.0f, pPlusX->computeDraggedNumber( down ), Internal::kTolerance );
     // 반대편으로 끌면 가장 작은 길이에서 멈춘다.
-    const sw::Ray behind = Internal::makeRay( sw::float3{ -4.0f, 10.0f, 3.0f }, sw::float3{ -4.0f, 2.0f, 3.0f } );
+    const sw::Ray behind = sw::test::RayTestInput::makeToward( sw::float3{ -4.0f, 10.0f, 3.0f }, sw::float3{ -4.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( PropertyShapeValue::kMinExtent, pPlusX->computeDraggedNumber( behind ), Internal::kTolerance );
 }
 
@@ -111,7 +103,7 @@ SW_TEST_CASE( PropertyShapeTest, BoxHandleChangesOnlyItsAxis )
     SW_EXPECT_TRUE( pMinusY->isVectorValue() );
 
     // -Y 축 위 y = 2 - 4 를 옆(+X)에서 본다.
-    const sw::Ray    side = Internal::makeRay( sw::float3{ 10.0f, -2.0f, 3.0f }, sw::float3{ 1.0f, -2.0f, 3.0f } );
+    const sw::Ray    side = sw::test::RayTestInput::makeToward( sw::float3{ 10.0f, -2.0f, 3.0f }, sw::float3{ 1.0f, -2.0f, 3.0f } );
     const sw::float3 size = pMinusY->computeDraggedVector( side );
     SW_EXPECT_NEAR( 1.0f, size._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 4.0f, size._y, Internal::kTolerance );
@@ -141,10 +133,10 @@ SW_TEST_CASE( PropertyShapeTest, ConeHandlesEditAngleAndRange )
     SW_EXPECT_TRUE( pAngle->_property == sw::hashed_string( "_outerConeAngle" ) );
     SW_EXPECT_NEAR( 1.0f + 4.0f * sw::MathUtil::tan( 0.5f ), pAngle->_position._x, Internal::kTolerance );
     // 테두리 원 중심(1, 2, 7)에서 +X 로 4 m — 반각 45°.
-    const sw::Ray down = Internal::makeRay( sw::float3{ 5.0f, 10.0f, 7.0f }, sw::float3{ 5.0f, 2.0f, 7.0f } );
+    const sw::Ray down = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 10.0f, 7.0f }, sw::float3{ 5.0f, 2.0f, 7.0f } );
     SW_EXPECT_NEAR( sw::MathUtil::kPi * 0.25f, pAngle->computeDraggedNumber( down ), Internal::kTolerance );
     // 아주 멀리 끌어도 90° 앞에서 멈춘다.
-    const sw::Ray far = Internal::makeRay( sw::float3{ 1000.0f, 10.0f, 7.0f }, sw::float3{ 1000.0f, 2.0f, 7.0f } );
+    const sw::Ray far = sw::test::RayTestInput::makeToward( sw::float3{ 1000.0f, 10.0f, 7.0f }, sw::float3{ 1000.0f, 2.0f, 7.0f } );
     SW_EXPECT_NEAR( PropertyShapeValue::kMaxConeAngle, pAngle->computeDraggedNumber( far ), Internal::kTolerance );
 }
 
@@ -163,7 +155,7 @@ SW_TEST_CASE( PropertyShapeTest, ArrowDragTurnsTheDirectionAndKeepsItsLength )
     SW_EXPECT_NEAR( 3.0f + PropertyShapeValue::kArrowLength, tip._position._z, Internal::kTolerance );
 
     // 끝(1, 2, 4)을 지나 레이에 수직인 평면에서 원점의 +X 쪽 (2, 2, 3) 을 가리킨다 — 레이는 위에서 아래로.
-    const sw::Ray    down      = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 3.0f }, sw::float3{ 2.0f, 2.0f, 3.0f } );
+    const sw::Ray    down      = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 3.0f }, sw::float3{ 2.0f, 2.0f, 3.0f } );
     const sw::float3 direction = tip.computeDraggedVector( down );
     SW_EXPECT_NEAR( 2.0f, direction._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.0f, direction._z, Internal::kTolerance );
@@ -221,10 +213,10 @@ SW_TEST_CASE( PropertyShapeTest, RectHandlesEditWidthAndHeightAroundTheCenter )
     SW_EXPECT_NEAR( 1.5f, pHeight->_position._y, Internal::kTolerance ); // 원점 y 2 에서 반 높이 0.5 아래
 
     // +X 축 위 x = 1 + 3 을 위에서 내려다 본다 — 가운데에서 3 m 라 너비 6 m.
-    const sw::Ray down = Internal::makeRay( sw::float3{ 4.0f, 10.0f, 3.0f }, sw::float3{ 4.0f, 2.0f, 3.0f } );
+    const sw::Ray down = sw::test::RayTestInput::makeToward( sw::float3{ 4.0f, 10.0f, 3.0f }, sw::float3{ 4.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( 6.0f, pWidth->computeDraggedNumber( down ), Internal::kTolerance );
     // -Y 축 위 y = 2 - 2 를 옆(+X)에서 본다 — 높이 4 m.
-    const sw::Ray side = Internal::makeRay( sw::float3{ 10.0f, 0.0f, 3.0f }, sw::float3{ 1.0f, 0.0f, 3.0f } );
+    const sw::Ray side = sw::test::RayTestInput::makeToward( sw::float3{ 10.0f, 0.0f, 3.0f }, sw::float3{ 1.0f, 0.0f, 3.0f } );
     SW_EXPECT_NEAR( 4.0f, pHeight->computeDraggedNumber( side ), Internal::kTolerance );
 }
 
@@ -254,7 +246,7 @@ SW_TEST_CASE( PropertyShapeTest, PointHandlesSitOnTheWorldPointsAndWriteTheStore
     SW_EXPECT_NEAR( 2.0f, listHandle[1]._position._y, Internal::kTolerance );
 
     // 위에서 내려다보는 레이 — 높이를 지킨 채 수평으로 끌린다. 월드 x 5 는 원점 1 · 배율 2 라 저장 값 2 다.
-    const sw::Ray    down    = Internal::makeRay( sw::float3{ 5.0f, 12.0f, 6.0f }, sw::float3{ 5.0f, 0.0f, 6.0f } );
+    const sw::Ray    down    = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 12.0f, 6.0f }, sw::float3{ 5.0f, 0.0f, 6.0f } );
     const sw::float3 dragged = listHandle[1].computeDraggedVector( down );
     SW_EXPECT_NEAR( 2.0f, dragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.0f, dragged._y, Internal::kTolerance );
@@ -286,7 +278,7 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listHandle.size() );
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    const sw::Ray           down     = Internal::makeRay( sw::float3{ 5.0f, 10.0f, 1.0f }, sw::float3{ 5.0f, 0.0f, 1.0f } );
+    const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 10.0f, 1.0f }, sw::float3{ 5.0f, 0.0f, 1.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pWater, listHandle[1], down, registry ) );
     SW_EXPECT_NEAR( 0.0f, pWater->getRiverPoints()[0]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 5.0f, pWater->getRiverPoints()[1]._x, Internal::kTolerance );
@@ -367,7 +359,7 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesThroughThePropertyEditRequest )
     SW_REQUIRE_NOT_NULL( pPlusX );
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    const sw::Ray           down     = Internal::makeRay( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
+    const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pLight, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 6.0f, pLight->getRadius(), Internal::kTolerance );
     SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pLight, *pPlusX, down, registry ) );
@@ -416,10 +408,10 @@ SW_TEST_CASE( PropertyShapeTest, BaseCapsuleHandlesAndHeightDrag )
     SW_EXPECT_NEAR( 5.0f, pTop->_position._y, Internal::kTolerance ); // 바닥 y 2 + 2 × 1.5
     SW_EXPECT_NULL( Internal::findHandle( listHandle, PropertyShapeHandleKind::CapsuleHeight, 1, -1.0f ) );
     // 바닥에서 위로 4 m 를 옆(+Z)에서 본다 — (4 - 2 × 0.5) ÷ 2 = 1.5.
-    const sw::Ray side = Internal::makeRay( sw::float3{ 1.0f, 6.0f, 10.0f }, sw::float3{ 1.0f, 6.0f, 3.0f } );
+    const sw::Ray side = sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 6.0f, 10.0f }, sw::float3{ 1.0f, 6.0f, 3.0f } );
     SW_EXPECT_NEAR( 1.5f, pTop->computeDraggedNumber( side ), Internal::kTolerance );
     // 반지름 둘보다 낮게 끌면 원기둥이 없는 구다 — 반 높이 0.
-    const sw::Ray low = Internal::makeRay( sw::float3{ 1.0f, 2.5f, 10.0f }, sw::float3{ 1.0f, 2.5f, 3.0f } );
+    const sw::Ray low = sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 2.5f, 10.0f }, sw::float3{ 1.0f, 2.5f, 3.0f } );
     SW_EXPECT_NEAR( 0.0f, pTop->computeDraggedNumber( low ), Internal::kTolerance );
 }
 
@@ -465,7 +457,7 @@ SW_TEST_CASE( PropertyShapeTest, ScaledSphereHandlesSitOnTheWorldRadiusAndWriteT
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_NEAR( 4.0f, pPlusX->_position._x, Internal::kTolerance ); // 원점 x 1 + 1.5 × 2
     // 중심에서 월드 6 m — 저장 값 3.
-    const sw::Ray down = Internal::makeRay( sw::float3{ 7.0f, 10.0f, 3.0f }, sw::float3{ 7.0f, 2.0f, 3.0f } );
+    const sw::Ray down = sw::test::RayTestInput::makeToward( sw::float3{ 7.0f, 10.0f, 3.0f }, sw::float3{ 7.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( 3.0f, pPlusX->computeDraggedNumber( down ), Internal::kTolerance );
 
     // 배율 0 이면 끈 거리를 저장 값으로 되돌릴 수 없다 — 손잡이가 없다.
@@ -496,14 +488,14 @@ SW_TEST_CASE( PropertyShapeTest, ScaledBaseCapsuleHandlesAndDrags )
     SW_EXPECT_NEAR( 5.0f, pPlusX->_position._y, Internal::kTolerance ); // 바닥 y 2 + 월드 (2 + 1)
     SW_EXPECT_NEAR( 2.0f, pPlusX->_position._x, Internal::kTolerance ); // 원점 x 1 + 월드 반지름 1
     // 가운데에서 +X 로 월드 3 m — 저장 반지름 1.5.
-    const sw::Ray radiusRay = Internal::makeRay( sw::float3{ 4.0f, 5.0f, 10.0f }, sw::float3{ 4.0f, 5.0f, 3.0f } );
+    const sw::Ray radiusRay = sw::test::RayTestInput::makeToward( sw::float3{ 4.0f, 5.0f, 10.0f }, sw::float3{ 4.0f, 5.0f, 3.0f } );
     SW_EXPECT_NEAR( 1.5f, pPlusX->computeDraggedNumber( radiusRay ), Internal::kTolerance );
 
     const PropertyShapeHandle* pTop = Internal::findHandle( listHandle, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pTop );
     SW_EXPECT_NEAR( 8.0f, pTop->_position._y, Internal::kTolerance ); // 바닥 y 2 + 2 × 월드 3
     // 바닥에서 위로 월드 8 m — 월드 반 높이 (8 - 2 × 1) ÷ 2 = 3, 저장 값 1.5.
-    const sw::Ray heightRay = Internal::makeRay( sw::float3{ 1.0f, 10.0f, 10.0f }, sw::float3{ 1.0f, 10.0f, 3.0f } );
+    const sw::Ray heightRay = sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 10.0f, 10.0f }, sw::float3{ 1.0f, 10.0f, 3.0f } );
     SW_EXPECT_NEAR( 1.5f, pTop->computeDraggedNumber( heightRay ), Internal::kTolerance );
 }
 
@@ -543,7 +535,7 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     SW_REQUIRE_NOT_NULL( pPlusZ );
     SW_EXPECT_NEAR( 3.5f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 반지름 0.5
     // 옆(+X)에서 축 +Z 를 따라 z 5 자리를 본다 — 반지름 2, 반 높이 · z 는 그대로.
-    const sw::float3 radiusDragged = pPlusZ->computeDraggedVector( Internal::makeRay( sw::float3{ 10.0f, 2.0f, 5.0f }, sw::float3{ 1.0f, 2.0f, 5.0f } ) );
+    const sw::float3 radiusDragged = pPlusZ->computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 10.0f, 2.0f, 5.0f }, sw::float3{ 1.0f, 2.0f, 5.0f } ) );
     SW_EXPECT_NEAR( 2.0f, radiusDragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.5f, radiusDragged._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 9.0f, radiusDragged._z, Internal::kTolerance );
@@ -551,7 +543,7 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
     const PropertyShapeHandle* pTop = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 1, 1.0f );
     SW_REQUIRE_NOT_NULL( pTop );
     SW_EXPECT_NEAR( 3.5f, pTop->_position._y, Internal::kTolerance ); // 원점 y 2 + 반 높이 1.5
-    const sw::float3 heightDragged = pTop->computeDraggedVector( Internal::makeRay( sw::float3{ 1.0f, 5.0f, 10.0f }, sw::float3{ 1.0f, 5.0f, 3.0f } ) );
+    const sw::float3 heightDragged = pTop->computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 1.0f, 5.0f, 10.0f }, sw::float3{ 1.0f, 5.0f, 3.0f } ) );
     SW_EXPECT_NEAR( 0.5f, heightDragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, heightDragged._y, Internal::kTolerance );
 }
@@ -629,7 +621,7 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
     SW_REQUIRE_NOT_NULL( pPlusX );
     SW_EXPECT_EQUAL( uint32{ 0 }, pPlusX->_listIndex );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    const sw::Ray           down     = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
+    const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 2.0f, body._listShape[0]._halfExtents._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.5f, body._listShape[0]._halfExtents._y, Internal::kTolerance );
@@ -699,7 +691,7 @@ SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
     const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    const sw::Ray           down     = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
+    const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &zone }, *pType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 2.0f, zone.getVolume()._halfExtents._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, zone.getVolume()._halfExtents._y, Internal::kTolerance );
@@ -740,7 +732,7 @@ SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
     // 돈 +X 손잡이(월드 +Y 쪽)를 y 5 자리로 앞(+Z)에서 끈다 — 새 반 크기 x 5, y 는 그대로.
     const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
-    const sw::Ray           front    = Internal::makeRay( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
+    const sw::Ray           front    = sw::test::RayTestInput::makeToward( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &shape }, *pType, *pPlusX, front, registry ) );
     SW_EXPECT_NEAR( 5.0f, shape._halfExtents._x, Internal::kTolerance );
@@ -771,7 +763,7 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     value.collectHandles( 1, pProp->_name, sw::hashed_string{}, listHandle );
     const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::Radius, 0, 1.0f );
     SW_REQUIRE_NOT_NULL( pPlusX );
-    const sw::Ray           down     = Internal::makeRay( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
+    const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &component }, *pType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 6.0f, component.getHalfExtents()._x, Internal::kTolerance );
@@ -795,7 +787,7 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
     SW_REQUIRE_NOT_NULL( pPlusY );
     SW_EXPECT_NEAR( 4.0f, pPlusY->_position._y, Internal::kTolerance ); // 원점 y 2 + 1 × 2
     // 축 +Y 위 y 2 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 2 = 반지름 3.
-    SW_EXPECT_NEAR( 3.0f, pPlusY->computeDraggedNumber( Internal::makeRay( sw::float3{ 10.0f, 8.0f, 3.0f }, sw::float3{ 1.0f, 8.0f, 3.0f } ) ), Internal::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, pPlusY->computeDraggedNumber( sw::test::RayTestInput::makeToward( sw::float3{ 10.0f, 8.0f, 3.0f }, sw::float3{ 1.0f, 8.0f, 3.0f } ) ), Internal::kTolerance );
 
     PropertyShapeValue cylinder = Internal::makeValue( PropertyShapeKind::Cylinder );
     cylinder._vector            = sw::float3{ 1.0f, 1.0f, 0.0f };
@@ -806,7 +798,7 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
     SW_REQUIRE_NOT_NULL( pPlusZ );
     SW_EXPECT_NEAR( 6.0f, pPlusZ->_position._z, Internal::kTolerance ); // 원점 z 3 + 1 × 3
     // 축 +Z 위 z 3 + 6 을 옆(+X)에서 본다 — 월드 6 ÷ 배율 3 = 반지름 2(x 에 쓴다).
-    const sw::float3 dragged = pPlusZ->computeDraggedVector( Internal::makeRay( sw::float3{ 10.0f, 2.0f, 9.0f }, sw::float3{ 1.0f, 2.0f, 9.0f } ) );
+    const sw::float3 dragged = pPlusZ->computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 10.0f, 2.0f, 9.0f }, sw::float3{ 1.0f, 2.0f, 9.0f } ) );
     SW_EXPECT_NEAR( 2.0f, dragged._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, dragged._y, Internal::kTolerance );
 

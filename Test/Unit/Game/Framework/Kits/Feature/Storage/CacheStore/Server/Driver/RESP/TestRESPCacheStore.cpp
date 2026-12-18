@@ -8,6 +8,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRESPCacheStore )
@@ -35,14 +36,7 @@ namespace
         StreamConnectionHandle       _lastHandle{};
         int32                        _openedCount{ 0 };
 
-        void start( LoopbackStreamNetwork& network )
-        {
-            _transport = network.createTransport();
-            StreamTransportDesc settings;
-            settings._ioThreadCount = 0;
-            SW_REQUIRE_TRUE( _transport->initialize( this, settings ) );
-            SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( kPort ) ) );
-        }
+        void start( LoopbackStreamNetwork& network ) { test::StreamTransportTestUtil::listenLoopback( network, *this, kPort, _transport ); }
 
         void pushAll( std::initializer_list<const utf8*> listReply )
         {

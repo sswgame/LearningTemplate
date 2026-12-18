@@ -214,14 +214,9 @@ namespace
         /** @brief 계정의 재화를 태웁니다(게임에서 쓴 것). */
         void spend( AccountID accountID, int64 amount, string_view assetID = "cur.gem_paid" )
         {
-            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
-            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, amount );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.spend";
-            LedgerTransferResult serviceResult;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, serviceResult ) == LedgerResult::Ok );
+            test::LedgerTestUtil::spend( _database, accountID, assetID, amount, journalKey.view() );
         }
     };
 

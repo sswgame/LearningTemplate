@@ -2,12 +2,11 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Audio/AudioRenderThread.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 
 SW_TEST_FILE_BEGIN( TestAudioRenderThread )
@@ -37,13 +36,9 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
     constexpr uint32 kReadCount = 4;
     for ( uint32 index = 0; index < kReadCount; ++index )
     {
-        const uint64   neededFrames = static_cast<uint64>( index + 1 ) * kBurstFrameCount;
-        const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
-        // 게시한 수는 링에 넣기 직전 블록까지다 — 블록 하나를 더 기다려야 그 앞이 모두 링에 든 것이 확실하다.
-        while ( offline.getEngine().getStats()._renderedFrameCount < neededFrames + AudioRenderThread::kRenderFrameCount && deadline.isExpired() == false )
-        {
-            ThreadUtil::yield();
-        }
+        const uint64 neededFrames = static_cast<uint64>( index + 1 ) * kBurstFrameCount;
+        // 게시한 수는 링에 넣기 직전 블록까지다 — 블록 하나를 더 기다려야 그 앞이 모두 링에 든 것이 확실하다. 판정은 아래 언더런 수다.
+        (void)test::waitUntil( [&offline, neededFrames]() { return offline.getEngine().getStats()._renderedFrameCount >= neededFrames + AudioRenderThread::kRenderFrameCount; } );
         renderThread.read( listOutput.data(), kBurstFrameCount );
     }
     SW_EXPECT_EQUAL( uint64{ 0 }, renderThread.getUnderrunCount() );

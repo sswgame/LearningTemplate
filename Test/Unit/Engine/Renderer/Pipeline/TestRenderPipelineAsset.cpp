@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
@@ -34,6 +33,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Renderer/Pipeline/RenderPipelineTestUtil.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPipelineAsset )
 
@@ -564,33 +564,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     SW_EXPECT_EQUAL( string( "engine/shaders/post_chain.hlsl" ), pPresent->_shaderPath.path() ); // 적지 않은 칸은 부모 것
 }
 
-namespace
-{
-    /** @brief 글 id 로 부모 글을 주는 원본입니다(팩 쿠킹 문맥의 합치기를 콘텐츠 없이 본다). */
-    class PipelineInheritanceTestSource final : public DataInheritanceSource
-    {
-    public:
-        PipelineInheritanceTestSource()
-            : DataInheritanceSource{ 8u } // 설정(`EngineConfig.json`)과 같은 깊이 상한
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-} // namespace
-
 /**
  * @brief [RenderPipelineAssetTest] 퍼뮤테이션 · 렌더 패스 참조는 글이 열쇠인 목록이다 — 자식은 하나씩 더하고 지우며, 부모의 나머지 원소를 물려받는다
  * @details 규칙 표(쿠킹)와 리플렉션(개발 실행)이 같은 규칙을 낸다. 열쇠가 없으면 자식이 적은 목록이 부모 목록을 통째로 바꿔 `B=1` · `b.xml` 이 사라진다.
@@ -608,7 +581,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TextListsMergeItemByItem )
     SW_REQUIRE_TRUE( pRef != nullptr );
     SW_EXPECT_EQUAL( string( DataInheritanceSchema::kTextKey ), pRef->_keyAttribute );
 
-    PipelineInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "parent.xml", "<RenderPipelineDesc _name=\"P\"><_listPass><RenderGraphPassDesc _name=\"Pass\"><_listPermutation><item>A=1</item><item>B=1</item></_listPermutation>"
                               "</RenderGraphPassDesc></_listPass><_listRenderFeatureRef><item>a.xml</item><item>b.xml</item></_listRenderFeatureRef></RenderPipelineDesc>" );
     const string child = "<RenderPipelineDesc _base=\"parent.xml\" _name=\"C\"><_listPass><RenderGraphPassDesc _name=\"Pass\"><_listPermutation><item _op=\"Remove\">A=1</item><item>C=1</item>"

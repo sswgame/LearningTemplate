@@ -18,6 +18,8 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
+#include "Unit/Engine/Graphics/View/LODTestView.h"
 
 SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
 
@@ -29,39 +31,17 @@ namespace
 {
     struct TestMeshLODSystemInternal
     {
-        /** @brief 정점 넷의 사각형(반지름 약 0.7)입니다. */
-        static vector<MeshVertex> makeQuadVertices()
-        {
-            vector<MeshVertex> listVertex( 4 );
-            const float32      arrPosition[4][2] = {
-                {0.0f, 0.0f},
-                {1.0f, 0.0f},
-                {1.0f, 1.0f},
-                {0.0f, 1.0f}
-            };
-            for ( size_t index = 0; index < listVertex.size(); ++index )
-            {
-                listVertex[index]._arrPosition[0] = arrPosition[index][0];
-                listVertex[index]._arrPosition[1] = arrPosition[index][1];
-                listVertex[index]._arrNormal[2]   = 1.0f;
-                listVertex[index]._arrUV[0]       = arrPosition[index][0];
-                listVertex[index]._arrUV[1]       = 1.0f - arrPosition[index][1];
-                listVertex[index]._arrColor[3]    = 1.0f;
-            }
-            return listVertex;
-        }
-
         /** @brief 단계 셋(원본 + 오차 @p firstError · @p secondError 의 거친 단계 둘)을 가진 메시입니다. */
         static shared_ptr<Mesh> makeLODMesh( float32 firstError, float32 secondError )
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            if ( mesh->setGeometry( makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
+            if ( mesh->setGeometry( test::MeshTestShapes::makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) == false )
                 return nullptr;
             vector<MeshLODLevel> listLevel;
             for ( const float32 error : { firstError, secondError } )
             {
                 MeshLODLevel level{};
-                level._listVertex = makeQuadVertices();
+                level._listVertex = test::MeshTestShapes::makeQuadVertices();
                 level._listVertex.resize( 3 );
                 Mesh::computeTangents( level._listVertex );
                 level._listIndex = vector<uint32>{ 0, 1, 2 };
@@ -74,7 +54,7 @@ namespace
         /** @brief 사각형 꼭짓점을 돌려 이은 삼각형 목록 정점 @p vertexCount 개(3 의 배수)입니다. 어느 세 연속 정점도 다른 꼭짓점이다. */
         static vector<MeshVertex> makeTriangleListVertices( uint32 vertexCount )
         {
-            const vector<MeshVertex> listQuad = makeQuadVertices();
+            const vector<MeshVertex> listQuad = test::MeshTestShapes::makeQuadVertices();
             vector<MeshVertex>       listVertex;
             for ( uint32 index = 0; index < vertexCount; ++index )
             {
@@ -103,15 +83,6 @@ namespace
             }
             return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
-
-        /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰입니다. 투영 y 배율이 1 이라 클립 w 가 곧 +Z 거리다. */
-        static LODView makeView()
-        {
-            const float3   eye  = float3{ 0.0f, 0.0f, -10.0f };
-            const float4x4 view = float4x4::makeLookAt( eye, float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f } );
-            const float4x4 proj = float4x4::makePerspectiveFieldOfView( MathUtil::kPi * 0.5f, 1.0f, 0.1f, 1000.0f );
-            return LODView::make( view * proj, eye );
-        }
     };
 } // namespace
 
@@ -124,7 +95,7 @@ SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 {
     using Internal                  = TestMeshLODSystemInternal;
     const MeshLODSettings& settings = MeshLODSettings::getDefault();
-    const LODView          view     = Internal::makeView();
+    const LODView          view     = test::LODTestView::make();
     constexpr float32      kDepth   = 30.0f;
     const float3           center{ 0.0f, 0.0f, kDepth - 10.0f };
     const float32          allowed = LODView::computeAllowedError( view, center, 0.5f, settings.computeErrorNDC() );
@@ -174,7 +145,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     SW_REQUIRE_EQUAL( kMeshCount, static_cast<uint32>( manager.getPrimitiveRegistry().getLODPrimitives().size() ) );
 
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
-    lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     vector<uint32> listExpected;
     for ( const MeshComponent* pMesh : listComponent )
@@ -228,7 +199,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     manager.flushSceneTransforms();
 
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
-    lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     lodSystem.update( GameSeconds{ 0.0f } );
     const uint32 picked = pMesh->getLODIndex();
     SW_REQUIRE_TRUE( picked + 1 < mesh->getLODCount() ); // 가장 거친 단계가 아니어야 판정이 뜻을 가진다

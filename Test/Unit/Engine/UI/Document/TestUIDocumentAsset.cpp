@@ -26,6 +26,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
 
 SW_TEST_FILE_BEGIN( TestUIDocumentAsset )
 
@@ -366,7 +367,7 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     tagOverride.add( "screen.compact" );
     AssetTagSet engineTags = engine::getSubsystem<AssetTags>().capture();
     engineTags.removeAxis( "screen" );
-    const AssetTagSet previousTags = engine::getSubsystem<AssetTags>().exchange( engineTags ); // 엔진 판은 screen 축이 없다 — compact 가 아니다
+    const test::ScopedAssetTags scope{ engineTags }; // 엔진 판은 screen 축이 없다 — compact 가 아니다
 
     const uint64                                      parseCount = cache.getDocumentParseCount().get();
     const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.acquireDocument( kPath );
@@ -384,9 +385,6 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
     SW_EXPECT_EQUAL( string( "Wide" ), castTo<const TextWidget>( wide.get() )->getText() );
     SW_EXPECT_EQUAL( string( "Narrow" ), castTo<const TextWidget>( narrow.get() )->getText() );
-    (void)engine::getSubsystem<AssetTags>().exchange( previousTags );
-    vector<string> listPending;
-    engine::getSubsystem<AssetComposition>().takePendingReload( listPending ); // 태그를 되돌리며 오른 다시 읽기 목록을 다음 케이스에 남기지 않는다
 }
 
 /** @brief [UIDocumentTest] 조각: 안의 이름은 `조각.이름` 으로 감싸고, 이름 없는 조각은 바깥 접두를 넘긴다. 자기를 부르면 그 사슬을 알린다 */

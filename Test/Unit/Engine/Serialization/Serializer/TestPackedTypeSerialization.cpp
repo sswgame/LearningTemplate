@@ -25,13 +25,6 @@ namespace
     /** @brief 압축 타입 직렬화 테스트의 도우미입니다. */
     struct PackedSerializationTestInternal
     {
-        /** @brief xorshift32 의 다음 값입니다. 상태를 갱신합니다. */
-        static uint32 nextRandom( uint32& inoutState )
-        {
-            inoutState = DeterministicRandom32::step( inoutState );
-            return inoutState;
-        }
-
         /** @brief 두 값의 바이트가 같은지입니다(압축 타입은 비트 복사 가능하고 패딩이 없다). */
         template <typename T>
         static bool hasSameBits( const T& left, const T& right )
@@ -205,36 +198,36 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsNormalizedAndPacke
     }
 
     // 묶음과 그 밖의 타입은 결정적 난수 비트로 본다. 정수 최솟값은 글로 -최대 가 되므로 뺀다.
-    uint32 state{ 0x2468ACE1u };
+    DeterministicRandom32 random{ 0x2468ACE1u };
     for ( uint32 sampleIndex = 0; sampleIndex < 500; ++sampleIndex )
     {
         unorm8x4 color{};
         for ( unorm8& channel : color._arrValue )
         {
-            channel = unorm8::fromRaw( static_cast<uint8>( Test::nextRandom( state ) % 256u ) );
+            channel = unorm8::fromRaw( static_cast<uint8>( random.nextUint() % 256u ) );
         }
         Test::expectTextRoundTrip( context, "unorm8x4", color );
 
         snorm8x4 signedColor{};
         for ( snorm8& channel : signedColor._arrValue )
         {
-            channel = snorm8::fromRaw( static_cast<int8>( static_cast<int32>( Test::nextRandom( state ) % 255u ) - 127 ) );
+            channel = snorm8::fromRaw( static_cast<int8>( static_cast<int32>( random.nextUint() % 255u ) - 127 ) );
         }
         Test::expectTextRoundTrip( context, "snorm8x4", signedColor );
 
         snorm16x4 vector4{};
         for ( snorm16& component : vector4._arrValue )
         {
-            component = snorm16::fromRaw( static_cast<int16>( static_cast<int32>( Test::nextRandom( state ) % 65535u ) - 32767 ) );
+            component = snorm16::fromRaw( static_cast<int16>( static_cast<int32>( random.nextUint() % 65535u ) - 32767 ) );
         }
         Test::expectTextRoundTrip( context, "snorm16x4", vector4 );
 
-        const float32 directionX = static_cast<float32>( Test::nextRandom( state ) % 2001u ) - 1000.0f;
-        const float32 directionY = static_cast<float32>( Test::nextRandom( state ) % 2001u ) - 1000.0f;
-        const float32 directionZ = static_cast<float32>( Test::nextRandom( state ) % 2001u ) - 1000.0f;
+        const float32 directionX = static_cast<float32>( random.nextUint() % 2001u ) - 1000.0f;
+        const float32 directionY = static_cast<float32>( random.nextUint() % 2001u ) - 1000.0f;
+        const float32 directionZ = static_cast<float32>( random.nextUint() % 2001u ) - 1000.0f;
         Test::expectTextRoundTrip( context, "OctahedralNormal", OctahedralNormal::fromNormal( float3{ directionX, directionY, directionZ } ) );
-        Test::expectTextRoundTrip( context, "RGB10A2", RGB10A2::fromPacked( Test::nextRandom( state ) ) );
-        const float32 scaled = static_cast<float32>( Test::nextRandom( state ) % 2001u ) * 0.37f - 300.0f;
+        Test::expectTextRoundTrip( context, "RGB10A2", RGB10A2::fromPacked( random.nextUint() ) );
+        const float32 scaled = static_cast<float32>( random.nextUint() % 2001u ) * 0.37f - 300.0f;
         Test::expectTextRoundTrip( context, "half4", half4::fromFloat4( float4{ scaled, 0.1f, -0.0f, 65504.0f } ) );
     }
 

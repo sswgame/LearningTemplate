@@ -4,22 +4,21 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/Component/SurvivalHorrorGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
@@ -83,28 +82,21 @@ namespace
             return stage;
         }
 
-        static bool setProperty( SurvivalHorrorGameModeComponent& director, const utf8* pName, const string& text )
-        {
-            const PropertyInfo* const pProperty = SurvivalHorrorGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-            return pProperty != nullptr && PropertySerializer::applyPropertyText( *pProperty, MutableObjectAddress{ &director }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        }
-
         static SurvivalHorrorGameModeComponent* addDirector( GameObjectManager& manager, const SurvivalHorrorStage& stage )
         {
             SurvivalHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SurvivalHorrorGameModeComponent>();
-            const bool                       bSet      = pDirector != nullptr && setProperty( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "survival/data/house.areas.xml" ).str() ) &&
-                              setProperty( *pDirector, "_winReward", "20" ) && setProperty( *pDirector, "_resultHold", "1000" ) &&
-                              setProperty( *pDirector, "_flashlightSound", "SurvivalHorrorFlashlight" ) && setProperty( *pDirector, "_pickupSound", "SurvivalHorrorPickup" ) &&
-                              setProperty( *pDirector, "_healSound", "SurvivalHorrorHeal" ) && setProperty( *pDirector, "_fightSound", "SurvivalHorrorFight" ) &&
-                              setProperty( *pDirector, "_shotSound", "SurvivalHorrorShot" ) && setProperty( *pDirector, "_hurtSound", "SurvivalHorrorHurt" ) &&
-                              setProperty( *pDirector, "_wonSound", "SurvivalHorrorWon" ) && setProperty( *pDirector, "_lostSound", "SurvivalHorrorLost" );
-            if ( bSet == false )
-                return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
-            *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_stage" )->getValuePointer<SurvivalHorrorStage>( pDirector ) = stage;
+            const bool                       bSet      = pDirector != nullptr && PropertyTestUtil::applyText( *pDirector, "_areaGraph", test::ScopedScratchDomain::makeID( "survival/data/house.areas.xml" ).str() ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_winReward", "20" ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_flashlightSound", "SurvivalHorrorFlashlight" ) && PropertyTestUtil::applyText( *pDirector, "_pickupSound", "SurvivalHorrorPickup" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_healSound", "SurvivalHorrorHeal" ) && PropertyTestUtil::applyText( *pDirector, "_fightSound", "SurvivalHorrorFight" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_shotSound", "SurvivalHorrorShot" ) && PropertyTestUtil::applyText( *pDirector, "_hurtSound", "SurvivalHorrorHurt" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_wonSound", "SurvivalHorrorWon" ) && PropertyTestUtil::applyText( *pDirector, "_lostSound", "SurvivalHorrorLost" );
             // 사건별 소리는 씬이 채우는 데이터다 — 코드로 지은 감독에는 테스트가 세는 칸만 씬과 같은 값으로 넣는다.
-            using SoundTable = EnumArray<SurvivalHorrorEventKind, hashed_string>;
-            ( *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_arrEventSound" )->getValuePointer<SoundTable>( pDirector ) )[SurvivalHorrorEventKind::AreaEntered] =
-                hashed_string( "SurvivalHorrorArea" );
+            using SoundTable              = EnumArray<SurvivalHorrorEventKind, hashed_string>;
+            SoundTable* const pEventSound = bSet ? PropertyTestUtil::findValue<SoundTable>( *pDirector, "_arrEventSound" ) : nullptr;
+            if ( pEventSound == nullptr || PropertyTestUtil::write( *pDirector, "_stage", stage ) == false )
+                return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
+            ( *pEventSound )[SurvivalHorrorEventKind::AreaEntered] = hashed_string( "SurvivalHorrorArea" );
             return pDirector;
         }
 
@@ -112,13 +104,12 @@ namespace
         static void walkEast( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director, float32 seconds )
         {
             SurvivalHorrorCommand command;
-            command._move         = float2{ 1.0f, 0.0f };
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kSurvivalGameModeStep );
-            for ( int32 step = 0; step < stepCount; ++step )
+            command._move = float2{ 1.0f, 0.0f };
+            test::FixedStepTestRun::run( seconds, kSurvivalGameModeStep, [&]()
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
                 manager.update( GameSeconds{ kSurvivalGameModeStep } );
-            }
+            } );
         }
 
         static void pressUse( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director )
@@ -244,9 +235,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
-    SW_REQUIRE_TRUE( SurvivalGameModeBench::setProperty( *pDirector, "_ammoStrength", "1" ) );
-    *SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_ammoItem" )->getValuePointer<CatalogKey<ItemDef>>( pDirector )                   = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
-    SurvivalHorrorGameModeComponent::StaticType()->findProperty( "_investigator" )->getValuePointer<SurvivalHorrorInvestigator>( pDirector )->_speed = 0.0f; // 전투가 거절하는 값이다
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_ammoStrength", "1" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDirector, "_ammoItem", CatalogKey<ItemDef>{ hashed_string( "ammo" ) } ) );
+    SurvivalHorrorInvestigator* const pInvestigator = PropertyTestUtil::findValue<SurvivalHorrorInvestigator>( *pDirector, "_investigator" );
+    SW_REQUIRE_NOT_NULL( pInvestigator );
+    pInvestigator->_speed = 0.0f; // 전투가 거절하는 값이다
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
 

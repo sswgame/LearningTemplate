@@ -10,17 +10,16 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestKartGameMode )
@@ -93,13 +92,6 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 
-        void set( const utf8* pProperty, string_view text ) const
-        {
-            const PropertyInfo* const pInfo = KartGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-            SW_REQUIRE_NOT_NULL( pInfo );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ _pGameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
-        }
-
         void advance( int32 frameCount )
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
@@ -126,7 +118,7 @@ SW_TEST_CASE( KartGameModeTest, CommandsBeforeTheRaceOpensAreRefused )
 SW_TEST_CASE_F( KartGameModeTest, UnknownTrackDoesNotOpen )
 {
     SW_EXPECT_LOG( "KartRacing.TrackUnusable" );
-    set( "_trackID", "nowhere" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trackID", "nowhere" ) );
     _manager.beginPlay();
     SW_EXPECT_FALSE( _pGameMode->isStarted() );
     _manager.endPlay();
@@ -160,11 +152,8 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     SW_EXPECT_TRUE( float3::getDistance( start, driven ) > 2.0f );
     SW_EXPECT_TRUE( _pGameMode->getPlayerSpeed() > 2.0f );
 
-    Archive saved;
-    _pGameMode->writeState( saved );
-    vector<uint8> bytes;
-    saved.writeData( bytes );
-    const int32 place = _pGameMode->getPlayerPlace();
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    const int32   place = _pGameMode->getPlayerPlace();
     advance( 30 );
     SW_EXPECT_TRUE( float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ) > 0.1f );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
@@ -177,9 +166,9 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
 SW_TEST_CASE_F( KartGameModeTest, AutoPlayedRaceEndsWithPlacesAndReward )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
-    set( "_bAutoPlay", "true" );
-    set( "_firstReward", "40" );
-    set( "_rewardStep", "10" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_firstReward", "40" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_rewardStep", "10" ) );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() ); // AI 가 몬다

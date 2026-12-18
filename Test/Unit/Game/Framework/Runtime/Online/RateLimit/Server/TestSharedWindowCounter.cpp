@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
 SW_TEST_FILE_BEGIN( TestSharedWindowCounter )
 
@@ -23,17 +24,7 @@ namespace
     constexpr sw::Duration          kTick   = sw::Duration::fromMilliseconds( 1 );
 
     /** @brief 서버들이 나누는 캐시 데이터입니다. 시각은 1000 ms 에서 시작합니다. */
-    struct WindowCache
-    {
-        sw::ManualClock         _clock;
-        sw::MemoryCacheDatabase _database;
-
-        WindowCache()
-            : _clock{ sw::MonotonicMilliseconds{ 1000 } }
-            , _database{ _clock }
-        {
-        }
-    };
+    using WindowCache = sw::test::MemoryCacheData;
 
     /** @brief 서버 하나의 몫(캐시 앞 · 라우터 · 카운터)입니다. 데이터는 빌려 쓴다. */
     struct WindowServer

@@ -1,13 +1,14 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LightGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Shader/Binding/GPUTestLight.h"
 
 SW_TEST_FILE_BEGIN( TestLightGrid )
 using namespace sw;
@@ -22,23 +23,6 @@ namespace
         static float4x4 makePerspectiveViewProj( const float3& eye, const float3& target )
         {
             return float4x4::makeLookAt( eye, target, float3::Up ) * float4x4::makePerspectiveFieldOfView( 1.0471976f, 16.0f / 9.0f, 0.1f, 500.0f );
-        }
-
-        static GPULight makePointLight( const float3& position, float32 radius )
-        {
-            GPULight light{};
-            light._positionRadius = float4{ position._x, position._y, position._z, radius };
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            light._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
-            return light;
-        }
-
-        static GPULight makeDirectionalLight()
-        {
-            GPULight light{};
-            light._colorIntensity = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            light._directionType  = float4{ 0.0f, -1.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypeDirectional ) };
-            return light;
         }
 
         static bool containsLight( const vector<uint32>& listLightIndex, uint32 lightIndex )
@@ -62,10 +46,10 @@ SW_TEST_CASE( LightGridTest, PointsInsideALightSphereSeeThatLight )
     using Internal                    = LightGridTestInternal;
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, -10.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makeDirectionalLight() );
-    listLight.push_back( Internal::makePointLight( sw::float3{ -3.0f, 1.0f, 4.0f }, 2.5f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ 4.0f, 0.5f, 30.0f }, 6.0f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 2.0f, -9.0f }, 3.0f ) ); // 카메라를 감싼다
+    listLight.push_back( sw::test::GPUTestLight::makeDirectional( sw::float3{ 0.0f, -1.0f, 0.0f } ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -3.0f, 1.0f, 4.0f }, 2.5f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 4.0f, 0.5f, 30.0f }, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, -9.0f }, 3.0f ) ); // 카메라를 감싼다
 
     sw::LightGrid grid;
     SW_REQUIRE_TRUE( grid.populate( viewProj, listLight.data(), static_cast<uint32>( listLight.size() ) ) );
@@ -108,9 +92,9 @@ SW_TEST_CASE( LightGridTest, FarClustersAndHiddenLightsAreCulled )
     using Internal                    = LightGridTestInternal;
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, -10.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( Internal::makePointLight( sw::float3{ -3.0f, 1.0f, 4.0f }, 1.0f ) );
-    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 2.0f, -40.0f }, 2.0f ) ); // 카메라 뒤
-    listLight.push_back( Internal::makePointLight( sw::float3{ 200.0f, 2.0f, 5.0f }, 2.0f ) ); // 화면 밖
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -3.0f, 1.0f, 4.0f }, 1.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, -40.0f }, 2.0f ) ); // 카메라 뒤
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 200.0f, 2.0f, 5.0f }, 2.0f ) ); // 화면 밖
     sw::LightGrid grid;
     SW_REQUIRE_TRUE( grid.populate( viewProj, listLight.data(), static_cast<uint32>( listLight.size() ) ) );
     SW_EXPECT_EQUAL( grid.getGlobalLightCount(), 0u );
@@ -141,10 +125,10 @@ SW_TEST_CASE( LightGridTest, FarClustersAndHiddenLightsAreCulled )
  */
 SW_TEST_CASE( LightGridTest, OrthographicViewUsesLinearSlices )
 {
-    using Internal              = LightGridTestInternal;
-    const sw::float4x4 viewProj = sw::float4x4::makeLookAt( sw::float3{ 0.0f, 50.0f, -50.0f }, sw::float3::Zero, sw::float3::Up ) *
-                                  sw::float4x4::makeOrthographic( 40.0f, 22.5f, 0.1f, 200.0f );
-    sw::vector<sw::GPULight> listLight{ Internal::makePointLight( sw::float3{ 3.0f, 0.0f, 2.0f }, 2.0f ) };
+    using Internal                    = LightGridTestInternal;
+    const sw::float4x4       viewProj = sw::float4x4::makeLookAt( sw::float3{ 0.0f, 50.0f, -50.0f }, sw::float3::Zero, sw::float3::Up ) *
+                                        sw::float4x4::makeOrthographic( 40.0f, 22.5f, 0.1f, 200.0f );
+    sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( sw::float3{ 3.0f, 0.0f, 2.0f }, 2.0f ) };
     sw::LightGrid            grid;
     SW_REQUIRE_TRUE( grid.populate( viewProj, listLight.data(), 1u ) );
     SW_EXPECT_EQUAL( grid.getWords()[sw::shaderslot::lightgrid::kWordPerspective], 0u );
@@ -169,7 +153,7 @@ namespace
     {
         static GPULight makeTyped( uint32 lightType, const float3& position, float32 radius )
         {
-            GPULight light       = LightGridTestInternal::makePointLight( position, radius );
+            GPULight light       = test::GPUTestLight::makePoint( position, radius );
             light._directionType = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( lightType ) };
             return light;
         }
@@ -179,9 +163,9 @@ namespace
         {
             vector<GPULight> listLight;
             listLight.push_back( makeTyped( shaderslot::kLightTypeDirectional, float3{}, 0.0f ) );
-            listLight.push_back( LightGridTestInternal::makePointLight( float3{ 0.0f, 2.0f, 10.0f }, 5.0f ) );
-            listLight.push_back( LightGridTestInternal::makePointLight( float3{ 0.0f, 2.0f, -50.0f }, 5.0f ) );
-            listLight.push_back( LightGridTestInternal::makePointLight( float3{ 0.0f, 2.0f, 200.0f }, 5.0f ) );
+            listLight.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 10.0f }, 5.0f ) );
+            listLight.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, -50.0f }, 5.0f ) );
+            listLight.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 200.0f }, 5.0f ) );
             listLight.push_back( makeTyped( shaderslot::kLightTypeFreeform2D, float3{ 0.0f, 2.0f, 20.0f }, 5.0f ) );
             listLight.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
             listLight.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
@@ -246,14 +230,14 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
 {
     using Internal = FrameLightCullTestInternal;
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 0.0f }, 0.5f ) ); // 약해서 빠진다
+    listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 0.5f ) ); // 약해서 빠진다
     sw::GPULight spot = Internal::makeTyped( sw::shaderslot::kLightTypeSpot, sw::float3{ 0.0f, 0.0f, 5.0f }, 8.0f );
     sw::GPULightExtension::linkHead( spot, 2u );
     listLight.push_back( spot );
     sw::GPULightExtension extension{};
     extension._lightingChannels = 0b10u;
     listLight.push_back( extension.makeElement() );
-    listLight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
+    listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
 
     sw::vector<uint32> listMap;
     SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 3u, sw::vector<sw::float4x4>{}, listMap ), 3u );
@@ -268,7 +252,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
     sw::vector<sw::GPULight> listTight;
     listTight.push_back( spot );
     listTight.push_back( extension.makeElement() );
-    listTight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 9.0f }, 0.1f ) );
+    listTight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 0.1f ) );
     SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listTight, 1u, sw::vector<sw::float4x4>{}, listMap ), 1u );
     SW_EXPECT_NEAR( listTight[0]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypePoint ), 0.0f );
 }
@@ -279,9 +263,9 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
 SW_TEST_CASE( LightGridTest, FrameLightCullWithoutViewsUsesPowerTimesRadius )
 {
     sw::vector<sw::GPULight> listLight;
-    listLight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 0.0f }, 2.0f ) );
-    listLight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, -50.0f }, 8.0f ) );
-    listLight.push_back( LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
+    listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 2.0f ) );
+    listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, -50.0f }, 8.0f ) );
+    listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
     sw::vector<uint32> listMap;
     SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 2u, sw::vector<sw::float4x4>{}, listMap ), 2u );
     SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );

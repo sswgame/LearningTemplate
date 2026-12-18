@@ -24,6 +24,9 @@
 #include "Engine/Scene/SceneDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedContentSource.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
 
@@ -61,27 +64,8 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavBake";
             doc._bValid = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Ground";
-            node._embeddedXML = bSurface ? "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" />"
-                                           "<NavMeshSurfaceComponent _geometrySource=\"Both\" /></_listComponent></GameObject>"
-                                         : "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" /></_listComponent></GameObject>";
-            doc._listSceneObjectNode.push_back( std::move( node ) );
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
             return doc;
-        }
-
-        static NavMeshSettings makeSettings()
-        {
-            NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType = agentType._name;
-            return settings;
         }
     };
     using Util = SceneNavigationBakeTestUtil;
@@ -89,7 +73,7 @@ namespace
 
 SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 {
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
@@ -116,25 +100,6 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     SW_EXPECT_TRUE( listAgentType[0] == agentName );
 }
 
-namespace
-{
-    /** @brief 콘텐츠 정책을 바꿨다가 소멸자에서 되돌리는 가드입니다(정책은 프로세스 전역 팩 매니저의 값이다 — `PrefabSpawnTemplateTest` 와 같은 모양). */
-    struct ScopedContentSource
-    {
-        PackManager&  _packs;
-        ContentSource _previous;
-        ScopedContentSource( PackManager& packs, ContentSource source )
-            : _packs{ packs }
-            , _previous{ packs.getContentSource() }
-        {
-            _packs.setContentSource( source );
-        }
-        ~ScopedContentSource() { _packs.setContentSource( _previous ); }
-        ScopedContentSource( const ScopedContentSource& )            = delete;
-        ScopedContentSource& operator=( const ScopedContentSource& ) = delete;
-    };
-} // namespace
-
 /**
  * @brief [SceneNavigationBakeTest] 결함: 설정 해시가 맞지 않는 쿠킹본을 경고만 남기고 런타임에 구웠다(쿠킹본만 읽는 배포가 매 기동 조용히 느려진다)
  *        — 쿠킹본만 읽는 실행은 오류로 멈추고, 소스 실행만 굽는다
@@ -143,7 +108,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     NavMeshAssetEntry     staleEntry;
     staleEntry._agentType    = agentName;
@@ -163,7 +128,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
         const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
-        const ScopedContentSource contentSource{ *pPacks, source };
+        const test::ScopedContentSource contentSource{ *pPacks, source };
         const INavMesh*           pNavMesh = navigation.ensureNavMesh( agentName );
         if ( source == ContentSource::Cooked )
             SW_EXPECT_NULL( pNavMesh );
@@ -179,7 +144,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRun )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     PackManager*          pPacks    = engine::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
@@ -194,7 +159,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
         const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         navigation.setCookedAsset( make_shared<NavMeshAsset>() ); // 쿠커는 표면 없는 씬의 종류를 굽지 않는다
-        const ScopedContentSource contentSource{ *pPacks, source };
+        const test::ScopedContentSource contentSource{ *pPacks, source };
         SW_EXPECT_NULL( navigation.ensureNavMesh( agentName ) );
     }
 }
@@ -206,7 +171,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
 SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
@@ -235,7 +200,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
 SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown" );
-    const NavMeshSettings settings  = Util::makeSettings();
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._listAgentType[0]._name;
     uint32                arrPolygonCount[2]{};
     for ( uint32 caseIndex = 0; caseIndex < 2; ++caseIndex )

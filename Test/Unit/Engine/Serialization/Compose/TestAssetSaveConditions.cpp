@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
 
 SW_TEST_FILE_BEGIN( TestAssetSaveConditions )
 
@@ -51,27 +52,6 @@ namespace
         }
     };
     using Util = XSaveConditionTestUtil;
-
-    /** @brief 케이스 동안 프로세스 태그를 low 로 두고 되돌립니다. */
-    class XSaveTagScope
-    {
-    public:
-        XSaveTagScope()
-            : _previous{ engine::getSubsystem<AssetTags>().exchange( Util::makeLow() ) }
-        {
-        }
-        ~XSaveTagScope()
-        {
-            (void)engine::getSubsystem<AssetTags>().exchange( _previous );
-            vector<string> listPending;
-            engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
-        }
-        XSaveTagScope( const XSaveTagScope& )            = delete;
-        XSaveTagScope& operator=( const XSaveTagScope& ) = delete;
-
-    private:
-        AssetTagSet _previous;
-    };
 } // namespace
 
 /** @brief [AssetSaveConditionTest] 원본에 조건이 없으면 저장할 글 그대로다 */
@@ -180,9 +160,8 @@ SW_TEST_CASE( AssetSaveConditionTest, BrokenConditionsAndOtherRootsAreNotSaved )
 /** @brief [AssetSaveConditionTest] 덮어쓰기 층을 얹어 읽은 에셋은 원본 자리에 쓰지 않는다 — 층 값이 원본에 박힌다 */
 SW_TEST_CASE( AssetSaveConditionTest, LayeredAssetIsNotSavedOverTheOriginal )
 {
-    const ScopedScratchDomain domain;
-    const XSaveTagScope       scope;
-    const vector<string>      listPreviousLayer = engine::getSubsystem<AssetComposition>().getLayers();
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeLow() }; // 케이스가 얹은 층도 되돌린다
     (void)domain.makeDiskFolder( "layers/night/testproject" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layers/night/testproject/doc.xml" ), R"(<Doc _base="testproject/doc.xml" a="layer" />)" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "doc.xml" ), R"(<Doc a="base" />)" ).has_value() );
@@ -199,8 +178,6 @@ SW_TEST_CASE( AssetSaveConditionTest, LayeredAssetIsNotSavedOverTheOriginal )
     string onDisk;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( domain.makeDiskPath( "doc.xml" ), onDisk ).has_value() );
     SW_EXPECT_TRUE( onDisk.find( "base" ) != string::npos );
-
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( listPreviousLayer ) );
 }
 
 /**

@@ -15,6 +15,7 @@
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
 namespace sw
@@ -34,28 +35,7 @@ namespace
 {
     constexpr uint32 kMaxPoolVertices = 4u * 1024u * 1024u; // 엔진 설정 `_render._meshPoolMaxVertices` 의 값
 
-    /** @brief 삼각형 하나짜리 Packed 메시입니다. */
-    shared_ptr<Mesh> makeTriangle()
-    {
-        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex>     listVertex( 3 );
-        listVertex[1]._arrPosition[0] = 1.0f;
-        listVertex[2]._arrPosition[1] = 1.0f;
-        const bool bSet               = mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ); // 값 셋 · 인덱스 셋 — 늘 맞다
-        SW_ASSERT( bSet );
-        (void)bSet;
-        return mesh;
-    }
-
-    /** @brief 정점 @p vertexCount 개(삼각형 하나만 그린다)짜리 Packed 메시입니다 — 풀 용량을 채우는 데 쓴다. */
-    shared_ptr<Mesh> makeWideMesh( uint32 vertexCount )
-    {
-        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        const bool             bSet = mesh->setGeometry( vector<MeshVertex>( vertexCount ), vector<uint32>{ 0, 1, 2 } );
-        SW_ASSERT( bSet );
-        (void)bSet;
-        return mesh;
-    }
+    using Shapes = test::MeshTestShapes;
 } // namespace
 
 /**
@@ -65,7 +45,7 @@ namespace
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
 {
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> mesh = makeTriangle();
+    const shared_ptr<Mesh> mesh = Shapes::makeTriangle();
     SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
     const RHIBufferHandle proxy = mesh->getRenderData().getVertexBuffer();
 
@@ -102,8 +82,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
 {
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> meshA = makeTriangle();
-    const shared_ptr<Mesh> meshB = makeTriangle();
+    const shared_ptr<Mesh> meshA = Shapes::makeTriangle();
+    const shared_ptr<Mesh> meshB = Shapes::makeTriangle();
     for ( const shared_ptr<Mesh>& mesh : { meshA, meshB } )
     {
         SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
@@ -134,7 +114,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
 {
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> mesh = makeTriangle();
+    const shared_ptr<Mesh> mesh = Shapes::makeTriangle();
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
@@ -150,7 +130,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
 {
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> mesh = makeTriangle(); // 프록시가 없다 — CPU 정점을 스테이징으로 올린다
+    const shared_ptr<Mesh> mesh = Shapes::makeTriangle(); // 프록시가 없다 — CPU 정점을 스테이징으로 올린다
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     device._bufferUpdateResult = RHISubmitResult::Busy;
@@ -175,9 +155,9 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PartlyPlacedMeshesRefillFromTheirProxyO
 {
     test::FakeRHIDevice    device;
     constexpr uint32       kWide = 30000u; // 첫 용량은 최소 용량(64 Ki 정점) — 둘은 들고 셋째는 못 든다
-    const shared_ptr<Mesh> meshA = makeWideMesh( kWide );
-    const shared_ptr<Mesh> meshB = makeWideMesh( kWide );
-    const shared_ptr<Mesh> meshC = makeWideMesh( kWide );
+    const shared_ptr<Mesh> meshA = Shapes::makeWideMesh( kWide );
+    const shared_ptr<Mesh> meshB = Shapes::makeWideMesh( kWide );
+    const shared_ptr<Mesh> meshC = Shapes::makeWideMesh( kWide );
     for ( const shared_ptr<Mesh>& mesh : { meshA, meshB, meshC } )
     {
         SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
@@ -216,7 +196,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PartlyPlacedMeshesRefillFromTheirProxyO
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 {
     test::FakeRHIDevice    device;
-    const shared_ptr<Mesh> mesh = makeTriangle();
+    const shared_ptr<Mesh> mesh = Shapes::makeTriangle();
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );

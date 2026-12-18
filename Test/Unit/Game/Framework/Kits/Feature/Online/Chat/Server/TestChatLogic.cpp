@@ -19,7 +19,6 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
@@ -32,7 +31,9 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -134,17 +135,6 @@ namespace
         return settings;
     }
 
-    /** @brief 말하기 · 신고 한도를 세는 로컬 캐시와 라우터입니다. 시계를 밀지 않아 창은 테스트 동안 닫히지 않는다. */
-    struct ChatCache
-    {
-        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
-        MemoryCacheDatabase _database{ _clock };
-        MemoryCacheStore    _store{ &_database };
-        CacheStoreRouter    _router;
-
-        ChatCache() { _router.initialize( _store ); }
-    };
-
     /** @brief 받는 사람 하나 몫으로 펼친 전달입니다. 단언이 받는 사람 차례대로 본다. */
     struct ChatTestDelivery
     {
@@ -160,9 +150,9 @@ namespace
         MemoryServiceStore         _store;
         ServiceScheduler           _scheduler;
         FakeDirectory              _directory;
-        test::FakeAccountBlockList _policy; ///< (받는 사람, 보낸 사람) 차단 쌍
+        test::FakeAccountBlockList _policy; ///< (받는 사람, 보낸 사람) 차단 쌍. 채팅은 저장소 읽기를 쓰지 않는다
         FakePresence               _presence;
-        ChatCache                  _cache;
+        test::MemoryCacheRig       _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
@@ -239,13 +229,7 @@ namespace
         ChatCompletion take( uint64 tag )
         {
             poll();
-            vector<ChatCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return ChatCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<ChatCompletion>( _service, tag );
         }
 
         ChatServiceResult join( AccountID accountID, string_view channelID = kWorld )
@@ -357,7 +341,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    ChatCache             cache;
+    test::MemoryCacheRig            cache;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
@@ -1132,7 +1116,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    ChatCache             cache;
+    test::MemoryCacheRig            cache;
     ChatLogic             service;
     scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;

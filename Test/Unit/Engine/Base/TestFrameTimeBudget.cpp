@@ -2,36 +2,14 @@
 #include "pch.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestFrameTimeBudget )
 
 using namespace sw;
-
-namespace
-{
-    /** @brief 범위 동안 결정적 실행 정책의 "에셋 일을 프레임마다 끝낸다" 를 켭니다. */
-    class ScopedDeterministicRun
-    {
-    public:
-        ScopedDeterministicRun()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( true );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedDeterministicRun() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedDeterministicRun( const ScopedDeterministicRun& )            = delete;
-        ScopedDeterministicRun& operator=( const ScopedDeterministicRun& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
-} // namespace
 
 SW_TEST_CASE( FrameTimeBudgetTest, ZeroAndDefaultAreUnlimited )
 {
@@ -60,8 +38,8 @@ SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
 
 SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
 {
-    const ScopedDeterministicRun deterministic;
-    FrameTimeBudget              budget = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    FrameTimeBudget                          budget =FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
     budget.start();
     budget.stop();
     SW_EXPECT_TRUE( budget.isUnlimited() );
@@ -74,8 +52,8 @@ SW_TEST_CASE( FrameCountLimitTest, KeepsCountAndDeterministicRunIsUnlimited )
     SW_EXPECT_EQUAL( FrameCountLimit::fromCount( 0 ).getMaxCount(), 0u ); // 0 은 이번 프레임에 새로 하지 않는다
     SW_EXPECT_EQUAL( FrameCountLimit::fromCount( 4 ).getMaxCount(), 4u );
 
-    const ScopedDeterministicRun deterministic;
-    const FrameCountLimit        limit = FrameCountLimit::fromCount( 4 );
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    const FrameCountLimit                    limit = FrameCountLimit::fromCount( 4 );
     SW_EXPECT_TRUE( limit.isUnlimited() );
     SW_EXPECT_EQUAL( limit.getMaxCount(), UINT32_MAX );
 }
@@ -88,7 +66,7 @@ SW_TEST_CASE( FrameJobCompletionTest, FollowsPolicyAndDefaultDoesNotWait )
     policy.setFinishAssetJobsEachFrame( true );
     SW_EXPECT_TRUE( FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() );
 
-    const ScopedDeterministicRun deterministic;
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
     SW_EXPECT_TRUE( FrameJobCompletion::current().shouldFinishThisFrame() );
 }
 

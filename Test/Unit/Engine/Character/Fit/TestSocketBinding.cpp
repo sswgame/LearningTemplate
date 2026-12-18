@@ -13,6 +13,7 @@
 #include "Engine/Physics/Scene/ISocketPhysicsBody.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/MatrixTestCompare.h"
 
 namespace sw
 {
@@ -107,15 +108,7 @@ namespace
 
         static float4x4 makeSocket() { return float4x4::makeTranslation( 0.0f, 1.0f, 0.5f ); }
 
-        static bool isNear( const float4x4& expected, const float4x4& actual, float32 tolerance )
-        {
-            for ( uint32 element = 0; element < 16; ++element )
-            {
-                if ( MathUtil::abs( expected.data()[element] - actual.data()[element] ) > tolerance )
-                    return false;
-            }
-            return true;
-        }
+        static bool isNear( const float4x4& expected, const float4x4& actual, float32 tolerance ) { return test::MatrixTestCompare::isNear( expected, actual, tolerance ); }
 
         static bool isNear( const float3& expected, const float3& actual, float32 tolerance ) { return float3::getDistance( expected, actual ) <= tolerance; }
     };

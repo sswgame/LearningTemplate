@@ -3,32 +3,15 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
-#include "Core/File/PathText.h"
 
 #include "Editor/Common/Localization/LocalizationTools.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/ScopedRefusedWrite.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationTools )
 
 using namespace sw;
-
-namespace
-{
-    /** @brief 한 경로만 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter` 는 함수 포인터만 받아 경로를 정적 칸에 둔다). */
-    struct GatherRefusedWrite
-    {
-        static inline string s_refusedPath{};
-
-        static expected<void> refuse( const FileWriteTarget& target )
-        {
-            const string_view path = target.getPath().str();
-            if ( PathText::isSameDiskPath( path, s_refusedPath ) )
-                return sw::unexpected( Error{ ErrorKind::AccessDenied, "refused by the test", path } );
-            return {};
-        }
-    };
-} // namespace
 
 /**
  * @brief [LocalizationToolsTest] 바뀐 원문 표를 쓰지 못한 수집은 오류를 보고에 남긴다 — 없으면 `--gather-text` 가 종료 코드 0 으로 끝나 낡은 표가 남은 줄 몰랐다
@@ -43,8 +26,7 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
     SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( tablePath, tableText ).has_value() );
 
-    GatherRefusedWrite::s_refusedPath                     = tablePath.str();
-    const FileWritePolicy::WriteFilterSubscription filter = FileWritePolicy::registerWriteFilter( &GatherRefusedWrite::refuse );
+    const test::ScopedRefusedWrite refused{ tablePath.str() };
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
     LocalizationGatherResult result;

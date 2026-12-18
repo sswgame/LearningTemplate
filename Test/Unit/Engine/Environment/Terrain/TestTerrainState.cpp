@@ -24,18 +24,6 @@ namespace TerrainStateTestUtil
     /** @brief 해상도 — 청크 칸 기본값(32)의 청크 하나다. */
     constexpr uint32 kResolution = 33;
 
-    /** @brief 평평한 높이장(구멍 없음)을 케이스 도메인에 쓰고 그 에셋 id 를 돌려줍니다. */
-    string writeFlatHeightfield( const test::ScopedScratchDomain& domain )
-    {
-        HeightfieldAsset asset;
-        asset._resolution = kResolution;
-        asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
-        vector<uint8> bytes;
-        asset.saveToMemory( bytes );
-        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
-        return test::ScopedScratchDomain::makeID( "flat.heightfield" ).str();
-    }
-
     /** @brief @p heightfieldID 를 읽은 지형을 새 오브젝트에 붙입니다. 읽지 못하면 nullptr 입니다. */
     TerrainComponent* addTerrain( GameObjectManager& manager, const utf8* pName, const string& heightfieldID )
     {
@@ -58,7 +46,7 @@ SW_TEST_CASE( TerrainStateTest, EditSignatureSeesAReplacedTerrain )
 {
     namespace Util = TerrainStateTestUtil;
     const test::ScopedScratchDomain domain;
-    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Util::kResolution );
     const test::TerrainTestServices services;
     GameObjectManager               manager{ services.makeServices() };
     TerrainComponent*               pFirst = Util::addTerrain( manager, "First", heightfieldID );
@@ -84,7 +72,7 @@ SW_TEST_CASE( TerrainStateTest, UnsavedHeightEditsRoundTrip )
 {
     namespace Util = TerrainStateTestUtil;
     const test::ScopedScratchDomain domain;
-    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Util::kResolution );
     const test::TerrainTestServices services;
     GameObjectManager               manager{ services.makeServices() };
     TerrainComponent*               pEdited = Util::addTerrain( manager, "Edited", heightfieldID );

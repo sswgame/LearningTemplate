@@ -10,6 +10,7 @@
 #include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Compression/RLECompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Compression/ScopedActiveCodecRegistry.h"
 
 SW_TEST_FILE_BEGIN( TestCompression )
 
@@ -58,22 +59,6 @@ namespace
 
     private:
         sw::CompressionCodecKind _kind;
-    };
-
-    /** @brief 케이스 동안 활성 레지스트리를 바꿔 끼운다(끝에 되돌린다 — 엔진 서비스의 레지스트리를 건드리지 않는다). */
-    struct ScopedActiveRegistry
-    {
-
-        sw::CompressionCodecRegistrySubsystem::ActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
-        sw::CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
-        explicit ScopedActiveRegistry( sw::CompressionCodecRegistrySubsystem* pRegistry )
-            : _suspension{ sw::CompressionCodecRegistrySubsystem::suspendActive() }
-            , _subscription{ sw::CompressionCodecRegistrySubsystem::bindActive( pRegistry ) }
-        {
-        }
-
-        ScopedActiveRegistry( const ScopedActiveRegistry& )            = delete;
-        ScopedActiveRegistry& operator=( const ScopedActiveRegistry& ) = delete;
     };
 } // namespace
 
@@ -173,7 +158,7 @@ SW_TEST_CASE( CompressionTest, RegisteredCodecIsUsedByStream )
     // 케이스만의 레지스트리를 활성으로 건다 — 엔진 서비스의 레지스트리에 테스트 코덱을 남기지 않는다.
     sw::CompressionCodecRegistrySubsystem registry;
     const sw::Subscription                codecSubscription = registry.registerCodec( sw::make_unique<XorTestCodec>() );
-    const ScopedActiveRegistry            scopedRegistry( &registry );
+    const sw::test::ScopedActiveCodecRegistry scopedRegistry( &registry );
 
     const sw::string original = "registered-codec-must-be-used";
 

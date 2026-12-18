@@ -18,6 +18,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsScene3D )
 
@@ -32,35 +33,7 @@ namespace
         /** @brief 윗면이 y = 0 인 넓은 정적 바닥을 만듭니다. */
         static RigidBodyComponent* addFloor( GameObjectManager& manager )
         {
-            GameObject* pObject = manager.createGameObject( hashed_string( "Floor" ) );
-            if ( pObject == nullptr )
-                return nullptr;
-            RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
-            if ( pBody == nullptr )
-                return nullptr;
-            PhysicsShapeDesc3D box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLocalPosition( float3{ 0.0f, -0.5f, 0.0f } );
-            return pBody;
-        }
-
-        /** @brief 정적 상자를 놓습니다. */
-        static RigidBodyComponent* addBox( GameObjectManager& manager, const utf8* pName, const float3& position, const float3& halfExtents )
-        {
-            GameObject*         pObject = manager.createGameObject( hashed_string( pName ) );
-            RigidBodyComponent* pBody   = pObject != nullptr ? pObject->addComponent<RigidBodyComponent>() : nullptr;
-            if ( pBody == nullptr )
-                return nullptr;
-            PhysicsShapeDesc3D box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = halfExtents;
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLocalPosition( position );
-            return pBody;
+            return test::PhysicsTestBodies::addBox( manager, "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static );
         }
 
         /** @brief 발이 @p position 인 캐릭터를 만듭니다(속 바디는 기본값 그대로). */
@@ -74,17 +47,6 @@ namespace
                 return nullptr;
             pCharacter->setLocalPosition( position );
             return pCharacter;
-        }
-
-        static uint32 countPhase( const vector<PhysicsContactEvent3D>& listEvent, PhysicsBodyHandle body, PhysicsContactPhase phase )
-        {
-            uint32 count = 0;
-            for ( const PhysicsContactEvent3D& event : listEvent )
-            {
-                const bool bInvolved = event._bodyA == body || event._bodyB == body;
-                count += ( bInvolved && event._phase == phase ) ? 1u : 0u;
-            }
-            return count;
         }
 
         /**
@@ -470,8 +432,8 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
     for ( uint32 frame = 0; frame < 120; ++frame ) // 2 초 — x = -3 에서 x = 3 까지 트리거(x 는 -0.5 ~ 0.5)를 지나친다
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        begin += Internal::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::Begin );
-        end += Internal::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::End );
+        begin += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::Begin );
+        end += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::End );
     }
     SW_EXPECT_TRUE( pWalker->getSimulatedPosition()._x > 1.0f ); // 트리거에 막히지 않았다
     SW_EXPECT_EQUAL( 1u, begin );
@@ -617,7 +579,7 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
     using Internal = TestPhysicsScene3DInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
-    SW_REQUIRE_NOT_NULL( Internal::addBox( manager, "Wall", float3{ 2.0f, 1.0f, 0.0f }, float3{ 0.5f, 1.0f, 2.0f } ) );
+    SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox( manager, "Wall", float3{ 2.0f, 1.0f, 0.0f }, float3{ 0.5f, 1.0f, 2.0f }, PhysicsBodyType::Static ) );
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Walker", float3{ 0.0f, 0.05f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pWalker );
     manager.beginPlay();
@@ -651,7 +613,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CeilingStopsTheJump )
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Jumper", float3{ 0.0f, 0.05f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pWalker );
     const float32 height = 2.0f * ( pWalker->getHalfHeight() + pWalker->getRadius() );
-    SW_REQUIRE_NOT_NULL( Internal::addBox( manager, "Ceiling", float3{ 0.0f, height + 0.2f + 0.5f, 0.0f }, float3{ 2.0f, 0.5f, 2.0f } ) ); // 머리 위 0.2 m
+    SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox( manager, "Ceiling", float3{ 0.0f, height + 0.2f + 0.5f, 0.0f }, float3{ 2.0f, 0.5f, 2.0f }, PhysicsBodyType::Static ) ); // 머리 위 0.2 m
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 30; ++frame )
     {

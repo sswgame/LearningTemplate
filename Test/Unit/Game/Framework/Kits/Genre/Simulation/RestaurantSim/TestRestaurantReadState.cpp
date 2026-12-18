@@ -168,8 +168,7 @@ namespace
         {
             sw::Archive written;
             fixture.write( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _simulation.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _simulation );
         }
     };
 } // namespace
@@ -484,8 +483,7 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
         const sw::ItemCatalog noItem{};
         sw::ShopManager       state;
         state.initialize( noShop, noItem );
-        sw::Archive reading( written.getData(), written.getSize() );
-        return state.readState( reading );
+        return sw::StateBytesTestUtil::readFrom( written, state );
     };
     SW_EXPECT_TRUE( readFixture( 1.0f, 1.0f, 1.0f, 0 ) ); // 형식은 맞다(모르는 가게는 버린다)
     SW_EXPECT_FALSE( readFixture( -1.0f, 1.0f, 1.0f, 0 ) );

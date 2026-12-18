@@ -4,8 +4,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -16,8 +14,10 @@
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestWorldOrigin )
 
@@ -27,15 +27,12 @@ namespace
 {
     struct WorldOriginTestUtil
     {
+        /** @brief 씬 컴포넌트의 로컬 id 를 1 로 둔 줄입니다(붙이기 칸 @p attach 가 그 id 를 가리킨다). */
         static SceneDocument::SceneObjectNode makeNode( uint64 fileID, string_view name, string_view position, string_view attach = {} )
         {
-            SceneDocument::SceneObjectNode node{};
-            node._fileID = fileID;
-            node._name   = string( name );
-            StringBuilder<constant::buffer::kMax512> xml;
-            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject>", name, position, attach );
-            node._embeddedXML = string( xml.view() );
-            return node;
+            StringBuilder<constant::buffer::kMax256> attributes;
+            attributes.appendFormat( "_localID=\"1\" %# ", attach );
+            return test::SceneTestNode::make( fileID, name, position, attributes.view() );
         }
 
         /** @brief 루트 Ground(1000, 0, 500)와 거기 붙은 Lid(로컬 0, 2, 0), 레이어 Winter 의 Snow(5, 0, 0) — Winter 는 처음에 켜져 있다. */
@@ -216,12 +213,10 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
                                                 float3{ 1010.0f, 0.0f, 0.0f },
                                                 float3{}
     } ) );
-    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-    DeterministicRunPolicy       finish   = previous;
-    finish.setFinishAssetJobsEachFrame( true ); // 갱신이 걸린 문서 읽기를 기다린다
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
-    subLevels.update( GameSeconds{ 0.0f } );
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );
+    {
+        const test::ScopedDeterministicRunPolicy finish{ true }; // 갱신이 걸린 문서 읽기를 기다린다
+        subLevels.update( GameSeconds{ 0.0f } );
+    }
     objects.mergePendingAdds();
     const SceneComponent* pBox = Util::findScene( objects, "Shop/Box" );
     SW_REQUIRE_NOT_NULL( pBox );

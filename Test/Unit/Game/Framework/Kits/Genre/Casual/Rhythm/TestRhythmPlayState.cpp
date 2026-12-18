@@ -47,9 +47,7 @@ namespace
         {
             sw::Archive written;
             // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
-            sw::Archive sessionBytes;
-            inoutSession.writeState( sessionBytes );
-            written.writeBytes( sessionBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader( written, inoutSession );
             written << static_cast<uint32>( 1 ); // 등급 하나
             written << _gradeCount;
             written << static_cast<uint32>( 1 ); // 입력 기록 하나
@@ -71,8 +69,7 @@ namespace
             written << _holdingNote0;
             written << _cursor1;
             written << _holdingNote1;
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutSession.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutSession );
         }
     };
 

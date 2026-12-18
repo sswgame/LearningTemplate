@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -14,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
@@ -70,11 +70,8 @@ namespace
 
         static void advance( AsymmetricHorrorMatch& inoutMatch, float32 seconds )
         {
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kAsymmetricStep );
-            for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-            {
-                inoutMatch.update( GameSeconds{ kAsymmetricStep } );
-            }
+            test::FixedStepTestRun::run( seconds, kAsymmetricStep, [&inoutMatch]()
+            { inoutMatch.update( GameSeconds{ kAsymmetricStep } ); } );
         }
     };
 

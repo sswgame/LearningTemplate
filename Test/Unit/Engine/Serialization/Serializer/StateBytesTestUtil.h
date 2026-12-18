@@ -1,12 +1,13 @@
 /**
  * @file StateBytesTestUtil.h
- * @brief 키트 시뮬레이션의 `writeState` 와 `readState` 테스트가 함께 쓰는 바이트 비교와 결정성 확인입니다.
+ * @brief 키트 시뮬레이션의 `writeState` 와 `readState` 테스트가 함께 쓰는 바이트 비교 · 결정성 확인과 손으로 꾸민 상태 바이트의 머리 · 본문 쓰기입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <cstring>
 
@@ -32,6 +33,42 @@ namespace sw
             Archive rewritten;
             outRestored.writeState( rewritten );
             return isSame( written, rewritten );
+        }
+
+        /** @brief @p written 의 바이트 전체를 @p outState 로 읽습니다. 손으로 꾸민 상태 바이트를 읽힐 때 씁니다. */
+        template <typename TState>
+        [[nodiscard]] static bool readFrom( const Archive& written, TState& outState )
+        {
+            Archive reading( written.getData(), written.getSize() );
+            return outState.readState( reading );
+        }
+
+        /**
+         * @brief @p state 의 `writeState` 바이트에서 리플렉션 머리(타입 판 + 칸 배치 해시)만 @p outArchive 에 씁니다. 손으로 꾸민 상태 바이트의 앞머리입니다.
+         * @details 머리를 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다. 그래서 늘 정상 바이트에서 가져온다.
+         */
+        template <typename TState>
+        static void appendHeader( Archive& outArchive, const TState& state )
+        {
+            Archive stateBytes;
+            state.writeState( stateBytes );
+            outArchive.writeBytes( stateBytes.getData(), StateIO::kReflectedHeaderBytes );
+        }
+
+        /** @brief 새 @p TState 의 리플렉션 머리만 씁니다. 머리는 형식에만 달려 있어 빈 객체로 충분합니다. */
+        template <typename TState>
+        static void appendHeader( Archive& outArchive )
+        {
+            appendHeader( outArchive, TState{} );
+        }
+
+        /** @brief @p state 의 `writeState` 바이트에서 리플렉션 머리를 뺀 칸만 @p outArchive 에 씁니다. 바깥 반사 구조체의 칸으로 실릴 때의 바이트입니다. */
+        template <typename TState>
+        static void appendBody( Archive& outArchive, const TState& state )
+        {
+            Archive stateBytes;
+            state.writeState( stateBytes );
+            outArchive.writeBytes( stateBytes.getData() + StateIO::kReflectedHeaderBytes, stateBytes.getSize() - StateIO::kReflectedHeaderBytes );
         }
 
         /** @brief 두 상태의 바이트가 같으면 true 입니다. 같은 입력이 같은 판을 내는지 볼 때 씁니다. */

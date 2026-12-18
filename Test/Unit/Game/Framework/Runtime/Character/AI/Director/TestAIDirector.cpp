@@ -3,7 +3,6 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -13,6 +12,7 @@
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
@@ -62,11 +62,8 @@ namespace
 
         void run( float32 seconds, float32 step = 0.1f )
         {
-            const int32 frameCount = MathUtil::roundToInt<int32>( seconds / step );
-            for ( int32 frame = 0; frame < frameCount; ++frame )
-            {
-                _director.update( step );
-            }
+            test::FixedStepTestRun::run( seconds, step, [this, step]()
+            { _director.update( step ); } );
             _director.pollEvents( _listEvent );
         }
 

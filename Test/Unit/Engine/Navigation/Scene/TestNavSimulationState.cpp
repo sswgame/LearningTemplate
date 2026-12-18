@@ -24,6 +24,8 @@
 #include "Engine/Scene/SceneDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Navigation/NavTestSettings.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestNavSimulationState )
 
@@ -113,28 +115,17 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavRestore";
             doc._bValid = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Ground";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" />"
-                                "<NavMeshSurfaceComponent _geometrySource=\"Both\" /></_listComponent></GameObject>";
-            doc._listSceneObjectNode.push_back( std::move( node ) );
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
             return doc;
         }
 
         static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode, uint32 maxConcurrentTileBakeCount )
         {
-            NavAgentTypeDef agentType;
-            agentType._name                          = hashed_string{ "Walker" };
+            NavMeshSettings  settings                = test::NavTestSettings::makeSingleAgent();
+            NavAgentTypeDef& agentType               = settings._listAgentType[0];
             agentType._pathSearchIterationsPerUpdate = pathSearchIterationsPerUpdate;
             agentType._obstacleMode                  = obstacleMode;
-            NavAreaDef area;
-            area._name = hashed_string{ "Walkable" };
-            NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
-            settings._defaultAgentType           = agentType._name;
-            settings._maxConcurrentTileBakeCount = maxConcurrentTileBakeCount;
+            settings._maxConcurrentTileBakeCount     = maxConcurrentTileBakeCount;
             return settings;
         }
 

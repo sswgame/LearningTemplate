@@ -12,6 +12,7 @@
 
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestAccountClient )
@@ -192,8 +193,7 @@ namespace
         AccountClientReply take()
         {
             vector<AccountClientReply> listReply = takeAll();
-            SW_EXPECT_EQUAL( size_t( 1 ), listReply.size() );
-            return listReply.empty() ? AccountClientReply{} : listReply.front();
+            return test::OnlineCompletionTestUtil::takeOnly( listReply );
         }
 
         /** @brief 서버가 Ok 와 토큰으로 답하는 로그인을 마칩니다. */

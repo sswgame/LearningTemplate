@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -295,23 +296,6 @@ namespace
         request._sanctionKind = kind;
         request._until        = until;
         return request;
-    }
-
-    /** @brief 운영자 @p adminID 의 거절 감사 줄(`admin.command.denied`) 수입니다. */
-    int32 countDeniedOf( MemoryServiceDatabase& database, AccountID adminID )
-    {
-        vector<ServiceAuditEntry>               listEntry;
-        string                                  nextCursor;
-        StringBuilder<constant::buffer::kMax32> subjectPrefix;
-        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeOperatorInstigator( adminID ) );
-        SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-        int32 count = 0;
-        for ( const ServiceAuditEntry& entry : listEntry )
-        {
-            if ( entry._action == "admin.command.denied" )
-                ++count;
-        }
-        return count;
     }
 
     int64 readGoldOf( MemoryServiceDatabase& database, AccountID accountID )
@@ -650,11 +634,11 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
         SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
         SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
     }
-    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     AdminRequest superOnSuper = makeSanction( ServiceSanctionKind::Ban, until );
     superOnSuper._accountID   = kOtherSuper;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kSuper ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
     SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 
     AdminRequest onSupport = makeSanction( ServiceSanctionKind::Suspend, until );
@@ -680,7 +664,7 @@ SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
     grant._amount      = kOperatorMaxGrant + 1;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 0 ), readGoldOf( rig._database, kPlayer ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     SW_EXPECT_TRUE( rig._balances._listAccount.empty() );
 
     grant._amount = kOperatorMaxGrant;
@@ -719,11 +703,11 @@ SW_TEST_CASE( AdminServiceTest, RevokeNeedsAHigherRoleThanTheTarget )
         SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
         SW_EXPECT_EQUAL( int64( 10 ), readGoldOf( rig._database, target ) );
     }
-    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     adjust._accountID = kOtherSuper;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 10 ), readGoldOf( rig._database, kOtherSuper ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kSuper ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
 
     for ( const AccountID target : { kSupport, kPlayer } )
     {
@@ -734,7 +718,7 @@ SW_TEST_CASE( AdminServiceTest, RevokeNeedsAHigherRoleThanTheTarget )
     adjust._accountID = kOtherOperator;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), readGoldOf( rig._database, kOtherOperator ) );
-    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
 }
 
 /**
@@ -750,7 +734,7 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
     mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
     mail._listAttachment.push_back( makeAttachment( "cur.gold", half ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
 
     mail._listAttachment[1] = makeAttachment( "cur.gem", half );
@@ -770,7 +754,7 @@ SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
 {
     AdminFixture rig;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
 }
 
 SW_TEST_FILE_END()
