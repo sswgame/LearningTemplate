@@ -2156,8 +2156,8 @@ msgstr "옮길 수 없습니다: {reason}"
 
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EdFormat.MoveToRecycleBin"
-msgid "Move '{file}' to the Recycle Bin?"
-msgstr "'{file}' 을 휴지통으로 옮길까요?"
+msgid "Move ''{file}'' to the Recycle Bin?"
+msgstr "''{file}'' 을 휴지통으로 옮길까요?"
 
 #: Source/Editor/Panels/Scene/PrefabOverridesPanel.cpp
 msgctxt "EdFormat.Nested"
@@ -3220,8 +3220,8 @@ msgstr "뷰포트 HUD"
 
 #: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.BrushNameRejected"
-msgid "Brush name '{name}' is empty or already used - the name stays '{current}'"
-msgstr "브러시 이름 '{name}' 이 비었거나 이미 쓰였습니다 — 이름은 '{current}' 그대로입니다"
+msgid "Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
+msgstr "브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
 
 #: Source/Editor/Panels/Catalog/CatalogPanelBase.cpp
 msgctxt "EdStatus.CatalogDiskReadFailed"
@@ -3275,18 +3275,18 @@ msgstr "파일을 쓰지 못했습니다"
 
 #: Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp
 msgctxt "EdStatus.ClipBodyHasNoAnimator"
-msgid "Prefab '{path}' has no skeletal animator on its root - the clip cannot play"
-msgstr "프리팹 '{path}' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다"
+msgid "Prefab ''{path}'' has no skeletal animator on its root - the clip cannot play"
+msgstr "프리팹 ''{path}'' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다"
 
 #: Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp
 msgctxt "EdStatus.ClipPlayFailed"
-msgid "The body could not play the clip '{clip}' - see the log"
-msgstr "몸이 클립 '{clip}' 을 재생하지 못했습니다 — 로그를 보세요"
+msgid "The body could not play the clip ''{clip}'' - see the log"
+msgstr "몸이 클립 ''{clip}'' 을 재생하지 못했습니다 — 로그를 보세요"
 
 #: Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp
 msgctxt "EdStatus.ClipReadFailed"
-msgid "The clip '{clip}' could not be read - see the log"
-msgstr "클립 '{clip}' 을 읽지 못했습니다 — 로그를 보세요"
+msgid "The clip ''{clip}'' could not be read - see the log"
+msgstr "클립 ''{clip}'' 을 읽지 못했습니다 — 로그를 보세요"
 
 #: Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp
 msgctxt "EdStatus.CollisionProfileNotInFile"
@@ -3405,13 +3405,13 @@ msgstr "프리팹을 스폰하지 못했습니다"
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
 #: Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp
 msgctxt "EdStatus.PreviewPrefabSpawnFailed"
-msgid "Prefab '{path}' could not be spawned - see the log"
-msgstr "프리팹 '{path}' 을 스폰하지 못했습니다 — 로그를 보세요"
+msgid "Prefab ''{path}'' could not be spawned - see the log"
+msgstr "프리팹 ''{path}'' 을 스폰하지 못했습니다 — 로그를 보세요"
 
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
 msgctxt "EdStatus.RagdollBodyHasNoSkeletalMesh"
-msgid "Prefab '{path}' has no skeletal mesh on its root - the ragdoll cannot stand"
-msgstr "프리팹 '{path}' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다"
+msgid "Prefab ''{path}'' has no skeletal mesh on its root - the ragdoll cannot stand"
+msgstr "프리팹 ''{path}'' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다"
 
 #: Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp
 msgctxt "EdStatus.RagdollBodyPlaced"

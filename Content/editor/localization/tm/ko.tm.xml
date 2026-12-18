@@ -308,6 +308,8 @@
 		       text="카메라를 미리보기 대상으로 되돌립니다(F)" />
 		<entry source="Broadcast" text="방송" />
 		<entry source="Browse to Asset" text="에셋 위치로 이동" />
+		<entry source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
+		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다" />
 		<entry source="Brush name '{name}' is empty or already used - the name stays '{current}'"
 		       text="브러시 이름 '{name}' 이 비었거나 이미 쓰였습니다 — 이름은 '{current}' 그대로입니다" />
 		<entry source="Brushes" text="브러시" />
@@ -1207,6 +1209,7 @@
 		<entry source="Mouse Delta Speed (dX/dY):" text="마우스 이동 속도(dX/dY):" />
 		<entry source="Mouse Status" text="마우스 상태" />
 		<entry source="Move" text="옮기기" />
+		<entry source="Move ''{file}'' to the Recycle Bin?" text="''{file}'' 을 휴지통으로 옮길까요?" />
 		<entry source="Move '{file}' to the Recycle Bin?" text="'{file}' 을 휴지통으로 옮길까요?" />
 		<entry source="Move Down" text="아래로 옮기기" />
 		<entry source="Move Down in Hierarchy" text="계층에서 아래로" />
@@ -1734,6 +1737,12 @@
 		<entry source="Position: {position}" text="위치: {position}" />
 		<entry source="Post Event" text="이벤트 재생" />
 		<entry source="Prefab" text="프리팹" />
+		<entry source="Prefab ''{path}'' could not be spawned - see the log"
+		       text="프리팹 ''{path}'' 을 스폰하지 못했습니다 — 로그를 보세요" />
+		<entry source="Prefab ''{path}'' has no skeletal animator on its root - the clip cannot play"
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다" />
+		<entry source="Prefab ''{path}'' has no skeletal mesh on its root - the ragdoll cannot stand"
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다" />
 		<entry source="Prefab '{path}' could not be spawned - see the log"
 		       text="프리팹 '{path}' 을 스폰하지 못했습니다 — 로그를 보세요" />
 		<entry source="Prefab '{path}' has no skeletal animator on its root - the clip cannot play"
@@ -2591,6 +2600,8 @@
 		<entry source="The audio service is not running" text="오디오 서비스가 실행 중이 아닙니다" />
 		<entry source="The blend curve an Eased key follows to the next key (the same curves as camera and UI blends)."
 		       text="Eased 키가 다음 키까지 따르는 블렌드 곡선입니다(카메라 · UI 블렌드와 같은 곡선)." />
+		<entry source="The body could not play the clip ''{clip}'' - see the log"
+		       text="몸이 클립 ''{clip}'' 을 재생하지 못했습니다 — 로그를 보세요" />
 		<entry source="The body could not play the clip '{clip}' - see the log"
 		       text="몸이 클립 '{clip}' 을 재생하지 못했습니다 — 로그를 보세요" />
 		<entry source="The bug report could not be saved (see the log)"
@@ -2601,6 +2612,8 @@
 		       text="호출 트리는 타임라인 녹화를 접어 보여 줍니다(Timeline 탭과 같은 녹화)" />
 		<entry source="The camera is under water. Underwater fog has no volume."
 		       text="카메라가 물속입니다. 물속 안개에는 볼륨이 없습니다." />
+		<entry source="The clip ''{clip}'' could not be read - see the log"
+		       text="클립 ''{clip}'' 을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The clip '{clip}' could not be read - see the log"
 		       text="클립 '{clip}' 을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The curve's value at this key." text="이 키에서 곡선이 가지는 값입니다." />

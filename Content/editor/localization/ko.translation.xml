@@ -720,8 +720,8 @@
 		       sourceHash="8813e00ab1b360d8" />
 		<entry key="EdFormat.MoveRefused" text="옮길 수 없습니다: {reason}" sourceHash="d1cec7dbb416130d" />
 		<entry key="EdFormat.MoveToRecycleBin"
-		       text="'{file}' 을 휴지통으로 옮길까요?"
-		       sourceHash="3138ed4fd3a78c0b" />
+		       text="''{file}'' 을 휴지통으로 옮길까요?"
+		       sourceHash="03d4fdc4d0a2bf75" />
 		<entry key="EdFormat.Nested" text="중첩: {prefabIndex}" sourceHash="b634380a790e4778" />
 		<entry key="EdFormat.NoInspectorFor"
 		       text="{type} 에는 인스펙터가 없습니다"
@@ -1047,8 +1047,8 @@
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
 		<entry key="EdSection.ViewportHUD" text="뷰포트 HUD" sourceHash="f3d8a3defa991eb2" />
 		<entry key="EdStatus.BrushNameRejected"
-		       text="브러시 이름 '{name}' 이 비었거나 이미 쓰였습니다 — 이름은 '{current}' 그대로입니다"
-		       sourceHash="77f51f626dab3ad0" />
+		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
+		       sourceHash="f44da366a4af708e" />
 		<entry key="EdStatus.CatalogDiskReadFailed"
 		       text="디스크의 파일을 읽지 못해 덮어쓰지 않았습니다"
 		       sourceHash="ec1faddf72a9c4ed" />
@@ -1074,14 +1074,14 @@
 		<entry key="EdStatus.CatalogValidationPassed" text="검증 통과" sourceHash="c12fcd297f3f07de" />
 		<entry key="EdStatus.CatalogWriteFailed" text="파일을 쓰지 못했습니다" sourceHash="b076a0db28fb7d43" />
 		<entry key="EdStatus.ClipBodyHasNoAnimator"
-		       text="프리팹 '{path}' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다"
-		       sourceHash="e0002623ab96e257" />
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다"
+		       sourceHash="c9d4f62d2504d343" />
 		<entry key="EdStatus.ClipPlayFailed"
-		       text="몸이 클립 '{clip}' 을 재생하지 못했습니다 — 로그를 보세요"
-		       sourceHash="a3c10a11e4dcd5d2" />
+		       text="몸이 클립 ''{clip}'' 을 재생하지 못했습니다 — 로그를 보세요"
+		       sourceHash="928d9624c01fd704" />
 		<entry key="EdStatus.ClipReadFailed"
-		       text="클립 '{clip}' 을 읽지 못했습니다 — 로그를 보세요"
-		       sourceHash="a8fa4ec575a779e0" />
+		       text="클립 ''{clip}'' 을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="f8cdbc1d2f7576ba" />
 		<entry key="EdStatus.CollisionProfileNotInFile"
 		       text="파일에 이 프로필이 적혀 있지 않습니다"
 		       sourceHash="d263ccf75a5ab22b" />
@@ -1141,11 +1141,11 @@
 		       text="프리팹을 스폰하지 못했습니다"
 		       sourceHash="8a50571872573b57" />
 		<entry key="EdStatus.PreviewPrefabSpawnFailed"
-		       text="프리팹 '{path}' 을 스폰하지 못했습니다 — 로그를 보세요"
-		       sourceHash="9537434b982e8c6e" />
+		       text="프리팹 ''{path}'' 을 스폰하지 못했습니다 — 로그를 보세요"
+		       sourceHash="02a5b596c18b5462" />
 		<entry key="EdStatus.RagdollBodyHasNoSkeletalMesh"
-		       text="프리팹 '{path}' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다"
-		       sourceHash="20c4b36610e606a4" />
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다"
+		       sourceHash="ce4c94189feb8240" />
 		<entry key="EdStatus.RagdollBodyPlaced"
 		       text="몸을 놓았습니다 — 씬이 틱하면 바디가 섭니다(에셋의 본과 스켈레톤이 맞지 않으면 로그에 남습니다)"
 		       sourceHash="de750c7f0eadf9b0" />

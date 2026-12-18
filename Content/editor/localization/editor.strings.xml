@@ -2148,7 +2148,7 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.MoveToRecycleBin" source="Move '{file}' to the Recycle Bin?">
+		<entry key="EdFormat.MoveToRecycleBin" source="Move ''{file}'' to the Recycle Bin?">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
@@ -3235,7 +3235,7 @@
 			</origins>
 		</entry>
 		<entry key="EdStatus.BrushNameRejected"
-		       source="Brush name '{name}' is empty or already used - the name stays '{current}'">
+		       source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''">
 			<origins>
 				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
 			</origins>
@@ -3292,17 +3292,17 @@
 			</origins>
 		</entry>
 		<entry key="EdStatus.ClipBodyHasNoAnimator"
-		       source="Prefab '{path}' has no skeletal animator on its root - the clip cannot play">
+		       source="Prefab ''{path}'' has no skeletal animator on its root - the clip cannot play">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.ClipPlayFailed" source="The body could not play the clip '{clip}' - see the log">
+		<entry key="EdStatus.ClipPlayFailed" source="The body could not play the clip ''{clip}'' - see the log">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.ClipReadFailed" source="The clip '{clip}' could not be read - see the log">
+		<entry key="EdStatus.ClipReadFailed" source="The clip ''{clip}'' could not be read - see the log">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
 			</origins>
@@ -3420,7 +3420,7 @@
 				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.PreviewPrefabSpawnFailed" source="Prefab '{path}' could not be spawned - see the log">
+		<entry key="EdStatus.PreviewPrefabSpawnFailed" source="Prefab ''{path}'' could not be spawned - see the log">
 			<origins>
 				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
@@ -3428,7 +3428,7 @@
 			</origins>
 		</entry>
 		<entry key="EdStatus.RagdollBodyHasNoSkeletalMesh"
-		       source="Prefab '{path}' has no skeletal mesh on its root - the ragdoll cannot stand">
+		       source="Prefab ''{path}'' has no skeletal mesh on its root - the ragdoll cannot stand">
 			<origins>
 				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
 			</origins>
