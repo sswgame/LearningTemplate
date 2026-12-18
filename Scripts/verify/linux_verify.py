@@ -273,6 +273,8 @@ def install_dependencies():
     run_in_shell('cd ~/lt-deps/xvfb && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True)
     binary = pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb').read_bytes()
     patched = pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb.p')
+    if b'/usr/bin\x00' not in binary:   # 없는 자리를 바꾸면 조용히 원본과 같은 파일이 되고 xkbcomp 를 /usr/bin 에서 찾다 Xvfb 가 뜨지 못한다
+        sys.exit('Xvfb 바이너리에 xkbcomp 폴더 문자열 /usr/bin 이 없다 - 이 판의 Xvfb 는 XVFB_DEBS 판을 맞춘 뒤 다시 깐다')
     patched.write_bytes(binary.replace(b'/usr/bin\x00', b'/tmp/xkb\x00'))
     patched.chmod(0o755)
     os.makedirs(FONT_DIR, exist_ok=True)
