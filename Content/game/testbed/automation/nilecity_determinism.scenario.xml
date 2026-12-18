@@ -33,6 +33,6 @@
 	<Record watch="Scene.TransformHash"/>
 	<!-- 범위를 넘는 고정 프레임 시간은 오류로 거절되고 정책은 그대로다. 기록 뒤에 두어 위 기록 프레임은 바뀌지 않는다 -->
 	<Variable name="gv_fixedFrameDelta" value="1e30"/>
-	<ExpectLog id="FixedFrameDeltaSubsystem.DeltaOutOfRange" count="1"/> <!-- 값을 한 번 바꿔 거절도 한 번 -->
+	<ExpectLog id="DeterministicRunSwitchSubsystem.DeltaOutOfRange" count="1"/> <!-- 값을 한 번 바꿔 거절도 한 번 -->
 	<Pass/>
 </Scenario>
