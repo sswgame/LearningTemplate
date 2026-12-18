@@ -71,6 +71,9 @@ namespace sw
         };
 
         bool isActiveAgent( NavCrowdAgentID agentID ) const;
+        /** @brief 쓰는 중인 에이전트마다 슬롯 차례로 @p function( uint32 agentIndex ) 을 부른다. 정의는 이것만 쓰는 `.cpp` 에 있다. */
+        template <typename TFunction>
+        void forEachActiveAgent( TFunction&& function ) const;
         /** @brief 에이전트가 링크를 건너기 시작했으면 그 링크(폴리곤 · 번호 · 오른 끝)를 기록합니다. */
         void beginLinkTraversal( LinkTraversal& inoutTraversal ) const;
         /**

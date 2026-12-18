@@ -60,6 +60,18 @@ namespace sw
                     Memory::free( pPointer );
             }
 
+            /** @brief @p navMesh 에 든 타일(헤더가 있는 칸)마다 @p function( const dtMeshTile& ) 을 부릅니다. */
+            template <typename TFunction>
+            static void forEachLoadedTile( const dtNavMesh& navMesh, TFunction&& function )
+            {
+                for ( int32 tileIndex = 0; tileIndex < navMesh.getMaxTiles(); ++tileIndex )
+                {
+                    const dtMeshTile* pTile = navMesh.getTile( tileIndex );
+                    if ( pTile != nullptr && pTile->header != nullptr )
+                        function( *pTile );
+                }
+            }
+
             /** @brief @p pNavMesh 를 보는 질의 객체를 만듭니다. 할당 · 초기화가 지면 nullptr 입니다(다음 질의가 다시 만든다). */
             static dtNavMeshQuery* createQuery( const dtNavMesh* pNavMesh )
             {
@@ -672,14 +684,11 @@ namespace sw
 
     void RecastNavMesh::applyLinkFlagsToAllTiles()
     {
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [this]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile            = pConst->getTile( tileIndex );
-            const bool        bHasOffMeshLinks = pTile != nullptr && pTile->header != nullptr && pTile->header->offMeshConCount > 0;
-            if ( bHasOffMeshLinks )
-                applyLinkFlags( pTile->header->x, pTile->header->y );
-        }
+            if ( tile.header->offMeshConCount > 0 )
+                applyLinkFlags( tile.header->x, tile.header->y );
+        } );
     }
 
     NavObstacleRef RecastNavMesh::addCacheObstacle( const NavCacheObstacleDesc& desc )
@@ -918,14 +927,9 @@ namespace sw
     {
         if ( _pNavMesh == nullptr )
             return 0;
-        uint32                 count  = 0;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
-        {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile != nullptr && pTile->header != nullptr )
-                ++count;
-        }
+        uint32 count = 0;
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&count]( const dtMeshTile& )
+        { ++count; } );
         return count;
     }
 
@@ -933,14 +937,9 @@ namespace sw
     {
         if ( _pNavMesh == nullptr )
             return 0;
-        uint32                 count  = 0;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
-        {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile != nullptr && pTile->header != nullptr )
-                count += static_cast<uint32>( pTile->header->polyCount );
-        }
+        uint32 count = 0;
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&count]( const dtMeshTile& tile )
+        { count += static_cast<uint32>( tile.header->polyCount ); } );
         return count;
     }
 
@@ -1104,14 +1103,11 @@ namespace sw
         if ( _pNavMesh == nullptr )
             return;
         // 폴리곤 테두리는 걸을 면의 바깥 경계를 진하게, 안쪽 이음을 옅게 그린다. 바닥과 겹쳐 깜빡이지 않게 조금 띄운다.
-        const float4           innerColor{ color._x, color._y, color._z, color._w * 0.35f };
-        const float3           lift{ 0.0f, 0.05f, 0.0f };
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        const float4 innerColor{ color._x, color._y, color._z, color._w * 0.35f };
+        const float3 lift{ 0.0f, 0.05f, 0.0f };
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&renderer, &color, &innerColor, &lift]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile == nullptr || pTile->header == nullptr )
-                continue;
+            const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
             {
                 const dtPoly& poly = pTile->polys[polyIndex];
@@ -1144,7 +1140,7 @@ namespace sw
                     from = to;
                 }
             }
-        }
+        } );
     }
 } // namespace sw
 
@@ -1156,12 +1152,9 @@ namespace sw
         outListArea.clear();
         if ( _pNavMesh == nullptr )
             return;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&outListCorner, &outListArea]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile == nullptr || pTile->header == nullptr )
-                continue;
+            const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
             {
                 const dtPoly& poly = pTile->polys[polyIndex];
@@ -1184,7 +1177,7 @@ namespace sw
                     outListArea.push_back( engine );
                 }
             }
-        }
+        } );
     }
 } // namespace sw
 

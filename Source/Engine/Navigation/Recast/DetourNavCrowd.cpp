@@ -251,6 +251,16 @@ namespace sw
         return pAgent != nullptr && pAgent->active;
     }
 
+    template <typename TFunction>
+    void DetourNavCrowd::forEachActiveAgent( TFunction&& function ) const
+    {
+        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        {
+            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) )
+                function( agentIndex );
+        }
+    }
+
     NavCrowdAgentID DetourNavCrowd::addAgent( const float3& position, const NavCrowdAgentParams& params, NavCrowdAgentID slot )
     {
         if ( _pCrowd == nullptr )
@@ -395,33 +405,29 @@ namespace sw
         if ( _pCrowd == nullptr )
             return; // 줄을 다시 열지 못해 군중을 내렸다(`restartQueuedSearches`)
         // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        forEachActiveAgent( [this]( uint32 agentIndex )
         {
-            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
-                continue;
             const dtCrowdAgent* pAgent      = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
             LinkTraversal&      traversal   = _listLink[agentIndex];
             const bool          bLastIsLink = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
             traversal._previousPosition     = float3( pAgent->npos );
             traversal._pendingPoly          = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
-        }
+        } );
         _pCrowd->update( deltaTime, nullptr );
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        forEachActiveAgent( [this, deltaTime]( uint32 agentIndex )
         {
-            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
-                continue;
             const dtCrowdAgent* pAgent    = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
             LinkTraversal&      traversal = _listLink[agentIndex];
             if ( pAgent->state != DT_CROWDAGENT_STATE_OFFMESH )
             {
                 traversal._linkPoly = NavPolyRef::Invalid;
                 traversal._linkID   = 0;
-                continue;
+                return;
             }
             if ( traversal._linkPoly == NavPolyRef::Invalid )
                 beginLinkTraversal( traversal );
             traversal._velocity = ( float3( pAgent->npos ) - traversal._previousPosition ) * ( 1.0f / deltaTime );
-        }
+        } );
     }
 
     void DetourNavCrowd::advancePathQueue()
@@ -455,18 +461,16 @@ namespace sw
             return;
         }
         // 줄의 칸은 8 개이고 경로를 기다리는 에이전트는 저마다 칸 하나를 쥐고 있었으므로 빈 줄에는 모두 들어간다. 그래도 못 들면 Detour 처럼 줄을 기다린다.
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        forEachActiveAgent( [this, &pathQueue]( uint32 agentIndex )
         {
-            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
-                continue;
             dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( static_cast<int32>( agentIndex ) );
             if ( pAgent->targetState != DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
-                continue;
+                return;
             // `dtCrowd::updateMoveRequest` 가 줄에 넣는 인자 그대로다.
             pAgent->targetPathqRef = pathQueue.request( pAgent->corridor.getLastPoly(), pAgent->targetRef, pAgent->corridor.getTarget(), pAgent->targetPos, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
             if ( pAgent->targetPathqRef == DT_PATHQ_INVALID )
                 pAgent->targetState = DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
-        }
+        } );
         pathQueue.update( Internal::kPathQueueUnlimitedIterations );
     }
 
@@ -481,17 +485,15 @@ namespace sw
             return 0;
         const dtPathQueue* pPathQueue = _pCrowd->getPathQueue();
         uint32             count      = 0;
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        forEachActiveAgent( [this, pPathQueue, &count]( uint32 agentIndex )
         {
-            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
-                continue;
             const dtCrowdAgent* pAgent  = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
             const bool          bQueued = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
             // 줄의 상태는 시작 전이 0 이고 도는 중이 진행 중이다. 둘 다 아직 끝나지 않은 탐색이다.
             const dtStatus status   = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH ? pPathQueue->getRequestStatus( pAgent->targetPathqRef ) : DT_SUCCESS;
             const bool     bPending = dtStatusSucceed( status ) == false && dtStatusFailed( status ) == false;
             count += bQueued || bPending ? 1u : 0u;
-        }
+        } );
         return count;
     }
 
@@ -759,10 +761,8 @@ namespace sw
     uint32 DetourNavCrowd::getActiveAgentCount() const
     {
         uint32 count = 0;
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
-        {
-            count += isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) ? 1u : 0u;
-        }
+        forEachActiveAgent( [&count]( uint32 )
+        { ++count; } );
         return count;
     }
 
@@ -772,10 +772,8 @@ namespace sw
         const float4 pathColor{ 1.0f, 0.8f, 0.1f, 1.0f };
         const float4 velocityColor{ 0.1f, 1.0f, 0.3f, 1.0f };
         const float4 desiredColor{ 0.2f, 0.5f, 1.0f, 1.0f };
-        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        forEachActiveAgent( [&]( uint32 agentIndex )
         {
-            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
-                continue;
             const dtCrowdAgent* pAgent   = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
             const float3        position = float3( pAgent->npos ) + lift;
             if ( bPath )
@@ -793,6 +791,6 @@ namespace sw
                 renderer.drawLine( position, position + float3( pAgent->vel ), velocityColor );
                 renderer.drawLine( position + lift, position + lift + float3( pAgent->dvel ), desiredColor );
             }
-        }
+        } );
     }
 } // namespace sw
