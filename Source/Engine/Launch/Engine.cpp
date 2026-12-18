@@ -48,9 +48,9 @@
 #include "Engine/CoreSubsystems/ContentRootSubsystem.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
 #include "Engine/CoreSubsystems/DiagnosticsSubsystem.h"
+#include "Engine/CoreSubsystems/HashedStringPoolSubsystem.h"
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
 #include "Engine/CoreSubsystems/MemoryBudgetSubsystem.h"
-#include "Engine/CoreSubsystems/NamePoolSubsystem.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -157,7 +157,7 @@ namespace sw
         // 교착 탐지(`-deadlock-detection`)는 명령줄 표가 서기 전에 읽는다 — 진단 서브시스템이 코어 범위의 첫째라, 잠금 추적을 그보다 늦게 켜면 이미 쥔 잠금을 놓친다.
         const bool            bDeadlockDetection = build::kDeadlockDetection && CommandLine::isFlagGivenBeforeParse( argc, pArgv, CommandLineArgument::DEADLOCK_DETECTION );
         DiagnosticsSubsystem& diagnostics        = _coreScope.emplaceSubsystem<DiagnosticsSubsystem>( build::kMemoryDiagnostics, bDeadlockDetection );
-        _coreScope.emplaceSubsystem<NamePoolSubsystem>();
+        _coreScope.emplaceSubsystem<HashedStringPoolSubsystem>();
         CommandLineSubsystem& commandLine = _coreScope.emplaceSubsystem<CommandLineSubsystem>( argc, pArgv );
         _pCommandLineSubsystem            = &commandLine;
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
