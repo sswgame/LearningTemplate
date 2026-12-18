@@ -423,7 +423,7 @@
     "Source/Engine/Text/TextBidi.cpp": {"hex": 9},
     "Source/Engine/Text/TextItemizer.cpp": {"hex": 33},
     "Source/Engine/Text/TextLayoutEngine.cpp": {"hex": 23},
-    "Source/Engine/Text/TextMeasureCache.h": {"minus-one": 2},
+    "Source/Engine/Text/TextMeasureCache.h": {"minus-one": 1},
     "Source/Engine/TileMap/TileMapXMLData.cpp": {"integer": 9},
     "Source/Engine/TileMap/TileSetAsset.cpp": {"integer": 2},
     "Source/Engine/UI/Accessibility/ATSPIMapping.cpp": {"integer": 2},
