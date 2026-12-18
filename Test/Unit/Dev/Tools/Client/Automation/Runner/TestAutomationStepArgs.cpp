@@ -4,6 +4,8 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationStepArgs )
@@ -54,11 +56,17 @@ SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
 /** @brief [AutomationStepArgsTest] 수를 글로 적을 때 지수의 0 을 지우지 않는다 — `<Record>` · `is` 비교 · 보고가 읽는 글이다 */
 SW_TEST_CASE( AutomationStepArgsTest, NumbersKeepTheirExponent )
 {
-    SW_EXPECT_EQUAL( string( "1" ), AutomationStepArgsUtil::formatNumber( 1.0 ) );
-    SW_EXPECT_EQUAL( string( "10" ), AutomationStepArgsUtil::formatNumber( 10.0 ) );
-    SW_EXPECT_EQUAL( string( "0.5" ), AutomationStepArgsUtil::formatNumber( 0.5 ) );
-    SW_EXPECT_EQUAL( string( "1.5e-10" ), AutomationStepArgsUtil::formatNumber( 1.5e-10 ) );
-    SW_EXPECT_EQUAL( string( "1.5e+20" ), AutomationStepArgsUtil::formatNumber( 1.5e20 ) );
+    const auto text = []( float64 number )
+    {
+        AutomationWatchValue value;
+        value.setNumber( number );
+        return AutomationStepArgsUtil::makeValueText( value );
+    };
+    SW_EXPECT_EQUAL( string( "1" ), text( 1.0 ) );
+    SW_EXPECT_EQUAL( string( "10" ), text( 10.0 ) );
+    SW_EXPECT_EQUAL( string( "0.5" ), text( 0.5 ) );
+    SW_EXPECT_EQUAL( string( "1.5e-10" ), text( 1.5e-10 ) );
+    SW_EXPECT_EQUAL( string( "1.5e+20" ), text( 1.5e20 ) );
 }
 
 /**

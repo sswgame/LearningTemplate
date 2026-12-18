@@ -95,34 +95,21 @@ namespace sw
 
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value, string& outRule )
     {
-        const float64                            expected = comparison._expected;
+        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
         StringBuilder<constant::buffer::kMax256> rule;
+        rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
+        outRule                = string( rule.view() );
+        const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {
             case NumberRule::Equals:
-            {
-                rule.appendFormat( "== %#", comparison._text );
-                outRule = string( rule.view() );
                 return value == expected;
-            }
             case NumberRule::Near:
-            {
-                rule.appendFormat( "near %#", comparison._text );
-                outRule = string( rule.view() );
                 return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
-            }
             case NumberRule::AtLeast:
-            {
-                rule.appendFormat( ">= %#", comparison._text );
-                outRule = string( rule.view() );
                 return value >= expected;
-            }
             case NumberRule::AtMost:
-            {
-                rule.appendFormat( "<= %#", comparison._text );
-                outRule = string( rule.view() );
                 return value <= expected;
-            }
         }
         return false;
     }
@@ -153,13 +140,10 @@ namespace sw
         if ( bPlainName == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "golden must be a plain name (no path, no dot)", params._golden } );
         ExpectImageArgs args;
-        args._golden = params._golden;
-        if ( step.findAttribute( "tolerance" ) != nullptr )
-            args._maxDifferingFraction = static_cast<float64>( params._tolerance );
-        if ( step.findAttribute( "maxMeanDistance" ) != nullptr )
-            args._maxMeanDistance = static_cast<float64>( params._maxMeanDistance );
-        if ( step.findAttribute( "maxRegionPixels" ) != nullptr )
-            args._maxDeepRegionPixels = params._maxRegionPixels;
+        args._golden               = params._golden;
+        args._maxDifferingFraction = params._tolerance;
+        args._maxMeanDistance      = params._maxMeanDistance;
+        args._maxDeepRegionPixels  = params._maxRegionPixels;
         if ( params._region.empty() == false && AutomationImage::tryParseRegion( params._region, args._region ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
         return args;
@@ -220,11 +204,6 @@ namespace sw
 
     string AutomationStepArgsUtil::makeValueText( const AutomationWatchValue& value )
     {
-        return value._bText ? value._text : formatNumber( value._number );
-    }
-
-    string AutomationStepArgsUtil::formatNumber( float64 value )
-    {
-        return to_string( value ); // 가장 짧은 표기라 끝의 0 이 없다 — 0 을 지우던 것이 지수의 0 을 먹었다(1.5e-10 → 1.5e-1)
+        return value._bText ? value._text : to_string( value._number ); // 가장 짧은 표기라 끝의 0 이 없고 지수의 0 도 남는다(1.5e-10)
     }
 } // namespace sw

@@ -646,11 +646,17 @@ namespace sw
             return hold;
         }
 
+        /** @brief `Fail` · `Skip` 의 `reason` 칸입니다. 적지 않았으면 단계 글 @p stepText 다. */
+        static string readEndReason( const AutomationStep& step, string_view stepText )
+        {
+            string reason = step.readValidatedProperties<AutomationEndStepParams>()._reason;
+            return reason.empty() ? string( stepText ) : reason;
+        }
+
         static bool runFail( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner  = asRunner( context );
-            const string*     pReason = step.findAttribute( "reason" );
-            const string_view reason  = pReason != nullptr ? string_view{ *pReason } : string_view{ "<Fail/>" };
+            AutomationRunner& runner = asRunner( context );
+            const string      reason = readEndReason( step, "<Fail/>" );
             runner.recordFailure( step, reason );
             runner.finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, reason, step.describe() ) );
             return true;
@@ -658,9 +664,7 @@ namespace sw
 
         static bool runSkip( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner  = asRunner( context );
-            const string*     pReason = step.findAttribute( "reason" );
-            runner.finish( AutomationRunResult::skipped( pReason != nullptr ? string_view{ *pReason } : string_view{ "<Skip/>" }, false ) );
+            asRunner( context ).finish( AutomationRunResult::skipped( readEndReason( step, "<Skip/>" ), false ) );
             return true;
         }
 
@@ -679,10 +683,7 @@ namespace sw
                 return true;
             }
             if ( value._number == 0.0 )
-            {
-                const string* pReason = step.findAttribute( "reason" );
-                runner.finish( AutomationRunResult::skipped( pReason != nullptr ? string_view{ *pReason } : string_view{ "<SkipUnless/>" }, false ) );
-            }
+                runner.finish( AutomationRunResult::skipped( step.readValidatedProperties<AutomationSkipUnlessParams>()._reason, false ) ); // reason 은 필수 칸이다
             return true;
         }
 

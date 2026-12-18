@@ -61,8 +61,8 @@ namespace sw
         {
             AutomationImageRegion _region{};
             string                _golden{};               ///< 골든 이름(`fixture/golden/<시나리오 폴더>/<시나리오>.<이름>.<백엔드>.ppm`)
-            optional<float64>     _maxDifferingFraction{}; ///< `tolerance` — 적지 않으면 정책의 기본
-            optional<float64>     _maxMeanDistance{};      ///< `maxMeanDistance`
+            optional<float32>     _maxDifferingFraction{}; ///< `tolerance` — 적지 않으면 정책의 기본
+            optional<float32>     _maxMeanDistance{};      ///< `maxMeanDistance`
             optional<uint32>      _maxDeepRegionPixels{};  ///< `maxRegionPixels`
 
             /** @brief 정책의 기본 @p defaults 에 이 단계가 적은 상한을 덮은 값입니다. */
@@ -70,9 +70,9 @@ namespace sw
             {
                 AutomationGoldenLimits limits = defaults;
                 if ( _maxDifferingFraction.has_value() )
-                    limits._maxDifferingFraction = *_maxDifferingFraction;
+                    limits._maxDifferingFraction = static_cast<float64>( *_maxDifferingFraction );
                 if ( _maxMeanDistance.has_value() )
-                    limits._maxMeanDistance = *_maxMeanDistance;
+                    limits._maxMeanDistance = static_cast<float64>( *_maxMeanDistance );
                 if ( _maxDeepRegionPixels.has_value() )
                     limits._maxDeepRegionPixels = *_maxDeepRegionPixels;
                 return limits;
@@ -104,9 +104,7 @@ namespace sw
          */
         [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outMatched );
 
-        /** @brief 감시 값 값의 글입니다(수는 끝의 0 을 정리한다). */
+        /** @brief 감시 값 값의 글입니다(수는 `to_string` 의 가장 짧은 표기 — 1.000000 은 1). */
         static string makeValueText( const AutomationWatchValue& value );
-        /** @brief 수를 글로 씁니다(끝의 0 을 정리한다 — 1.000000 은 1). */
-        static string formatNumber( float64 value );
     };
 } // namespace sw
