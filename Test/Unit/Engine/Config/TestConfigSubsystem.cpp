@@ -53,11 +53,11 @@ namespace
         return document.dump().value_or( string() ); // 못 쓰면 빈 글 - 부르는 쪽의 읽기가 실패한다
     }
 
-    /** @brief 바탕 층 사본(창 800x600)에서 `_render._shadowLocalCullSlotLimit` 만 바꾼 JSON 입니다. 다시 읽기가 덮는 칸(`_render`)을 바꾼다. */
-    string makeEngineConfigJSONWithCullLimit( uint32 limit )
+    /** @brief 바탕 층 사본에서 창 크기와 `_render._shadowLocalCullSlotLimit` 를 바꾼 JSON 입니다. 다시 읽기가 덮는 칸(`_render`)을 바꾼다. */
+    string makeEngineConfigJSONWithCullLimit( uint32 width, uint32 height, uint32 limit )
     {
         JSONDocument document;
-        if ( document.parse( makeEngineConfigJSON( 800, 600 ), "cull limit" ) == false )
+        if ( document.parse( makeEngineConfigJSON( width, height ), "cull limit" ) == false )
             return string();
         document.getRoot().get( "_render" ).set( "_shadowLocalCullSlotLimit" ).setUint( limit );
         return document.dump().value_or( string() ); // 못 쓰면 빈 글 - 부르는 쪽의 읽기가 실패한다
@@ -183,7 +183,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
         notifiedType = typeName;
     } ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSONWithCullLimit( 7 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSONWithCullLimit( 800, 600, 7 ) ).has_value() );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_TRUE_MSG( manager.getConfig<EngineConfig>() == pBefore, "the reload replaced the config object (a kept pointer dangles)" );
     SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
@@ -191,10 +191,12 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_TRUE( notifiedType == EngineConfig::StaticType()->_fullyQualifiedName );
 
     // `_render` 밖 칸(창 크기)은 덮지 않고 다시 시작하라고 경고한다 — 워커가 울타리 없이 읽는 목록 · 문자열이 함께 풀리지 않게.
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSON( 1024, 768 ) ).has_value() );
+    // 한계 값은 그대로 두어 아래 깨진 JSON 판정이 앞 값(7)을 본다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSONWithCullLimit( 1024, 768, 7 ) ).has_value() );
     SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( 800u, pBefore->_window._width );
+    SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 2u, notifyCount );
 
     // 모르는 경로는 아무것도 하지 않는다.

@@ -12,6 +12,7 @@
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
 
@@ -73,18 +74,20 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
                                     "<_blue><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_blue>"
                                     "<_alpha><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_alpha></_colorOverLife>"
                                     "</VFXEmitterDef></_listEmitter></VFXEffectDef>";
-    constexpr string_view kBroken = "<VFXEffectDef";
-    const AbsolutePath    path    = test::makeScratchPath( "unopened.vfx.xml" );
+    constexpr string_view           kBroken = "<VFXEffectDef";
+    const test::EditorScratchDomain domain;
+    const AbsolutePath              path    = domain.makeDiskPath( "unopened.vfx.xml" );
+    const string                    assetID = test::EditorScratchDomain::makeID( "unopened.vfx.xml" ); // 공유 캐시는 OS 경로를 거절한다(`AssetIO.OSPathRejected`)
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, kEffect ).has_value() );
     // 캐시가 앞 판을 쥐고 있으면 디스크의 글만 깨진다 — 표는 서지만 편집 사본은 열리지 않는다.
-    const shared_ptr<const VFXEffectDef> pHeld = SharedAssetCache<VFXEffectDef>::acquire( path.str() ).snapshot();
+    const shared_ptr<const VFXEffectDef> pHeld = SharedAssetCache<VFXEffectDef>::acquire( assetID ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
 
     VFXPreviewViewModel model;
-    SW_REQUIRE_TRUE( model.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, kBroken ).has_value() );
-    SW_REQUIRE_TRUE( model.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( model.isEditable() );
 
     AssetWriter writer;
