@@ -32,19 +32,6 @@ namespace sw
             /** @brief 포인터로 가장 가까운 글자 사이를 찾을 때 살피는 최대 코드 포인트 수입니다(그보다 길면 끝으로 갑니다). */
             static constexpr uint32 kMaxPointerSearchCodepoints = 512;
 
-            /** @brief UTF-8 글의 코드 포인트 수입니다. */
-            static uint32 countCodepoints( string_view text )
-            {
-                uint32 count  = 0;
-                size_t offset = 0;
-                while ( offset < text.size() )
-                {
-                    (void)StringUtil::decodeUTF8( text, offset );
-                    ++count;
-                }
-                return count;
-            }
-
             /** @brief @p byte 를 글 길이로 자르고 코드 포인트 시작 바이트까지 물립니다. */
             static uint32 snapToBoundary( string_view text, uint32 byte )
             {
@@ -69,19 +56,6 @@ namespace sw
                 size_t offset = byte;
                 (void)StringUtil::decodeUTF8( text, offset );
                 return static_cast<uint32>( offset );
-            }
-
-            /** @brief 앞에서 코드 포인트 @p count 개만 남긴 글의 바이트 길이입니다. */
-            static size_t measureCodepointPrefix( string_view text, uint32 count )
-            {
-                size_t offset = 0;
-                uint32 taken  = 0;
-                while ( offset < text.size() && taken < count )
-                {
-                    (void)StringUtil::decodeUTF8( text, offset );
-                    ++taken;
-                }
-                return offset;
             }
 
             /** @brief 제어 문자(줄 바꿈, 탭 포함)이면 true 입니다. 한 줄 필드는 이런 글자를 넣지 않습니다. */
@@ -241,9 +215,9 @@ namespace sw
         const uint32 low       = MathUtil::min( _caretByte, _anchorByte );
         const uint32 high      = MathUtil::max( _caretByte, _anchorByte );
         const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
-        const uint32 keptCount = Internal::countCodepoints( string_view{ _text.data(), low } ) + Internal::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
+        const uint32 keptCount = StringUtil::countCodepoints( string_view{ _text.data(), low } ) + StringUtil::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
         const uint32 allowed   = maxLength > keptCount ? maxLength - keptCount : 0;
-        insert                 = insert.substr( 0, Internal::measureCodepointPrefix( insert, allowed ) );
+        insert                 = insert.substr( 0, StringUtil::findCodepointOffset( insert, allowed ) );
         if ( low == high && insert.empty() )
             return false;
         string next{};

@@ -8,12 +8,7 @@ namespace sw
 {
     size_t WindowTextComposition::findByteOffset( uint32 characterIndex ) const
     {
-        size_t offset = 0;
-        for ( uint32 index = 0; index < characterIndex && offset < _text.size(); ++index )
-        {
-            (void)StringUtil::decodeUTF8( _text, offset );
-        }
-        return offset;
+        return StringUtil::findCodepointOffset( _text, characterIndex );
     }
 
     void WindowTextComposition::applyEdit( uint32 firstCharacter, uint32 deleteCount, string_view insertedText )
