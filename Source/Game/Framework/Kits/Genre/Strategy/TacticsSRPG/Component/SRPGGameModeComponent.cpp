@@ -90,19 +90,15 @@ namespace sw
         return isMatchInProgress() && _field.getPhaseTeam() == kSRPGPlayerTeam;
     }
 
-    bool SRPGGameModeComponent::attackCell( int2 cell, int32 targetIndex )
+    bool SRPGGameModeComponent::attackTarget( int32 targetIndex )
     {
         const SRPGUnit* pUnit = _field.findUnit( _selectedUnit );
         for ( int32 weaponIndex = 0; pUnit != nullptr && weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
         {
-            const SRPGWeaponDef* pWeapon = _field.findWeapon( *pUnit, weaponIndex );
-            const bool           bUsable = pWeapon != nullptr && _field.computeWeaponStatus( *pUnit, weaponIndex, pUnit->_bMoved == SW_TRUE ) == SRPGWeaponStatus::Ok &&
-                                 SRPGBattlefield::isInWeaponRange( *pWeapon, pUnit->_cell, cell );
-            if ( bUsable == false )
-                continue;
+            // 무기를 쓸 수 있는지(EN · 탄 · 사거리 · MAP 병기 제외)는 executeAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
             SRPGCombatResult result;
             if ( _field.executeAttack( _selectedUnit, weaponIndex, targetIndex, result ) != SRPGWeaponStatus::Ok )
-                return false;
+                continue;
             _field.endUnitAction( _selectedUnit );
             _selectedUnit = constant::invalid_index::kInt32;
             return true;
@@ -136,7 +132,7 @@ namespace sw
         }
         else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
-            bChanged = attackCell( cell, *cellUnit );
+            bChanged = attackTarget( *cellUnit );
             if ( bChanged == false )
                 SW_LOG_INFO_ID( "SRPG.CannotAttack", "[SRPG] no weapon reaches (%#, %#) from (%#, %#)", cell._x, cell._y, pSelected->_cell._x, pSelected->_cell._y );
         }

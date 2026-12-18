@@ -775,6 +775,47 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
     SW_EXPECT_NEAR( rally._z, pLast->_listOrder.front()._target._z, 0.001f );
 }
 
+/** @brief [RTSSimulationTest] 다 지은 유닛을 놓을 칸이 없으면 대기열 머리에 남고 완료 알림도 없다. 칸이 나면 다음 걸음에 나온다. 예전에는 유닛 · 비용을 함께 잃었다(RT-10). */
+SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    sw::RTSSimulation world;
+    SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
+    // 본진 자리(4..7 칸)만 남기고 땅을 모두 막는다.
+    constexpr int32 kDepotFirst = 4;
+    constexpr int32 kDepotLast  = 7;
+    for ( int32 y = 0; y < kMapSize; ++y )
+    {
+        for ( int32 x = 0; x < kMapSize; ++x )
+        {
+            const bool bDepotCell = kDepotFirst <= x && x <= kDepotLast && kDepotFirst <= y && y <= kDepotLast;
+            world.setTerrainBlocked( x, y, bDepotCell == false );
+        }
+    }
+    sw::Wallet wallet;
+    wallet.add( world.getSettings()._mineralCurrency, 1000 );
+    SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
+    const sw::RTSUnitID depotID = world.spawnUnit( kDepot, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
+    SW_REQUIRE_TRUE( depotID.isValid() );
+    SW_REQUIRE_TRUE( world.train( depotID, kMarine ) == sw::RTSCommandResult::Ok );
+    const sw::RTSUnit* pDepot = world.findUnit( depotID );
+    SW_REQUIRE_NOT_NULL( pDepot );
+
+    for ( int32 step = 0; step < 400; ++step ) // 생산 18 초를 넘긴다
+    {
+        (void)world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+    }
+    SW_EXPECT_EQUAL( 0, world.countUnits( 0, kMarine, false ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pDepot->_listProduction.size() );
+    SW_EXPECT_TRUE( pDepot->_listProduction.front() == kMarine );
+
+    world.setTerrainBlocked( kDepotLast + 1, kDepotFirst, false ); // 본진 옆 한 칸을 연다
+    (void)world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+    SW_EXPECT_EQUAL( 1, world.countUnits( 0, kMarine, false ) );
+    SW_EXPECT_TRUE( pDepot->_listProduction.empty() );
+}
+
 /**
  * @brief [RTSSimulationTest] 결정성: 같은 걸음은 같은 바이트를 내고, 쓰고 읽은 판은 끊김 없이 돈 판과 같게 이어 돈다
  * @details 경로는 싣지 않으므로(`readState` 가 다시 구한다) 저장은 앞 절반(생산만 — 움직이는 유닛이 없다) 끝에 두고, 채취 · 건설 · 무리 공격 이동 · 전투는 뒤 절반에 돈다.

@@ -1234,18 +1234,21 @@ namespace sw
     void RTSSimulation::completeProduction( RTSUnit& building )
     {
         const hashed_string defID = building._listProduction.front();
-        building._listProduction.pop_front();
-        building._productionTimer = 0.0f;
-        building._supplyReserved  = 0;
-        float3 position{};
+        float3              position{};
         if ( findSpawnPosition( building, position ) == false )
             position = building._position;
         const RTSUnitDef* pDef = _pCatalog->find( defID );
         if ( pDef != nullptr && pDef->_bAir )
             position = float3{ building._position._x, 0.0f, building._position._z };
         const RTSUnitID unitID = spawnUnit( defID, building._owner, position );
+        // 둘레에 놓을 칸이 없으면 다 지은 유닛을 대기열 머리에 남겨 다음 걸음에 다시 놓는다(스타크래프트). 비용 · 보급 예약도 그대로 쥔다.
+        if ( unitID.isValid() == false )
+            return;
+        building._listProduction.pop_front();
+        building._productionTimer = 0.0f;
+        building._supplyReserved  = 0;
         pushEvent( RTSEvent::Kind::ProductionComplete, building._owner, unitID, defID );
-        if ( building._bHasRally == SW_FALSE || unitID.isValid() == false )
+        if ( building._bHasRally == SW_FALSE )
             return;
         const RTSUnitID rallyTarget = pickUnit( building._rallyPoint );
         (void)issueSmart( unitID, building._rallyPoint, rallyTarget, false );
