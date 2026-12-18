@@ -18,7 +18,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
@@ -45,17 +44,6 @@ namespace sw
         LoopStop,   ///< 잡은 반복 소리를 놓는다
     };
 
-    /** @brief 바디 쌍 하나의 열쇠입니다(작은 핸들이 먼저 — 사건과 같은 차례). */
-    struct SurfaceReactionPairKey
-    {
-        uint64 _first{ 0 };
-        uint64 _second{ 0 };
-
-        bool operator==( const SurfaceReactionPairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
-        /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
-        uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( static_cast<size_t>( _first ), static_cast<size_t>( _second ) ) ); }
-    };
-
     /** @brief 해석기가 낸 일 하나입니다. 줄은 표 안을 가리킨다 — 표를 쥔 동안만 쓴다. */
     struct SurfaceReactionRequest
     {
@@ -63,7 +51,7 @@ namespace sw
         float3                    _point{};
         float3                    _normal{}; ///< 반응을 낸 표면에서 밖을 향하는 법선
         float32                   _speed{ 0.0f };
-        SurfaceReactionPairKey    _pair{};
+        PhysicsBodyPairKey        _pair{};
         SurfaceReactionAction     _action{ SurfaceReactionAction::Play };
     };
 
@@ -98,16 +86,16 @@ namespace sw
         /** @brief 억제 시간이 지난 충돌 기억을 지웁니다(`resolve` 머리에서 시각 @p now 로). */
         void removeExpiredImpacts( float64 now );
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
-        void resolveOne( const SurfaceReactionPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
+        void resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
                          const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceKindTable& table, float64 now,
                          vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 @p event 의 줄입니다 — A 쪽 종류를 먼저, 없으면 B 쪽. @p outbSideB 는 B 쪽에서 찾았는지입니다. */
         static const SurfaceReactionDef* findReaction( const SurfaceKindTable& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& outbSideB );
 
     private:
-        RigidBodyReactionSettings                                        _config;
-        unordered_map<SurfaceReactionPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(억제 시간이 지나면 `removeExpiredImpacts` 가 지운다)
-        unordered_map<SurfaceReactionPairKey, const SurfaceReactionDef*> _mapLoop;       ///< 짝 → 잡은 반복 소리의 줄
+        RigidBodyReactionSettings                                    _config;
+        unordered_map<PhysicsBodyPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(억제 시간이 지나면 `removeExpiredImpacts` 가 지운다)
+        unordered_map<PhysicsBodyPairKey, const SurfaceReactionDef*> _mapLoop;       ///< 짝 → 잡은 반복 소리의 줄
     };
 
     /**
@@ -171,14 +159,14 @@ namespace sw
         void apply( const SurfaceReactionRequest& request );
 
     private:
-        GameObjectManager&                               _manager;
-        unique_ptr<RigidBodyReactionResolver>            _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
-        shared_ptr<const SurfaceKindTable>               _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(바뀌면 소리를 모두 놓는다)
-        unordered_map<SurfaceReactionPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
-        vector<SurfaceReactionRequest>                   _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
-        vector<GameObjectHandle>                         _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
-        hashed_string                                    _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
-        float64                                          _now;               ///< 이 씬의 반응 시계(초)
-        uint32                                           _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
+        GameObjectManager&                           _manager;
+        unique_ptr<RigidBodyReactionResolver>        _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
+        shared_ptr<const SurfaceKindTable>           _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(바뀌면 소리를 모두 놓는다)
+        unordered_map<PhysicsBodyPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
+        vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
+        vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
+        hashed_string                                _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
+        float64                                      _now;               ///< 이 씬의 반응 시계(초)
+        uint32                                       _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)
     };
 } // namespace sw
