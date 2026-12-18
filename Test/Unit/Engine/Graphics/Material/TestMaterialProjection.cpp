@@ -1,4 +1,4 @@
-// MaterialProjection — 3 축 투영 가중치와 타일 변형 해시. 셰이더(material_functions.hlsli)는 여기서 돌지 않으므로 같은 식의 CPU 값을 박는다.
+// MaterialProjection — 3 축 투영 가중치, 그리고 타일 변형 해시(hash.hlsli, 셰이더와 같은 글을 C++ 로 컴파일한 것). 셰이더는 여기서 돌지 않으므로 CPU 값을 박는다.
 // 기대값은 같은 식을 파이썬으로 따로 계산한 값이다 — 셰이더를 바꾸면 이 값도 함께 바뀌어야 한다.
 #include "pch.h"
 
@@ -6,9 +6,13 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "hash.hlsli"
+
 SW_TEST_FILE_BEGIN( TestMaterialProjection )
 
 using namespace sw;
+using shadermath::HashMix;
+using shadermath::HashTileVariation;
 
 /**
  * @brief [MaterialProjectionTest] 3 축 가중치는 |n|^날카로움을 합으로 나눈다 - 축 하나를 보는 노멀은 그 축이 1, 비스듬한 노멀은 날카로울수록 큰 축으로 쏠린다
@@ -42,20 +46,20 @@ SW_TEST_CASE( MaterialProjectionTest, TriplanarWeightsFollowNormalPower )
  */
 SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
 {
-    const MaterialProjection::TileVariation origin = MaterialProjection::computeTileVariation( 0, 0, 0u );
-    SW_EXPECT_NEAR( 0.735672f, origin._offset._x, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.040857f, origin._offset._y, 1.0e-5f );
+    const HashTileVariation origin = HashMix::computeTileVariation( 0, 0, 0u );
+    SW_EXPECT_NEAR( 0.735672f, origin._offsetU, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.040857f, origin._offsetV, 1.0e-5f );
     SW_EXPECT_EQUAL( 0u, origin._rotation );
     SW_EXPECT_NEAR( 0.274491f, origin._brightness, 1.0e-5f );
 
-    const MaterialProjection::TileVariation negative = MaterialProjection::computeTileVariation( 3, -2, 7u );
-    SW_EXPECT_NEAR( 0.292734f, negative._offset._x, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.483700f, negative._offset._y, 1.0e-5f );
+    const HashTileVariation negative = HashMix::computeTileVariation( 3, -2, 7u );
+    SW_EXPECT_NEAR( 0.292734f, negative._offsetU, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.483700f, negative._offsetV, 1.0e-5f );
     SW_EXPECT_EQUAL( 3u, negative._rotation );
     SW_EXPECT_NEAR( 0.657102f, negative._brightness, 1.0e-5f );
 
-    SW_EXPECT_TRUE( MaterialProjection::hashTile( 1, 2, 0u ) != MaterialProjection::hashTile( 2, 1, 0u ) );
-    SW_EXPECT_TRUE( MaterialProjection::hashTile( 1, 2, 0u ) != MaterialProjection::hashTile( 1, 2, 1u ) );
+    SW_EXPECT_TRUE( HashMix::hashTile( 1, 2, 0u ) != HashMix::hashTile( 2, 1, 0u ) );
+    SW_EXPECT_TRUE( HashMix::hashTile( 1, 2, 0u ) != HashMix::hashTile( 1, 2, 1u ) );
 
     uint32  arrRotationCount[4]{};
     float32 brightnessSum = 0.0f;
@@ -63,9 +67,9 @@ SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
     {
         for ( int32 tileX = -8; tileX < 8; ++tileX )
         {
-            const MaterialProjection::TileVariation variation = MaterialProjection::computeTileVariation( tileX, tileY, 11u );
-            SW_EXPECT_TRUE( 0.0f <= variation._offset._x && variation._offset._x < 1.0f );
-            SW_EXPECT_TRUE( 0.0f <= variation._offset._y && variation._offset._y < 1.0f );
+            const HashTileVariation variation = HashMix::computeTileVariation( tileX, tileY, 11u );
+            SW_EXPECT_TRUE( 0.0f <= variation._offsetU && variation._offsetU < 1.0f );
+            SW_EXPECT_TRUE( 0.0f <= variation._offsetV && variation._offsetV < 1.0f );
             SW_EXPECT_TRUE( variation._rotation < 4u );
             ++arrRotationCount[variation._rotation];
             brightnessSum += variation._brightness;

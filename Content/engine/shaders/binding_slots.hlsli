@@ -582,11 +582,6 @@
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
-// 타일 반복 깨기의 해시 곱수(서로 다른 홀수)와 소금(material_functions.hlsli SurfaceFunction · C++ MaterialProjection).
-#define SW_TILE_HASH_X    0x8DA6B343u
-#define SW_TILE_HASH_Y    0xD8163841u
-#define SW_TILE_HASH_Z    0xCB1AB31Fu
-#define SW_TILE_HASH_SALT 0x68E31DA4u
 // 셰이더끼리 같아야 하는 값 — 하늘(sky.hlsl)과 볼륨 구름(volumetric_clouds.hlsl)의 지평선 구름 사라짐, 모션 블러 두 패스의 흐림 길이 상한(화면 폭 비율),
 // 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
 #define SW_CLOUD_HORIZON_FADE_START 0.02f
