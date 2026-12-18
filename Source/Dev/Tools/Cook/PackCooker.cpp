@@ -510,10 +510,8 @@ namespace sw
                 if ( outInputs._catalogKeys.loadFromAsset() == false )
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
-                // 게임은 게임 프리셋의 팩 루트다. `game/` 아래 다른 팩(미니게임 · 키트 데모 · testbed)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
-                vector<GameConfig> listGameConfig;
-                if ( readGameConfigs( params, listGameConfig ) == false )
-                    return false;
+                // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
+                // `game/` 아래 다른 팩(미니게임 · 키트 데모 · testbed)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
@@ -533,9 +531,7 @@ namespace sw
                     }
                     const PathKey normalized = PathText::normalizePath( domain );
                     outInputs._files._listDomain.push_back( normalized.str() );
-                    const bool bGame = VectorUtil::containsIf( listGameConfig, [&normalized]( const GameConfig& gameConfig )
-                    { return PathText::normalizePath( gameConfig._packRoot.get() ) == normalized; } );
-                    if ( bGame )
+                    if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
                         outInputs._files._listGameDomain.push_back( normalized.str() );
                 }
                 // 굽지 않는 게임 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
@@ -572,13 +568,10 @@ namespace sw
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
                 PackReachGraph   graph( inputs._properties, inputs._catalogKeys, config._cookRules, inputs._files, inputs._source );
                 PackReachableSet reach;
-                const bool       bReached = PackReachableSet::collect( graph, {}, reach );
+                const bool       bReached = collectReach( graph, reach );
                 logSelection( inputs._listCandidates, reach );
                 if ( bReached == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
                     return false;
-                }
                 const PackDiskReachSource&          source         = inputs._source;
                 const vector<PackDomainCandidates>& listCandidates = inputs._listCandidates;
                 vector<PackDomainSources>           listSources;
@@ -672,6 +665,14 @@ namespace sw
                     return itChunk != selection._mapStemChunk.end() ? itChunk->second : string{};
                 }
                 return {};
+            }
+
+            /** @brief 쿠커가 지어 담는 파일(정체성 · 머티리얼 태그 색인) 항목입니다. */
+            [[nodiscard]] static PackItem makeGeneratedItem( string_view fileName, const string& text )
+            {
+                PackItem item{ PackStreamWriter::makePathHash( fileName ), string( fileName ), {}, PackItemSource::Generated, {} };
+                item._listGeneratedByte.assign( text.begin(), text.end() );
+                return item;
             }
 
             /**
@@ -818,6 +819,42 @@ namespace sw
                     outGamePackLists.insert_or_assign( packRoot.str(), std::move( *packs ) );
                 }
                 return true;
+            }
+
+            /** @brief 팩 쿠킹 한 번의 준비물입니다: 굽는 도메인, 엔진 규칙에 굽는 게임들의 규칙을 합친 설정 사본, 게임마다 읽은 팩 목록. */
+            struct PackCookPlan
+            {
+                vector<string> _listDomain;
+                PackConfig     _config;
+                GamePackLists  _gamePackLists;
+            };
+
+            /**
+             * @brief 도메인을 모으고(비면 오류) 설정 사본에 게임 규칙을 합칩니다. 셰이더 굽기 앞의 리치(`collectReachedAssets`)와 팩 쿠킹(`cookAllPacks`)이 같은 준비를 쓴다 —
+             *        고르는 것이 갈리면 굽지 않은 변형을 팩이 찾는다. 게임 규칙은 @p gameRulesDesc 작업 범위 안에서 읽는다.
+             */
+            [[nodiscard]] static bool prepareCook( const PackConfig& engineConfig, const PackCookParams& params, const CookJobDesc& gameRulesDesc, PackCookPlan& outPlan )
+            {
+                if ( collectDomains( params, outPlan._listDomain ) == false )
+                    return false;
+                if ( outPlan._listDomain.empty() )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
+                    return false;
+                }
+                // 엔진 규칙 뒤에 굽는 게임들의 규칙을 합친 사본이 이 쿠킹의 설정이다(언리얼 DefaultGame.ini 의 쿠킹 설정이 엔진 기본을 덮는 자리).
+                outPlan._config = engineConfig;
+                const CookJob gameRulesJob{ gameRulesDesc };
+                return mergeGameCookRules( params, outPlan._listDomain, outPlan._config._cookRules, outPlan._gamePackLists );
+            }
+
+            /** @brief 그래프의 뿌리부터 참조를 따라 담을 것을 모읍니다. 실패하면 오류를 남기고 false 입니다(까닭은 그래프가 먼저 남겼다). */
+            [[nodiscard]] static bool collectReach( const PackReachGraph& graph, PackReachableSet& outReach )
+            {
+                if ( PackReachableSet::collect( graph, {}, outReach ) )
+                    return true;
+                SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
+                return false;
             }
 
             /** @brief 작업 키의 설정 해시입니다 — 담는 규칙과 팩 바이트를 정하는 값 모두(설정 전체 · 셰이더 폴더 · 빌드 타깃). 설정을 글로 못 쓰면 오류입니다. */
@@ -1404,9 +1441,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.PackCookIndexInvalid", "Pack cook: %# asset index - %#", domain, indexText.error() );
                         return kFailed;
                     }
-                    PackItem indexItem{ PackStreamWriter::makePathHash( AssetPackIndex::kFileName ), string( AssetPackIndex::kFileName ), {}, PackItemSource::Generated, {} };
-                    indexItem._listGeneratedByte.assign( indexText->begin(), indexText->end() );
-                    listItem.push_back( std::move( indexItem ) );
+                    listItem.push_back( makeGeneratedItem( AssetPackIndex::kFileName, *indexText ) );
                     // 머티리얼 태그 색인도 도메인 전체로 첫 팩에 담는다 — 배포 실행이 읽지 않은 머티리얼을 키워드 · 셰이더 · 패스로 찾는다(`MaterialTagIndex`).
                     const expected<string> materialIndexText = makeMaterialTagIndexText( identityRules, domain, params, listing._listItem );
                     if ( materialIndexText.has_value() == false )
@@ -1414,9 +1449,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.PackCookMaterialIndexInvalid", "Pack cook: %# material index - %#", domain, materialIndexText.error() );
                         return kFailed;
                     }
-                    PackItem materialIndexItem{ PackStreamWriter::makePathHash( MaterialTagIndex::kFileName ), string( MaterialTagIndex::kFileName ), {}, PackItemSource::Generated, {} };
-                    materialIndexItem._listGeneratedByte.assign( materialIndexText->begin(), materialIndexText->end() );
-                    listItem.push_back( std::move( materialIndexItem ) );
+                    listItem.push_back( makeGeneratedItem( MaterialTagIndex::kFileName, *materialIndexText ) );
                 }
 
                 PackWriteResult writeResult;
@@ -1709,33 +1742,17 @@ namespace sw
             SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;
         }
-        vector<string> listDomain;
-        if ( PackCookerInternal::collectDomains( params, listDomain ) == false )
+        PackCookerInternal::PackCookPlan plan;
+        if ( PackCookerInternal::prepareCook( engineConfig, params, CookJobDesc::make( CookerID::PackGameRules, 0 ), plan ) == false )
             return false;
-        if ( listDomain.empty() )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
-            return false;
-        }
-        // `cookAllPacks` 와 같은 설정 사본(엔진 규칙 + 굽는 게임들의 규칙)이다 — 고르는 것이 갈리면 굽지 않은 변형을 팩이 찾는다.
-        PackConfig                        config = engineConfig;
-        PackCookerInternal::GamePackLists gamePackLists;
-        {
-            const CookJob gameRulesJob{ CookJobDesc::make( CookerID::PackGameRules, 0 ) };
-            if ( PackCookerInternal::mergeGameCookRules( params, listDomain, config._cookRules, gamePackLists ) == false )
-                return false;
-        }
         const CookJob                       reachJob{ CookJobDesc::make( CookerID::PackReach, 0 ) };
         PackCookerInternal::PackReachInputs inputs;
-        if ( PackCookerInternal::loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
+        if ( PackCookerInternal::loadReachInputs( plan._config, params, plan._listDomain, plan._gamePackLists, inputs ) == false )
             return false;
-        PackReachGraph   graph( inputs._properties, inputs._catalogKeys, config._cookRules, inputs._files, inputs._source );
+        PackReachGraph   graph( inputs._properties, inputs._catalogKeys, plan._config._cookRules, inputs._files, inputs._source );
         PackReachableSet reach;
-        if ( PackReachableSet::collect( graph, {}, reach ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
+        if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;
-        }
         outSetReached = std::move( reach._setIncluded );
         return true;
     }
@@ -1751,27 +1768,15 @@ namespace sw
             return false;
         }
 
-        vector<string> listDomain;
-        if ( PackCookerInternal::collectDomains( params, listDomain ) == false )
-            return false;
-        if ( listDomain.empty() )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
-            return false;
-        }
-
         StringBuilder<constant::buffer::kMax128> targetBuilder;
         targetBuilder.appendFormat( "%#-%#", BuildTargetInfo::getName( params._buildTarget ), params._shaderFolder );
         CookJobDesc desc = CookJobDesc::make( CookerID::Pack, 0, targetBuilder.view() ); // 설정 해시는 게임 규칙을 합친 뒤 채운다
 
-        // 엔진 규칙 뒤에 굽는 게임들의 규칙을 합친 사본이 이 쿠킹의 설정이다(언리얼 DefaultGame.ini 의 쿠킹 설정이 엔진 기본을 덮는 자리). 작업 범위 안에서 읽는다.
-        PackConfig                        config = engineConfig;
-        PackCookerInternal::GamePackLists gamePackLists; // 게임마다 팩 목록을 한 번 읽어 고르기까지 쓴다
-        {
-            const CookJob gameRulesJob{ CookJobDesc::make( CookerID::PackGameRules, 0, desc._target ) };
-            if ( PackCookerInternal::mergeGameCookRules( params, listDomain, config._cookRules, gamePackLists ) == false )
-                return false;
-        }
+        PackCookerInternal::PackCookPlan plan; // 게임마다 팩 목록을 한 번 읽어 고르기까지 쓴다
+        if ( PackCookerInternal::prepareCook( engineConfig, params, CookJobDesc::make( CookerID::PackGameRules, 0, desc._target ), plan ) == false )
+            return false;
+        const vector<string>& listDomain = plan._listDomain;
+        const PackConfig&     config     = plan._config;
 
         const expected<uint64> settingsHash = PackCookerInternal::computeSettingsHash( config, params );
         if ( settingsHash.has_value() == false )
@@ -1782,7 +1787,7 @@ namespace sw
         desc._settingsHash = *settingsHash;
 
         PackCookerInternal::PackSelection selection;
-        if ( PackCookerInternal::selectFiles( config, params, listDomain, gamePackLists, desc, selection ) == false )
+        if ( PackCookerInternal::selectFiles( config, params, listDomain, plan._gamePackLists, desc, selection ) == false )
             return false;
 
         uint32                             failedCount = 0;
@@ -1845,39 +1850,41 @@ namespace sw
                 continue;
             }
 
-            vector<string>                           listWrittenName;
-            StringBuilder<constant::buffer::kMax256> chunkKey;
-            for ( const PackCookerInternal::PackItem& item : listing._listItem )
-            {
-                for ( const PackPart& part : *split )
-                {
-                    // 미룬 청크는 도메인마다 따로 적는다(`<도메인 줄기>.<청크>`) — 목록 파일이 도메인 단위라 한 게임만 구워도 다른 도메인의 목록이 남는다.
-                    if ( part.contains( item._pathHash ) )
-                    {
-                        chunkKey.clear();
-                        if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
-                            chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                        mapPlacedChunk.emplace( AssetPaths::makePackedAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
-                    }
-                }
-            }
+            // 미룬 청크는 도메인마다 따로 적는다(`<도메인 줄기>.<청크>`) — 목록 파일이 도메인 단위라 한 게임만 구워도 다른 도메인의 목록이 남는다. 기동 필수 청크는 빈 글이다.
+            vector<string> listPartChunkKey;
             for ( const PackPart& part : *split )
             {
+                StringBuilder<constant::buffer::kMax256> chunkKey;
+                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
+                    chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
+                listPartChunkKey.emplace_back( chunkKey.view() );
+            }
+            for ( const PackCookerInternal::PackItem& item : listing._listItem )
+            {
+                for ( size_t partIndex = 0; partIndex < split->size(); ++partIndex )
+                {
+                    if ( ( *split )[partIndex].contains( item._pathHash ) )
+                        mapPlacedChunk.emplace( AssetPaths::makePackedAssetID( domain, item._relativePath ), listPartChunkKey[partIndex] );
+                }
+            }
+            // 고른 파일 목록의 해시는 도메인마다 한 번 센다(전체 정렬이라 몫마다 세면 몫 수만큼 든다).
+            const uint64   selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection );
+            vector<string> listWrittenName;
+            for ( size_t partIndex = 0; partIndex < split->size(); ++partIndex )
+            {
+                const PackPart&       part                 = ( *split )[partIndex];
+                const string&         chunkKey             = listPartChunkKey[partIndex];
                 const string          packName             = makePackFileName( domain, part._chunk, part._number );
-                const bool            bDeferred            = ContainerUtil::contains( setStartupChunk, part._chunk ) == false;
+                const bool            bDeferred            = chunkKey.empty() == false;
                 INetSecurityProvider* pBlockDigestProvider = bDeferred ? params._pDigestProvider : nullptr; // 미루는 청크만 블록 해시 표를 쓴다(기동 필수 팩은 서명 채널도 신뢰 없이 연다)
                 if ( bDeferred )
-                {
-                    chunkKey.clear();
-                    chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                    mapChunkPack[string( chunkKey.view() )].push_back( packName );
-                }
+                    mapChunkPack[chunkKey].push_back( packName );
                 const AbsolutePath outputPath = params._packOutputDir.join( packName );
                 listWrittenName.push_back( packName );
                 // 기록은 타깃 · 백엔드마다 따로 둔다 — 같은 팩 이름을 다른 설정으로 번갈아 베이크해도 서로의 기록을 덮지 않는다.
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
-                partDesc._settingsHash  = PackCookerInternal::computePartHash( PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection ), part, pBlockDigestProvider );
+                partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider );
                 const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
                 { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, pBlockDigestProvider, timing ); } );
                 if ( result == CookResult::Failed )
