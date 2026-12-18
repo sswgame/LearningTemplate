@@ -124,16 +124,23 @@ namespace sw
      */
     struct SequenceTrackKindInfo
     {
-        SequenceTrackKind _kind;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
-        uint32            _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
-        const utf8*       _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
-        bool              _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
+        SequenceTrackKind  _kind;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
+        uint32             _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
+        const utf8*        _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
+        bool               _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
+        const utf8* const* _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
     };
 
     /** @brief 트랜스폼 트랙의 채널 수입니다(이동 xyz, 회전 xyz, 크기 xyz). */
     constexpr uint32 kSequenceTransformChannelCount = 9;
-    /** @brief 렌즈 트랙의 채널 수입니다(화각, 초점 거리, 조리개, 시프트 x, 시프트 y). */
-    constexpr uint32 kSequenceLensChannelCount = 5;
+    /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓴다. */
+    constexpr uint32 kSequenceLensFieldOfView   = 0; ///< 세로 화각(라디안)
+    constexpr uint32 kSequenceLensFocusDistance = 1; ///< 초점 거리(m)
+    constexpr uint32 kSequenceLensAperture      = 2; ///< 조리개 f 값
+    constexpr uint32 kSequenceLensShiftX        = 3;
+    constexpr uint32 kSequenceLensShiftY        = 4;
+    /** @brief 렌즈 트랙의 채널 수입니다. */
+    constexpr uint32 kSequenceLensChannelCount = kSequenceLensShiftY + 1;
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
     /** @brief 키를 "그 프레임에 있다" 고 보는 시각 차입니다. 키는 정수 프레임에 찍히므로 반 프레임이면 이웃 키와 겹치지 않습니다. */
@@ -154,30 +161,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 트랜스폼 트랙 채널의 이름입니다(에디터 표시). 순서는 채널 순서입니다. */
-    inline constexpr const utf8* kArrSequenceTransformChannelName[] = {
-        "Location X",
-        "Location Y",
-        "Location Z",
-        "Rotation X",
-        "Rotation Y",
-        "Rotation Z",
-        "Scale X",
-        "Scale Y",
-        "Scale Z",
-    };
-    /** @brief 렌즈 트랙 채널의 이름입니다(에디터 표시). 순서는 채널 순서입니다. */
-    inline constexpr const utf8* kArrSequenceLensChannelName[] = {
-        "Field Of View",
-        "Focus Distance",
-        "Aperture",
-        "Lens Shift X",
-        "Lens Shift Y",
-    };
-
-    static_assert( SW_COUNT_OF( kArrSequenceTransformChannelName ) == kSequenceTransformChannelCount, "트랜스폼 채널마다 이름이 하나" );
-    static_assert( SW_COUNT_OF( kArrSequenceLensChannelName ) == kSequenceLensChannelCount, "렌즈 채널마다 이름이 하나" );
-
     /** @brief 항목의 칸이 종류의 규칙과 어긋난 모양입니다(`SequenceTrackItem::findFieldIssue`). 어느 칸인지는 함께 돌려준다. */
     enum class SequenceItemFieldIssue : uint8
     {
@@ -317,6 +300,8 @@ namespace sw
 
         /** @brief 종류의 채널 수입니다. 모르는 종류면 0 입니다. */
         static uint32 getChannelCount( SequenceTrackKind kind );
+        /** @brief 두 키 시각이 같은 키 프레임인지입니다(`kSequenceKeyFrameTolerance` 안). */
+        [[nodiscard]] static bool isSameKeyFrame( float32 left, float32 right );
         /** @brief 채널 이름입니다(트랜스폼 · 렌즈는 채널 이름, 프로퍼티는 프로퍼티 경로). 범위 밖이면 "?" 입니다. */
         const utf8* getChannelName( uint32 channelIndex ) const;
         /** @brief 채널 수를 종류에 맞춥니다(모르는 종류는 그대로). 새로 생긴 채널은 키가 없습니다. */

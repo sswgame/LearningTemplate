@@ -74,13 +74,36 @@ namespace sw
 
         static_assert( isKindTableOrdered(), "kArrSequenceItemKindInfo must be ordered by SequenceItemKind and its required fields must be allowed" );
 
+        /** @brief 트랜스폼 트랙 채널의 표시 이름입니다. 순서는 채널 순서입니다. */
+        constexpr const utf8* kArrTransformChannelName[] = {
+            "Location X",
+            "Location Y",
+            "Location Z",
+            "Rotation X",
+            "Rotation Y",
+            "Rotation Z",
+            "Scale X",
+            "Scale Y",
+            "Scale Z",
+        };
+        /** @brief 렌즈 트랙 채널의 표시 이름입니다(`kSequenceLens*` 순서). */
+        constexpr const utf8* kArrLensChannelName[] = {
+            "Field Of View",
+            "Focus Distance",
+            "Aperture",
+            "Lens Shift X",
+            "Lens Shift Y",
+        };
+        static_assert( SW_COUNT_OF( kArrTransformChannelName ) == kSequenceTransformChannelCount, "트랜스폼 채널마다 이름이 하나" );
+        static_assert( SW_COUNT_OF( kArrLensChannelName ) == kSequenceLensChannelCount, "렌즈 채널마다 이름이 하나" );
+
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackKind` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
         constexpr auto kArrSequenceTrackKindInfo = makeKeyedEnumTable<SequenceTrackKind, SequenceTrackKindInfo>( {
-            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다
-            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false }},
-            {  SequenceTrackKind::Property,                                 { SequenceTrackKind::Property, 1, "Property", true }},
-            {   SequenceTrackKind::RigSlot,                                  { SequenceTrackKind::RigSlot, 1, "Rig Slot", true }},
-            {SequenceTrackKind::CameraLens,          { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false }},
+            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름
+            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false, kArrTransformChannelName }},
+            {  SequenceTrackKind::Property,                                                  { SequenceTrackKind::Property, 1, "Property", true, nullptr }},
+            {   SequenceTrackKind::RigSlot,                                                   { SequenceTrackKind::RigSlot, 1, "Rig Slot", true, nullptr }},
+            {SequenceTrackKind::CameraLens,               { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrLensChannelName }},
         } ); // SequenceTrackKind 를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
@@ -154,7 +177,7 @@ namespace sw
         {
             for ( FloatCurveKey& key : curve._listKey )
             {
-                if ( MathUtil::abs( key._time - frame ) < kSequenceKeyFrameTolerance )
+                if ( SequenceKeyTrack::isSameKeyFrame( key._time, frame ) )
                 {
                     key._value = value;
                     curve.sortAndComputeAutoTangents();
@@ -288,9 +311,9 @@ namespace sw
                 }
             }
             // 화각 키는 카메라가 받는 범위 안이어야 한다 — 밖이면 재생 중에 카메라가 그 키를 거절해 화면이 키를 따르지 않는다.
-            if ( track._kind == SequenceTrackKind::CameraLens && track._listChannel.empty() == false )
+            if ( track._kind == SequenceTrackKind::CameraLens && track._listChannel.size() > kSequenceLensFieldOfView )
             {
-                for ( const FloatCurveKey& key : track._listChannel[0]._listKey )
+                for ( const FloatCurveKey& key : track._listChannel[kSequenceLensFieldOfView]._listKey )
                 {
                     if ( CameraFieldOfView::isInRange( key._value ) )
                         continue;
@@ -526,14 +549,19 @@ namespace sw
         return pInfo != nullptr ? pInfo->_channelCount : 0;
     }
 
+    bool SequenceKeyTrack::isSameKeyFrame( float32 left, float32 right )
+    {
+        return MathUtil::abs( left - right ) < kSequenceKeyFrameTolerance;
+    }
+
     const utf8* SequenceKeyTrack::getChannelName( uint32 channelIndex ) const
     {
         if ( channelIndex >= _listChannel.size() )
             return "?";
-        if ( _kind == SequenceTrackKind::Transform && channelIndex < kSequenceTransformChannelCount )
-            return kArrSequenceTransformChannelName[channelIndex];
-        if ( _kind == SequenceTrackKind::CameraLens && channelIndex < kSequenceLensChannelCount )
-            return kArrSequenceLensChannelName[channelIndex];
+        const SequenceTrackKindInfo* pInfo           = SequenceAsset::findTrackKindInfo( _kind );
+        const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
+        if ( bHasChannelName )
+            return pInfo->_pArrChannelName[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
 
@@ -569,7 +597,7 @@ namespace sw
         for ( FloatCurve& channel : _listChannel )
         {
             const size_t removeCount = VectorUtil::removeIf( channel._listKey, [frame]( const FloatCurveKey& key )
-            { return MathUtil::abs( key._time - frame ) < kSequenceKeyFrameTolerance; } );
+            { return isSameKeyFrame( key._time, frame ); } );
             if ( removeCount > 0 )
             {
                 bRemoved = true;
@@ -581,13 +609,13 @@ namespace sw
 
     bool SequenceKeyTrack::moveKeysAt( float32 fromFrame, float32 toFrame )
     {
-        if ( MathUtil::abs( fromFrame - toFrame ) < kSequenceKeyFrameTolerance )
+        if ( isSameKeyFrame( fromFrame, toFrame ) )
             return false;
         bool bMoved = false;
         for ( FloatCurve& channel : _listChannel )
         {
             const auto itFrom = std::find_if( channel._listKey.begin(), channel._listKey.end(), [fromFrame]( const FloatCurveKey& key )
-            { return MathUtil::abs( key._time - fromFrame ) < kSequenceKeyFrameTolerance; } );
+            { return isSameKeyFrame( key._time, fromFrame ); } );
             if ( itFrom == channel._listKey.end() )
                 continue;
             FloatCurveKey moved = *itFrom;
@@ -595,7 +623,7 @@ namespace sw
             channel._listKey.erase( itFrom );
             // 놓은 자리의 키는 옮긴 키가 덮는다.
             (void)VectorUtil::removeIf( channel._listKey, [toFrame]( const FloatCurveKey& key )
-            { return MathUtil::abs( key._time - toFrame ) < kSequenceKeyFrameTolerance; } );
+            { return isSameKeyFrame( key._time, toFrame ); } );
             channel._listKey.push_back( moved );
             channel.sortAndComputeAutoTangents();
             bMoved = true;
@@ -625,8 +653,7 @@ namespace sw
         }
         VectorUtil::sort( outListFrame );
         // 채널마다 같은 프레임에 찍힌 키는 키 프레임 하나다.
-        const auto itUnique = std::unique( outListFrame.begin(), outListFrame.end(), []( float32 left, float32 right )
-        { return MathUtil::abs( left - right ) < kSequenceKeyFrameTolerance; } );
+        const auto itUnique = std::unique( outListFrame.begin(), outListFrame.end(), &SequenceKeyTrack::isSameKeyFrame );
         outListFrame.erase( itUnique, outListFrame.end() );
     }
 
@@ -644,7 +671,7 @@ namespace sw
         const vector<FloatCurveKey>& listKey = _listChannel[channelIndex]._listKey;
         for ( size_t keyIndex = 0; keyIndex < listKey.size(); ++keyIndex )
         {
-            if ( MathUtil::abs( listKey[keyIndex]._time - frame ) < kSequenceKeyFrameTolerance )
+            if ( isSameKeyFrame( listKey[keyIndex]._time, frame ) )
                 return static_cast<uint32>( keyIndex );
         }
         return nullopt;
