@@ -146,16 +146,16 @@ namespace sw::editor
                { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *saveText, completeText ) ); } );
         if ( saved == AssetWriteResult::Refused )
         {
-            _statusText = "Not saved - the file is read-only or changed on disk";
+            _statusText = SW_LOCKEY( "EdPlugin", "BTreeNotSavedRefused" );
             return false; // 문이 이미 알렸다
         }
         if ( saved == AssetWriteResult::Failed )
         {
-            _statusText = "The file could not be written";
+            _statusText = SW_LOCKEY( "EdPlugin", "BTreeWriteFailed" );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould3", "Behavior tree file '%#' could not be written", diskPath->c_str() );
             return false;
         }
-        _statusText = _listIssue.empty() ? "Saved" : "Saved with problems - the game will not load this tree";
+        _statusText = _listIssue.empty() ? SW_LOCKEY( "EdPlugin", "BTreeSaved" ) : SW_LOCKEY( "EdPlugin", "BTreeSavedWithProblems" );
         return true;
     }
 
@@ -423,7 +423,7 @@ namespace sw::editor
             if ( _model.reparent( childID, parentID ) )
                 markStructureChanged();
             else
-                _statusText = "That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)";
+                _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotAllowed" );
         }
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 선택한 노드의 맨 뒤 자식(트리가 비었으면 루트)이다.
@@ -444,7 +444,7 @@ namespace sw::editor
         EditorGraphRemoval removal;
         _nodeGraph.collectRemovals( removal, EditorGraphLinkRemoval::Reject );
         if ( removal._rejectedLinkCount > 0 )
-            _statusText = "Links cannot be deleted - delete the node or link it to another parent";
+            _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotDeletable" );
         for ( const uint32 nodeID : removal._listNodeID )
         {
             if ( _model.removeNode( nodeID ) )
@@ -509,7 +509,7 @@ namespace sw::editor
                 const uint32 parentID = _panel._model.getRootID() == BehaviorTreeEditModel::kNoNode ? BehaviorTreeEditModel::kNoNode : _panel._selectedID;
                 if ( parentID == BehaviorTreeEditModel::kNoNode && _panel._model.getRootID() != BehaviorTreeEditModel::kNoNode )
                 {
-                    _panel._statusText = "Select the parent node first";
+                    _panel._statusText = SW_LOCKEY( "EdPlugin", "BTreeSelectParentFirst" );
                     return;
                 }
                 _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, constant::invalid_index::kInt32 ) );
@@ -550,13 +550,13 @@ namespace sw::editor
         }
         else if ( _model.find( parentID ) == nullptr )
         {
-            _statusText = "Select the parent node first";
+            _statusText = SW_LOCKEY( "EdPlugin", "BTreeSelectParentFirst" );
             return;
         }
         const expected<uint32> id = _model.addNode( parentID, type );
         if ( id.has_value() == false )
         {
-            _statusText = "That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)";
+            _statusText = SW_LOCKEY( "EdPlugin", "BTreeNodeCannotTakeChild" );
             return;
         }
         _selectedID     = *id;

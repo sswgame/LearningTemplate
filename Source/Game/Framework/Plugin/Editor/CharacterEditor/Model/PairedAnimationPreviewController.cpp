@@ -9,6 +9,8 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -111,9 +113,7 @@ namespace sw::editor
         const expected<GameObject*> spawned = body.respawn( manager );
         if ( spawned.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Prefab '%#' could not be spawned - see the log", body.getActivePath() );
-            inoutStatus = string( status.view() );
+            inoutStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimPrefabSpawnFailed", TextArgumentList().addText( "path", body.getActivePath() ) );
             return;
         }
         GameObject* pSpawned = *spawned;
@@ -126,18 +126,14 @@ namespace sw::editor
         const PairedAnimationRoleDef& role      = model.getContent()._listRole[roleIndex];
         if ( pAnimator == nullptr )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Prefab '%#' has no skeletal animator on its root - the role cannot play", prefabPath );
-            inoutStatus = string( status.view() );
+            inoutStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimPrefabHasNoAnimator", TextArgumentList().addText( "path", prefabPath ) );
             return;
         }
         pAnimator->setPlayRate( 0.0f ); // 창이 시각을 정한다
         const AnimationClip* pClip = pAnimator->preloadClip( role._clip ) ? pAnimator->findClip( role._clip ) : nullptr;
         if ( pClip == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> status;
-            status.appendFormat( "Role clip '%#' is not in the prefab's clip folder", role._clip.c_str() );
-            inoutStatus = string( status.view() );
+            inoutStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimRoleClipMissing", TextArgumentList().addText( "clip", role._clip.c_str() ) );
             return;
         }
         slot._clipLength = pClip->getDuration();

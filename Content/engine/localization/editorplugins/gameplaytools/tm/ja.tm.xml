@@ -1,6 +1,8 @@
 <?asset guid="35229bdc0ca743ea991af9caefc1a311"?>
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="''{path}'' is not well-formed XML: {reason}"
+		       text="''{path}'' は正しい XML ではありません: {reason}" />
 		<entry source="(input)" text="(入力)" />
 		<entry source="(none)" text="(なし)" />
 		<entry source="(output)" text="(出力)" />
@@ -22,6 +24,7 @@
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
+		<entry source="Could not read ''{path}''" text="''{path}'' を読み込めませんでした" />
 		<entry source="Could not read the circuit properties" text="回路のプロパティを読み込めません" />
 		<entry source="Could not write the circuit properties" text="回路のプロパティを書き込めません" />
 		<entry source="Count" text="数" />
@@ -52,7 +55,10 @@
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。" />
 		<entry source="Invert" text="反転" />
+		<entry source="Links cannot be deleted - delete the node or link it to another parent"
+		       text="リンクは削除できません — ノードを削除するか、別の親につないでください" />
 		<entry source="Live: {liveRunnerName}" text="実行中: {liveRunnerName}" />
+		<entry source="Loaded" text="読み込み済み" />
 		<entry source="NPCs" text="NPC" />
 		<entry source="Name" text="名前" />
 		<entry source="No AbilitySystemComponent in the active scene"
@@ -63,8 +69,11 @@
 		<entry source="No plan for today" text="今日の予定はありません" />
 		<entry source="No schedule system is running. Start play with NPCs that have schedules."
 		       text="スケジュールシステムが動いていません。スケジュールを持つ NPC でプレイを始めてください。" />
+		<entry source="Not saved - the file is read-only or changed on disk"
+		       text="保存していません — ファイルが読み取り専用か、ディスク上で変更されています" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
+		<entry source="Opened {path}" text="{path} を開きました" />
 		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
 		<entry source="Owned Tags" text="所有タグ" />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
@@ -86,6 +95,9 @@
 		<entry source="Runtime ability state exists only during play. Press Play to inspect it."
 		       text="実行中のアビリティ状態はプレイ中にのみ存在します。プレイを押して確認してください。" />
 		<entry source="Save" text="保存" />
+		<entry source="Saved" text="保存しました" />
+		<entry source="Saved with problems - the game will not load this tree"
+		       text="問題があるまま保存しました — ゲームはこのツリーを読み込みません" />
 		<entry source="Schedule system" text="スケジュールシステム" />
 		<entry source="Select a node to edit it. Right-click the canvas to add one."
 		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。" />
@@ -96,15 +108,22 @@
 		       text="ロジック回路コンポーネントを持つオブジェクトを選びます" />
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
 		       text="AbilitySystemComponent を持つオブジェクトを選択するか、上で選んでください。" />
+		<entry source="Select the parent node first" text="先に親ノードを選択してください" />
 		<entry source="Source" text="出典" />
 		<entry source="Splines" text="スプライン" />
 		<entry source="Stacks" text="スタック" />
 		<entry source="Tag" text="タグ" />
 		<entry source="Target object" text="対象オブジェクト" />
 		<entry source="Task" text="タスク" />
+		<entry source="That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)"
+		       text="このリンクは許可されていません(ルートは移動できず、リーフや子が埋まったデコレーターは子を持てず、ループは不可です)" />
+		<entry source="That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)"
+		       text="このノードはここで子を持てません(リーフ、すでに子があるデコレーター、または深さの上限)" />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
 		       text="ゲームが読むカタログファイルです。編集してもコメントと配置は残ります。" />
 		<entry source="The circuit is valid" text="回路に問題はありません" />
+		<entry source="The file could not be read" text="ファイルを読み込めませんでした" />
+		<entry source="The file could not be written" text="ファイルに書き込めませんでした" />
 		<entry source="The node editor could not be created" text="ノードエディタを作成できませんでした" />
 		<entry source="The overrides do not apply to this profile - see the log for the module name."
 		       text="上書きがこのプロファイルに合いません - モジュール名はログを見てください。" />

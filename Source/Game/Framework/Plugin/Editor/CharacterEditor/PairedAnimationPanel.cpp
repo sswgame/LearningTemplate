@@ -195,7 +195,7 @@ namespace sw::editor
         const auto writePath = getDocumentDiskPath(); // 읽은 그 자리
         if ( writePath.has_value() == false )
         {
-            _status = "No write path for this asset";
+            _status = SW_LOCKEY( "EdPlugin", "StatusNoWritePath" );
             return false;
         }
         const expected<void> saved = _model.saveDocument( writer, *writePath );
@@ -205,7 +205,7 @@ namespace sw::editor
             return false;
         }
         SW_LOG_INFO_ID( "PairedAnimationPanel.PairedAnimationSaved", "Paired animation saved to %#", writePath->c_str() );
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdPlugin", "PairedAnimSaved" );
         return true;
     }
 
@@ -251,7 +251,7 @@ namespace sw::editor
         drawUndoRedoButtons( "pairedanim" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
-            _status = _model.isValid() ? "The paired animation follows every rule" : "The paired animation breaks a rule - see the log";
+            _status = _model.isValid() ? SW_LOCKEY( "EdPlugin", "PairedAnimRulesPassed" ) : SW_LOCKEY( "EdPlugin", "PairedAnimRulesBroken" );
         EditorAutomationMarks::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
     }

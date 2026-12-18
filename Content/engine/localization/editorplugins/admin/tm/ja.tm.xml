@@ -8,13 +8,16 @@
 		<entry source="Apply sanction" text="制裁を適用" />
 		<entry source="Asset id" text="アセット id" />
 		<entry source="Audit log" text="監査ログ" />
+		<entry source="Back to the in-memory provider" text="メモリ内プロバイダーに戻りました" />
 		<entry source="Closed reports" text="閉じた通報" />
+		<entry source="Connecting to the GM port..." text="GM ポートに接続しています..." />
 		<entry source="Disconnect" text="切断" />
 		<entry source="Dismiss" text="閉じる" />
 		<entry source="Edit" text="編集" />
 		<entry source="End maintenance" text="メンテナンス終了" />
 		<entry source="Event JSON" text="イベント JSON" />
 		<entry source="Event id" text="イベント id" />
+		<entry source="GM connection failed: {reason}" text="GM 接続に失敗しました: {reason}" />
 		<entry source="GM connection: {stateText}" text="GM 接続: {stateText}" />
 		<entry source="GM password" text="GM パスワード" />
 		<entry source="Grant" text="付与" />
@@ -52,7 +55,16 @@
 		<entry source="Seconds" text="秒" />
 		<entry source="Start maintenance" text="メンテナンス開始" />
 		<entry source="Subject prefix" text="サブジェクト接頭辞" />
+		<entry source="no login handler is registered - the tool assembly must register one (registerCredentialsHandler)"
+		       text="ログインハンドラーが登録されていません — ツールの組み立てコードが registerCredentialsHandler で登録する必要があります" />
+		<entry source="the account name and the password are required"
+		       text="アカウント名とパスワードが必要です" />
+		<entry source="the login handler refused the account name or the password"
+		       text="ログインハンドラーがアカウント名またはパスワードを拒否しました" />
 		<entry source="{displayName}  (id {accountID})  {presence, select, online {online} other {offline}}"
 		       text="{displayName}  (id {accountID})  {presence, select, online {オンライン} other {オフライン}}" />
+		<entry source="{method}: InvalidRequest (the duration must be zero or a positive number that fits)"
+		       text="{method}: InvalidRequest (期間は 0 か範囲内の正の数である必要があります)" />
+		<entry source="{status} - refresh failed: {reply}" text="{status} — 更新に失敗しました: {reply}" />
 	</entries>
 </TranslationMemory>

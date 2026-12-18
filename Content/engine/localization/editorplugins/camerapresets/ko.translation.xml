@@ -1,6 +1,10 @@
 <?asset guid="446287ef435f4a9cac75f107408d2b5d"?>
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="EdPlugin.CameraPresetLoaded" text="불러왔습니다" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.CameraPresetUnreadable"
+		       text="프리셋 파일을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="373f5d368c8d4da1" />
 		<entry key="EdPlugin.OpenACamerasXmlPresetFileToSee"
 		       text=".cameras.xml 프리셋 파일을 열면 여기서 카메라가 보입니다. 프리셋 편집은 카탈로그 편집기에서 합니다."
 		       sourceHash="ea9be68785b441fa" />

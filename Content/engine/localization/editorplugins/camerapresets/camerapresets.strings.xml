@@ -1,6 +1,16 @@
 <?asset guid="638d2c320c05457d81117c83adbd3496"?>
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="EdPlugin.CameraPresetLoaded" source="Loaded">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CameraPresetUnreadable" source="The preset file could not be read - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.OpenACamerasXmlPresetFileToSee"
 		       source="Open a .cameras.xml preset file to see its cameras here. Edit presets in the Catalog Editor.">
 			<origins>

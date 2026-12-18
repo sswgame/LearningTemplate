@@ -113,6 +113,206 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.CharEdAppearanceDataErrors" source="Appearance data has errors - {issues}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdBodyDataNoDiskPath" source="Body data file ''{path}'' has no disk path">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdClipPlayFailed" source="The clip could not be played (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdDataPresetMakeFailed" source="Data preset could not be made - {reason}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdDataPresetWriteFailed" source="Data preset could not be written to {path}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdExportedPresetErrors" source="Exported preset has errors - {issues}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdGamePresetRejected" source="The game's appearance data rejected the preset - {issues}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdGizmoTargetFailed" source="The gizmo target could not be created">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdItemsUnreadable" source="Items file could not be loaded (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdLocalStoreClosed"
+		       source="The character editor local store is not open (see log) - presets are unavailable">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdNoPresetsYet" source="No presets saved yet">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdNotASocketFile" source="Not a socket file (*.sockets.xml)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPackDataNoPath" source="Character editor data has no path: {reason}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPackDataUnreadable" source="{path} could not be read (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetNeedsName" source="The preset needs a name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetOpenFailed" source="Preset ''{name}'' could not be opened - {reason}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetRequestRunning" source="A preset request is still running">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetSlotUnreadable" source="Preset slot could not be read (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetSlotWriteFailed" source="Preset slot could not be written (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetsLoading" source="Loading presets...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetsNotRead" source="The saved presets could not be read - load them first">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetsNotWritable"
+		       source="Presets could not be written as text (see log) - the saved slot is kept">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPresetsSaving" source="Saving presets...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPreviewBodyComponentsFailed" source="The preview body could not take its components">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPreviewBodyCreateFailed" source="The preview body could not be created">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdPreviewBodyRigFailed" source="The preview body could not take the constraint rig">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdRefPoseMissing"
+		       source="Reference pose file was not found - edit bones and Save to create it">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdRefPoseSaveFailed" source="Reference pose file could not be saved">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdRefPoseUnreadable" source="Reference pose file could not be loaded (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
+		       source="Save the preset first - a thumbnail belongs to a saved preset">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdSkeletonUnreadable" source="Skeleton could not be loaded (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdSocketFileMissing" source="Socket file ''{path}'' has no file on disk to load">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdSocketFileUnreadable" source="Socket file ''{path}'' could not be loaded (see log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdSocketSaveFailed" source="Socket file could not be saved">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdThumbnailCaptureFailed" source="The thumbnail capture failed - try again">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdThumbnailCaptureRunning" source="A thumbnail capture is still running">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdThumbnailNeedsPreview" source="The thumbnail needs the Preview tab drawn at least once">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdThumbnailSaving" source="Saving the thumbnail...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CharEdThumbnailStoreFailed"
+		       source="The thumbnail could not be stored (the slot write failed or the preset was removed)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.Check" source="Check">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
@@ -397,6 +597,52 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.PairedAnimLoaded" source="Loaded">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimNoDiskFile" source="The paired animation ''{path}'' has no file on disk to read">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimPrefabHasNoAnimator"
+		       source="Prefab ''{path}'' has no skeletal animator on its root - the role cannot play">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewController.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimPrefabSpawnFailed" source="Prefab ''{path}'' could not be spawned - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewController.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimRoleClipMissing" source="Role clip ''{clip}'' is not in the prefab's clip folder">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewController.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimRulesBroken" source="The paired animation breaks a rule - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimRulesPassed" source="The paired animation follows every rule">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimSaved" source="Saved">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PairedAnimUnreadable" source="The paired animation ''{path}'' could not be read - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.PickABasePresetToSeeWhichRules"
 		       source="Pick a base preset to see which rules hid or changed what.">
 			<origins>
@@ -466,6 +712,53 @@
 		<entry key="EdPlugin.ResetBone" source="Reset bone">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetChainNameInvalid" source="A chain name must be new and not empty">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetChainNeedsBones"
+		       source="A chain needs at least one bone on each side - use Remove to delete it">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetLoaded" source="Loaded">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetNewProfile"
+		       source="New profile - set both skeletons and the root and pelvis pairs, then save">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetNotSaved" source="Not saved: {reason}">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetSaved" source="Saved">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetUndoStepUnreadable" source="This undo step could not be read - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetUnreadable" source="The retarget profile could not be read - see the log">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.RetargetWriteFailed" source="The profile could not be written (see the log)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.Roles" source="Roles">
@@ -544,6 +837,12 @@
 		<entry key="EdPlugin.Sockets" source="Sockets">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.StatusNoWritePath" source="No write path for this asset">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"

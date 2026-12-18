@@ -7,6 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -47,7 +48,7 @@ namespace sw::editor
         outStaged = SharedAssetCache<CameraPresetCatalog>::acquire( path );
         if ( outStaged == nullptr )
         {
-            outStatus = "The preset file could not be read - see the log";
+            outStatus = SW_LOCKEY( "EdPlugin", "CameraPresetUnreadable" );
             return ToolAssetLoadResult::Malformed;
         }
         return ToolAssetLoadResult::Loaded;
@@ -58,7 +59,7 @@ namespace sw::editor
         _pCatalog = std::move( staged );
         _selectedIndex.select( _pCatalog->isEmpty() ? ListSelection::kNone : 0 );
         _bViewportDirty = SW_TRUE;
-        _status         = "Loaded";
+        _status         = SW_LOCKEY( "EdPlugin", "CameraPresetLoaded" );
     }
 
     void CameraPresetViewModel::populateScene( Scene& scene )

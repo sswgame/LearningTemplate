@@ -1,6 +1,10 @@
 <?asset guid="ca672e15c17740f0a1b3581456dcb2b5"?>
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="EdPlugin.CameraPresetLoaded" text="読み込みました" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.CameraPresetUnreadable"
+		       text="プリセットファイルを読み込めませんでした — ログを確認してください"
+		       sourceHash="373f5d368c8d4da1" />
 		<entry key="EdPlugin.OpenACamerasXmlPresetFileToSee"
 		       text=".cameras.xml プリセットファイルを開くとここにカメラが表示されます。プリセットの編集はカタログエディタで行います。"
 		       sourceHash="ea9be68785b441fa" />

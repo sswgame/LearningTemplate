@@ -69,8 +69,41 @@
 		<entry key="EdAbilityDebug.SectionTags" text="所有タグ" sourceHash="35d4aac5d07d7ce3" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
+		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
+		       text="''{path}'' は正しい XML ではありません: {reason}"
+		       sourceHash="d0bf2a4e1d6bb21e" />
+		<entry key="EdPlugin.AbilityCatalogOpened" text="{path} を開きました" sourceHash="474090269e5791e5" />
+		<entry key="EdPlugin.AbilityCatalogReadFailed"
+		       text="''{path}'' を読み込めませんでした"
+		       sourceHash="aa4ea8fc931d217a" />
 		<entry key="EdPlugin.AddNode" text="ノードを追加" sourceHash="e63c78875f5b2178" />
 		<entry key="EdPlugin.AutoLayout" text="自動レイアウト" sourceHash="4f4251e697a0d1dc" />
+		<entry key="EdPlugin.BTreeLinkNotAllowed"
+		       text="このリンクは許可されていません(ルートは移動できず、リーフや子が埋まったデコレーターは子を持てず、ループは不可です)"
+		       sourceHash="1f22c10efa377d1b" />
+		<entry key="EdPlugin.BTreeLinkNotDeletable"
+		       text="リンクは削除できません — ノードを削除するか、別の親につないでください"
+		       sourceHash="c7a82deffd755e8e" />
+		<entry key="EdPlugin.BTreeLoaded" text="読み込み済み" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.BTreeNodeCannotTakeChild"
+		       text="このノードはここで子を持てません(リーフ、すでに子があるデコレーター、または深さの上限)"
+		       sourceHash="28cb36effeeb2508" />
+		<entry key="EdPlugin.BTreeNotSavedRefused"
+		       text="保存していません — ファイルが読み取り専用か、ディスク上で変更されています"
+		       sourceHash="424f7f6893373691" />
+		<entry key="EdPlugin.BTreeReadFailed"
+		       text="ファイルを読み込めませんでした"
+		       sourceHash="ab2a3738dd213049" />
+		<entry key="EdPlugin.BTreeSaved" text="保存しました" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.BTreeSavedWithProblems"
+		       text="問題があるまま保存しました — ゲームはこのツリーを読み込みません"
+		       sourceHash="81a3bef3ccbd527d" />
+		<entry key="EdPlugin.BTreeSelectParentFirst"
+		       text="先に親ノードを選択してください"
+		       sourceHash="d231f0e49360f720" />
+		<entry key="EdPlugin.BTreeWriteFailed"
+		       text="ファイルに書き込めませんでした"
+		       sourceHash="95f7ac7b7dfcb564" />
 		<entry key="EdPlugin.ClearTarget" text="ターゲットを解除" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="ノードをクリックして編集" sourceHash="3300dd9449098b38" />
 		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"

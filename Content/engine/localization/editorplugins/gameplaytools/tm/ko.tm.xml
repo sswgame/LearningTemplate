@@ -1,6 +1,8 @@
 <?asset guid="9cc4f4c578a74bce87dbfa3e4960af16"?>
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="''{path}'' is not well-formed XML: {reason}"
+		       text="''{path}'' 는 올바른 XML 이 아닙니다: {reason}" />
 		<entry source="(input)" text="(입력)" />
 		<entry source="(none)" text="(없음)" />
 		<entry source="(output)" text="(출력)" />
@@ -22,6 +24,7 @@
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
 		<entry source="Connect" text="연결" />
 		<entry source="Cooldown" text="쿨다운" />
+		<entry source="Could not read ''{path}''" text="''{path}'' 를 읽지 못했습니다" />
 		<entry source="Could not read the circuit properties" text="회로 속성을 읽지 못했습니다" />
 		<entry source="Could not write the circuit properties" text="회로 속성을 쓰지 못했습니다" />
 		<entry source="Count" text="개수" />
@@ -52,7 +55,10 @@
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="부모 항목에서 물려받은 값입니다. 고르면 이 항목에 적습니다." />
 		<entry source="Invert" text="반전" />
+		<entry source="Links cannot be deleted - delete the node or link it to another parent"
+		       text="링크는 지울 수 없습니다 — 노드를 지우거나 다른 부모에 이으세요" />
 		<entry source="Live: {liveRunnerName}" text="실행 중: {liveRunnerName}" />
+		<entry source="Loaded" text="읽음" />
 		<entry source="NPCs" text="NPC 목록" />
 		<entry source="Name" text="이름" />
 		<entry source="No AbilitySystemComponent in the active scene"
@@ -63,8 +69,11 @@
 		<entry source="No plan for today" text="오늘 계획이 없습니다" />
 		<entry source="No schedule system is running. Start play with NPCs that have schedules."
 		       text="실행 중인 일정 시스템이 없습니다. 일정을 가진 NPC 가 있는 상태로 플레이를 시작하세요." />
+		<entry source="Not saved - the file is read-only or changed on disk"
+		       text="저장하지 않았습니다 — 파일이 읽기 전용이거나 디스크에서 바뀌었습니다" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다" />
+		<entry source="Opened {path}" text="{path} 를 열었습니다" />
 		<entry source="Override zone parameter" text="지역 매개변수 덮어쓰기" />
 		<entry source="Owned Tags" text="소유 태그" />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
@@ -86,6 +95,9 @@
 		<entry source="Runtime ability state exists only during play. Press Play to inspect it."
 		       text="어빌리티 런타임 상태는 플레이 중에만 있습니다. 플레이를 눌러 확인하세요." />
 		<entry source="Save" text="저장" />
+		<entry source="Saved" text="저장했습니다" />
+		<entry source="Saved with problems - the game will not load this tree"
+		       text="문제가 있는 채 저장했습니다 — 게임이 이 트리를 읽지 않습니다" />
 		<entry source="Schedule system" text="일정 시스템" />
 		<entry source="Select a node to edit it. Right-click the canvas to add one."
 		       text="노드를 고르면 편집합니다. 캔버스를 오른쪽 클릭해 더합니다." />
@@ -95,15 +107,22 @@
 		       text="기믹 컴포넌트가 있는 오브젝트를 고릅니다" />
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
 		       text="AbilitySystemComponent 가 있는 오브젝트를 선택하거나 위에서 고르세요." />
+		<entry source="Select the parent node first" text="먼저 부모 노드를 고르세요" />
 		<entry source="Source" text="출처" />
 		<entry source="Splines" text="스플라인" />
 		<entry source="Stacks" text="스택" />
 		<entry source="Tag" text="태그" />
 		<entry source="Target object" text="대상 오브젝트" />
 		<entry source="Task" text="작업" />
+		<entry source="That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)"
+		       text="이 링크는 허용되지 않습니다(루트는 옮길 수 없고, 리프나 자식이 찬 데코레이터는 자식을 받지 못하며, 고리는 안 됩니다)" />
+		<entry source="That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)"
+		       text="이 노드는 여기서 자식을 받을 수 없습니다(리프, 이미 자식이 있는 데코레이터, 또는 깊이 한도)" />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
 		       text="게임이 읽는 카탈로그 파일입니다. 편집해도 주석과 줄 배치가 남습니다." />
 		<entry source="The circuit is valid" text="회로에 문제가 없습니다" />
+		<entry source="The file could not be read" text="파일을 읽지 못했습니다" />
+		<entry source="The file could not be written" text="파일을 쓰지 못했습니다" />
 		<entry source="The node editor could not be created" text="노드 편집기를 만들지 못했습니다" />
 		<entry source="The overrides do not apply to this profile - see the log for the module name."
 		       text="덮어쓰기가 이 프로필에 맞지 않습니다 - 모듈 이름은 로그를 보세요." />

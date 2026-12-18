@@ -294,7 +294,7 @@ namespace sw::editor
                 if ( playPreviewClip() )
                     _document.clearStatus();
                 else
-                    _document.setStatus( "The clip could not be played (see log)" );
+                    _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdClipPlayFailed" ) );
             }
             EditorAutomationMarks::record( "charactereditor.playClip" );
         }
@@ -318,7 +318,7 @@ namespace sw::editor
             else if ( canAcceptDocumentPath( fieldPath ) )
                 CharacterEditorViewModel::focusSocketFile( fieldPath );
             else
-                _document.setStatus( "Not a socket file (*.sockets.xml)" );
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdNotASocketFile" ) );
         }
         EditorAutomationMarks::record( "charactereditor.loadSockets" );
         {

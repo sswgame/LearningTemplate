@@ -261,19 +261,17 @@ namespace sw::editor
         _inspectionError               = inspected.has_value() ? string{} : toString( inspected.error() );
         if ( inspected.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Not saved: %#", _inspectionError );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "RetargetNotSaved", TextArgumentList().addText( "reason", _inspectionError ) );
             return false;
         }
         const auto writePath = getDocumentDiskPath();                                                                             // 읽은 그 자리
         if ( writePath.has_value() == false || writer.saveAsset( *writePath, _model.getProfile() ) != AssetWriteResult::Written ) // 변형(`_base`)은 부모와의 차이로 쓴다
         {
-            _status = writePath.has_value() == false ? string( "No write path for this asset" ) : string( "The profile could not be written (see the log)" );
+            _status = writePath.has_value() == false ? SW_LOCKEY( "EdPlugin", "StatusNoWritePath" ) : SW_LOCKEY( "EdPlugin", "RetargetWriteFailed" );
             return false;
         }
         SW_LOG_INFO_ID( "RetargetPanel.RetargetProfileSaved", "Retarget profile saved to %#", writePath->c_str() );
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdPlugin", "RetargetSaved" );
         return true;
     }
 
@@ -287,13 +285,13 @@ namespace sw::editor
         const ToolAssetLoadResult result = _model.loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
         {
-            _status = "The retarget profile could not be read - see the log"; // 열린 프로필 · 칸 · 미리보기는 그대로다
+            _status = SW_LOCKEY( "EdPlugin", "RetargetUnreadable" ); // 열린 프로필 · 칸 · 미리보기는 그대로다
             return result;
         }
         // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 칸도 새 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
         _preview.reloadSkeletons( _model.getProfile() );
         syncFromProfile();
-        _status = result == ToolAssetLoadResult::Missing ? "New profile - set both skeletons and the root and pelvis pairs, then save" : "Loaded";
+        _status = result == ToolAssetLoadResult::Missing ? SW_LOCKEY( "EdPlugin", "RetargetNewProfile" ) : SW_LOCKEY( "EdPlugin", "RetargetLoaded" );
         return result;
     }
 
@@ -303,7 +301,7 @@ namespace sw::editor
         RetargetProfile restored;
         if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
         {
-            _status = "This undo step could not be read - see the log";
+            _status = SW_LOCKEY( "EdPlugin", "RetargetUndoStepUnreadable" );
             return false;
         }
         restored.setBaseID( _model.getProfile().getBaseID() ); // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
@@ -484,7 +482,7 @@ namespace sw::editor
         if ( listBone.empty() )
         {
             // 본 목록이 빈 사슬은 다시 읽을 때 오류다 — 되돌리기가 그 글로 돌아오면 프로필이 비어 버린다. 사슬을 지우는 길은 Remove 다.
-            _status   = "A chain needs at least one bone on each side - use Remove to delete it";
+            _status   = SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" );
             inoutText = RetargetProfileEdit::joinNames( inoutListBone );
             return false;
         }
@@ -515,7 +513,7 @@ namespace sw::editor
                 }
                 else if ( ( chain._name == newChainName ) == false )
                 {
-                    _status    = "A chain name must be new and not empty";
+                    _status    = SW_LOCKEY( "EdPlugin", "RetargetChainNameInvalid" );
                     text._name = chain._name.c_str();
                 }
             }

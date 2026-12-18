@@ -21,6 +21,8 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPackData.h"
@@ -134,10 +136,8 @@ namespace sw::editor
         }
         if ( path.has_value() == false )
         {
-            _packDataState = PackDataState::Invalid;
-            StringBuilder<constant::buffer::kMax512> message;
-            message.appendFormat( "Character editor data has no path: %#", path.error() );
-            _packDataMessage = string( message.view() );
+            _packDataState   = PackDataState::Invalid;
+            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", toString( path.error() ) ) );
             return;
         }
         if ( AssetIO::hasAsset( AssetID{ _packDataPath } ) == false )
@@ -148,10 +148,8 @@ namespace sw::editor
         CharacterEditorPackData data;
         if ( data.loadFromAsset( AssetID{ _packDataPath } ) == false )
         {
-            _packDataState = PackDataState::Invalid;
-            StringBuilder<constant::buffer::kMax512> message;
-            message.appendFormat( "%# could not be read (see log)", _packDataPath );
-            _packDataMessage = string( message.view() );
+            _packDataState   = PackDataState::Invalid;
+            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataUnreadable", TextArgumentList().addText( "path", _packDataPath ) );
             return;
         }
         _paths._socketPath       = data._socketPath.path();
@@ -198,9 +196,7 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
         if ( _sockets.readFile( *outStaged._readPath, outStaged._sockets ) )
             return ToolAssetLoadResult::Loaded;
-        StringBuilder<constant::buffer::kMax512> status;
-        status.appendFormat( "Socket file '%#' could not be loaded (see log)", outStaged._readPath->str() );
-        outStatus = string( status.view() );
+        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", outStaged._readPath->str() ) );
         return ToolAssetLoadResult::Malformed;
     }
 
@@ -221,9 +217,7 @@ namespace sw::editor
         ensureKindTable(); // 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
         if ( openPath.empty() || editor::getSubsystem<AssetPaths>().findLooseFile( openPath ).has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Socket file '%#' has no file on disk to load", openPath );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileMissing", TextArgumentList().addText( "path", openPath ) );
             return false; // 디스크에서 사라진 파일로 열린 표를 비우지 않는다
         }
         return loadDocument( openPath ) == ToolAssetLoadResult::Loaded;
@@ -262,9 +256,7 @@ namespace sw::editor
         const auto diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Body data file '%#' has no disk path", assetPath );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdBodyDataNoDiskPath", TextArgumentList().addText( "path", assetPath ) );
             return;
         }
         const bool bSameFileOpen = model.isOpen() && model.getDiskPath() == *diskPath;
@@ -316,7 +308,7 @@ namespace sw::editor
             // 경로 칸이 연 문서가 아니면 다른 이름 저장이다 — 그 자리 확인과 열린 경로 옮기기는 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`)
             if ( writePath.has_value() == false || _sockets.saveDocument( writer, *writePath ) == false )
             {
-                _status = "Socket file could not be saved";
+                _status = SW_LOCKEY( "EdPlugin", "CharEdSocketSaveFailed" );
                 bSaved  = false;
             }
             else
@@ -331,7 +323,7 @@ namespace sw::editor
             const bool        bTargetValid = writePath.has_value() && CharacterEditorViewModelInternal::validateSaveTarget( _refPoseFile, refPosePath, *writePath );
             if ( bTargetValid == false || _pose.saveDocument( writer, *writePath ) == false )
             {
-                _status = "Reference pose file could not be saved";
+                _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseSaveFailed" );
                 bSaved  = false;
             }
             else
@@ -389,11 +381,11 @@ namespace sw::editor
         const auto readPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._refPosePath.c_str() ) );
         if ( readPath.has_value() == false )
         {
-            _status = "Reference pose file was not found - edit bones and Save to create it";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseMissing" );
         }
         else if ( _pose.loadFromFile( *readPath ) == false )
         {
-            _status = "Reference pose file could not be loaded (see log)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseUnreadable" );
         }
         else
         {
@@ -407,7 +399,7 @@ namespace sw::editor
     {
         if ( _pose.loadSkeleton( AssetID{ string_view( _paths._skeletonPath.c_str() ) } ) == false )
         {
-            _status = "Skeleton could not be loaded (see log)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdSkeletonUnreadable" );
             return;
         }
         _status.clear();
@@ -468,14 +460,12 @@ namespace sw::editor
         SharedAssetRef<ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( string_view( _paths._itemsPath.c_str() ) );
         if ( pItems == nullptr )
         {
-            _status = "Items file could not be loaded (see log)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdItemsUnreadable" );
             return;
         }
         if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), pItems.get() ) == false )
         {
-            StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Appearance data has errors - %#", _database.getLoadIssues().joinMessages() );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdAppearanceDataErrors", TextArgumentList().addText( "issues", _database.getLoadIssues().joinMessages() ) );
             return;
         }
         _pItems = std::move( pItems );
@@ -488,7 +478,7 @@ namespace sw::editor
     {
         CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>(); // 열지 못했으면 없다(오류 로그가 남았다)
         if ( pStore == nullptr )
-            _status = "The character editor local store is not open (see log) - presets are unavailable";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdLocalStoreClosed" );
         return pStore;
     }
 
@@ -496,7 +486,7 @@ namespace sw::editor
     {
         if ( isPresetRequestPending() )
         {
-            _status = "A preset request is still running";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdPresetRequestRunning" );
             return;
         }
         CharacterEditorStoreSubsystem* const pStore = findLocalStore();
@@ -504,7 +494,7 @@ namespace sw::editor
             return;
         _presetRequest = pStore->getChannel().submitRead( CharacterEditorStoreSubsystem::kPresetSlot, LocalStoreSeal::None, // 쓰기가 기본 선택(None)으로 쓴다
                                                           SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsRead, this ) );
-        _status        = "Loading presets...";
+        _status        = SW_LOCKEY( "EdPlugin", "CharEdPresetsLoading" );
     }
 
     void CharacterEditorViewModel::onPresetsRead( const LocalStoreCompletion& completion )
@@ -518,11 +508,11 @@ namespace sw::editor
         if ( bNone )
             _presetStore.clear();
         if ( _bPresetsRead == SW_FALSE )
-            _status = "Preset slot could not be read (see log)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdPresetSlotUnreadable" );
         else if ( bSave )
             writeSelectionAsPreset();
         else if ( bNone )
-            _status = "No presets saved yet";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdNoPresetsYet" );
         else
             _status.clear();
     }
@@ -532,7 +522,7 @@ namespace sw::editor
         const string_view name{ _paths._presetName.c_str() };
         if ( name.empty() || isPresetRequestPending() )
         {
-            _status = name.empty() ? "The preset needs a name" : "A preset request is still running";
+            _status = name.empty() ? SW_LOCKEY( "EdPlugin", "CharEdPresetNeedsName" ) : SW_LOCKEY( "EdPlugin", "CharEdPresetRequestRunning" );
             return;
         }
         if ( _bPresetsRead == SW_TRUE )
@@ -551,7 +541,7 @@ namespace sw::editor
         const AppearanceSelection selection = _appearance.getSelection();
         if ( staged.savePreset( string_view{ _paths._presetName.c_str() }, selection, _database ) == false )
         {
-            _status = "The preset needs a name";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdPresetNeedsName" );
             return;
         }
         submitPresetWrite( std::move( staged ), &selection );
@@ -565,7 +555,7 @@ namespace sw::editor
         vector<uint8> bytes;
         if ( staged.writeBytes( bytes ) == false )
         {
-            _status = "Presets could not be written as text (see log) - the saved slot is kept";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdPresetsNotWritable" );
             return;
         }
         _stagedPresetStore = std::move( staged );
@@ -577,7 +567,7 @@ namespace sw::editor
         }
         _presetRequest = pStore->getChannel().submitWrite( CharacterEditorStoreSubsystem::kPresetSlot, std::move( bytes ), LocalStoreWriteParams{},
                                                            SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsWritten, this ) );
-        _status        = "Saving presets...";
+        _status        = SW_LOCKEY( "EdPlugin", "CharEdPresetsSaving" );
     }
 
     void CharacterEditorViewModel::onPresetsWritten( const LocalStoreCompletion& completion )
@@ -585,7 +575,7 @@ namespace sw::editor
         if ( completion._result != LocalStoreResult::Ok )
         {
             // 목록과 "저장된 상태" 를 그대로 둔다 — 저장된 줄 알고 넘어가지 않게.
-            _status = "Preset slot could not be written (see log)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdPresetSlotWriteFailed" );
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorPresetSlot", "Character Editor: preset slot %# could not be written (result %#)", completion._slot.c_str(), static_cast<int32>( completion._result ) );
             return;
         }
@@ -601,9 +591,7 @@ namespace sw::editor
         const expected<void> loaded = _appearance.loadFromPreset( _presetStore, name, _database );
         if ( loaded.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Preset '%#' could not be opened - %#", name, loaded.error() );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPresetOpenFailed", TextArgumentList().addText( "name", name ).addText( "reason", toString( loaded.error() ) ) );
             return;
         }
         _paths._presetName = name;
@@ -613,12 +601,12 @@ namespace sw::editor
     {
         if ( _presetStore.findPresetByName( string_view( _paths._presetName.c_str() ) ) == nullptr )
         {
-            _status = "Save the preset first - a thumbnail belongs to a saved preset";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdSavePresetBeforeThumbnail" );
             return false;
         }
         if ( isPresetRequestPending() || _bPresetsRead == SW_FALSE )
         {
-            _status = _bPresetsRead == SW_TRUE ? "A preset request is still running" : "The saved presets could not be read - load them first";
+            _status = _bPresetsRead == SW_TRUE ? SW_LOCKEY( "EdPlugin", "CharEdPresetRequestRunning" ) : SW_LOCKEY( "EdPlugin", "CharEdPresetsNotRead" );
             return false;
         }
         return findLocalStore() != nullptr;
@@ -633,7 +621,7 @@ namespace sw::editor
         _thumbnailSlot       = CharacterEditorStoreSubsystem::makeThumbnailSlot( _presetStore, presetName );
         _thumbnailRequest    = pStore->getChannel().submitWrite( _thumbnailSlot, std::move( pngBytes ), LocalStoreWriteParams{},
                                                                  SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onThumbnailWritten, this ) );
-        _status              = "Saving the thumbnail...";
+        _status              = SW_LOCKEY( "EdPlugin", "CharEdThumbnailSaving" );
     }
 
     void CharacterEditorViewModel::onThumbnailWritten( const LocalStoreCompletion& completion )
@@ -642,7 +630,7 @@ namespace sw::editor
         const bool                bAttachable = completion._result == LocalStoreResult::Ok && staged.setThumbnailSlot( _thumbnailPresetName, _thumbnailSlot );
         if ( bAttachable == false )
         {
-            _status = "The thumbnail could not be stored (the slot write failed or the preset was removed)";
+            _status = SW_LOCKEY( "EdPlugin", "CharEdThumbnailStoreFailed" );
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorThumbnailSlot", "Character Editor: thumbnail slot %# of preset '%#' could not be stored (result %#)", _thumbnailSlot.c_str(), _thumbnailPresetName.c_str(),
                              static_cast<int32>( completion._result ) );
             return;
@@ -662,9 +650,7 @@ namespace sw::editor
         } );
         if ( made.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Data preset could not be made - %#", made.error() );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetMakeFailed", TextArgumentList().addText( "reason", toString( made.error() ) ) );
             return false;
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
@@ -676,18 +662,14 @@ namespace sw::editor
           { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )
         {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Data preset could not be written to %#", assetID );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetWriteFailed", TextArgumentList().addText( "path", assetID ) );
             return false;
         }
         // 이 창의 데이터와 실행 중인 게임의 데이터에 올린다 — 씬의 컴포넌트는 게임 서비스(`AppearanceDatabase`)에서 프리셋을 푼다.
         // 쓰기는 디스크 경로, 읽기는 에셋 id 다(에셋 입구는 OS 경로를 받지 않는다).
         if ( _database.loadPresetFile( AssetID{ assetID } ) == false )
         {
-            StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "Exported preset has errors - %#", _database.getLoadIssues().joinMessages() );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdExportedPresetErrors", TextArgumentList().addText( "issues", _database.getLoadIssues().joinMessages() ) );
             return false;
         }
         AppearanceDatabase* pGameData = game::findSubsystem<AppearanceDatabase>();
@@ -697,9 +679,7 @@ namespace sw::editor
         }
         else if ( pGameData->loadPresetFile( AssetID{ assetID } ) == false )
         {
-            StringBuilder<constant::buffer::kMax1024> status;
-            status.appendFormat( "The game's appearance data rejected the preset - %#", pGameData->getLoadIssues().joinMessages() );
-            _status = string( status.view() );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdGamePresetRejected", TextArgumentList().addText( "issues", pGameData->getLoadIssues().joinMessages() ) );
             return false;
         }
         _status.clear();
