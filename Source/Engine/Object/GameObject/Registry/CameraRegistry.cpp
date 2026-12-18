@@ -8,7 +8,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
@@ -16,23 +15,15 @@
 
 namespace sw
 {
-    Subscription CameraRegistry::add( CameraComponent* pCamera )
+    ComponentRegistry::View<CameraComponent> CameraRegistry::getAll() const
     {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        // nullptr · 이미 등록된 카메라는 목록이 거절한다(빈 구독) — 먼저 받은 구독이 쥔다.
-        Subscription subscription = _registeredCamera.addSubscribed( pCamera, "Camera" );
-        if ( subscription.isActive() )
-            _registrySerial.fetch_add( 1, std::memory_order_relaxed );
-        return subscription;
+        return _components.getAll<CameraComponent>(); // 칸 키는 형식이 완전해야 셈한다 — 헤더는 카메라를 앞 선언만 한다
     }
 
-    void CameraRegistry::releaseCamera( CameraComponent* pCamera )
+    void CameraRegistry::recordCameraRemoved( const CameraComponent* pCamera )
     {
-        // 순서를 지키며 뺀다(목록을 보여 주는 프러스텀 시각화 · 벤치가 이 순서를 본다). 카메라는 몇 개뿐이다.
         ScopedLock<mutex> lock{ _mutex };
-        if ( _registeredCamera.remove( pCamera ) )
-            _registrySerial.fetch_add( 1, std::memory_order_relaxed );
+        _registrySerial.fetch_add( 1, std::memory_order_relaxed );
         for ( CutClaim& claim : _listCutClaim )
         {
             if ( claim._pCamera == pCamera )
@@ -92,7 +83,7 @@ namespace sw
     {
         int32            bestPriority = MathUtil::kMinInt32;
         CameraComponent* pBest{ nullptr };
-        for ( CameraComponent* pCamera : _registeredCamera.getItems() )
+        for ( CameraComponent* pCamera : getAll() )
         {
             if ( isUsableCamera( pCamera ) == false || pCamera->getRole() != role )
                 continue;

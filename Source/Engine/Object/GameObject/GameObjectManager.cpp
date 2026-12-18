@@ -240,7 +240,7 @@ namespace sw
             , _transformHierarchy{}
             , _moveDispatch{}
             , _primitiveRegistry{}
-            , _cameraRegistry{}
+            , _cameraRegistry{ _componentRegistry } // 참조만 쥔다 — 타입별 레지스트리는 바로 아래 칸에서 선다
             , _tagIndex{}
             , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, structuralChangeBuffer }
             , _componentRegistry{}

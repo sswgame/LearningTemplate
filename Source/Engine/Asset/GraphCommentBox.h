@@ -2,7 +2,7 @@
  * @file GraphCommentBox.h
  * @brief 노드 그래프 애셋이 함께 저장하는 주석 상자 하나입니다(언리얼 그래프의 Comment 노드 · Godot GraphFrame · 유니티 GraphView 의 Group 자리).
  * @details 그래프의 실행에는 쓰이지 않는 편집 배치 데이터다 — 노드 위치(`_position`)처럼 애셋 파일에 같이 적어 두어야 다른 사람 · 다음 세션이 같은 묶음을 본다.
- *          대화 그래프는 리플렉션 목록으로, 애니메이션 그래프는 손으로 쓴 XML 의 `<comments>` 로 읽고 쓴다. 에디터는 `EditorNodeGraph::drawComments` 가 그린다.
+ *          그래프마다 이 형식을 그대로 리플렉션으로 읽고 쓴다(애니메이션 그래프도 `<comments><comment>` 원소 하나가 이 형식이다). 에디터는 `EditorNodeGraph::drawComments` 가 그린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

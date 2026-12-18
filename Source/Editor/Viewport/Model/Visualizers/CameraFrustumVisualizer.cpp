@@ -20,12 +20,12 @@ namespace sw::editor
         /** @brief 활성 카메라를 뺀 CameraComponent 의 프러스텀(눈에서 근평면 사각형으로 넷, 사각형 테두리 넷)을 모읍니다. 카메라 레지스트리만 봅니다. 색은 테마 토큰 `CameraWire` 입니다. */
         void gatherCameraFrustums( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
         {
-            if ( args._pListCamera == nullptr )
+            if ( args._pCameraRegistry == nullptr )
                 return;
             EditorVisualizerLine prototype{};
             prototype._thickness = 1.2f;
             prototype._colorRole = EditorVisualizerColorRole::CameraWire;
-            for ( CameraComponent* pCam : *args._pListCamera )
+            for ( CameraComponent* pCam : args._pCameraRegistry->getAll() )
             {
                 if ( pCam == args._pActiveCamera || CameraRegistry::isUsableCamera( pCam ) == false )
                     continue;

@@ -567,24 +567,19 @@ namespace sw
         bool bValid    = true;
         for ( const XMLNode commentXML : root.findChild( "comments" ).children() )
         {
-            auto [params, bParamsRead] = Internal::isTag( commentXML, "comment", "comments", context ) ? Internal::readLeafElement<AnimationGraphCommentParams>( commentXML, context )
-                                                                                                       : PropertyReadResult<AnimationGraphCommentParams>{};
-            if ( bParamsRead == false )
+            auto [comment, bCommentRead] = Internal::isTag( commentXML, "comment", "comments", context ) ? Internal::readLeafElement<GraphCommentBox>( commentXML, context )
+                                                                                                         : PropertyReadResult<GraphCommentBox>{};
+            if ( bCommentRead == false )
             {
                 bValid = false;
                 continue;
             }
-            if ( VectorUtil::containsBy<&GraphCommentBox::_id>( _listComment, params._id ) )
+            if ( comment._id == 0 || VectorUtil::containsBy<&GraphCommentBox::_id>( _listComment, comment._id ) )
             {
-                context.addError( "AnimationGraphAsset.CommentNeedsID", "comment id %# repeats", params._id );
+                context.addError( "AnimationGraphAsset.CommentNeedsID", "comment id %# is 0 or repeats", comment._id );
                 bValid = false;
                 continue;
             }
-            GraphCommentBox comment{};
-            comment._id       = params._id;
-            comment._text     = params._text;
-            comment._position = float2{ params._x, params._y };
-            comment._size     = float2{ params._w, params._h };
             _listComment.push_back( std::move( comment ) );
         }
         return bValid;
@@ -880,14 +875,7 @@ namespace sw
             const XMLNode commentsXML = root.appendChild( "comments" );
             for ( const GraphCommentBox& comment : _listComment )
             {
-                AnimationGraphCommentParams params;
-                params._id   = comment._id;
-                params._text = comment._text;
-                params._x    = comment._position._x;
-                params._y    = comment._position._y;
-                params._w    = comment._size._x;
-                params._h    = comment._size._y;
-                XMLFields::writeProperties( commentsXML.appendChild( "comment" ), params );
+                XMLFields::writeProperties( commentsXML.appendChild( "comment" ), comment );
             }
         }
 

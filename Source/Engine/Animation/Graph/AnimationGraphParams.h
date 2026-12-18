@@ -230,26 +230,6 @@ namespace sw
         optional<int32> _maxLod{};
     };
 
-    /** @brief `<comments><comment>` 입니다(`GraphCommentBox` 의 파일 모양 — 자리와 크기를 칸 넷으로 적는다). */
-    REFLECT()
-    struct SW_API AnimationGraphCommentParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1 )
-        uint32 _id{ 0 };
-        PROPERTY()
-        string _text{};
-        PROPERTY()
-        float32 _x{ 0.0f };
-        PROPERTY()
-        float32 _y{ 0.0f };
-        PROPERTY()
-        float32 _w{ 320.0f };
-        PROPERTY()
-        float32 _h{ 200.0f };
-    };
-
     /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(`<roots>` · `<bones>` — `AnimationBoneMaskDef::parseObject`) 중 하나다. */
     REFLECT()
     struct SW_API AnimationGraphBoneMaskParams

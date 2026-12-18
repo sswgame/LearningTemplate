@@ -44,7 +44,6 @@ namespace sw
         , _cutFrame{ 0 }
         , _cutSequence{ 0 }
         , _arrCutSeenSequence{}
-        , _cameraRegistration{}
     {
     }
 
@@ -103,7 +102,7 @@ namespace sw
     void CameraComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _cameraRegistration = manager.getCameraRegistry().add( this );
+        manager.getCameraRegistry().recordChanged(); // 목록에는 타입별 레지스트리가 이미 올렸다(`Component::dispatchRegister`)
         declareRenderTexture();
     }
 
@@ -166,7 +165,7 @@ namespace sw
 
     void CameraComponent::onUnregister( GameObjectManager& manager )
     {
-        _cameraRegistration.reset();
+        manager.getCameraRegistry().recordCameraRemoved( this );
         SceneComponent::onUnregister( manager );
     }
 

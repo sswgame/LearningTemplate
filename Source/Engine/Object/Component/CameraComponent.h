@@ -113,6 +113,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CameraComponent );
 
         static constexpr float32 kDefaultFOVY        = 0.70f;
         static constexpr float32 kDefaultNearZ       = 0.1f;
@@ -303,6 +304,5 @@ namespace sw
         uint32 _cutSequence; ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
         PROPERTY( Transient )
         EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
-        Subscription                       _cameraRegistration; ///< 카메라 레지스트리 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다)
     };
 } // namespace sw
