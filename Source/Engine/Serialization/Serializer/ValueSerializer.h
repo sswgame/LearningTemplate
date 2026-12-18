@@ -53,13 +53,6 @@ namespace sw
         /** @brief 열거형 @p info 가 읽지 못한 글 @p text 를 알립니다(`Serialization.UnknownEnumerator`). 대소문자만 다른 열거자가 있으면 그 철자를 함께 적는다(`EnumInfo::findCaseVariantName`). */
         SW_API static void reportUnknownEnumerator( const EnumInfo& info, string_view text );
 
-        /** @brief 값 하나를 바이너리로 씁니다. @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
-        [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, vector<uint8>& listBuffer,
-                                                               const SerializeContext& context );
-        /** @brief 값 하나를 바이너리에서 읽습니다. @p pBinding 은 `serializeValueBinary` 와 같습니다. */
-        [[nodiscard]] SW_API static FieldReadResult deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
-                                                                            const uint8* pData, size_t dataSize, size_t& offset, const SerializeContext& context,
-                                                                            BinaryWireVersion wireVersion );
         /**
          * @brief 값을 바이너리로 직렬화합니다(이 빌드의 버전, `kCurrentBinaryWireVersion`). @p value 는 값 하나 자체의 주소입니다(프로퍼티 오프셋을 더하지 않는다).
          * @details enum 은 열거자 정체성으로 적는다. 값이 아니라 열거자 이름의 해시(uint32)를 적고, 비트플래그는 켜진 이름의 수(uint32)와 그 해시들을
@@ -67,9 +60,10 @@ namespace sw
          *          XML 과 JSON 이 이름을 적는 것과 같은 규칙이라, 열거자 순서를 바꾸거나 사이에 넣어도 저장된 뜻이 그대로다.
          * @return 바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면(`hasBinaryValueCodec` 이 거짓) 아무 바이트도 쓰지 않고 false 입니다.
          *         구조체 안의 값이 실패해도 false 입니다.
+         * @param pBinding @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)입니다. nullptr 이면 이름으로 찾습니다.
          */
-        [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName,
-                                                               vector<uint8>& listBuffer, const SerializeContext& context );
+        [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
+                                                               const ReflectValueBinding* pBinding = nullptr );
         /** @brief 값 하나를 바이너리로 쓰고 읽을 수 있는 타입인가입니다. `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같습니다. */
         [[nodiscard]] SW_API static bool hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context );
         /**
@@ -77,6 +71,7 @@ namespace sw
          * @param value 값 하나 자체의 주소입니다(프로퍼티 오프셋을 더하지 않는다). 프로퍼티는 `PropertySerializer::applyPropertyBinary` 로 읽습니다.
          * @param wireVersion 바이트가 적힌 버전입니다(스트림 머리가 알려 줍니다). 지금은 버전이 하나라 분기가 없고, 버전을 올리면 여기서 분기합니다.
          *                    기본값은 이 빌드가 방금 쓴 바이트(복사, 비교, diff)에만 맞습니다.
+         * @param pBinding `serializeValueBinary` 와 같습니다.
          * @details 모르는 열거자 이름(`Removed` 없이 지웠거나 `ValueAlias` 없이 이름을 바꾼 경우)이면 그 필드는 현재 값을 유지하고 false 를 반환한다. XML 의 모르는 이름과 같다.
          *          바이트는 끝까지 읽었으므로 부른 쪽이 다음 필드로 갈 수 있다(경고는 enum 과 이름마다 한 번이다).
          *          바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면 바이트를 건너뛰지 않고 false 를 반환한다.
@@ -86,8 +81,9 @@ namespace sw
          */
         [[nodiscard]] SW_API static FieldReadResult deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName,
                                                                             const uint8* pData, size_t dataSize, size_t& offset,
-                                                                            const SerializeContext& context,
-                                                                            BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
+                                                                            const SerializeContext&    context,
+                                                                            BinaryWireVersion          wireVersion = kCurrentBinaryWireVersion,
+                                                                            const ReflectValueBinding* pBinding    = nullptr );
 
         /**
          * @brief 중첩 컨테이너를 바이너리로 직렬화합니다. 원소 · 키 · 값 하나라도 쓰지 못하면(`serializeValueBinary`) false 이고 @p listBuffer 는 쓰면 안 됩니다.
@@ -105,19 +101,16 @@ namespace sw
                                                                                       const SerializeContext& context,
                                                                                       BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
 
-        /** @brief 값을 텍스트로 씁니다(중첩 타입은 중첩 문자열). 바깥 따옴표는 붙이지 않습니다. XML, JSON, SchemaMigrate 가 함께 쓰는 기본 조각입니다. @p value 는 값 하나 자체의 주소입니다. */
-        SW_API static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName,
-                                        const SerializeContext& context );
-        /** @brief `valueToText` 의 묶음 판입니다. @p pBinding 은 @p typeName 에 묶은 사실이고 nullptr 이면 이름으로 찾습니다. */
-        SW_API static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
-                                        const SerializeContext& context );
+        /**
+         * @brief 값을 텍스트로 씁니다(중첩 타입은 중첩 문자열). 바깥 따옴표는 붙이지 않습니다. XML, JSON, SchemaMigrate 가 함께 쓰는 기본 조각입니다. @p value 는 값 하나 자체의 주소입니다.
+         * @param pBinding @p typeName 에 묶은 사실이고 nullptr 이면 이름으로 찾습니다.
+         */
+        SW_API static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const SerializeContext& context,
+                                        const ReflectValueBinding* pBinding = nullptr );
 
-        /** @brief 텍스트 토큰을 값 하나 자체(객체 주소가 아니다)에 읽어 씁니다. 값 주소 쪽 텍스트 쓰기이며, 짝은 `formatValueText` 입니다. */
-        [[nodiscard]] SW_API static bool parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
-                                                         const SerializeContext& context );
-        /** @brief `parseTextValue` 의 묶음 판입니다. */
-        [[nodiscard]] SW_API static bool parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
-                                                         const SerializeContext& context );
+        /** @brief 텍스트 토큰을 값 하나 자체(객체 주소가 아니다)에 읽어 씁니다. 값 주소 쪽 텍스트 쓰기이며, 짝은 `formatValueText` 입니다. @p pBinding 은 `valueToText` 와 같습니다. */
+        [[nodiscard]] SW_API static bool parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context,
+                                                         const ReflectValueBinding* pBinding = nullptr );
 
         /** @brief 글 칸 하나(`string` · `hashed_string`)가 글에서 받는 바이트 상한입니다. 저장소 데이터의 가장 긴 글 값은 8191 바이트(타일맵 층 글)다. */
         static constexpr uint64 kMaxTextFieldBytes = uint64{ 1 } << 20;

@@ -316,7 +316,7 @@ namespace sw
                 void endMap() override {}
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _shape.findBinding( keyTypeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _listBuffer, _context, _shape.findBinding( keyTypeName ) ) );
                 }
                 void endMapEntry() override {}
                 void beginNestedContainer( ContainerSlot ) override {}
@@ -326,12 +326,12 @@ namespace sw
                 // 값 구조체도 값 하나를 적는 경로로 적는다. 등록된 바이너리 핸들러가 구조체보다 먼저다(`serializeValueBinary` 의 순서).
                 void writeValueObject( const ValueAddress value, const hashed_string& typeName, const TypeInfo&, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _shape.findBinding( typeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 void writeScalar( const ValueAddress value, const hashed_string& typeName, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _shape.findBinding( typeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 /** @brief 원소 · 키 · 값을 하나도 빠짐없이 썼는가입니다. 방문자의 콜백은 결과를 돌려주지 못하므로 여기에 모읍니다. */
@@ -416,7 +416,7 @@ namespace sw
                 ContainerReadResult readValue( const MutableValueAddress value, const hashed_string& typeName ) const
                 {
                     const size_t valueStart = *_pInOutOffset;
-                    switch ( ValueSerializer::deserializeValueBinary( value, typeName, _shape.findBinding( typeName ), _pData, _dataSize, *_pInOutOffset, _context, _wireVersion ) )
+                    switch ( ValueSerializer::deserializeValueBinary( value, typeName, _pData, _dataSize, *_pInOutOffset, _context, _wireVersion, _shape.findBinding( typeName ) ) )
                     {
                         case FieldReadResult::Read:
                             return ContainerReadResult::Read;
@@ -565,13 +565,8 @@ namespace sw
         return codecs;
     }
 
-    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context )
-    {
-        return serializeValueBinary( value, typeName, nullptr, listBuffer, context );
-    }
-
-    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, vector<uint8>& listBuffer,
-                                                const SerializeContext& context )
+    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
+                                                const ReflectValueBinding* pBinding )
     {
         const void* const                      pValuePointer = value.get();
         const ValueCodecs                      codecs        = findValueCodecs( typeName, pBinding, context );
@@ -621,13 +616,7 @@ namespace sw
     }
 
     FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const uint8* pData, size_t dataSize, size_t& offset,
-                                                             const SerializeContext& context, BinaryWireVersion wireVersion )
-    {
-        return deserializeValueBinary( value, typeName, nullptr, pData, dataSize, offset, context, wireVersion );
-    }
-
-    FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const uint8* pData,
-                                                             size_t dataSize, size_t& offset, const SerializeContext& context, BinaryWireVersion wireVersion )
+                                                             const SerializeContext& context, BinaryWireVersion wireVersion, const ReflectValueBinding* pBinding )
     {
         void* const                           pValuePointer = value.get();
         const ValueCodecs                     codecs        = findValueCodecs( typeName, pBinding, context );
@@ -688,14 +677,8 @@ namespace sw
         return ContainerVisitor::toFieldResult( ContainerVisitor::read( container, nested, reader, context ) );
     }
 
-    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName,
-                                       const SerializeContext& context )
-    {
-        valueToText( ss, value, typeName, nullptr, context );
-    }
-
-    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
-                                       const SerializeContext& context )
+    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const SerializeContext& context,
+                                       const ReflectValueBinding* pBinding )
     {
         const void* const                    pValuePointer = value.get();
         const ValueCodecs                    codecs        = findValueCodecs( typeName, pBinding, context );
@@ -735,12 +718,6 @@ namespace sw
         ss.append( "null" );
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
-                                          const SerializeContext& context )
-    {
-        return parseTextValue( value, typeName, nullptr, valueString, context );
-    }
-
     bool ValueSerializer::allowsTextField( string_view text )
     {
         // 글 하나만 본다. 개수 · 깊이 상한은 문서 입구 몫이다.
@@ -765,8 +742,8 @@ namespace sw
         }
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
-                                          const SerializeContext& context )
+    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context,
+                                          const ReflectValueBinding* pBinding )
     {
         void* const                         pValuePointer = value.get();
         const ValueCodecs                   codecs        = findValueCodecs( typeName, pBinding, context );

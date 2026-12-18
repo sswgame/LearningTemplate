@@ -453,11 +453,11 @@ namespace sw
         // 글 처리기가 거절한 긴 글을 아래 "그대로 담기" 가 받지 않게 먼저 거른다(오류는 여기서 한 번만 남는다).
         if ( SchemaOrphanValueInternal::isStringType( typeName ) && ValueSerializer::allowsTextField( stripped ) == false )
             return false;
-        if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valueString, context ) )
+        if ( ValueSerializer::parseTextValue( value, typeName, valueString, context, pBinding ) )
             return true;
         if ( stripped.data() != valueString.data() || stripped.size() != valueString.size() )
         {
-            if ( ValueSerializer::parseTextValue( value, typeName, pBinding, stripped, context ) )
+            if ( ValueSerializer::parseTextValue( value, typeName, stripped, context, pBinding ) )
                 return true;
         }
 

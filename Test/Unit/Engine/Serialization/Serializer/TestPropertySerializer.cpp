@@ -1049,12 +1049,12 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     vector<uint8>              byName;
     vector<uint8>              byBinding;
     SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, byName, getContext() ) );
-    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, mode.findValueBinding(), byBinding, getContext() ) );
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, byBinding, getContext(), mode.findValueBinding() ) );
     SW_EXPECT_TRUE( byName == byBinding );
     SerializerSampleMode read   = SerializerSampleMode::Off;
     size_t               offset = 0;
-    SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &read }, mode._typeName, mode.findValueBinding(), byBinding.data(), byBinding.size(), offset,
-                                                             getContext(), kCurrentBinaryWireVersion ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &read }, mode._typeName, byBinding.data(), byBinding.size(), offset,
+                                                             getContext(), kCurrentBinaryWireVersion, mode.findValueBinding() ) == FieldReadResult::Read );
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
 }
 
@@ -1122,15 +1122,15 @@ SW_TEST_CASE( ValueSerializerTest, TextPathUsesValueBinding )
     StringBuilder<constant::buffer::kMax8192> byName;
     StringBuilder<constant::buffer::kMax8192> byBinding;
     ValueSerializer::valueToText( byName, ValueAddress{ &fast }, mode._typeName, getContext() );
-    ValueSerializer::valueToText( byBinding, ValueAddress{ &fast }, mode._typeName, mode.findValueBinding(), getContext() );
+    ValueSerializer::valueToText( byBinding, ValueAddress{ &fast }, mode._typeName, getContext(), mode.findValueBinding() );
     SW_EXPECT_TRUE( byName.view() == byBinding.view() );
 
     SerializerSampleMode read = SerializerSampleMode::Off;
-    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &read }, mode._typeName, mode.findValueBinding(), byBinding.view(), getContext() ) );
+    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &read }, mode._typeName, byBinding.view(), getContext(), mode.findValueBinding() ) );
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
 
     int32 number = 0;
-    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &number }, count._typeName, count.findValueBinding(), "42", getContext() ) );
+    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &number }, count._typeName, "42", getContext(), count.findValueBinding() ) );
     SW_EXPECT_EQUAL( 42, number );
 }
 

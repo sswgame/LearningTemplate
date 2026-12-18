@@ -114,7 +114,7 @@ namespace sw
                                                      const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
             {
                 StringBuilder<constant::buffer::kMax8192> text;
-                ValueSerializer::valueToText( text, value, typeName, pBinding, context );
+                ValueSerializer::valueToText( text, value, typeName, context, pBinding );
 
                 // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
                 const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
@@ -185,7 +185,7 @@ namespace sw
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
                     StringBuilder<constant::buffer::kMax8192> keyText;
-                    ValueSerializer::valueToText( keyText, key, keyTypeName, _shape.findBinding( keyTypeName ), _context );
+                    ValueSerializer::valueToText( keyText, key, keyTypeName, _context, _shape.findBinding( keyTypeName ) );
                     const JSONValue entry = _listSlot.back().set( keyText.view() );
                     _listSlot.push_back( entry );
                 }
