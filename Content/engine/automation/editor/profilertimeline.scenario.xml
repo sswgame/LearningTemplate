@@ -60,7 +60,8 @@
 	<!-- 긴 캡처는 정한 시간이 지나면 저절로 끝난다 -->
 	<EditorWaitStable/>
 	<DevCommand line="profile.trace record 0.25 {out}/record.trace.json"/>
-	<WaitUntil watch="Profiler.TraceRecording" equals="1" timeoutFrames="10"/>
+	<!-- 녹화는 벽시계 0.25 초라 느린 프레임 하나에 끝날 수 있다. "녹화 중" 은 기다리지 않고 끝과 저장 로그를 본다. -->
 	<WaitUntil watch="Profiler.TraceRecording" equals="0" timeoutWall="30"/>
+	<ExpectLog id="ProfilerTraceExport.TraceRecordingSavedThreads" contains="record.trace.json" atLeast="1"/>
 	<Pass/>
 </Scenario>
