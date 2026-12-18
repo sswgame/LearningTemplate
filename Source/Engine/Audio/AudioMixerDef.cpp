@@ -138,11 +138,9 @@ namespace sw
                 context.addError( "AudioMixerDef.AttenuationDeclaredTwice", "attenuation '%#' is declared twice", attenuation._name.c_str() );
             if ( attenuation._maxDistance < attenuation._minDistance )
                 context.addError( "AudioMixerDef.AttenuationMaxDistanceBelow", "attenuation '%#' has a max distance below its min distance", attenuation._name.c_str() );
-            const bool bCustomSorted  = AudioMixerDef::isCurveSorted( attenuation._listCustomPoint );
-            const bool bLowPassSorted = AudioMixerDef::isCurveSorted( attenuation._listLowPassPoint );
-            if ( bCustomSorted == false || bLowPassSorted == false )
+            if ( attenuation._customCurve.isSorted() == false || attenuation._lowPassCurve.isSorted() == false )
                 context.addError( "AudioMixerDef.AttenuationCurvePointsOut", "attenuation '%#' has curve points out of order", attenuation._name.c_str() );
-            if ( attenuation._curve == AudioAttenuationCurve::Custom && attenuation._listCustomPoint.empty() )
+            if ( attenuation._curve == AudioAttenuationCurve::Custom && attenuation._customCurve._listKey.empty() )
                 context.addError( "AudioMixerDef.AttenuationUsesCustomCurve", "attenuation '%#' uses the Custom curve with no points", attenuation._name.c_str() );
         }
     }
@@ -189,16 +187,6 @@ namespace sw
                     context.addError( "AudioMixerDef.SnapshotChangesGraphDoes", "snapshot '%#' changes '%#.%#.%#' that the graph does not have", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
             }
         }
-    }
-
-    bool AudioMixerDef::isCurveSorted( const vector<AudioCurvePoint>& listPoint )
-    {
-        for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
-        {
-            if ( listPoint[pointIndex]._x < listPoint[pointIndex - 1]._x )
-                return false;
-        }
-        return true;
     }
 
     optional<uint32> AudioMixerDef::findBusIndex( const hashed_string& name ) const

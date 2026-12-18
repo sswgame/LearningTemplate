@@ -7,7 +7,7 @@
  *            버스는 클립과 같다(클립 캐시가 그래프를 읽어 `AudioClipData::_pGraph` 를 단 소리로 만든다). 출력은 모노 48 kHz 이고 3D 패닝 · HRTF 가 그대로 걸린다.
  *          - 노드 형식. 노드는 이름과 종류(`AudioGraphNodeKind`)를 가지고, 신호 입력은 앞 노드 이름의 목록(`_listInput`, 합한다)이다. 값은 이펙트처럼 이름과 값의
  *            목록(`_listParameter`)이며 종류마다 받는 이름 · 범위 · 기본값은 코드의 종류 표(`AudioGraphRegistry`)에 있다. 모르는 이름 · 고리 · 없는 노드는 읽기 오류다.
- *          - 파라미터 갱신 경로. 값 하나에 게임 파라미터(`_parameter`)와 곡선(`_listPoint`)을 달면 엔진이 블록(5.3 ms)마다 그 에미터에서 본 파라미터 값을 곡선으로 바꿔
+ *          - 파라미터 갱신 경로. 값 하나에 게임 파라미터(`_parameter`)와 곡선(`_curve`)을 달면 엔진이 블록(5.3 ms)마다 그 에미터에서 본 파라미터 값을 곡선으로 바꿔
  *            넣는다(`AudioEngine::updateVoiceTargets`). 이벤트의 RTPC 곡선과 같은 모양이고, 늦음은 한 블록 안이다. 엔진이 모르는 파라미터를 읽는 그래프는 시작할 때 오류로 멈춘다.
  *          - 길이. `_duration` 가 소리 하나의 길이(필수)이고 엔벨로프의 릴리스가 그 끝에 맞춰진다. 반복 이벤트는 끝에서 그래프를 처음부터 다시 시작한다.
  *          - 에디터 편집. 소리 그래프 창(`AudioGraphPanel`)이 이 형식 위에서 캔버스(노드 · 연결)와 속성 그리드를 함께 고친다. 캔버스 위치는
@@ -18,7 +18,7 @@
  *             <AudioGraphNodeDef _name="Grains" _type="Granular" _clip="game/x/sounds/rain_loop.ogg">
  *                 <_listParameter>
  *                     <AudioGraphParameterDef _name="grainsPerSecond" _value="30" _parameter="RainIntensity">
- *                         <_listPoint><AudioCurvePoint _x="0" _y="5" /><AudioCurvePoint _x="1" _y="80" /></_listPoint>
+ *                         <_curve><_listKey><FloatCurveKey _interpolation="Linear" _time="0" _value="5" /><FloatCurveKey _interpolation="Linear" _time="1" _value="80" /></_listKey></_curve>
  *                     </AudioGraphParameterDef>
  *                 </_listParameter>
  *             </AudioGraphNodeDef>
@@ -75,7 +75,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 노드 값 하나입니다. `_parameter` 가 비면 `_value` 그대로이고, 있으면 그 게임 파라미터를 곡선(`_listPoint`)으로 바꾼 값입니다(종류 표의 범위로 묶는다).
+     * @brief 노드 값 하나입니다. `_parameter` 가 비면 `_value` 그대로이고, 있으면 그 게임 파라미터를 곡선(`_curve`)으로 바꾼 값입니다(종류 표의 범위로 묶는다).
      */
     REFLECT()
     struct SW_API AudioGraphParameterDef
@@ -86,8 +86,8 @@ namespace sw
         hashed_string _name{};
         PROPERTY( Tooltip = "Game parameter (RTPC) that drives the value through the curve; empty keeps the constant value" )
         hashed_string _parameter{};
-        PROPERTY( Tooltip = "(game parameter value, node value) points; required when a game parameter drives the value" )
-        vector<AudioCurvePoint> _listPoint{};
+        PROPERTY( Tooltip = "Game parameter value -> node value; required when a game parameter drives the value" )
+        FloatCurve _curve{};
         PROPERTY( Tooltip = "Constant value; clamped to the value range" )
         float32 _value{ 0.0f };
     };

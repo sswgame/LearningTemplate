@@ -118,8 +118,8 @@ namespace sw
 
         PROPERTY( Tooltip = "Parameter name (declared in the library)" )
         hashed_string _parameter{};
-        PROPERTY( Tooltip = "(parameter value, output) points; output is dB, semitones or Hz by target" )
-        vector<AudioCurvePoint> _listPoint{};
+        PROPERTY( Tooltip = "Parameter value -> output; output is dB, semitones or Hz by target" )
+        FloatCurve _curve{};
         PROPERTY( Tooltip = "What the curve drives" )
         AudioParameterTarget _target{ AudioParameterTarget::Volume };
     };

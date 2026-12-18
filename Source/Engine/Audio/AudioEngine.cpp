@@ -1247,7 +1247,7 @@ namespace sw
             {
                 for ( const AudioParameterMapping& mapping : pEvent->_listParameterMap )
                 {
-                    const float32 output = AudioCurvePoint::evaluate( mapping._listPoint, getParameterValue( slot._emitterID, mapping._parameter ) ).value_or( 0.0f );
+                    const float32 output = mapping._curve.evaluate( getParameterValue( slot._emitterID, mapping._parameter ) ).value_or( 0.0f );
                     switch ( mapping._target )
                     {
                         case AudioParameterTarget::Volume:

@@ -50,8 +50,8 @@ namespace sw
         AssetRef<AudioPlayableAsset> _path;
         PROPERTY( Tooltip = "Game parameter that drives this layer's volume; empty plays it always" )
         hashed_string _parameter{};
-        PROPERTY( Tooltip = "(parameter value, volume dB) points" )
-        vector<AudioCurvePoint> _listPoint{};
+        PROPERTY( Tooltip = "Parameter value -> volume dB" )
+        FloatCurve _curve{};
         PROPERTY( Tooltip = "Layer trim", Meta = "Units=dB" )
         float32 _volumeDb{ 0.0f };
     };
@@ -116,7 +116,7 @@ namespace sw
      *                 <_listLayer>
      *                     <AudioMusicLayerDef _path="guid:…" />
      *                     <AudioMusicLayerDef _path="guid:…" _parameter="Danger">
-     *                         <_listPoint><AudioCurvePoint _x="0" _y="-96" /><AudioCurvePoint _x="1" _y="0" /></_listPoint>
+     *                         <_curve><_listKey><FloatCurveKey _interpolation="Linear" _time="0" _value="-96" /><FloatCurveKey _interpolation="Linear" _time="1" _value="0" /></_listKey></_curve>
      *                     </AudioMusicLayerDef>
      *                 </_listLayer>
      *             </AudioMusicSegmentDef>

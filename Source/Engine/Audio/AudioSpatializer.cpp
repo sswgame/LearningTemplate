@@ -15,28 +15,6 @@ namespace sw
         _up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
     }
 
-    optional<float32> AudioCurvePoint::evaluate( const vector<AudioCurvePoint>& listPoint, float32 x )
-    {
-        if ( listPoint.empty() )
-            return nullopt;
-        if ( x <= listPoint.front()._x )
-            return listPoint.front()._y;
-        if ( x >= listPoint.back()._x )
-            return listPoint.back()._y;
-        for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
-        {
-            const AudioCurvePoint& upper = listPoint[pointIndex];
-            if ( x > upper._x )
-                continue;
-            const AudioCurvePoint& lower = listPoint[pointIndex - 1];
-            const float32          span  = upper._x - lower._x;
-            if ( span <= 0.0f )
-                return upper._y;
-            return lower._y + ( upper._y - lower._y ) * ( x - lower._x ) / span;
-        }
-        return listPoint.back()._y;
-    }
-
     float32 AudioAttenuationDef::computeGain( float32 distance ) const
     {
         const float32 minDistance = MathUtil::max( 0.01f, _minDistance );
@@ -63,7 +41,7 @@ namespace sw
             }
             case AudioAttenuationCurve::Custom:
             {
-                return AudioMath::dbToLinear( AudioCurvePoint::evaluate( _listCustomPoint, distance ).value_or( 0.0f ) );
+                return AudioMath::dbToLinear( _customCurve.evaluate( distance ).value_or( 0.0f ) );
             }
         }
         return 1.0f;
@@ -71,7 +49,7 @@ namespace sw
 
     float32 AudioAttenuationDef::computeLowPassHz( float32 distance ) const
     {
-        return AudioCurvePoint::evaluate( _listLowPassPoint, distance ).value_or( AudioMath::kFilterOpenHz );
+        return _lowPassCurve.evaluate( distance ).value_or( AudioMath::kFilterOpenHz );
     }
 
     float32 AudioSpatializer::computeDistance( const AudioListenerState& listener, const float3& emitterPosition )

@@ -42,8 +42,8 @@ namespace sw
                 context.addError( "AudioMusic.SegmentNeedsLeastOne", "segment '%#' needs at least one layer and one bar", pName );
             for ( const AudioMusicLayerDef& layer : segment._listLayer )
             {
-                const bool bCurveMissing      = layer._parameter.empty() == false && layer._listPoint.empty();
-                const bool bInvalidMusicLayer = layer._path.empty() || bCurveMissing || AudioMixerDef::isCurveSorted( layer._listPoint ) == false;
+                const bool bCurveMissing      = layer._parameter.empty() == false && layer._curve._listKey.empty();
+                const bool bInvalidMusicLayer = layer._path.empty() || bCurveMissing || layer._curve.isSorted() == false;
                 if ( bInvalidMusicLayer )
                     context.addError( "AudioMusic.SegmentLayerNoClip", "segment '%#' has a layer with no clip, or a parameter with an empty or unordered curve", pName );
             }

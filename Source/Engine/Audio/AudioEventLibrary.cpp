@@ -275,7 +275,7 @@ namespace sw
             {
                 if ( findParameter( mapping._parameter ) == nullptr )
                     context.addError( "AudioEventLibrary.EventMapsUnknownParameter", "event '%#' maps unknown parameter '%#'", pName, mapping._parameter.c_str() );
-                if ( mapping._listPoint.empty() || AudioMixerDef::isCurveSorted( mapping._listPoint ) == false )
+                if ( mapping._curve._listKey.empty() || mapping._curve.isSorted() == false )
                     context.addError( "AudioEventLibrary.EventParameterCurveEmpty", "event '%#' parameter curve '%#' is empty or out of order", pName, mapping._parameter.c_str() );
             }
         }
