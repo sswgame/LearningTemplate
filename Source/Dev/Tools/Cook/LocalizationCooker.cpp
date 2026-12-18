@@ -48,14 +48,7 @@ namespace sw
                 } ) );
             }
         } );
-        outFailedCount            = pass._failedCount;
-        if ( pass._status == CookPassStatus::NoCookedDir || pass._status == CookPassStatus::NoSourceRoot )
-            SW_LOG_ERROR_ID( "LocalizationCooker.NeedsSourceAndOutput", "Localization cook needs a source root and an output directory (--cooked-dir)." );
-        else if ( pass._status == CookPassStatus::ListFailed )
-            SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotList", "Localization cook could not list '%#' - nothing is cooked", sourceRoot.str() );
-        else
-            SW_LOG_INFO_ID( "LocalizationCooker.Summary", "Localization cook: %# reused from the DDC, %# cooked, %# failed", pass._stats._reusedCount, pass._stats._cookedCount, outFailedCount );
-        return pass._stats.getWrittenCount();
+        return pass.report( "Localization cook", sourceRoot, outFailedCount );
     }
 
     bool LocalizationCooker::cookCulture( const AssetID& projectID, string_view culture, vector<uint8>& outBytes )

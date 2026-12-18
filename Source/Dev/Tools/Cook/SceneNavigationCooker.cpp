@@ -85,12 +85,6 @@ namespace sw
                 return CookOutputResult::Written;
             } ) );
         } );
-        outFailedCount += pass._failedCount;
-        // 출력 루트가 빈 것은 같은 단계의 씬 쿠킹이 먼저 알린다(`SceneCooker.SceneCookNeedsOutput`).
-        if ( pass._status == CookPassStatus::NoSourceRoot || pass._status == CookPassStatus::ListFailed )
-            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
-        else if ( pass._status == CookPassStatus::Ran )
-            SW_LOG_INFO_ID( "SceneNavigationCooker.NavmeshCookReusedDDC", "Navmesh cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
-        return pass._stats.getWrittenCount();
+        return pass.report( "Navmesh cook", contentRoot, outFailedCount );
     }
 } // namespace sw

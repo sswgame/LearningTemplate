@@ -140,6 +140,33 @@ SW_TEST_CASE( CookCacheTest, OutputClaimedTwiceFails )
 }
 
 /**
+ * @brief [CookCacheTest] 대소문자만 다른 두 출력도 한 출력으로 잡는다
+ * @details 변이: 프리팹 쿠커는 같은 판정을 소문자 집합으로 따로 들었다. 대소문자를 가리지 않는 파일 시스템에서 두 출력은 한 파일이다.
+ */
+SW_TEST_CASE( CookCacheTest, OutputClaimIgnoresCase )
+{
+    SW_EXPECT_LOG( "CookCache.OutputClaimedTwice" );
+    CookPassResult pass;
+    SW_EXPECT_TRUE( pass.claimOutput( "game/x/Door.prefab.bin", "game/x/Door.prefab.xml" ) );
+    SW_EXPECT_FALSE( pass.claimOutput( "game/x/door.prefab.bin", "game/x/door.prefab.xml" ) );
+    SW_EXPECT_EQUAL( 1u, pass._failedCount );
+}
+
+/** @brief [CookCacheTest] 바퀴 결과 알림은 실패 수를 더하고, 돌지 못한 바퀴는 오류로 알린다 */
+SW_TEST_CASE( CookCacheTest, PassReportAddsFailures )
+{
+    CookPassResult pass;
+    pass._status = CookPassStatus::ListFailed;
+    pass.addFailure();
+    uint32 failedCount = 2;
+    {
+        SW_EXPECT_LOG( "CookCache.PassListFailed" );
+        SW_EXPECT_EQUAL( 0u, pass.report( "Test cook", AbsolutePath{}, failedCount ) );
+    }
+    SW_EXPECT_EQUAL( 3u, failedCount );
+}
+
+/**
  * @brief [CookCacheTest] 입력 내용이나 쿠커 버전이 바뀌면 다시 굽는다
  */
 SW_TEST_CASE( CookCacheTest, CooksAgainWhenInputOrVersionChanges )
