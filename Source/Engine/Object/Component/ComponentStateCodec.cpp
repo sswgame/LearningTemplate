@@ -193,16 +193,10 @@ namespace sw
         return _pTypeName != nullptr && _pGetType != nullptr && _pWrite != nullptr && _pRestore != nullptr;
     }
 
-    bool ComponentStateCodec::add( const ComponentStateCodec* pCodec )
+    Subscription ComponentStateCodec::subscribe( const ComponentStateCodec* pCodec )
     {
         SW_ASSERT( pCodec == nullptr || pCodec->isEntryValid() );
-        const RegistrationResult result = getEntries().addLogged( pCodec, kEntryKind );
-        return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-    }
-
-    void ComponentStateCodec::remove( const ComponentStateCodec* pCodec )
-    {
-        (void)getEntries().remove( pCodec );
+        return getEntries().addSubscribed( pCodec, kEntryKind );
     }
 
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )

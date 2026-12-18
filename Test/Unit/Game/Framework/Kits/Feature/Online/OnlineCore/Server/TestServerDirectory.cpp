@@ -296,6 +296,12 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationRejectsInvalidDescriptor )
 
     registration.update( kNow );
     SW_EXPECT_EQUAL( 0, rig._store.getPendingCount() ); // 초기화하지 못한 등록은 쓰지 않는다
+    SW_EXPECT_FALSE( registration.isActive() );          // 런타임은 이것으로 하트비트 · 부하 알림을 고른다
+
+    SW_REQUIRE_TRUE( registration.initialize( &rig._router, valid ) );
+    SW_EXPECT_TRUE( registration.isActive() );
+    registration.shutdown();
+    SW_EXPECT_FALSE( registration.isActive() );
 }
 
 /**

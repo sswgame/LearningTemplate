@@ -426,23 +426,18 @@ namespace sw
 {
     GameStateSnapshot::GameStateSnapshot()
         : _listCodec{}
+        , _listCodecSubscription{}
         , _mapCapturedState{}
     {
     }
 
-    GameStateSnapshot::~GameStateSnapshot()
-    {
-        for ( const unique_ptr<ComponentStateCodec>& pCodec : _listCodec )
-        {
-            ComponentStateCodec::remove( pCodec.get() );
-        }
-    }
+    GameStateSnapshot::~GameStateSnapshot() = default; // 코덱이 여기서 완전한 형식이다
 
     void GameStateSnapshot::addCodec( const ComponentStateCodec& codec )
     {
         _listCodec.push_back( make_unique<ComponentStateCodec>( codec ) );
         _listCodec.back()->_pTypeName = codec._pGetType()->_name.c_str();
-        (void)ComponentStateCodec::add( _listCodec.back().get() ); // 거절은 등록부가 알렸다
+        _listCodecSubscription.push_back( ComponentStateCodec::subscribe( _listCodec.back().get() ) ); // 거절이면 빈 구독이고 등록부가 알렸다
     }
 
     void GameStateSnapshot::beginCapture()

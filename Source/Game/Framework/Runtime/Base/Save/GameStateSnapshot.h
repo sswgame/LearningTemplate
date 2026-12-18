@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/SceneIterationKey.h"
@@ -153,7 +154,8 @@ namespace sw
         void addCodec( const ComponentStateCodec& codec );
 
     private:
-        vector<unique_ptr<ComponentStateCodec>> _listCodec;        ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다 — 소멸자가 뺀다)
-        unordered_map<uint64, vector<uint8>>    _mapCapturedState; ///< `beginCapture` 가 뜬 오브젝트 id → 컴포넌트 상태(`writeEnvelope` 가 싣고 비운다)
+        vector<unique_ptr<ComponentStateCodec>> _listCodec;             ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다)
+        vector<Subscription>                    _listCodecSubscription; ///< 코덱마다의 등록. 코덱 뒤에 선언해 소멸이 코덱보다 먼저 등록을 뺀다
+        unordered_map<uint64, vector<uint8>>    _mapCapturedState;      ///< `beginCapture` 가 뜬 오브젝트 id → 컴포넌트 상태(`writeEnvelope` 가 싣고 비운다)
     };
 } // namespace sw

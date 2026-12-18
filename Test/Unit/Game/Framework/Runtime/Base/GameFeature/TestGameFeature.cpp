@@ -67,7 +67,6 @@ namespace
         GamePack              _gamePack;
         InputMap              _inputMap;
         GlobalValue<int32>    _volume;
-        uint8                 _bRegistered : 1;
 
         GameFeatureScopeFixture()
             : _gameScope{}
@@ -75,9 +74,9 @@ namespace
             , _gamePack{}
             , _inputMap{}
             , _volume{ 10 }
-            , _bRegistered{ SW_FALSE }
         {
-            _bRegistered = _variables.registerVariable( "gv_testGameFeatureVolume", _volume, int32{ 10 }, "Game feature scope test variable" ) ? SW_TRUE : SW_FALSE;
+            // 올랐는지는 케이스가 관리자에게 묻는다(`findVariable`) — 결과를 픽스처 깃발로 따로 들지 않는다
+            (void)_variables.registerVariable( "gv_testGameFeatureVolume", _volume, int32{ 10 }, "Game feature scope test variable" );
         }
 
         /** @brief 이 바탕의 상태에 거는 범위를 만듭니다. */
@@ -92,7 +91,7 @@ namespace
 SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
 {
     GameFeatureScopeFixture fixture;
-    SW_REQUIRE_TRUE( fixture._bRegistered == SW_TRUE );
+    SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
     TestKitService service;
     vector<int32>  listOrder;
     {
@@ -147,7 +146,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeRejectsConflicts )
 SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
 {
     GameFeatureScopeFixture fixture;
-    SW_REQUIRE_TRUE( fixture._bRegistered == SW_TRUE );
+    SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
     TestKitService   serviceA;
     TestOtherService otherA;
     TestKitService   serviceB;
@@ -174,7 +173,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     SW_EXPECT_LOG( "GameFeatureScope.LeakedInputLayer" );
     SW_EXPECT_LOG( "GameFeatureScope.LeakedGlobalVariable" );
     GameFeatureScopeFixture fixture;
-    SW_REQUIRE_TRUE( fixture._bRegistered == SW_TRUE );
+    SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
     TestKitService                     tracked;
     TestOtherService                   leaked;
     const unique_ptr<GameFeatureScope> pScope = fixture.makeScope( "leaky" );
