@@ -14,7 +14,7 @@
  * 주입(기본 변형): 칸 안 자리를 프레임마다 비켜(텍셀 안 xy 는 g_TemporalSample.xy — TemporalJitterSequence 의 Halton, 깊이는 interleaved gradient noise + 황금비 걸음 g_TemporalSample.z)
  *   σt = 그 높이의 안개 밀도 + 그 자리를 덮는 지역 안개 볼륨(LocalFogVolumeData — 상자 안 높이 감쇠 밀도, 산란 색은 볼륨마다), 빛 L = 1(앰비언트: 안개 색이 곧 앰비언트라 빛이 없으면 평범한 안개와 같다) + 산란 배율 × ( 해 × 그림자 + 지역 빛 ) 을 구해 (σt × 안개 색 × L, σt) 를 쓴다.
  *   해: 키 라이트 색 × 세기 × 위상(FogMath::computePhase) × 방향광 그림자 맵(Shadow::sampleAtWorld — 표면과 같은 캐스케이드 · 필터, 조각 깊이를 따라 g_FogVolumeTemporal.y 번).
- *   지역 빛: 점광 · 스폿을 라이트 그리드에서 읽는다(LightCursor — 조명 식과 같은 순서). 감쇠는 lighting.hlsli 와 같은 역제곱 + 스폿 원뿔이고 그림자는 읽지 않는다.
+ *   지역 빛: 점광 · 스폿을 라이트 그리드에서 읽는다(LightCursor — 조명 식과 같은 순서). 감쇠는 lighting.hlsli 와 같은 반경 창 (1 - d / r)² + 스폿 원뿔(ShadingMath)이고 그림자는 읽지 않는다.
  *   기록: 칸 중심을 지난 뷰-투영(g_PrevViewProj)과 지난 눈(g_PrevViewPosition)으로 지난 칸에 옮겨 아틀라스 기록(GBufferAlbedo 역할 — TAA 와 같은 칸)을 조각 둘 사이 선형으로 읽고
  *   g_FogVolumeTemporal.x 비율로 섞는다(Hillaire 2015 의 소멸 계수 · 산란 계수를 섞는다 — 누적값을 섞지 않는다). 기록이 없는 프레임(처음 · 컷)이나 지난 격자 밖이면 이번 표본만이다.
  *   그림자를 내는 뒤 자리는 구름 그림자 맵(다른 갈래)을 곱할 자리다(VolumetricFog::computeSunVisibility).
@@ -78,18 +78,16 @@ static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, ou
 /** @brief 점광 · 스폿 하나가 이 자리에 비추는 산란 기여(rgb)입니다. 다른 종류(방향광 · 2D 빛 · 프로브)는 0 이다. 감쇠는 lighting.hlsli LightData::computeIncidence 와 같다. */
 static float3 VolumetricFog::computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy )
 {
-    const uint   lightType  = (uint)( light._directionType.w + 0.5f );
-    const bool   bLocal     = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
-    const float3 delta      = light._positionRadius.xyz - worldPosition;
-    const float  distance   = length( delta );
-    const float  radius     = max( light._positionRadius.w, 1.0e-4f );
-    const float3 toLight    = delta / max( distance, 1.0e-4f );
-    const float  normalized = saturate( 1.0f - distance / radius );
-    const float  cosAngle   = dot( light._directionType.xyz, -toLight );
-    const float  cone       = saturate( ( cosAngle - light._params.y ) / max( light._params.z - light._params.y, 1.0e-4f ) );
-    const float  spot       = lightType == SW_LIGHT_TYPE_SPOT ? cone * cone : 1.0f;
-    const float  phase      = FogMath::computePhase( dot( viewDirection, toLight ), anisotropy );
-    const float  weight     = bLocal ? normalized * normalized * spot * phase * light._colorIntensity.a : 0.0f;
+    const uint   lightType = (uint)( light._directionType.w + 0.5f );
+    const bool   bLocal    = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
+    const float3 delta     = light._positionRadius.xyz - worldPosition;
+    const float  distance  = length( delta );
+    const float3 toLight   = delta / max( distance, kLightFalloffEpsilon );
+    const float  falloff   = ShadingMath::computeRadiusFalloff( distance, light._positionRadius.w );
+    const float  cone      = ShadingMath::computeSpotConeFalloff( dot( light._directionType.xyz, -toLight ), light._params.y, light._params.z );
+    const float  spot      = lightType == SW_LIGHT_TYPE_SPOT ? cone : 1.0f;
+    const float  phase     = FogMath::computePhase( dot( viewDirection, toLight ), anisotropy );
+    const float  weight    = bLocal ? falloff * spot * phase * light._colorIntensity.a : 0.0f;
     return light._colorIntensity.rgb * weight;
 }
 
