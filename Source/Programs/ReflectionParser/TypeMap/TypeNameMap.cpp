@@ -13,8 +13,6 @@ namespace sw
         : _mapAliasToCanonical{}
         , _listStripPrefix{}
         , _mapTraits{}
-        , _bLoaded{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -22,7 +20,6 @@ namespace sw
     {
         _mapAliasToCanonical.clear();
         _mapTraits.clear();
-        _bLoaded = SW_FALSE;
     }
 
     void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )

@@ -430,11 +430,6 @@ namespace sw
         SW_ASSERT( isMainThread() );
     }
 
-    bool TaskSubsystem::isWorkerThread() const
-    {
-        return t_currentWorkerIndex >= 0;
-    }
-
     uint32 TaskSubsystem::getCurrentThreadScratchSlot()
     {
         if ( t_currentWorkerIndex >= 0 )

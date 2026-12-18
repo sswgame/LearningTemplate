@@ -46,7 +46,7 @@ namespace
         {
             (void)params;
             const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
-            if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
+            if ( pTaskManager == nullptr || TaskSubsystem::isOnPoolWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
             Hasher hasher;

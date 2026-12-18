@@ -32,9 +32,6 @@ namespace sw
         ContainerTypeMap();
         ~ContainerTypeMap() = default;
 
-        /** @brief builtins 등록이 완료되었는지 반환합니다. */
-        bool isLoaded() const noexcept { return _bLoaded == SW_TRUE; }
-
         /** @brief clang 타입 표기에 맞는 규칙을 찾습니다. */
         const ContainerTypeRule* match( const string_view clangTypeSpelling ) const;
 
@@ -51,12 +48,8 @@ namespace sw
 
         /** @brief 등록 규칙을 비웁니다. */
         void clear();
-        /** @brief 로드 완료 플래그를 설정합니다. */
-        void setLoaded( bool bLoaded ) { _bLoaded = bLoaded ? SW_TRUE : SW_FALSE; }
 
     private:
         vector<ContainerTypeRule> _listRule;
-        uint8                     _bLoaded  : 1;
-        [[maybe_unused]] uint8    _reserved : 7;
     };
 } // namespace sw

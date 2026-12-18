@@ -125,10 +125,7 @@ namespace sw
         outPath.assign( path.data(), path.size() );
         for ( utf8& ch : outPath )
         {
-            if ( ch == '\\' )
-                ch = '/';
-            else
-                ch = StringUtil::toLowerChar( ch );
+            ch = foldAssetIDChar( ch );
         }
     }
 

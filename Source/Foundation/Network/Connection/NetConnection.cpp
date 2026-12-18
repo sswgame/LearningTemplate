@@ -136,13 +136,8 @@ namespace sw
         const bool bInvalidMessage = size < 0 || ( size > 0 && pData == nullptr ) || channel == NetChannelKind::Count;
         if ( bInvalidMessage )
             return false;
-        if ( size > getMaxMessageSize( channel ) )
-        {
-            // 부른 쪽의 실수다(키트 예산이나 상한 상수). 조용히 버리면 받는 쪽은 영영 모른다.
-            SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, getMaxMessageSize( channel ),
-                             static_cast<int32>( channel ) );
+        if ( reportOversizeMessage( channel, size ) )
             return false;
-        }
         switch ( channel )
         {
             case NetChannelKind::ReliableOrdered:
@@ -219,6 +214,15 @@ namespace sw
     int32 NetConnection::getMaxMessageSize( NetChannelKind channel )
     {
         return channel == NetChannelKind::ReliableOrdered ? kMaxReliableMessageSize : kMaxSingleMessageSize;
+    }
+
+    bool NetConnection::reportOversizeMessage( NetChannelKind channel, int32 size )
+    {
+        if ( size <= getMaxMessageSize( channel ) )
+            return false;
+        SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, getMaxMessageSize( channel ),
+                         static_cast<int32>( channel ) );
+        return true;
     }
 
     bool NetConnection::queueReliable( NetChannelKind channel, const uint8* pData, int32 size )

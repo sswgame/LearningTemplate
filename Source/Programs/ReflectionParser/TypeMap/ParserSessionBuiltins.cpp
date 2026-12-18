@@ -370,8 +370,6 @@ namespace sw
             return false;
         }
 
-        typeNameMap.setLoaded( true );
-        containerTypeMap.setLoaded( true );
         _typeNameMap      = std::move( typeNameMap );
         _containerTypeMap = std::move( containerTypeMap );
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%# (%#)", typeCount, containerCount, absPath.str() );

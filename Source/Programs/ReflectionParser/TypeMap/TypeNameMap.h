@@ -41,9 +41,6 @@ namespace sw
         TypeNameMap();
         ~TypeNameMap() = default;
 
-        /** @brief builtins 등록이 완료되었는지 반환합니다. */
-        bool isLoaded() const noexcept { return _bLoaded == SW_TRUE; }
-
         /** @brief clang 수식어를 제거한 뒤 alias → canonical 로 정규화합니다. */
         string normalize( const string& clangSpelling ) const;
 
@@ -66,8 +63,6 @@ namespace sw
 
         /** @brief 등록 항목을 비웁니다. */
         void clear();
-        /** @brief 로드 완료 플래그를 설정합니다. */
-        void setLoaded( bool bLoaded ) { _bLoaded = bLoaded ? SW_TRUE : SW_FALSE; }
 
     private:
         /** @brief alias 키를 canonical 에 연결합니다. */
@@ -80,8 +75,6 @@ namespace sw
         unordered_map<string, string>            _mapAliasToCanonical;
         vector<string>                           _listStripPrefix;
         unordered_map<string, BuiltinTypeTraits> _mapTraits;
-        uint8                                    _bLoaded  : 1;
-        [[maybe_unused]] uint8                   _reserved : 7;
     };
 
 } // namespace sw

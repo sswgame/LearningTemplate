@@ -70,8 +70,8 @@ namespace sw
                         return;
                     }
                 }
-                constexpr utf8                 kMessage[] = "\n[CrashHandler] crash report made no progress before its deadline - exiting without it\n";
-                [[maybe_unused]] const ssize_t written    = ::write( STDERR_FILENO, kMessage, sizeof( kMessage ) - 1 );
+                [[maybe_unused]] const ssize_t written =
+                    ::write( STDERR_FILENO, CrashHandlerProcessHook::kReportStalledMessage, sizeof( CrashHandlerProcessHook::kReportStalledMessage ) - 1 );
                 ::_exit( 128 + s_reportSignalNumber.load() );
             }
 

@@ -10,15 +10,12 @@ namespace sw
 {
     ContainerTypeMap::ContainerTypeMap()
         : _listRule{}
-        , _bLoaded{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
     void ContainerTypeMap::clear()
     {
         _listRule.clear();
-        _bLoaded = SW_FALSE;
     }
 
     bool ContainerTypeMap::registerRule( const ContainerTypeRule& rule )

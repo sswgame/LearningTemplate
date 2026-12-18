@@ -142,8 +142,7 @@ namespace sw
         small_vector<uint8, kNetMaxPacketSize + StreamFrameView::kHeaderSize> frame;
         if ( StreamFrameView::appendFrame( frame, StreamFrameKind::Message, 0, pData, size, kNetMaxPacketSize ) == false )
             return false;
-        const StreamSendResult result = _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
-        return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
+        return isQueued( _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) ) );
     }
 
     bool StreamNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )

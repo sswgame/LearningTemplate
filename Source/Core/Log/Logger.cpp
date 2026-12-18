@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/ParsedLogLine.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -181,10 +182,7 @@ namespace sw
         if ( pBackend == nullptr )
         {
             // 백엔드가 없으면(기동 초기, 로거 없는 도구) 줄을 잃지 않게 stderr 에 남긴다. 상세도는 부르는 쪽이 이미 걸렀다.
-            const utf8* pLevelName = event._level == LogLevel::Error ? "Error" : event._level == LogLevel::Warning ? "Warning"
-                                                                           : event._level == LogLevel::Info        ? "Info"
-                                                                                                                   : "Trace";
-            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", pLevelName, event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
+            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", ParsedLogLine::getLevelLabel( event._level ), event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
             (void)std::fflush( stderr );
 
             ScopedLock<mutex> lock{ s_backlogMutex };

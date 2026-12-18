@@ -470,9 +470,6 @@ namespace sw
         , _listLoadedFile{}
         , _maxParallelParses{ 0 }
         , _minTranslationUnitsForPch{ 0 }
-        , _bLoaded{ SW_FALSE }
-        , _reserved{ 0 }
-        , _padding{ 0 }
     {
     }
 
@@ -559,7 +556,6 @@ namespace sw
         if ( appendResourceDir() == false )
             return false;
 
-        _bLoaded = SW_TRUE;
         SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _listBaseArgument.size() ) );
         return true;
     }

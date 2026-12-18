@@ -77,7 +77,7 @@ namespace sw
          */
         inline bool isOnPoolWorker()
         {
-            return isEveryEngineSubsystemBound() && getSubsystem<TaskSubsystem>().isWorkerThread();
+            return isEveryEngineSubsystemBound() && TaskSubsystem::isOnPoolWorkerThread();
         }
 
         /** @brief 지금 스레드의 스크래치 슬롯입니다. 워커면 그 번호, 아니면 그 스레드가 처음 물을 때 받은 고유한 도우미 칸입니다. */

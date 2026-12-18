@@ -107,7 +107,6 @@ namespace sw
         void   addEnum( const ParsedLayoutEnum& enumInfo );
 
         static string formatFloat( float64 value );
-        static string formatInteger( int64 value );
         /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
         static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo );
     };

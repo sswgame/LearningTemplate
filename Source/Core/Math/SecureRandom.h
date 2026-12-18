@@ -22,6 +22,11 @@ namespace sw
         static void fill( uint8* pOutBytes, size_t byteCount );
 
         /** @brief 운영체제 난수 64 비트입니다. */
-        [[nodiscard]] static uint64 nextUint64();
+        [[nodiscard]] static uint64 nextUint64()
+        {
+            uint64 value{ 0 };
+            fill( reinterpret_cast<uint8*>( &value ), sizeof( value ) );
+            return value;
+        }
     };
 } // namespace sw

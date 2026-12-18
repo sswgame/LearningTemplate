@@ -672,7 +672,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
         sw::atomic<uint32>  callbackCount{ 0 };
         sw::AsyncReadHandle handle = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
         {
-            bOnWorker.store( taskManager.isWorkerThread() && result.isSucceeded() );
+            bOnWorker.store( sw::TaskSubsystem::isOnPoolWorkerThread() && result.isSucceeded() );
             callbackCount.fetch_add( 1 );
         } ) );
         SW_REQUIRE_TRUE( handle.waitFor( kReadWaitLimit ) );

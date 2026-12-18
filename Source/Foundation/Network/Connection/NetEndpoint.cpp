@@ -85,11 +85,7 @@ namespace sw
             [[nodiscard]] static bool reportOversizeMessage( NetChannelKind channel, const uint8* pData, int32 size )
             {
                 const bool bCheckable = size > 0 && pData != nullptr && channel != NetChannelKind::Count;
-                if ( bCheckable == false || size <= NetConnection::getMaxMessageSize( channel ) )
-                    return false;
-                SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size,
-                                 NetConnection::getMaxMessageSize( channel ), static_cast<int32>( channel ) );
-                return true;
+                return bCheckable && NetConnection::reportOversizeMessage( channel, size );
             }
 
             /** @brief `sendControl` 이 쓴 순서(아래 32비트 먼저)로 64비트 값을 읽습니다. 두 번의 읽기를 한 식에 두면 순서가 정해지지 않아 문장으로 나눈다. */

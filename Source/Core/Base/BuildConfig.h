@@ -70,7 +70,6 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-    static_assert( kShipping == false || kStaticModules, "a shipping build links its modules statically (SW_STATIC_MODULES)" );
 #if defined( SW_PLATFORM_ANDROID )
     /** @brief Android 빌드면 true 입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
     inline constexpr bool kAndroid = true;

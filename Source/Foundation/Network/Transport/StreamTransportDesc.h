@@ -73,6 +73,12 @@ namespace sw
         Closed                    ///< 없는 · 닫히는 연결
     };
 
+    /** @brief 바이트를 쌓았으면(물금을 넘었어도) true 입니다. 보내기의 성공 판정은 이것 하나로 한다. */
+    [[nodiscard]] constexpr bool isQueued( const StreamSendResult result ) noexcept
+    {
+        return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
+    }
+
     /** @brief 스트림 전송 설정입니다. 크기는 바이트입니다. */
     struct StreamTransportDesc
     {

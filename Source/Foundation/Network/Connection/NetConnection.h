@@ -137,6 +137,11 @@ namespace sw
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
         static int32 getMaxMessageSize( NetChannelKind channel );
         /**
+         * @brief @p size 가 채널 상한을 넘으면 오류를 남기고 true 입니다. 부른 쪽의 실수(키트 예산 · 상한 상수)라 조용히 버리면 받는 쪽은 영영 모른다.
+         * @details 엔드포인트는 잠금을 잡기 전에 이것을 부른다(잠금 안에서 남기면 잎 잠금 규칙에 어긋난다). @p channel 은 `Count` 가 아니어야 한다.
+         */
+        [[nodiscard]] static bool reportOversizeMessage( NetChannelKind channel, int32 size );
+        /**
          * @brief 받은 메시지 하나를 @p outBuffer 의 옛 내용을 지운 뒤 복사해 꺼냅니다. 없으면 false 를 반환합니다.
          * @details 연결 안의 사본은 지운다. 테스트 · 진단이 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
          */

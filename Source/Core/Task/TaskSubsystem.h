@@ -486,10 +486,8 @@ namespace sw
         bool isMainThread() const;
         /** @brief Debug: 메인 스레드가 아니면 assert 합니다(UE 의 `check( IsInGameThread() )` 에 해당). */
         void ensureMainThread() const;
-        /** @brief 현재 스레드가 이 풀의 워커인지 확인합니다. */
-        bool isWorkerThread() const;
         /**
-         * @brief 현재 스레드가 어느 매니저든 그 풀의 워커인지 확인합니다. 매니저 인스턴스 없이 부르는 가드(전역 쓰기 단언)용입니다.
+         * @brief 현재 스레드가 어느 매니저든 그 풀의 워커인지 확인합니다. 워커 번호는 스레드마다 하나라 매니저를 가리지 않는다.
          */
         static bool isOnPoolWorkerThread();
         /**

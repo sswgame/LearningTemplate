@@ -65,13 +65,6 @@ namespace sw
         return string( arrBuffer );
     }
 
-    string LayoutSchemaEmitState::formatInteger( const int64 value )
-    {
-        StringBuilder<constant::buffer::kMax64> b;
-        b.appendFormat( "%#", value );
-        return string( b.view() );
-    }
-
     string LayoutSchemaEmitState::makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
     {
         StringBuilder<constant::buffer::kMax256> b;
