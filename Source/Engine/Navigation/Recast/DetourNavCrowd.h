@@ -24,6 +24,7 @@ class dtPathQueue;
 namespace sw
 {
     class RecastNavMesh;
+    class StateIO;
 
     /** @class DetourNavCrowd @brief 파일 머리말 참고. */
     class DetourNavCrowd final : public INavCrowd
@@ -68,7 +69,12 @@ namespace sw
             NavPolyRef _pendingPoly{ NavPolyRef::Invalid }; ///< 갱신 직전 마지막 모퉁이의 링크 폴리곤(없으면 `Invalid`)
             NavPolyRef _linkPoly{ NavPolyRef::Invalid };    ///< 건너는 링크 폴리곤(아니면 `Invalid`, 링크를 모르면 `kUnknownLinkPoly`)
             uint32     _linkID{ 0 };
+
+            /** @brief 에이전트 상태 바이트(`writeAgentState`)의 링크 칸을 쓰거나 읽습니다. 읽은 폴리곤 참조의 확인은 `readAgentState` 가 한다. */
+            void serializeState( StateIO& io );
         };
+        /** @brief 에이전트 상태 바이트의 본문입니다(정의는 `.cpp`). 링크 칸은 `LinkTraversal` 을 그대로 싣는다. */
+        struct AgentState;
 
         bool isActiveAgent( NavCrowdAgentID agentID ) const;
         /** @brief 쓰는 중인 에이전트마다 슬롯 차례로 @p function( uint32 agentIndex ) 을 부른다. 정의는 이것만 쓰는 `.cpp` 에 있다. */

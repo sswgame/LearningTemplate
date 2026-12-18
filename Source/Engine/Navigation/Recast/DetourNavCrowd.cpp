@@ -71,105 +71,109 @@ namespace sw
             /** @brief 링크 건너기 칸의 폴리곤 참조가 0 · "어느 링크인지 모름" · 이 내비메시의 폴리곤이면 true 입니다. */
             static bool isKnownLinkPoly( const dtNavMesh& navMesh, NavPolyRef polyRef ) { return polyRef == kUnknownLinkPoly || isKnownPoly( navMesh, static_cast<uint64>( polyRef ) ); }
         };
-
-        /**
-         * @brief 군중 에이전트 하나의 상태입니다(`DetourNavCrowd::writeAgentState` 의 머리 뒤 본문). 이웃 · 변위 · 속도 샘플은 `update` 가 처음부터 다시 구해 싣지 않는다.
-         * @details 값 범위(상태 · 개수)는 읽기가 거절한다. 폴리곤 참조가 이 내비메시에 있는지는 내비메시를 아는 `readAgentState` 가 본다.
-         */
-        struct DetourAgentState
-        {
-            struct Corner
-            {
-                float3 _vertex{};
-                uint64 _poly{ 0 };
-                uint8  _flags{ 0 };
-            };
-            float3         _arrMotion[4]{}; ///< npos · dvel · nvel · vel
-            vector<Corner> _listCorner;     ///< 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리)
-            float3         _targetPosition{};
-            float3         _pathPosition{};
-            float3         _pathTarget{};
-            vector<uint64> _listPath;
-            float3         _boundaryCenter{}; ///< 지역 경계는 (첫 폴리곤, 중심)으로 다시 지으면 같은 벽 조각이 나온다(`dtLocalBoundary::update` 는 둘만 읽는다)
-            float3         _arrAnim[3]{};     ///< 링크 애니메이션의 initPos · startPos · endPos
-            float3         _target{};
-            float3         _linkStart{};
-            float3         _linkEnd{};
-            float3         _linkPreviousPosition{};
-            float3         _linkVelocity{};
-            uint64         _targetRef{ 0 };
-            uint64         _boundaryPoly{ 0 };
-            uint64         _animPoly{ 0 };
-            uint64         _linkPendingPoly{ 0 };
-            uint64         _linkPoly{ 0 };
-            float32        _topologyOptTime{ 0.0f };
-            float32        _desiredSpeed{ 0.0f };
-            float32        _targetReplanTime{ 0.0f };
-            float32        _animTime{ 0.0f };
-            float32        _animTimeMax{ 0.0f }; ///< Detour `dtCrowdAgentAnimation::tmax` 의 비트 그대로다(되돌린 갱신이 기록과 비트까지 같아야 해 float 로 둔다)
-            uint32         _linkID{ 0 };
-            uint8          _state{ 0 };
-            uint8          _targetState{ 0 };
-            uint8          _bFailed{ 0 };
-            bool           _bPartial{ false };
-            bool           _bTargetReplan{ false };
-            bool           _bAnimActive{ false };
-
-            SW_DECLARE_STATE_IO();
-        };
-
-        void DetourAgentState::serializeState( StateIO& io )
-        {
-            io.value( _state );
-            io.flag( _bPartial );
-            io.value( _topologyOptTime );
-            io.value( _desiredSpeed );
-            for ( float3& motion : _arrMotion )
-            {
-                io.value( motion );
-            }
-            io.list( _listCorner, sizeof( float3 ) + sizeof( uint64 ) + sizeof( uint8 ), [&io]( Corner& corner )
-            {
-                io.value( corner._vertex );
-                io.value( corner._flags );
-                io.value( corner._poly );
-            } );
-            if ( io.check( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
-                return;
-            // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없어, 뜨는 쪽과 읽는 쪽 모두 다음 갱신이 빈 줄에서 다시 세운다(`restartPathSearches`).
-            io.value( _targetState );
-            io.value( _targetRef );
-            io.value( _targetPosition );
-            io.flag( _bTargetReplan );
-            io.value( _targetReplanTime );
-            io.value( _pathPosition );
-            io.value( _pathTarget );
-            io.list( _listPath );
-            if ( io.check( _listPath.empty() == false && _listPath.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
-                return;
-            io.value( _boundaryCenter );
-            io.value( _boundaryPoly );
-            io.flag( _bAnimActive );
-            for ( float3& anim : _arrAnim )
-            {
-                io.value( anim );
-            }
-            io.value( _animPoly );
-            io.value( _animTime );
-            io.value( _animTimeMax );
-            io.flag( _bFailed );
-            io.value( _target );
-            io.value( _linkStart );
-            io.value( _linkEnd );
-            io.value( _linkPreviousPosition );
-            io.value( _linkVelocity );
-            io.value( _linkPendingPoly );
-            io.value( _linkPoly );
-            io.value( _linkID );
-            io.check( _state <= DT_CROWDAGENT_STATE_OFFMESH && _targetState <= DT_CROWDAGENT_TARGET_VELOCITY );
-            io.end();
-        }
     } // namespace
+
+    /**
+     * @brief 군중 에이전트 하나의 상태입니다(`DetourNavCrowd::writeAgentState` 의 머리 뒤 본문). 이웃 · 변위 · 속도 샘플은 `update` 가 처음부터 다시 구해 싣지 않는다.
+     * @details 값 범위(상태 · 개수)는 읽기가 거절한다. 폴리곤 참조가 이 내비메시에 있는지는 내비메시를 아는 `readAgentState` 가 본다.
+     */
+    struct DetourNavCrowd::AgentState
+    {
+        struct Corner
+        {
+            float3 _vertex{};
+            uint64 _poly{ 0 };
+            uint8  _flags{ 0 };
+        };
+        float3         _arrMotion[4]{}; ///< npos · dvel · nvel · vel
+        vector<Corner> _listCorner;     ///< 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리)
+        float3         _targetPosition{};
+        float3         _pathPosition{};
+        float3         _pathTarget{};
+        vector<uint64> _listPath;
+        float3         _boundaryCenter{}; ///< 지역 경계는 (첫 폴리곤, 중심)으로 다시 지으면 같은 벽 조각이 나온다(`dtLocalBoundary::update` 는 둘만 읽는다)
+        float3         _arrAnim[3]{};     ///< 링크 애니메이션의 initPos · startPos · endPos
+        float3         _target{};
+        LinkTraversal  _link{};
+        uint64         _targetRef{ 0 };
+        uint64         _boundaryPoly{ 0 };
+        uint64         _animPoly{ 0 };
+        float32        _topologyOptTime{ 0.0f };
+        float32        _desiredSpeed{ 0.0f };
+        float32        _targetReplanTime{ 0.0f };
+        float32        _animTime{ 0.0f };
+        float32        _animTimeMax{ 0.0f }; ///< Detour `dtCrowdAgentAnimation::tmax` 의 비트 그대로다(되돌린 갱신이 기록과 비트까지 같아야 해 float 로 둔다)
+        uint8          _state{ 0 };
+        uint8          _targetState{ 0 };
+        uint8          _bFailed{ 0 };
+        bool           _bPartial{ false };
+        bool           _bTargetReplan{ false };
+        bool           _bAnimActive{ false };
+
+        SW_DECLARE_STATE_IO();
+    };
+
+    void DetourNavCrowd::LinkTraversal::serializeState( StateIO& io )
+    {
+        // 폴리곤 참조는 64 비트 정수로 싣는다(쓰기 · 읽기가 같은 줄을 지나도록 지역 값으로 오간다).
+        uint64 pendingPoly = static_cast<uint64>( _pendingPoly );
+        uint64 linkPoly    = static_cast<uint64>( _linkPoly );
+        io.value( _start );
+        io.value( _end );
+        io.value( _previousPosition );
+        io.value( _velocity );
+        io.value( pendingPoly );
+        io.value( linkPoly );
+        io.value( _linkID );
+        _pendingPoly = static_cast<NavPolyRef>( pendingPoly );
+        _linkPoly    = static_cast<NavPolyRef>( linkPoly );
+    }
+
+    void DetourNavCrowd::AgentState::serializeState( StateIO& io )
+    {
+        io.value( _state );
+        io.flag( _bPartial );
+        io.value( _topologyOptTime );
+        io.value( _desiredSpeed );
+        for ( float3& motion : _arrMotion )
+        {
+            io.value( motion );
+        }
+        io.list( _listCorner, sizeof( float3 ) + sizeof( uint64 ) + sizeof( uint8 ), [&io]( Corner& corner )
+        {
+            io.value( corner._vertex );
+            io.value( corner._flags );
+            io.value( corner._poly );
+        } );
+        if ( io.check( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
+            return;
+        // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없어, 뜨는 쪽과 읽는 쪽 모두 다음 갱신이 빈 줄에서 다시 세운다(`restartPathSearches`).
+        io.value( _targetState );
+        io.value( _targetRef );
+        io.value( _targetPosition );
+        io.flag( _bTargetReplan );
+        io.value( _targetReplanTime );
+        io.value( _pathPosition );
+        io.value( _pathTarget );
+        io.list( _listPath );
+        if ( io.check( _listPath.empty() == false && _listPath.size() < DetourNavCrowdInternal::kPathCapacity ) == false )
+            return;
+        io.value( _boundaryCenter );
+        io.value( _boundaryPoly );
+        io.flag( _bAnimActive );
+        for ( float3& anim : _arrAnim )
+        {
+            io.value( anim );
+        }
+        io.value( _animPoly );
+        io.value( _animTime );
+        io.value( _animTimeMax );
+        io.flag( _bFailed );
+        io.value( _target );
+        _link.serializeState( io );
+        io.check( _state <= DT_CROWDAGENT_STATE_OFFMESH && _targetState <= DT_CROWDAGENT_TARGET_VELOCITY );
+        io.end();
+    }
 } // namespace sw
 
 namespace sw
@@ -601,7 +605,7 @@ namespace sw
         const int32                  agentIndex = agentID.getValue();
         const dtCrowdAgent*          pAgent     = _pCrowd->getAgent( agentIndex );
         const dtCrowdAgentAnimation* pAnim      = _pCrowd->getEditableAgentAnim( agentIndex );
-        DetourAgentState             state;
+        AgentState                   state;
         state._state           = pAgent->state;
         state._bPartial        = pAgent->partial;
         state._topologyOptTime = pAgent->topologyOptTime;
@@ -612,7 +616,7 @@ namespace sw
         state._arrMotion[3]    = float3( pAgent->vel );
         for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
         {
-            state._listCorner.push_back( DetourAgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ), pAgent->cornerFlags[cornerIndex] } );
+            state._listCorner.push_back( AgentState::Corner{ float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ), static_cast<uint64>( pAgent->cornerPolys[cornerIndex] ), pAgent->cornerFlags[cornerIndex] } );
         }
         state._targetState = pAgent->targetState;
         // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.
@@ -628,26 +632,19 @@ namespace sw
         {
             state._listPath.push_back( static_cast<uint64>( agentPath.getPath()[pathIndex] ) );
         }
-        state._boundaryCenter          = float3( pAgent->boundary.getCenter() );
-        state._boundaryPoly            = pAgent->boundary.getPolyCount() > 0 ? static_cast<uint64>( pAgent->boundary.getPoly( 0 ) ) : 0u;
-        state._bAnimActive             = pAnim->active;
-        state._arrAnim[0]              = float3( pAnim->initPos );
-        state._arrAnim[1]              = float3( pAnim->startPos );
-        state._arrAnim[2]              = float3( pAnim->endPos );
-        state._animPoly                = pAnim->active ? static_cast<uint64>( pAnim->polyRef ) : 0u; // 꺼진 링크 애니메이션의 참조는 읽히지 않고 낡아 있을 수 있다
-        state._animTime                = pAnim->t;
-        state._animTimeMax             = pAnim->tmax;
-        const size_t         slot      = static_cast<size_t>( agentIndex );
-        const LinkTraversal& traversal = _listLink[slot];
-        state._bFailed                 = _listFailed[slot];
-        state._target                  = _listTarget[slot];
-        state._linkStart               = traversal._start;
-        state._linkEnd                 = traversal._end;
-        state._linkPreviousPosition    = traversal._previousPosition;
-        state._linkVelocity            = traversal._velocity;
-        state._linkPendingPoly         = static_cast<uint64>( traversal._pendingPoly );
-        state._linkPoly                = static_cast<uint64>( traversal._linkPoly );
-        state._linkID                  = traversal._linkID;
+        state._boundaryCenter = float3( pAgent->boundary.getCenter() );
+        state._boundaryPoly   = pAgent->boundary.getPolyCount() > 0 ? static_cast<uint64>( pAgent->boundary.getPoly( 0 ) ) : 0u;
+        state._bAnimActive    = pAnim->active;
+        state._arrAnim[0]     = float3( pAnim->initPos );
+        state._arrAnim[1]     = float3( pAnim->startPos );
+        state._arrAnim[2]     = float3( pAnim->endPos );
+        state._animPoly       = pAnim->active ? static_cast<uint64>( pAnim->polyRef ) : 0u; // 꺼진 링크 애니메이션의 참조는 읽히지 않고 낡아 있을 수 있다
+        state._animTime       = pAnim->t;
+        state._animTimeMax    = pAnim->tmax;
+        const size_t slot     = static_cast<size_t>( agentIndex );
+        state._bFailed        = _listFailed[slot];
+        state._target         = _listTarget[slot];
+        state._link           = _listLink[slot];
         Archive arch;
         arch.writeFormatHead( Internal::kAgentStateFormat );
         state.writeState( arch );
@@ -664,13 +661,13 @@ namespace sw
         Archive arch( bytes.data(), bytes.size() );
         if ( arch.validateFormatHead( Internal::kAgentStateFormat ).has_value() == false )
             return false;
-        DetourAgentState state;
+        AgentState state;
         if ( state.readState( arch ) == false )
             return false;
         const dtNavMesh& navMesh       = *_pNavMesh;
         bool             bPolygonKnown = Internal::isKnownPoly( navMesh, state._targetRef ) && Internal::isKnownPoly( navMesh, state._boundaryPoly ) && Internal::isKnownPoly( navMesh, state._animPoly ) &&
-                             Internal::isKnownPoly( navMesh, state._linkPendingPoly ) && Internal::isKnownLinkPoly( navMesh, static_cast<NavPolyRef>( state._linkPoly ) );
-        for ( const DetourAgentState::Corner& corner : state._listCorner )
+                             Internal::isKnownPoly( navMesh, static_cast<uint64>( state._link._pendingPoly ) ) && Internal::isKnownLinkPoly( navMesh, state._link._linkPoly );
+        for ( const AgentState::Corner& corner : state._listCorner )
         {
             bPolygonKnown = bPolygonKnown && Internal::isKnownPoly( navMesh, corner._poly );
         }
@@ -697,7 +694,7 @@ namespace sw
         dtPolyRef arrCornerPoly[DT_CROWDAGENT_MAX_CORNERS]{};
         for ( size_t cornerIndex = 0; cornerIndex < state._listCorner.size(); ++cornerIndex )
         {
-            const DetourAgentState::Corner& corner = state._listCorner[cornerIndex];
+            const AgentState::Corner& corner = state._listCorner[cornerIndex];
             dtVcopy( &arrCornerVert[cornerIndex * 3], &corner._vertex._x );
             arrCornerFlag[cornerIndex] = corner._flags;
             arrCornerPoly[cornerIndex] = static_cast<dtPolyRef>( corner._poly );
@@ -732,20 +729,13 @@ namespace sw
         dtVcopy( pAnim->initPos, &state._arrAnim[0]._x );
         dtVcopy( pAnim->startPos, &state._arrAnim[1]._x );
         dtVcopy( pAnim->endPos, &state._arrAnim[2]._x );
-        pAnim->polyRef              = static_cast<dtPolyRef>( state._animPoly );
-        pAnim->t                    = state._animTime;
-        pAnim->tmax                 = state._animTimeMax;
-        const size_t   slot         = static_cast<size_t>( agentIndex );
-        LinkTraversal& traversal    = _listLink[slot];
-        _listFailed[slot]           = state._bFailed;
-        _listTarget[slot]           = state._target;
-        traversal._start            = state._linkStart;
-        traversal._end              = state._linkEnd;
-        traversal._previousPosition = state._linkPreviousPosition;
-        traversal._velocity         = state._linkVelocity;
-        traversal._pendingPoly      = static_cast<NavPolyRef>( state._linkPendingPoly );
-        traversal._linkPoly         = static_cast<NavPolyRef>( state._linkPoly );
-        traversal._linkID           = state._linkID;
+        pAnim->polyRef    = static_cast<dtPolyRef>( state._animPoly );
+        pAnim->t          = state._animTime;
+        pAnim->tmax       = state._animTimeMax;
+        const size_t slot = static_cast<size_t>( agentIndex );
+        _listFailed[slot] = state._bFailed;
+        _listTarget[slot] = state._target;
+        _listLink[slot]   = state._link;
         return true;
     }
 
