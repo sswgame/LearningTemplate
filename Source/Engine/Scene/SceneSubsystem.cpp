@@ -690,8 +690,7 @@ namespace sw
             {
                 ScopedTimer parentTimer{ "Scene.save.base" };
                 Scene       parentScene{ "SceneSave.Base", pScene->getSceneEngineSubsystems() };
-                parentScene.setBuildAllDataLayers();
-                bParentMade = parentSource.load( AssetID{ doc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiate( parentSource ) && parentScene.serializeToDocument( parent );
+                bParentMade = parentSource.load( AssetID{ doc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiateAllDataLayers( parentSource ) && parentScene.serializeToDocument( parent );
             }
             bool bWritten = false;
             if ( bParentMade )

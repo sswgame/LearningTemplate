@@ -535,9 +535,8 @@ namespace sw
                     return false;
                 }
 
-                Scene placement{ "SceneCellSplitter.Placement", services };
-                placement.setBuildAllDataLayers();
-                const bool bBuilt = placement.instantiate( inoutDoc );
+                Scene      placement{ "SceneCellSplitter.Placement", services };
+                const bool bBuilt = placement.instantiateAllDataLayers( inoutDoc );
                 if ( bBuilt == false || placement.getUnresolvedSceneObjectCount() > 0 )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookCouldNot", "Scene cook: '%#' could not be built to place its entities in cells (%# entities without a prefab)", scenePath,

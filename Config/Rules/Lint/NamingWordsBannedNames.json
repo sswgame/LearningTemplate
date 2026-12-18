@@ -228,6 +228,7 @@
     "recordPickResult": "SpriteClipViewModel::pickAtlasCell · setFrameRegion 이 고른 결과대로 DocumentEditRecorder::notifyEdited 로 알린다",
     "bHoldMissingHandler": "NetMessageRouter::MissingHandlerAction — 처리기 없는 신뢰 메시지를 보류할지 돌려줄지는 열거로 받는다",
     "_bMissingHandler": "NetMessageRouter::HeldMessage::_reason(HoldReason) — 보류한 까닭은 열거 하나다",
+    "setBuildAllDataLayers": "Scene::instantiateAllDataLayers — 모든 레이어 켜기와 짓기는 한 호출이다(켜기를 빠뜨린 쿠커가 끈 레이어를 조용히 뺐다)",
     "_bReceive": "NetFlowEvent::_direction(NetFlowDirection) — 흐름 사건의 방향은 열거로 적는다",
     "bReceive": "NetFlowDirection — NetFlowLog::record · NetConnection::recordFlow 는 방향 열거를 받는다",
     "_bLastAccepted": "StreamOpenOrigin — 연결 열림은 bool 대신 누가 열었는지 열거로 받는다",

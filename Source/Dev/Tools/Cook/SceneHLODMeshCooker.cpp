@@ -142,8 +142,7 @@ namespace sw
         if ( proxyDoc._listSceneObjectNode.empty() )
             return true;
         Scene scene{ "SceneHLODMeshCooker", services };
-        scene.setBuildAllDataLayers();
-        if ( scene.instantiate( proxyDoc ) == false )
+        if ( scene.instantiateAllDataLayers( proxyDoc ) == false )
         {
             SW_LOG_ERROR_ID( "SceneHLODMeshCooker.ProxiesNotBuilt", "Scene HLOD mesh cook: the HLOD proxies of '%#' could not be built", scenePath );
             return false;
