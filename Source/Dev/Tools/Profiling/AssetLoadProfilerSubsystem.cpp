@@ -26,16 +26,6 @@ namespace sw
         struct AssetLoadProfilerInternal
         {
             [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
-
-            static uint64 computeSummaryTotal( const AssetLoadKindSummary& summary )
-            {
-                uint64 total = 0;
-                for ( const uint64 nanos : summary._arrPhaseNanos )
-                {
-                    total += nanos;
-                }
-                return total;
-            }
         };
     } // namespace
 
@@ -196,8 +186,7 @@ namespace sw
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListSummary, []( const AssetLoadKindSummary& lhs, const AssetLoadKindSummary& rhs )
-        { return AssetLoadProfilerInternal::computeSummaryTotal( lhs ) > AssetLoadProfilerInternal::computeSummaryTotal( rhs ); } );
+        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadKindSummary::computeTotalNanos>{} );
     }
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
@@ -223,7 +212,7 @@ namespace sw
         for ( const AssetLoadKindSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._kind.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, Internal::toMilliseconds( Internal::computeSummaryTotal( summary ) ),
+                            summary._bytes, Internal::toMilliseconds( summary.computeTotalNanos() ),
                             Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMilliseconds( summary._maxTotalNanos ) );
         }

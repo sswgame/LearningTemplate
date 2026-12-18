@@ -31,6 +31,17 @@ namespace sw
         uint32                            _count{ 0 };
         uint32                            _asyncCount{ 0 };
         uint32                            _failedCount{ 0 };
+
+        /** @brief 단계 시간의 합입니다(기록 하나의 `AssetLoadRecord::computeTotalNanos` 와 같은 규칙 — 정렬 · 표가 쓴다). */
+        [[nodiscard]] uint64 computeTotalNanos() const
+        {
+            uint64 total = 0;
+            for ( const uint64 nanos : _arrPhaseNanos )
+            {
+                total += nanos;
+            }
+            return total;
+        }
     };
 } // namespace sw
 
