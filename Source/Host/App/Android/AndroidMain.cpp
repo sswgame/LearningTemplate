@@ -38,6 +38,9 @@ namespace
 extern "C" void android_main( android_app* pApp )
 {
     sw::AndroidWindow::setApplication( pApp );
+    // 내부 저장소 경로는 아래 setenv 두 곳과 Fileserve 거울이 모두 쓴다. 처음 쓰기 전에 본다(nullptr 을 setenv 에 넘기면 libc 안에서 죽는다).
+    if ( pApp->activity->internalDataPath == nullptr )
+        sw::reportFatalError( "AndroidMain: the activity has no internal data path - the process roots cannot be set" );
     // 세이브 · 설정 자리 — 앱 샌드박스의 내부 저장소(유니티 persistentDataPath 와 같은 자리). 사용자 폴더 규칙이 없는 플랫폼이라 부팅이 정한다(UserDataPath).
     (void)::setenv( sw::kUserDataRootVariable, pApp->activity->internalDataPath, 1 );
     if ( sw::AndroidWindow::waitForInitialSurface() == false )
@@ -53,8 +56,8 @@ extern "C" void android_main( android_app* pApp )
     listArgumentPointer.push_back( nullptr );
 
     // 루트와 콘텐츠 소스는 무엇이 읽기 전에 건다 — 앱 전용 폴더가 바이너리 폴더를 대신하고(ProcessRoots), 팩 폴더 경로는 APK 의 assets/Packs 로 옮겨 읽는다.
-    if ( pApp->activity->internalDataPath == nullptr || setenv( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath, 1 ) != 0 )
-        sw::reportFatalError( "AndroidMain: the activity has no internal data path - the process roots cannot be set" );
+    if ( setenv( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath, 1 ) != 0 )
+        sw::reportFatalError( "AndroidMain: setting the app folder variable failed - the process roots cannot be set" );
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
     const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };
     const sw::IContentFileSource*      pPackSource = &packSource;
