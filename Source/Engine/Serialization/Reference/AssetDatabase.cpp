@@ -536,11 +536,9 @@ namespace sw
             return nullopt;
         }
         // 리맵 줄은 GUID 참조로만 가리키고 슬롯 하나에 한 줄이다 — 경로 글이나 겹친 슬롯은 어느 머티리얼을 쓸지 둘이 된다.
-        for ( size_t rowIndex = 0; rowIndex < staged._listMaterialRemap.size(); ++rowIndex )
+        for ( const AssetMaterialRemap& remap : staged._listMaterialRemap )
         {
-            const AssetMaterialRemap& remap  = staged._listMaterialRemap[rowIndex];
-            const bool                bTwice = std::any_of( staged._listMaterialRemap.begin(), staged._listMaterialRemap.begin() + static_cast<ptrdiff_t>( rowIndex ), [&remap]( const AssetMaterialRemap& earlier )
-                           { return earlier._slot == remap._slot; } );
+            const bool bTwice = VectorUtil::findBy<&AssetMaterialRemap::_slot>( staged._listMaterialRemap, remap._slot ) != &remap; // 같은 슬롯의 앞 줄이 있다
             if ( bTwice || AssetIndex::parseReferenceText( remap._material ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetMeta.InvalidMaterialRemap", "%# remaps slot '%#' to '%#' - each slot appears once and points at a guid:<32 hex> reference", label, remap._slot, remap._material );
@@ -583,20 +581,18 @@ namespace sw
 
     optional<AssetGUID> AssetMeta::findOutputGUID( string_view outputName ) const
     {
-        for ( const AssetImportOutput& output : _listOutput )
-        {
-            if ( StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ) )
-                return AssetGUID::tryParse( output._guid );
-        }
+        const AssetImportOutput* const pRow = findOutputRow( outputName );
+        if ( pRow != nullptr )
+            return AssetGUID::tryParse( pRow->_guid );
         const optional<AssetGUID> sourceGUID = AssetGUID::tryParse( _guid );
         if ( sourceGUID.has_value() == false )
             return nullopt;
         return AssetGUID::fromName( *sourceGUID, outputName );
     }
 
-    bool AssetMeta::hasOutputRow( string_view outputName ) const
+    const AssetImportOutput* AssetMeta::findOutputRow( string_view outputName ) const
     {
-        return std::any_of( _listOutput.begin(), _listOutput.end(), [outputName]( const AssetImportOutput& output )
+        return VectorUtil::findIf( _listOutput, [outputName]( const AssetImportOutput& output )
         { return StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ); } );
     }
 
@@ -904,14 +900,10 @@ namespace sw
                     bool           bRowsValid = true;
                     for ( size_t rowIndex = 0; rowIndex < meta._listOutput.size(); ++rowIndex )
                     {
-                        const AssetImportOutput& output   = meta._listOutput[rowIndex];
-                        const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
-                        bool                     bTwice   = false;
-                        for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
-                        {
-                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, TextCase::IgnoreCase );
-                        }
-                        const bool bNoOwnPlace = outputID.has_value() == false || bTwice;
+                        const AssetImportOutput& output      = meta._listOutput[rowIndex];
+                        const optional<string>   outputID    = rules.makeOutputID( sourceID, output._name );
+                        const bool               bTwice      = meta.findOutputRow( output._name ) != &output; // 같은 이름의 앞 줄이 있다
+                        const bool               bNoOwnPlace = outputID.has_value() == false || bTwice;
                         if ( bNoOwnPlace || AssetGUID::tryParse( output._guid ).has_value() == false )
                         {
                             bRowsValid = false;
@@ -963,7 +955,7 @@ namespace sw
             // 표의 줄은 위에서 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
             const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( itSource->_sourceID ) )->second;
             const optional<AssetGUID> derivedGUID = meta.findOutputGUID( itSource->_outputName );
-            if ( meta.hasOutputRow( itSource->_outputName ) == false && derivedGUID.has_value() )
+            if ( meta.findOutputRow( itSource->_outputName ) == nullptr && derivedGUID.has_value() )
             {
                 Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *derivedGUID, candidate._assetID,
                                         AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( itSource->_sourceID ), {} }, outListIssue );

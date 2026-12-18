@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
@@ -26,18 +25,6 @@ namespace sw
 
             static constexpr const utf8* kArrRootChild[]  = { "Pipeline", "Event" };
             static constexpr const utf8* kArrEventChild[] = { "Field" };
-            /** @brief 필드 이름으로 쓸 수 없는 이름 — 사건 줄의 고정 키와 겹친다. */
-            static constexpr const utf8* kArrReservedFieldName[] = { "type", "event", "seq", "t", "sample", "session" };
-
-            static bool isReservedFieldName( string_view name )
-            {
-                for ( const utf8* pReserved : kArrReservedFieldName )
-                {
-                    if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
-                        return true;
-                }
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -113,21 +100,17 @@ namespace sw
             {
                 auto [field, bFieldRead] = XMLFields::readProperties<TelemetryFieldDef>( fieldNode, context );
                 bValid                   = bFieldRead && bValid;
-                const bool bBadName      = field._name.empty() || Internal::isReservedFieldName( field._name.view() ) || event.findField( field._name ) != nullptr;
+                // 필드는 사건 줄의 `fields` 객체 안에 쓰여 고정 키(`type` · `seq` …)와 겹치지 않는다(`TelemetrySubsystem` 의 줄 쓰기).
+                const bool bBadName = field._name.empty() || event.findField( field._name ) != nullptr;
                 if ( bBadName )
                 {
-                    context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty, reserved or repeated field name '%#'", event._id.c_str(), field._name.c_str() );
+                    context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty or repeated field name '%#'", event._id.c_str(), field._name.c_str() );
                     bValid = false;
                     continue;
                 }
                 event._listField.push_back( field );
             }
-            bool bDuplicate = false;
-            for ( const TelemetryEventDef& other : listEvent )
-            {
-                bDuplicate = bDuplicate || other._id == event._id;
-            }
-            if ( bDuplicate )
+            if ( VectorUtil::findBy<&TelemetryEventDef::_id>( listEvent, event._id ) != nullptr )
             {
                 context.addWarning( "Telemetry.EventDeclaredTwice", "event '%#' is declared twice", event._id.c_str() );
                 bValid = false;

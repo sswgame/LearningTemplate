@@ -160,14 +160,8 @@ namespace sw
             /** @brief 기록 하나(@p stableKey 의 주인, @p stateBytes)의 몸 상태를 매니저에 둡니다. 주인이 없거나 바이트가 깨졌으면 경고하고 버린다(몸은 새 판의 값으로 선다). */
             static void restoreDerivedBodies( GameObject& object, const string& stableKey, const vector<uint8>& stateBytes )
             {
-                Component* pSpawner = nullptr;
-                for ( Component* pComponent : object.getComponents() )
-                {
-                    const bool bCandidate      = pComponent != nullptr && pComponent->isTransient() == false && pComponent->isPendingDestroy() == false;
-                    const bool bFirstCandidate = pSpawner == nullptr && bCandidate;
-                    if ( bFirstCandidate && ComponentStableKey::matchesKey( pComponent, stableKey ) )
-                        pSpawner = pComponent;
-                }
+                Component* const         pKeyed   = ComponentStableKey::findComponent( &object, stableKey ); // 지울 예정인 컴포넌트는 찾지 않는다
+                Component* const         pSpawner = pKeyed != nullptr && pKeyed->isTransient() == false ? pKeyed : nullptr;
                 GameObjectManager* const pManager = object.getMutableManager();
                 vector<DerivedBodyState> listBody;
                 const bool               bNoTarget = pSpawner == nullptr || pManager == nullptr;
@@ -358,13 +352,8 @@ namespace sw
                 if ( bFirstWithRestore && typeName == pCodec->_pTypeName )
                     pFound = pCodec;
             }
-            Component* pTarget = nullptr;
-            for ( Component* pComponent : object.getComponents() )
-            {
-                const bool bCodecMatch = pFound != nullptr && pTarget == nullptr && ComponentStateCodecInternal::matchesCodec( pComponent, *pFound );
-                if ( bCodecMatch && ComponentStableKey::matchesKey( pComponent, stableKey ) )
-                    pTarget = pComponent;
-            }
+            Component* const pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
+            Component* const pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;
             if ( pTarget == nullptr )
             {
                 SW_LOG_WARNING_ID( "ComponentStateCodec.TargetMissing", "The saved state of component '%#' (%#) on '%#' has no component or registered type to go to - it starts fresh", typeName, stableKey,

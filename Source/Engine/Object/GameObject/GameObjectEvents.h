@@ -28,15 +28,7 @@ namespace sw
         vector_reference<const uint64> _listObjectID; ///< 함께 내려가는 오브젝트 id
 
         /** @brief @p objectID 도 함께 내려가면 true 입니다 — 다시 오를 때 함께 돌아온다. */
-        bool contains( uint64 objectID ) const
-        {
-            for ( const uint64 unloadedID : _listObjectID )
-            {
-                if ( unloadedID == objectID )
-                    return true;
-            }
-            return false;
-        }
+        bool contains( uint64 objectID ) const { return std::find( _listObjectID.begin(), _listObjectID.end(), objectID ) != _listObjectID.end(); }
 
         /** @brief @p objectID 와 @p partnerID 중 한쪽만 내려가면 true 입니다. 관계(탑승 · 쥠)를 지금 풀어야 하는 경우다. 둘 다 내려가거나 둘 다 남으면 관계를 떠 둔 채 함께 돌아온다. */
         bool isPairSplit( uint64 objectID, uint64 partnerID ) const { return contains( objectID ) != contains( partnerID ); }

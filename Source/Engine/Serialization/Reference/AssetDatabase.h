@@ -386,8 +386,8 @@ namespace sw
          *          줄의 GUID 나 원본 GUID 가 글 표기가 아니면 없음입니다.
          */
         [[nodiscard]] optional<AssetGUID> findOutputGUID( string_view outputName ) const;
-        /** @brief 산출물 표에 이름 @p outputName(대소문자 무시)의 줄이 있으면 true 입니다. */
-        [[nodiscard]] bool hasOutputRow( string_view outputName ) const;
+        /** @brief 산출물 표에서 이름 @p outputName(대소문자 무시)의 줄입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] const AssetImportOutput* findOutputRow( string_view outputName ) const;
         /** @brief 원본을 @p sourcePath 로 옮긴 서술로 고칩니다 — 이름만 바꾸고 GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로입니다(읽은 서술에만 부른다). */
         void renameSource( string_view sourcePath );
         /** @brief 원본 에셋 id @p sourcePath 의 서술 id(`<id>.meta`)입니다 — 색인 키 · 오류 표시용 글. 디스크 자리는 `AbsolutePath` 판입니다. */

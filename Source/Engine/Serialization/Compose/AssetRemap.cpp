@@ -43,16 +43,6 @@ namespace sw
                 vector<Entry>  _listEntry{};
                 atomic<uint32> _entryCount{ 0 }; ///< 표가 비었는지 잠금 없이 묻는다 — 모든 에셋 읽기가 지나는 자리다
             };
-
-            static bool hasEntry( const vector<Entry>& listEntry, string_view assetID )
-            {
-                for ( const Entry& entry : listEntry )
-                {
-                    if ( entry._assetID == assetID )
-                        return true;
-                }
-                return false;
-            }
         };
     } // namespace
 
@@ -164,7 +154,7 @@ namespace sw
         }
         for ( const Internal::Entry& entry : listEntry )
         {
-            if ( Internal::hasEntry( listEntry, entry._target ) )
+            if ( VectorUtil::findBy<&Internal::Entry::_assetID>( listEntry, entry._target ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "AssetRemap.Chained", "Asset remap table '%#': '%#' is remapped to '%#', which is remapped again - remap to the final file", sourceName, entry._assetID,
                                  entry._target );

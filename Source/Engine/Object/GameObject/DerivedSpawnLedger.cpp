@@ -82,12 +82,7 @@ namespace sw
         const auto        found = _mapSpawnerDerived.find( spawner.componentID() );
         if ( found != _mapSpawnerDerived.end() && found->second.empty() == false )
             return true;
-        for ( const RestoredState& restored : _listRestored )
-        {
-            if ( restored._spawner == spawner )
-                return true;
-        }
-        return false;
+        return VectorUtil::findBy<&RestoredState::_spawner>( _listRestored, spawner ) != nullptr;
     }
 
     void DerivedSpawnLedger::restoreStates( ComponentHandle spawner, vector<DerivedBodyState>&& listState )
@@ -106,12 +101,8 @@ namespace sw
     bool DerivedSpawnLedger::hasRestoredState( ComponentHandle spawner, DerivedKey key ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const RestoredState& restored : _listRestored )
-        {
-            if ( restored._spawner == spawner && restored._state._key == key )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listRestored, [spawner, key]( const RestoredState& restored )
+        { return restored._spawner == spawner && restored._state._key == key; } );
     }
 
     void DerivedSpawnLedger::collectRestoredStates( ComponentHandle spawner, vector<DerivedBodyState>& outListState ) const

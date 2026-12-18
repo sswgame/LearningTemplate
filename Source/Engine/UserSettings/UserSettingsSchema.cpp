@@ -187,13 +187,7 @@ namespace sw
             [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild )
             {
                 auto [def, bOk] = XMLFields::readProperties<T>( node, context );
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
-                {
-                    if ( pChild != nullptr && child.isNamed( pChild ) )
-                        continue;
-                    context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
-                    bOk = false;
-                }
+                bOk             = node.reportUnknownChildren( &pChild, pChild != nullptr ? 1u : 0u, context ) && bOk;
                 return ElementRead<T>{ std::move( def ), bOk };
             }
 
@@ -674,12 +668,7 @@ namespace sw
 
     const UserSettingsSchemaOwner* UserSettingsSchema::findOwner( const hashed_string& owner ) const
     {
-        for ( const UserSettingsSchemaOwner& candidate : _listOwner )
-        {
-            if ( candidate._owner == owner )
-                return &candidate;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&UserSettingsSchemaOwner::_owner>( _listOwner, owner );
     }
 
     const UserSettingDef* UserSettingsSchema::findSetting( const hashed_string& id ) const
