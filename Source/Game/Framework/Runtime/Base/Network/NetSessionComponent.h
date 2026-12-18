@@ -1,6 +1,6 @@
 /**
  * @file NetSessionComponent.h
- * @brief 씬의 넷 링크(`SceneNetLinkSubsystem`)가 있으면 플레이 시작에 복제를 여는 컴포넌트의 바탕입니다(파괴 · 페어드 애니메이션 · 시퀀스 복제).
+ * @brief 씬의 넷 링크(`SceneNetLinkSubsystem`)가 있으면 플레이 시작에 복제를 여는 컴포넌트의 바탕입니다(파괴 · 페어드 애니메이션 · 시퀀스 복제 · 하우징).
  * @details 시작 훅 `onNetSessionBegin` 이 링크 · 매니저와 씬 순회 열쇠(`SceneIterationKey`)를 받는다. 열쇠는 씬 번호표 잡기(`NetObjectTableSubsystem::captureSceneObjects`)에 쓴다.
  *          열쇠를 인자로만 받으므로 파생의 틱에는 열쇠가 없어 씬 전체를 도는 코드가 컴파일되지 않는다(`SceneIterationKey.h` 의 "틀이 인자로 넘긴다").
  *          런타임의 열쇠 목록(`GameFrameworkSceneIterationAccess`)은 이 바탕 하나만 알고 키트 이름을 모른다.

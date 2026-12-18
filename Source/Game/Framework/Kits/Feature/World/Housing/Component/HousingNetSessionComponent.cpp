@@ -41,17 +41,13 @@ namespace sw
         _server.setCallerLocator( locator );
     }
 
-    void HousingNetSessionComponent::onBeginPlay()
+    void HousingNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        Component::onBeginPlay();
-        _routerSubscription.reset();
-        _bStarted = SW_FALSE;
-        // 넷 링크는 이 컴포넌트의 월드에 올라 있다 - 전역 세션을 찾지 않는다(`SceneNetLinkSubsystem`). 링크가 비면 혼자 하는 게임이고 부지는 편집을 바로 적용한다.
-        const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
-        if ( pLink == nullptr )
-            return;
-        const NetLinkValue& link = *pLink;
-        _bServer                 = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
+        // 링크가 없으면(혼자 하는 게임) 바탕이 이 훅을 부르지 않고, 부지는 편집을 바로 적용한다. 부지는 틱마다 등록표에서 찾아 열쇠가 필요 없다.
+        (void)manager;
+        (void)key;
+        _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
+        INetMessageHandler* pHandler = &_client;
         if ( _bServer == SW_TRUE )
         {
             HousingServerDesc config;
@@ -59,17 +55,14 @@ namespace sw
             config._callerLocator      = _callerLocator;
             if ( _server.initialize( link._pPeers, config ) == false )
                 return; // 오류는 남겼다 - 처리기를 달지 않아 세션이 멈춘 채다(`isActive` false)
-            _routerSubscription = link._pRouter->registerHandler( &_server );
+            pHandler = &_server;
         }
         else
         {
             _client.initialize( link._pPeers );
-            _routerSubscription = link._pRouter->registerHandler( &_client );
         }
-        if ( _routerSubscription.isActive() )
-            _bStarted = SW_TRUE;
-        else
-            SW_LOG_ERROR_ID( "HousingNetSession.HandlerRefused", "Housing net session: the router refused the housing handler (another handler holds its message range) - housing is not networked" );
+        _routerSubscription = registerSessionHandler( link, *pHandler, "Housing" );
+        _bStarted           = _routerSubscription.isActive() ? SW_TRUE : SW_FALSE;
     }
 
     void HousingNetSessionComponent::onEndPlay()

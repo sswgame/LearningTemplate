@@ -188,11 +188,17 @@ namespace sw
     };
 
     /** @brief 편집 요청 하나입니다. 놓기는 `_candidate`, 치우기는 `_placementID`, 옮기기는 둘 다(부품 id 는 쓰지 않는다)를 씁니다. */
-    struct HousingEditRequest
+    struct SW_KIT_API HousingEditRequest
     {
         HousingEditOp    _op{ HousingEditOp::Claim };
         HousingCandidate _candidate{};
         uint32           _placementID{ 0 };
+
+        /**
+         * @brief 레이아웃 편집(놓기 · 치우기 · 옮기기 · 되돌리기 · 다시 하기)을 @p layout 에 적용합니다. 놓기가 아니면 @p outPlacementID 는 그대로입니다.
+         * @details 혼자 하는 부지와 서버 판정이 같은 적용 갈래를 쓴다. 차지(`Claim`)는 주인의 일이라 레이아웃 편집이 아니다 — `UnknownPlacement` 입니다.
+         */
+        [[nodiscard]] HousingPlaceResult applyTo( HousingLayout& layout, uint32& outPlacementID ) const;
     };
 
     /** @brief `update` 한 번 동안 빌려 주는 부지 하나입니다. 레이아웃은 지갑을 빌려 열렸고 셋 다 `update` 가 끝날 때까지 산다. */
@@ -433,14 +439,6 @@ namespace sw
             int32         _totalSize{ 0 };
         };
 
-        struct ReceivedReply
-        {
-            uint64             _plotHash{ 0 };
-            uint32             _requestID{ 0 };
-            uint32             _placementID{ 0 };
-            HousingPlaceResult _result{ HousingPlaceResult::Ok };
-        };
-
         struct OwnerEntry
         {
             uint64           _plotHash{ 0 };
@@ -466,7 +464,7 @@ namespace sw
         vector<PendingOp>        _listOp;
         vector<Assembly>         _listAssembly;
         vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
-        vector<ReceivedReply>    _listReply;
+        vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
         HousingReplicationStats  _stats;
         NetMessageWriter         _writer;

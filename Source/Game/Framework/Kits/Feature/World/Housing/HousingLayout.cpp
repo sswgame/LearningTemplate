@@ -128,12 +128,17 @@ namespace sw
         _land = LandBinding{};
     }
 
+    size_t HousingLayout::findPlacementSlot( const vector<HousingPlacement>& listPlacement, uint32 placementID )
+    {
+        const auto iter = std::lower_bound( listPlacement.begin(), listPlacement.end(), placementID, []( const HousingPlacement& placement, uint32 id )
+        { return placement._placementID < id; } );
+        return static_cast<size_t>( iter - listPlacement.begin() );
+    }
+
     const HousingPlacement* HousingLayout::findPlacement( uint32 placementID ) const
     {
-        const auto iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placementID,
-                                            []( const HousingPlacement& placement, uint32 id )
-        { return placement._placementID < id; } );
-        return iter != _listPlacement.end() && iter->_placementID == placementID ? &*iter : nullptr;
+        const size_t slot = findPlacementSlot( _listPlacement, placementID );
+        return slot < _listPlacement.size() && _listPlacement[slot]._placementID == placementID ? &_listPlacement[slot] : nullptr;
     }
 
     float3 HousingLayout::computeLocalPosition( const HousingTransform& transform ) const
@@ -389,10 +394,7 @@ namespace sw
             if ( _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
                 return HousingPlaceResult::NotEnoughFunds;
         }
-        const auto iter = std::lower_bound( _listPlacement.begin(), _listPlacement.end(), placement._placementID,
-                                            []( const HousingPlacement& existing, uint32 id )
-        { return existing._placementID < id; } );
-        _listPlacement.insert( iter, placement );
+        _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( findPlacementSlot( _listPlacement, placement._placementID ) ), placement );
         occupy( placement, placement._placementID );
         ++_revision;
         return HousingPlaceResult::Ok;

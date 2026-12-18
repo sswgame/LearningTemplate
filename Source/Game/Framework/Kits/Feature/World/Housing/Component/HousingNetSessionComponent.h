@@ -12,9 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Object/Component/Component.h"
-
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
+#include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -28,7 +27,7 @@ namespace sw
      * @brief 파일 머리말 참고.
      */
     REFLECT( Category = "Housing", DisplayName = "Housing Net Session", Tooltip = "Server-authoritative housing over this world's net link: clients send edit requests, the server judges them and broadcasts plot states" )
-    class SW_KIT_API HousingNetSessionComponent : public Component
+    class SW_KIT_API HousingNetSessionComponent : public NetSessionComponent
     {
     public:
         REFLECT_BODY();
@@ -37,7 +36,6 @@ namespace sw
         HousingNetSessionComponent();
         ~HousingNetSessionComponent() override;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -48,6 +46,9 @@ namespace sw
         bool                            isServer() const { return _bServer == SW_TRUE; }
         const HousingReplicationServer& getServer() const { return _server; }
         const HousingReplicationClient& getClient() const { return _client; }
+
+    protected:
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         /** @brief 틱 뒤(게임 스레드): 열린 부지를 모아 서버는 판정 · 방송하고, 클라이언트는 쌓인 요청을 보내고 받은 상태 · 판정 · 주인을 부지에 돌려준다. */
