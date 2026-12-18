@@ -926,6 +926,20 @@ namespace sw
         return &pEntry->_listBinding[bindIndex]._binding;
     }
 
+    const ActionBinding* InputMap::findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceKind> device ) const
+    {
+        const ActionEntry* pEntry = findAction( action );
+        if ( pEntry == nullptr )
+            return nullptr;
+        for ( const BindingEntry& entry : pEntry->_listBinding )
+        {
+            const bool bDeviceMatches = device.has_value() == false || entry._binding.getDeviceKind() == *device;
+            if ( ( entry._binding.*pAccept )() && bDeviceMatches )
+                return &entry._binding;
+        }
+        return nullptr;
+    }
+
     void InputMap::collectBindings( const ActionEntry& entry, vector<ActionBinding>& outListBinding )
     {
         outListBinding.clear();

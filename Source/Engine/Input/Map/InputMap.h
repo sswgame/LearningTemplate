@@ -527,6 +527,11 @@ namespace sw
         [[nodiscard]] bool   removeAction( const hashed_string& action );
         uint32               getBindingCount( const hashed_string& action ) const;
         const ActionBinding* getBinding( const hashed_string& action, uint32 bindIndex ) const;
+        /**
+         * @brief @p action 의 바인딩 가운데 @p pAccept 가 받고 장치가 @p device 인(비면 아무 장치) 첫 것입니다(맵 파일의 바인딩 순서). 없으면 nullptr 입니다.
+         * @details 자동화의 액션 단계가 누를 바인딩을 이 규칙으로 고르고, 시나리오 녹화가 같은 규칙의 역으로 액션을 찾는다(두 곳이 규칙을 따로 들었다).
+         */
+        const ActionBinding* findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceKind> device ) const;
 
         bool wasActionTriggered( const hashed_string& action ) const;
         bool wasActionTriggered( ActionHandle handle ) const;

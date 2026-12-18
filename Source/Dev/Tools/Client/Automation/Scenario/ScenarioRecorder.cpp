@@ -65,17 +65,9 @@ namespace sw
             {
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
-                    const uint32 bindingCount = inputMap.getBindingCount( action );
-                    for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
-                    {
-                        const ActionBinding* pBinding        = inputMap.getBinding( action, bindIndex );
-                        const bool           bButtonOfDevice = pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot && pBinding->_arrSlot[0]._deviceKind == slot._deviceKind;
-                        if ( bButtonOfDevice == false )
-                            continue;
-                        if ( pBinding->_arrSlot[0] == slot )
-                            return &action;
-                        break; // 재생은 이 바인딩을 누른다 — 다른 슬롯이면 이 액션으로 쓸 수 없다
-                    }
+                    const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceKind );
+                    if ( pBinding != nullptr && pBinding->_arrSlot[0] == slot )
+                        return &action;
                 }
                 return nullptr;
             }
@@ -95,9 +87,6 @@ namespace sw
                         return nullptr;
                 }
             }
-
-            /// 패드 스틱 축 번호입니다(왼쪽 x · y = 0 · 1, 오른쪽 x · y = 2 · 3). `ActionAxis` 재생(AutomationActionSteps)과 같은 번호다.
-            static constexpr uint16 kStickAxisCount = 4;
 
             /**
              * @struct StickTrack
@@ -124,21 +113,12 @@ namespace sw
                 const GamepadStick wanted = stick == 0 ? GamepadStick::Left : GamepadStick::Right;
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
-                    const uint32 bindingCount = inputMap.getBindingCount( action );
-                    for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
-                    {
-                        const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
-                        if ( pBinding == nullptr || pBinding->getDeviceKind() != InputDeviceKind::Gamepad )
-                            continue;
-                        const bool bComposite = pBinding->_kind == BindingKind::Axis1DComposite || pBinding->_kind == BindingKind::Vector2DComposite;
-                        if ( bComposite == false && pBinding->_kind != BindingKind::GamepadStick2D )
-                            continue; // 단추 바인딩은 ActionAxis 가 고르지 않는다
-                        const bool bSameStick = pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
-                                                pBinding->_stickAxis == GamepadStickAxis::Both;
-                        if ( bSameStick )
-                            return &action;
-                        break; // 재생은 이 바인딩에 값을 낸다 — 다른 스틱이면 이 액션으로 쓸 수 없다
-                    }
+                    // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
+                    const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceKind::Gamepad );
+                    const bool                 bSameStick = pBinding != nullptr && pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
+                                            pBinding->_stickAxis == GamepadStickAxis::Both;
+                    if ( bSameStick )
+                        return &action;
                 }
                 return nullptr;
             }
@@ -149,7 +129,7 @@ namespace sw
             [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack )
             {
                 const uint16 axis = event._payload._gamepadData._axisIndex;
-                if ( settings._pInputMap == nullptr || axis >= kStickAxisCount )
+                if ( settings._pInputMap == nullptr || axis >= RawInputEvent::kStickAxisCount )
                     return false;
                 const uint8 pad    = event._deviceIndex;
                 const uint8 stick  = static_cast<uint8>( axis / 2 );
