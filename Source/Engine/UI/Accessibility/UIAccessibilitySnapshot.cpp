@@ -37,7 +37,7 @@ namespace sw
                     {
                         Widget* pLabel = widget.getTree()->findWidgetByName( widget.getAccessibleLabelledBy() );
                         if ( pLabel != nullptr )
-                            info._name = collectLabelOf( *pLabel );
+                            info._name = UIAccessibilitySnapshot::collectLabel( *pLabel );
                     }
                     // 적어 둔 이름은 키이거나 원문이다 — 읽을 때 푼다(글 위젯의 보이는 글은 이미 푼 것이라 다시 풀지 않는다).
                     if ( info._name.empty() == false && info._name == widget.getAccessibleName() )
@@ -72,13 +72,6 @@ namespace sw
                 {
                     visit( *pPanel->getChild( childIndex ), nodeIndex, screen, focusedWidget, inoutSnapshot );
                 }
-            }
-
-            static string collectLabelOf( Widget& root )
-            {
-                string label;
-                appendLabel( root, label );
-                return label;
             }
 
             /**
@@ -162,6 +155,8 @@ namespace sw
     string UIAccessibilitySnapshot::collectLabel( Widget& root )
     {
         // 글 위젯이 자기 이름을 알려 주는 쪽이 `describeAccessible` 이라 같은 길로 읽는다(리치 텍스트 표기도 벗겨진다).
-        return UIAccessibilityTreeInternal::collectLabelOf( root );
+        string label;
+        UIAccessibilityTreeInternal::appendLabel( root, label );
+        return label;
     }
 } // namespace sw

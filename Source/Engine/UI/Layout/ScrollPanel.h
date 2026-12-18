@@ -48,10 +48,10 @@ namespace sw
         bool isScrollVertical() const { return _bScrollVertical; }
 
         const float2& getScrollOffset() const { return _scrollOffset; }
-        /** @brief 오프셋을 바꿉니다. 지난 배치의 `[0, 최대]` 로 제한하고, 바뀌면 kArrange 입니다. 스크롤 축이 아닌 성분은 0 입니다. */
-        void setScrollOffset( const float2& scrollOffset );
-        /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). */
-        void scrollBy( const float2& delta );
+        /** @brief 오프셋을 바꿉니다. 지난 배치의 `[0, 최대]` 로 제한하고, 바뀌면 kArrange 이고 true 입니다. 스크롤 축이 아닌 성분은 0 입니다. */
+        bool setScrollOffset( const float2& scrollOffset );
+        /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). 옮겼으면 true 이며, 옮기지 않은 휠 · 스틱은 바깥 스크롤 패널이 받는다. */
+        bool scrollBy( const float2& delta );
         /** @brief 지난 배치의 최대 오프셋(내용 − 보이는 크기, 음수는 0)입니다. */
         float2 getMaxScrollOffset() const;
         /** @brief 지난 배치의 내용 크기(여백 포함)입니다. */
@@ -94,8 +94,6 @@ namespace sw
          * @details 오프셋은 시작 쪽(왼쪽에서 오른쪽이면 왼쪽, 반대면 오른쪽)에서 측정한 거리라서 화면 좌표 입력만 뒤집습니다. 휠은 "끝 쪽으로"라서 뒤집지 않습니다.
          */
         float32 getHorizontalScrollSign() const;
-        /** @brief 휠이나 스틱 스크롤을 오프셋 변화로 적용합니다. 옮겼으면 true 이며, 옮기지 않았으면 바깥 스크롤 패널이 받습니다. */
-        [[nodiscard]] bool applyScrollDelta( const float2& delta );
         /** @brief 막대 위 누름을 처리합니다. 엄지면 드래그를 시작하고(포인터를 잡습니다), 트랙이면 한 화면만큼 옮깁니다. 막대 밖이면 처리하지 않습니다. */
         UIReply beginScrollBarDrag( const float2& local );
 

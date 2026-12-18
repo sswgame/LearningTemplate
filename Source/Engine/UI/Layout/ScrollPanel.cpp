@@ -66,18 +66,19 @@ namespace sw
         invalidate( WidgetDirty::kLayout );
     }
 
-    void ScrollPanel::setScrollOffset( const float2& scrollOffset )
+    bool ScrollPanel::setScrollOffset( const float2& scrollOffset )
     {
         const float2 clamped = clampOffset( scrollOffset );
         if ( clamped == _scrollOffset )
-            return;
+            return false;
         _scrollOffset = clamped;
         invalidate( WidgetDirty::kArrange | WidgetDirty::kPaint ); // 막대 엄지 위치가 바뀐다
+        return true;
     }
 
-    void ScrollPanel::scrollBy( const float2& delta )
+    bool ScrollPanel::scrollBy( const float2& delta )
     {
-        setScrollOffset( float2{ _scrollOffset._x + delta._x, _scrollOffset._y + delta._y } );
+        return setScrollOffset( float2{ _scrollOffset._x + delta._x, _scrollOffset._y + delta._y } );
     }
 
     float2 ScrollPanel::getMaxScrollOffset() const
@@ -108,9 +109,7 @@ namespace sw
             delta._x = getHorizontalScrollSign() * ScrollPanelInternal::computeRevealDelta( left, left + target._size._x, view._size._x, _navigationMargin );
         if ( _bScrollVertical )
             delta._y = ScrollPanelInternal::computeRevealDelta( top, top + target._size._y, view._size._y, _navigationMargin );
-        const float2 before = _scrollOffset;
-        scrollBy( delta );
-        return before != _scrollOffset;
+        return scrollBy( delta );
     }
 
     bool ScrollPanel::computeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const
@@ -161,7 +160,7 @@ namespace sw
                     return UIReply::makeUnhandled();
                 const float32 distance = -event._wheel * _wheelStep;
                 const float2  delta    = _bScrollVertical ? float2{ 0.0f, distance } : float2{ distance, 0.0f }; // 휠 아래는 끝 쪽이라 방향과 상관없이 오프셋이 늘어난다
-                return applyScrollDelta( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
+                return scrollBy( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
             }
             case UIPointerEventKind::Down:
             {
@@ -205,7 +204,7 @@ namespace sw
             return UIReply::makeUnhandled();
         const float32 distance = _stickSpeed * event._deltaSeconds;
         const float2  delta{ getHorizontalScrollSign() * event._value._x * distance, -event._value._y * distance };
-        return applyScrollDelta( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
+        return scrollBy( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
     }
 
     void ScrollPanel::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
@@ -225,13 +224,6 @@ namespace sw
         }
     }
 
-    bool ScrollPanel::applyScrollDelta( const float2& delta )
-    {
-        const float2 before = _scrollOffset;
-        scrollBy( delta );
-        return before != _scrollOffset;
-    }
-
     UIReply ScrollPanel::beginScrollBarDrag( const float2& local )
     {
         const UIOrientation arrAxis[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
@@ -248,7 +240,7 @@ namespace sw
                 const float32 point      = bVertical ? local._y : local._x;
                 const float32 direction  = ( point < thumbStart ? -1.0f : 1.0f ) * ( bVertical ? 1.0f : getHorizontalScrollSign() );
                 const float32 page       = ( bVertical ? _viewportSize._y : _viewportSize._x ) * direction;
-                (void)applyScrollDelta( bVertical ? float2{ 0.0f, page } : float2{ page, 0.0f } ); // 끝에 닿아 못 옮겨도 트랙 누름은 받은 것이다
+                (void)scrollBy( bVertical ? float2{ 0.0f, page } : float2{ page, 0.0f } ); // 끝에 닿아 못 옮겨도 트랙 누름은 받은 것이다
                 return UIReply::makeHandled();
             }
             _dragAxis        = axis;

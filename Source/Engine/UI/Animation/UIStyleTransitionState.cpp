@@ -7,8 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -16,6 +14,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -98,11 +97,10 @@ namespace sw
                 }
                 else if ( nextToken < tokenCount )
                 {
-                    BlendCurveDef       scratch{};
-                    const PropertyInfo* pCurve = BlendCurveDef::StaticType()->findProperty( hashed_string( "_curve" ) );
-                    if ( pCurve == nullptr || PropertySerializer::applyPropertyText( *pCurve, MutableObjectAddress{ &scratch }, arrToken[nextToken], SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( arrToken[nextToken] );
+                    if ( curve.has_value() == false )
                         return unexpected( Error{ ErrorKind::NotFound, "a transition item has an unknown curve", item } );
-                    entry._curve = scratch._curve;
+                    entry._curve = *curve;
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
