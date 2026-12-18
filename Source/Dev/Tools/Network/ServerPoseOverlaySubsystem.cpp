@@ -345,7 +345,7 @@ namespace sw
             SW_LOG_INFO_ID( "ServerPoseOverlaySubsystem.AuthorityGhostPollingServer", "Authority ghost polling the server debug channel on 127.0.0.1:%#", static_cast<int32>( gv_serverPoseOverlayPort ) );
         }
         schedulePoll();
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
         {

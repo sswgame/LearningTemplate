@@ -23,7 +23,7 @@ namespace sw::editor
         if ( _listPending.empty() )
             return;
         Scene* const             pScene   = selection.getScene();
-        GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* const pManager = Scene::findObjectManager( pScene );
         // 한 오브젝트의 알림은 마지막 것만 뜻이 있다(지웠다 되살렸으면 고른다). 오브젝트 수천 개를 되돌려도 선택은 빼기 한 번 · 고르기 한 번으로 바뀐다
         // (알림마다 고르면 제곱 비용 · 알림 수만큼의 선택 변경이고, 되살린 것 가운데 마지막 하나만 남았다).
         unordered_map<uint64, size_t> lastIndexByObject;

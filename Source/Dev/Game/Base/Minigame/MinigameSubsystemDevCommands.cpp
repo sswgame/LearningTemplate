@@ -30,7 +30,7 @@ namespace sw
             static expected<SubLevelPlacement> findAnchorPlacement( string_view objectName )
             {
                 Scene* const                pScene = MinigameSubsystem::findActivePlayScene();
-                const expected<GameObject*> anchor = AutomationTarget::find( pScene != nullptr ? pScene->getObjectManager() : nullptr, objectName );
+                const expected<GameObject*> anchor = AutomationTarget::find( Scene::findObjectManager( pScene ), objectName );
                 if ( anchor.has_value() == false )
                     return unexpected( anchor.error() );
                 const optional<SubLevelPlacement> placement = MinigameSubsystem::makeAnchorPlacement( **anchor );

@@ -36,7 +36,7 @@ namespace
         static GameObject* openEditScene( SceneSubsystem& sceneManager )
         {
             Scene* const             pScene   = sceneManager.createEmptyActiveScene( "Edit" );
-            GameObjectManager* const pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+            GameObjectManager* const pObjects = Scene::findObjectManager( pScene );
             return pObjects != nullptr ? pObjects->createGameObject( hashed_string( "Crate" ) ) : nullptr;
         }
 

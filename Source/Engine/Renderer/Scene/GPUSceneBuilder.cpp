@@ -996,7 +996,7 @@ namespace sw
         updateTextureArrivals();
         // 배치 구성을 그대로 둔 프레임(위 일찍 끝나는 길)에도 머티리얼 값은 바뀔 수 있다(에디터 편집 · 매 틱 넣는 인스턴스 값). 사본은 매 빌드 맞춘다.
         _materialRegistry.refreshMaterialBindings( _snapshot );
-        const GameObjectManager* pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        const GameObjectManager* pObjects = Scene::findObjectManager( pScene );
         if ( pObjects != nullptr )
             populateParticleBatches( *pObjects, cameraPosition );
         else
@@ -1006,7 +1006,7 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 수집 · 압축 · 페이로드 · 배치 단계는 이미 나뉘어 있고, 남은 본문은 단계를 고르는 결정 순서와 그 이유 주석이다.
     void GPUSceneBuilder::populateMeshesFromScene( Scene* pScene, const float3& cameraPosition )
     {
-        GameObjectManager* pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pObjects = Scene::findObjectManager( pScene );
         if ( pObjects == nullptr )
         {
             clear();

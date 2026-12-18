@@ -308,7 +308,7 @@ namespace sw::editor
         }
         // 메인 씬 다음에 인스펙터가 겨눈 씬(미리보기 창)을 본다 — 미리보기 카드도 같은 컴포넌트 메뉴다.
         const Scene*             pFocusedScene = editor::getFocusedScene();
-        GameObjectManager* const arrManager[]  = { editor::getActiveObjectManager(), pFocusedScene != nullptr ? pFocusedScene->getObjectManager() : nullptr };
+        GameObjectManager* const arrManager[]  = { editor::getActiveObjectManager(), Scene::findObjectManager( pFocusedScene ) };
         Component*               pFound        = nullptr;
         for ( GameObjectManager* pManager : arrManager )
         {

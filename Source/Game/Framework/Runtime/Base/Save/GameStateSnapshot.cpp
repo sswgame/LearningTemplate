@@ -222,7 +222,7 @@ namespace sw
             static void write( SceneIterationKey key, const Scene* pScene, vector<uint8>& outBytes )
             {
                 outBytes.clear();
-                GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = Scene::findObjectManager( pScene );
                 if ( pManager == nullptr )
                     return;
                 ScenePart part;

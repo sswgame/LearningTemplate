@@ -34,7 +34,7 @@ namespace sw
     void SmartObjectScheduleLocator::initialize( Scene* pScene )
     {
         _pScene   = pScene;
-        _pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        _pManager = Scene::findObjectManager( pScene );
         clear();
     }
 

@@ -28,9 +28,6 @@ namespace sw::editor
     {
         struct PrefabEditorViewModelInternal
         {
-            /** @brief @p pScene 의 매니저입니다. 씬이 없으면 nullptr 입니다. */
-            static GameObjectManager* findManager( Scene* pScene ) { return pScene != nullptr ? pScene->getObjectManager() : nullptr; }
-
             /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
             static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorChildRow>& outListRow )
             {
@@ -103,7 +100,7 @@ namespace sw::editor
         outState._status            = _status;
         outState._bIsolating        = _pIsolation->isActive() ? SW_TRUE : SW_FALSE;
         outState._bNested           = _pIsolation->getDepth() > 1 ? SW_TRUE : SW_FALSE;
-        GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         const uint64       rootID   = _pIsolation->getRootObjectID();
         const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( rootID ) : nullptr;
         // 줄은 단계 루트 · 구조 세대(이름 · 부모 · 생성 · 파괴) · 선택 차례가 같으면 그대로다. 창이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다(BoneHierarchyViewModel 과 같은 열쇠).
@@ -142,7 +139,7 @@ namespace sw::editor
 
     bool PrefabEditorViewModel::rebuildRoot( Scene* pScene, EditorSelectionSubsystem& selection, string_view documentPath )
     {
-        GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return false;
         // 옛 문서 — 루트를 지우면 중첩 단계의 루트 · 숨긴 오브젝트도 함께 사라진다(모두 문서 루트의 자손이다).
@@ -193,7 +190,7 @@ namespace sw::editor
 
     bool PrefabEditorViewModel::enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath )
     {
-        GameObjectManager* pManager     = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager* pManager     = Scene::findObjectManager( pScene );
         const bool         bCannotEnter = pManager == nullptr || prefabPath.empty() || _pIsolation->isActive() == false;
         if ( bCannotEnter )
             return false;
@@ -217,7 +214,7 @@ namespace sw::editor
 
     PrefabFrameExit PrefabEditorViewModel::exitFrame( AssetWriter& writer, Scene* pScene, EditorSelectionSubsystem& selection, bool bSaveToPrefab )
     {
-        GameObjectManager*          pManager = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager*          pManager = Scene::findObjectManager( pScene );
         const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
         if ( pManager == nullptr || pFrame == nullptr )
             return PrefabFrameExit::Failed;
@@ -248,7 +245,7 @@ namespace sw::editor
 
     bool PrefabEditorViewModel::saveFrame( AssetWriter& writer, Scene* pScene )
     {
-        GameObjectManager*          pManager = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager*          pManager = Scene::findObjectManager( pScene );
         const PrefabIsolationFrame* pFrame   = _pIsolation->getFrame();
         GameObject*                 pRoot    = ( pManager != nullptr && pFrame != nullptr ) ? pManager->findGameObjectByID( pFrame->_rootObjectID ) : nullptr;
         if ( pRoot == nullptr || EditorInspectorCommands::applyToPrefab( writer, pRoot, AssetID{ pFrame->_prefabPath } ) == false )
@@ -262,7 +259,7 @@ namespace sw::editor
 
     void PrefabEditorViewModel::selectObject( Scene* pScene, EditorSelectionSubsystem& selection, const uint64 objectID ) const
     {
-        GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )
             selection.selectObject( pObject );

@@ -142,7 +142,7 @@ namespace sw::editor
     void EditorPreviewPanel::onModuleUnloading( string_view moduleName )
     {
         Scene* const             pScene   = _viewport.getScene();
-        GameObjectManager* const pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* const pObjects = Scene::findObjectManager( pScene );
         if ( pObjects == nullptr )
             return;
         // 여러 모듈이 이어 내려가면(게임 + 키트) 오브젝트는 처음 걸린 때 한 번만 맡는다 — 그때는 컴포넌트가 다 있다.
@@ -182,7 +182,7 @@ namespace sw::editor
             return;
         const unique_ptr<ScenePlaySnapshot> pState   = std::move( _pModuleState );
         Scene* const                        pScene   = _viewport.getScene();
-        GameObjectManager* const            pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* const            pObjects = Scene::findObjectManager( pScene );
         if ( pObjects == nullptr )
             return;
         ObjectStateBatch batch( ObjectIDSpace::Live );

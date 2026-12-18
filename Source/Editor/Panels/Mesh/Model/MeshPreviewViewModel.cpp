@@ -103,7 +103,7 @@ namespace sw::editor
 
     void MeshPreviewViewModel::applyLODChoice( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
         pManager->getSubsystem<MeshLODSubsystem>().setForcedLOD( _lodChoice );
