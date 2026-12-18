@@ -32,9 +32,17 @@ namespace sw
         struct ModuleHotReloadControllerInternal
         {
             /** @brief 매니저가 살아 있는 컨트롤러입니다. 범위에 없거나(엔진 밖) 씬 뒤 훅이 매니저를 내렸으면 nullptr 입니다. */
-            static const ModuleHotReloadManager* findManager()
+            static const ModuleHotReloadController* findController()
             {
                 const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                const bool                       bLive       = pController != nullptr && pController->getModuleHotReloadManager() != nullptr;
+                return bLive ? pController : nullptr;
+            }
+
+            /** @brief `findController` 의 매니저입니다. */
+            static const ModuleHotReloadManager* findManager()
+            {
+                const ModuleHotReloadController* pController = findController();
                 return pController != nullptr ? pController->getModuleHotReloadManager() : nullptr;
             }
 
@@ -62,8 +70,8 @@ namespace sw
             /** @brief 감시 값 `Module.ReloadPending` — `module.reload` 로 예약한 리로드가 아직 끝나지 않았으면 1 입니다(`WaitUntil … equals="0"` 으로 기다린다). */
             [[nodiscard]] static bool readReloadPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
-                if ( pController == nullptr || pController->getModuleHotReloadManager() == nullptr )
+                const ModuleHotReloadController* pController = findController();
+                if ( pController == nullptr )
                     return false;
                 outValue = pController->isReloadPending() ? 1.0 : 0.0;
                 return true;
@@ -72,8 +80,8 @@ namespace sw
             /** @brief 예약한 리로드가 끝나지 않은 동안 시나리오 시계를 잡는다 — 리로드는 벽시계 디바운스(300 ms)와 빌드 · 복사를 거쳐 끝나 프레임 수로는 기다릴 수 없다(빠른 Release 는 600 프레임이 300 ms 안에 지나갔다). */
             static AutomationReadiness readReloadReadiness()
             {
-                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
-                const bool                       bPending    = pController != nullptr && pController->getModuleHotReloadManager() != nullptr && pController->isReloadPending();
+                const ModuleHotReloadController* pController = findController();
+                const bool                       bPending    = pController != nullptr && pController->isReloadPending();
                 return bPending ? AutomationReadiness::waiting( 0, "a queued module reload has not finished" ) : AutomationReadiness::ready();
             }
 

@@ -201,18 +201,6 @@ namespace sw
         // 있는 모듈을 먼저 언로드하면 옛 라이브러리의 정적 소멸자가 언로드된 코드로 점프할 수 있다.
         _deferredUnloadQueue.unloadAll();
 
-        if ( _bReloadGraphBroken == SW_TRUE )
-        {
-            for ( auto& [moduleName, pModuleRecord] : _mapModule )
-            {
-                ModuleRecord& moduleRecord = *pModuleRecord;
-                unloadModule( moduleRecord );
-            }
-            clearRecords();
-            unloadSharedModules();
-            return;
-        }
-
         vector<string> listName;
         listName.reserve( _mapModule.size() );
         for ( const auto& [name, pRecord] : _mapModule )
@@ -220,26 +208,17 @@ namespace sw
             listName.push_back( name );
         }
 
+        // 의존 순서의 역순으로 언로드한다 — 의존하는 모듈을 먼저, 기반 모듈을 나중에. 그래프가 깨졌거나 정렬이 지면 등록 표 순서(아무 순서) 그대로 내린다.
         vector<string> listOrder;
-        if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listName, listOrder ) == false )
-        {
+        const bool     bSorted = _bReloadGraphBroken == SW_FALSE && ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listName, listOrder );
+        if ( bSorted == false && _bReloadGraphBroken == SW_FALSE )
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
-            for ( auto& [name, pContext] : _mapModule )
-            {
-                ModuleRecord& context = *pContext;
-                unloadModule( context );
-            }
-            clearRecords();
-            unloadSharedModules();
-            return;
-        }
-
-        // 역순으로 언로드한다. 의존하는 모듈을 먼저 언로드하고, 그다음 기반 모듈을 언로드한다.
-        for ( auto it = listOrder.rbegin(); it != listOrder.rend(); ++it )
+        const vector<string>& listUnload = bSorted ? listOrder : listName;
+        for ( size_t index = 0; index < listUnload.size(); ++index )
         {
-            auto mapIt = _mapModule.find( *it );
-            if ( mapIt != _mapModule.end() )
-                unloadModule( *mapIt->second );
+            const string& name = bSorted ? listUnload[listUnload.size() - 1 - index] : listUnload[index];
+            if ( ModuleRecord* const pRecord = findRecord( name ) )
+                unloadModule( *pRecord );
         }
         clearRecords();
         unloadSharedModules();
