@@ -44,9 +44,11 @@ namespace sw::editor
                 }
                 case EditorSceneEditRoute::Record:
                 {
-                    const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-                    edit();
-                    EditorSceneCommands::commitModify( transaction, pObject, beforeSnapshot, undoLabel );
+                    transaction.modify( pObject, undoLabel, [&edit]()
+                    {
+                        edit();
+                        return true;
+                    } );
                     return;
                 }
             }

@@ -116,10 +116,11 @@ namespace sw::editor
         if ( pOwner == nullptr || pTarget == nullptr )
             return false;
         // 묶음은 씬의 데이터(플레이어의 바인딩 표)다 — 오브젝트 수정으로 되돌리기에 남긴다.
-        const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pOwner );
-        pContext->setBinding( bindingID, pTarget->getHandle() );
-        transaction.recordModify( pOwner, before, EditorTransaction::captureSnapshot( pOwner ), "Bind Sequence Object" );
-        return true;
+        return transaction.modify( pOwner, "Bind Sequence Object", [pContext, bindingID, pTarget]()
+        {
+            pContext->setBinding( bindingID, pTarget->getHandle() );
+            return true;
+        } );
     }
 
     uint32 SequencerViewModel::countUnboundBindings( const SequenceAsset& asset, string_view documentPath ) const

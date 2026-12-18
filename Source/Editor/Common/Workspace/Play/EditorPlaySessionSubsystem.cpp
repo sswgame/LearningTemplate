@@ -260,20 +260,21 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesDoes", "Keep Simulation Changes: '%#' does not exist after Stop (created during play?)", kept._name.c_str() );
                         continue;
                     }
-                    const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pSceneObject );
-                    ObjectStateBatch               batch( ObjectIDSpace::Live );
-                    ObjectLoadContext              context{ SerializePurpose::Authoring };
-                    context._pIdentity = &kept._identity;
-                    context._pBatch    = &batch;
-                    if ( ObjectStateSerializer::load( pSceneObject, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
+                    const bool bApplied = transaction.modify( pSceneObject, "Keep Simulation Changes", [pSceneObject, &kept]()
                     {
+                        ObjectStateBatch  batch( ObjectIDSpace::Live );
+                        ObjectLoadContext context{ SerializePurpose::Authoring };
+                        context._pIdentity = &kept._identity;
+                        context._pBatch    = &batch;
+                        if ( ObjectStateSerializer::load( pSceneObject, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
+                            return false;
+                        // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
+                        [[maybe_unused]] const bool bLinked = batch.finish();
+                        SW_ASSERT( bLinked );
+                        return true;
+                    } );
+                    if ( bApplied == false )
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesFailed", "Keep Simulation Changes: failed to apply the play state of '%#'", kept._name.c_str() );
-                        continue;
-                    }
-                    // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-                    [[maybe_unused]] const bool bLinked = batch.finish();
-                    SW_ASSERT( bLinked );
-                    transaction.recordModify( pSceneObject, before, EditorTransaction::captureSnapshot( pSceneObject ), "Keep Simulation Changes" );
                 }
                 SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.KeptPlayStateObject", "Kept the play state of %# object(s).", static_cast<uint32>( data._snapshot._listKept.size() ) );
                 data._snapshot._listKept.clear();

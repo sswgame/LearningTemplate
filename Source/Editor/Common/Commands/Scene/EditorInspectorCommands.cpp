@@ -220,13 +220,12 @@ namespace sw::editor
             }
             for ( GameObject* pInstance : listInstance )
             {
-                const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pInstance );
-                if ( EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ) == false )
+                if ( transaction.modify( pInstance, "Update Prefab Instance", [&]()
+                { return EditorInspectorCommandsInternal::updateInstance( prefabCache, pInstance, oldBaseState, prefabPath ); } ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabInstanceCouldNot2", "Prefab instance '%#' could not take the new prefab state", pInstance->getName().c_str() );
                     continue;
                 }
-                transaction.recordModify( pInstance, before, EditorTransaction::captureSnapshot( pInstance ), "Update Prefab Instance" );
                 ++updatedCount;
             }
         }
@@ -250,12 +249,8 @@ namespace sw::editor
             return false;
         }
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        if ( EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObject, prefabPath ) == false )
-            return false;
-        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
-        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, "Revert to Prefab" );
-        return true;
+        return transaction.modify( pObject, "Revert to Prefab", [pAssetManager, pObject, prefabPath]()
+        { return EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObject, prefabPath ); } );
     }
 
     bool EditorInspectorCommands::unlinkPrefab( GameObject* pObject )

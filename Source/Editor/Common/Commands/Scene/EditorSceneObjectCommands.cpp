@@ -231,9 +231,8 @@ namespace sw::editor
                     (void)pOwner->moveComponent( pComponent, direction );
                     return;
                 }
-                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
-                (void)pOwner->moveComponent( pComponent, direction );
-                EditorSceneCommands::commitModify( transaction, pOwner, beforeSnapshot, direction < 0 ? "Move Component Up" : "Move Component Down" );
+                transaction.modify( pOwner, direction < 0 ? "Move Component Up" : "Move Component Down", [pOwner, pComponent, direction]()
+                { return pOwner->moveComponent( pComponent, direction ); } );
             }
 
             static bool canMoveComponentUp( const EditorCommandTarget& target ) { return canMoveComponent( target, -1 ); }
