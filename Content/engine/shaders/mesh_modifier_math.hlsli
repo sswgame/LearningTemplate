@@ -814,7 +814,10 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::addHitOffset( Mo
 /** @brief Collision Deform 구 — 반지름 안이면 중심에서 @p direction(중심 → 점 단위, 겹치면 +Y) 으로 반지름 자리 */
 SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::pushOutOfSphere( ModifierAxisPoint location, ModifierAxisPoint center, ModifierAxisPoint direction, float distance, float radius )
 {
-    return distance >= radius ? location : MeshModifierMath::addScaled( center, direction, radius );
+    ModifierAxisPoint result = location; // HLSL 삼항은 구조체를 고르지 못한다
+    if ( ( distance >= radius ) == false )
+        result = MeshModifierMath::addScaled( center, direction, radius );
+    return result;
 }
 
 /** @brief Collision Deform 상자 — 안이면 가장 얕은 축의 면으로 민다. 한 축이라도 밖이면 그대로 */
@@ -844,7 +847,10 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::pushOutOfBox( Mo
 /** @brief Collision Deform 평면 — 법선(단위) 쪽 거리가 여유보다 작으면 여유 자리로 올린다 */
 SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::pushOutOfPlane( ModifierAxisPoint location, ModifierAxisPoint normal, float distance, float margin )
 {
-    return distance >= margin ? location : MeshModifierMath::addScaled( location, normal, margin - distance );
+    ModifierAxisPoint result = location; // HLSL 삼항은 구조체를 고르지 못한다
+    if ( ( distance >= margin ) == false )
+        result = MeshModifierMath::addScaled( location, normal, margin - distance );
+    return result;
 }
 
 /** @brief 밀어낸 자리로 @p keep(= 1 - 부드러움) 만큼 옮긴다 */
