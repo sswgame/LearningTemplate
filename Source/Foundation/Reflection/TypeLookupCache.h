@@ -103,7 +103,7 @@ namespace sw
          * @brief 지금 세대에 찾아 둔 답이 있으면 @p outType 에 담고(없음이면 nullptr) true 입니다. `TypeInfo` 를 읽지 않는다 — `REFLECT_BODY` 의 인라인 `StaticType()` 이 쓴다.
          * @details 죽은 타입은 `findSlow` 가 nullptr 로 적고, 해제 · 되살림은 모두 세대를 올리므로(`unregisterTypesByModule` · `registerClass`) 적중한 답은 살아 있다.
          */
-        bool tryGetCached( const TypeInfo*& outType ) const
+        [[nodiscard]] bool tryGetCached( const TypeInfo*& outType ) const
         {
             const atomic<uint32>* const pCounter = _pGenerationCounter.load( std::memory_order_acquire );
             return pCounter != nullptr && _slot.tryGet( pCounter->load( std::memory_order_acquire ), outType );

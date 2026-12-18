@@ -174,9 +174,9 @@ namespace sw
         /** @brief 지금 전송입니다(꺼졌으면 nullptr). 표 잠금 아래에서 읽는다 — `shutdown` 이 같은 잠금 아래에서 놓는다. */
         IStreamTransport* findTransport() const;
         /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드, 연결 잠금 안). 깨졌으면 false 를 반환합니다. */
-        bool acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size );
+        [[nodiscard]] bool acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size );
         /** @brief 평문 바이트를 프레임으로 자릅니다(연결 잠금 안). 깨졌으면 false 를 반환합니다. */
-        bool decodeFramesLocked( Connection& connection, const uint8* pData, int32 size );
+        [[nodiscard]] bool decodeFramesLocked( Connection& connection, const uint8* pData, int32 size );
         /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다(연결 잠금 안). */
         StreamSendResult writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes );
         /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다(연결 잠금 안). */
