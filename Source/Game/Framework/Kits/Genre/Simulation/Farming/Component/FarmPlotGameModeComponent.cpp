@@ -49,6 +49,11 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmPlot.NoHarvestedFlag", "[FarmPlot] the field cannot start - the harvested flag is not named" );
             return false;
         }
+        if ( _stateSettings._clock._listSeason.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
+        {
+            SW_LOG_ERROR_ID( "FarmPlot.NoSeasons", "[FarmPlot] 디렉터의 State Settings 시계에 계절이 없어 밭을 열지 않는다" );
+            return false;
+        }
         // 이 오브젝트의 첫 디렉터가 판을 연다. 시작 돈은 새 판일 때만(복원한 판 위에 덧쌓이지 않게).
         GameStateComponent* pState = GameStateComponent::openOnOwner( *this, _stateSettings );
         if ( pState == nullptr )

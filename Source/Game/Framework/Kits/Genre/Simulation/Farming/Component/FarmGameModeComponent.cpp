@@ -205,6 +205,11 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmGameMode.ReadButListsNo", "[Farm] %# was read but lists no crop - the farm cannot start", _cropDataPath.c_str() );
             return false;
         }
+        if ( _stateSettings._clock._listSeason.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
+        {
+            SW_LOG_ERROR_ID( "FarmGameMode.NoSeasons", "[Farm] 게임 모드의 State Settings 시계에 계절이 없어 농장을 열지 않는다" );
+            return false;
+        }
         // 출하함과 가게는 씬에 놓인 오브젝트다(필수 참조). 에디터에서 옮기면 농부가 서는 위치가 따라온다.
         if ( tryGetObjectPosition( _shippingBin, _shippingBinPosition ) == false || tryGetObjectPosition( _shop, _shopPosition ) == false )
         {
