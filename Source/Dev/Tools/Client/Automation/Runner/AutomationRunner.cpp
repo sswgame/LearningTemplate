@@ -757,11 +757,9 @@ namespace sw
             // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 묻는 함수는 그때 false 다.
             if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
                 limit += AutomationTimeLimits::kMaxRenderStableWall;
-            const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeout" ) != nullptr ||
-                                       step.findAttribute( "timeoutWall" ) != nullptr;
-            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
-                bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
-            if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
+            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout       = AutomationStepArgsUtil::parseWaitTimeout( step );
+            const bool                                              bDeclaresWait = timeout.has_value() && timeout->_declaredCount > 0;
+            if ( bDeclaresWait ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
             {
                 limit += timeout->_bWallSeconds ? timeout->_wallTimeout
                        : timeout->_bSeconds     ? timeout->_gameTimeout

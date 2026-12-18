@@ -54,6 +54,7 @@ namespace sw
             bool     _bSeconds{ false };
             Duration _wallTimeout{}; ///< `timeoutWall`
             bool     _bWallSeconds{ false };
+            uint32   _declaredCount{ 0 }; ///< 적은 시한 속성 수(0 이면 대기를 선언하지 않았다, 둘 이상이면 검사가 거절한다)
         };
 
         /** @brief `ExpectImage` 의 인자입니다(`file` · `golden` · `region` · 상한 덮기 `tolerance` · `maxMeanDistance` · `maxRegionPixels`). */

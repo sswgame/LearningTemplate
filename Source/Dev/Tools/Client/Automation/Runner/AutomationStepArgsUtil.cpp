@@ -119,6 +119,7 @@ namespace sw
         WaitTimeoutArgs args;
         args._bSeconds            = step.findAttribute( "timeout" ) != nullptr;
         args._bWallSeconds        = step.findAttribute( "timeoutWall" ) != nullptr;
+        args._declaredCount       = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( args._bSeconds ? 1u : 0u ) + ( args._bWallSeconds ? 1u : 0u );
         const expected<void> read = readUint( step, "timeoutFrames", args._timeoutFrames )
                                         .and_then( [&]()
         { return readDuration( step, "timeout", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
