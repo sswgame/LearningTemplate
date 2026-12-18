@@ -37,8 +37,6 @@ namespace sw
     FriendListScreen::FriendListScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
         , _model{}
-        , _shownRevision{ 0 }
-        , _bBuilt{ SW_FALSE }
         , _viewModel{}
     {
         setViewModel( &_viewModel );
@@ -53,7 +51,7 @@ namespace sw
     {
         return ui.openScreen<FriendListScreen>( documentPath, [&model]( FriendListScreen& screen )
         {
-            screen._model = WeakRef<FriendList>{ model };
+            screen._model.bind( model );
             if ( model.getState() == AsyncLoadState::Idle )
                 (void)model.refresh(); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
             screen.rebuild();
@@ -91,14 +89,11 @@ namespace sw
     void FriendListScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        FriendList* const pModel = _model.get();
+        FriendList* const pModel = _model.findOrClose( *this );
         if ( pModel == nullptr )
-        {
-            close(); // 모델을 소유한 쪽(게임 인스턴스)이 먼저 내려갔다 — 화면도 함께 닫는다
             return;
-        }
         pModel->update();
-        if ( _bBuilt == false || pModel->getRevision() != _shownRevision )
+        if ( _model.isStale() )
             rebuild();
     }
 
@@ -113,7 +108,7 @@ namespace sw
         if ( pFriends == nullptr )
         {
             SW_LOG_ERROR_ID( "FriendListScreen.FriendListDocumentNeeds", "Friend list document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kFriendsName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            _model.markShown(); // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
             return;
         }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(친구 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
@@ -153,7 +148,6 @@ namespace sw
             }
         }
         _viewModel.setStatus( statusText );
-        _shownRevision = pModel->getRevision();
-        _bBuilt        = SW_TRUE;
+        _model.markShown();
     }
 } // namespace sw

@@ -44,8 +44,6 @@ namespace sw
         , _onPicked{}
         , _kind{}
         , _model{}
-        , _shownRevision{ 0 }
-        , _bBuilt{ SW_FALSE }
         , _viewModel{}
     {
         setViewModel( &_viewModel );
@@ -60,7 +58,7 @@ namespace sw
     {
         return ui.openScreen<ServerPickerScreen>( documentPath, [&model, kind, &onPicked]( ServerPickerScreen& screen )
         {
-            screen._model    = WeakRef<ServerList>{ model };
+            screen._model.bind( model );
             screen._kind     = string( kind );
             screen._onPicked = onPicked;
             if ( model.getState() == AsyncLoadState::Idle )
@@ -120,13 +118,7 @@ namespace sw
     void ServerPickerScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        const ServerList* const pModel = _model.get();
-        if ( pModel == nullptr )
-        {
-            close(); // 모델을 소유한 쪽(게임 인스턴스)이 먼저 내려갔다 — 화면도 함께 닫는다
-            return;
-        }
-        if ( _bBuilt == false || pModel->getRevision() != _shownRevision )
+        if ( _model.findOrClose( *this ) != nullptr && _model.isStale() )
             rebuild();
     }
 
@@ -141,7 +133,7 @@ namespace sw
         if ( pServers == nullptr )
         {
             SW_LOG_ERROR_ID( "ServerPickerScreen.ServerPickerDocumentNeeds", "Server picker document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kServersName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            _model.markShown(); // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
             return;
         }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(서버 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
@@ -177,7 +169,6 @@ namespace sw
                 break;
             }
         }
-        _shownRevision = pModel->getRevision();
-        _bBuilt        = SW_TRUE;
+        _model.markShown();
     }
 } // namespace sw
