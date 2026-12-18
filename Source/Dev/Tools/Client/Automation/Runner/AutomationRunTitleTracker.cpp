@@ -183,14 +183,7 @@ namespace sw
         (void)VectorUtil::removeIf( listPair, []( const string& pair )
         { return string_view{ pair }.substr( 0, kPrefix.size() ) != kPrefix; } ); // 지운 개수는 쓰지 않는다 — 요약에는 남은 쌍만 든다
         VectorUtil::sort( listPair );
-        string summary;
-        for ( const string& pair : listPair )
-        {
-            if ( summary.empty() == false )
-                summary += ' ';
-            summary += pair;
-        }
-        return summary;
+        return StringUtil::join( listPair, " " );
     }
 
     AutomationRunTitleTracker::AutomationRunTitleTracker()
