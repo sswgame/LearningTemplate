@@ -157,7 +157,7 @@ namespace sw
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorValidationInternal::hasStateValue`).
          */
         inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", "sw::MulticastDelegateImpl",
-                                                            "sw::DelegateSlotImpl", "sw::SharedAssetRef", "sw::AssetHandle", "sw::BoundAssetRef", "sw::AssetReloadWatch",
+                                                            "sw::DelegateSlotImpl", "sw::SharedAssetRef", "sw::SharedAssetBinding", "sw::AssetHandle", "sw::BoundAssetRef", "sw::AssetReloadWatch",
                                                             "sw::ConsumerLease", "sw::DevCounter", "sw::IdentityToken", "sw::ThreadRole", "sw::mutex", "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
         inline constexpr const utf8* kArrSharedPointerTemplate[] = { "std::shared_ptr" };
