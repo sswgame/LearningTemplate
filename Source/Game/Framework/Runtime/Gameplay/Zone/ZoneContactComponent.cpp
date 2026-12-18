@@ -194,7 +194,7 @@ namespace sw
         GroundSurfaceComponent* pGround = pOwner->getComponent<GroundSurfaceComponent>();
         pGround                         = pGround != nullptr && pGround->isActive() && pGround->isPendingDestroy() == false ? pGround : nullptr;
         if ( pGround != nullptr )
-            pGround->sampleGroundOnce( manager );
+            pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false
                                                 : SurfaceSample::sampleBelow( manager, pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
                                                                               pOwner->getObjectID(), false, ground );

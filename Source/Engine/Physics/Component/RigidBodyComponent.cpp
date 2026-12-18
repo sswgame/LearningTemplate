@@ -216,6 +216,15 @@ namespace sw
             _motion.restoreFromBody( *pScene );
     }
 
+    bool RigidBodyComponent::tryGetDynamicBodyPose( const IPhysicsScene3D& scene, PhysicsBodyHandle& outBody, float3& outPosition, quaternion& outRotation ) const
+    {
+        outBody              = getBodyHandle();
+        const bool bLiveBody = outBody.isValid() && scene.isBodyValid( outBody );
+        if ( getBodyType() != PhysicsBodyType::Dynamic || bLiveBody == false )
+            return false;
+        return scene.getBodyTransform( outBody, outPosition, outRotation );
+    }
+
     void RigidBodyComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
         IPhysicsScene3D* pScene = _motion.stepKinematic( context );

@@ -85,9 +85,7 @@ namespace sw
             _bHasLastPoint = SW_TRUE;
             return;
         }
-        const float32 deltaX   = point._x - _lastPoint._x;
-        const float32 deltaZ   = point._z - _lastPoint._z;
-        const float32 distance = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float32 distance = float3::getHorizontalDistance( _lastPoint, point );
         if ( distance < _trailStep )
             return;
         // 한 프레임에 너무 멀리 간 것은 순간 이동(배치 · 리스폰)이다 — 그 사이 땅을 긋지 않고 새 자리에서 다시 시작한다.

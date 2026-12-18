@@ -126,11 +126,6 @@ namespace sw
                 uint32 _arrNeighborLOD[static_cast<uint32>( TerrainChunkSide::Count )]{};
             };
 
-            /**
-             * @brief 청크 메시 정점 만들기 한 덩어리입니다. 워커는 높이장을 읽기만 하고 자기 구간의 정점 배열만 씁니다.
-             * @details 탄젠트도 여기서 구한다(`Mesh::computeTangents` — 정점만 읽고 쓴다). 예전에는 게임 스레드의 `Mesh::setVertices` 가 청크마다 구해, 지형 전체(청크 64,
-             *          정점 39 만)를 세우는 데 Debug 에서 3.5 초(부하가 걸리면 7 초)가 들었다 — 씬 열기 · 플레이 · 멈춤 · 백엔드 교체마다 세운다.
-             */
             /** @brief 청크 하나의 메시 결과 칸입니다(`ChunkVertexJob` 이 청크마다 하나 쓴다). */
             struct ChunkMeshBuild
             {
@@ -138,6 +133,11 @@ namespace sw
                 vector<uint32>     _listIndex;  ///< 합친 정점 안의 인덱스
             };
 
+            /**
+             * @brief 청크 메시 정점 만들기 한 덩어리입니다. 워커는 높이장을 읽기만 하고 자기 구간의 정점 배열만 씁니다.
+             * @details 탄젠트도 여기서 구한다(`Mesh::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 지형 전체(청크 64, 정점 39 만)에 Debug 3.5 초가 들고,
+             *          씬 열기 · 플레이 · 멈춤 · 백엔드 교체마다 다시 세운다.
+             */
             struct ChunkVertexJob
             {
                 const TerrainHeightfield* _pHeightfield{ nullptr };
@@ -264,7 +264,7 @@ namespace sw
     void TerrainComponent::onWorldTransformUpdated()
     {
         SceneComponent::onWorldTransformUpdated();
-        // 원점이 실제로 옮겨 갔을 때만 다시 읽는다 — 로드 직후 첫 월드 갱신은 같은 자리를 알려 지형 전체를 한 번 더 읽었다(waterplay Debug 600 ms).
+        // 원점이 실제로 옮겨 갔을 때만 다시 읽는다. 로드 직후 첫 월드 갱신은 같은 자리를 알린다(지형 전체를 다시 읽으면 waterplay Debug 600 ms).
         if ( _heightfield.isValid() && getWorldPosition() != _heightfield.getOrigin() )
             _bOriginDirty.store( true, std::memory_order_relaxed );
     }
@@ -437,10 +437,8 @@ namespace sw
         _listBaseHeight.clear();
         if ( _heightOverlay == nullptr || _heightfield.isValid() == false )
             return;
-        _listBaseHeight = listBase; // 인자가 높이장 자신일 수 있어 먼저 복사한다
-        TerrainSampleRect all{};
-        all.include( 0, 0 );
-        all.include( _heightfield.getResolution() - 1, _heightfield.getResolution() - 1 );
+        _listBaseHeight             = listBase; // 인자가 높이장 자신일 수 있어 먼저 복사한다
+        const TerrainSampleRect all = TerrainSampleRect::whole( _heightfield.getResolution(), _heightfield.getResolution() );
         (void)_heightfield.writeHeightSamples( applyHeightOverlay( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
     }
 
@@ -571,10 +569,7 @@ namespace sw
         _listChunkGeneration.assign( _layout.getChunkCount(), _heightfieldGeneration );
         // 청크 배치가 바뀌었다 — 스플랫으로 만든 것도 모든 청크가 바뀐 것으로 친다(`findEditedArea`).
         _listChunkSplatRevision.assign( _layout.getChunkCount(), _splatRevision );
-        TerrainSampleRect all{};
-        all.include( 0, 0 );
-        all.include( resolution - 1, resolution - 1 );
-        invalidateNavigation( all );
+        invalidateNavigation( TerrainSampleRect::whole( resolution, resolution ) );
         return true;
     }
 
@@ -738,10 +733,7 @@ namespace sw
         bool       bWritten = false;
         if ( bRead && bSameSize )
         {
-            TerrainSampleRect all{};
-            all.include( 0, 0 );
-            all.include( resolution - 1, resolution - 1 );
-            bWritten = writeHeights( listHeight, all );
+            bWritten = writeHeights( listHeight, TerrainSampleRect::whole( resolution, resolution ) );
         }
         else if ( bRead )
         {
@@ -770,11 +762,8 @@ namespace sw
         if ( bFits )
         {
             // 빈 마스크는 구멍 없음이다 — 다시 읽은 에셋에 구멍이 있어도 모두 0 으로 쓴다.
-            vector<uint8>     listAll = listHole.empty() ? vector<uint8>( static_cast<size_t>( cells ) * cells, 0u ) : std::move( listHole );
-            TerrainSampleRect all{};
-            all.include( 0, 0 );
-            all.include( cells - 1, cells - 1 );
-            bWritten = writeHoles( listAll, all );
+            vector<uint8> listAll = listHole.empty() ? vector<uint8>( static_cast<size_t>( cells ) * cells, 0u ) : std::move( listHole );
+            bWritten              = writeHoles( listAll, TerrainSampleRect::whole( cells, cells ) );
         }
         if ( bWritten )
             return true;
@@ -811,10 +800,7 @@ namespace sw
                 listWeight[texel].set( layer, unorm8::fromRaw( pTexel[layer] ).toFloat() );
             }
         }
-        TerrainSampleRect all{};
-        all.include( 0, 0 );
-        all.include( width - 1, height - 1 );
-        if ( writeLayerWeights( listWeight, all ) == false )
+        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) == false )
             SW_LOG_WARNING_ID( "TerrainComponent.TerrainCouldNotWrite", "Terrain '%#': could not write back the unsaved splat edits", _heightfieldPath.c_str() );
     }
 

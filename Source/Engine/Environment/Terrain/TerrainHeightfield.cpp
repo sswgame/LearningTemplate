@@ -157,15 +157,7 @@ namespace sw
 
     bool TerrainHeightfield::makeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const
     {
-        if ( _splatGrid.getCellCount() == 0 )
-        {
-            outRGBABytes.clear();
-            return false;
-        }
-        TerrainSampleRect all{};
-        all.include( 0, 0 );
-        all.include( getSplatWidth() - 1, getSplatHeight() - 1 );
-        return makeSplatPlane( plane, all, outRGBABytes );
+        return makeSplatPlane( plane, TerrainSampleRect::whole( getSplatWidth(), getSplatHeight() ), outRGBABytes ); // 스플랫이 없으면 빈 사각형이라 false 다
     }
 
     bool TerrainHeightfield::readHoleCells( vector<uint8>& outListHole ) const

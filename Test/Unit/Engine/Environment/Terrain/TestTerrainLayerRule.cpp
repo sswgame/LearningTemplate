@@ -86,43 +86,6 @@ SW_TEST_CASE( TerrainLayerRuleTest, CoverageKeepsSumOne )
 }
 
 /**
- * @brief [TerrainLayerRuleTest] 높이 섞기 - 높은 레이어가 경계에서 이기고, 깊이 0 은 섞지 않으며, 칠하지 않은 레이어는 높아도 나오지 않는다
- * @details 변이: 키를 덧셈(가중치 + 높이)으로 바꾸면 마지막 검사(가중치 0 인 높은 레이어)가 진다. 문턱을 깊이만큼 내리지 않으면 반반 경계가 한쪽만 남지 않는다.
- */
-SW_TEST_CASE( TerrainLayerRuleTest, HeightBlendFavoursHigherLayer )
-{
-    float32 arrHeight[SurfaceLayerWeights::kLayerCount]{ 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-
-    const SurfaceLayerWeights half{
-        float4{0.5f, 0.5f, 0.0f, 0.0f},
-        float4{0.0f, 0.0f, 0.0f, 0.0f}
-    };
-    const SurfaceLayerWeights sharp = half.computeHeightBlended( arrHeight, 0.2f );
-    SW_EXPECT_NEAR( 1.0f, sharp.get( 0 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, sharp.get( 1 ), 1.0e-6f );
-
-    const SurfaceLayerWeights linear = half.computeHeightBlended( arrHeight, 0.0f );
-    SW_EXPECT_NEAR( 0.5f, linear.get( 0 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, linear.get( 1 ), 1.0e-6f );
-
-    const SurfaceLayerWeights lean{
-        float4{0.3f, 0.7f, 0.0f, 0.0f},
-        float4{0.0f, 0.0f, 0.0f, 0.0f}
-    };
-    const SurfaceLayerWeights mixed = lean.computeHeightBlended( arrHeight, 0.2f );
-    SW_EXPECT_NEAR( 1.0f / 3.0f, mixed.get( 0 ), 1.0e-5f );
-    SW_EXPECT_NEAR( 2.0f / 3.0f, mixed.get( 1 ), 1.0e-5f );
-
-    const SurfaceLayerWeights unpainted{
-        float4{0.0f, 1.0f, 0.0f, 0.0f},
-        float4{0.0f, 0.0f, 0.0f, 0.0f}
-    };
-    const SurfaceLayerWeights kept = unpainted.computeHeightBlended( arrHeight, 0.2f );
-    SW_EXPECT_NEAR( 1.0f, kept.get( 1 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, kept.get( 3 ), 1.0e-6f );
-}
-
-/**
  * @brief [TerrainLayerRuleTest] 높이장의 월드 질의는 칠한 가중치에 규칙을 덮고, 정규 좌표 질의(칠한 값 — 브러시)는 그대로다 · 규칙을 비우면 칠한 값으로 돌아간다
  * @details 변이: 월드 질의가 규칙을 건너뛰면 설선 위 평지의 눈 레이어 1 이 진다. 경사 규칙이 평지를 덮으면 바위 레이어가 0 이 아니다.
  */

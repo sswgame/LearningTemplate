@@ -26,6 +26,12 @@ namespace sw
         uint32 _maxX{ 0 };
         uint32 _maxZ{ 0 };
 
+        /** @brief 격자 @p width × @p height 전체입니다(크기가 0 이면 빈 사각형). */
+        static TerrainSampleRect whole( uint32 width, uint32 height )
+        {
+            return width > 0 && height > 0 ? TerrainSampleRect{ 0, 0, width - 1, height - 1 } : TerrainSampleRect{};
+        }
+
         bool isEmpty() const { return _minX > _maxX || _minZ > _maxZ; }
         /** @brief 점 (x, z) 를 포함하도록 넓힙니다. */
         void include( uint32 sampleX, uint32 sampleZ );

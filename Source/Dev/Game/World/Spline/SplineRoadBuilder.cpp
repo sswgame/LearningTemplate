@@ -608,9 +608,7 @@ namespace sw
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
         const uint32              resolution  = heightfield.getResolution();
         vector<float32>           listHeight  = pTerrain->getBaseHeights();
-        TerrainSampleRect         all{};
-        all.include( 0, 0 );
-        all.include( resolution - 1, resolution - 1 );
+        const TerrainSampleRect   all         = TerrainSampleRect::whole( resolution, resolution );
         for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
         {
             const SplineRoadComponent& road    = *ordered.second;

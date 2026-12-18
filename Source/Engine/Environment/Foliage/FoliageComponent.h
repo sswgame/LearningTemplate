@@ -314,7 +314,6 @@ namespace sw
         /**
          * @brief 아래 지형의 세대 변화를 따라가다 `kTerrainStabilityFrames` 프레임 그대로이면 true 입니다 - 부르는 쪽이 이어서 `refreshFromTerrainEdits` 를 부른다.
          * @details 씬 서브시스템 `FoliageTerrainFollowerSubsystem` 가 프레임마다 부른다 - 컴포넌트 틱이 아니라서 편집 모드(플레이 전)에서도 지형 붓질을 따라간다.
-         *          예전에는 틱이 불러 편집 모드에서는 붓질 뒤 폴리지가 낡은 채 남았다.
          */
         [[nodiscard]] bool followTerrainEdits( const GameObjectManager& manager );
         /**

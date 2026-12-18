@@ -1,8 +1,8 @@
 /**
- * @file SurfaceSample.h
+ * @file Engine/Environment/Surface/SurfaceSample.h
  * @brief 공통 표면 질의입니다. 한 점 아래가 어떤 표면인지(종류 · 젖음 · 법선 · 표면 속도)를 형식(콜라이더 · 지형 레이어 · 물)과 상관없이 한 모양으로 냅니다.
  * @details 발소리(`Footstep` 알림), 발자국(`SurfaceFootprintSubsystem`), 디딘 표면의 이동 계수(`GroundSurfaceComponent`), 진단 명령(`surface.probe`)이 모두 이 질의 하나를 쓴다.
- *          형식별 데이터를 한 포맷으로 합치지 않고, 각 형식이 물리 재질 이름 하나를 내는 어댑터다(`SurfaceKind.h` 머리말).
+ *          형식별 데이터를 한 포맷으로 합치지 않고, 각 형식이 물리 재질 이름 하나를 내는 어댑터다(`SurfaceKindTable.h` 머리말).
  *          - 물: 맞은 점이 물(`WaterBodyComponent`)의 수면 아래면 그 물이 적은 종류(`getSurfaceKind` — 용암 호수), 비면 표의 물 종류다. 깊이도 함께 낸다.
  *          - 지형 레이어: 맞은 바디가 지형의 오브젝트면 그 점의 레이어 가중치(`TerrainComponent::computeLayerWeightsAt`)에서 가장 무거운 레이어가 재질을 적었으면 그 재질이다.
  *          - 콜라이더: 그 밖에는 맞은 셰이프의 물리 재질이다. 이름이 빈 셰이프는 물리 설정의 `_defaultMaterial` 이다(물리 씬이 만드는 규칙과 같다).
@@ -52,7 +52,7 @@ namespace sw
         uint8                            _terrainLayer{ kNoTerrainLayer };
         SurfaceSource                    _source{ SurfaceSource::Collider };
 
-        // 표면 질의 도우미입니다(전부 static, 게임 스레드에서 부른다 — 물리 씬 질의). */
+        // 표면 질의 도우미입니다(전부 static, 게임 스레드에서 부른다 — 물리 씬 질의).
         /**
          * @brief @p from → @p to 로 광선을 쏘아(오브젝트 @p ignoreObjectID 의 바디는 건너뜀) 맞은 표면을 고릅니다.
          * @return 맞은 것이 없거나 맞은 재질의 종류가 표에 없으면 false 입니다(후자는 이름마다 한 번 오류를 남긴다 — 다른 종류로 대신하지 않는다).

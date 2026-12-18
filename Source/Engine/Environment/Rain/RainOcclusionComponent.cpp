@@ -18,8 +18,7 @@ namespace sw
     bool RainOcclusionComponent::findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )
     {
         outSettings                          = RainOcclusionSettings{};
-        const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUnique<RainOcclusionComponent>( []( const RainOcclusionComponent& rain )
-        { return rain.isPendingDestroy() == false && rain.isActive(); } );
+        const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUniqueActive<RainOcclusionComponent>();
         if ( pFound == nullptr )
             return false;
         outSettings = pFound->makeSettings();

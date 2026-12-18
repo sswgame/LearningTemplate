@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @class FogComponent
-     * @brief 전역 안개 하나입니다. 여럿이면 처음 찾은 것이 이깁니다(`SkyComponent` 와 같은 규칙). 없으면 안개 패스가 돌지 않습니다(물속만 예외).
+     * @brief 전역 안개 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findFog`, `SkyComponent` 와 같은 규칙). 없으면 안개 패스가 돌지 않습니다(물속만 예외).
      */
     REFLECT( Category = "Environment", DisplayName = "Fog", Tooltip = "Global exponential height fog with optional light-scattering volume", Meta = "Icon=LightGlobal, IconColor=Environment" )
     class SW_API FogComponent : public Component

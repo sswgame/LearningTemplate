@@ -61,19 +61,14 @@ namespace sw
         _submergedPontoonCount                = 0;
         if ( isSimulated() == false )
             return;
-        IPhysicsScene3D*          pScene    = physics.findScene3D();
-        const GameObjectManager*  pManager  = getOwner()->getManager();
-        const RigidBodyComponent* pRigid    = pManager != nullptr ? pManager->resolveComponent( _rigidBody ) : nullptr;
-        const bool                bHasInput = pScene != nullptr && pRigid != nullptr && pManager != nullptr;
-        if ( bHasInput == false || pRigid->getBodyType() != PhysicsBodyType::Dynamic )
-            return;
-        const PhysicsBodyHandle body = pRigid->getBodyHandle();
-        if ( body.isValid() == false || pScene->isBodyValid( body ) == false )
-            return;
-
-        float3     bodyPosition{};
-        quaternion bodyRotation{};
-        if ( pScene->getBodyTransform( body, bodyPosition, bodyRotation ) == false )
+        IPhysicsScene3D*          pScene   = physics.findScene3D();
+        const GameObjectManager*  pManager = getOwner()->getManager();
+        const RigidBodyComponent* pRigid   = pManager != nullptr ? pManager->resolveComponent( _rigidBody ) : nullptr;
+        PhysicsBodyHandle         body{};
+        float3                    bodyPosition{};
+        quaternion                bodyRotation{};
+        const bool                bHasBody = pScene != nullptr && pRigid != nullptr;
+        if ( bHasBody == false || pRigid->tryGetDynamicBodyPose( *pScene, body, bodyPosition, bodyRotation ) == false )
             return;
         const PhysicsSettings* pSettings        = physics.findSettings();
         const float3           gravity          = pSettings != nullptr ? pSettings->_gravity : PhysicsSubsystem::getConfiguredGravity();
@@ -91,7 +86,7 @@ namespace sw
             WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( *pManager, center._x, center._z );
             float32             surfaceHeight{ 0.0f };
             float3              flowVelocity{};
-            // 높이와 흐름을 한 번에 구한다 — 따로 물으면 기준면 찾기(강은 모든 구간)를 폰툰마다 한 번 더 했다.
+            // 높이와 흐름을 한 번에 구한다. 따로 물으면 기준면 찾기(강은 모든 구간)를 폰툰마다 두 번 한다.
             if ( pWater == nullptr || pWater->computeSurfaceAndFlow( center._x, center._z, surfaceHeight, flowVelocity ) == false )
                 continue;
             const float32 fraction = pontoon.computeSubmergedFraction( surfaceHeight - center._y );

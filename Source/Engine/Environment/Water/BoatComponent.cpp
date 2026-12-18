@@ -107,18 +107,14 @@ namespace sw
         _state                                = BoatState{};
         if ( isSimulated() == false )
             return;
-        IPhysicsScene3D*          pScene    = physics.findScene3D();
-        const RigidBodyComponent* pRigid    = getOwner()->getComponent<RigidBodyComponent>();
-        const GameObjectManager*  pManager  = getOwner()->getManager();
+        IPhysicsScene3D*          pScene   = physics.findScene3D();
+        const RigidBodyComponent* pRigid   = getOwner()->getComponent<RigidBodyComponent>();
+        const GameObjectManager*  pManager = getOwner()->getManager();
+        PhysicsBodyHandle         body{};
+        float3                    bodyPosition{};
+        quaternion                bodyRotation{};
         const bool                bHasInput = pScene != nullptr && pRigid != nullptr && pManager != nullptr;
-        if ( bHasInput == false || pRigid->getBodyType() != PhysicsBodyType::Dynamic )
-            return;
-        const PhysicsBodyHandle body = pRigid->getBodyHandle();
-        if ( body.isValid() == false || pScene->isBodyValid( body ) == false )
-            return;
-        float3     bodyPosition{};
-        quaternion bodyRotation{};
-        if ( pScene->getBodyTransform( body, bodyPosition, bodyRotation ) == false )
+        if ( bHasInput == false || pRigid->tryGetDynamicBodyPose( *pScene, body, bodyPosition, bodyRotation ) == false )
             return;
 
         const float3 right           = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, bodyRotation );

@@ -28,10 +28,7 @@ namespace sw
 
     struct SurfaceDeformGrid::FillJob
     {
-        span<float32>        _height{};
-        span<const float32>  _fillSpeed{};
-        span<float32>        _wet{};
-        span<const float32>  _drySpeed{};
+        span<Texel>          _texel{};
         TexelRect            _rect{}; ///< 메울 사각형(시작 때의 활성 사각형)
         GridTopology         _grid{};
         float32              _deltaTime{ 0.0f };
@@ -58,10 +55,7 @@ namespace sw
     }
 
     SurfaceDeformGrid::SurfaceDeformGrid()
-        : _listHeight{}
-        , _listFillSpeed{}
-        , _listWet{}
-        , _listDrySpeed{}
+        : _listTexel{}
         , _resolution{ 0 }
         , _extent{ 0.0f }
         , _texelSize{ 0.0f }
@@ -77,10 +71,7 @@ namespace sw
         _resolution = resolution;
         _extent     = extent;
         _texelSize  = extent / static_cast<float32>( resolution );
-        _listHeight.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
-        _listFillSpeed.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
-        _listWet.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
-        _listDrySpeed.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
+        _listTexel.assign( static_cast<size_t>( resolution ) * resolution, Texel{} );
         const int32 half = static_cast<int32>( resolution / 2 );
         _originCellX     = toWorldCell( centerX ) - half;
         _originCellZ     = toWorldCell( centerZ ) - half;
@@ -101,23 +92,14 @@ namespace sw
         const bool bOverlaps = MathUtil::abs( shiftX ) < extentN && MathUtil::abs( shiftZ ) < extentN;
         if ( bOverlaps == false )
         {
-            _listHeight.assign( _listHeight.size(), 0.0f );
-            _listFillSpeed.assign( _listFillSpeed.size(), 0.0f );
-            _listWet.assign( _listWet.size(), 0.0f );
-            _listDrySpeed.assign( _listDrySpeed.size(), 0.0f );
+            _listTexel.assign( _listTexel.size(), Texel{} );
             _activeRect = TexelRect{};
             _dirtyRect  = TexelRect{ 0, 0, _resolution, _resolution };
             return true;
         }
         // 새 칸 (x, z) 는 옛 칸 (x + shiftX, z + shiftZ) 다. 사본에서 읽어 겹치는 칸만 옮긴다(움직임은 드물다. 창 너비의 일부만큼 벗어날 때).
-        const vector<float32> listOldHeight    = _listHeight;
-        const vector<float32> listOldFillSpeed = _listFillSpeed;
-        const vector<float32> listOldWet       = _listWet;
-        const vector<float32> listOldDrySpeed  = _listDrySpeed;
-        _listHeight.assign( listOldHeight.size(), 0.0f );
-        _listFillSpeed.assign( listOldFillSpeed.size(), 0.0f );
-        _listWet.assign( listOldWet.size(), 0.0f );
-        _listDrySpeed.assign( listOldDrySpeed.size(), 0.0f );
+        const vector<Texel> listOldTexel = _listTexel;
+        _listTexel.assign( listOldTexel.size(), Texel{} );
         TexelRect moved;
         for ( int32 z = 0; z < extentN; ++z )
         {
@@ -129,14 +111,10 @@ namespace sw
                 const int32 oldX = x + shiftX;
                 if ( oldX < 0 || oldX >= extentN )
                     continue;
-                const uint32 oldIndex = toIndex( static_cast<uint32>( oldX ), static_cast<uint32>( oldZ ) );
-                if ( listOldHeight[oldIndex] == 0.0f && listOldWet[oldIndex] <= 0.0f )
+                const Texel& old = listOldTexel[toIndex( static_cast<uint32>( oldX ), static_cast<uint32>( oldZ ) )];
+                if ( old._height == 0.0f && old._wet <= 0.0f )
                     continue;
-                const uint32 newIndex    = toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) );
-                _listHeight[newIndex]    = listOldHeight[oldIndex];
-                _listFillSpeed[newIndex] = listOldFillSpeed[oldIndex];
-                _listWet[newIndex]       = listOldWet[oldIndex];
-                _listDrySpeed[newIndex]  = listOldDrySpeed[oldIndex];
+                _listTexel[toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) )] = old;
                 moved.merge( TexelRect{ static_cast<uint32>( x ), static_cast<uint32>( z ), static_cast<uint32>( x ) + 1, static_cast<uint32>( z ) + 1 } );
             }
         }
@@ -149,45 +127,50 @@ namespace sw
     {
         if ( isReady() == false || def.isSet() == false )
             return;
-        const float32 reach  = def.computeInfluenceRadius( length );
-        const int32   extent = static_cast<int32>( _resolution );
-        const int32   minX   = MathUtil::max( toWorldCell( centerX - reach ) - _originCellX, 0 );
-        const int32   minZ   = MathUtil::max( toWorldCell( centerZ - reach ) - _originCellZ, 0 );
-        const int32   maxX   = MathUtil::min( toWorldCell( centerX + reach ) - _originCellX + 1, extent );
-        const int32   maxZ   = MathUtil::min( toWorldCell( centerZ + reach ) - _originCellZ + 1, extent );
-        if ( minX >= maxX || minZ >= maxZ )
+        const TexelRect stamped = computeReachRect( centerX, centerZ, def.computeInfluenceRadius( length ) );
+        if ( stamped.isEmpty() )
             return;
         // 요 규칙(OrientationUtil): 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin).
         const float32 sinYaw  = MathUtil::sin( yaw );
         const float32 cosYaw  = MathUtil::cos( yaw );
         const float2  origin  = getOrigin();
         bool          bChange = false;
-        for ( int32 z = minZ; z < maxZ; ++z )
+        for ( uint32 z = stamped._minZ; z < stamped._maxZ; ++z )
         {
             const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * _texelSize - centerZ;
-            for ( int32 x = minX; x < maxX; ++x )
+            for ( uint32 x = stamped._minX; x < stamped._maxX; ++x )
             {
                 const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * _texelSize - centerX;
                 const float32 right   = offsetX * cosYaw - offsetZ * sinYaw;
                 const float32 forward = offsetX * sinYaw + offsetZ * cosYaw;
                 const float32 height  = def.computeHeight( right, forward, length, phase );
-                const uint32  index   = toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) );
-                float32&      cell    = _listHeight[index];
+                Texel&        texel   = _listTexel[toIndex( x, z )];
                 // 꺼짐은 더 깊은 쪽, 솟음은 꺼지지 않은 칸에서만 더 높은 쪽 — 다른 자국의 테두리가 자국을 메우지 않는다.
-                const bool bSinks  = height < 0.0f && height < cell;
-                const bool bRaises = height > 0.0f && cell >= 0.0f && height > cell;
+                const bool bSinks  = height < 0.0f && height < texel._height;
+                const bool bRaises = height > 0.0f && texel._height >= 0.0f && height > texel._height;
                 if ( bSinks == false && bRaises == false )
                     continue;
-                cell                  = height;
-                _listFillSpeed[index] = def._fillSpeed;
-                bChange               = true;
+                texel._height    = height;
+                texel._fillSpeed = def._fillSpeed;
+                bChange          = true;
             }
         }
         if ( bChange == false )
             return;
-        const TexelRect stamped{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
         _activeRect.merge( stamped );
         _dirtyRect.merge( stamped );
+    }
+
+    SurfaceDeformGrid::TexelRect SurfaceDeformGrid::computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const
+    {
+        const int32 extent = static_cast<int32>( _resolution );
+        const int32 minX   = MathUtil::max( toWorldCell( centerX - reach ) - _originCellX, 0 );
+        const int32 minZ   = MathUtil::max( toWorldCell( centerZ - reach ) - _originCellZ, 0 );
+        const int32 maxX   = MathUtil::min( toWorldCell( centerX + reach ) - _originCellX + 1, extent );
+        const int32 maxZ   = MathUtil::min( toWorldCell( centerZ + reach ) - _originCellZ + 1, extent );
+        if ( minX >= maxX || minZ >= maxZ )
+            return TexelRect{};
+        return TexelRect{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
     }
 
     void SurfaceDeformGrid::applyWetPrint( float32 centerX, float32 centerZ, float32 yaw, const float2& size, float32 wetness, float32 drySpeed )
@@ -198,23 +181,18 @@ namespace sw
         const bool    bEmptyStamp = halfWidth <= 0.0f || halfLength <= 0.0f || strength <= 0.0f;
         if ( isReady() == false || bEmptyStamp )
             return;
-        const float32 reach  = MathUtil::max( halfWidth, halfLength );
-        const int32   extent = static_cast<int32>( _resolution );
-        const int32   minX   = MathUtil::max( toWorldCell( centerX - reach ) - _originCellX, 0 );
-        const int32   minZ   = MathUtil::max( toWorldCell( centerZ - reach ) - _originCellZ, 0 );
-        const int32   maxX   = MathUtil::min( toWorldCell( centerX + reach ) - _originCellX + 1, extent );
-        const int32   maxZ   = MathUtil::min( toWorldCell( centerZ + reach ) - _originCellZ + 1, extent );
-        if ( minX >= maxX || minZ >= maxZ )
+        const TexelRect stamped = computeReachRect( centerX, centerZ, MathUtil::max( halfWidth, halfLength ) );
+        if ( stamped.isEmpty() )
             return;
         // 요 규칙은 applyStamp 와 같다: 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin).
         const float32 sinYaw  = MathUtil::sin( yaw );
         const float32 cosYaw  = MathUtil::cos( yaw );
         const float2  origin  = getOrigin();
         bool          bChange = false;
-        for ( int32 z = minZ; z < maxZ; ++z )
+        for ( uint32 z = stamped._minZ; z < stamped._maxZ; ++z )
         {
             const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * _texelSize - centerZ;
-            for ( int32 x = minX; x < maxX; ++x )
+            for ( uint32 x = stamped._minX; x < stamped._maxX; ++x )
             {
                 const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * _texelSize - centerX;
                 const float32 right   = ( offsetX * cosYaw - offsetZ * sinYaw ) / halfWidth;
@@ -223,17 +201,16 @@ namespace sw
                 if ( inside <= 0.0f )
                     continue;
                 const float32 wet   = strength * MathUtil::min( inside / SurfaceDeformGridInternal::kWetPrintEdgeFade, 1.0f );
-                const uint32  index = toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) );
-                if ( wet <= _listWet[index] )
+                Texel&        texel = _listTexel[toIndex( x, z )];
+                if ( wet <= texel._wet )
                     continue;
-                _listWet[index]      = wet;
-                _listDrySpeed[index] = drySpeed;
-                bChange              = true;
+                texel._wet      = wet;
+                texel._drySpeed = drySpeed;
+                bChange         = true;
             }
         }
         if ( bChange == false )
             return;
-        const TexelRect stamped{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
         _activeRect.merge( stamped );
         _dirtyRect.merge( stamped );
     }
@@ -254,10 +231,7 @@ namespace sw
         _dirtyRect.merge( _activeRect );
         // 칸은 서로 읽지 않는다 — 행 묶음을 작업 풀이 나눠 돌고, 남은 사각형은 구간마다 모아 합친다(합은 차례와 무관해 결과가 같다).
         FillJob job;
-        job._height    = span<float32>( _listHeight );
-        job._fillSpeed = span<const float32>( _listFillSpeed );
-        job._wet       = span<float32>( _listWet );
-        job._drySpeed  = span<const float32>( _listDrySpeed );
+        job._texel     = span<Texel>( _listTexel );
         job._rect      = _activeRect;
         job._grid      = getTopology();
         job._deltaTime = deltaTime;
@@ -273,16 +247,14 @@ namespace sw
         {
             for ( uint32 x = _rect._minX; x < _rect._maxX; ++x )
             {
-                const size_t index   = _grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) );
-                float32&     height  = _height[index];
-                float32&     wet     = _wet[index];
-                const bool   bMarked = height != 0.0f || wet > 0.0f;
+                Texel&     texel   = _texel[_grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
+                const bool bMarked = texel._height != 0.0f || texel._wet > 0.0f;
                 if ( bMarked == false )
                     continue;
-                const float32 step = _fillSpeed[index] * _deltaTime;
-                height             = height < 0.0f ? MathUtil::min( height + step, 0.0f ) : MathUtil::max( height - step, 0.0f );
-                wet                = MathUtil::max( wet - _drySpeed[index] * _deltaTime, 0.0f );
-                if ( height != 0.0f || wet > 0.0f )
+                const float32 step = texel._fillSpeed * _deltaTime;
+                texel._height      = texel._height < 0.0f ? MathUtil::min( texel._height + step, 0.0f ) : MathUtil::max( texel._height - step, 0.0f );
+                texel._wet         = MathUtil::max( texel._wet - texel._drySpeed * _deltaTime, 0.0f );
+                if ( texel._height != 0.0f || texel._wet > 0.0f )
                     remaining.merge( TexelRect{ x, z, x + 1, z + 1 } );
             }
         }
@@ -314,26 +286,13 @@ namespace sw
     float32 SurfaceDeformGrid::getHeightAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
-        return findIndexAt( x, z, index ) ? _listHeight[index] : 0.0f;
+        return findIndexAt( x, z, index ) ? _listTexel[index]._height : 0.0f;
     }
 
     float32 SurfaceDeformGrid::getWetnessAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
-        return findIndexAt( x, z, index ) ? _listWet[index] : 0.0f;
-    }
-
-    uint32 SurfaceDeformGrid::countActiveTexels() const
-    {
-        uint32 activeCount = 0;
-        for ( uint32 z = _activeRect._minZ; z < _activeRect._maxZ; ++z )
-        {
-            for ( uint32 x = _activeRect._minX; x < _activeRect._maxX; ++x )
-            {
-                activeCount += _listHeight[toIndex( x, z )] != 0.0f ? 1u : 0u;
-            }
-        }
-        return activeCount;
+        return findIndexAt( x, z, index ) ? _listTexel[index]._wet : 0.0f;
     }
 
     uint32 SurfaceDeformGrid::countWetTexels() const
@@ -343,23 +302,10 @@ namespace sw
         {
             for ( uint32 x = _activeRect._minX; x < _activeRect._maxX; ++x )
             {
-                wetCount += _listWet[toIndex( x, z )] > 0.0f ? 1u : 0u;
+                wetCount += _listTexel[toIndex( x, z )]._wet > 0.0f ? 1u : 0u;
             }
         }
         return wetCount;
-    }
-
-    float32 SurfaceDeformGrid::computeMaxDepth() const
-    {
-        float32 deepest = 0.0f;
-        for ( uint32 z = _activeRect._minZ; z < _activeRect._maxZ; ++z )
-        {
-            for ( uint32 x = _activeRect._minX; x < _activeRect._maxX; ++x )
-            {
-                deepest = MathUtil::max( deepest, -_listHeight[toIndex( x, z )] );
-            }
-        }
-        return deepest;
     }
 
     float32 SurfaceDeformGrid::computeMaxDepthNear( float32 centerX, float32 centerZ, float32 halfSize ) const
@@ -376,7 +322,7 @@ namespace sw
         {
             for ( int32 x = minX; x < maxX; ++x )
             {
-                deepest = MathUtil::max( deepest, -_listHeight[toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) )] );
+                deepest = MathUtil::max( deepest, -_listTexel[toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) )]._height );
             }
         }
         return deepest;
@@ -392,11 +338,10 @@ namespace sw
         {
             for ( uint32 x = rect._minX; x < rect._maxX; ++x )
             {
-                const uint32  index   = toIndex( x, z );
-                const float32 height  = _listHeight[index];
-                const float32 sink    = MathUtil::clamp( -height * scale, 0.0f, kTexelMax );
-                const float32 raise   = MathUtil::clamp( height * scale, 0.0f, kTexelMax );
-                const float32 wet     = MathUtil::clamp( _listWet[index] * kTexelMax, 0.0f, kTexelMax );
+                const Texel&  texel   = _listTexel[toIndex( x, z )];
+                const float32 sink    = MathUtil::clamp( -texel._height * scale, 0.0f, kTexelMax );
+                const float32 raise   = MathUtil::clamp( texel._height * scale, 0.0f, kTexelMax );
+                const float32 wet     = MathUtil::clamp( texel._wet * kTexelMax, 0.0f, kTexelMax );
                 outListByte[byte]     = MathUtil::roundToInt<uint8>( kTexelMax - sink );
                 outListByte[byte + 1] = MathUtil::roundToInt<uint8>( kTexelMax - raise );
                 outListByte[byte + 2] = MathUtil::roundToInt<uint8>( kTexelMax - wet );

@@ -110,7 +110,7 @@ namespace sw
     {
         const float32 deltaX = to._x - from._x;
         const float32 deltaZ = to._z - from._z;
-        const float32 length = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float32 length = float3::getHorizontalDistance( from, to );
         if ( length <= 0.0f )
         {
             stamp( def, to, 0.0f );
@@ -199,7 +199,7 @@ namespace sw
         if ( EnvironmentUtil::findView( *_pManager, position, forward ) == false )
             return false;
         // 땅을 내려다보는 카메라는 앞의 수평 성분이 작다 — 수평 방향만 쓰고 길이는 창 너비로 정한다.
-        const float32 flatLength = MathUtil::sqrt( forward._x * forward._x + forward._z * forward._z );
+        const float32 flatLength = float3::getHorizontalDistance( float3{}, forward );
         const float32 ahead      = extent * kFocusAheadRatio;
         const float32 scale      = flatLength > MathUtil::kLooseEpsilon ? ahead / flatLength : 0.0f;
         outFocus                 = float2{ position._x + forward._x * scale, position._z + forward._z * scale };

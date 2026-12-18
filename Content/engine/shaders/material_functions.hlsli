@@ -376,7 +376,7 @@ static float4 SurfaceFunction::sampleNoTile( uint textureIndex, float2 uv, uint 
 
 /**
  * @brief 높이 섞기(레이어 넷) — 키 = 가중치 × (1 + 높이), 가장 큰 키에서 @p depth 아래까지의 몫을 합 1 로. @p depth 0 이하는 가중치를 합으로만 나눈다.
- * @details C++ `SurfaceLayerWeights::computeHeightBlended` 와 같은 식이다(그쪽은 여덟을 한꺼번에 — 여기 넷은 머티리얼 층 넷처럼 따로 쓰는 경우).
+ * @details 언리얼 HeightLerp · 랜드스케이프 Height Blend 와 같은 생각이다. 키에 가중치를 곱하므로 가중치 0 인 레이어는 높이가 커도 튀어나오지 않는다. 여덟 판은 `blendByHeight8`.
  */
 static float4 SurfaceFunction::blendByHeight4( float4 weights, float4 heights, float depth )
 {
@@ -388,7 +388,7 @@ static float4 SurfaceFunction::blendByHeight4( float4 weights, float4 heights, f
     return ( total > kDerivativeEpsilon ) ? blended / total : float4( 1.0f, 0.0f, 0.0f, 0.0f );
 }
 
-/** @brief 높이 섞기(레이어 여덟, 지형) — 입력은 합 1 로 나눈 가중치다. C++ `SurfaceLayerWeights::computeHeightBlended` 와 같은 식. */
+/** @brief 높이 섞기(레이어 여덟, 지형) — 입력은 합 1 로 나눈 가중치다. 식은 `blendByHeight4` 와 같다. */
 static void SurfaceFunction::blendByHeight8( inout float4 inoutLow, inout float4 inoutHigh, float4 heightLow, float4 heightHigh, float depth )
 {
     const float4 keyLow    = inoutLow * ( 1.0f + heightLow );
