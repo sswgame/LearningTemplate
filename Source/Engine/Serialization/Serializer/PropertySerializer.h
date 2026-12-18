@@ -49,6 +49,16 @@ namespace sw
          *        컨테이너는 optional 칸만 받습니다(글을 원소로 읽어 값을 채운다. 읽지 못하면 비운다).
          */
         [[nodiscard]] SW_API static bool applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context );
+        /**
+         * @brief 반영 형식 @p object 의 칸 @p propertyName(상속 칸 포함)에 글을 저작 목적으로 씁니다. 칸이 없거나 읽지 못하면 false 입니다.
+         * @details 쿠킹 · 도구가 전용 setter 없이 배포 컴포넌트의 칸을 채우는 자리다(언리얼 `FProperty::ImportText_Direct`).
+         */
+        template <typename TObject>
+        [[nodiscard]] static bool applyPropertyText( TObject& object, const hashed_string& propertyName, string_view text )
+        {
+            const PropertyInfo* const pInfo = TObject::StaticType()->findPropertyInHierarchy( propertyName );
+            return pInfo != nullptr && applyPropertyText( *pInfo, MutableObjectAddress{ &object }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        }
 
         // ------------------------------------------------------------------------------
         // 시간 길이 칸(`Duration`): 바깥 글(JSON · XML · 콘솔)의 수는 칸의 `PROPERTY( Units = … )` 로 읽고 쓴다(`PropertyInfo::getDurationKeyUnit`).

@@ -46,17 +46,7 @@ namespace sw
             /** @brief 정규화 좌표 a → b → c 의 부호 있는 넓이 × 2 입니다(float64. 무게중심 좌표의 분모 · 분자). */
             static float64 cross( const float2& a, const float2& b, const float2& c )
             {
-                const float64 abX = static_cast<float64>( b._x ) - static_cast<float64>( a._x );
-                const float64 abY = static_cast<float64>( b._y ) - static_cast<float64>( a._y );
-                const float64 acX = static_cast<float64>( c._x ) - static_cast<float64>( a._x );
-                const float64 acY = static_cast<float64>( c._y ) - static_cast<float64>( a._y );
-                return abX * acY - acX * abY;
-            }
-
-            /** @brief a → b → c 가 반시계면 양수, 한 줄이면 0 입니다(정확한 정수). */
-            static int64 orient( const GridPoint& a, const GridPoint& b, const GridPoint& c )
-            {
-                return ( b._x - a._x ) * ( c._y - a._y ) - ( b._y - a._y ) * ( c._x - a._x );
+                return MathUtil::computeOrientation2D( double3{ a._x, a._y, 0.0 }, double3{ b._x, b._y, 0.0 }, double3{ c._x, c._y, 0.0 } );
             }
 
             /** @brief 반시계 삼각형 a · b · c 의 외접원 안에 d 가 있으면 양수, 원 위면 0 입니다(정확한 정수). */
@@ -94,7 +84,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index + 1 < apex; ++index )
                 {
-                    if ( orient( listPoint[index], listPoint[index + 1], listPoint[apex] ) > 0 )
+                    if ( MathUtil::computeOrientation2D( listPoint[index], listPoint[index + 1], listPoint[apex] ) > 0 )
                         inoutListTriangle.push_back( GridTriangle{ index, index + 1, apex } );
                     else
                         inoutListTriangle.push_back( GridTriangle{ index + 1, index, apex } );
@@ -115,7 +105,7 @@ namespace sw
                     const uint32       arrTo[3]   = { triangle._b, triangle._c, triangle._a };
                     for ( uint32 edge = 0; edge < 3; ++edge )
                     {
-                        if ( orient( listPoint[arrFrom[edge]], listPoint[arrTo[edge]], listPoint[pointIndex] ) >= 0 )
+                        if ( MathUtil::computeOrientation2D( listPoint[arrFrom[edge]], listPoint[arrTo[edge]], listPoint[pointIndex] ) >= 0 )
                             continue; // 이 변의 안쪽(또는 연장선 위)이라 보이지 않는다
                         bool bInner = false;
                         for ( size_t otherIndex = 0; otherIndex < triangleCount && bInner == false; ++otherIndex )
@@ -188,7 +178,7 @@ namespace sw
                         listUnique.push_back( point );
                 }
                 uint32 apex = 2;
-                while ( apex < listUnique.size() && orient( listUnique[0], listUnique[1], listUnique[apex] ) == 0 )
+                while ( apex < listUnique.size() && MathUtil::computeOrientation2D( listUnique[0], listUnique[1], listUnique[apex] ) == 0 )
                 {
                     ++apex;
                 }

@@ -38,6 +38,10 @@ namespace sw
             using SocketLength                           = int32;
             static constexpr NativeSocket kNativeInvalid = INVALID_SOCKET;
             static bool                   isWouldBlock() { return WSAGetLastError() == WSAEWOULDBLOCK; } // WSAECONNRESET(ICMP 도달 불가)은 오류로 — 다음 데이터그램을 계속 본다
+            using PollEntry                       = WSAPOLLFD;
+            static constexpr int16 kReadableEvent = POLLRDNORM;
+            static constexpr int16 kWritableEvent = POLLWRNORM;
+            static int32           pollEntries( PollEntry* pEntries, int32 count, int32 timeoutMilli ) { return WSAPoll( pEntries, static_cast<ULONG>( count ), timeoutMilli ); }
 #elif defined( SW_PLATFORM_POSIX )
             using NativeSocket                           = int32;
             using SocketLength                           = socklen_t;
@@ -58,10 +62,28 @@ namespace sw
                         wait = PlatformSocketUtil::toWaitMilliseconds( deadline.getRemaining().toMilliseconds() );
                 }
             }
+            using PollEntry                       = pollfd;
+            static constexpr int16 kReadableEvent = POLLIN;
+            static constexpr int16 kWritableEvent = POLLOUT;
+            static int32           pollEntries( PollEntry* pEntries, int32 count, int32 timeoutMilli ) { return pollUntilDeadline( pEntries, static_cast<nfds_t>( count ), timeoutMilli ); }
 #else
     #error "Unsupported platform"
 #endif
             static NativeSocket toNative( uint64 socketHandle ) { return static_cast<NativeSocket>( socketHandle ); }
+
+            /** @brief 항목 @p entry 가 기다린 사건 @p event · 오류 · 끊김 가운데 하나를 받았으면 true 입니다. 끊김 · 오류도 깨운다(다음 읽기 · 쓰기가 까닭을 돌려준다). */
+            static bool isReady( const PollEntry& entry, int16 event ) { return ( entry.revents & ( event | POLLERR | POLLHUP ) ) != 0; }
+
+            /** @brief 소켓 @p socketHandle 하나가 @p event(읽기 · 쓰기 준비)가 될 때까지 @p timeoutMilli 기다립니다. 잘못된 소켓이면 false 입니다. */
+            static bool waitOne( uint64 socketHandle, int16 event, int32 timeoutMilli )
+            {
+                if ( socketHandle == PlatformSocketUtil::kInvalidSocket )
+                    return false;
+                PollEntry pollEntry{};
+                pollEntry.fd     = toNative( socketHandle );
+                pollEntry.events = event;
+                return pollEntries( &pollEntry, 1, timeoutMilli ) > 0 && isReady( pollEntry, event );
+            }
 
             /**
              * @brief 자식 프로세스에 물려주지 않는 소켓을 엽니다. 만들 때 함께 정한다 — 만든 뒤 따로 끄면 그 사이 다른 스레드가 띄운 자식(`Process::execute`)이 물려받는다.
@@ -315,65 +337,31 @@ namespace sw
 
     bool PlatformSocketUtil::waitReadable( uint64 socketHandle, int32 timeoutMilli )
     {
-        if ( socketHandle == kInvalidSocket )
-            return false;
-#if defined( SW_PLATFORM_WINDOWS )
-        WSAPOLLFD pollEntry{};
-        pollEntry.fd     = PlatformSocketUtilInternal::toNative( socketHandle );
-        pollEntry.events = POLLRDNORM;
-        return WSAPoll( &pollEntry, 1, timeoutMilli ) > 0 && ( pollEntry.revents & ( POLLRDNORM | POLLERR | POLLHUP ) ) != 0;
-#elif defined( SW_PLATFORM_POSIX )
-        pollfd pollEntry{};
-        pollEntry.fd     = PlatformSocketUtilInternal::toNative( socketHandle );
-        pollEntry.events = POLLIN;
-        return PlatformSocketUtilInternal::pollUntilDeadline( &pollEntry, 1, timeoutMilli ) > 0 && ( pollEntry.revents & ( POLLIN | POLLERR | POLLHUP ) ) != 0;
-#else
-    #error "Unsupported platform"
-#endif
+        return PlatformSocketUtilInternal::waitOne( socketHandle, PlatformSocketUtilInternal::kReadableEvent, timeoutMilli );
     }
 
     bool PlatformSocketUtil::waitReadable( const uint64* pSocketHandles, int32 count, int32 timeoutMilli )
     {
+        using Internal           = PlatformSocketUtilInternal;
         const bool bCountInRange = 0 < count && count <= kMaxWaitSockets;
         if ( pSocketHandles == nullptr || bCountInRange == false )
             return false;
-#if defined( SW_PLATFORM_WINDOWS )
-        WSAPOLLFD arrEntry[kMaxWaitSockets]{};
+        Internal::PollEntry arrEntry[kMaxWaitSockets]{};
         for ( int32 index = 0; index < count; ++index )
         {
             if ( pSocketHandles[index] == kInvalidSocket )
                 return false;
-            arrEntry[index].fd     = PlatformSocketUtilInternal::toNative( pSocketHandles[index] );
-            arrEntry[index].events = POLLRDNORM;
+            arrEntry[index].fd     = Internal::toNative( pSocketHandles[index] );
+            arrEntry[index].events = Internal::kReadableEvent;
         }
-        if ( WSAPoll( arrEntry, static_cast<ULONG>( count ), timeoutMilli ) <= 0 )
+        if ( Internal::pollEntries( arrEntry, count, timeoutMilli ) <= 0 )
             return false;
         for ( int32 index = 0; index < count; ++index )
         {
-            if ( ( arrEntry[index].revents & ( POLLRDNORM | POLLERR | POLLHUP ) ) != 0 )
+            if ( Internal::isReady( arrEntry[index], Internal::kReadableEvent ) )
                 return true;
         }
         return false;
-#elif defined( SW_PLATFORM_POSIX )
-        pollfd arrEntry[kMaxWaitSockets]{};
-        for ( int32 index = 0; index < count; ++index )
-        {
-            if ( pSocketHandles[index] == kInvalidSocket )
-                return false;
-            arrEntry[index].fd     = PlatformSocketUtilInternal::toNative( pSocketHandles[index] );
-            arrEntry[index].events = POLLIN;
-        }
-        if ( PlatformSocketUtilInternal::pollUntilDeadline( arrEntry, static_cast<nfds_t>( count ), timeoutMilli ) <= 0 )
-            return false;
-        for ( int32 index = 0; index < count; ++index )
-        {
-            if ( ( arrEntry[index].revents & ( POLLIN | POLLERR | POLLHUP ) ) != 0 )
-                return true;
-        }
-        return false;
-#else
-    #error "Unsupported platform"
-#endif
     }
 
     uint64 PlatformSocketUtil::connectTCPSocket( const NetAddress& to, int32 timeoutMilli )
@@ -445,21 +433,7 @@ namespace sw
 
     bool PlatformSocketUtil::waitWritable( uint64 socketHandle, int32 timeoutMilli )
     {
-        if ( socketHandle == kInvalidSocket )
-            return false;
-#if defined( SW_PLATFORM_WINDOWS )
-        WSAPOLLFD pollEntry{};
-        pollEntry.fd     = PlatformSocketUtilInternal::toNative( socketHandle );
-        pollEntry.events = POLLWRNORM;
-        return WSAPoll( &pollEntry, 1, timeoutMilli ) > 0 && ( pollEntry.revents & ( POLLWRNORM | POLLERR | POLLHUP ) ) != 0;
-#elif defined( SW_PLATFORM_POSIX )
-        pollfd pollEntry{};
-        pollEntry.fd     = PlatformSocketUtilInternal::toNative( socketHandle );
-        pollEntry.events = POLLOUT;
-        return PlatformSocketUtilInternal::pollUntilDeadline( &pollEntry, 1, timeoutMilli ) > 0 && ( pollEntry.revents & ( POLLOUT | POLLERR | POLLHUP ) ) != 0;
-#else
-    #error "Unsupported platform"
-#endif
+        return PlatformSocketUtilInternal::waitOne( socketHandle, PlatformSocketUtilInternal::kWritableEvent, timeoutMilli );
     }
 
     int32 PlatformSocketUtil::toWaitMilliseconds( int64 milliseconds )

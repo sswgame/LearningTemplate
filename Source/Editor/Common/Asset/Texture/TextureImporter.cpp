@@ -663,17 +663,7 @@ namespace sw::editor
              */
             [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, TextureImportRule& outRule ) const
             {
-                vector<AssetImportOverride> listOverride;
-                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
-                    return false;
-                TextureImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
-                if ( match.hasError() )
-                {
-                    SW_LOG_ERROR_ID( "TextureImporter.ImportRuleRejected", "%#", match._error.c_str() );
-                    return false;
-                }
-                outRule = std::move( match._rule );
-                return true;
+                return AssetImportPathFilter::tryResolveSourceRule( _config, sourcePath, assetPath, outRule );
             }
 
         private:

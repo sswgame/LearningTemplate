@@ -90,6 +90,11 @@ namespace sw::editor
                          configName, ruleName.c_str(), pattern );
     }
 
+    void AssetImportPathFilter::reportRuleRejected( const string& error )
+    {
+        SW_LOG_ERROR_ID( "AssetImportConfig.ImportRuleRejected", "%#", error.c_str() );
+    }
+
     bool AssetImportPathFilter::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride )
     {
         outListOverride.clear();

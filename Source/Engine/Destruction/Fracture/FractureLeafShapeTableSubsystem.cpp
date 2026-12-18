@@ -38,11 +38,9 @@ namespace sw
         VectorUtil::sort( listSorted, []( const float2& lhs, const float2& rhs )
         { return lhs._x < rhs._x || ( lhs._x == rhs._x && lhs._y < rhs._y ); } );
         outListPolygon.clear();
-        const auto cross = []( const float2& origin, const float2& a, const float2& b )
-        { return ( a._x - origin._x ) * ( b._y - origin._y ) - ( a._y - origin._y ) * ( b._x - origin._x ); };
         for ( const float2& point : listSorted )
         {
-            while ( outListPolygon.size() >= 2 && cross( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
+            while ( outListPolygon.size() >= 2 && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
             {
                 outListPolygon.pop_back();
             }
@@ -52,7 +50,7 @@ namespace sw
         for ( size_t index = listSorted.size(); index > 0; --index )
         {
             const float2& point = listSorted[index - 1];
-            while ( outListPolygon.size() > lowerCount && cross( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
+            while ( outListPolygon.size() > lowerCount && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
             {
                 outListPolygon.pop_back();
             }
@@ -67,7 +65,7 @@ namespace sw
             for ( size_t index = 0; index < outListPolygon.size(); ++index )
             {
                 const size_t  count = outListPolygon.size();
-                const float32 area  = MathUtil::abs( cross( outListPolygon[( index + count - 1 ) % count], outListPolygon[index], outListPolygon[( index + 1 ) % count] ) );
+                const float32 area  = MathUtil::abs( MathUtil::computeOrientation2D( outListPolygon[( index + count - 1 ) % count], outListPolygon[index], outListPolygon[( index + 1 ) % count] ) );
                 if ( area < smallest )
                 {
                     smallest = area;

@@ -13,29 +13,24 @@ namespace sw
         {
             static constexpr float32 kAreaEpsilon = 1.0e-12f;
 
-            static float32 cross2( const float2& origin, const float2& a, const float2& b )
-            {
-                return ( a._x - origin._x ) * ( b._y - origin._y ) - ( a._y - origin._y ) * ( b._x - origin._x );
-            }
-
             static bool isSamePoint( const float2& lhs, const float2& rhs ) { return lhs._x == rhs._x && lhs._y == rhs._y; }
 
             /** @brief 점이 삼각형(감은 방향 @p sign) 안이나 변 위에 있는지 반환합니다. */
             static bool isPointInTriangle( const float2& point, const float2& a, const float2& b, const float2& c, float32 sign )
             {
-                const float32 edgeAb = cross2( a, b, point ) * sign;
-                const float32 edgeBc = cross2( b, c, point ) * sign;
-                const float32 edgeCa = cross2( c, a, point ) * sign;
+                const float32 edgeAb = MathUtil::computeOrientation2D( a, b, point ) * sign;
+                const float32 edgeBc = MathUtil::computeOrientation2D( b, c, point ) * sign;
+                const float32 edgeCa = MathUtil::computeOrientation2D( c, a, point ) * sign;
                 return edgeAb >= 0.0f && edgeBc >= 0.0f && edgeCa >= 0.0f;
             }
 
             /** @brief 두 선분이 엔드포인트가 아닌 곳에서 교차하는지 반환합니다. */
             static bool doSegmentsCross( const float2& a0, const float2& a1, const float2& b0, const float2& b1 )
             {
-                const float32 side0 = cross2( a0, a1, b0 );
-                const float32 side1 = cross2( a0, a1, b1 );
-                const float32 side2 = cross2( b0, b1, a0 );
-                const float32 side3 = cross2( b0, b1, a1 );
+                const float32 side0 = MathUtil::computeOrientation2D( a0, a1, b0 );
+                const float32 side1 = MathUtil::computeOrientation2D( a0, a1, b1 );
+                const float32 side2 = MathUtil::computeOrientation2D( b0, b1, a0 );
+                const float32 side3 = MathUtil::computeOrientation2D( b0, b1, a1 );
                 return ( ( side0 > 0.0f && side1 < 0.0f ) || ( side0 < 0.0f && side1 > 0.0f ) ) && ( ( side2 > 0.0f && side3 < 0.0f ) || ( side2 < 0.0f && side3 > 0.0f ) );
             }
 
@@ -64,9 +59,9 @@ namespace sw
                 const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
                 const float2& current  = listPoint[listPolygon[index]];
                 const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
-                const bool    bLeftIn  = cross2( previous, current, target ) * sign >= 0.0f; // 안쪽은 들어오는 변의 왼쪽(sign 이 + 일 때)
-                const bool    bLeftOut = cross2( current, next, target ) * sign >= 0.0f;     // 나가는 변의 왼쪽
-                const bool    bConvex  = cross2( previous, current, next ) * sign >= 0.0f;
+                const bool    bLeftIn  = MathUtil::computeOrientation2D( previous, current, target ) * sign >= 0.0f; // 안쪽은 들어오는 변의 왼쪽(sign 이 + 일 때)
+                const bool    bLeftOut = MathUtil::computeOrientation2D( current, next, target ) * sign >= 0.0f;     // 나가는 변의 왼쪽
+                const bool    bConvex  = MathUtil::computeOrientation2D( previous, current, next ) * sign >= 0.0f;
                 return bConvex ? ( bLeftIn && bLeftOut ) : ( bLeftIn || bLeftOut );
             }
 
@@ -165,7 +160,7 @@ namespace sw
                         const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
                         const float2& current  = listPoint[listPolygon[index]];
                         const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
-                        const float32 turn     = cross2( previous, current, next ) * sign;
+                        const float32 turn     = MathUtil::computeOrientation2D( previous, current, next ) * sign;
                         if ( turn <= 0.0f )
                             continue;
                         bool bContainsOther = false;

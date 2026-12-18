@@ -43,7 +43,7 @@
     "Source/Editor/Common/Asset/ModelImport/ModelImportGeometry.cpp": {"try-out": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImportGeometry.h": {"try-out": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImportMaterial.h": {"try-out": 1},
-    "Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp": {"try-out": 2},
+    "Source/Editor/Common/Asset/ModelImport/ModelImporter.cpp": {"try-out": 1},
     "Source/Editor/Common/Asset/Texture/TextureImporter.cpp": {"try-out": 2},
     "Source/Editor/Common/Backend/EditorUICaptureSubsystem.h": {"try-out": 1},
     "Source/Editor/Common/Backend/ImGuiKeyForward.h": {"try-out": 1},

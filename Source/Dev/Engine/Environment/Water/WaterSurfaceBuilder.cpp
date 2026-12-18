@@ -173,13 +173,6 @@ namespace sw
                 }
             }
 
-            /** @brief 물 컴포넌트의 리플렉션 칸 @p pProperty 에 글 @p text 를 씁니다. 쿠킹 전용 setter 를 배포 컴포넌트에 두지 않으려고 리플렉션으로 쓴다. */
-            static bool writeProperty( WaterBodyComponent& water, const utf8* pProperty, string_view text )
-            {
-                const PropertyInfo* const pInfo = WaterBodyComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-                return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &water }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            }
-
             /** @brief @p object 의 물을 차례로 부릅니다(차례 번호가 구간 이름에 든다). */
             template <typename Function>
             static void forEachWater( GameObject& object, Function&& function )
@@ -245,7 +238,7 @@ namespace sw
             if ( result == SceneCookTransformResult::Failed )
                 return;
             const hashed_string section = makeBakedSectionName( key, index );
-            if ( Internal::writeProperty( water, "_bakedSurface", outputID ) == false || Internal::writeProperty( water, "_bakedSection", section.view() ) == false )
+            if ( PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSurface" ), outputID ) == false || PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSection" ), section.view() ) == false )
             {
                 SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotTransformed", "Water surface cook: the baked fields of the water on '%#' could not be written", object.getName().c_str() );
                 result = SceneCookTransformResult::Failed;
