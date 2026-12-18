@@ -241,7 +241,7 @@ namespace sw
             SW_LOG_WARNING_ID( "LinuxFileWatcher.InotifyQueueOverflowEmitting", "inotify queue overflow — emitting synthetic rescan event." );
             if ( resyncWatches() == false )
                 return false;
-            pushRelativeChange( FileWatcherAction::Modified, _folderPath, {} );
+            pushRescan();
             return true;
         }
 

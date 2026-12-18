@@ -166,7 +166,7 @@ namespace sw
                 // 시스템이 변경을 다 기록하지 못했다 — 문서는 폴더를 다시 훑으라고 한다. 감시는 그대로다.
                 if ( _bIsWatching && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
                 {
-                    pushChange( FileWatcherAction::Modified, _folderPath.str(), {} );
+                    pushRescan();
                     continue;
                 }
                 if ( _bIsWatching )
@@ -199,7 +199,7 @@ namespace sw
             // 멈추는 중이 아닌데 완료가 실패했다 — 감시 디렉터리가 지워졌거나 핸들이 무효다. 다시 걸어도 같은 실패가 되풀이된다.
             if ( bWait == false && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
             {
-                pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); // 위와 같은 넘침이 완료로 왔다
+                pushRescan(); // 위와 같은 넘침이 완료로 왔다
                 continue;
             }
             if ( bWait == false )
@@ -215,9 +215,8 @@ namespace sw
                 continue;
             if ( bytesTransferred == 0 )
             {
-                // 버퍼가 넘치면 놓친 변경이 생기므로, 감시 디렉터리에 대한 Modified 이벤트를 만들어 다시 훑게 한다.
-                // 파일 이름이 비어 있으면 "전부 다시 확인하라" 는 약속이다.
-                pushChange( FileWatcherAction::Modified, _folderPath.str(), {} );
+                // 버퍼가 넘치면 놓친 변경이 생기므로 감시 디렉터리 전체를 다시 훑게 한다.
+                pushRescan();
                 continue;
             }
             pushNotifyEntries( buffer.data() );

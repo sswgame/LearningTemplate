@@ -65,11 +65,7 @@ namespace sw
         if ( _bEventQueueOverflowed || _bWatchLost )
         {
             // 버린 것이 있었거나 워커가 멈추기 전 변경을 잃었을 수 있다. 개별 변경은 이미 잃었으므로 "전부 다시 훑어라" 하나로 알린다.
-            // 파일 이름이 빈 Modified 가 그 약속이다.
-            FileChangeEvent rescanEvent{};
-            rescanEvent._action = FileWatcherAction::Modified;
-            rescanEvent._folder = _folderPath.str();
-            outListEvent.push_back( std::move( rescanEvent ) );
+            outListEvent.push_back( FileChangeEvent::makeRescan( _folderPath.str() ) );
             ++result._eventCount;
         }
         result._bWatchLost     = _bWatchLost;

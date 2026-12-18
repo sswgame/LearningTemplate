@@ -40,6 +40,10 @@ namespace sw
 
         /** @brief 바뀐 파일의 디스크 경로입니다(`_folder` 아래 `_filename`). 리스캔 신호(이름 없음)는 감시 폴더다. */
         [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _folder ).value_or( AbsolutePath{} ).join( _filename ); }
+        /** @brief 개별 알림을 잃어 @p folder 전체를 다시 훑으라는 신호입니다(파일 이름이 빈 `Modified`). 만드는 곳은 이것 하나다. */
+        [[nodiscard]] static FileChangeEvent makeRescan( string_view folder ) { return FileChangeEvent{ FileWatcherAction::Modified, string( folder ), string{} }; }
+        /** @brief `makeRescan` 이 만든 리스캔 신호이면 true 입니다. 받는 쪽은 스냅숏과 디스크를 견준다. */
+        [[nodiscard]] bool isRescan() const { return _filename.empty(); }
     };
 } // namespace sw
 
@@ -141,6 +145,8 @@ namespace sw
          * @param filename 디렉터리 기준 상대 경로. 비어 있으면 "전부 다시 확인하라" 는 뜻입니다
          */
         void pushChange( FileWatcherAction action, string_view folder, string_view filename );
+        /** @brief OS 가 알림을 잃었다고 알렸을 때(버퍼 넘침) 감시 폴더의 리스캔 신호(`FileChangeEvent::makeRescan`)를 큐에 넣습니다. 플랫폼 워커 스레드에서 부릅니다. */
+        void pushRescan() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }
 
         /**
          * @brief 워커가 OS 오류로 감시를 잃었다고 알립니다. 플랫폼 워커 스레드에서 부르고, 부른 뒤 워커는 끝납니다.

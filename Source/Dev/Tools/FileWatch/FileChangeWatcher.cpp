@@ -486,7 +486,7 @@ namespace sw
         for ( FileChangeEvent& changeEvent : listEvent )
         {
             // 파일 이름이 빈 Modified 는 감시자의 리스캔 신호다(큐 상한 · OS 버퍼 넘침으로 개별 알림을 잃었다). OS 는 잃은 알림을 돌려주지 않으므로 스냅숏과 디스크를 견준다.
-            if ( changeEvent._filename.empty() )
+            if ( changeEvent.isRescan() )
                 root._bRescanPending = true;
             else
                 root._listPending.push_back( std::move( changeEvent ) );
