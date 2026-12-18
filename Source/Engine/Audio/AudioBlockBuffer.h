@@ -37,10 +37,10 @@ namespace sw
         uint32   _channelCount{ 0 }; ///< 채널 수입니다.
         uint32   _frameCount{ 0 };   ///< 이번 블록의 유효 프레임입니다(`AudioBlockView::kBlockFrameCount` 이하).
 
-        /** @brief 길이 @p duration 의 프레임 수(믹서 샘플레이트, 버림)입니다. 0 이하는 0 이다. */
+        /** @brief 길이 @p duration 의 프레임 수(믹서 샘플레이트, 버림)입니다. 0 이하는 0 이다. 정수로 셈해 10 ms 가 479 프레임이 되는 실수 버림이 없다(약 53 시간까지). */
         static constexpr uint32 secondsToFrames( Duration duration )
         {
-            return duration <= Duration::zero() ? 0u : static_cast<uint32>( duration.toSeconds() * static_cast<float64>( kSampleRate ) );
+            return duration <= Duration::zero() ? 0u : static_cast<uint32>( duration.toNanoseconds() * int64{ kSampleRate } / constant::time::kNanosecondsPerSecond );
         }
 
         /** @brief 블록이 비어 있는지입니다. */
