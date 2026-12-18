@@ -108,7 +108,7 @@ namespace sw
                 filesFolder.appendFormat( "%#/files", trashFolder );
                 StringBuilder<constant::buffer::kMax1024> infoFolder;
                 infoFolder.appendFormat( "%#/info", trashFolder );
-                return ensureFolders( string( filesFolder.view() ) ) && ensureFolders( string( infoFolder.view() ) );
+                return ensureFolders( filesFolder.toString() ) && ensureFolders( infoFolder.toString() );
             }
 
             /** @brief 절대 경로의 부모 폴더입니다(`/a/b` → `/a`, `/a` → `/`). */

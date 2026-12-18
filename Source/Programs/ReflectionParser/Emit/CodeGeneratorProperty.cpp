@@ -47,7 +47,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> b;
                 b.appendFormat( "[]( const void* pInstance ) -> ::float64 { return %#PropertyMetadata::toRangeNumber< %# >( static_cast<const Self*>( pInstance )->%#%# ); }",
                                 bNegate ? "-" : "", findSiteDurationUnitNanoseconds( site ), pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
-                return string( b.view() );
+                return b.toString();
             }
 
             /** @brief 범위를 받는 칸 @p site 가 시간 길이(컨테이너면 원소)이면 `Units` 한 단위의 나노초 수이고, 아니면 0 입니다. */
@@ -79,7 +79,7 @@ namespace sw
                 const bool                               bCall = pOwn != nullptr && pOwn->_bIsAccessor == SW_TRUE;
                 StringBuilder<constant::buffer::kMax128> b;
                 b.appendFormat( "o.%#%#", name, bCall ? "()" : "" );
-                return string( b.view() );
+                return b.toString();
             }
 
             /**
@@ -98,7 +98,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> b;
                     b.appendFormat( "::%#::%#", prop._layoutType->_enum->_fullyQualifiedName, text );
-                    return string( b.view() );
+                    return b.toString();
                 }
                 return string( text );
             }
@@ -115,7 +115,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> b;
                     b.appendFormat( "%#static_cast<bool>( %# )", condition._bNegate == SW_TRUE ? "!" : "", makeMemberRead( typeInfo, condition._subject ) );
-                    return string( b.view() );
+                    return b.toString();
                 }
                 const string                             read = makeMemberRead( typeInfo, condition._subject );
                 int64                                    number{ 0 };
@@ -123,11 +123,11 @@ namespace sw
                 if ( StringUtil::parseInt64( condition._value, number ) )
                 {
                     b.appendFormat( "static_cast<::int64>( %# ) %# %#", read, condition._op, condition._value );
-                    return string( b.view() );
+                    return b.toString();
                 }
                 // 한정해 적어도(`Mode::Orbit`) 끝 이름을 칸의 타입으로 다시 한정한다 — 적은 한정자가 다른 열거형이어도 칸과 맞춘다.
                 b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::scopeLeaf( condition._value ) );
-                return string( b.view() );
+                return b.toString();
             }
 
             /** @brief 프로퍼티의 선언 타입 식(`decltype( Self::m )`, 접근자면 반환 참조의 대상)입니다. `Self` 는 서술자 함수의 그 타입이다. */
@@ -139,7 +139,7 @@ namespace sw
                     b.appendFormat( "std::remove_reference_t<decltype( std::declval<Self&>().%#() )>", prop._memberName );
                 else
                     b.appendFormat( "decltype( Self::%# )", prop._memberName );
-                return string( b.view() );
+                return b.toString();
             }
         };
     } // namespace
@@ -169,7 +169,7 @@ namespace sw
                 rows.appendFormat( "{ PropertyMetadataTextKind::%#, %# }, ", kind, CodeEmit::quoted( text ) );
             }
             emit.linef( "static constexpr PropertyMetadataText %#[] = { %#};", tableName.view(), rows.view() );
-            textTable = string( tableName.view() );
+            textTable = tableName.toString();
         }
 
         StringBuilder<constant::buffer::kMax128> maxCount;
@@ -182,7 +182,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> unitExpr;
             unitExpr.appendFormat( "ReflectUnit::getRequiredKindOf( %# )", CodeEmit::quoted( prop._units ) );
-            unit = string( unitExpr.view() );
+            unit = unitExpr.toString();
         }
         // 기본값 · 편집 조건은 글이 아니라 컴파일된 대입 · 판정이다 — 이름 · 철자가 틀리면 이 칸이 컴파일되지 않는다.
         // 이 표는 `Registrar<T>`(모든 REFLECT 타입의 친구) 안이라 기반의 비공개 칸도 읽는다.
@@ -192,7 +192,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> b;
             b.appendFormat( "[]( void* pInstance ) { static_cast<Self*>( pInstance )->%#%# = %#; }", prop._memberName, prop._bIsAccessor == SW_TRUE ? "()" : "",
                             CodeGeneratorPropertyInternal::makeDefaultLiteral( prop ) );
-            applyDefault = string( b.view() );
+            applyDefault = b.toString();
         }
         string editCondition( "nullptr" );
         if ( prop._editCondition.empty() == false )
@@ -200,7 +200,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> b;
             b.appendFormat( "[]( const void* pInstance ) -> bool { const Self& o = *static_cast<const Self*>( pInstance ); return %#; }",
                             CodeGeneratorPropertyInternal::makeEditConditionExpr( typeInfo, prop._editCondition ) );
-            editCondition = string( b.view() );
+            editCondition = b.toString();
         }
 
         // 칸 차례는 엔진 `PropertyMetadataDesc` 와 같다. 슬라이더 범위는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`collectTypeEditorRows`).
@@ -210,9 +210,9 @@ namespace sw
             { prop._bHasMinRange != SW_FALSE ? CodeEmit::floatLiteral( prop._minRange ) : string( "0.0f" ), "0.0f" },
             { prop._bHasMaxRange != SW_FALSE ? CodeEmit::floatLiteral( prop._maxRange ) : string( "1.0f" ), "1.0f" },
             { unit, "ReflectUnitKind::None" },
-            { string( maxCount.view() ), "0u" },
+            { maxCount.toString(), "0u" },
             { textTable, "nullptr" },
-            { string( textCount.view() ), "0u" },
+            { textCount.toString(), "0u" },
             { applyDefault, "nullptr" },
             { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop, prop._minRangeExpr._text ), "nullptr" },
             { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop, prop._maxRangeExpr._text ), "nullptr" },
@@ -223,7 +223,7 @@ namespace sw
         emit.linef( "static constexpr PropertyMetadataDesc kMeta%#{ %# };", propIndex, cells );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kMeta%#", propIndex );
-        return string( address.view() );
+        return address.toString();
     }
 
     string CodeGenerator::emitPropertyContainer( CodeEmit& emit, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
@@ -245,7 +245,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> b;
             b.appendFormat( "sw::%#Wrapper<NestC%#_%#>", containerType, propIndex, depth );
-            return string( b.view() );
+            return b.toString();
         };
         emit.linef( "using NestC%#_0 = %#;", propIndex, CodeGeneratorPropertyInternal::makePropertyDeclType( prop ) );
         const string  wrapperType = makeWrapperType( prop._containerType, 0 );
@@ -307,7 +307,7 @@ namespace sw
                     nested.view() );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kContainer%#", propIndex );
-        return string( address.view() );
+        return address.toString();
     }
 
     string CodeGenerator::emitPropertyBinding( CodeEmit& emit, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
@@ -319,7 +319,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kAlias%#", propIndex );
             emit.textTable( tableName.view(), prop._listAlias );
-            aliasTable = string( tableName.view() );
+            aliasTable = tableName.toString();
         }
         StringBuilder<constant::buffer::kMax64> aliasCount;
         aliasCount.appendFormat( "%#u", static_cast<uint32>( prop._listAlias.size() ) );
@@ -330,7 +330,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> b;
             b.appendFormat( "[]( void* pInstance ) -> void* { return std::addressof( static_cast<Self*>( pInstance )->%#() ); }", prop._memberName );
-            accessor = string( b.view() );
+            accessor = b.toString();
         }
         // RepNotify 는 파서가 모양을 확인했다(`validateMemberFunctions`) — 이전 값을 받는 함수면 그 타입 그대로 넘긴다.
         string repNotify( "nullptr" );
@@ -346,7 +346,7 @@ namespace sw
             {
                 b.appendFormat( "[]( void* pInstance, const void* ) { static_cast<Self*>( pInstance )->%#(); }", prop._repNotify );
             }
-            repNotify = string( b.view() );
+            repNotify = b.toString();
         }
         // 파서가 측정한 바이트를 박지 않는다 — 파서는 Debug 정의를 모르고 측정한다(`PropertyInfo::resolveBitField` 설명).
         string setBit( "nullptr" );
@@ -354,7 +354,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> b;
             b.appendFormat( "[]( void* pInstance ) { static_cast<Self*>( pInstance )->%# = static_cast<%#>( 1 ); }", prop._memberName, CodeGeneratorPropertyInternal::makePropertyDeclType( prop ) );
-            setBit = string( b.view() );
+            setBit = b.toString();
         }
 
         // 상태 칸의 값 형식이 자기 코덱을 내면(`StateIO::findStateValue`) 묶는다. 내장 표 줄은 표가 싣고, 열거 · 반사 구조체는 그 함수가 nullptr 을 낸다.
@@ -363,14 +363,14 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> b;
             b.appendFormat( "::sw::StateIO::findStateValue<decltype( Self::%# )>()", prop._memberName );
-            stateValue = string( b.view() );
+            stateValue = b.toString();
         }
 
         // 칸 차례는 엔진 `PropertyBindingDesc` 와 같다.
         const string cells = CodeEmit::cellList( {
             {prop._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( prop._handleTargetTypeName ), "nullptr"},
             {                                                                                               aliasTable, "nullptr"},
-            {                                                                              string( aliasCount.view() ),      "0u"},
+            {                                                                                    aliasCount.toString(),      "0u"},
             {                                                                                                 accessor, "nullptr"},
             {                                                                                                repNotify, "nullptr"},
             {                                                                                                   setBit, "nullptr"},
@@ -383,7 +383,7 @@ namespace sw
         emit.linef( "static constexpr PropertyBindingDesc kBinding%#{ %# };", propIndex, cells );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kBinding%#", propIndex );
-        return string( address.view() );
+        return address.toString();
     }
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
@@ -420,7 +420,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> row;
             row.appendFormat( "{ %#, %#, %#%#%# },", CodeEmit::quoted( prop._name ), CodeEmit::quoted( _session._typeNameMap.normalize( prop._typeName ) ), offset.view(),
                               tail.empty() ? "" : ", ", tail );
-            listRow.push_back( string( row.view() ) );
+            listRow.push_back( row.toString() );
         }
         emit.line( "static constexpr PropertyDesc kProperties[] =" );
         emit.line( "{" );

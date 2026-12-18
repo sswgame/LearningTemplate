@@ -58,7 +58,7 @@ namespace sw
                     else if ( node._childArgs == LayoutSchemaNode::ChildArgs::Group )
                         entry.appendFormat( ", %#u, %#u", static_cast<int64>( childFirst ), static_cast<int64>( node._listChild.size() ) );
                     entry.append( " )" );
-                    outListEntry[first + index] = string( entry.view() );
+                    outListEntry[first + index] = entry.toString();
                     flattenNodes( node._listChild, outListEntry );
                 }
             }
@@ -106,7 +106,7 @@ namespace sw
                     emit.pop().line( "};" );
                     StringBuilder<constant::buffer::kMax128> args;
                     args.appendFormat( "%#Field, %#u", tablePrefix, static_cast<int64>( listRootNode.size() ) );
-                    fieldArgs = string( args.view() );
+                    fieldArgs = args.toString();
                 }
 
                 string dependencyArgs = "nullptr, 0u";
@@ -121,7 +121,7 @@ namespace sw
                     emit.pop().line( "};" );
                     StringBuilder<constant::buffer::kMax128> args;
                     args.appendFormat( "%#Dependency, %#u", tablePrefix, static_cast<int64>( listDependency.size() ) );
-                    dependencyArgs = string( args.view() );
+                    dependencyArgs = args.toString();
                 }
                 return { fieldArgs, dependencyArgs };
             }
@@ -167,7 +167,7 @@ namespace sw
             }
             plan._bEligible      = SW_TRUE;
             plan._bHasBase       = bHasBase ? SW_TRUE : SW_FALSE;
-            plan._canonical      = string( canonical.view() );
+            plan._canonical      = canonical.toString();
             plan._listDependency = std::move( state._listDependency );
             plan._listRootNode   = std::move( state._listRootNode );
             plan._listEnum       = std::move( state._listEnum );
@@ -234,7 +234,7 @@ namespace sw
                                     state._unresolvedMember, state._unresolvedName );
             return false;
         }
-        outPlan._replicatedCanonical        = string( canonical.view() );
+        outPlan._replicatedCanonical        = canonical.toString();
         outPlan._replicated._listRootNode   = std::move( state._listRootNode );
         outPlan._replicated._listEnum       = std::move( state._listEnum );
         outPlan._replicated._listDependency = std::move( state._listDependency );
@@ -272,7 +272,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> text;
                 text.appendFormat( "[]( const void* pObject ) -> const void* { return static_cast<const ::%#*>( static_cast<const ::%#*>( pObject ) ); }", type._parentFQN,
                                    type._fullyQualifiedName );
-                baseCast = string( text.view() );
+                baseCast = text.toString();
             }
             // 읽기 검사는 타입 서술자와 같은 함수다(`REFLECT( ReadValidate = fn )` 이 없으면 nullptr). 에디터 데이터 검증(`DataValidator`)은 읽기 끝에 돌지 않는다.
             emit.linef( "static ::sw::LayoutSchema s_layoutSchema( %#, %#, %#, %#, %#, %# );", tableArgs.first, CodeEmit::quoted( plan._canonical ), tableArgs.second, baseCast,
@@ -288,7 +288,7 @@ namespace sw
             line.appendFormat( "%# | %#", _header._listType[typeIndex]._fullyQualifiedName, plan._canonical );
         else
             line.appendFormat( "%# | (not eligible) %#", _header._listType[typeIndex]._fullyQualifiedName, plan._reason );
-        return string( line.view() );
+        return line.toString();
     }
 
     string LayoutSchemaGenerator::makeDumpLine( const size_t typeIndex ) const
@@ -299,6 +299,6 @@ namespace sw
             line.appendFormat( "  LAYOUT schema: eligible  %#", plan._canonical );
         else
             line.appendFormat( "  LAYOUT schema: not eligible - %#", plan._reason );
-        return string( line.view() );
+        return line.toString();
     }
 } // namespace sw

@@ -197,7 +197,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax1024> text;
         text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFqn,
                            bound._fieldName, bound._ownerFqn, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
-        return string( text.view() );
+        return text.toString();
     }
 
     string LayoutSchemaBoundResolver::makeIntegerBound( const LayoutSchemaBound& bound )
@@ -208,7 +208,7 @@ namespace sw
             return makeFieldBound( bound );
         StringBuilder<constant::buffer::kMax256> text;
         text.appendFormat( "::sw::LayoutBound::integer( %# )", static_cast<int64>( bound._value ) );
-        return string( text.view() );
+        return text.toString();
     }
 
     string LayoutSchemaBoundResolver::makeFloatBound( const LayoutSchemaBound& bound, const bool bFloat32 )
@@ -223,7 +223,7 @@ namespace sw
             text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( static_cast<float32>( %# ) ) )", bound._text );
         else
             text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( %# ) )", bound._text );
-        return string( text.view() );
+        return text.toString();
     }
 } // namespace sw
 
@@ -303,7 +303,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax2048> call;
                 call.appendFormat( "::sw::LayoutFieldDesc::makeInteger( %#, ::sw::getLayoutScalarType< %# >(), %#, %#", site._offsetExpr, site._typeExpr,
                                    LayoutSchemaBoundResolver::makeIntegerBound( minBound ), LayoutSchemaBoundResolver::makeIntegerBound( maxBound ) );
-                return LayoutSchemaNode( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
             static LayoutSchemaNode makeFloat( const LayoutSchemaSite& site, const LayoutValueKind kind, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
@@ -326,7 +326,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat64( %#, %#, %#", site._offsetExpr, LayoutSchemaBoundResolver::makeFloatBound( minBound, false ),
                                        LayoutSchemaBoundResolver::makeFloatBound( maxBound, false ) );
                 }
-                return LayoutSchemaNode( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
             static LayoutSchemaNode makeBool( const LayoutSchemaSite& site )
@@ -345,7 +345,7 @@ namespace sw
                 {
                     call.appendFormat( "::sw::LayoutFieldDesc::makeBool( %#", site._offsetExpr );
                 }
-                return LayoutSchemaNode( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
             static bool emitEnum( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutEnum& enumInfo, vector<LayoutSchemaNode>& outListNode )
@@ -366,7 +366,7 @@ namespace sw
                     }
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFlagEnum( %#, ::sw::getLayoutScalarType< %# >(), %#", site._offsetExpr, enumType,
                                        mask.size() > 0 ? mask.view() : string_view( "0" ) );
-                    outListNode.emplace_back( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                    outListNode.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
                     return true;
                 }
 
@@ -419,7 +419,7 @@ namespace sw
                     maxExpr.appendFormat( "static_cast<int64>( %#::%# ) - 1", enumType, enumInfo._countEnumerator );
                 call.appendFormat( "::sw::LayoutFieldDesc::makeEnum( %#, ::sw::getLayoutScalarType< %# >(), static_cast<int64>( %#::%# ), %#, %#, %#u", site._offsetExpr, enumType, enumType,
                                    pMin->_name, maxExpr.view(), LayoutSchemaEmitState::makeEnumValueTableName( enumInfo ), valueCount );
-                outListNode.emplace_back( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                outListNode.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
                 return true;
             }
 
@@ -430,7 +430,7 @@ namespace sw
                 child._offsetExpr = "0";
                 StringBuilder<constant::buffer::kMax1024> typeExpr;
                 typeExpr.appendFormat( "::sw::LayoutElementType< %# >", parent._typeExpr );
-                child._typeExpr  = string( typeExpr.view() );
+                child._typeExpr  = typeExpr.toString();
                 child._bBitField = SW_FALSE;
                 return child;
             }
@@ -443,7 +443,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
                 else
                     call.appendFormat( "::sw::LayoutFieldDesc::makeStaticArray( %#, &::sw::LayoutArrayOpsOf< %# >::kInstance", site._offsetExpr, site._typeExpr );
-                LayoutSchemaNode node( string( call.view() ), LayoutSchemaNode::ChildArgs::Element );
+                LayoutSchemaNode node( call.toString(), LayoutSchemaNode::ChildArgs::Element );
                 outCanonical.append( bVector ? "vec<" : "arr<" );
                 emitValue( state, makeElementSite( site ), *type._element, outCanonical, node._listChild );
                 outCanonical.append( '>' );
@@ -486,7 +486,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> call;
                     call.appendFormat( "::sw::LayoutFieldDesc::makeInline( %#", site._offsetExpr );
-                    LayoutSchemaNode node( string( call.view() ), LayoutSchemaNode::ChildArgs::Group );
+                    LayoutSchemaNode node( call.toString(), LayoutSchemaNode::ChildArgs::Group );
                     outCanonical.appendFormat( "inline{T=%#|", fqn );
                     state._listInlineFqn.push_back( fqn );
                     LayoutSchemaValueEmitter::emitProperties( state, *pNested, outCanonical, node._listChild );
@@ -506,7 +506,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeDependency( %#, ::sw::LayoutFieldDesc::kSelfDependency", site._offsetExpr );
                 else
                     call.appendFormat( "::sw::LayoutFieldDesc::makeDependency( %#, %#u", site._offsetExpr, state.addDependency( site._pProp->_memberName, fqn ) );
-                outListNode.emplace_back( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                outListNode.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
             static void emitValue( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode )
@@ -542,16 +542,16 @@ namespace sw
                         outCanonical.appendFormat( "math(%#)", type._typeName );
                         StringBuilder<constant::buffer::kMax512> call;
                         call.appendFormat( "::sw::LayoutFieldDesc::makeMath( %#", site._offsetExpr );
-                        LayoutSchemaNode node( string( call.view() ), LayoutSchemaNode::ChildArgs::Group );
+                        LayoutSchemaNode node( call.toString(), LayoutSchemaNode::ChildArgs::Group );
                         for ( size_t memberIndex = 0; memberIndex < listMember.size(); ++memberIndex )
                         {
                             LayoutSchemaSite                         child = makeElementSite( site );
                             StringBuilder<constant::buffer::kMax256> expr;
                             expr.appendFormat( "offsetof( ::sw::%#, %# )", type._typeName, listMember[memberIndex] );
-                            child._offsetExpr = string( expr.view() );
+                            child._offsetExpr = expr.toString();
                             expr.clear();
                             expr.appendFormat( "decltype( ::sw::%#::%# )", type._typeName, listMember[memberIndex] );
-                            child._typeExpr                   = string( expr.view() );
+                            child._typeExpr                   = expr.toString();
                             const LayoutSchemaBound& minBound = LayoutSchemaBoundResolver::pickBound( site._listMin, memberIndex );
                             const LayoutSchemaBound& maxBound = LayoutSchemaBoundResolver::pickBound( site._listMax, memberIndex );
                             if ( type._bIntegerMath == SW_TRUE )
@@ -575,7 +575,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax512> call;
                         outCanonical.append( bString ? "str" : "bits" );
                         call.appendFormat( "::sw::LayoutFieldDesc::%#( %#, %#u", bString ? "makeString" : "makeBitset", site._offsetExpr, site._pProp->_maxCount );
-                        outListNode.emplace_back( string( call.view() ), LayoutSchemaNode::ChildArgs::None );
+                        outListNode.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
                         break;
                     }
                     case LayoutValueKind::Vector:
@@ -649,10 +649,10 @@ namespace sw
                 site._pProp    = &prop;
                 site._ownerFqn = owner._fullyQualifiedName;
                 expr.appendFormat( "offsetof( ::%#, %# )", owner._fullyQualifiedName, prop._memberName );
-                site._offsetExpr = string( expr.view() );
+                site._offsetExpr = expr.toString();
                 expr.clear();
                 expr.appendFormat( "decltype( ::%#::%# )", owner._fullyQualifiedName, prop._memberName );
-                site._typeExpr  = string( expr.view() );
+                site._typeExpr  = expr.toString();
                 site._bBitField = prop._bIsBitField;
                 site._listMin.emplace_back();
                 site._listMax.emplace_back();
@@ -686,7 +686,7 @@ namespace sw
                                     continue;
                                 StringBuilder<constant::buffer::kMax256> radians;
                                 radians.appendFormat( "::sw::Radians::fromDegrees( static_cast<float32>( %# ) ).radians()", bound._text );
-                                bound._text = string( radians.view() );
+                                bound._text = radians.toString();
                             }
                         }
                     }

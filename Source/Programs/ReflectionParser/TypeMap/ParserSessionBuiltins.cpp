@@ -292,7 +292,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> qualified;
                 qualified.appendFormat( "%#::%#", nameSpace, name );
-                return string( qualified.view() );
+                return qualified.toString();
             }
 
             /**

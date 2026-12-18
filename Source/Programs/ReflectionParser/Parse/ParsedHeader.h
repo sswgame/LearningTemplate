@@ -729,7 +729,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> site;
             site.appendFormat( "%#:%#", path, line );
-            return string( site.view() );
+            return site.toString();
         }
     };
 } // namespace sw

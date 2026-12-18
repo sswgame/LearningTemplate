@@ -232,6 +232,9 @@ namespace sw
         /** @brief 현재 내용을 string_view 로 반환합니다. */
         SW_INLINE string_view view() const noexcept { return string_view( _pBuffer, _length ); }
 
+        /** @brief 현재 내용을 소유 문자열로 복사해 반환합니다(언리얼 `TStringBuilder::ToString`). */
+        [[nodiscard]] string toString() const { return string( _pBuffer, _length ); }
+
         /** @brief 현재 문자열 길이를 반환합니다(널 문자 제외). */
         SW_INLINE uint32 size() const noexcept { return _length; }
 

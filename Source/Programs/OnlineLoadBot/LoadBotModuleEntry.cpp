@@ -101,7 +101,7 @@ namespace sw
                         usage.appendFormat( "%#\n", error );
                     }
                     usage.appendFormat( "usage:\n%#", commandLine.makeUsageText() );
-                    return unexpected( string( usage.view() ) );
+                    return unexpected( usage.toString() );
                 }
 
                 LoadBotParams params;

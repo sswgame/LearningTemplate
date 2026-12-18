@@ -166,7 +166,7 @@ namespace sw
                         joined.append( "::" );
                     joined.append( *it );
                 }
-                return string( joined.view() );
+                return joined.toString();
             }
 
             struct EnumeratorCollector
@@ -397,7 +397,7 @@ namespace sw
                 else if ( bNumber )
                     number.appendFormat( "%#", static_cast<int64>( clang_EvalResult_getAsLongLong( result ) ) );
                 if ( bNumber )
-                    text = string( number.view() );
+                    text = number.toString();
                 else if ( kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
                     text = string( clang_EvalResult_getAsStr( result ) );
                 clang_EvalResult_dispose( result );
@@ -700,7 +700,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax1024> b;
         b.appendFormat( "%#::%#", ownerFQN, memberName );
-        return string( b.view() );
+        return b.toString();
     }
 
     CXCursor CursorReader::getBaseClassDeclaration( const CXCursor baseSpecifier )

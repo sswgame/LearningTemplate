@@ -219,7 +219,7 @@ namespace sw
         }
         free( ppSymbol );
 
-        return string( sb.view() );
+        return sb.toString();
     }
 } // namespace sw
 

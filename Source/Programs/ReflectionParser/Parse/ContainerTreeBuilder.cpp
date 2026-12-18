@@ -213,7 +213,7 @@ namespace sw
             rebuilt.append( listArgumentSpelling[argumentIndex] );
         }
         rebuilt.append( '>' );
-        outSpelling = string( rebuilt.view() );
+        outSpelling = rebuilt.toString();
         return true;
     }
 

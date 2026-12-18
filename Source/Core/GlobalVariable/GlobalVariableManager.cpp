@@ -100,7 +100,7 @@ namespace sw
                     // std::to_string 은 힙을 쓰므로 스택 버퍼로 바꾼다
                     StringBuilder<constant::buffer::kMax32> sb;
                     sb.append( value );
-                    return string( sb.view() );
+                    return sb.toString();
                 }
             }
 
@@ -551,7 +551,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> rangeText;
             rangeText.appendFormat( "[%#, %#]", _range._minValue, _range._maxValue );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "is outside the declared range of the variable", string( rangeText.view() ) } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "is outside the declared range of the variable", rangeText.toString() } );
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "cannot be read as the variable type", getTypeName() } );
     }

@@ -160,6 +160,9 @@ namespace sw
         /** @brief 힙 할당 없는 string_view 를 반환합니다. */
         std::basic_string_view<T> view() const noexcept { return { _arrData, size() }; }
 
+        /** @brief 내용을 소유 문자열로 복사해 반환합니다. */
+        [[nodiscard]] basic_string<T> toString() const { return basic_string<T>( _arrData, size() ); }
+
         /** @brief 첫 문자를 가리키는 이터레이터입니다. */
         iterator       begin() noexcept { return _arrData; }
         const_iterator begin() const noexcept { return _arrData; }

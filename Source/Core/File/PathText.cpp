@@ -99,7 +99,7 @@ namespace sw
         if ( ext.front() != '.' )
             sb.append( '.' );
         sb.append( ext );
-        return string( sb.view() );
+        return sb.toString();
     }
 
     string_view PathText::removeExtension( string_view fileName )

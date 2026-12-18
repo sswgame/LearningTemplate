@@ -328,7 +328,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> unattended;
             unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-            VectorUtil::addUnique( listArgument, string( unattended.view() ) );
+            VectorUtil::addUnique( listArgument, unattended.toString() );
         }
         return at( executablePath, std::move( listArgument ) );
     }

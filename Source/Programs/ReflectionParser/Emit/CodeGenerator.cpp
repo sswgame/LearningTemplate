@@ -30,7 +30,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax1024> b;
                 b.appendFormat( "&::sw::ReflectTypeOpsOf<%#>::kOps", normalizedType );
-                return string( b.view() );
+                return b.toString();
             }
 
             /**
@@ -79,7 +79,7 @@ namespace sw
                     else
                         b.appendFormat( "args.get<%#>( %# )", session._typeNameMap.normalize( listParameter[paramIndex]._typeName ), static_cast<uint32>( paramIndex ) );
                 }
-                return string( b.view() );
+                return b.toString();
             }
 
             /** @brief 등록할 옛 이름들입니다 — 빈 이름과 지금 이름(@p canonical)은 뺍니다. */
@@ -99,7 +99,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> b;
                 b.appendFormat( ".%#( %# )", pFunction, argument );
-                return string( b.view() );
+                return b.toString();
             }
 
             /**
@@ -119,7 +119,7 @@ namespace sw
                 const uint32 keyLength = builder.size() - keyStart;
                 builder.append( ";\n" );
                 // 열쇠 이름은 선언 글 안의 한 토막이다 — 버퍼가 다 자란 뒤에 잘라 낸다.
-                outKeyDeclaration = string( builder.view() );
+                outKeyDeclaration = builder.toString();
                 return string( builder.view().substr( keyStart, keyLength ) );
             }
 
@@ -185,12 +185,12 @@ namespace sw
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
             buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return string( buffer.view() );
+            return buffer.toString();
         }
 
         emitFileHeader( buffer );
         emitRegistrationBody( buffer );
-        return string( buffer.view() );
+        return buffer.toString();
     }
 
     string CodeGenerator::makeInlineText() const
@@ -200,7 +200,7 @@ namespace sw
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
             buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return string( buffer.view() );
+            return buffer.toString();
         }
 
         {
@@ -216,7 +216,7 @@ namespace sw
         buffer.append( "#if !defined( SW_SHIPPING )\n" );
         emitEditorMetadata( buffer );
         buffer.appendFormat( "#endif // !defined( SW_SHIPPING )\n%#\n", emitdirective::kEndif );
-        return string( buffer.view() );
+        return buffer.toString();
     }
 
     void CodeGenerator::emitRegistrationBody( CodeEmitBuffer& buffer ) const
@@ -349,7 +349,7 @@ namespace sw
             const ParsedFunctionInfo&               method = typeInfo._listMethod[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMethodParams%#", static_cast<uint32>( methodIndex ) );
-            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, string( tableName.view() ), method._listParameter, _session, true ) );
+            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._listParameter, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
@@ -419,7 +419,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kEventParams%#", static_cast<uint32>( eventIndex ) );
-            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, string( tableName.view() ), typeInfo._listEvent[eventIndex]._listParameter, _session, false ) );
+            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), typeInfo._listEvent[eventIndex]._listParameter, _session, false ) );
         }
         emit.line( "static constexpr EventDesc kEvents[] =" );
         emit.line( "{" );
@@ -514,7 +514,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> head;
             head.appendFormat( "makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
-            listPart.push_back( string( head.view() ) );
+            listPart.push_back( head.toString() );
         }
         vector<string> listFlag;
         if ( typeInfo._bAbstract )
@@ -800,7 +800,7 @@ namespace sw
             }
         }
 
-        outText = string( buffer.view() );
+        outText = buffer.toString();
         return true;
     }
 
@@ -819,14 +819,14 @@ namespace sw
             }
             b.append( ')' );
         }
-        return string( b.view() );
+        return b.toString();
     }
 
     string CodeGenerator::makeValidateLambda( const string& name )
     {
         StringBuilder<constant::buffer::kMax256> b;
         b.appendFormat( "[]( const void* pInstance, ::sw::ValidationContext& context ) { static_cast<Self*>( const_cast<void*>( pInstance ) )->%#( context ); }", name );
-        return string( b.view() );
+        return b.toString();
     }
 
     string CodeGenerator::sanitizeIdentifier( string_view fqn )

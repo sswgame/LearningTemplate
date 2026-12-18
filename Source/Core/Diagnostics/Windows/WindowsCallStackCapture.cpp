@@ -183,6 +183,6 @@ namespace sw
             }
         }
 
-        return string( sb.view() );
+        return sb.toString();
     }
 } // namespace sw

@@ -603,7 +603,7 @@ namespace sw
             text.append( ", " );
         }
         text.append( "Name" );
-        return string( text.view() );
+        return text.toString();
     }
 
     string_view AnnotationLookup::annotationArgumentText( string_view spelling, string_view prefix )

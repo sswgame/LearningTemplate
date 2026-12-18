@@ -111,7 +111,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#", result.error() );
-            _error = string( errorBuilder.view() );
+            _error = errorBuilder.toString();
             return false;
         }
         SubsystemGraph graph = std::move( result ).value();
@@ -126,7 +126,7 @@ namespace sw
                     continue;
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "Subsystem '%#' runs on a host where its dependency '%#' does not", listNode[index]._pName, listNode[dependencyIndex]._pName );
-                _error = string( errorBuilder.view() );
+                _error = errorBuilder.toString();
                 return false;
             }
         }
@@ -153,7 +153,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax256> errorBuilder;
         errorBuilder.appendFormat( "looked up '%#' without declaring it as a dependency", frame._pUndeclared->getSubsystemName() );
-        _error = string( errorBuilder.view() );
+        _error = errorBuilder.toString();
         return SubsystemInitResult::Failed;
     }
 
@@ -247,7 +247,7 @@ namespace sw
                 errorBuilder.appendFormat( "Subsystem '%#' failed to initialize", _listOwned[index]._pSubsystem->getSubsystemName() );
                 if ( _error.empty() == false )
                     errorBuilder.appendFormat( ": %#", _error );
-                _error = string( errorBuilder.view() );
+                _error = errorBuilder.toString();
                 return false;
             }
             _listInitialized.push_back( index );
@@ -371,7 +371,7 @@ namespace sw
                 errorBuilder.appendFormat( "Subsystem '%#' failed to restart", _listOwned[index]._pSubsystem->getSubsystemName() );
                 if ( _error.empty() == false )
                     errorBuilder.appendFormat( ": %#", _error );
-                _error     = string( errorBuilder.view() );
+                _error     = errorBuilder.toString();
                 bRestarted = false;
                 break;
             }

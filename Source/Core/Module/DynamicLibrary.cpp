@@ -215,7 +215,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> sb;
         sb.append( getSharedLibraryPrefix() ).append( baseName ).append( getSharedLibraryExtension() );
-        return string( sb.view() );
+        return sb.toString();
     }
 
     AbsolutePath DynamicLibrary::getModuleFolder()

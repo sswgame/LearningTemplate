@@ -62,7 +62,7 @@ namespace sw
                 return "(unknown site)";
             StringBuilder<constant::buffer::kMax512> siteBuilder;
             siteBuilder.appendFormat( "%#(%#)", site->_pFile, site->_line );
-            return string( siteBuilder.view() );
+            return siteBuilder.toString();
         }
 
         /** @brief 겹친 정적 등록 한 줄을 세고, 칸이 남았으면 적습니다. */
@@ -171,7 +171,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> moreBuilder;
             moreBuilder.appendFormat( "(+%# more - see the Registration.DuplicateName log lines)", count - StaticRegistrationState::kKeptLineCount );
-            listLine.push_back( string( moreBuilder.view() ) );
+            listLine.push_back( moreBuilder.toString() );
         }
         return listLine;
     }

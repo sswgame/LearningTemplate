@@ -57,7 +57,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> qualified;
             qualified.appendFormat( "%#::%#", nameSpace, canonical );
-            addKey( string( qualified.view() ), canonical );
+            addKey( qualified.toString(), canonical );
         }
 
         for ( const string& alias : aliases )
@@ -67,7 +67,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> qualified;
                 qualified.appendFormat( "%#::%#", nameSpace, alias );
-                addKey( string( qualified.view() ), canonical );
+                addKey( qualified.toString(), canonical );
             }
         }
     }
@@ -124,7 +124,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> stripped;
             stripped.appendFormat( "std::%#", string_view( result ).substr( kCxx11Prefix.size() ) );
-            result = string( stripped.view() );
+            result = stripped.toString();
         }
 
         // 2) 템플릿 타입(예: map<K, V>, vector<T>)이면 재귀적으로 정규화
@@ -149,7 +149,7 @@ namespace sw
                 rebuilt.append( normalize( listArgument[index] ) );
             }
             rebuilt.append( '>' );
-            return string( rebuilt.view() );
+            return rebuilt.toString();
         }
 
         // 3) 사전(ReflectBuiltins 등)에서 직접 일치 확인

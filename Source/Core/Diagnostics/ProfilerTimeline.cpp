@@ -157,7 +157,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax32> nameBuilder;
             nameBuilder.appendFormat( "Thread %#", index );
-            pBuffer->_name = string( nameBuilder.view() );
+            pBuffer->_name = nameBuilder.toString();
         }
         _arrThreadBuffer[index].store( pBuffer, std::memory_order_release );
         cache._slot    = index;

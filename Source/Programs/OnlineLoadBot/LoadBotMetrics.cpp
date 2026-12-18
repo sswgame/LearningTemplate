@@ -47,7 +47,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax32> key;
                 key.appendFormat( "code%#", OnlineError::kBusy );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 칸 하나를 너비에 맞춰 붙입니다(글은 왼쪽, 수는 오른쪽 정렬). */

@@ -68,6 +68,6 @@ namespace sw
             sb.appendFormat( "  [%#] 0x%# (symbols busy)\n", frameIndex,
                              Fmt( reinterpret_cast<uint64>( ppFrame[frameIndex] ), Format().hex() ) );
         }
-        return string( sb.view() );
+        return sb.toString();
     }
 } // namespace sw

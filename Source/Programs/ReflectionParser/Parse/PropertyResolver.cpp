@@ -292,7 +292,7 @@ namespace sw
                     }
                     if ( bChanged == false )
                         continue;
-                    side._pExpr->_text = string( resolved.view() );
+                    side._pExpr->_text = resolved.toString();
                     float32 parsed{ 0.0f };
                     if ( StringUtil::parseFloat( resolved.view(), parsed ) == false )
                         continue;

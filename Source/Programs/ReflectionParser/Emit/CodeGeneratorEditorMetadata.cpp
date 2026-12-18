@@ -78,7 +78,7 @@ namespace sw
     {
         CodeEmitBuffer buffer;
         emitEditorMetadata( buffer );
-        return string( buffer.view() );
+        return buffer.toString();
     }
 
     void CodeGenerator::emitEditorMetadata( CodeEmitBuffer& buffer ) const
@@ -128,7 +128,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> row;
                 row.appendFormat( "{ Target::%#, Field::%#, %#, nullptr, nullptr, %# },", pTarget, pField, name, CodeEmit::floatLiteral( value ) );
-                outListRow.push_back( string( row.view() ) );
+                outListRow.push_back( row.toString() );
             };
             if ( prop._bHasUIMinRange != SW_FALSE )
                 appendNumber( "UIMinRange", prop._uiMinRange );

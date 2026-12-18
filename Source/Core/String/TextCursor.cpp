@@ -87,6 +87,6 @@ namespace sw
         getLineAndColumn( line, column );
         StringBuilder<constant::buffer::kMax256> errorBuilder;
         errorBuilder.appendFormat( "%# (line %#, column %#)", reason, line, column );
-        return string( errorBuilder.view() );
+        return errorBuilder.toString();
     }
 } // namespace sw

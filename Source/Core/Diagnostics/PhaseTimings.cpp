@@ -63,7 +63,7 @@ namespace sw
             text.appendFormat( "%# %# ms, ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
         }
         text.appendFormat( "rest %# ms (total %# ms)", ( end - _lastMark ).toMilliseconds(), ( end - _start ).toMilliseconds() );
-        return string{ text.view() };
+        return text.toString();
     }
 
     ScopedPhaseTiming::ScopedPhaseTiming( PhaseTimings& table, const utf8* pPhaseName )

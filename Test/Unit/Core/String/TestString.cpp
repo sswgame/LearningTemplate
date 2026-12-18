@@ -454,6 +454,25 @@ SW_TEST_CASE( StringTest, StringBuilderGrowsBeyondStaticCapacity )
 }
 
 /**
+ * @brief [StringTest] toString 은 스택 버퍼든 힙 버퍼든 지금 내용 전체를 복사한다(가운데 널 문자 포함)
+ */
+SW_TEST_CASE( StringTest, ToStringCopiesTheWholeContent )
+{
+    sw::StringBuilder<8> sb;
+    sb.append( "abc" );
+    SW_EXPECT_EQUAL( sw::string( "abc" ), sb.toString() );
+    sb.append( "0123456789" );
+    sb.append( '\0' );
+    sb.append( 'z' );
+    const sw::string grown = sb.toString();
+    SW_EXPECT_EQUAL( 15u, static_cast<uint32>( grown.size() ) );
+    SW_EXPECT_EQUAL( sw::string_view( sb.view() ), sw::string_view( grown ) );
+
+    const sw::fixed_string<16> fixed( "name" );
+    SW_EXPECT_EQUAL( sw::string( "name" ), fixed.toString() );
+}
+
+/**
  * @brief [StringTest] StringBuilder::appendFormat 은 자기 `view()` 를 인자로 받아 힙에서 힙으로 늘어나도 옛 버퍼를 읽지 않는다
  * @details 다시 쓰기 전에 옛 힙 버퍼를 놓으면 인자가 해제된 메모리를 가리킨다(ASan 구성에서 use-after-free 로 잡힌다).
  */

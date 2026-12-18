@@ -69,7 +69,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> b;
         b.appendFormat( "s_arrLayoutEnum_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
-        return string( b.view() );
+        return b.toString();
     }
 
     void LayoutSchemaEmitState::reportError( const ParsedPropertyInfo& prop, const string_view message )
@@ -85,7 +85,7 @@ namespace sw
             return;
         StringBuilder<constant::buffer::kMax512> b;
         b.appendFormat( "field '%#': %#", prop._memberName, reason );
-        _reason = string( b.view() );
+        _reason = b.toString();
     }
 
     uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fqn )

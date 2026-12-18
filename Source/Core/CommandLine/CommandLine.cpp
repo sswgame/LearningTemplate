@@ -22,7 +22,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( format, std::forward<Args>( args )... );
-                outListError.push_back( string( textBuilder.view() ) );
+                outListError.push_back( textBuilder.toString() );
             }
 
             /** @brief argv 의 빈 칸이 아닌 인자를 UTF-8 로 @p outListArgument 에 붙입니다(Windows 의 UTF-16 argv 는 바꿔 담는다). */

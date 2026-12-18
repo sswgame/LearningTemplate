@@ -788,14 +788,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "bot%#_%#", _pRunner->getScenario()._seed, _botIndex );
-        return string( name.view() );
+        return name.toString();
     }
 
     string LoadBot::makeGuildName() const
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "lb%#_%#", _pRunner->getScenario()._seed, _botIndex );
-        return string( name.view() );
+        return name.toString();
     }
 
     string LoadBot::makeReceiptPayload( const string& productID )
@@ -804,7 +804,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> payload;
         payload.appendFormat( "%#|%#|lb%#.%#.%#.%#|ok", LoadBotInternal::kFakeStoreName, productID, _pRunner->getRunID(), _pRunner->getScenario()._seed, _botIndex, _sendSequence );
         ++_sendSequence;
-        return string( payload.view() );
+        return payload.toString();
     }
 
     void LoadBot::finishStep( string_view errorKey )

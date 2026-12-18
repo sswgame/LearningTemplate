@@ -413,7 +413,7 @@ namespace sw
             if ( pPch == nullptr )
                 listUnsaved.push_back( ParserUnsavedFile{ &inputFile.str(), &pending._content } );
         }
-        batchSource = string( batchSourceText.view() );
+        batchSource = batchSourceText.toString();
 
         // clang 오류는 여기서 알리지 않는다 — 헤더마다 다시 파싱할 때 그 헤더의 오류로 나온다.
         ParserContext context( _pSession->_config );
@@ -611,7 +611,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%#\t%#\t%#", name, target, use );
-                    manifest._listAssetField.push_back( string( textBuilder.view() ) );
+                    manifest._listAssetField.push_back( textBuilder.toString() );
                 }
             }
         }
@@ -740,7 +740,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#\t%#", typeFqn, _pParams->_moduleName );
-                listLine.push_back( string( textBuilder.view() ) );
+                listLine.push_back( textBuilder.toString() );
             }
         }
         if ( bComplete == false )
