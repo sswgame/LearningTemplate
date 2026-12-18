@@ -139,9 +139,7 @@ namespace sw
                     _listViewBatchHeadKey[position] = _listViewKey[firstRank];
                     continue;
                 }
-                GPUTransparentSortKey& noKey = _listViewBatchHeadKey[position];
-                noKey                        = GPUTransparentSortKey{};
-                noKey._sortKey               = kNoBatchHeadLayer;
+                _listViewBatchHeadKey[position] = makeNoBatchHeadKey();
             }
             placeParticles( vector_reference<const GPUTransparentSortKey>( _listViewBatchHeadKey ), listParticleKey, order._listParticleSlot );
         }

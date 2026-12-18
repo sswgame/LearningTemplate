@@ -1881,18 +1881,19 @@ namespace sw
         {
             const GPUMeshBatch& batch          = listBatch[batchIndex];
             const bool          bInsideTheTail = tailBase <= batch._instanceBase && batch._instanceBase < tailBase + tailCount;
-            if ( bInsideTheTail == false )
-            {
-                outListKey[batchIndex]          = GPUTransparentSortKey{};
-                outListKey[batchIndex]._sortKey = GPUTransparentSorter::kNoBatchHeadLayer;
-                continue;
-            }
-            const uint32 tailIndex = batch._instanceBase - tailBase;
-            const uint32 slot      = _listInstanceSourceIndex[batch._instanceBase];
-            const float3 center    = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
-            outListKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, cameraPosition, _transparentSorter.getAxis(), batchIndex );
-            writeTailDrawOrder( tailIndex, outListKey[batchIndex] );
+            outListKey[batchIndex]             = bInsideTheTail ? makeTailSortKey( tailBase, batch._instanceBase - tailBase, *pInstance, cameraPosition, _transparentSorter.getAxis(), defaultSortKey, batchIndex )
+                                                                : GPUTransparentSorter::makeNoBatchHeadKey();
         }
+    }
+
+    GPUTransparentSortKey GPUSceneBuilder::makeTailSortKey( uint32 tailBase, uint32 tailIndex, const vector<GPUInstance>& listInstance, const float3& eye, const float3& axis,
+                                                            uint32 defaultSortKey, uint32 orderIndex ) const
+    {
+        const uint32          slot   = _listInstanceSourceIndex[tailBase + tailIndex];
+        const float3          center = slot < listInstance.size() ? listInstance[slot]._boundsCenter : float3{};
+        GPUTransparentSortKey key    = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, eye, axis, orderIndex );
+        writeTailDrawOrder( tailIndex, key );
+        return key;
     }
 
     void GPUSceneBuilder::writeTailDrawOrder( uint32 tailIndex, GPUTransparentSortKey& inoutKey ) const
@@ -1996,11 +1997,7 @@ namespace sw
             vector<GPUTransparentSortKey>& listViewSortKey = _transparentSorter.resizeViewKeys( tailCount );
             for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
             {
-                const uint32 slot          = _listInstanceSourceIndex[tailBase + tailIndex];
-                const float3 center        = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
-                listViewSortKey[tailIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, view._position,
-                                                                                           view._transparentSortAxis, tailIndex );
-                writeTailDrawOrder( tailIndex, listViewSortKey[tailIndex] );
+                listViewSortKey[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pInstance, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
             }
             _snapshot._listViewTransparentOrder.push_back( _transparentSorter.computeViewOrder( view._viewID, tailBase, listBatch, listParticleKey ) );
             assignParticleOrders( _snapshot._listViewTransparentOrder.back()._listParticleSlot, view._position, view._transparentSortAxis );

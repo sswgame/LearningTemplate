@@ -712,6 +712,12 @@ namespace sw
         uint32 resolveTailSortLayer( uint32 tailIndex, uint32 defaultSortKey ) const;
         /** @brief 투명 꼬리 원소 @p tailIndex 의 그리기 순서(띠 · 차례)를 @p inoutKey 에 씁니다. */
         void writeTailDrawOrder( uint32 tailIndex, GPUTransparentSortKey& inoutKey ) const;
+        /**
+         * @brief 투명 꼬리 원소 @p tailIndex(꼬리 시작 @p tailBase 기준)의 정렬 키를 시점 @p eye · 축 @p axis 로 만듭니다(바운드 중심 → 레이어 → 깊이 → 띠 · 차례).
+         * @details 주 뷰의 머리 키와 추가 뷰의 꼬리 키가 같은 규칙을 쓴다. 후보 번호 칸에는 @p orderIndex 를 넣는다. @p listInstance 는 발행본(칸 순)이다.
+         */
+        GPUTransparentSortKey makeTailSortKey( uint32 tailBase, uint32 tailIndex, const vector<GPUInstance>& listInstance, const float3& eye, const float3& axis, uint32 defaultSortKey,
+                                               uint32 orderIndex ) const;
         /** @brief 후보 머티리얼의 반투명 그리기 순서(띠 · 차례)를 @p inoutKey 에 씁니다(머티리얼이 없으면 보통 띠 · 차례 0). */
         static void writeCandidateDrawOrder( const DrawCandidate& candidate, GPUTransparentSortKey& inoutKey );
         /** @brief 후보 머티리얼의 그리기 순서입니다(머티리얼이 없으면 0). 후보에 칸을 두지 않는다 — 퍼뮤테이션 해시에 섞여 있어 바뀌면 후보가 달라진다. */
