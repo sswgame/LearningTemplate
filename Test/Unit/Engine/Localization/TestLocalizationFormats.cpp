@@ -245,6 +245,25 @@ SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
 }
 
 /**
+ * @brief [CultureDataTest] 정수형에 들지 않는 실수(2^64 이상 · 무한대 · NaN · 소수 자리 19 이상)는 피연산자가 가장 큰 값에 붙는다
+ */
+SW_TEST_CASE( CultureDataTest, PluralOperandsSaturateOutOfRangeDecimals )
+{
+    using Operands = sw::PluralOperands;
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( 1e300, 0 )._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::infinity(), 0 )._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::quiet_NaN(), 2 )._integerDigits );
+    const Operands wide = Operands::makeDecimal( 0.5, 30 );
+    SW_EXPECT_EQUAL( uint64( 0 ), wide._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<int64>::max(), wide._fractionDigits );
+    SW_EXPECT_EQUAL( int64( 25 ), Operands::makeDecimal( 3.25, 2 )._fractionDigits );
+
+    SW_EXPECT_TRUE( Operands::canMakeInteger( -9.2e18 ) );
+    SW_EXPECT_FALSE( Operands::canMakeInteger( 1e19 ) );
+    SW_EXPECT_FALSE( Operands::canMakeInteger( std::numeric_limits<float64>::quiet_NaN() ) );
+}
+
+/**
  * @brief [CultureDataTest] 언어 하나는 데이터 한 장이다 — 새 숫자 체계 · 통화 · 복수형 규칙을 표에 더하면 코드 없이 형식이 선다(힌디어 데바나가리 숫자 · INR)
  */
 SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )

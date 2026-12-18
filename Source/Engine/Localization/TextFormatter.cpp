@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/set.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -417,10 +418,11 @@ namespace sw
             /** @brief 복수형 범주 키워드입니다(offset 을 뺀 값으로 고른다). */
             string categorySelector( const TextArgument& argument, bool bOrdinal, float64 offset, float64 value ) const
             {
-                if ( _pCulture == nullptr )
+                const float64 shown = value - offset;
+                // 무한대 · NaN 에는 범주가 없다(ICU `PluralRules::select` 도 other 다).
+                if ( _pCulture == nullptr || MathUtil::isFinite( shown ) == false )
                     return "other";
-                const float64        shown    = value - offset;
-                const PluralOperands operands = argument._kind == TextArgumentKind::Integer
+                const PluralOperands operands = isIntegerShown( argument, shown )
                                                   ? PluralOperands::makeInteger( static_cast<int64>( shown ) )
                                                   : PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
                 const PluralCategory category = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
@@ -431,10 +433,16 @@ namespace sw
             {
                 if ( _pCulture == nullptr )
                     return {};
-                if ( argument._kind == TextArgumentKind::Integer )
+                if ( isIntegerShown( argument, shownValue ) )
                     return _pCulture->formatInteger( static_cast<int64>( shownValue ) );
                 return _pCulture->formatDecimal( shownValue, argument._minFraction, argument._maxFraction );
             }
+
+            /**
+             * @brief 정수 인자에서 offset 을 뺀 값을 정수로 쓸 수 있으면 true 입니다.
+             * @details offset 은 번역 글의 실수라(`offset:1e30`) 뺀 값이 int64 밖일 수 있다. 범위 밖 실수를 int64 로 바꾸면 정의되지 않은 동작이라 그때는 소수 길로 간다.
+             */
+            static bool isIntegerShown( const TextArgument& argument, float64 shown ) { return argument._kind == TextArgumentKind::Integer && PluralOperands::canMakeInteger( shown ); }
 
             void appendSimpleArgument( string_view name, string& outText )
             {
