@@ -170,7 +170,7 @@ namespace sw
                 uint32 mask{ 0 };
                 for ( utf8 charByte : trimmedValue )
                 {
-                    switch ( StringUtil::toUpperChar( charByte ) )
+                    switch ( CharUtil::toUpper( charByte ) )
                     {
                         case 'R':
                         {

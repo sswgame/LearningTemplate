@@ -277,7 +277,7 @@ namespace sw
                     return lhs == rhs;
                 for ( size_t charIndex = 0; charIndex < lhs.size(); ++charIndex )
                 {
-                    if ( lhs[charIndex] != rhs[charIndex] && StringUtil::toLowerChar( lhs[charIndex] ) != StringUtil::toLowerChar( rhs[charIndex] ) )
+                    if ( lhs[charIndex] != rhs[charIndex] && CharUtil::toLower( lhs[charIndex] ) != CharUtil::toLower( rhs[charIndex] ) )
                         return false;
                 }
                 return true;
@@ -566,19 +566,19 @@ namespace sw
     string StringUtil::toUpper( const utf8* pInput )
     {
         return StringUtilInternal::mapEachChar<string>( pInput, []( utf8 ch )
-        { return toUpperChar( ch ); } );
+        { return CharUtil::toUpper( ch ); } );
     }
 
     wstring StringUtil::toUpper( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return CharUtil::isASCII( ch ) ? toUpperChar( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? CharUtil::toUpper( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toLower( const utf8* pInput )
     {
         return StringUtilInternal::mapEachChar<string>( pInput, []( utf8 ch )
-        { return toLowerChar( ch ); } );
+        { return CharUtil::toLower( ch ); } );
     }
 
     string StringUtil::toLower( string_view text )
@@ -586,7 +586,7 @@ namespace sw
         string result( text );
         for ( utf8& ch : result )
         {
-            ch = toLowerChar( ch );
+            ch = CharUtil::toLower( ch );
         }
         return result;
     }
@@ -594,7 +594,7 @@ namespace sw
     wstring StringUtil::toLower( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return CharUtil::isASCII( ch ) ? toLowerChar( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? CharUtil::toLower( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toSnakeCase( string_view pascalName, bool bUpper )
@@ -611,7 +611,7 @@ namespace sw
             const bool bWordStart     = bUpperChar && ( bPreviousLower || ( bPreviousUpper && bNextLower ) ); // `HTTPMethod` 의 M 은 대문자 줄의 끝이자 새 낱말이다
             if ( bWordStart )
                 result.push_back( '_' );
-            result.push_back( bUpper ? toUpperChar( ch ) : toLowerChar( ch ) );
+            result.push_back( bUpper ? CharUtil::toUpper( ch ) : CharUtil::toLower( ch ) );
         }
         return result;
     }
@@ -676,7 +676,7 @@ namespace sw
         {
             while ( *pLhs != '\0' && *pRhs != '\0' )
             {
-                if ( *pLhs != *pRhs && toLowerChar( *pLhs ) != toLowerChar( *pRhs ) )
+                if ( *pLhs != *pRhs && CharUtil::toLower( *pLhs ) != CharUtil::toLower( *pRhs ) )
                     return false;
                 ++pLhs;
                 ++pRhs;
@@ -696,7 +696,7 @@ namespace sw
         {
             while ( *pLhs != L'\0' && *pRhs != L'\0' )
             {
-                if ( *pLhs != *pRhs && toLowerChar( *pLhs ) != toLowerChar( *pRhs ) )
+                if ( *pLhs != *pRhs && CharUtil::toLower( *pLhs ) != CharUtil::toLower( *pRhs ) )
                     return false;
                 ++pLhs;
                 ++pRhs;
@@ -716,8 +716,8 @@ namespace sw
         {
             for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
-                const int32 c1 = static_cast<int32>( static_cast<uint8>( toLowerChar( lhs[charIndex] ) ) );
-                const int32 c2 = static_cast<int32>( static_cast<uint8>( toLowerChar( rhs[charIndex] ) ) );
+                const int32 c1 = static_cast<int32>( static_cast<uint8>( CharUtil::toLower( lhs[charIndex] ) ) );
+                const int32 c2 = static_cast<int32>( static_cast<uint8>( CharUtil::toLower( rhs[charIndex] ) ) );
                 if ( c1 != c2 )
                     return c1 - c2;
             }
@@ -746,8 +746,8 @@ namespace sw
         {
             for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
-                const int32 c1 = static_cast<int32>( toLowerChar( lhs[charIndex] ) );
-                const int32 c2 = static_cast<int32>( toLowerChar( rhs[charIndex] ) );
+                const int32 c1 = static_cast<int32>( CharUtil::toLower( lhs[charIndex] ) );
+                const int32 c2 = static_cast<int32>( CharUtil::toLower( rhs[charIndex] ) );
                 if ( c1 != c2 )
                     return c1 - c2;
             }
@@ -781,8 +781,8 @@ namespace sw
         {
             while ( *pLhs != '\0' && *pRhs != '\0' )
             {
-                const int32 c1 = static_cast<int32>( static_cast<uint8>( toLowerChar( *pLhs ) ) );
-                const int32 c2 = static_cast<int32>( static_cast<uint8>( toLowerChar( *pRhs ) ) );
+                const int32 c1 = static_cast<int32>( static_cast<uint8>( CharUtil::toLower( *pLhs ) ) );
+                const int32 c2 = static_cast<int32>( static_cast<uint8>( CharUtil::toLower( *pRhs ) ) );
                 if ( c1 != c2 )
                     return c1 - c2;
                 ++pLhs;
@@ -805,8 +805,8 @@ namespace sw
         {
             while ( *pLhs != L'\0' && *pRhs != L'\0' )
             {
-                const int32 c1 = static_cast<int32>( toLowerChar( *pLhs ) );
-                const int32 c2 = static_cast<int32>( toLowerChar( *pRhs ) );
+                const int32 c1 = static_cast<int32>( CharUtil::toLower( *pLhs ) );
+                const int32 c2 = static_cast<int32>( CharUtil::toLower( *pRhs ) );
                 if ( c1 != c2 )
                     return c1 - c2;
                 ++pLhs;
@@ -876,7 +876,7 @@ namespace sw
             const bool bPatternLeft = patternIndex < pattern.size();
             // 별표를 글자 비교보다 먼저 본다. 글에 `*` 가 있으면 패턴의 `*` 가 그 글자로 먹혀 와일드카드 노릇을 못 한다.
             const bool bStar        = bPatternLeft && pattern[patternIndex] == '*';
-            const bool bCharMatches = bPatternLeft && bStar == false && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) );
+            const bool bCharMatches = bPatternLeft && bStar == false && ( pattern[patternIndex] == '?' || CharUtil::toLower( pattern[patternIndex] ) == CharUtil::toLower( text[textIndex] ) );
             if ( bStar )
             {
                 starIndex  = patternIndex++;

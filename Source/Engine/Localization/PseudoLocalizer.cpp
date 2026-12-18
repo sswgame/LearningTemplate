@@ -24,7 +24,7 @@ namespace sw
 
             static bool isVowel( utf8 character )
             {
-                const utf8 lower = StringUtil::toLowerChar( character );
+                const utf8 lower = CharUtil::toLower( character );
                 return lower == 'a' || lower == 'e' || lower == 'i' || lower == 'o' || lower == 'u';
             }
 

@@ -30,7 +30,7 @@ namespace sw::editor
         size_t patternIndex = 0;
         for ( const utf8 ch : text )
         {
-            if ( StringUtil::toLowerChar( ch ) != StringUtil::toLowerChar( pattern[patternIndex] ) )
+            if ( CharUtil::toLower( ch ) != CharUtil::toLower( pattern[patternIndex] ) )
                 continue;
             ++patternIndex;
             if ( patternIndex == pattern.size() )

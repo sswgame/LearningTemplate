@@ -447,7 +447,7 @@ namespace sw
             const bool bInvalidLoginKeyCharacter = bLetter == false && bDigit == false && ch != '_';
             if ( bInvalidLoginKeyCharacter )
                 return false;
-            outKey.push_back( StringUtil::toLowerChar( ch ) );
+            outKey.push_back( CharUtil::toLower( ch ) );
         }
         return true;
     }

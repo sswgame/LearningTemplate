@@ -590,7 +590,7 @@ namespace sw
         {
             uint32 widthValue{ 0 };
             bool   bHasWidth{ false };
-            while ( inoutCursor < format.size() && StringUtil::isDigitChar( format[inoutCursor] ) )
+            while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
             {
                 widthValue = widthValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
                 bHasWidth  = true;
@@ -606,7 +606,7 @@ namespace sw
             {
                 ++inoutCursor;
                 uint32 precisionValue{ 0 };
-                while ( inoutCursor < format.size() && StringUtil::isDigitChar( format[inoutCursor] ) )
+                while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
                 {
                     precisionValue = precisionValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
                     ++inoutCursor;

@@ -188,9 +188,6 @@ namespace sw
         /** @brief 조각 @p pUnits 의 앞 @p count 단위 가운데 서로게이트 쌍을 자르지 않는 길이입니다. 끝이 짝 없는 상위 서로게이트면 그 하나를 뺀다(다음 조각과 이어 바꾼다). */
         static size_t findUTF16CompleteLength( const utf16* pUnits, size_t count );
 
-        /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
-        static constexpr bool isDigitChar( const utf8 ch ) { return CharUtil::isDigit( ch ); }
-
         /** @brief C 식별자(영문자 · `_` 로 시작하고 영문자 · 숫자 · `_` 만)인지 봅니다. 빈 글은 아닙니다. */
         [[nodiscard]] static constexpr bool isIdentifier( const string_view text ) noexcept
         {
@@ -203,18 +200,6 @@ namespace sw
             }
             return true;
         }
-
-        /** @brief UTF-8 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toLowerChar( const utf8 ch ) { return CharUtil::toLower( ch ); }
-
-        /** @brief UTF-16 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toLowerChar( const utf16 ch ) { return CharUtil::toLower( ch ); }
-
-        /** @brief UTF-8 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toUpperChar( const utf8 ch ) { return CharUtil::toUpper( ch ); }
-
-        /** @brief UTF-16 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toUpperChar( const utf16 ch ) { return CharUtil::toUpper( ch ); }
 
         /** @brief UTF-8 문자열 전체를 대문자로 변환합니다. */
         static string toUpper( const utf8* pInput );

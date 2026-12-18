@@ -15,7 +15,7 @@ namespace sw
         /** @brief 에셋 id 비교 규칙의 글자 하나입니다(`normalizePath` 와 같다: `\` → `/`, 모든 OS 에서 소문자). */
         utf8 foldAssetIDChar( utf8 ch )
         {
-            return ch == '\\' ? '/' : StringUtil::toLowerChar( ch );
+            return ch == '\\' ? '/' : CharUtil::toLower( ch );
         }
     } // namespace
 

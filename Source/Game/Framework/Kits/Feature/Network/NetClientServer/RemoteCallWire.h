@@ -234,7 +234,7 @@ namespace sw
             if ( function._name.empty() )
                 return nullptr;
             StringBuilder<constant::buffer::kMax128> validatorName;
-            validatorName.appendFormat( "validate%#%#", StringUtil::toUpperChar( function._name[0] ), function._name.c_str() + 1 );
+            validatorName.appendFormat( "validate%#%#", CharUtil::toUpper( function._name[0] ), function._name.c_str() + 1 );
             return findFunction( type, validatorName.view() );
         }
 

@@ -35,7 +35,7 @@ namespace sw
             [[nodiscard]] static bool parseLineInteger( const uint8* pBegin, const uint8* pEnd, int64& outValue )
             {
                 const string_view text{ reinterpret_cast<const utf8*>( pBegin ), static_cast<size_t>( pEnd - pBegin ) };
-                const bool        bRESPShape = text.empty() == false && ( text.front() == '-' || StringUtil::isDigitChar( text.front() ) ) && StringUtil::isDigitChar( text.back() );
+                const bool        bRESPShape = text.empty() == false && ( text.front() == '-' || CharUtil::isDigit( text.front() ) ) && CharUtil::isDigit( text.back() );
                 return bRESPShape && StringUtil::parseInt64( text, outValue );
             }
         };

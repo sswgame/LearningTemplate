@@ -75,7 +75,7 @@ namespace sw
                     while ( true )
                     {
                         const bool bCommonPrefixContinues = index < length && index < candidate.size() &&
-                                                            StringUtil::toLowerChar( candidate[index] ) == StringUtil::toLowerChar( listCandidate[0][index] );
+                                                            CharUtil::toLower( candidate[index] ) == CharUtil::toLower( listCandidate[0][index] );
                         if ( bCommonPrefixContinues == false )
                             break;
                         ++index;

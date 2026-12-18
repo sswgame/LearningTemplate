@@ -52,7 +52,7 @@ namespace sw
         {
             if ( ch == '\\' )
                 return '/';
-            return kPathsAreCaseInsensitive ? StringUtil::toLowerChar( ch ) : ch;
+            return kPathsAreCaseInsensitive ? CharUtil::toLower( ch ) : ch;
         }
 
         /** @brief @p path 가 드라이브 표기(`C:`, ASCII 영문자 하나와 `:`)로 시작하는지 봅니다. 뒤가 구분자인지(`C:/` 절대 · `C:foo` 드라이브 상대)는 부르는 쪽이 가른다. */

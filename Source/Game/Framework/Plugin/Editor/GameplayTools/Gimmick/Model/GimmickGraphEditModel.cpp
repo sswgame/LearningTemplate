@@ -196,7 +196,7 @@ namespace sw::editor
     {
         string base = kind.c_str();
         if ( base.empty() == false )
-            base[0] = static_cast<utf8>( StringUtil::toLowerChar( base[0] ) );
+            base[0] = static_cast<utf8>( CharUtil::toLower( base[0] ) );
         for ( int32 serial = 1;; ++serial )
         {
             StringBuilder<constant::buffer::kMax128> candidate;

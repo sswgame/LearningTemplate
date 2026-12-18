@@ -20,7 +20,7 @@ namespace sw
             uint64            value{ 0 };
             string_view       rest;
             if ( StringUtil::parseDecimalPrefix( part, value, rest ) == false )
-                value = part.empty() == false && StringUtil::isDigitChar( part.front() ) ? std::numeric_limits<uint64>::max() : 0;
+                value = part.empty() == false && CharUtil::isDigit( part.front() ) ? std::numeric_limits<uint64>::max() : 0;
             inoutCursor = end < text.size() ? end + 1 : end;
             return value;
         }

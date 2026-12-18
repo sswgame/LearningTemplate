@@ -226,7 +226,7 @@ namespace sw::editor
         stem.reserve( name.size() );
         for ( const utf8 character : name )
         {
-            const utf8 lower    = StringUtil::toLowerChar( character );
+            const utf8 lower    = CharUtil::toLower( character );
             const bool bAllowed = ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '-' || lower == '.';
             stem += bAllowed ? lower : '_';
         }

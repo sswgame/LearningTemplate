@@ -125,7 +125,7 @@ namespace sw::editor
     expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc )
     {
         const auto isNameChar = []( const utf8 c )
-        { return StringUtil::isDigitChar( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };
+        { return CharUtil::isDigit( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };
         StringBuilder<constant::buffer::kMax1024> text;
         text.append( '{' );
         for ( size_t index = 0; index < listOverride.size(); ++index )

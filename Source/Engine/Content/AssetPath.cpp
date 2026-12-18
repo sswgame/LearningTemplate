@@ -28,7 +28,7 @@ namespace sw
                         outResult += '/';
                     for ( const utf8 ch : part )
                     {
-                        outResult += StringUtil::toLowerChar( ch );
+                        outResult += CharUtil::toLower( ch );
                     }
                 }
                 begin = end + 1;

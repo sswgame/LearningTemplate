@@ -382,7 +382,7 @@ namespace sw
                         ShaderVertexInputInfo input{};
                         input._location   = locationIt->second;
                         size_t digitBegin = name.size();
-                        while ( digitBegin > 0 && StringUtil::isDigitChar( name[digitBegin - 1] ) )
+                        while ( digitBegin > 0 && CharUtil::isDigit( name[digitBegin - 1] ) )
                         {
                             --digitBegin;
                         }
