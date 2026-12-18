@@ -86,8 +86,8 @@ namespace sw
                 // TRANSFER_SRC: 어느 구조 버퍼든 비동기 되읽기(`copyBufferToReadback`)의 원본이 될 수 있다 — IRHICommandList 계약이 원본을 가리지 않는다(다른 백엔드는 복사 원본 제한이 없다).
                 constexpr uint32 usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                                          VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-                // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`). 곱은 32비트에 담긴다(앞단이 봤다).
-                return uploadInitialContent( createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
+                // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`).
+                return uploadInitialContent( createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
@@ -113,7 +113,7 @@ namespace sw
             case RHIBufferKind::Readback:
             {
                 // 읽기 버퍼는 CPU 가 맵해 읽는다 — 호스트 보임이다.
-                return createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
+                return createVulkanBuffer( desc._sizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
             }
         }
         return nullptr;

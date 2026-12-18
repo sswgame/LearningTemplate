@@ -872,30 +872,34 @@ namespace sw
         if ( record._depthSampleTexture == nullptr )
             return;
         const WGPUTexture       copy      = record._depthSampleTexture;
-        vector<WGPUTextureView> listView  = std::move( record._listDepthCopyTarget );
-        vector<WGPUTextureView> listRead  = std::move( record._listDepthReadView );
+        vector<WGPUTextureView> listView  = std::move( record._listDepthReadView ); // 읽기 뷰 → 복사 대상 뷰 차례로 놓는다
         vector<WGPUBindGroup>   listGroup = std::move( record._listDepthCopyGroup );
-        record._depthSampleTexture        = nullptr;
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [copy, listView, listRead, listGroup]()
+        for ( const WGPUTextureView view : record._listDepthCopyTarget )
+        {
+            listView.push_back( view );
+        }
+        record._listDepthCopyTarget.clear();
+        record._depthSampleTexture = nullptr;
+        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [copy, listView, listGroup]()
         {
             for ( const WGPUBindGroup group : listGroup )
             {
                 if ( group != nullptr )
                     wgpuBindGroupRelease( group );
             }
-            for ( const WGPUTextureView view : listRead )
-            {
-                if ( view != nullptr )
-                    wgpuTextureViewRelease( view );
-            }
-            for ( const WGPUTextureView view : listView )
-            {
-                if ( view != nullptr )
-                    wgpuTextureViewRelease( view );
-            }
-            wgpuTextureDestroy( copy );
-            wgpuTextureRelease( copy );
+            releaseTextureObjects( copy, listView );
         } ) );
+    }
+
+    void WebGPURHIDevice::releaseTextureObjects( WGPUTexture texture, const vector<WGPUTextureView>& listView )
+    {
+        for ( const WGPUTextureView view : listView )
+        {
+            if ( view != nullptr )
+                wgpuTextureViewRelease( view );
+        }
+        wgpuTextureDestroy( texture );
+        wgpuTextureRelease( texture );
     }
 
     // ------------------------------------------------------------------------------

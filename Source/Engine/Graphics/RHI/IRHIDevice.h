@@ -924,10 +924,13 @@ namespace sw
          * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
          */
         RHIBufferHandle uploadInitialContent( RHIBufferHandle buffer, const RHIBufferDesc& desc );
-        /** @brief 방금 만든 버퍼의 할당 바이트입니다(추적기 — 모르면 `kRHIMemoryUnknownBytes`). 추적은 입구가 하므로 백엔드가 빠뜨릴 수 없다. */
-        [[nodiscard]] virtual uint64 findAllocationBytesNative( RHIBufferHandle buffer ) const = 0;
-        /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 할당 크기를 물을 API 가 없으면 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). */
-        [[nodiscard]] virtual uint64           findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const    = 0;
+        /**
+         * @brief 방금 만든 버퍼의 할당 바이트입니다(추적기 — 모르면 `kRHIMemoryUnknownBytes`). 추적은 입구가 하므로 백엔드가 빠뜨릴 수 없다.
+         * @details 기본은 `findBufferAccessBytesNative` 다(상수 버퍼 칸이 하나인 백엔드). 링 상수 버퍼로 칸이 여럿인 백엔드(DX12 · Vulkan)는 재정의한다.
+         */
+        [[nodiscard]] virtual uint64 findAllocationBytesNative( RHIBufferHandle buffer ) const;
+        /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
+        [[nodiscard]] virtual uint64           findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool             readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
         [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )                                          = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */

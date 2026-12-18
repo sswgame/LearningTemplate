@@ -710,21 +710,6 @@ namespace sw
         return true;
     }
 
-    uint64 D3D11RHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
-    {
-        ID3D11Buffer* const pResource = resolveBuffer( buffer );
-        if ( pResource == nullptr )
-            return kRHIMemoryUnknownBytes;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pResource->GetDesc( &bufferDesc );
-        return bufferDesc.ByteWidth;
-    }
-
-    uint64 D3D11RHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
-    {
-        return RHIMemoryTracker::computeTextureLogicalBytes( desc );
-    }
-
     bool D3D11RHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D11RHIDevice::TextureRecord* const pRecord = resolveTexture( texture );

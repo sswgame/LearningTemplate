@@ -736,16 +736,6 @@ namespace sw
         return true;
     }
 
-    uint64 OpenGLRHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
-    {
-        return resolveGlBufferSize( buffer );
-    }
-
-    uint64 OpenGLRHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
-    {
-        return RHIMemoryTracker::computeTextureLogicalBytes( desc ); // GL 에는 할당 크기를 물을 API 가 없다
-    }
-
     bool OpenGLRHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = resolveTexture( texture );

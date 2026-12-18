@@ -235,6 +235,16 @@ namespace sw
         return buffer;
     }
 
+    uint64 IRHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
+    {
+        return findBufferAccessBytesNative( buffer ); // 모르는 핸들의 0 은 `kRHIMemoryUnknownBytes` 와 같다
+    }
+
+    uint64 IRHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
+    {
+        return RHIMemoryTracker::computeTextureLogicalBytes( desc );
+    }
+
     RHITextureHandle IRHIDevice::trackCreated( RHITextureHandle texture, const RHITextureDesc& desc )
     {
         if ( texture != nullptr && _bResourceFrontBound != SW_FALSE )
@@ -273,12 +283,14 @@ namespace sw
                 return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::Vertex:
+            case RHIBufferKind::Index:
             {
-                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)" ) == false )
+                const utf8* const pCaller = desc._kind == RHIBufferKind::Vertex ? "createBuffer(Vertex)" : "createBuffer(Index)";
+                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, pCaller ) == false )
                     return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)", [this, &desc]( const void* pContent, uint32 contentBytes )
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, pCaller, [this, &desc]( const void* pContent, uint32 contentBytes )
                 { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
-                return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), desc._pInitialData );
+                return recordContent( trackCreated( buffer, desc._kind ), desc._pInitialData );
             }
             case RHIBufferKind::GPUVertex:
             {
@@ -286,14 +298,6 @@ namespace sw
                     return RHIBufferHandle{ 0 };
                 const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
                 return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
-            }
-            case RHIBufferKind::Index:
-            {
-                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Index)" ) == false )
-                    return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Index)", [this, &desc]( const void* pContent, uint32 contentBytes )
-                { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
-                return recordContent( trackCreated( buffer, RHIBufferKind::Index ), desc._pInitialData );
             }
             case RHIBufferKind::Readback:
             {

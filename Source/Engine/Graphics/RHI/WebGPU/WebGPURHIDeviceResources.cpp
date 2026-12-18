@@ -569,7 +569,7 @@ namespace sw
             case RHIBufferKind::Structured:
             {
                 return uploadInitialContent(
-                    createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
@@ -586,7 +586,7 @@ namespace sw
             }
             case RHIBufferKind::Readback:
             {
-                return createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
             }
         }
         return nullptr;
@@ -752,15 +752,8 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.DepthSampleCopyFailed", "WebGPU: the R32 float copy of a %#x%# depth texture could not be created", desc._width, desc._height );
             WebGPUTextureRecord failed = std::move( record );
             releaseDepthSampleCopy( failed );
-            for ( const WGPUTextureView view : failed._listSliceView )
-            {
-                if ( view != nullptr )
-                    wgpuTextureViewRelease( view );
-            }
-            if ( failed._sampleView != nullptr )
-                wgpuTextureViewRelease( failed._sampleView );
-            wgpuTextureDestroy( failed._texture );
-            wgpuTextureRelease( failed._texture );
+            failed._listSliceView.push_back( failed._sampleView );
+            releaseTextureObjects( failed._texture, failed._listSliceView );
             return nullptr;
         }
         return _textures.insert( std::move( record ) );
@@ -780,20 +773,11 @@ namespace sw
             ++_resourceDestroySerial; // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         }
         releaseDepthSampleCopy( record );
-        const WGPUTexture       native     = record._texture;
-        const WGPUTextureView   sampleView = record._sampleView;
-        vector<WGPUTextureView> listSlice  = std::move( record._listSliceView );
-        outReleased._release               = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native, sampleView, listSlice]()
-                      {
-            for ( const WGPUTextureView view : listSlice )
-            {
-                wgpuTextureViewRelease( view );
-            }
-            if ( sampleView != nullptr )
-                wgpuTextureViewRelease( sampleView );
-            wgpuTextureDestroy( native );
-            wgpuTextureRelease( native );
-        } );
+        const WGPUTexture       native   = record._texture;
+        vector<WGPUTextureView> listView = std::move( record._listSliceView ); // 면 뷰 → 샘플 뷰 차례로 놓는다
+        listView.push_back( record._sampleView );
+        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native, listView]()
+        { releaseTextureObjects( native, listView ); } );
         return true;
     }
 
@@ -1017,17 +1001,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // bindless
     // ------------------------------------------------------------------------------
-    uint64 WebGPURHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
-    {
-        const WebGPUBufferRecord* const pRecord = findBuffer( buffer );
-        return pRecord != nullptr ? pRecord->_sizeBytes : kRHIMemoryUnknownBytes; // 할당 크기를 물을 API 가 없다
-    }
-
-    uint64 WebGPURHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
-    {
-        return RHIMemoryTracker::computeTextureLogicalBytes( desc ); // 깊이의 R32 실수 사본은 원본에 딸려 생기고 사라져 따로 세지 않는다
-    }
-
     bool WebGPURHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         // 완료 이벤트는 돌리지 않는다(기록 중에도 불린다). 첫 업로드 워터마크는 pollTransfer 와 beginFrame 의 processCompletions 가 올린다.

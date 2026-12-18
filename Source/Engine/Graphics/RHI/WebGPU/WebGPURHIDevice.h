@@ -384,6 +384,8 @@ namespace sw
         void encodeDepthSampleCopy( WGPUCommandEncoder encoder, WebGPUTextureRecord& record );
         /** @brief 깊이 사본 자원의 놓기를 지연 해제 큐에 넣습니다(`destroyTexture`). */
         void releaseDepthSampleCopy( WebGPUTextureRecord& record );
+        /** @brief 뷰를 목록 차례로 놓고(널은 건너뛴다) 텍스처를 부수고 놓습니다. 뷰가 텍스처보다 먼저다. */
+        static void releaseTextureObjects( WGPUTexture texture, const vector<WGPUTextureView>& listView );
         /** @brief 켰는데 쿼리 세트가 없으면 만듭니다(프레임 시작). 기능이 없으면 아무것도 하지 않는다. */
         void ensureTimestampQuerySet();
         /** @brief 이번 프레임에 적은 칸을 굳혀(`RHITimestampRing::closeFrame`) 풀고 이 프레임 칸의 되읽기 버퍼로 복사합니다(프레임 인코더를 닫기 전). */
@@ -502,8 +504,6 @@ namespace sw
         [[nodiscard]] bool      rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex      reserveBindlessTextureIndexNative() override;
         [[nodiscard]] bool      activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
-        [[nodiscard]] uint64    findAllocationBytesNative( RHIBufferHandle buffer ) const override;
-        [[nodiscard]] uint64    findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
         [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] bool      unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
