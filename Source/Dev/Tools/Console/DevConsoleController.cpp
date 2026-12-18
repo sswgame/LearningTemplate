@@ -135,10 +135,9 @@ namespace sw
         if ( _bOpen == SW_FALSE || _pWindow == nullptr )
             return;
         // 열려 있는 동안 프레임마다 넘긴다(글이 같으면 위젯이 무효화하지 않는다).
-        vector<string> listLine;
-        vector<uint8>  listErrorFlag;
-        collectVisibleLines( listLine, listErrorFlag );
-        _pWindow->present( listLine, listErrorFlag );
+        vector<DevConsoleLine> listLine;
+        collectVisibleLines( listLine );
+        _pWindow->present( listLine );
     }
 
     void DevConsoleController::setOpen( bool bOpen )
@@ -212,21 +211,18 @@ namespace sw
         return _bShellMapComplete == SW_TRUE;
     }
 
-    void DevConsoleController::collectVisibleLines( vector<string>& outListLine, vector<uint8>& outListErrorFlag ) const
+    void DevConsoleController::collectVisibleLines( vector<DevConsoleLine>& outListLine ) const
     {
-        outListLine.clear();
-        outListErrorFlag.clear();
         const vector<DevConsoleLine>& listOutput = _console.getOutput();
         const size_t                  first      = listOutput.size() > kVisibleOutputCount ? listOutput.size() - kVisibleOutputCount : 0;
+        outListLine.clear();
         for ( size_t index = first; index < listOutput.size(); ++index )
         {
-            outListLine.push_back( listOutput[index]._text );
-            outListErrorFlag.push_back( listOutput[index]._bError );
+            outListLine.push_back( listOutput[index] );
         }
         // 그리는 쪽(UI 글 위젯)은 글을 제 저장소에 담고 배치 캐시까지 만든다 — 비밀 인자는 가린 줄로 넘겨 거기에 닿지 않게 한다(암호 칸이 `*` 를 그리는 것과 같다).
         StringBuilder<constant::buffer::kMax256> inputLine;
         inputLine.appendFormat( "] %#_", _console.makeMaskedLine( _inputLine ) );
-        outListLine.push_back( string( inputLine.view() ) );
-        outListErrorFlag.push_back( SW_FALSE );
+        outListLine.push_back( DevConsoleLine{ string( inputLine.view() ) } );
     }
 } // namespace sw

@@ -27,8 +27,8 @@ namespace sw
 
         /** @brief 콘솔을 보이거나 숨깁니다. */
         virtual void setVisible( bool bVisible ) = 0;
-        /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. @p listErrorFlag 가 0 이 아닌 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색입니다. */
-        virtual void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag ) = 0;
+        /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. `_bError` 인 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색입니다. */
+        virtual void present( const vector<DevConsoleLine>& listLine ) = 0;
     };
 
     /**
@@ -87,7 +87,7 @@ namespace sw
         DevConsole&   getConsole() { return _console; }
 
         /** @brief 그릴 줄입니다. 마지막 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
-        void collectVisibleLines( vector<string>& outListLine, vector<uint8>& outListErrorFlag ) const;
+        void collectVisibleLines( vector<DevConsoleLine>& outListLine ) const;
 
     private:
         /** @brief 포커스가 콘솔일 때 오는 글자입니다. 프레임 안에서 모았다가 `update` 가 붙이거나 버립니다. */

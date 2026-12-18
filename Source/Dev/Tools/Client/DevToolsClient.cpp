@@ -120,7 +120,7 @@ namespace sw
                 return sw::make_unique<DevConsoleScreen>( desc, std::move( root ), columnID );
             }
 
-            void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag )
+            void present( const vector<DevConsoleLine>& listLine )
             {
                 PanelWidget* pColumn = static_cast<PanelWidget*>( getTree().findWidgetByID( _column ) );
                 if ( pColumn == nullptr )
@@ -143,10 +143,10 @@ namespace sw
                 {
                     TextWidget*   pText  = static_cast<TextWidget*>( pColumn->getChild( index ) );
                     const bool    bInput = index + 1 == lineCount;
-                    const bool    bError = index < listErrorFlag.size() && listErrorFlag[index] != 0;
+                    const bool    bError = listLine[index]._bError == SW_TRUE;
                     const float4& color  = bInput ? kInputColor : ( bError ? kErrorColor : kLineColor );
                     pText->setColor( color );
-                    pText->setText( listLine[index] );
+                    pText->setText( listLine[index]._text );
                 }
             }
 
@@ -184,11 +184,11 @@ namespace sw
                 _screen.reset();
             }
 
-            /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. @p listErrorFlag 가 0 이 아닌 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색으로 그립니다. */
-            void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag ) override
+            /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. `_bError` 인 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색으로 그립니다. */
+            void present( const vector<DevConsoleLine>& listLine ) override
             {
                 if ( UIScreen* pScreen = _screen.find() ) // 닫혔으면 아무것도 하지 않는다
-                    static_cast<DevConsoleScreen*>( pScreen )->present( listLine, listErrorFlag );
+                    static_cast<DevConsoleScreen*>( pScreen )->present( listLine );
             }
 
         private:
