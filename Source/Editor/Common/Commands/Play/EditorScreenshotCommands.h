@@ -1,7 +1,7 @@
 /**
  * @file EditorScreenshotCommands.h
  * @brief 에디터의 스크린샷 단추 · 커맨드 `viewport.screenshot` 입니다 — 게임 뷰 · 씬 뷰 그림을 `Saved/Screenshots/<시각>.png` 로.
- * @details ImGui 없이 렌더 스레드 요청 진입점(`RenderThread::requestScreenshot`)만 부릅니다. 끝나면 셸이 프레임마다 부르는 `update` 가 토스트를 띄웁니다.
+ * @details ImGui 없이 렌더 스레드 요청 진입점(`ScreenshotRequestQueueSubsystem::requestScreenshot`)만 부릅니다. 끝나면 셸이 프레임마다 부르는 `update` 가 토스트를 띄웁니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -1,6 +1,6 @@
 /**
  * @file ScreenshotLocalTime.h
- * @brief 실행 중 스크린샷(`RenderThread::requestScreenshot`)의 기본 파일 경로와 개발 명령 `screenshot` 입니다.
+ * @brief 실행 중 스크린샷(`ScreenshotRequestQueueSubsystem::requestScreenshot`)의 기본 파일 경로와 개발 명령 `screenshot` 입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

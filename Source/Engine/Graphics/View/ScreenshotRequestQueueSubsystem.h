@@ -1,8 +1,8 @@
 /**
  * @file Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h
  * @brief 스크린샷 요청의 우편함입니다 — 게임 스레드 · 개발 명령 · 에디터가 요청을 넣고 렌더 스레드가 꺼내 쓴 뒤 결과를 알립니다.
- * @details 엔진 범위의 서비스(선택 행)입니다. 렌더 스레드(`RenderThread`)의 정적 창구(`requestScreenshot` · `findScreenshotResult` …)가 `engine::findSubsystem<ScreenshotRequestQueueSubsystem>()`
- *          로 찾아 부릅니다. 우편함은 엔진 범위와 함께 서고 사라지므로 엔진을 다시 세우면 표 · 장부가 비어 시작하고, 우편함이 없는 호스트(전용 서버)에서는 요청을 오류로 알리고 버립니다.
+ * @details 엔진 범위의 서비스(선택 행)입니다. 요청하는 쪽은 정적 창구(`requestScreenshot` · `findScreenshotResult` …)를 부르고, 창구가 엔진 범위에서 우편함을 찾는다.
+ *          우편함은 엔진 범위와 함께 서고 사라지므로 엔진을 다시 세우면 표 · 장부가 비어 시작하고, 우편함이 없는 호스트(전용 서버)에서는 요청을 오류로 알리고 버립니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    /** @brief 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `RenderThread::findScreenshotResult`). */
+    /** @brief 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `findScreenshotResult`). */
     enum class ScreenshotTicketState : uint8
     {
         Pending, ///< 아직 처리하지 않았다
@@ -135,6 +135,25 @@ namespace sw
         static constexpr uint32 kMaxPendingCount = 16;
         /** @brief 표마다의 결과를 기억하는 수입니다. 이보다 오래된 표는 `Unknown` 이다. */
         static constexpr uint32 kResultHistoryCount = 32;
+
+        /**
+         * @brief 다음에 그리는 프레임의 이미지를 @p filePath 에 쓰도록 요청합니다. 확장자가 `.png` 면 PNG, 아니면 PPM 입니다.
+         * @details @p sourceTexture 가 0이면 화면에 나간 이미지(Present 결과이며, 에디터면 주 출력으로 게임 뷰가 보이면 게임 뷰, 아니면 씬 뷰)를 읽고,
+         *          아니면 그 렌더 타깃(포맷 @p sourceFormat)을 읽습니다. 주 출력이 아닌 에디터 씬 뷰가 그 경우입니다.
+         *          렌더 스레드가 받은 차례로 처리한다(`RenderThread`). Present 캡처는 켠 프레임에 아직 비어 있을 수 있어서, 캡처를 켜고 한 프레임을 더 그린 뒤 `endFrame` 다음에 읽습니다.
+         * @return 이 요청의 표입니다 — 결과는 `findScreenshotResult` 로 읽는다. 우편함이 없는 호스트면 오류를 남기고 0(`Unknown`)입니다.
+         */
+        static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = nullptr, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );
+        /** @brief 표 @p ticket 의 요청 상태입니다(`requestScreenshot` 의 반환). 우편함이 없으면 `Unknown` 입니다. */
+        [[nodiscard]] static ScreenshotTicketState findScreenshotResult( uint32 ticket );
+        /**
+         * @brief 렌더 타깃 @p sourceTexture(포맷 @p sourceFormat)를 읽어 PNG 바이트로 받을 요청을 넣고 그 표를 돌려줍니다 — 파일을 거치지 않는다. 파일 요청과 같은 줄 · 같은 표다.
+         * @details 끝은 `findScreenshotResult( 표 )` 가 알리고, 결과는 `takeScreenshotPNGBytes( 표, … )` 로 받는다(언리얼 `FScreenshotRequest` 의 전역 마지막 결과 대신 요청 핸들 하나로 묻는다).
+         * @return 우편함이 없거나 @p requestName 이 비면 오류를 남기고 0(표 없음)입니다.
+         */
+        [[nodiscard]] static uint32 requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        /** @brief 바이트 요청 표 @p ticket 이 성공했으면 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 우편함이 없으면 false 입니다. */
+        [[nodiscard]] static bool takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
 
         /**
          * @brief 요청을 줄 끝에 넣고 그 표(0 이 아닌 수)를 돌려줍니다. 줄이 차 있으면 오류를 남기고 그 표는 곧바로 `Failed` 다.

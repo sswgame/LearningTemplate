@@ -15,7 +15,6 @@
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -197,7 +196,7 @@ namespace sw
     bool StartupCaptureSubsystem::collectPendingShot()
     {
         // 제 표의 결과만 읽는다 — 다른 쪽(개발 명령 screenshot · 에디터 버튼)이 같은 실행에서 요청해도 섞이지 않는다.
-        const ScreenshotTicketState state = RenderThread::findScreenshotResult( _pendingTicket );
+        const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( _pendingTicket );
         if ( state == ScreenshotTicketState::Pending )
             return false;
         if ( state != ScreenshotTicketState::Written )
@@ -236,7 +235,7 @@ namespace sw
             return;
         }
         _pendingPath   = absolutePath->str();
-        _pendingTicket = RenderThread::requestScreenshot( *absolutePath, target._texture, target._format );
+        _pendingTicket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, target._texture, target._format );
     }
 
     void StartupCaptureSubsystem::finishGameView()
