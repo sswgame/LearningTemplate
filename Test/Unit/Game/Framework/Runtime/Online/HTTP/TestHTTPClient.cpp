@@ -14,6 +14,7 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestHTTPClient )
 
@@ -39,14 +40,7 @@ namespace
         int32                        _openedCount{ 0 };
         int32                        _closedCount{ 0 };
 
-        void start( LoopbackStreamNetwork& network )
-        {
-            StreamTransportDesc settings;
-            settings._ioThreadCount = 0;
-            _transport              = network.createTransport();
-            SW_REQUIRE_TRUE( _transport->initialize( this, settings ) );
-            SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( kPort ) ) );
-        }
+        void start( LoopbackStreamNetwork& network ) { test::StreamTransportTestUtil::listenLoopback( network, *this, kPort, _transport ); }
 
         void onStreamOpened( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ ) override { ++_openedCount; }
         void onStreamReceived( StreamConnectionHandle /*handle*/, const uint8* /*pData*/, int32 /*size*/ ) override {}

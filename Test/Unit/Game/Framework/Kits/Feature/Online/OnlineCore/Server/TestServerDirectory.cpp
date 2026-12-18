@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
 SW_TEST_FILE_BEGIN( TestServerDirectory )
 
@@ -51,20 +52,11 @@ namespace
     }
 
     /** @brief 메모리 캐시 + 라우터입니다. 등록(쓰기)과 읽는 쪽(읽기)이 같은 라우터를 쓴다. */
-    struct DirectoryFixture
+    struct DirectoryFixture : sw::test::MemoryCacheRig
     {
-
-        sw::ManualClock         _clock;
-        sw::MemoryCacheDatabase _database;
-        sw::MemoryCacheStore    _store;
-        sw::CacheStoreRouter    _router;
         DirectoryFixture()
-            : _clock{ sw::MonotonicMilliseconds{ 0 } }
-            , _database{ _clock }
-            , _store{ &_database }
-            , _router{}
+            : MemoryCacheRig{ sw::MonotonicMilliseconds{ 0 } }
         {
-            _router.initialize( _store );
         }
 
         /** @brief 답이 답을 낳는(색인 → 기록) 사슬이 끝날 때까지 나눠 줍니다. */

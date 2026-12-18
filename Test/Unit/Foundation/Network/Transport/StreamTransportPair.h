@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
@@ -122,6 +123,32 @@ namespace sw::test
         {
             _client->shutdown();
             _server->shutdown();
+        }
+    };
+
+    /**
+     * @brief 가짜 서버(RESP · HTTP · Postgres)가 듣기 시작하는 두 길입니다. 실패하면 그 테스트를 멈춘다.
+     * @details `SW_REQUIRE_*` 가 `return;` 으로 멈추므로 결과는 반환값이 아니라 @p outTransport 로 준다. 실패해도 만든 전송은 거기 남아 주인이 `shutdown` 한다.
+     */
+    struct StreamTransportTestUtil
+    {
+        /** @brief 루프백 망에 I/O 스레드 없는 전송을 열어 @p port 에서 듣습니다. 부르는 쪽이 `pollIO` 로 돌린다. */
+        static void listenLoopback( LoopbackStreamNetwork& network, IStreamHandler& handler, uint16 port, unique_ptr<IStreamTransport>& outTransport )
+        {
+            outTransport = network.createTransport();
+            StreamTransportDesc settings;
+            settings._ioThreadCount = 0;
+            SW_REQUIRE_TRUE( outTransport->initialize( &handler, settings ) );
+            SW_REQUIRE_TRUE( outTransport->listen( NetAddress::makeLoopback( port ) ) );
+        }
+
+        /** @brief 이 플랫폼의 실제 전송을 전용 I/O 스레드로 열어 아무 루프백 포트에서 듣습니다(라이브러리가 답을 막고 기다리는 끝점 테스트). */
+        static void listenPlatform( IStreamHandler& handler, unique_ptr<IStreamTransport>& outTransport )
+        {
+            outTransport = StreamTransportFactory::createPlatformTransport();
+            SW_REQUIRE_TRUE( outTransport != nullptr );
+            SW_REQUIRE_TRUE( outTransport->initialize( &handler, StreamTransportDesc{} ) );
+            SW_REQUIRE_TRUE( outTransport->listen( NetAddress::makeLoopback( 0 ) ) );
         }
     };
 } // namespace sw::test

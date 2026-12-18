@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
@@ -154,17 +155,6 @@ namespace
         return settings;
     }
 
-    /** @brief 말하기 · 신고 한도를 세는 로컬 캐시와 라우터입니다. 시계를 밀지 않아 창은 테스트 동안 닫히지 않는다. */
-    struct ChatCache
-    {
-        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
-        MemoryCacheDatabase _database{ _clock };
-        MemoryCacheStore    _store{ &_database };
-        CacheStoreRouter    _router;
-
-        ChatCache() { _router.initialize( _store ); }
-    };
-
     /** @brief 서버 하나입니다. 영속 데이터와 버스 허브는 빌립니다. */
     struct ChatFixture
     {
@@ -175,7 +165,7 @@ namespace
         FakeDirectory              _directory;
         FakePolicy                 _policy;
         FakePresence               _presence;
-        ChatCache                  _cache;
+        test::MemoryCacheRig                 _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
@@ -351,7 +341,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    ChatCache             cache;
+    test::MemoryCacheRig            cache;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
@@ -1071,7 +1061,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    ChatCache             cache;
+    test::MemoryCacheRig            cache;
     ChatLogic             service;
     scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;

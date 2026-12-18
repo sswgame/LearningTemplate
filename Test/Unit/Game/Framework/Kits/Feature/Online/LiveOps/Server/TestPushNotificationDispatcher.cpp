@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
@@ -39,24 +40,13 @@ namespace
         return settings;
     }
 
-    /** @brief 계정마다 알림 한도를 세는 로컬 캐시와 라우터입니다. 시계를 밀지 않아 창은 테스트 동안 닫히지 않는다. */
-    struct PushCache
-    {
-        ManualClock         _clock{ MonotonicMilliseconds{ 1000 } };
-        MemoryCacheDatabase _database{ _clock };
-        MemoryCacheStore    _store{ &_database };
-        CacheStoreRouter    _router;
-
-        PushCache() { _router.initialize( _store ); }
-    };
-
     /** @brief 발송기 + 메모리 저장소 + 가짜 제공자입니다. */
     struct DispatcherFixture
     {
         MemoryServiceDatabase      _database;
         MemoryServiceStore         _store;
         FakePushProvider           _provider;
-        PushCache                  _cache;
+        test::MemoryCacheRig       _cache; ///< 계정마다 알림 한도를 센다
         PushNotificationDispatcher _dispatcher;
         UnixMilliseconds           _now;
 
