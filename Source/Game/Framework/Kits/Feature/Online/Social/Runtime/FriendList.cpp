@@ -15,7 +15,7 @@ namespace sw
             /** @brief 접속 중인 친구를 앞에, 같은 쪽끼리는 계정 번호 순으로 둡니다. */
             struct EntryOrder
             {
-                bool operator()( const FriendEntry& left, const FriendEntry& right ) const
+                bool operator()( const SocialPresence& left, const SocialPresence& right ) const
                 {
                     const bool bLeftOnline  = left._status != SocialPresenceStatus::Offline;
                     const bool bRightOnline = right._status != SocialPresenceStatus::Offline;
@@ -92,7 +92,7 @@ namespace sw
         {
             if ( link._state == SocialLinkState::Friend )
             {
-                FriendEntry entry;
+                SocialPresence entry;
                 entry._accountID = link._otherID;
                 _listEntry.push_back( std::move( entry ) );
             }
@@ -112,14 +112,7 @@ namespace sw
         }
         for ( const SocialPresence& presence : reply._reply._listPresence )
         {
-            for ( FriendEntry& entry : _listEntry )
-            {
-                if ( entry._accountID != presence._accountID )
-                    continue;
-                entry._status   = presence._status;
-                entry._activity = presence._activity;
-                break;
-            }
+            (void)applyPresence( presence );
         }
         sortEntries();
         _state = AsyncLoadState::Ready;
@@ -132,15 +125,10 @@ namespace sw
         {
             case SocialNotificationKind::PresenceChanged:
             {
-                for ( FriendEntry& entry : _listEntry )
+                if ( applyPresence( notification._presence ) )
                 {
-                    if ( entry._accountID != notification._presence._accountID )
-                        continue;
-                    entry._status   = notification._presence._status;
-                    entry._activity = notification._presence._activity;
                     sortEntries();
                     ++_revision;
-                    break;
                 }
                 break;
             }
@@ -184,6 +172,15 @@ namespace sw
         const bool bSettled = _state == AsyncLoadState::Ready || _state == AsyncLoadState::Failed;
         if ( _bStale && bSettled )
             (void)refresh();
+    }
+
+    bool FriendList::applyPresence( const SocialPresence& presence )
+    {
+        SocialPresence* const pEntry = VectorUtil::findBy<&SocialPresence::_accountID>( _listEntry, presence._accountID );
+        if ( pEntry == nullptr )
+            return false;
+        *pEntry = presence;
+        return true;
     }
 
     void FriendList::sortEntries()

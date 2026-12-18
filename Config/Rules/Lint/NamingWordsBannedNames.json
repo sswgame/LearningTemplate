@@ -2840,7 +2840,7 @@
     "ChatLogModel": "ChatLog — 받은 메시지 기록과 보내기 결과다. 게임 화면의 뷰모델은 UIViewModel(Engine/Presentation) 하나라 끝말 Model 을 붙이지 않고 내용 이름으로 둔다",
     "ServerListModel": "ServerList — 서버 목록 한 벌과 그 상태다(곁의 ServerListState · ServerListEntry 와 한 벌). 끝말 Model 은 내용을 말하지 않는다",
     "ServerListModelTest": "ServerListTest — ServerListModel → ServerList 를 따른다",
-    "FriendListModel": "FriendList — 친구 목록 한 벌과 그 상태다(곁의 FriendListState · FriendEntry 와 한 벌). 끝말 Model 은 내용을 말하지 않는다",
+    "FriendListModel": "FriendList — 친구 목록 한 벌과 그 상태다(줄은 SocialPresence). 끝말 Model 은 내용을 말하지 않는다",
     "FriendListModelTest": "FriendListTest — FriendListModel → FriendList 를 따른다",
     "FriendListModelInternal": "FriendListInternal — FriendListModel → FriendList 를 따른다",
     "FriendListModelTestUtil": "FriendListTestUtil — FriendListModel → FriendList 를 따른다",

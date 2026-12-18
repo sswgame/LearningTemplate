@@ -51,7 +51,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     model.onPresenceReply( presence );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( model.getRevision() > revisionBefore );
-    const vector<FriendEntry>& listEntry = model.getEntries();
+    const vector<SocialPresence>& listEntry = model.getEntries();
     SW_EXPECT_EQUAL( AccountID( 10 ), listEntry[0]._accountID );
     SW_EXPECT_EQUAL( AccountID( 40 ), listEntry[1]._accountID );
     SW_EXPECT_EQUAL( AccountID( 30 ), listEntry[2]._accountID ); // 접속하지 않은 친구는 뒤
