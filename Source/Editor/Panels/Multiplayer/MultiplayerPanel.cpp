@@ -122,15 +122,11 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Target" ) );
         ImGui::SameLine();
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        const MultiplayerProcessRow& target = _viewState._listProcess[static_cast<size_t>( _targetProcessIndex )];
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##MultiplayerTarget", target._label.c_str() ) )
-        {
-            for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
-            {
-                if ( EditorWidgets::drawSelectable( { _viewState._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), processIndex == _targetProcessIndex } ) )
-                    _targetProcessIndex = processIndex;
-            }
-        }
+        const auto getProcessLabel = [this]( uint32 index )
+        { return _viewState._listProcess[index]._label.c_str(); };
+        uint32 targetIndex = static_cast<uint32>( _targetProcessIndex );
+        if ( EditorWidgets::comboIndex( "##MultiplayerTarget", getProcessLabel( targetIndex ), static_cast<uint32>( processCount ), getProcessLabel, targetIndex ) )
+            _targetProcessIndex = static_cast<int32>( targetIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Target" ) );
         return _targetProcessIndex;
     }

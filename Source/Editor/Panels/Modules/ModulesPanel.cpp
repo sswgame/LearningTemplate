@@ -197,15 +197,10 @@ namespace sw::editor
         const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
         EditorWidth::measured( comboWidth ).applyToNextItem();
-        const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
-        {
-            for ( uint32 index = 0; index < kEnumCount<ModuleStateFilter>; ++index )
-            {
-                if ( EditorWidgets::drawSelectable( { arrStateName[index], stateFilter == index } ) )
-                    _model.setStateFilter( static_cast<ModuleStateFilter>( index ) );
-            }
-        }
+        uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
+        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", arrStateName[stateFilter], kEnumCount<ModuleStateFilter>, [&arrStateName]( uint32 index )
+        { return arrStateName[index]; }, stateFilter ) )
+            _model.setStateFilter( static_cast<ModuleStateFilter>( stateFilter ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleStateFilter" ) );
     }
 

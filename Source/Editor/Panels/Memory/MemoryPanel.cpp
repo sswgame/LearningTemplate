@@ -121,15 +121,11 @@ namespace sw::editor
 
         // 보는 스냅숏 · 비교 앞 — 범위를 고르는 칸은 왼쪽, 내보내기는 오른쪽(scope 왼쪽 · utility 오른쪽).
         EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memorySnapshot", _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._currentIndex )].c_str() ) )
-        {
-            for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
-            {
-                const EditorIDScope idScope( index );
-                if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex } ) )
-                    _viewModel.selectSnapshot( index );
-            }
-        }
+        const auto getSnapshotLabel = [this]( uint32 index )
+        { return _viewState._listSnapshotLabel[index].c_str(); };
+        uint32 snapshotIndex = static_cast<uint32>( _viewState._currentIndex );
+        if ( EditorWidgets::comboIndex( "##memorySnapshot", getSnapshotLabel( snapshotIndex ), static_cast<uint32>( _viewState._listSnapshotLabel.size() ), getSnapshotLabel, snapshotIndex ) )
+            _viewModel.selectSnapshot( static_cast<int32>( snapshotIndex ) );
         EditorAutomationMarks::record( "memory.snapshot" );
 
         ImGui::SameLine();
@@ -283,15 +279,11 @@ namespace sw::editor
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kKindFilterColumns );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryKindFilter", _viewState._listFilterOption[_viewState._filterIndex].c_str() ) )
-            {
-                for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )
-                {
-                    const EditorIDScope idScope( static_cast<int32>( index ) );
-                    if ( EditorWidgets::drawSelectable( { _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex } ) )
-                        _viewModel.setFilterIndex( index );
-                }
-            }
+            const auto getFilterLabel = [this]( uint32 index )
+            { return _viewState._listFilterOption[index].c_str(); };
+            uint32 filterIndex = _viewState._filterIndex;
+            if ( EditorWidgets::comboIndex( "##memoryKindFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterOption.size() ), getFilterLabel, filterIndex ) )
+                _viewModel.setFilterIndex( filterIndex );
             EditorAutomationMarks::record( "memory.kindFilter" );
         }
         if ( _viewState._sheet == MemorySheetKind::Assets )

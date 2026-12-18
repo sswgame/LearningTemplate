@@ -262,19 +262,8 @@ namespace sw::editor
         {
             // 바인딩이 없는 액션은 새 바인딩의 레이어를 사용자가 고른다. 맵이 정하는 기본 레이어는 없다.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
-            EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
-            {
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##newBindingLayer", newBindingLayer.c_str() );
-                if ( combo.isOpen() )
-                {
-                    for ( const hashed_string& layer : inputMap.getLayerNames() )
-                    {
-                        if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == newBindingLayer } ) )
-                            _document.selectNewBindingLayer( layer );
-                    }
-                }
-            }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
+            if ( const optional<hashed_string> picked = drawLayerCombo( "##newBindingLayer", newBindingLayer ) )
+                _document.selectNewBindingLayer( *picked );
             ImGui::SameLine();
         }
         {
@@ -303,7 +292,8 @@ namespace sw::editor
         const bool      bRebindable = inputMap.findRebindSlot( action, bindIndex, slot );
         ImGui::Text( "%u  %s", bindIndex, _document.describeBinding( action, bindIndex ).c_str() );
         ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
-        drawBindingLayerCombo( action, bindIndex );
+        if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.findBindingLayer( action, bindIndex ) ) )
+            (void)_document.setBindingLayer( action, bindIndex, *picked );
         const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._kind ); // 파일에 남지 않는 칸은 보이지 않는다
         if ( bTriggerProperties )
         {
@@ -325,21 +315,21 @@ namespace sw::editor
         return bRemove;
     }
 
-    void InputMapPanel::drawBindingLayerCombo( const hashed_string& action, uint32 bindIndex )
+    optional<hashed_string> InputMapPanel::drawLayerCombo( const utf8* pID, const hashed_string& current )
     {
-        const InputMap&     inputMap = _document.getInputMap();
-        const hashed_string current  = inputMap.findBindingLayer( action, bindIndex );
         // 레이어 열과 다음 열 사이를 채운다. 다음 열 앞에 한 칸을 띄운다.
         EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
-        const EditorMenuScope combo = EditorWidgets::beginCombo( "##layer", current.c_str() );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
         if ( combo.isOpen() == false )
-            return;
-        for ( const hashed_string& layer : inputMap.getLayerNames() )
+            return nullopt;
+        optional<hashed_string> picked;
+        for ( const hashed_string& layer : _document.getInputMap().getLayerNames() )
         {
             if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == current } ) && layer != current )
-                (void)_document.setBindingLayer( action, bindIndex, layer );
+                picked = layer;
         }
+        return picked;
     }
 
     void InputMapPanel::drawTriggerCombo( const hashed_string& action, uint32 bindIndex )

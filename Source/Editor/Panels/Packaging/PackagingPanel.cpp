@@ -79,21 +79,6 @@ namespace sw::editor
             static constexpr float32 kShortComboColumns = 17.0f;
             static constexpr float32 kRHIComboColumns   = 21.0f; ///< 가장 긴 백엔드 이름("Vulkan · D3D12" 류)이 들어가는 칸 수
 
-            /** @brief 이름 목록에서 하나를 고르는 콤보입니다. @p getName 이 순번의 이름을 돌려주고, 고르면 @p inoutIndex 를 바꿉니다. */
-            template <typename GetName>
-            static void drawOptionCombo( const utf8* pLabel, EditorWidth width, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
-            {
-                width.applyToNextItem();
-                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview );
-                if ( combo.isOpen() == false )
-                    return;
-                for ( uint32 index = 0; index < count; ++index )
-                {
-                    if ( EditorWidgets::drawSelectable( { getName( index ), index == inoutIndex } ) )
-                        inoutIndex = index;
-                }
-            }
-
             /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
             [[nodiscard]] static uint64 readPackagingActivity( const GameObjectManager* /*pManager*/ )
             {
@@ -141,8 +126,9 @@ namespace sw::editor
 
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
-            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), EditorWidth::columns( Internal::kShortComboColumns ), PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
-                                       PackagingViewModel::getPlatformCount(), []( uint32 index )
+            EditorWidth::columns( Internal::kShortComboColumns ).applyToNextItem();
+            (void)EditorWidgets::comboIndex( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
+                                             PackagingViewModel::getPlatformCount(), []( uint32 index )
             { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
             EditorAutomationMarks::record( "packaging.platform" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Platform" ) );
@@ -150,16 +136,18 @@ namespace sw::editor
             const bool bDesktop = _model.isDesktopPlatform();
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
-                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), EditorWidth::columns( Internal::kShortComboColumns ), bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
-                                           []( uint32 index )
+                EditorWidth::columns( Internal::kShortComboColumns ).applyToNextItem();
+                (void)EditorWidgets::comboIndex( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
+                                                 []( uint32 index )
                 { return PackagingViewModel::getTargetName( index ); }, _model.editTargetIndex() );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Target" ) );
             ImGui::SameLine();
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
-                Internal::drawOptionCombo( "RHI", EditorWidth::columns( Internal::kRHIComboColumns ), PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
-                                           []( uint32 index )
+                EditorWidth::columns( Internal::kRHIComboColumns ).applyToNextItem();
+                (void)EditorWidgets::comboIndex( "RHI", PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
+                                                 []( uint32 index )
                 { return PackagingViewModel::getBackendName( index ); }, _model.editRHIIndex() );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "RHIBackend" ) );

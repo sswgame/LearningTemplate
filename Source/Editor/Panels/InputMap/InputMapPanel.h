@@ -74,8 +74,8 @@ namespace sw::editor
         void drawActionDetails();
         /** @brief 바인딩 한 줄(키 글리프 · 레이어 · 트리거 콤보 · 다시 잡기 · 지우기 · 시간 · 횟수 · Negate)을 그립니다. 지우기를 눌렀으면 true 입니다(부르는 쪽이 줄을 다 그린 뒤 지운다). */
         [[nodiscard]] bool drawBindingRow( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding );
-        /** @brief 바인딩을 옮길 레이어 콤보입니다. */
-        void drawBindingLayerCombo( const hashed_string& action, uint32 bindIndex );
+        /** @brief 레이어 콤보입니다. 새로 고른 레이어(@p current 와 다른 것)를 돌려주고, 고르지 않았으면 비어 있습니다. */
+        optional<hashed_string> drawLayerCombo( const utf8* pID, const hashed_string& current );
         /** @brief 바인딩의 발화 규칙(트리거) 콤보입니다. */
         void drawTriggerCombo( const hashed_string& action, uint32 bindIndex );
         /** @brief 트리거 콤보 뒤의 발화 시간 · 누름 횟수 · Negate 필드입니다. 오른쪽 끝 @p rightEdgeX 에 안 들어가면 다음 줄로 내립니다. */

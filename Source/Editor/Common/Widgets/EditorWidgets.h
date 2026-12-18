@@ -707,6 +707,25 @@ namespace sw::editor
             inoutValue = static_cast<E>( value );
             return true;
         }
+        /**
+         * @brief 이름 @p count 개 가운데 번호 하나를 고르는 콤보입니다. @p getName 이 번호의 이름을 돌려줍니다. 다른 번호를 고르면 @p inoutIndex 를 바꾸고 true 입니다.
+         * @details 너비는 부르는 쪽이 앞에서 정한다. 이름이 겹쳐도 항목마다 id 가 갈리도록 번호로 id 범위를 연다.
+         */
+        template <typename GetName>
+        static bool comboIndex( const utf8* pLabel, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
+        {
+            const EditorMenuScope combo = beginCombo( pLabel, pPreview );
+            if ( combo.isOpen() == false )
+                return false;
+            const uint32 before = inoutIndex;
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                const EditorIDScope idScope( static_cast<int32>( index ) );
+                if ( drawSelectable( { getName( index ), index == inoutIndex } ) )
+                    inoutIndex = index;
+            }
+            return inoutIndex != before;
+        }
         /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
         static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
         static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
